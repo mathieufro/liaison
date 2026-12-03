@@ -29,7 +29,11 @@ import { UNKNOWN_TURN_TAINT } from "~/modules/agent/scopes/scope-taint"
 import { readerScopesOf } from "~/modules/agent/scopes/taint-read-scopes"
 import { appScopeAliasProviders } from "~/modules/apps/runtime-helpers"
 import { hasScope, loadEffectivePermissions } from "~/modules/permissions/permissions"
-import { isRestrictedScope, restrictedAsReadScopes } from "~/modules/permissions/restricted-scope"
+import {
+  isRestrictedScope,
+  restrictedAsReadScopes,
+  restrictedScope,
+} from "~/modules/permissions/restricted-scope"
 import { SHAREABLE_RESOURCES } from "~/modules/sharing/service"
 
 /**
@@ -72,21 +76,48 @@ async function restrictedListsOn(
 ): Promise<RestrictedLists> {
   const wanted = [...new Set(taintScopes.filter(isRestrictedScope))]
   if (wanted.length === 0) return NO_LISTS
-  // One statement for every record, however many a result or a history holds.
-  const rows = extractRows<{ scope: string; readers: string[] | null }>(
+  // One statement for every record, however many a result or a history holds. The column is
+  // the record's restricted scope (`restricted:<kind>:<id>`), never a tool's scopes.
+  const rows = extractRows<{ record_scope: string; readers: string[] | null }>(
     await db.execute(
-      sql`SELECT w.scope, ${sql.raw(quoteIdent(schemaRef("kernel")))}.restricted_readers(${orgId}::uuid, w.scope) AS readers
+      sql`SELECT w.record_scope, ${sql.raw(quoteIdent(schemaRef("kernel")))}.restricted_readers(${orgId}::uuid, w.record_scope) AS readers
             FROM unnest(ARRAY[${sql.join(
               wanted.map((scope) => sql`${scope}`),
               sql`, `,
-            )}]::text[]) AS w(scope)`,
+            )}]::text[]) AS w(record_scope)`,
     ),
   )
   const out = new Map<string, ReadonlySet<string> | null>()
   for (const row of rows) {
-    out.set(String(row.scope), row.readers == null ? null : new Set(row.readers.map(String)))
+    out.set(String(row.record_scope), row.readers == null ? null : new Set(row.readers.map(String)))
   }
   return out
+}
+
+/**
+ * The restricted scopes among `ids` of one record kind: `restricted:<kind>:<id>` for each whose
+ * row is closed to the organization, by the kernel's lookup (`kernel.restricted_among`, 0331),
+ * never by the handler or the model.
+ */
+export async function restrictedAmong(
+  orgId: string,
+  kind: string,
+  ids: readonly string[],
+): Promise<string[]> {
+  const wanted = [...new Set(ids)]
+  if (wanted.length === 0) return []
+  const [app, entity] = kind.split(".") as [string, string]
+  const rows = await withPrivilegedDb(orgId, "restricted-rows-stamp", async (db) =>
+    extractRows<{ ids: string[] | null }>(
+      await db.execute(
+        sql`SELECT ${sql.raw(quoteIdent(schemaRef("kernel")))}.restricted_among(${orgId}::uuid, ${kind}, ARRAY[${sql.join(
+          wanted.map((id) => sql`${id}`),
+          sql`, `,
+        )}]::text[]) AS ids`,
+      ),
+    ),
+  )
+  return (rows[0]?.ids ?? []).map((id) => restrictedScope(app, entity, String(id))).sort()
 }
 
 /** Is `scope`, a restricted record's scope, held by this reader? Only through the list. */

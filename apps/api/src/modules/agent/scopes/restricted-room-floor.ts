@@ -26,14 +26,12 @@
 // One place decides this for the live call (execute-tool.ts) and for an approved call's result
 // posted into the conversation that proposed it (result-notice.ts).
 
-import { sql as drizzleSql } from "drizzle-orm"
-import { extractRows } from "~/db"
-import { withPrivilegedDb } from "~/db/privileged"
-import { schemaRef } from "~/db/schema-ref"
-import { quoteIdent } from "~/lib/sql-utils"
-import { roomOffListRestricted } from "~/modules/agent/scopes/taint-approval-audience"
+import {
+  restrictedAmong,
+  roomOffListRestricted,
+} from "~/modules/agent/scopes/taint-approval-audience"
 import { explainedRefusal } from "~/modules/permissions/refusal"
-import { restrictedAsReadScopes, restrictedScope } from "~/modules/permissions/restricted-scope"
+import { restrictedAsReadScopes } from "~/modules/permissions/restricted-scope"
 
 /** A tool's `restrictedRows`, as the registry holds it. */
 export interface RestrictedRowsDecl {
@@ -59,32 +57,6 @@ export function idsAtPath(data: unknown, path: string): string[] {
     level = next
   }
   return [...new Set(level.filter((v): v is string => typeof v === "string" && v !== ""))]
-}
-
-/**
- * The restricted scopes among `ids` of one record kind: `restricted:<kind>:<id>` for each whose
- * row is closed to the organization, by the kernel's lookup (`kernel.restricted_among`, 0331),
- * never by the handler or the model.
- */
-export async function restrictedAmong(
-  orgId: string,
-  kind: string,
-  ids: readonly string[],
-): Promise<string[]> {
-  const wanted = [...new Set(ids)]
-  if (wanted.length === 0) return []
-  const [app, entity] = kind.split(".") as [string, string]
-  const rows = await withPrivilegedDb(orgId, "restricted-rows-stamp", async (db) =>
-    extractRows<{ ids: string[] | null }>(
-      await db.execute(
-        drizzleSql`SELECT ${drizzleSql.raw(quoteIdent(schemaRef("kernel")))}.restricted_among(${orgId}::uuid, ${kind}, ARRAY[${drizzleSql.join(
-          wanted.map((id) => drizzleSql`${id}`),
-          drizzleSql`, `,
-        )}]::text[]) AS ids`,
-      ),
-    ),
-  )
-  return (rows[0]?.ids ?? []).map((id) => restrictedScope(app, entity, String(id))).sort()
 }
 
 /** The restricted scopes a call's result carries (see the header). */
