@@ -187,6 +187,8 @@ export const APP_TOOL_ERROR_STATUS: Readonly<Record<string, number>> = {
   nothing_ready: 409,
   no_schedule: 422,
   schedule_has_no_currency: 422,
+  // A from-now-on line with no rate whose issuer could not be read: give the line its rate.
+  rate_unknown: 422,
   draft_order_not_found: 404,
   issued_document_immutable: 409,
   // A create-and-issue keyed onto an existing document asked for different content: edit that
@@ -564,6 +566,8 @@ export const APP_TOOL_ERROR_STATUS: Readonly<Record<string, number>> = {
   INVALID_SIGNERS: 400,
   // A send again on a version with several withdrawn signers: name the one in `replaces`.
   WHICH_SIGNER: 400,
+  // A replacement signer on a version whose text names the withdrawn one: a new version is needed.
+  NAMED_IN_TEXT: 409,
   INVALID_MODE: 400,
   INVALID_ORDER: 400,
   INVALID_EXPIRY: 400,
