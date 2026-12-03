@@ -125,21 +125,22 @@ struct ChatComposer: View {
             .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: min(control / 2, 28), style: .continuous))
     }
 
-    /// One field whether or not the assist has arrived: swapping the field when it does (the
-    /// screen's first task, or again when the screen is rebuilt, as beside a list on iPad)
-    /// dropped the keyboard focus a tap had just given it. With an assist, the field reports
-    /// its selection (the wand's region, the take's caret).
+    /// With an assist, the field reports its selection (the wand's region, the take's caret).
+    @ViewBuilder
     private var textField: some View {
-        TextField(placeholder, text: $composer.text, selection: $fieldSelection, axis: .vertical)
-            .onChange(of: fieldSelection) { _, new in
-                guard let assist else { return }
-                let offsets = new?.offsets(in: composer.text)
-                if offsets != assist.selection { assist.selection = offsets }
-            }
-            .onChange(of: assist?.selection) { _, new in
-                guard let new, new != fieldSelection?.offsets(in: composer.text) else { return }
-                fieldSelection = TextSelection.at(new, in: composer.text)
-            }
+        if let assist {
+            TextField(placeholder, text: $composer.text, selection: $fieldSelection, axis: .vertical)
+                .onChange(of: fieldSelection) { _, new in
+                    let offsets = new?.offsets(in: composer.text)
+                    if offsets != assist.selection { assist.selection = offsets }
+                }
+                .onChange(of: assist.selection) { _, new in
+                    guard let new, new != fieldSelection?.offsets(in: composer.text) else { return }
+                    fieldSelection = TextSelection.at(new, in: composer.text)
+                }
+        } else {
+            TextField(placeholder, text: $composer.text, axis: .vertical)
+        }
     }
 
     @ViewBuilder
