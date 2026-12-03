@@ -215,6 +215,17 @@ describe("TOTP full flow", () => {
     })
     expect(blockedRes.status).toBe(429)
     expect(blockedRes.headers.get("Retry-After")).toBeDefined()
+    // The lockout spends the challenge: the client is told so (start again after the wait).
+    expect(((await blockedRes.json()) as any).error.code).toBe("TOTP_LOCKED")
+    await redis.del(`bruteforce:email:totp:${adminUserId}`)
+    await redis.del(`bruteforce:ip:${testIp}`)
+    const spentRes = await app.request("/api/auth/totp/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Forwarded-For": `${testIp}, 10.0.0.1` },
+      body: JSON.stringify({ challengeToken, code: "000000" }),
+    })
+    expect(spentRes.status).toBe(401)
+    expect(((await spentRes.json()) as any).error.code).toBe("TOTP_CHALLENGE_EXPIRED")
 
     // Clean up
     await redis.del(`bruteforce:email:totp:${adminUserId}`)
@@ -287,6 +298,7 @@ describe("TOTP full flow", () => {
       body: JSON.stringify({ challengeToken: adminToken, code: "123456" }),
     })
     expect(verifyRes.status).toBe(401)
+    expect(((await verifyRes.json()) as any).error.code).toBe("TOTP_CHALLENGE_EXPIRED")
   })
 
   it("TOTP setup with reset=true aborts in-progress setup and returns fresh recovery codes", async () => {
