@@ -1,5 +1,5 @@
 {
   "reviewedOutsideRoutes": {
-    "apps/api/src/modules/agent/scopes/taint-approval-audience.ts#restrictedListsFor": "the lists behind a taint's restricted scopes: every caller passes the org of the turn, message or approval it judges (the same org loadOrgMemberGrants is given beside it); the security-definer function reads the record by id AND that org_id and returns only its list's user ids"
+    "apps/api/src/db/privileged.ts#withPrivilegedReadReusingHeld": "the read helper's own withPrivilegedDb fallback, reached untraced only through restrictedListsFor (taint-approval-audience.ts), the lists behind a taint's restricted scopes: every caller passes the org of the turn, message or approval it judges (sendMessage passes the org of the message it writes, the same org loadOrgMemberGrants is given beside it); the security-definer function reads the record by id AND that org_id and returns only its list's user ids. Read only, and on a held slot only when that transaction already runs as liaison_admin for the same org. Its product callers are pinned in REVIEWED_CALLERS"
   }
 }

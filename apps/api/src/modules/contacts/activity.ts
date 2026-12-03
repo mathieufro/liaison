@@ -29,10 +29,12 @@ import { rootLogger } from "~/lib/logger"
 import { quoteIdent } from "~/lib/sql-utils"
 import { UUID_RE } from "~/lib/uuid"
 import { runContextStore } from "~/modules/agent/runtime/run-context"
+import { roomHeldRecordIds } from "~/modules/agent/scopes/restricted-room-floor"
 import { appBridgeManifestRegistry, toolRegistry } from "~/modules/apps/app-registries"
 import { isAppUnavailableFor } from "~/modules/apps/org-apps"
 import { getCompany, memberNames } from "~/modules/contacts/companies"
 import { hasScope } from "~/modules/permissions/permissions"
+import { RESTRICTED_ENTITY_KINDS } from "~/modules/permissions/restricted-scope"
 
 const log = rootLogger.child({ module: "activity" })
 
@@ -727,6 +729,29 @@ export async function readLinkedRecords(
     })),
   })
 
+  // THE ROOM FLOOR (scope-taint.ts, rule 15f): in a conversation, a record closed to the
+  // organization that someone there is off the list of is absent from what the agent reads,
+  // like any record the caller may not read, before anything is counted.
+  const roomPeople = runContextStore.getStore()?.roomPeople
+  const held = new Map<string, Set<string>>()
+  if (roomPeople !== undefined) {
+    const idsByKind = new Map<string, string[]>()
+    for (const a of asked) {
+      if (!a.ok) continue
+      for (const r of a.answer.rows) {
+        if (!r.href) continue
+        const kind = `${r.href.app}.${r.href.entityType}`
+        if (!RESTRICTED_ENTITY_KINDS.includes(kind)) continue
+        idsByKind.set(kind, [...(idsByKind.get(kind) ?? []), r.href.entityId])
+      }
+    }
+    for (const [kind, ids] of idsByKind) {
+      held.set(kind, await roomHeldRecordIds({ orgId, kind, ids, roomPeople }))
+    }
+  }
+  const heldBack = (href: NonNullable<ActivityRow["href"]>) =>
+    held.get(`${href.app}.${href.entityType}`)?.has(href.entityId) === true
+
   const apps: LinkedApp[] = []
   const unavailable: ActivityUnavailable[] = []
   for (const a of asked) {
@@ -735,7 +760,7 @@ export async function readLinkedRecords(
       continue
     }
     const rows = a.answer.rows
-      .filter((r) => r.href)
+      .filter((r) => r.href && !heldBack(r.href))
       .map((r) => ({ ...r, id: `${a.decl.filterKey}:${r.id}` }))
       .sort(compareActivity)
     const kinds = new Map<

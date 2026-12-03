@@ -21,7 +21,6 @@ import { schemaRef } from "~/db/schema-ref"
 import { logFailure } from "~/lib/failure-severity"
 import { nextApprovalHandle } from "~/lib/handle"
 import { appsLogger as log } from "~/lib/logger"
-import { quoteIdent } from "~/lib/sql-utils"
 import {
   callerSafeDbError,
   describeDbError,
@@ -197,6 +196,13 @@ import {
   TAINT_DISCLOSURE_EXTERNAL_CLIENT_KEY,
 } from "~/modules/agent/scopes/post-disclosure"
 import { checkToolScopes, resolveRequiredScopes } from "~/modules/agent/scopes/required-scopes"
+import {
+  idsAtPath,
+  restrictedRoomFloor,
+  restrictedStampOf,
+  roomWithheldRefusal,
+  writeHeldBack,
+} from "~/modules/agent/scopes/restricted-room-floor"
 import { resolveRoomFloor } from "~/modules/agent/scopes/room-floor"
 import {
   carriesNoTurnContent,
@@ -324,7 +330,7 @@ import {
 } from "~/modules/permissions/eligible-approvers"
 import { type MissingAccessDetails, missingAccessError } from "~/modules/permissions/missing-access"
 import { hasScope, loadEffectivePermissions } from "~/modules/permissions/permissions"
-import { explainedRefusal, explainRefusal, refusalText } from "~/modules/permissions/refusal"
+import { explainRefusal, refusalText } from "~/modules/permissions/refusal"
 import { filterResponse, returnsDimensionDefs } from "~/modules/permissions/response-filter"
 import {
   restrictedListNotice,
@@ -4593,17 +4599,8 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
         roomPeople,
       })
       if (withheldScope !== null) {
-        roomFrame.withheld = [...new Set([...(roomFrame.withheld ?? []), withheldScope])]
         log.info({ toolName: opts.toolName }, "Shared resource read withheld by the room")
-        return {
-          error: explainedRefusal({
-            kind: "room",
-            code: "E_ROOM_WITHHELD_RESOURCE",
-            reason: `tool ${opts.toolName}: NOT READ: this is shared with some people only, and not everyone in this conversation may read it, so it is not read here. Tell the person you cannot show it in this conversation.`,
-            wayForward:
-              "they can ask you in a direct message, or share your answer with this conversation from the card under it",
-          }),
-        }
+        return withheldByRoomRead(roomFrame, withheldScope, opts.toolName)
       }
     }
   }
@@ -7513,34 +7510,74 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
   // from the kernel's own lookup of each returned id, so what the turn writes next stays with
   // the row's list (scope-taint.ts rules 8b, 8h, 11, 13 do the rest). Fails closed: a result
   // whose rows could not be looked up is withheld.
-  if ("data" in envelope && tool.restrictedRows && taintOriginStore) {
+  //
+  // THE ROOM FLOOR REACHES IT TOO (rule 15f, as for a shared resource above): the agent's answer
+  // lands in the conversation, and its stamp is judged only when a tool posts. So whatever a call
+  // returns of a record someone in the room is off the list of is held back before the model
+  // sees it, on every tool that declares restricted rows, whatever its `readOnly` says
+  // (restricted-room-floor.ts). The kept records stamp the turn; the held-back ones join its
+  // `withheld` for the requester's card.
+  const resultRoomFrame = currentRunContext()
+  let roomHeldBack = false
+  if (
+    "data" in envelope &&
+    tool.restrictedRows &&
+    (taintOriginStore || resultRoomFrame?.roomPeople !== undefined)
+  ) {
+    const mayWrite = !isReadOnlyTool(tool)
+    const resultData = envelope.data
     try {
-      const scopes = await restrictedStampOf(
-        opts.orgId,
-        tool.restrictedRows,
-        envelope.data,
-        validatedParams,
-      )
-      if (scopes.length > 0) taintOriginStore.recordResultScopes(scopes)
+      const floor = await restrictedRoomFloor({
+        orgId: opts.orgId,
+        toolName: opts.toolName,
+        decl: tool.restrictedRows,
+        data: resultData,
+        params: validatedParams,
+        roomPeople: resultRoomFrame?.roomPeople,
+        mayWrite,
+      })
+      if (resultRoomFrame && floor.withheld.length > 0) {
+        resultRoomFrame.withheld = [
+          ...new Set([...(resultRoomFrame.withheld ?? []), ...floor.withheld]),
+        ]
+      }
+      if (floor.kind === "refused") {
+        roomHeldBack = true
+        log.info({ toolName: opts.toolName }, "Restricted record read withheld by the room")
+        envelope = { error: floor.error }
+      } else {
+        if (floor.data !== resultData) {
+          roomHeldBack = true
+          log.info(
+            { toolName: opts.toolName },
+            "Restricted rows held back from a result by the room",
+          )
+          envelope = { data: floor.data }
+        }
+        if (floor.stamp.length > 0) taintOriginStore?.recordResultScopes(floor.stamp)
+      }
     } catch (err) {
       log.error(
         { err, toolName: opts.toolName, orgId: opts.orgId },
-        "Failed to look up restricted rows of a read: result withheld",
+        "Failed to look up restricted rows of a result: result withheld",
       )
-      envelope = {
-        error: {
-          code: "restricted_stamp_failed",
-          message: `${opts.toolName}: the result was withheld because the kernel could not check whether it holds a record closed to the organization (${err instanceof Error ? err.message : String(err)}). Nothing was shown. Retry the same call.`,
-          retryable: true,
-        },
-      }
+      roomHeldBack = true
+      envelope = mayWrite
+        ? { data: writeHeldBack(opts.toolName, "unchecked", resultData) }
+        : {
+            error: {
+              code: "restricted_stamp_failed",
+              message: `${opts.toolName}: the result was withheld because the kernel could not check whether it holds a record closed to the organization (${err instanceof Error ? err.message : String(err)}). Nothing was shown. Retry the same call.`,
+              retryable: true,
+            },
+          }
     }
   }
 
   // People a write put on a restricted record's list who cannot open its app: the share stands,
   // and the result says so, with who can give the access. Any surface (an agent turn, a person's
   // click in the app), so it does not wait on a turn's taint store.
-  if ("data" in envelope && tool.restrictedRows && restrictedListBefore) {
+  if ("data" in envelope && tool.restrictedRows && restrictedListBefore && !roomHeldBack) {
     const written = envelope.data
     if (written !== null && typeof written === "object" && !Array.isArray(written)) {
       const notice = await restrictedStampOf(
@@ -7616,55 +7653,18 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
   return envelope
 }
 
-/** The values at a `restrictedRows` id path (`items[].id`, `agreement.id`) in a result. */
-export function idsAtPath(data: unknown, path: string): string[] {
-  let level: unknown[] = [data]
-  for (const raw of path.split(".")) {
-    const many = raw.endsWith("[]")
-    const key = many ? raw.slice(0, -2) : raw
-    const next: unknown[] = []
-    for (const node of level) {
-      if (node === null || typeof node !== "object" || Array.isArray(node)) continue
-      const value = (node as Record<string, unknown>)[key]
-      if (many) {
-        if (Array.isArray(value)) next.push(...value)
-      } else if (value !== undefined) next.push(value)
-    }
-    level = next
-  }
-  return [...new Set(level.filter((v): v is string => typeof v === "string" && v !== ""))]
-}
-
 /**
- * The restricted scopes a read's result carries: one `restricted:<kind>:<id>` for every id at
- * the tool's `idPath` whose row is closed to the organization, by the kernel's lookup
- * (`kernel.restricted_among`, 0331), never by the handler or the model.
+ * A read withheld by the room (scope-taint.ts, rule 15e): `scope` joins the turn's `withheld`, the
+ * same as a scope the room floor took away, and the call answers "not read here" with the way
+ * forward, so the requester's card under the reply offers "Continue in a DM" and "Share anyway".
  */
-export async function restrictedStampOf(
-  orgId: string,
-  decl: { kind: string; idPath?: string; paramPath?: string },
-  data: unknown,
-  params?: unknown,
-): Promise<string[]> {
-  const ids = [
-    ...new Set([
-      ...(decl.idPath ? idsAtPath(data, decl.idPath) : []),
-      ...(decl.paramPath ? idsAtPath(params, decl.paramPath) : []),
-    ]),
-  ]
-  if (ids.length === 0) return []
-  const [app, entity] = decl.kind.split(".") as [string, string]
-  const rows = await withPrivilegedDb(orgId, "restricted-rows-stamp", async (db) =>
-    extractRows<{ ids: string[] | null }>(
-      await db.execute(
-        drizzleSql`SELECT ${drizzleSql.raw(quoteIdent(schemaRef("kernel")))}.restricted_among(${orgId}::uuid, ${decl.kind}, ARRAY[${drizzleSql.join(
-          ids.map((id) => drizzleSql`${id}`),
-          drizzleSql`, `,
-        )}]::text[]) AS ids`,
-      ),
-    ),
-  )
-  return (rows[0]?.ids ?? []).map((id) => restrictedScope(app, entity, String(id))).sort()
+function withheldByRoomRead(
+  frame: RunContext,
+  scope: string,
+  toolName: string,
+): { error: ExecuteToolError } {
+  frame.withheld = [...new Set([...(frame.withheld ?? []), scope])]
+  return { error: roomWithheldRefusal(toolName, "shared") }
 }
 
 /**

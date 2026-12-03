@@ -1,0 +1,7 @@
+An agent does not show a closed agreement in a conversation with someone off its list; the asker gets the Continue in a DM card -> apps/api/src/modules/agent/scopes/restricted-room-floor.ts (restrictedRoomFloor, roomWithheldRefusal) ; apps/api/src/modules/apps/execute-tool.ts (THE ROOM FLOOR REACHES IT TOO)
+A search lists only what everyone in the conversation may read, gives no total, and notes some results may be visible only in a direct message -> apps/api/src/modules/agent/scopes/restricted-room-floor.ts (withoutRestrictedRows, ROOM_LIST_NOTE)
+A change to such an agreement is saved and reported done without its details -> apps/api/src/modules/agent/scopes/restricted-room-floor.ts (writeHeldBack)
+An approved change posts its result into the conversation the same way -> apps/api/src/modules/approvals/result-notice.ts (approvalResultForConversation) ; apps/api/src/modules/approvals/cascade.ts (terminalizeApproved)
+A contact's linked records leave such an agreement out -> apps/api/src/modules/contacts/activity.ts (readLinkedRecords, roomHeldRecordIds)
+Earlier answers that quoted it leave the agent's history once someone off the list is in the conversation -> apps/api/src/modules/agent/scopes/room-resource-history.ts (withoutRoomWithheldResourceReads)
+When the list cannot be checked the agent says so and suggests trying again or a direct message -> apps/api/src/modules/agent/scopes/restricted-room-floor.ts (roomWithheldRefusal unchecked, writeHeldBack unchecked)
