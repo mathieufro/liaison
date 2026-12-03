@@ -54,12 +54,11 @@ Without `LIAISON_RELEASE_CHANNEL`, an instance is on `release`. Any other value 
 
 The channel's GitHub pre-release, `nightly-YYYYMMDD`, carries the matching `docker-compose.yml` and `.env.example` (GitHub names that asset `default.env.example`; save it as `.env.example`), and lists the commits since the previous nightly. The newest 14 pre-releases are kept. Images are not removed with them, so a pinned nightly can still be pulled after its pre-release is gone.
 
-To check a signature:
+Images are signed with the Liaison image key. Its public half is `cosign.pub` at the root of the repository. To check a signature:
 
 ```bash
-cosign verify ghcr.io/liaison-sh/liaison:nightly-20270115 \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity https://github.com/mathieufro/liaison/.github/workflows/nightly.yml@refs/heads/main
+curl -fsSLO https://raw.githubusercontent.com/mathieufro/liaison/main/cosign.pub
+cosign verify --key cosign.pub ghcr.io/liaison-sh/liaison:v0.4.2
 ```
 
 ### Migrations only go forward

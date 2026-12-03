@@ -64,7 +64,7 @@ Nightly image tags, version nightly-YYYYMMDD-shortsha, green main, daily -> .git
 Pre-release carries compose and .env.example, notes list commits -> .github/workflows/nightly.yml:193
 Keep 14 pre-releases, images not pruned -> .github/workflows/nightly.yml:16
 Quickstart --channel, keeps the channel on a later run -> deploy/quickstart.sh:20
-cosign identity is the nightly workflow on main -> .github/workflows/nightly.yml:46
+Images signed with the key whose public half is cosign.pub at the repository root -> cosign.pub:1
 Older image refuses to start, message, override -> apps/api/src/db/schema-guard.ts:62
 Refused before migrate, reconcile and serve -> apps/api/scripts/entrypoint.sh:88
 Running containers are not touched -> apps/api/src/db/schema-guard.ts:13
