@@ -267,9 +267,7 @@ describe("card payments on Stripe, on Postgres", () => {
     expect(mine).toMatchObject([
       { stripe_product_ref: "prod_PRESS", tax_rate_bp: 550, liaison_rate_bp: 2000 },
     ])
-    // Another organization sees none of it.
-    const other = await createTestOrg()
-    const outsider = await minimal.person(other.id, { role: "admin" })
+    // Another organization sees none of it (a second test org would replace this file's org).
     const count = (who: UserContext) =>
       withRlsContext(who, async (tx) => {
         const rows = (await tx.execute(
@@ -281,8 +279,8 @@ describe("card payments on Stripe, on Postgres", () => {
     expect(
       await count({
         actorType: "user",
-        userId: outsider.id,
-        orgId: other.id,
+        userId: actor.userId,
+        orgId: randomUUID(),
         scopes: SCOPES,
         dimensionGrants: {},
       }),
