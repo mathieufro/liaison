@@ -451,6 +451,13 @@
         "ambiguous": "À déterminer",
         "unconfigured": "Non configuré"
       },
+      "stripeProductRates": "Taux de TVA des produits Stripe",
+      "stripeProductRatesHelp": "Taux qu'une personne a conservés pour un produit Stripe lors d'une revue de TVA (un taux réduit, par exemple) : les factures de ce produit à ce taux sont émises sans revue. Supprimez-en un et sa prochaine facture est de nouveau revue.",
+      "product": "Produit",
+      "stripeProduct": "Produit Stripe",
+      "rateKept": "Taux conservé",
+      "insteadOf": "Au lieu de",
+      "remove": "Supprimer",
       "hsCodes": "Bibliothèque de codes SH",
       "code": "Code",
       "description": "Description",

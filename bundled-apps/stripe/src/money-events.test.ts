@@ -452,6 +452,51 @@ describe("finalized invoices carry what invoicing issues from", () => {
       },
     ])
   })
+
+  it("each line names its Stripe product and price, so a person's decision on a product's rate can be remembered", async () => {
+    taxRates.set("txr_55", 5.5)
+    stripeMockSeed("invoices", {
+      id: "in_P1",
+      status: "open",
+      lines: {
+        object: "list",
+        has_more: false,
+        data: [
+          // The current line shape: the price and its product as ids.
+          {
+            id: "il_p1",
+            description: "Magazine subscription",
+            quantity: 1,
+            amount: 1000,
+            pricing: { price_details: { price: "price_MAG", product: "prod_MAG" } },
+            taxes: [
+              {
+                amount: 55,
+                taxable_amount: 1000,
+                tax_behavior: "exclusive",
+                tax_rate_details: { tax_rate: "txr_55" },
+              },
+            ],
+          },
+          // The older shape: the price object, its product expanded.
+          {
+            id: "il_p2",
+            description: "E-book",
+            quantity: 1,
+            amount: 500,
+            price: { id: "price_BOOK", product: { id: "prod_BOOK", name: "E-book" } },
+            taxes: [],
+          },
+        ],
+      },
+    })
+    await deliver("invoice.finalized", "in_P1")
+    const e = of("invoice:finalized").find((x) => x.data.stripe_invoice_id === "in_P1")
+    expect(e?.data.lines).toMatchObject([
+      { tax_rate_bp: 550, product_id: "prod_MAG", price_id: "price_MAG" },
+      { tax_minor: "0", product_id: "prod_BOOK", price_id: "price_BOOK", product_name: "E-book" },
+    ])
+  })
 })
 
 describe("the reads invoicing calls", () => {

@@ -451,6 +451,13 @@
         "ambiguous": "To be decided",
         "unconfigured": "Not configured"
       },
+      "stripeProductRates": "Stripe product VAT rates",
+      "stripeProductRatesHelp": "Rates a person kept for a Stripe product on a tax review (a reduced rate, say): that product's invoices at that rate issue without a review. Remove one and its next invoice is reviewed again.",
+      "product": "Product",
+      "stripeProduct": "Stripe product",
+      "rateKept": "Rate kept",
+      "insteadOf": "Instead of",
+      "remove": "Remove",
       "hsCodes": "HS code library",
       "code": "Code",
       "description": "Description",

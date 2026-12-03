@@ -270,6 +270,7 @@ export { retainerTimeboxRollJobHandler } from "./retainer-timebox-roll"
 export { unbilledDraftsSweepJobHandler } from "./unbilled-drafts-sweep"
 
 import { backfillOrderNumbers } from "./handlers/backfill-order-numbers"
+import { stripeProductRateDelete, stripeProductRatesList } from "./handlers/stripe-product-rates"
 import { deferredTaxOverride, deferredTaxOverridePreflight } from "./handlers/tax-override"
 
 // --- Data-export handler (kernel `export` tool — manifest `export.handler`) — BL-188 ---
@@ -402,13 +403,21 @@ export const contactRelationshipsGetHandler = (
   ctx: Parameters<typeof contactRelationshipsGet>[0],
 ) => contactRelationshipsGet(ctx, params)
 export const deferredTaxOverrideHandler = (
-  params: { deferred_id?: string; mode?: string },
+  params: Parameters<typeof deferredTaxOverride>[1],
   ctx: Parameters<typeof deferredTaxOverride>[0],
 ) => deferredTaxOverride(ctx, params)
 export const deferredTaxOverridePreflightHandler = (
-  params: { deferred_id?: string; mode?: string },
+  params: Parameters<typeof deferredTaxOverridePreflight>[1],
   ctx: Parameters<typeof deferredTaxOverridePreflight>[0],
 ) => deferredTaxOverridePreflight(ctx, params)
+export const stripeProductRatesListHandler = (
+  params: Parameters<typeof stripeProductRatesList>[1],
+  ctx: Parameters<typeof stripeProductRatesList>[0],
+) => stripeProductRatesList(ctx, params)
+export const stripeProductRateDeleteHandler = (
+  params: Parameters<typeof stripeProductRateDelete>[1],
+  ctx: Parameters<typeof stripeProductRateDelete>[0],
+) => stripeProductRateDelete(ctx, params)
 export const deferredListHandler = (
   params: Parameters<typeof deferredList>[1],
   ctx: Parameters<typeof deferredList>[0],

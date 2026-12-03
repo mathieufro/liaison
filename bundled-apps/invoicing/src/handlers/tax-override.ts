@@ -23,6 +23,9 @@
 // Liaison's own tax rule gives the customer (the invoice totals what the customer paid). A Stripe
 // invoice on a buyer VAT number that cannot carry the reverse charge (vat_id_unverified,
 // vat_id_malformed, or a VIES wait) takes as_computed without the number, like a Shopify order.
+// A person's shopify_reported on a Stripe rate mismatch may be remembered for the product
+// (`remember_for_product`, stripe-product-rates.ts): that call is never auto-approved, and only a
+// person's approval or own click records the rule; an agent acting alone issues and is told so.
 
 import { refuseTool, type ToolRefusal } from "@liaison/app-sdk"
 import {
@@ -44,6 +47,7 @@ import {
   onStripeInvoiceFinalized,
   type StripeCtx,
 } from "./stripe-invoice-finalized"
+import { personDeciding, rememberable, rememberProductRates } from "./stripe-product-rates"
 
 export const TAX_OVERRIDE_MODES: readonly TaxOverrideMode[] = ["shopify_reported", "as_computed"]
 
@@ -55,6 +59,9 @@ export type TaxOverrideResult =
       deferred_id: string
       mode: TaxOverrideMode
       documents: Array<{ document_id: string; number: string; scope: string }>
+      /** `remember_for_product`: the product rates now remembered, and why none were, if so. */
+      remembered?: Array<{ product_ref: string; tax_rate_bp: number; liaison_rate_bp: number }>
+      not_remembered?: string
     }
   | { status: "error"; error: { code: string; message: string } }
   | ToolRefusal
@@ -62,6 +69,8 @@ export type TaxOverrideResult =
 function err(code: string, message: string): TaxOverrideResult {
   return { status: "error", error: { code, message } }
 }
+
+type OverrideInput = { deferred_id?: string; mode?: string; remember_for_product?: boolean }
 
 type ParkCheck =
   | { ok: true; id: string; mode: TaxOverrideMode; row: Record<string, unknown> }
@@ -76,10 +85,7 @@ function refuse(code: string, message: string): ParkCheck {
  * The checks shared by the stage-time preflight and the handler: the params are well formed, the
  * park exists, is still open and is a tax review. Read-only.
  */
-async function checkPark(
-  ctx: OrderPaidCtx,
-  input: { deferred_id?: string; mode?: string },
-): Promise<ParkCheck> {
+async function checkPark(ctx: OrderPaidCtx, input: OverrideInput): Promise<ParkCheck> {
   const id = typeof input.deferred_id === "string" ? input.deferred_id.trim() : ""
   if (!id) return refuse("invalid_params", "deferred_id is required")
   const mode = input.mode as TaxOverrideMode
@@ -92,6 +98,17 @@ async function checkPark(
     return refuse("already_resolved", `deferred event ${id} is already ${String(row.status)}`)
   }
   const blockedOn = (row.blocked_on as Record<string, unknown> | null) ?? {}
+  // Remembering a product's rate keeps Stripe's rate: only shopify_reported on a Stripe rate review.
+  if (input.remember_for_product === true) {
+    const stripe =
+      (row.event_payload_json as { kind?: unknown } | null)?.kind === STRIPE_INVOICE_PARK
+    if (!stripe || row.reason !== "stripe_tax_mismatch" || mode !== "shopify_reported") {
+      return refuse(
+        "invalid_params",
+        `remember_for_product remembers that a Stripe product takes the rate Stripe charged: it goes with mode shopify_reported on a Stripe invoice parked on stripe_tax_mismatch. Deferred event ${id} is ${stripe ? `parked on ${String(row.reason ?? "unknown")}` : "not a Stripe invoice"}${mode !== "shopify_reported" ? ` and the mode is ${mode}` : ""}: call it without remember_for_product.`,
+      )
+    }
+  }
   // A VIES wait (an outage, or no outbound access to VIES): it issues by itself once VIES answers;
   // a person who will not wait issues it without the number (as_computed). A Stripe invoice's
   // wait is decided in Stripe (its customer's tax ID) and by the click that re-reads it.
@@ -132,21 +149,23 @@ async function checkPark(
  */
 export async function deferredTaxOverridePreflight(
   ctx: OrderPaidCtx,
-  input: { deferred_id?: string; mode?: string },
-): Promise<{ ok: true } | { error: { code: string; message: string } }> {
+  input: OverrideInput,
+): Promise<{ ok: true; noAutoApprove?: true } | { error: { code: string; message: string } }> {
   const check = await checkPark(ctx, input)
-  return check.ok ? { ok: true } : { error: check.error.error }
+  if (!check.ok) return { error: check.error.error }
+  // Remembering a product's rate is a person's decision: no auto-approve policy answers it.
+  return input.remember_for_product === true ? { ok: true, noAutoApprove: true } : { ok: true }
 }
 
 export async function deferredTaxOverride(
   ctx: OrderPaidCtx,
-  input: { deferred_id?: string; mode?: string },
+  input: OverrideInput,
 ): Promise<TaxOverrideResult> {
   const check = await checkPark(ctx, input)
   if (!check.ok) return check.error
   const { id, mode, row } = check
   if ((row.event_payload_json as { kind?: unknown } | null)?.kind === STRIPE_INVOICE_PARK)
-    return stripeTaxOverride(ctx, id, mode, row)
+    return stripeTaxOverride(ctx, id, mode, row, input.remember_for_product === true)
   const payload = row.event_payload_json as OrderPaidPayload
   const result = await onShopifyOrderPaid(
     {
@@ -247,6 +266,7 @@ async function stripeTaxOverride(
   id: string,
   mode: TaxOverrideMode,
   row: Record<string, unknown>,
+  rememberForProduct = false,
 ): Promise<TaxOverrideResult> {
   const stored = (row.event_payload_json ?? {}) as { stripe_invoice_id?: unknown }
   const stripeInvoiceId = String(stored.stripe_invoice_id ?? "")
@@ -297,5 +317,50 @@ async function stripeTaxOverride(
     })
   }
   // The issue closed the invoice's parks and their Home items (closeSale).
-  return { status: "completed", deferred_id: id, mode, documents }
+  if (!rememberForProduct) return { status: "completed", deferred_id: id, mode, documents }
+  return {
+    status: "completed",
+    deferred_id: id,
+    mode,
+    documents,
+    ...(await remember(stripeCtx, id, result)),
+  }
+}
+
+/** A person's `remember_for_product`: each rate-mismatched line's product takes the rate Stripe charged. */
+async function remember(
+  ctx: OrderPaidCtx & StripeCtx,
+  id: string,
+  result: Awaited<ReturnType<typeof onStripeInvoiceFinalized>>,
+): Promise<{
+  remembered: Array<{ product_ref: string; tax_rate_bp: number; liaison_rate_bp: number }>
+  not_remembered?: string
+}> {
+  if (result.status !== "ok" || !result.issuer_profile_id)
+    return {
+      remembered: [],
+      not_remembered: "the invoice was issued already, so nothing was decided on its lines",
+    }
+  const lines = rememberable(result.rate_lines ?? [])
+  if (lines.length === 0)
+    return {
+      remembered: [],
+      not_remembered:
+        "no line was charged at a rate other than Liaison's on a product Stripe names, so there is nothing to remember",
+    }
+  const decidedBy = await personDeciding(ctx)
+  if (!decidedBy)
+    return {
+      remembered: [],
+      not_remembered:
+        "only a person remembers a product's rate (an approved card or their own click): the invoice was issued, and the next one of this product parks again; propose deferred_tax_override with remember_for_product on the next park for a person to approve",
+    }
+  return {
+    remembered: await rememberProductRates(ctx, {
+      issuerProfileId: result.issuer_profile_id,
+      lines,
+      decidedBy,
+      deferredId: id,
+    }),
+  }
 }

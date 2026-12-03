@@ -334,6 +334,16 @@ export async function invoiceLine(
   const pricing = (l.pricing ?? {}) as Obj
   const productName =
     (pricing.price_details as Obj | undefined)?.product ?? (l.price as Obj | undefined)?.product
+  // The product and price the line sells (an id, or the expanded object's id), so invoicing can
+  // remember a person's decision on a product's VAT rate.
+  const idIn = (v: unknown): string | null =>
+    typeof v === "string" && v
+      ? v
+      : v && typeof (v as Obj).id === "string"
+        ? String((v as Obj).id)
+        : null
+  const productId = idIn(productName)
+  const priceId = idIn((pricing.price_details as Obj | undefined)?.price) ?? idIn(l.price)
   return {
     description,
     quantity,
@@ -355,6 +365,8 @@ export async function invoiceLine(
       typeof productName === "string"
         ? null
         : scan((productName as Obj | undefined)?.name, "product name", tally),
+    ...(productId ? { product_id: productId } : {}),
+    ...(priceId ? { price_id: priceId } : {}),
   }
 }
 

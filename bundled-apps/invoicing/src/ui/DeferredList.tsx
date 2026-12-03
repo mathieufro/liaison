@@ -31,6 +31,26 @@ export function visibleDeferredItems(items: DeferredItem[]): DeferredItem[] {
   )
 }
 
+/**
+ * A Stripe invoice parked on a line's rate whose line names its Stripe product: a person may keep
+ * Stripe's rate and remember it for the product (`remember_for_product`).
+ */
+export function rememberableProduct(item: DeferredItem): boolean {
+  const blocked = item.blocked_on ?? {}
+  if (item.reason !== "stripe_tax_mismatch" || typeof blocked.stripe_invoice_id !== "string")
+    return false
+  const lines = Array.isArray(blocked.lines)
+    ? (blocked.lines as Array<Record<string, unknown>>)
+    : []
+  return lines.some(
+    (l) =>
+      typeof l.product_ref === "string" &&
+      l.product_ref !== "" &&
+      typeof l.liaison_rate_bp === "number" &&
+      l.liaison_rate_bp !== l.tax_rate_bp,
+  )
+}
+
 /** The note a tax override click leaves on its row. */
 export function taxOverrideNote(result: unknown): { text: string; isError: boolean } {
   if (result && typeof result === "object") {
@@ -136,11 +156,15 @@ export const InvoicingDeferred: Component<{ entityId?: string }> = () => {
   const [items, { refetch }] = createResource(loadDeferred)
   const [notes, setNotes] = createSignal<Record<string, { text: string; isError: boolean }>>({})
 
-  const decide = async (id: string, mode: "shopify_reported" | "as_computed") => {
+  const decide = async (id: string, mode: "shopify_reported" | "as_computed", remember = false) => {
     let note: { text: string; isError: boolean }
     try {
       note = taxOverrideNote(
-        await app.invokeTool<unknown>("deferred_tax_override", { deferred_id: id, mode }),
+        await app.invokeTool<unknown>("deferred_tax_override", {
+          deferred_id: id,
+          mode,
+          ...(remember ? { remember_for_product: true } : {}),
+        }),
       )
     } catch (e) {
       note = { text: e instanceof Error ? e.message : tr("The action failed."), isError: true }
@@ -188,6 +212,14 @@ export const InvoicingDeferred: Component<{ entityId?: string }> = () => {
                     <Button onClick={() => void decide(item.id, "as_computed")}>
                       {tr("Issue as computed")}
                     </Button>
+                    <Show when={rememberableProduct(item)}>
+                      <Button
+                        data-testid={`deferred-remember-${item.id}`}
+                        onClick={() => void decide(item.id, "shopify_reported", true)}
+                      >
+                        {tr("Keep Stripe's rate for this product")}
+                      </Button>
+                    </Show>
                   </div>
                 </Show>
                 <Show when={notes()[item.id]}>

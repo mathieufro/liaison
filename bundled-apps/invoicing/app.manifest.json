@@ -1796,6 +1796,24 @@
         ]
       }
     },
+    "stripe_product_rates": {
+      "rlsScope": "settings",
+      "fields": {
+        "issuer_profile_id": {
+          "type": "uuid",
+          "references": { "table": "issuer_profiles", "column": "id", "onDelete": "cascade" }
+        },
+        "stripe_product_ref": "text",
+        "product_name": "text?",
+        "tax_rate_bp": "integer",
+        "liaison_rate_bp": "integer",
+        "decided_by": { "type": "uuid", "userRef": true, "onErase": "anonymize", "required": false },
+        "deferred_id": "text?"
+      },
+      "constraints": {
+        "unique": [["issuer_profile_id", "stripe_product_ref", "tax_rate_bp", "liaison_rate_bp"]]
+      }
+    },
     "hs_code_library": {
       "rlsScope": "settings",
       "fields": {
@@ -3431,6 +3449,10 @@
             "type": "string",
             "enum": ["shopify_reported", "as_computed"],
             "description": "shopify_reported: the tax Shopify reported on each line. as_computed: the tax treatment's own rate on every line."
+          },
+          "remember_for_product": {
+            "type": "boolean",
+            "description": "Stripe stripe_tax_mismatch with mode shopify_reported only: also remember that each mismatched line's Stripe product takes the rate Stripe charged, so its next invoices at that rate issue on their own. A person's decision: the call is never auto-approved."
           }
         },
         "required": ["deferred_id", "mode"]
@@ -3595,6 +3617,31 @@
         "properties": {}
       },
       "readOnly": true
+    },
+    "stripe_product_rates_list": {
+      "description": "List the VAT rates people remembered for Stripe products (deferred_tax_override with remember_for_product): each row is an issuer, a Stripe product (or price) id, the rate Stripe charges it (tax_rate_bp) and the rate Liaison's tax rule gives the buyer where it applies (liaison_rate_bp). A Stripe invoice line of that product at that rate issues without a tax review.",
+      "requiredScopes": ["invoicing:settings:read"],
+      "handler": "stripeProductRatesListHandler",
+      "params": {
+        "type": "object",
+        "properties": {
+          "limit": { "type": "integer" }
+        }
+      },
+      "readOnly": true
+    },
+    "stripe_product_rate_delete": {
+      "description": "Forget a remembered Stripe product rate by its id (from stripe_product_rates_list): that product's next invoice at that rate parks for a person's tax review again. Invoices already issued keep their rate.",
+      "requiredScopes": ["invoicing:settings:write"],
+      "handler": "stripeProductRateDeleteHandler",
+      "writesToTable": "app_invoicing.stripe_product_rates",
+      "params": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "description": "The remembered rate's id." }
+        },
+        "required": ["id"]
+      }
     },
     "settings_hs_code_list": {
       "description": "List the org's HS-code library entries.",
@@ -8773,6 +8820,55 @@
                 "format": "basisPoints"
               }
             ]
+          }
+        ]
+      },
+      {
+        "id": "stripe-product-rates",
+        "title": "Stripe product VAT rates",
+        "titleKey": "kernel.appSettings.invoicing.stripeProductRates",
+        "description": "Rates a person kept for a Stripe product on a tax review (a reduced rate, say): that product's invoices at that rate issue without a review. Remove one and its next invoice is reviewed again.",
+        "descriptionKey": "kernel.appSettings.invoicing.stripeProductRatesHelp",
+        "scope": "org",
+        "adminScope": "invoicing:settings:read",
+        "blocks": [
+          {
+            "block": "list",
+            "ops": {
+              "list": "stripe_product_rates_list",
+              "archive": "stripe_product_rate_delete"
+            },
+            "columns": [
+              {
+                "key": "product_name",
+                "label": "Product",
+                "labelKey": "kernel.appSettings.invoicing.product"
+              },
+              {
+                "key": "stripe_product_ref",
+                "label": "Stripe product",
+                "labelKey": "kernel.appSettings.invoicing.stripeProduct"
+              },
+              {
+                "key": "tax_rate_bp",
+                "label": "Rate kept",
+                "labelKey": "kernel.appSettings.invoicing.rateKept",
+                "format": "basisPoints"
+              },
+              {
+                "key": "liaison_rate_bp",
+                "label": "Instead of",
+                "labelKey": "kernel.appSettings.invoicing.insteadOf",
+                "format": "basisPoints"
+              },
+              {
+                "key": "issuer_legal_name",
+                "label": "Issuer profile",
+                "labelKey": "kernel.appSettings.invoicing.issuerProfile"
+              }
+            ],
+            "archiveLabel": "Remove",
+            "archiveLabelKey": "kernel.appSettings.invoicing.remove"
           }
         ]
       },

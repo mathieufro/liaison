@@ -6,9 +6,14 @@
 // integration suite.
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test"
 import { seedConfirmedIdentity } from "../einvoicing/test-fixtures"
+import { lineTax } from "../money"
 import { deferredRetryJobHandler } from "./deferred-dispatch"
 import { reconcileStripePayments } from "./reconcile-stripe-payments"
-import { onStripeInvoiceFinalized, type StripeInvoicePayload } from "./stripe-invoice-finalized"
+import {
+  collectedAtRate,
+  onStripeInvoiceFinalized,
+  type StripeInvoicePayload,
+} from "./stripe-invoice-finalized"
 import {
   onStripeInvoiceClosed,
   onStripeInvoicePaid,
@@ -16,6 +21,7 @@ import {
 } from "./stripe-invoice-paid"
 import { CONTACT, finalized, invoices, parks, stripeCtx, stripeDb } from "./stripe-money.testkit"
 import { invoiceFromStripePayment, onStripePaymentUnmatched } from "./stripe-payment-unmatched"
+import { stripeProductRateDelete, stripeProductRatesList } from "./stripe-product-rates"
 import { onStripeRefundCreated } from "./stripe-refund-created"
 import { deferredTaxOverride, deferredTaxOverridePreflight } from "./tax-override"
 
@@ -515,6 +521,10 @@ describe("Stripe invoices handled by invoicing", () => {
         )
         expect(detail).toContain("art. 293 B du CGI")
         expect(detail).toContain("let Stripe send the invoices of card payments")
+        // A VAT-registered issuer that has not entered its number is told that first.
+        const addNumber = detail.indexOf("add your VAT number in the issuer profile")
+        expect(addNumber).toBeGreaterThan(-1)
+        expect(addNumber).toBeLessThan(detail.indexOf("art. 293 B du CGI"))
       }
     })
 
@@ -631,6 +641,235 @@ describe("Stripe invoices handled by invoicing", () => {
       // 150.00 -> 125.00 + 25.00; 100.00 -> 83.33 + 16.67.
       expect(String(doc.tax_total_minor)).toBe("4167")
       expect(String(doc.subtotal_minor)).toBe("20833")
+    })
+
+    test("as_computed splits a negative line (a Stripe proration credit) like a positive one: rounded half up on its size, the sign kept", async () => {
+      // Every split is within one minor unit of the tax its net carries at the rate, whatever the
+      // sign: issuing accepts the collected tax only that close.
+      for (const paid of [-10000, -1, -99999, -12345, 0, 1, 10000, 12345, 99999]) {
+        for (const rateBp of [2000, 550, 210, 1000]) {
+          const [l] = collectedAtRate(
+            [
+              {
+                description: "x",
+                quantity: 1,
+                unit_amount_excl_minor: String(paid),
+                tax_minor: "0",
+              },
+            ],
+            rateBp,
+          ) as NonNullable<ReturnType<typeof collectedAtRate>>
+          const excl = BigInt(String(l?.unit_amount_excl_minor))
+          const tax = BigInt(String(l?.tax_minor))
+          expect(excl + tax).toBe(BigInt(paid))
+          const want = lineTax({ subtotal_minor: excl, tax_rate_bp: rateBp })
+          const off = tax > want ? tax - want : want - tax
+          expect(off <= 1n).toBe(true)
+          // The same size splits the same way, positive or negative.
+          if (paid < 0) {
+            const [pos] = collectedAtRate(
+              [
+                {
+                  description: "x",
+                  quantity: 1,
+                  unit_amount_excl_minor: String(-paid),
+                  tax_minor: "0",
+                },
+              ],
+              rateBp,
+            ) as NonNullable<ReturnType<typeof collectedAtRate>>
+            expect(String(pos?.unit_amount_excl_minor)).toBe(String(-excl))
+          }
+        }
+      }
+      // -100.00 at 20 %: -83.33 + -16.67, as lineTax computes -16.67 on -83.33.
+      const [credit] = collectedAtRate(
+        [{ description: "x", quantity: 1, unit_amount_excl_minor: "-10000", tax_minor: "0" }],
+        2000,
+      ) as NonNullable<ReturnType<typeof collectedAtRate>>
+      expect(credit).toMatchObject({ unit_amount_excl_minor: "-8333", tax_minor: "-1667" })
+
+      // The invoice of a plan change: the new plan, less a proration credit for the old one.
+      const db = stripeDb()
+      const payload = finalized({
+        total_minor: "10000",
+        tax_minor: "0",
+        lines: [
+          {
+            description: "Team plan",
+            quantity: 1,
+            unit_amount_excl_minor: "20000",
+            tax_rate_bp: 0,
+            tax_minor: "0",
+          },
+          {
+            description: "Unused time on Pro plan",
+            quantity: 1,
+            unit_amount_excl_minor: "-10000",
+            tax_rate_bp: 0,
+            tax_minor: "0",
+          },
+        ],
+      })
+      const ctx = stripeCtx(db, {
+        executeTool: (async (tool: string) =>
+          tool === "stripe:invoice_payload"
+            ? { status: "completed", result: { invoice: payload } }
+            : { status: "error", error: { code: "absent", message: "absent" } }) as never,
+      })
+      await onStripeInvoiceFinalized(payload, ctx)
+      const park = parks(db)[0] as Record<string, unknown>
+      const host = { ...ctx, resolveContact: async () => ({ id: CONTACT }) }
+      const res = await deferredTaxOverride(host, {
+        deferred_id: String(park.id),
+        mode: "as_computed",
+      })
+      expect(res.status).toBe("completed")
+      const doc = invoices(db)[0] as Record<string, unknown>
+      // 200.00 -> 166.67 + 33.33; -100.00 -> -83.33 + -16.67.
+      expect(String(doc.grand_total_minor)).toBe("10000")
+      expect(String(doc.subtotal_minor)).toBe("8334")
+      expect(String(doc.tax_total_minor)).toBe("1666")
+    })
+
+    describe("a person's decision that a product takes a reduced rate is remembered", () => {
+      /** A French press subscription Stripe charged at `rateBp`, with its Stripe product. */
+      const press = (id: string, rateBp: number, product = "prod_PRESS") => {
+        const p = rated(rateBp, { stripe_invoice_id: id, number: `ST-${id}` })
+        return {
+          ...p,
+          lines: (p.lines ?? []).map((l) => ({
+            ...l,
+            description: "Le Journal, monthly",
+            product_id: product,
+            price_id: `price_${product}`,
+          })),
+        }
+      }
+      /** The host's context, reading `current()` back from Stripe; who acts is `who`. */
+      const hostOf = (
+        db: ReturnType<typeof stripeDb>,
+        current: () => StripeInvoicePayload,
+        who: "person_approved" | "person_click" | "agent",
+      ) => {
+        const ctx = stripeCtx(db, {
+          executeTool: (async (tool: string) =>
+            tool === "stripe:invoice_payload"
+              ? { status: "completed", result: { invoice: current() } }
+              : { status: "error", error: { code: "absent", message: "absent" } }) as never,
+        })
+        return {
+          ...ctx,
+          resolveContact: async () => ({ id: CONTACT }),
+          approval:
+            who === "person_approved"
+              ? {
+                  approvalRequestId: "req-1",
+                  approvalDeciderId: "person-1",
+                  toolName: "invoicing:deferred_tax_override",
+                }
+              : null,
+          turn: {
+            get: async () => ({ agentId: who === "agent" ? "agent-1" : null, hasPerson: true }),
+          },
+        }
+      }
+
+      test("the park offers it; remembered by a person, the product's next invoice at that rate issues, another rate or product still parks, and a removed rule parks again", async () => {
+        const db = stripeDb()
+        let current = press("in_1", 550)
+        const host = hostOf(db, () => current, "person_approved")
+        await onStripeInvoiceFinalized(current, host)
+        const park = parks(db)[0] as Record<string, unknown>
+        const blocked = park.blocked_on as Record<string, unknown>
+        expect((blocked.lines as Array<Record<string, unknown>>)[0]).toMatchObject({
+          tax_rate_bp: 550,
+          liaison_rate_bp: 2000,
+          product_ref: "prod_PRESS",
+        })
+        expect(String(blocked.detail)).toContain("remember_for_product")
+
+        // Remembering is a person's decision: no auto-approve policy may answer it.
+        expect(
+          await deferredTaxOverridePreflight(host, {
+            deferred_id: String(park.id),
+            mode: "shopify_reported",
+            remember_for_product: true,
+          }),
+        ).toEqual({ ok: true, noAutoApprove: true })
+        // It keeps Stripe's rate: as_computed has nothing to remember.
+        expect(
+          await deferredTaxOverridePreflight(host, {
+            deferred_id: String(park.id),
+            mode: "as_computed",
+            remember_for_product: true,
+          }),
+        ).toMatchObject({ error: { code: "invalid_params" } })
+
+        const res = await deferredTaxOverride(host, {
+          deferred_id: String(park.id),
+          mode: "shopify_reported",
+          remember_for_product: true,
+        })
+        expect(res).toMatchObject({
+          status: "completed",
+          remembered: [{ product_ref: "prod_PRESS", tax_rate_bp: 550 }],
+        })
+        expect(String((invoices(db)[0] as Record<string, unknown>).tax_total_minor)).toBe("550")
+        expect(db.__all("stripe_product_rates")).toHaveLength(1)
+
+        // Next month: the same product at 5.5 % issues on its own.
+        current = press("in_2", 550)
+        expect((await onStripeInvoiceFinalized(current, host)).status).toBe("ok")
+        // Another rate on that product, or 5.5 % on another product: a person decides again.
+        expect((await onStripeInvoiceFinalized(press("in_3", 210), host)).status).toBe("deferred")
+        expect(
+          (await onStripeInvoiceFinalized(press("in_4", 550, "prod_SOFTWARE"), host)).status,
+        ).toBe("deferred")
+
+        // The rule is listed, and once removed the product parks again.
+        const listed = (await stripeProductRatesList(host, {})).items
+        expect(listed).toMatchObject([
+          {
+            stripe_product_ref: "prod_PRESS",
+            tax_rate_bp: 550,
+            liaison_rate_bp: 2000,
+            decided_by: "person-1",
+          },
+        ])
+        const removed = await stripeProductRateDelete(host, { id: String(listed[0]?.id) })
+        expect(removed).toMatchObject({ status: "completed", deleted: true })
+        expect((await stripeProductRatesList(host, {})).items).toEqual([])
+        expect((await onStripeInvoiceFinalized(press("in_5", 550), host)).status).toBe("deferred")
+      })
+
+      test("a person's own click remembers it too; an agent acting without a person's approval issues but never remembers", async () => {
+        const clickDb = stripeDb()
+        const one = press("in_1", 550)
+        const click = hostOf(clickDb, () => one, "person_click")
+        await onStripeInvoiceFinalized(one, click)
+        const clicked = await deferredTaxOverride(click, {
+          deferred_id: String((parks(clickDb)[0] as Record<string, unknown>).id),
+          mode: "shopify_reported",
+          remember_for_product: true,
+        })
+        expect(clicked).toMatchObject({ status: "completed" })
+        expect(clickDb.__all("stripe_product_rates")).toHaveLength(1)
+
+        const agentDb = stripeDb()
+        const agent = hostOf(agentDb, () => one, "agent")
+        await onStripeInvoiceFinalized(one, agent)
+        const res = await deferredTaxOverride(agent, {
+          deferred_id: String((parks(agentDb)[0] as Record<string, unknown>).id),
+          mode: "shopify_reported",
+          remember_for_product: true,
+        })
+        expect(res).toMatchObject({ status: "completed", remembered: [] })
+        expect(String((res as { not_remembered?: string }).not_remembered)).toContain(
+          "only a person",
+        )
+        expect(agentDb.__all("stripe_product_rates")).toHaveLength(0)
+      })
     })
 
     test("a French consumer Stripe taxed at 20 % still issues", async () => {

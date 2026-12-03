@@ -739,6 +739,7 @@ export const FR: Record<string, string> = {
   "Who issues what": "Qui facture quoi",
   "If both invoiced the same sale, it would be invoiced twice.":
     "Si les deux facturaient la même vente, elle serait facturée deux fois.",
+  "Keep Stripe's rate for this product": "Garder le taux de Stripe pour ce produit",
   "Kind of sale": "Type de vente",
   "Who invoices": "Qui facture",
   "Default for French companies": "Par défaut pour les entreprises françaises",

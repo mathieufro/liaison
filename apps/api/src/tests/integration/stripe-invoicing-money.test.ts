@@ -10,8 +10,9 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, setSystemTime } f
 import { randomUUID } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
+import { sql as drizzleSql } from "drizzle-orm"
 import { sql } from "~/db"
-import type { UserContext } from "~/db/rls"
+import { type UserContext, withRlsContext } from "~/db/rls"
 import {
   flushEventHandlers,
   initEventBus,
@@ -222,6 +223,77 @@ describe("card payments on Stripe, on Postgres", () => {
     resetAppRegistries()
     await releaseTestLock()
   })
+
+  it("a Stripe product whose reduced rate a person remembered issues at that rate; another product parks; the rule is listed and removed in this org only", async () => {
+    const iss = await issuer()
+    const press = (id: string, product: string) =>
+      invoiceEvent(id, {
+        total_minor: "10550",
+        tax_minor: "550",
+        lines: [
+          {
+            description: "Le Journal, monthly",
+            quantity: 1,
+            unit_amount_excl_minor: "10000",
+            tax_rate_bp: 550,
+            tax_minor: "550",
+            product_id: product,
+            price_id: `price_${product}`,
+          },
+        ],
+      })
+    // What a person's deferred_tax_override with remember_for_product records.
+    await sql.unsafe(
+      insertSql("app_invoicing.stripe_product_rates", {
+        id: randomUUID(),
+        org_id: ORG,
+        issuer_profile_id: iss,
+        stripe_product_ref: "prod_PRESS",
+        product_name: "Le Journal, monthly",
+        tax_rate_bp: 550,
+        liaison_rate_bp: 2000,
+        decided_by: actor.userId,
+      }),
+    )
+    await deliver("invoice", "finalized", press("in_pr1", "prod_PRESS"))
+    await deliver("invoice", "finalized", press("in_pr2", "prod_SOFTWARE"))
+    expect((await docs(iss)).map((r) => [r.external_ref, r.total])).toEqual([
+      ["stripe:in_pr1", "10550"],
+    ])
+
+    const listed = await tool("stripe_product_rates_list", {})
+    const items = (listed.data?.items ?? []) as Row[]
+    const mine = items.filter((r) => r.issuer_profile_id === iss)
+    expect(mine).toMatchObject([
+      { stripe_product_ref: "prod_PRESS", tax_rate_bp: 550, liaison_rate_bp: 2000 },
+    ])
+    // Another organization sees none of it.
+    const other = await createTestOrg()
+    const outsider = await minimal.person(other.id, { role: "admin" })
+    const count = (who: UserContext) =>
+      withRlsContext(who, async (tx) => {
+        const rows = (await tx.execute(
+          drizzleSql`SELECT count(*)::int AS n FROM app_invoicing.stripe_product_rates`,
+        )) as unknown as Row[]
+        return Number(rows[0]?.n)
+      })
+    expect(await count(actor)).toBeGreaterThan(0)
+    expect(
+      await count({
+        actorType: "user",
+        userId: outsider.id,
+        orgId: other.id,
+        scopes: SCOPES,
+        dimensionGrants: {},
+      }),
+    ).toBe(0)
+
+    expect(
+      (await tool("stripe_product_rate_delete", { id: String(mine[0]?.id) })).data,
+    ).toMatchObject({ status: "completed", deleted: true })
+    await deliver("invoice", "finalized", press("in_pr3", "prod_PRESS"))
+    expect((await docs(iss)).map((r) => r.external_ref)).toEqual(["stripe:in_pr1"])
+  }, 60_000)
 
   it("two concurrent finalized handlers for one Stripe invoice leave one document and no gap in the numbers", async () => {
     const iss = await issuer()

@@ -1,0 +1,1 @@
+A finalized invoice's line carries its Stripe product and price ids -> bundled-apps/stripe/src/money-events.ts (invoiceLine)

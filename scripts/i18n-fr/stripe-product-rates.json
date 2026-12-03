@@ -1,0 +1,11 @@
+{
+  "key": {
+    "kernel.appSettings.invoicing.stripeProductRates": "Taux de TVA des produits Stripe",
+    "kernel.appSettings.invoicing.stripeProductRatesHelp": "Taux qu'une personne a conservés pour un produit Stripe lors d'une revue de TVA (un taux réduit, par exemple) : les factures de ce produit à ce taux sont émises sans revue. Supprimez-en un et sa prochaine facture est de nouveau revue.",
+    "kernel.appSettings.invoicing.product": "Produit",
+    "kernel.appSettings.invoicing.stripeProduct": "Produit Stripe",
+    "kernel.appSettings.invoicing.rateKept": "Taux conservé",
+    "kernel.appSettings.invoicing.insteadOf": "Au lieu de",
+    "kernel.appSettings.invoicing.remove": "Supprimer"
+  }
+}

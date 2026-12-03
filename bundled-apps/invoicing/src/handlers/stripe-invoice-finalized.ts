@@ -62,6 +62,12 @@ import { type ErrorEnvelope, type MutationsCtx, toBigInt } from "../mutations/sh
 import { isoOf, issuerAt, type StreamIssuer, streamRows } from "../streams"
 import { classify, lineRateBp } from "../tax"
 import { isPersonOnly, sayLineOf } from "./stripe-lines"
+import {
+  isRemembered,
+  type ProductRate,
+  productRatesOf,
+  productRefOf,
+} from "./stripe-product-rates"
 import { claimOps, isSaleTaken, recordSale, saleDocument, stripeRef } from "./stripe-sale"
 
 export { stripeRef }
@@ -83,6 +89,9 @@ export interface StripeInvoiceLine {
   period_start?: string | null
   period_end?: string | null
   product_name?: string | null
+  /** The Stripe product the line sells, and its price: what a remembered product rate matches. */
+  product_id?: string | null
+  price_id?: string | null
 }
 
 export interface StripeInvoicePayload {
@@ -120,7 +129,14 @@ export type StripeCtx = MutationsCtx & {
 }
 
 export type FinalizedResult =
-  | { status: "ok"; document_id: string; number: string }
+  | {
+      status: "ok"
+      document_id: string
+      number: string
+      /** Issued on a person's tax decision: its issuer, and the lines whose rate was not Liaison's. */
+      issuer_profile_id?: string
+      rate_lines?: TaxMismatch[]
+    }
   | { status: "skipped"; reason: string; document_id?: string }
   | { status: "deferred"; deferred_id: string; reason: string; why?: string; words?: string }
   | { status: "error"; error: ErrorEnvelope["error"] }
@@ -233,6 +249,8 @@ export interface TaxMismatch {
   liaison_rate_bp?: number
   /** The line's rate is a French reduced rate where Liaison's is 20 %. */
   reduced_rate?: boolean
+  /** The Stripe product (else price) the line sells: a person's decision on it can be remembered. */
+  product_ref?: string
   computed_minor: string
   stripe_minor: string
 }
@@ -323,19 +341,25 @@ export function rateMismatches(
   lines: StripeInvoiceLine[],
   rateBp: number,
   issuerCountry?: string | null,
+  /** The issuer's remembered product rates: a line of a product a person said takes its rate, where
+   *  Liaison's rule says `rateBp`, is not a mismatch (stripe-product-rates.ts). */
+  remembered: readonly ProductRate[] = [],
 ): TaxMismatch[] {
   const out: TaxMismatch[] = []
   const frenchSale = String(issuerCountry ?? "").toUpperCase() === "FR" && rateBp === 2000
   for (const [i, l] of lines.entries()) {
     if (typeof l.tax_rate_bp !== "number" || l.tax_rate_bp === rateBp) continue
+    if (isRemembered(remembered, l, rateBp)) continue
     const { qty, unit, discount } = lineNet(l)
     const net = qty * unit - discount
+    const product = productRefOf(l)
     out.push({
       position: i + 1,
       description: String(l.description ?? ""),
       tax_rate_bp: l.tax_rate_bp,
       liaison_rate_bp: rateBp,
       ...(frenchSale && FR_REDUCED_RATES_BP.includes(l.tax_rate_bp) ? { reduced_rate: true } : {}),
+      ...(product ? { product_ref: product } : {}),
       computed_minor: lineTax({ subtotal_minor: net, tax_rate_bp: rateBp }).toString(),
       stripe_minor:
         l.tax_minor != null && l.tax_minor !== ""
@@ -368,9 +392,13 @@ export function collectedAtRate(
       net +
       (stripeTax ??
         lineTax({ subtotal_minor: net, tax_rate_bp: (l.tax_rate_bp as number | undefined) ?? 0 }))
-    // The net that `rateBp` grows to `paid`, rounded half up; the tax is the rest.
+    // The net that `rateBp` grows to `paid`, rounded half up on its size with the sign kept (BigInt
+    // division truncates toward zero, so a negative line, a proration credit, would round the other
+    // way); the tax is the rest, within one minor unit of the net's own tax at that rate.
     const base = 10_000n + BigInt(rateBp)
-    const excl = (paid * 10_000n * 2n + base) / (base * 2n)
+    const size = paid < 0n ? -paid : paid
+    const sizeExcl = (size * 10_000n * 2n + base) / (base * 2n)
+    const excl = paid < 0n ? -sizeExcl : sizeExcl
     const name = String(l.description ?? l.product_name ?? "Subscription").trim() || "Subscription"
     out.push({
       ...l,
@@ -400,9 +428,12 @@ function mismatchWords(m: TaxMismatch): string {
   if (typeof m.liaison_rate_bp !== "number")
     return `line ${m.position}: Stripe charged ${m.stripe_minor} of tax, Liaison computes ${m.computed_minor}`
   const base = `line ${m.position}: Stripe charged ${pct(m.tax_rate_bp)} (${m.stripe_minor} of tax), Liaison's rate for this customer is ${pct(m.liaison_rate_bp)} (${m.computed_minor})`
+  const remember = m.product_ref
+    ? `; with remember_for_product, a person's shopify_reported also remembers that this product takes ${pct(m.tax_rate_bp)}, so its next invoices at that rate issue on their own (the invoicing settings list and remove it)`
+    : ""
   return m.reduced_rate
-    ? `${base}. ${pct(m.tax_rate_bp)} is a French reduced rate, and nothing in Liaison says this product takes it: if it does (a book, an event ticket...), shopify_reported keeps Stripe's ${pct(m.tax_rate_bp)}`
-    : base
+    ? `${base}. ${pct(m.tax_rate_bp)} is a French reduced rate, and nothing in Liaison says this product takes it: if it does (a book, an event ticket...), shopify_reported keeps Stripe's ${pct(m.tax_rate_bp)}${remember}`
+    : `${base}${remember}`
 }
 
 /**
@@ -419,7 +450,7 @@ function noVatIssuerWords(
   // A line Stripe charged no tax on where Liaison computes some.
   if (!mismatches.some((m) => toBigInt(m.stripe_minor) === 0n && toBigInt(m.computed_minor) > 0n))
     return null
-  return "the issuer profile has no VAT number: if this company charges no VAT (franchise en base, art. 293 B du CGI, or a VAT-exempt activity), Liaison cannot issue its invoices yet, as they need that legal mention: let Stripe send the invoices of card payments (the issuer settings), or issue this one outside Liaison and dismiss the park"
+  return "the issuer profile has no VAT number: if this company is registered for VAT, add your VAT number in the issuer profile (invoicing settings), then issue it; if it charges no VAT (franchise en base, art. 293 B du CGI, or a VAT-exempt activity), Liaison cannot issue its invoices yet, as they need that legal mention: let Stripe send the invoices of card payments (the issuer settings), or issue this one outside Liaison and dismiss the park"
 }
 
 /** The customer has no country in Stripe: it was taken as the issuer's, and a person is told so. */
@@ -836,14 +867,16 @@ export async function onStripeInvoiceFinalized(
   const ownRate = stripeTaxMismatches(judged)
   // A payment with no Stripe invoice carries the rate the person who issues it stated: theirs.
   const personsRate = !p.stripe_invoice_id.startsWith("in_")
+  // The rates a person remembered for this issuer's products: those lines are not judged again.
+  const remembered = personsRate ? [] : await productRatesOf(ctx, issuer.id)
+  const rateOff = personsRate
+    ? []
+    : rateMismatches(judged, rateBp, issuer.country, remembered).filter(
+        (m) => !ownRate.some((o) => o.position === m.position),
+      )
   const mismatches = opts.taxOverride
     ? []
-    : [
-        ...ownRate,
-        ...(personsRate ? [] : rateMismatches(judged, rateBp, issuer.country)).filter(
-          (m) => !ownRate.some((o) => o.position === m.position),
-        ),
-      ].sort((a, b) => a.position - b.position)
+    : [...ownRate, ...rateOff].sort((a, b) => a.position - b.position)
   if (mismatches.length > 0) {
     const noVat = noVatIssuerWords(issuer, mismatches)
     const words = [
@@ -1112,7 +1145,12 @@ export async function onStripeInvoiceFinalized(
   await closeSale(ctx, saleNames(p), "issued")
   await linkBack(ctx, p.stripe_invoice_id, issued.result.document_id, issued.result.number ?? null)
   await noticeIfLate(ctx, p, issuer, when.issued_at, issued.result)
-  return { status: "ok", document_id: issued.result.document_id, number: issued.result.number }
+  return {
+    status: "ok",
+    document_id: issued.result.document_id,
+    number: issued.result.number,
+    ...(opts.taxOverride ? { issuer_profile_id: issuer.id, rate_lines: rateOff } : {}),
+  }
 }
 
 /** The period the invoice bills: its lines' own, else the one Stripe gives the invoice. */
