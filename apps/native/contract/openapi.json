@@ -32885,7 +32885,7 @@
             "bearer": []
           }
         ],
-        "summary": "Delete my account in this organisation, confirmed by the emailed code (`stepUpCode`). 409 LAST_ADMIN: the only admin while other members remain (make one an admin, or remove them and delete the workspace); 409 SOLE_MEMBER: delete the workspace instead, and `error.workspaceDeletion` says when that takes effect on this server (`deferred` with `afterDays`, or `immediate`): show it before the confirm. A wrong code is a 422 (`STEP_UP_CODE_VOIDED` once too many wrong tries voided it: ask for a new one); 429 `STEP_UP_CODES_EXHAUSTED` is the day's wrong-code ceiling (try again tomorrow)."
+        "summary": "Delete my account in this organisation, confirmed by the emailed code (`stepUpCode`) or, when the profile's `passwordConfirmsDeletion` is true, by the account's password (`currentPassword`; a wrong one is a 422, sign-in limits apply: 429). 409 LAST_ADMIN: the only admin while other members remain (make one an admin, or remove them and delete the workspace); 409 SOLE_MEMBER: delete the workspace instead, and `error.workspaceDeletion` says when that takes effect on this server (`deferred` with `afterDays`, or `immediate`): show it before the confirm. A wrong code is a 422 (`STEP_UP_CODE_VOIDED` once too many wrong tries voided it: ask for a new one); 429 `STEP_UP_CODES_EXHAUSTED` is the day's wrong-code ceiling (try again tomorrow)."
       }
     },
     "/api/auth/account/delete-workspace": {
@@ -33124,7 +33124,7 @@
             "bearer": []
           }
         ],
-        "summary": "Delete this workspace and my account, for the admin who is its only member, confirmed by the emailed code. Liaison Cloud: closed now, deleted at `deleteAfter` (show that date). Self-hosted: the deletion starts now (`deleting`) and the session ends with it. Code refusals as for POST /api/auth/account/delete."
+        "summary": "Delete this workspace and my account, for the admin who is its only member, confirmed by the emailed code or the password (as for POST /api/auth/account/delete). Liaison Cloud: closed now, deleted at `deleteAfter` (show that date). Self-hosted: the deletion starts now (`deleting`) and the session ends with it. Code refusals as for POST /api/auth/account/delete."
       }
     },
     "/api/auth/login": {
@@ -116719,6 +116719,9 @@
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
                           "type": "string"
+                        },
+                        "passwordConfirmsDeletion": {
+                          "type": "boolean"
                         },
                         "status": {
                           "enum": [

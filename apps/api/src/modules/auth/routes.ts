@@ -74,6 +74,11 @@ import {
   deleteWorkspaceWithAccount,
   workspaceDeleteRefusal,
 } from "~/modules/auth/account-delete"
+// Registers these routes' native contract (lib/native-contract.ts).
+import {
+  assertAccountDeleteProof,
+  MAX_WRONG_PASSWORDS_PER_DAY,
+} from "~/modules/auth/account-delete-proof"
 import {
   AuthServiceError,
   bootstrapRegister,
@@ -96,7 +101,6 @@ import {
   takeSignInCodeSend,
   verifyMagicLink,
 } from "~/modules/auth/magic-link"
-// Registers these routes' native contract (lib/native-contract.ts).
 import "~/modules/auth/native-contract"
 import { assertUnrestrictedSession } from "~/modules/auth/session-ceiling"
 import { revokeSessions } from "~/modules/auth/session-revocation"
@@ -165,7 +169,6 @@ export const auth = new Hono<AppEnv>()
  * sign-in link still works.
  */
 const MAX_WRONG_TOTP_CODES_PER_DAY = 10
-const MAX_WRONG_PASSWORDS_PER_DAY = 30
 
 /**
  * Whether a one-time token's org may redeem it on this request's host. Without
@@ -785,9 +788,11 @@ auth.post("/totp/step-up", async (c) => {
 })
 
 /**
- * Delete my account (spec S19). The emailed code is the ONLY confirmation
- * (step-up purpose `account_delete`; a password is refused, five wrong codes
- * void the code), behind a per-user limit on top of the auth routes' limiter.
+ * Delete my account (spec S19). Confirmed by the emailed code (step-up purpose
+ * `account_delete`; five wrong codes void the code) or, for an account that
+ * signs in with a password alone, by that password under the sign-in's own
+ * limits (account-delete-proof.ts), behind a per-user limit on top of the auth
+ * routes' limiter.
  * The last admin is refused before the code is spent while other active
  * members remain (409 LAST_ADMIN, with the way out), and so is the sole member
  * (409 SOLE_MEMBER: delete the workspace instead, below). On success the account
@@ -817,21 +822,32 @@ async function accountDeletionFront(c: Context<AppEnv>, action: string) {
   }
   const [user] = await withPrivilegedDb(orgId, "account-delete-step-up", (db) =>
     db
-      .select({ passwordHash: users.passwordHash })
+      .select({
+        email: users.email,
+        passwordHash: users.passwordHash,
+        totpEnabled: users.totpEnabled,
+      })
       .from(users)
       .where(eq(users.id, userId))
       .limit(1),
   )
   if (!user) throw new HTTPException(404, { message: "User not found" })
-  return { userId, orgId, passwordHash: user.passwordHash }
+  return {
+    userId,
+    orgId,
+    email: user.email,
+    passwordHash: user.passwordHash,
+    totpEnabled: user.totpEnabled,
+  }
 }
 
 auth.post("/account/delete", zValidator("json", totpStepUpSchema), async (c) => {
-  const { userId, orgId, passwordHash } = await accountDeletionFront(c, "delete the account")
+  const front = await accountDeletionFront(c, "delete the account")
+  const { userId, orgId } = front
   const refused = await accountDeleteRefusal(orgId, userId)
   if (refused) return accountDeletionRefused(c, refused)
   // A wrong code is a 422 (see assertStepUp): a 401 reads as a dead session.
-  await assertStepUp(userId, passwordHash, c.req.valid("json"), "account_delete")
+  await assertAccountDeleteProof(front, c.req.valid("json"), getClientIp(c))
 
   try {
     const result = await deleteOwnAccount(orgId, userId)
@@ -853,10 +869,11 @@ auth.post("/account/delete", zValidator("json", totpStepUpSchema), async (c) => 
  * spent (409 NOT_SOLE_MEMBER).
  */
 auth.post("/account/delete-workspace", zValidator("json", totpStepUpSchema), async (c) => {
-  const { userId, orgId, passwordHash } = await accountDeletionFront(c, "delete the workspace")
+  const front = await accountDeletionFront(c, "delete the workspace")
+  const { userId, orgId } = front
   const refused = await workspaceDeleteRefusal(orgId, userId)
   if (refused) return accountDeletionRefused(c, refused)
-  await assertStepUp(userId, passwordHash, c.req.valid("json"), "account_delete")
+  await assertAccountDeleteProof(front, c.req.valid("json"), getClientIp(c))
   try {
     const result = await deleteWorkspaceWithAccount(orgId, userId)
     if (result.workspace === "deleting") clearRefreshTokenCookie(c)

@@ -10,8 +10,9 @@
 // holder again, either with the current password (password accounts) or with
 // a 6-digit code emailed by `POST /api/auth/totp/step-up` (every account,
 // including passwordless ones).
-// Deleting the account takes the emailed code only: a password someone has
-// seen over a shoulder or reused elsewhere must not be enough to erase it.
+// Deleting the account takes the emailed code or, for an account that signs
+// in with a password alone, that password under the sign-in's own limits
+// (account-delete-proof.ts); this module's password path does not apply to it.
 // Connecting an AI tool with full access takes the emailed code only as well:
 // the approval pages have no password field, so a browser has nothing to
 // autofill there, and accounts that sign in by link or Google have no password.
@@ -119,6 +120,8 @@ class StepUpCodeRefusal extends HTTPException {
 
 /** Purposes a password does not satisfy: the emailed code is the only proof. */
 const CODE_ONLY_PURPOSES: ReadonlySet<StepUpPurpose> = new Set(["account_delete", "mcp_connect"])
+// account_delete stays here: its password alternative is checked by
+// assertAccountDeleteProof with the sign-in's counters, never by this function.
 
 /**
  * Purposes whose code a page sends by itself as soon as it shows the step-up

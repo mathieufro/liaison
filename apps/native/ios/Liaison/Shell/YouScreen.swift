@@ -210,7 +210,8 @@ struct SecuritySettingsScreen: View {
                 host: address.label, email: model.profile?.email ?? model.client?.cachedProfile()?.email ?? "",
                 deleter: deleter, isOffline: { [weak model] in model?.isOffline ?? true },
                 onDeleted: { [weak model] outcome in model?.accountDeleted(outcome) },
-                onUnconfirmed: { [weak model] in model?.checkUnconfirmedDeletion() }))
+                onUnconfirmed: { [weak model] in model?.checkUnconfirmedDeletion() },
+                passwordOffered: model.profile?.passwordConfirmsDeletion == true))
         } else {
             ContentUnavailableView("native.account.unavailable", systemImage: "person.crop.circle.badge.exclamationmark")
                 .accessibilityIdentifier("account-delete-unavailable")

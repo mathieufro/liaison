@@ -24,6 +24,7 @@ data class GetOwnProfileData(
     val locale: String? = null,
     val name: String,
     val orgId: String,
+    val passwordConfirmsDeletion: Boolean? = null,
     val status: GetRoleDataMembersItemStatus,
     val timezone: String? = null,
     val totpEnabled: Boolean,

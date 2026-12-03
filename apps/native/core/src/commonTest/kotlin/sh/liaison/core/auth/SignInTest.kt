@@ -7,6 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import sh.liaison.core.api.ApiError
@@ -186,6 +187,30 @@ class SignInTest {
         assertEquals("123456", server.seen("/api/auth/account/delete").single().bodyString("stepUpCode"))
         assertNull(api.auth.storedRefreshToken())
         assertEquals(AuthState.SignedOut(SignOutReason.ACCOUNT_DELETED), api.auth.state.value)
+    }
+
+    @Test
+    fun theAccountPasswordConfirmsTheDeletionInsteadOfTheCode() = runTest {
+        val server = deletionServer { json("""{"data":{"deleted":true,"approvalsCancelled":0}}""") }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        assertEquals(AccountDeletion.AccountDeleted, SignIn(api, api.auth).deleteAccountWithPassword("s3cret pass"))
+        val call = server.seen("/api/auth/account/delete").single()
+        assertEquals("s3cret pass", call.bodyString("currentPassword"))
+        assertNull(call.bodyString("stepUpCode"))
+        assertTrue(server.seen("/api/auth/totp/step-up").isEmpty())
+        assertEquals(AuthState.SignedOut(SignOutReason.ACCOUNT_DELETED), api.auth.state.value)
+    }
+
+    @Test
+    fun aWrongPasswordKeepsTheSession() = runTest {
+        val server = FakeServer { error(HttpStatusCode.UnprocessableEntity, null, "Invalid password") }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        val e = assertFailsWith<ApiError.Http> { SignIn(api, api.auth).deleteWorkspaceAndAccountWithPassword("nope") }
+        assertEquals(422, e.status)
+        assertEquals("nope", server.seen("/api/auth/account/delete-workspace").single().bodyString("currentPassword"))
+        assertEquals("R0", api.auth.storedRefreshToken())
     }
 
     @Test
