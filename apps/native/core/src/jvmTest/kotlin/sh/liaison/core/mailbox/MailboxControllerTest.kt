@@ -122,6 +122,25 @@ class MailboxControllerTest {
         assertTrue(pins.keys().isEmpty(), "sign-out forgets the pinned key")
     }
 
+    /** P8-F36: a controller made before the app knew its user reads the id from the server. */
+    @Test
+    fun aControllerMadeBeforeTheProfileStillUnlocks() = runTest {
+        val base = server()
+        val server = FakeServer { seen ->
+            if (seen.path == "/api/users/me") {
+                json("""{"data":{"id":"$userId","orgId":"o","name":"Ada","email":"ada@example.com","avatarUrl":null,"totpEnabled":false,"status":"active","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z"}}""")
+            } else {
+                base.handler(seen)
+            }
+        }
+        val pins = InMemorySecureStore()
+        val c = MailboxController(server.api(this).also { it.auth.saveSession("A0", "R0") }, JcaMailboxCrypto(), "", pins, { "2026-12-01T00:00:00.000Z" }, MailboxSession(JcaMailboxCrypto(), Dispatchers.Unconfined))
+        c.load()
+        assertTrue(c.unlock(c.state.value.options.first { it.wrapId == "wrap-passphrase" }) { passphrase })
+        assertEquals(MailboxStatus.UNLOCKED, c.state.value.status)
+        assertNotNull(pins.get("mailbox.signPin|https://liaison.example.com|$userId"))
+    }
+
     @Test
     fun aPasskeyCeremonyThatFailsIsSaidSo() = runTest {
         val c = MailboxController(server().api(this).also { it.auth.saveSession("A0", "R0") }, JcaMailboxCrypto(), userId, null, { "t" }, MailboxSession(JcaMailboxCrypto(), Dispatchers.Unconfined))

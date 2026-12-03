@@ -325,15 +325,8 @@ class WorkspaceModel(
      */
     val mailbox: sh.liaison.core.mail.MailboxController
         get() = synchronized(this) {
-            val userId = mailboxUserIdNow()
-            mailboxController?.takeIf { mailboxUserId == userId } ?: run {
-                // A controller made before the profile arrived carries no user, and every key
-                // of the mailbox is derived with the user's id: its unlock refused the right
-                // password (P8-F36). It never held keys; replace it once the user is known.
-                mailboxRuntime?.stop()
-                mailboxRuntime = null
-                mailboxController?.wipe()
-                mailboxUserId = userId
+            mailboxController ?: run {
+                val userId = _profile.value?.userId ?: connection.sessionScope.value?.userId.orEmpty()
                 val controller = sh.liaison.core.mail.MailboxController(
                     api = connection.api,
                     crypto = sh.liaison.core.mailbox.crypto.JcaMailboxCrypto(),
@@ -359,19 +352,12 @@ class WorkspaceModel(
             }
         }
 
-    /** The mailbox's client jobs as this phone runs them (null until the signed-in user is known). */
+    /** The mailbox's client jobs as this phone runs them (null until the mailbox was first read). */
     val mailboxAgent: sh.liaison.core.mailbox.agent.MailboxAgentRuntime?
         get() = synchronized(this) {
-            if (mailboxUserIdNow().isEmpty()) return@synchronized null
             mailbox
             mailboxRuntime
         }
-
-    /** Whose mailbox: the profile's user, else the session's; empty until either is known. */
-    private fun mailboxUserIdNow(): String = _profile.value?.userId ?: connection.sessionScope.value?.userId.orEmpty()
-
-    /** The user [mailboxController] was made for. */
-    private var mailboxUserId: String? = null
 
     /** The app came to (true) or left (false) the foreground: client jobs run or pause. */
     fun setMailboxForeground(foreground: Boolean) {
