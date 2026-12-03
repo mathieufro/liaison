@@ -50,7 +50,8 @@ final class HomeSearchSessionsUITests: XCTestCase {
     private func reveal(_ app: XCUIApplication, _ id: String) -> XCUIElement {
         let e = element(app, id)
         for _ in 0..<12 where !(e.waitForExistence(timeout: 1) && clear(app, e)) {
-            if e.exists && e.frame.minY <= app.windows.firstMatch.frame.minY + 120 { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
+            // On iPad Home is the list column beside the item: the swipe goes on the list.
+            if e.exists && e.frame.minY <= app.windows.firstMatch.frame.minY + 120 { app.swipeDownColumns() } else { app.swipeUpColumns() }
         }
         XCTAssertTrue(e.exists, id)
         return e
@@ -59,7 +60,7 @@ final class HomeSearchSessionsUITests: XCTestCase {
     /// Back to the top of Home (the chips and the brief), with the chips clear of the bar.
     private func toTop(_ app: XCUIApplication, _ id: String) {
         let e = element(app, id)
-        for _ in 0..<12 where !(e.waitForExistence(timeout: 1) && clear(app, e)) { app.swipeDown(velocity: .slow) }
+        for _ in 0..<12 where !(e.waitForExistence(timeout: 1) && clear(app, e)) { app.swipeDownColumns() }
         XCTAssertTrue(e.exists, id)
     }
 
@@ -121,11 +122,17 @@ final class HomeSearchSessionsUITests: XCTestCase {
         element(app, "search-chip-type-ticket").tap()
         gone(app, "search-hit-s2")
         wait(app, "search-chip-type-ticket")
+        // A ticket opens its native screen; a record the phone does not show yet opens "elsewhere".
         element(app, "search-hit-s3").tap()
+        wait(app, "ticket-stream")
+        gone(app, "destination-pending")
+        app.tapBack()
+        element(app, "search-chip-type-ticket").tap()
+        wait(app, "search-hit-s4")
+        element(app, "search-hit-s4").tap()
         wait(app, "destination-pending")
         wait(app, "elsewhere-open")
-        app.navigationBars.buttons.firstMatch.tap()
-        element(app, "search-chip-type-ticket").tap()
+        app.tapBack()
         wait(app, "search-hit-s2")
         element(app, "search-hit-s2").tap()
         wait(app, "thread-screen")
