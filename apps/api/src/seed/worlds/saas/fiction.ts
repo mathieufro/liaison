@@ -534,7 +534,6 @@ export const SAAS_ROLE_AGENTS: DemoRoleAgent[] = [
       "stripe:payments_search",
       "stripe:mrr_query",
       "stripe:card_update_link",
-      "stripe:refunds_create",
       "tickets:search",
       "tickets:get",
     ],

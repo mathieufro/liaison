@@ -173,7 +173,7 @@
   },
   "kernel.agents": {
     "rows": 29,
-    "digest": "15e7a0fadc5ee8a4"
+    "digest": "37e57e7210e27ac9"
   },
   "kernel.app_seeded_assets": {
     "rows": 9,
@@ -249,7 +249,7 @@
   },
   "kernel.pending_events": {
     "rows": 468,
-    "digest": "8fbace391735169b"
+    "digest": "5229042d16f27b37"
   },
   "kernel.portal_people": {
     "rows": 2,
