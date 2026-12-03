@@ -28,6 +28,7 @@ import { resolveIssuerProfileOrError } from "./db-helpers"
 import { draftsCreate } from "./drafts"
 import { customerLine, dueLine, ISSUE_APPROVAL_EXPIRY_HOURS, monthEnd } from "./from-reconcile"
 import { issuePayloadFor } from "./issue-fingerprint"
+import { heldText, raiseOnePerProject } from "./prepaid-hold"
 import { isUniqueViolation } from "./quote-proforma-po"
 import type { MutationsCtx } from "./shared"
 
@@ -1100,7 +1101,17 @@ export async function milestoneDraftCreate(
     `To pay ${formatMoneyMinor(BigInt(totals.incl), currency)} incl. VAT`,
   ]
   await takeDownMilestoneLine(ctx, projectId)
-  const approvalId = await raiseIssueApproval(ctx, draftId, title, lines, monthEnd(completedOn))
+  // A billing project has one issue approval waiting at a time (one money item on Home): a second
+  // milestone done while the first waits holds its approval until the first is settled.
+  const raised = await raiseOnePerProject(
+    ctx,
+    projectId,
+    draftId,
+    title,
+    lines,
+    monthEnd(completedOn),
+  )
+  const approvalId = raised.approvalId
   return {
     status: "completed" as const,
     draftId,
@@ -1118,7 +1129,7 @@ export async function milestoneDraftCreate(
             .filter((v, i, a) => a.indexOf(v) === i)
             .join(", ")}`
         : "") +
-      `. No number was taken. ${approvalId ? `Issuing it is waiting on approval ${approvalId}.` : "Its issue approval could not be raised: issue it from the pending list."}`,
+      `. No number was taken. ${approvalId ? `Issuing it is waiting on approval ${approvalId}.` : raised.heldBy ? heldText(raised.heldBy) : "Its issue approval could not be raised: issue it from the pending list."}`,
   }
 }
 

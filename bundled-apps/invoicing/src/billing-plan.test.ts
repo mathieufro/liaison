@@ -12,6 +12,7 @@ import {
   PLAN_STEPS,
   PROJECT,
   QUOTE,
+  T_ALPHA,
   T_BETA,
   T_LAUNCH,
   type Task,
@@ -26,6 +27,7 @@ import {
   milestoneDraftCreate,
   renderDeductionLines,
 } from "./mutations/billing-plan"
+import { raiseHeldApprovals } from "./mutations/prepaid-hold"
 import type { MockDb } from "./test-db"
 
 type Row = Record<string, unknown>
@@ -121,6 +123,34 @@ describe("a billing plan", () => {
 })
 
 describe("a milestone's invoice", () => {
+  test("two milestones done in one month give the project one issue card at a time", async () => {
+    const h = harness()
+    await withPlan(h)
+    done(h, T_ALPHA, "2026-06-10")
+    done(h, T_BETA, "2026-06-12")
+    const first = await milestoneDraftCreate(h.ctx, { taskId: T_ALPHA })
+    const second = await milestoneDraftCreate(h.ctx, { taskId: T_BETA })
+    if (first.status !== "completed" || second.status !== "completed")
+      throw new Error(JSON.stringify([first, second]))
+    const pending = () =>
+      h.approvals.filter((a) => a.status === "pending" && a.tool_name === "invoicing:invoice_issue")
+    // One money item for the project: the second draft holds its approval behind the first.
+    expect(pending()).toHaveLength(1)
+    expect(first.approvalId).toBeTruthy()
+    expect(second.approvalId).toBeNull()
+    expect(second.message).toContain("Its issue approval waits until Invoice draft for Alpha")
+    const held = h.db.__all("documents").find((d) => d.id === second.draftId) as Row
+    expect((held.external_refs as Row).issue_held).toBe(true)
+    // The first card is turned down: the hourly pass raises the held one, still one at a time.
+    const card = h.approvals.find((a) => a.id === first.approvalId) as Row
+    card.status = "denied"
+    expect(await raiseHeldApprovals(h.ctx as never)).toBe(1)
+    expect(pending()).toHaveLength(1)
+    const raised = pending()[0] as Row
+    expect((raised.current_payload as Row).draft_id).toBe(second.draftId)
+    expect(String(raised.summary)).toContain("Invoice draft for Beta")
+  })
+
   test("the milestone's draft is the plan's client company's, from its quote", async () => {
     const h = harness()
     await withPlan(h)
