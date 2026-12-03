@@ -3463,7 +3463,7 @@
       "handler": "settingsIssuerProfileListHandler",
       "params": {
         "type": "object",
-        "properties": { "bills_other_statement_id": { "type": "string", "description": "The person's statement a schedule's card shows, when the call names one." } }
+        "properties": {}
       },
       "readOnly": true
     },
@@ -3551,7 +3551,7 @@
       "timeoutMs": 30000,
       "params": {
         "type": "object",
-        "properties": { "bills_other_statement_id": {"type": "string", "description": "The person's statement the card shows, when the call names one."},
+        "properties": {
           "draft_id": { "type": "string", "description": "The saved draft." }
         },
         "required": ["draft_id"],
@@ -3567,7 +3567,7 @@
       "timeoutMs": 30000,
       "params": {
         "type": "object",
-        "properties": { "bills_other_statement_id": {"type": "string", "description": "The person's statement the card shows, when the call names one."},
+        "properties": {
           "issuer_profile_id": { "type": ["string", "null"], "description": "Issuer profile id." },
           "counterparty": { "type": ["object", "string"], "additionalProperties": true, "description": "The counterparty as passed to a create_and_issue tool." },
           "buyer_is_consumer": { "type": ["boolean", "null"], "description": "As passed to a create_and_issue tool." },
@@ -3625,7 +3625,7 @@
     "recurring_schedule_create": {
       "feature": "recurring",
       "summarizer": "summarizeRecurringScheduleCreate",
-      "summarizerContext": { "tool": "settings_issuer_profile_list", "params": { "bills_other_statement_id": "billsOtherStatementId"} },
+      "summarizerContext": { "tool": "schedule_card_context", "params": { "bills_other_statement_id": "billsOtherStatementId" } },
       "description": "Save a recurring invoice schedule for one customer: cadence, billing day and lines. It drafts each period for review and never issues by itself. An agent's call waits for a person's approval.",
       "searchKeywords": ["récurrent", "abonnement", "facturation", "échéancier", "recurring", "subscription", "retainer", "monthly", "facturer", "bill"],
       "requiredScopes": ["invoicing:documents:write"],
@@ -3984,7 +3984,7 @@
       "writesToTable": "app_invoicing.documents",
       "params": {
         "type": "object",
-        "properties": { "billsOtherStatementId": { "type": "string", "description": "Only when the customer pays a live Stripe subscription and the person stated in Invoicing what else this bills: the id of that statement. You cannot write the statement; without one the call is refused." }, 
+        "properties": { "billsOtherStatementId": { "type": "string" }, 
           "run_id": {
             "type": "string",
             "description": "Add as a row of this month-end run."
@@ -4273,7 +4273,7 @@
       "writesToTable": "app_invoicing.documents",
       "params": {
         "type": "object",
-        "properties": { "billsOtherStatementId": { "type": "string", "description": "Only when the customer pays a live Stripe subscription and the person stated in Invoicing what else this bills: the id of that statement. You cannot write the statement; without one the call is refused." }, 
+        "properties": { "billsOtherStatementId": { "type": "string" }, 
           "draft_id": {
             "type": "string"
           },
@@ -4579,7 +4579,7 @@
       "approvalImpact": "external",
       "params": {
         "type": "object",
-        "properties": { "billsOtherStatementId": { "type": "string", "description": "Only when the customer pays a live Stripe subscription and the person stated in Invoicing what else this bills: the id of that statement. You cannot write the statement; without one the call is refused." }, 
+        "properties": { "billsOtherStatementId": { "type": "string" }, 
           "draft_id": {
             "type": "string"
           },
@@ -4598,7 +4598,7 @@
         ]
       },
       "summarizer": "summarizeInvoiceIssue",
-      "summarizerContext": { "tool": "draft_issue_preview", "params": { "bills_other_statement_id": "billsOtherStatementId", "draft_id": "draft_id" } },
+      "summarizerContext": { "tool": "draft_issue_card_context", "params": { "bills_other_statement_id": "billsOtherStatementId", "draft_id": "draft_id" } },
       "approvalCard": {
         "summary": "Issue invoice from draft {{params.draft_id}}"
       },
@@ -4625,7 +4625,7 @@
       "gated": true,
       "params": {
         "type": "object",
-        "properties": { "billsOtherStatementId": { "type": "string", "description": "Only when the customer pays a live Stripe subscription and the person stated in Invoicing what else this bills: the id of that statement. You cannot write the statement; without one the call is refused." }, 
+        "properties": { "billsOtherStatementId": { "type": "string" }, 
           "buyer_is_consumer": {
             "type": "boolean",
             "description": "The approval card shows it."
@@ -4847,7 +4847,7 @@
       },
       "summarizer": "summarizeInvoiceCreateAndIssue",
       "summarizerContext": {
-        "tool": "documents_issue_preview",
+        "tool": "issue_card_context",
         "params": { "bills_other_statement_id": "billsOtherStatementId", "issuer_profile_id": "issuer_profile_id", "counterparty": "counterparty", "buyer_is_consumer": "buyer_is_consumer" }
       },
       "approvalCard": {
@@ -5789,15 +5789,14 @@
             "type": "string"
           },
           "billsOtherStatementId": {
-            "type": "string",
-            "description": "Only when the customer pays a live Stripe subscription and the person stated in Invoicing what else this bills: the id of that statement. You cannot write the statement; without one the call is refused."
+            "type": "string"
           },
           "notes": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Non financial metadata, max 2000 characters, editable at any status (on a draft and on an already issued, sent or paid document alike). Null or an empty string clears it. Omit it to carry the source quote or proforma's own notes onto the invoice."
+            "description": "Non financial metadata, max 2000 characters, editable at any status. Null or an empty string clears it. Omit it to carry the source quote or proforma's own notes onto the invoice."
           }
         },
         "required": [
@@ -5812,6 +5811,9 @@
     },
     "bills_other_statement_create": {"description": "Invoicing's own form: a person states what an invoice or a schedule for a customer who pays a live Stripe subscription bills besides it. Not for agents: only a person writes it, on their own click. made_for says what it is for, target_id the draft, quote or schedule (none for one not saved yet).", "requiredScopes": ["invoicing:documents:write"], "handler": "billsOtherStatementCreateHandler", "agentVisible": false, "writesToTable": "app_invoicing.bills_other_statements", "params": {"type": "object", "properties": {"contact_id": {"type": ["string", "null"]}, "company_id": {"type": ["string", "null"]}, "email": {"type": ["string", "null"]}, "statement": {"type": "string", "minLength": 5, "maxLength": 500}, "made_for": {"type": "string", "enum": ["invoice", "schedule"]}, "target_id": {"type": ["string", "null"]}}, "required": ["statement", "made_for"], "additionalProperties": false}},
     "document_card_context": {"description": "A document as an approval card about it shows it, with the person's statement of what else it bills (named, or the one the document holds). Read behind the cards of a convert and of a draft's create or change.", "requiredScopes": ["invoicing:documents:read"], "handler": "documentCardContextHandler", "agentVisible": false, "readOnly": true, "taintSource": true, "params": {"type": "object", "properties": {"id": {"type": "string"}, "bills_other_statement_id": {"type": "string"}}, "additionalProperties": false}},
+    "schedule_card_context": {"description": "The issuer profiles as a new schedule's approval card shows them, with the person's statement of what else it bills, when the call names one.", "requiredScopes": ["invoicing:settings:read"], "handler": "scheduleCardContextHandler", "agentVisible": false, "readOnly": true, "taintSource": true, "params": {"type": "object", "properties": {"bills_other_statement_id": {"type": "string"}}, "additionalProperties": false}},
+    "issue_card_context": {"description": "documents_issue_preview as an invoice's create-and-issue card shows it, with the person's statement of what else it bills, when the call names one.", "requiredScopes": ["invoicing:settings:read"], "handler": "issueCardContextHandler", "agentVisible": false, "readOnly": true, "taintSource": true, "timeoutMs": 30000, "params": {"type": "object", "properties": {"bills_other_statement_id": {"type": "string"}, "issuer_profile_id": {"type": ["string", "null"]}, "counterparty": {"type": ["object", "string"], "additionalProperties": true}, "buyer_is_consumer": {"type": ["boolean", "null"]}}, "additionalProperties": false}},
+    "draft_issue_card_context": {"description": "draft_issue_preview as an invoice draft's issue card shows it, with the person's statement of what else it bills (named, or the one the draft holds).", "requiredScopes": ["invoicing:documents:read"], "handler": "draftIssueCardContextHandler", "agentVisible": false, "readOnly": true, "taintSource": true, "timeoutMs": 30000, "params": {"type": "object", "properties": {"draft_id": {"type": "string"}, "bills_other_statement_id": {"type": "string"}}, "required": ["draft_id"], "additionalProperties": false}},
     "documents_convert_local": {"description": "Convert a quote or proforma with no Shopify draft order into an invoice, in one commit. Called by documents_convert_to_invoice only.", "requiredScopes": ["invoicing:documents:write"], "handler": "documentsConvertLocalHandler", "agentVisible": false, "trustBoundary": "internal", "timeoutMs": 60000, "writesToTable": "app_invoicing.documents", "params": {"type": "object", "properties": {"source_document_id": {"type": "string"}, "billsOtherStatementId": {"type": "string"}, "operation_category": {"type": ["string", "null"], "enum": ["goods", "services", "mixed", null]}, "notes": {"type": ["string", "null"]}}, "required": ["source_document_id"], "additionalProperties": false}},
     "credit_note_create_and_issue": {
       "focusCore": true,

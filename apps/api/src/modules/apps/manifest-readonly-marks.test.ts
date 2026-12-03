@@ -295,6 +295,12 @@ const READ_ONLY: Record<string, string[]> = {
     "documents_correct_issued_preview",
     // A saved draft's card read: the document and the total issuing it would write, written nowhere.
     "draft_issue_preview",
+    // The same card reads with the person's "also bills" statement (bills_other_statements, read
+    // only), and a document as a card about it shows it: written nowhere.
+    "draft_issue_card_context",
+    "issue_card_context",
+    "schedule_card_context",
+    "document_card_context",
     "counterparty_identity_get",
     "counterparty_identity_lookup",
     "einvoicing_classify",

@@ -414,12 +414,21 @@ export const deferredListHandler = (
   params: Parameters<typeof deferredList>[1],
   ctx: Parameters<typeof deferredList>[0],
 ) => deferredList(ctx, params)
-// Also the context of a schedule's card: with the person's statement the call names, if any.
-export const settingsIssuerProfileListHandler = async (
+export const settingsIssuerProfileListHandler = (
+  _params: unknown,
+  ctx: Parameters<typeof settingsIssuerProfileList>[0],
+) => settingsIssuerProfileList(ctx)
+// A new schedule's card: the issuer profiles, with the person's statement the call names, if any.
+export const scheduleCardContextHandler = async (
   params: { bills_other_statement_id?: string } | undefined,
   ctx: Parameters<typeof settingsIssuerProfileList>[0],
 ) => withCardStatement(ctx, await settingsIssuerProfileList(ctx), params?.bills_other_statement_id)
-export const documentsIssuePreviewHandler = async (
+export const documentsIssuePreviewHandler = (
+  params: Parameters<typeof documentsIssuePreview>[1],
+  ctx: Parameters<typeof documentsIssuePreview>[0],
+) => documentsIssuePreview(ctx, params)
+// An invoice's create-and-issue card: the issue preview, with the person's statement the call names.
+export const issueCardContextHandler = async (
   params: Parameters<typeof documentsIssuePreview>[1] & { bills_other_statement_id?: string },
   ctx: Parameters<typeof documentsIssuePreview>[0],
 ) => {
@@ -626,8 +635,12 @@ export const proformaIssuePreflightHandler = (
   params: Parameters<typeof proformaIssuePreflight>[1],
   ctx: Parameters<typeof proformaIssuePreflight>[0],
 ) => proformaIssuePreflight(ctx, params)
-// The issue card's read: with the person's statement it leans on (named, or the invoice draft's own).
-export const draftIssuePreviewHandler = async (
+export const draftIssuePreviewHandler = (
+  params: Parameters<typeof draftIssuePreview>[1],
+  ctx: Parameters<typeof draftIssuePreview>[0],
+) => draftIssuePreview(ctx, params)
+// An invoice draft's issue card: with the person's statement it leans on (named, or the draft's own).
+export const draftIssueCardContextHandler = async (
   params: Parameters<typeof draftIssuePreview>[1] & { bills_other_statement_id?: string },
   ctx: Parameters<typeof draftIssuePreview>[0],
 ) => {

@@ -3,7 +3,7 @@
   "params": {
     "source_document_id": "7b64a5e5-16a9-4c3a-9e0b-29706892a0aa"
   },
-  "recordedFrom": "a contract org with the Shopify development store, scripts/contract/record-invoicing.ts; the issuer guard's card stream read and Stripe check (the Stripe app absent from the contract org, as in preflight__invoice_create_and_issue) added by hand after the issuer read",
+  "recordedFrom": "a contract org with the Shopify development store, scripts/contract/record-invoicing.ts; the issuer guard's card stream read and billing-status check (that connector absent from the contract org, as in preflight__invoice_create_and_issue) added by hand after the issuer read",
   "calls": [
     {
       "method": "db_findMany",

@@ -5,12 +5,12 @@
     "statement": "Consulting days in March",
     "made_for": "invoice"
   },
-  "recordedFrom": "written by hand from the handler (issuer-guard.ts billsOtherStatementCreate): a person's own click (a person behind the turn, no agent, not over MCP), made for an invoice not saved yet, the statement stored with their id; ids from the contract org",
+  "recordedFrom": "written by hand from the handler (issuer-guard.ts billsOtherStatementCreate): a person's own click (the REST tool route: origin human-ui, no agent, not over MCP), made for an invoice not saved yet, the statement stored with their id; ids from the contract org",
   "calls": [
     {
       "method": "turn_get",
       "args": [],
-      "reply": "{\"agentId\":null,\"hasPerson\":true}"
+      "reply": "{\"agentId\":null,\"hasPerson\":true,\"origin\":\"human-ui\"}"
     },
     {
       "method": "db_insert",

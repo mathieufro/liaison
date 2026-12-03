@@ -34,6 +34,8 @@ src/send-state.test.ts
 src/ui/CompanyMoneyPanel.test.tsx
 # Who issues what, in the issuer settings: the streams, and Checked only after a person's click.
 src/ui/IssuerStreams.test.tsx
+# The "also billed by" notice on a document whose customer another stream already bills.
+src/ui/AlsoBills.test.tsx
 # Recurring schedules: the list, its empty and refused states, a run's detail, the editor.
 src/ui/RecurringList.test.tsx
 src/ui/RecurringStates.test.tsx
