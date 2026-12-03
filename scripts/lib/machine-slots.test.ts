@@ -5,9 +5,14 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import {
+  acquireDeviceLock,
   acquireNativeLock,
   acquireSlot,
+  type DeviceProcess,
   describeSlots,
+  deviceHold,
+  deviceJobOf,
+  deviceReuses,
   formatStatus,
   type GateInput,
   gateDecision,
@@ -32,6 +37,7 @@ import {
   nativeKindOf,
   type ProcessProbe,
   parseDarwinSysctl,
+  parseDevices,
   parseMeminfo,
   readMemory,
   realProbe,
@@ -95,7 +101,13 @@ function fakeClock(onTick: (t: number) => void = () => {}) {
   }
 }
 
-const quiet = { log: () => {}, installExitHandlers: false, pollMs: 1_000 } as const
+// No real simulator or emulator is read in a test: the device lock sees the devices a test gives it.
+const quiet = {
+  log: () => {},
+  installExitHandlers: false,
+  pollMs: 1_000,
+  devices: () => [],
+} as const
 
 describe("zombie holders", () => {
   it("treats a zombie or dead process state as not alive", () => {
@@ -1966,5 +1978,236 @@ describe("landing overflow on the iOS build lock", () => {
     })
     expect(path.basename(plain.path as string)).toBe("native-0.lock")
     plain.release()
+  })
+})
+
+describe("the device rule: one running simulator or emulator", () => {
+  const roomy = () => ({ availableMb: 9000, swapUsedMb: 0, pressureLevel: 1 })
+  const env0 = () =>
+    freshEnv({
+      TEST_LOCK_WAIT_SEC: "0",
+      LIAISON_NATIVE_JVM_MIN_FREE_MB: "6144",
+      LIAISON_NATIVE_IOS_MIN_FREE_MB: "6144",
+    })
+  const sim = (id: string, pid = 900): DeviceProcess => ({ kind: "simulator", pid, id })
+  const emu = (id: string, pid = 901): DeviceProcess => ({ kind: "emulator", pid, id })
+  const UDID = "0F1E2D3C-4B5A-6978-8796-A5B4C3D2E1F0"
+
+  it("classifies device commands, whatever lock they name", () => {
+    for (const cmd of [
+      "bun ops/native-parity-gate.ts --device-step ios --run-dir /r",
+      "bun ops/native-parity-gate.ts --device-step android --run-dir /r",
+      "timeout 3600 bun ../../scripts/lib/ios-simulator.ts --fresh --exec xcodebuild test -scheme Liaison -destination id={udid}",
+      "bun scripts/lib/ios-simulator.ts --exec xcodebuild test-without-building -destination id={udid}",
+      "/tmp/x/xcodebuild test -only-testing:LiaisonUITests",
+      "xcrun simctl boot 1234",
+      "$ANDROID_HOME/emulator/emulator -avd Pixel -no-window",
+      "adb install app.apk",
+      "./gradlew connectedDebugAndroidTest",
+      "bun scripts/test-run.ts native-ios",
+    ])
+      expect([cmd, deviceJobOf(cmd)]).toEqual([cmd, true])
+    for (const cmd of [
+      "./gradlew --no-daemon core:jvmTest android:testDebugUnitTest",
+      "xcodebuild build-for-testing -destination generic/platform=iOS Simulator",
+      "xcodebuild -scheme Liaison build",
+      "swift test --package-path p --scratch-path /s",
+      "xcrun simctl list devices",
+      "bun scripts/lib/ios-simulator.ts",
+    ])
+      expect([cmd, deviceJobOf(cmd)]).toEqual([cmd, false])
+  })
+
+  it("reads simulators and emulators from ps, one per device", () => {
+    const ps = [
+      `  101 /Library/Developer/PrivateFrameworks/CoreSimulator.framework/Resources/bin/launchd_sim /Users/u/Library/Developer/CoreSimulator/Devices/${UDID.toLowerCase()}/data/var/run/launchd_bootstrap.plist`,
+      "  102 /Users/u/Library/Android/sdk/emulator/emulator -avd parity-pixel9 -no-window",
+      "  103 /Users/u/Library/Android/sdk/emulator/qemu/darwin-aarch64/qemu-system-aarch64 -avd parity-pixel9 -no-window",
+      "  104 /bin/bash -c exec emulator -avd x",
+      "  105 bun ops/slot.ts --native-jvm -- adb devices",
+      "  106 /opt/launchd_sim_helper something",
+    ].join("\n")
+    expect(parseDevices(ps)).toEqual([sim(UDID, 101), emu("parity-pixel9", 102)])
+    // A qemu that names no AVD and no launcher: still a device.
+    expect(parseDevices("  7 /sdk/qemu-system-x86_64 -m 4096")).toEqual([emu("pid 7", 7)])
+    expect(parseDevices("  8 /x/launchd_sim")).toEqual([sim("pid 8", 8)])
+  })
+
+  it("an undeclared device holds the lock unless the job names it as its own", () => {
+    expect(deviceHold([])).toBeNull()
+    expect(deviceHold(null)).toMatch(/unreadable/)
+    expect(deviceHold([sim(UDID)])).toMatch(/an undeclared device is running \(simulator 0F1E/)
+    expect(deviceHold([sim(UDID)], [UDID.toLowerCase()])).toBeNull()
+    expect(deviceHold([sim(UDID), emu("pixel")], [UDID])).toMatch(/emulator pixel/)
+    expect(deviceReuses(`xcodebuild test -destination id=${UDID.toLowerCase()}`, {})).toEqual([
+      UDID,
+    ])
+    expect(deviceReuses("emulator -avd pixel", { LIAISON_IOS_SIM_UDID: "abc" })).toEqual([
+      "ABC",
+      "pixel",
+    ])
+  })
+
+  it("the incident: an emulator job waits while a simulator job holds the device, whatever lock each holds", async () => {
+    const env = env0()
+    const procs = fakeProcs({ 1: "s1", 2: "s2" })
+    const ios = await acquireNativeLock({
+      cmd: "bun ops/native-parity-gate.ts --device-step ios",
+      kind: "ios",
+      device: true,
+      env,
+      pid: 1,
+      probe: procs.probe,
+      memory: roomy,
+      ...quiet,
+    })
+    // The JVM build lock is free and memory is roomy: only the device rule holds it.
+    await expect(
+      acquireNativeLock({
+        cmd: "bun ops/native-parity-gate.ts --device-step android",
+        kind: "jvm",
+        env,
+        pid: 2,
+        probe: procs.probe,
+        memory: roomy,
+        ...quiet,
+      }),
+    ).rejects.toThrow(/device lock held[\s\S]*device lock: pid 1/)
+    // Its JVM lock went back when the device wait failed.
+    expect(liveHolders(env, procs.probe, "native-jvm")).toEqual([])
+    // A Gradle build with no device still runs beside the simulator (today's JVM lock rule).
+    const gradle = await acquireNativeLock({
+      cmd: "./gradlew --no-daemon core:jvmTest",
+      env,
+      pid: 2,
+      probe: procs.probe,
+      memory: roomy,
+      ...quiet,
+    })
+    expect(path.basename(gradle.path as string)).toBe("native-jvm-0.lock")
+    gradle.release()
+    const status = formatStatus({ env, probe: procs.probe, load: 1, memory: null, devices: [] })
+    expect(status).toMatch(
+      /device lock \(one running simulator or emulator[^\n]*: held\n {2}device: pid 1/,
+    )
+    expect(describeSlots(env, procs.probe)).toContain(
+      `device lock: pid 1 (bun ops/native-parity-gate.ts --device-step ios) since ${liveHolders(env, procs.probe, "device")[0]?.record.startedAt}`,
+    )
+    ios.release()
+    expect(liveHolders(env, procs.probe, "device")).toEqual([])
+    expect(liveHolders(env, procs.probe, "native")).toEqual([])
+    const android = await acquireNativeLock({
+      cmd: "bun ops/native-parity-gate.ts --device-step android",
+      kind: "jvm",
+      env,
+      pid: 2,
+      probe: procs.probe,
+      memory: roomy,
+      ...quiet,
+    })
+    expect(liveHolders(env, procs.probe, "device")[0]?.record.pid).toBe(2)
+    android.release()
+  })
+
+  it("a forgotten flag: a booted simulator nobody declared holds every other device job", async () => {
+    const env = env0()
+    const procs = fakeProcs({ 2: "s2", 3: "s3" })
+    const lines: string[] = []
+    await expect(
+      acquireNativeLock({
+        cmd: "$ANDROID_HOME/emulator/emulator -avd pixel",
+        env,
+        pid: 2,
+        probe: procs.probe,
+        memory: roomy,
+        ...quiet,
+        devices: () => [sim(UDID)],
+        log: (m: string) => lines.push(m),
+      }),
+    ).rejects.toThrow(/an undeclared device is running \(simulator 0F1E2D3C/)
+    expect(liveHolders(env, procs.probe, "native-jvm")).toEqual([])
+    // The job that booted it names it and reuses it.
+    const own = await acquireDeviceLock({
+      cmd: `xcodebuild test-without-building -destination id=${UDID}`,
+      env,
+      pid: 3,
+      probe: procs.probe,
+      ...quiet,
+      devices: () => [sim(UDID)],
+    })
+    expect(path.basename(own.path as string)).toBe("device-0.lock")
+    own.release()
+    expect(
+      formatStatus({ env, probe: procs.probe, load: 1, memory: null, devices: [sim(UDID)] }),
+    ).toMatch(
+      /HELD by an undeclared device\n {2}devices running: simulator 0F1E2D3C-4B5A-6978-8796-A5B4C3D2E1F0 \(launchd_sim pid 900\)/,
+    )
+  })
+
+  it("a landing overflow that runs a device never boots it beside another device", async () => {
+    const env = env0()
+    const procs = fakeProcs({ 1: "s1", 2: "s2" })
+    // A dev emulator run holds the JVM lock and the device.
+    const dev = await acquireNativeLock({
+      cmd: "./gradlew connectedDebugAndroidTest",
+      env,
+      pid: 1,
+      probe: procs.probe,
+      memory: roomy,
+      ...quiet,
+    })
+    // A landing's isolated iOS check on a fresh simulator: the iOS lock is free, the device is not.
+    await expect(
+      acquireNativeLock({
+        cmd: "timeout 3600 bun ../../scripts/lib/ios-simulator.ts --fresh --exec xcodebuild test -scheme Liaison -derivedDataPath /d -destination id={udid}",
+        env: { ...env, LIAISON_SLOT_PRIORITY: "land" },
+        pid: 2,
+        probe: procs.probe,
+        memory: roomy,
+        ...quiet,
+      }),
+    ).rejects.toThrow(/device lock held/)
+    expect(liveHolders(env, procs.probe, "native")).toEqual([])
+    dev.release()
+  })
+
+  it("a process below the device holder inherits it; the reverse lock order is refused", async () => {
+    const env = env0()
+    const parent = fakeProcs({ 1: "s1" })
+    const held = await acquireNativeLock({
+      cmd: "bun ops/native-parity-gate.ts --device-step ios",
+      kind: "ios",
+      device: true,
+      env,
+      pid: 1,
+      probe: parent.probe,
+      memory: roomy,
+      ...quiet,
+    })
+    // ios-simulator.ts --exec under it: the parent's device covers it.
+    const child = fakeProcs({ 1: "s1", 5: "s5" }, [1])
+    const inner = await acquireDeviceLock({
+      cmd: "ios-simulator.ts --exec xcodebuild test",
+      env,
+      probe: child.probe,
+      ...quiet,
+      devices: () => [sim(UDID)],
+    })
+    expect(inner.inherited).toBe(true)
+    held.release()
+    // A device-only holder (a walk) that then asks for a native lock: refused, not deadlocked.
+    const walker = fakeProcs({ 6: "s6" }, [6])
+    const walk = await acquireDeviceLock({
+      cmd: "xcrun simctl boot x",
+      env,
+      pid: 6,
+      probe: walker.probe,
+      ...quiet,
+    })
+    const inside = fakeProcs({ 6: "s6", 7: "s7" }, [6])
+    await expect(
+      acquireNativeLock({ cmd: "xcodebuild build", env, probe: inside.probe, ...quiet }),
+    ).rejects.toThrow(/lock order/)
+    walk.release()
   })
 })

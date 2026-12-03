@@ -18,8 +18,13 @@
  * beside a dev build: machine-slots.ts iosOverflowEligible). Fresh simulators
  * are named `liaison-fresh-<pid>`; one whose process is gone (a run killed
  * outright) is deleted by the next `--fresh` run. It never touches another one.
+ * `--exec` holds the machine's device lock while its command runs (machine-slots.ts: one running
+ * simulator or emulator at a time; inherited from a parent that holds it, the picked simulator counts
+ * as this run's own). Not on CI: a hosted runner is a machine of its own.
  * Node builtins only: CI runs it without an install.
  */
+
+import { acquireDeviceLock } from "./machine-slots"
 
 export interface SimulatorChoice {
   udid: string
@@ -217,6 +222,15 @@ async function runFresh(cmd: string[]): Promise<number> {
   }
 }
 
+/** Holds the device lock for this process (released on exit). `udid`: the simulator it reuses. */
+async function holdDevice(cmd: string[], udid?: string): Promise<void> {
+  if (process.env.CI) return
+  await acquireDeviceLock({
+    cmd: `ios-simulator.ts --exec ${cmd.join(" ")}`,
+    ...(udid ? { reuses: [udid] } : {}),
+  })
+}
+
 /** The command after `--exec`, with every `{udid}` replaced. */
 export function withUdid(argv: string[], udid: string): string[] {
   const at = argv.indexOf("--exec")
@@ -230,6 +244,7 @@ if (import.meta.main && process.argv.slice(2, process.argv.indexOf("--exec")).in
     process.exit(2)
   }
   try {
+    await holdDevice(cmd)
     process.exit(await runFresh(cmd))
   } catch (err) {
     console.error(err instanceof Error ? err.message : String(err))
@@ -246,6 +261,12 @@ if (import.meta.main && process.argv.slice(2, process.argv.indexOf("--exec")).in
   const cmd = withUdid(process.argv.slice(2), udid)
   if (cmd.length === 0) console.log(udid)
   else {
+    try {
+      await holdDevice(cmd, udid)
+    } catch (err) {
+      console.error(err instanceof Error ? err.message : String(err))
+      process.exit(1)
+    }
     const child = Bun.spawnSync(cmd, { stdio: ["inherit", "inherit", "inherit"] })
     process.exit(child.exitCode ?? 1)
   }
