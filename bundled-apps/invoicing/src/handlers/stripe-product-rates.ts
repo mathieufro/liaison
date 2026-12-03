@@ -12,13 +12,19 @@
 // Only a person creates a rule: the approver of the override card, or a person's own click. The
 // stage-time preflight makes such a call `noAutoApprove`, and the handler checks again, so an agent
 // proposes it on the card and never sets it alone. A rule is listed and removed in the invoicing
-// settings (`stripe_product_rates_list`, `stripe_product_rate_delete`).
+// settings (`stripe_product_rates_list`, `stripe_product_rate_delete`), and writing one is a
+// settings change (`RATES_SCOPE`, the table's rlsScope "settings"): the handler checks the scope
+// before it writes, so a person without it still issues the invoice and is told why nothing was
+// remembered, instead of the row-level denial failing the whole call.
 
 import type { ErrorEnvelope } from "../mutations/shared"
 
 type Row = Record<string, unknown>
 
 export const PRODUCT_RATES = "stripe_product_rates"
+
+/** The scope a remembered rate needs: the invoicing settings, where rules are listed and removed. */
+export const RATES_SCOPE = "invoicing:settings:write"
 
 /** What a line needs to be matched with a rule: its Stripe product (or price) and its rate. */
 export interface RatedLine {
@@ -58,6 +64,7 @@ export interface RatesCtx {
   approval?: { approvalDeciderId: string } | null
   turn?: { get(): Promise<unknown> }
   getUserId(): Promise<string>
+  hasScope?(scope: string): Promise<boolean>
 }
 
 /** The Stripe product a line sells: its product id, else its price id; null when Stripe named neither. */
@@ -126,6 +133,20 @@ export async function personDeciding(ctx: RatesCtx): Promise<string | null> {
   if (ctx.approval?.approvalDeciderId) return ctx.approval.approvalDeciderId
   if ((await actingAgent(ctx)) !== null) return null
   return await ctx.getUserId()
+}
+
+/**
+ * Whether this call may write a rule: RATES_SCOPE in the execution's authority (a click: the
+ * person's own scopes; an approved card: the requester's joined with the approver's, as every
+ * approved write runs). A host that cannot say answers no (the safe side).
+ */
+export async function mayRememberRates(ctx: RatesCtx): Promise<boolean> {
+  if (typeof ctx.hasScope !== "function") return false
+  try {
+    return (await ctx.hasScope(RATES_SCOPE)) === true
+  } catch {
+    return false
+  }
 }
 
 /** The lines of a decision that can be remembered: a rate Liaison's rule does not give, on a named product. */

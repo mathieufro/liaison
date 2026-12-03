@@ -3,10 +3,12 @@
 // The Deferred tab (/invoicing/deferred, the sidebar's "Deferred" row): Shopify orders whose
 // invoice did not issue automatically, with why. A TAX REVIEW park never clears on its own, so its
 // row offers the two decisions `deferred_tax_override` takes; both are gated, so a click files an
-// approval and the row says so.
+// approval and the row says so. Keeping Stripe's rate for a product also remembers it, an invoicing
+// settings change: a viewer without that access sees the button disabled, with the reason.
 
 import { app } from "@liaison/host"
 import { type Component, createResource, createSignal, For, Show } from "solid-js"
+import { loadViewerAccess } from "./access"
 import { tr } from "./i18n"
 import { Button } from "./kit"
 
@@ -154,6 +156,8 @@ async function loadDeferred(): Promise<DeferredItem[]> {
 
 export const InvoicingDeferred: Component<{ entityId?: string }> = () => {
   const [items, { refetch }] = createResource(loadDeferred)
+  const [access] = createResource(loadViewerAccess)
+  const canRemember = () => access()?.settings_write === true
   const [notes, setNotes] = createSignal<Record<string, { text: string; isError: boolean }>>({})
 
   const decide = async (id: string, mode: "shopify_reported" | "as_computed", remember = false) => {
@@ -214,13 +218,24 @@ export const InvoicingDeferred: Component<{ entityId?: string }> = () => {
                     </Button>
                     <Show when={rememberableProduct(item)}>
                       <Button
-                        data-testid={`deferred-remember-${item.id}`}
+                        testid={`deferred-remember-${item.id}`}
+                        disabled={!canRemember()}
                         onClick={() => void decide(item.id, "shopify_reported", true)}
                       >
                         {tr("Keep Stripe's rate for this product")}
                       </Button>
                     </Show>
                   </div>
+                  <Show when={rememberableProduct(item) && access() && !canRemember()}>
+                    <div
+                      data-testid={`deferred-remember-why-${item.id}`}
+                      class="text-text-tertiary"
+                    >
+                      {tr(
+                        "Remembering a product's rate changes the invoicing settings: ask an admin for that access.",
+                      )}
+                    </div>
+                  </Show>
                 </Show>
                 <Show when={notes()[item.id]}>
                   {(n) => (

@@ -1,0 +1,2 @@
+# Remembering a Stripe product's rate needs the invoicing settings scope: the real handler under RLS.
+src/tests/integration/stripe-product-rate-scope.test.ts

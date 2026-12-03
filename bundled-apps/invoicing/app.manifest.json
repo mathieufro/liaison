@@ -3593,7 +3593,7 @@
       "readOnly": true
     },
     "viewer_access": {
-      "description": "What the calling user may do in Invoicing (create or edit documents, read the issuer settings, decide approvals), so the UI offers only the actions the user holds. UI only.",
+      "description": "What the calling user may do in Invoicing (create or edit documents, read or change settings, decide approvals), so the UI offers only the actions the user holds. UI only.",
       "requiredScopes": ["invoicing:documents:read"],
       "handler": "viewerAccessHandler",
       "params": {

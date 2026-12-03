@@ -751,6 +751,9 @@ describe("Stripe invoices handled by invoicing", () => {
         db: ReturnType<typeof stripeDb>,
         current: () => StripeInvoicePayload,
         who: "person_approved" | "person_click" | "agent",
+        // The execution's authority: the person's own scopes (a click), or the requester's
+        // joined with the approver's (a card). Remembering a rate writes the invoicing settings.
+        scopes: readonly string[] = ["invoicing:documents:write", "invoicing:settings:write"],
       ) => {
         const ctx = stripeCtx(db, {
           executeTool: (async (tool: string) =>
@@ -772,6 +775,7 @@ describe("Stripe invoices handled by invoicing", () => {
           turn: {
             get: async () => ({ agentId: who === "agent" ? "agent-1" : null, hasPerson: true }),
           },
+          hasScope: async (scope: string) => scopes.includes(scope),
         }
       }
 
@@ -869,6 +873,49 @@ describe("Stripe invoices handled by invoicing", () => {
           "only a person",
         )
         expect(agentDb.__all("stripe_product_rates")).toHaveLength(0)
+      })
+
+      test("without invoicing settings access the invoice still issues at Stripe's rate, nothing is remembered, and the answer says why and who can", async () => {
+        const documentsOnly = ["invoicing:documents:read", "invoicing:documents:write"]
+        for (const who of ["person_click", "person_approved"] as const) {
+          const db = stripeDb()
+          const one = press("in_1", 550)
+          const host = hostOf(db, () => one, who, documentsOnly)
+          await onStripeInvoiceFinalized(one, host)
+          const res = await deferredTaxOverride(host, {
+            deferred_id: String((parks(db)[0] as Record<string, unknown>).id),
+            mode: "shopify_reported",
+            remember_for_product: true,
+          })
+          expect(res).toMatchObject({
+            status: "completed",
+            remembered: [],
+            missing_scope: "invoicing:settings:write",
+          })
+          const why = String((res as { not_remembered?: string }).not_remembered)
+          expect(why).toContain("invoicing settings")
+          expect(why).toContain("admin")
+          expect(why).toContain("kernel__request_scope")
+          expect(why).toContain(who === "person_click" ? "you do not hold" : "the approver")
+          expect(invoices(db)).toHaveLength(1)
+          expect(String((invoices(db)[0] as Record<string, unknown>).tax_total_minor)).toBe("550")
+          expect(db.__all("stripe_product_rates")).toHaveLength(0)
+        }
+      })
+
+      test("a host that cannot say which scopes the person holds remembers nothing (the safe side)", async () => {
+        const db = stripeDb()
+        const one = press("in_1", 550)
+        const { hasScope: _held, ...host } = hostOf(db, () => one, "person_click")
+        await onStripeInvoiceFinalized(one, host)
+        const res = await deferredTaxOverride(host, {
+          deferred_id: String((parks(db)[0] as Record<string, unknown>).id),
+          mode: "shopify_reported",
+          remember_for_product: true,
+        })
+        expect(res).toMatchObject({ status: "completed", remembered: [] })
+        expect(invoices(db)).toHaveLength(1)
+        expect(db.__all("stripe_product_rates")).toHaveLength(0)
       })
     })
 

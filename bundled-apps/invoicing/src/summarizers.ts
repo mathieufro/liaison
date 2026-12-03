@@ -1282,6 +1282,10 @@ export function summarizeDeferredTaxOverride(
         `Tax used: ${mode}`,
         ...parked,
         ...remembered.slice(0, 4),
+        // A remembered rate is an invoicing settings change: said before the approver decides.
+        ...(remembered.length > 0
+          ? ["Remembering needs invoicing settings access: without it, only the invoice is issued"]
+          : []),
       ],
     })
   }

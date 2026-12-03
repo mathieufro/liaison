@@ -26,6 +26,8 @@
 // A person's shopify_reported on a Stripe rate mismatch may be remembered for the product
 // (`remember_for_product`, stripe-product-rates.ts): that call is never auto-approved, and only a
 // person's approval or own click records the rule; an agent acting alone issues and is told so.
+// The rule is an invoicing settings change: without that scope the invoice still issues (the
+// one-off decision needs only documents:write) and the answer says the rate was not remembered.
 
 import { refuseTool, type ToolRefusal } from "@liaison/app-sdk"
 import {
@@ -47,7 +49,13 @@ import {
   onStripeInvoiceFinalized,
   type StripeCtx,
 } from "./stripe-invoice-finalized"
-import { personDeciding, rememberable, rememberProductRates } from "./stripe-product-rates"
+import {
+  mayRememberRates,
+  personDeciding,
+  RATES_SCOPE,
+  rememberable,
+  rememberProductRates,
+} from "./stripe-product-rates"
 
 export const TAX_OVERRIDE_MODES: readonly TaxOverrideMode[] = ["shopify_reported", "as_computed"]
 
@@ -62,6 +70,8 @@ export type TaxOverrideResult =
       /** `remember_for_product`: the product rates now remembered, and why none were, if so. */
       remembered?: Array<{ product_ref: string; tax_rate_bp: number; liaison_rate_bp: number }>
       not_remembered?: string
+      /** The scope remembering needed and the deciding authority lacked (kernel__request_scope). */
+      missing_scope?: string
     }
   | { status: "error"; error: { code: string; message: string } }
   | ToolRefusal
@@ -335,6 +345,7 @@ async function remember(
 ): Promise<{
   remembered: Array<{ product_ref: string; tax_rate_bp: number; liaison_rate_bp: number }>
   not_remembered?: string
+  missing_scope?: string
 }> {
   if (result.status !== "ok" || !result.issuer_profile_id)
     return {
@@ -355,6 +366,17 @@ async function remember(
       not_remembered:
         "only a person remembers a product's rate (an approved card or their own click): the invoice was issued, and the next one of this product parks again; propose deferred_tax_override with remember_for_product on the next park for a person to approve",
     }
+  // A remembered rate is an invoicing settings change: checked before anything is written.
+  if (!(await mayRememberRates(ctx))) {
+    const who = ctx.approval?.approvalDeciderId
+      ? "neither the person who asked nor the approver holds"
+      : "you do not hold"
+    return {
+      remembered: [],
+      missing_scope: RATES_SCOPE,
+      not_remembered: `the invoice was issued at the rate Stripe charged, but that rate was not remembered for the product: remembering it changes the invoicing settings, which needs invoicing settings access (${RATES_SCOPE}) that ${who}. The product's next invoice parks again: an admin, or a person with that access, can decide it with remember_for_product, or ask for the access with kernel__request_scope`,
+    }
+  }
   return {
     remembered: await rememberProductRates(ctx, {
       issuerProfileId: result.issuer_profile_id,
