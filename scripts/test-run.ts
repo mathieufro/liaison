@@ -2728,7 +2728,8 @@ if (suite === "nightly") {
     // The child's rusage covers the processes it waited for: bun test, Playwright and
     // its browsers, vitest's workers. Not the substrate's containers (the summary's
     // machine total has those).
-    const cpuSeconds = (proc.resourceUsage()?.cpuTime.total ?? 0) / 1e6
+    // Bun reports microseconds as a bigint.
+    const cpuSeconds = Number(proc.resourceUsage()?.cpuTime.total ?? 0) / 1e6
     const peakMb = running.get(name)?.peakMb ?? 0
     running.delete(name)
     await new Promise<void>((resolve) => out.end(resolve))
