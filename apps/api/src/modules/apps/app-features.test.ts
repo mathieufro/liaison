@@ -518,6 +518,28 @@ describe("a call that still names the tool", () => {
     }
     expect(other.structuredContent.code).toBe("tool_not_found")
   })
+
+  it("a person's direct REST call answers the same feature_off, message and next as MCP", async () => {
+    const mcp = (
+      (await handleToolCall(
+        { orgId, actor: actor(["*"]), connectionId: crypto.randomUUID() } as never,
+        DEFERRED_TOOL,
+        {},
+      )) as { structuredContent: Record<string, unknown> }
+    ).structuredContent
+    const res = await app.request("/api/apps/tools/test:listItems", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${owner.bearer}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ params: {} }),
+    })
+    expect(res.status).toBe(409)
+    const rest = ((await res.json()) as { error: Record<string, any> }).error
+    expect(rest.code).toBe("feature_off")
+    expect(rest.message).toBe(mcp.message)
+    expect(rest.details?.feature).toBe(FEATURE)
+    expect(rest.details?.next).toBe(mcp.next)
+    expect(String(rest.details?.next)).toContain("test:items:write")
+  })
 })
 
 describe("the row", () => {

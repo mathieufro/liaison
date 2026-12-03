@@ -304,7 +304,11 @@ import {
   orgFeaturesUnreadable,
   primeOrgApps,
 } from "~/modules/apps/org-apps"
-import { featureOffAnswer, settleFeatureRecomputes } from "~/modules/apps/org-features"
+import {
+  featureOffAnswer,
+  featureOffToolError,
+  settleFeatureRecomputes,
+} from "~/modules/apps/org-features"
 import type { CandidateCredentials } from "~/modules/apps/sandbox/bridge/context"
 import {
   declaresPersonalAgentOnlyRows,
@@ -5474,8 +5478,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
   if (isFeatureOffForTool(opts.orgId, tool)) {
     const settled = await settleFeatureRecomputes(opts.orgId)
     if (!approvedCrossAppCall && !(settled && !isFeatureOffForTool(opts.orgId, tool))) {
-      const { code, message, feature, next, retryable } = featureOffAnswer(opts.orgId, tool)
-      return { error: { code, message, retryable, status: 409, body: { feature, next } } }
+      return { error: featureOffToolError(opts.orgId, tool) }
     }
   }
 
