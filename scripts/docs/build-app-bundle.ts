@@ -10,8 +10,8 @@
  * Lenient on purpose: a broken link or a missing page prints a warning and never fails the app
  * build (`bun run check:docs` is the gate that fails on them).
  */
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs"
-import { dirname, join, resolve } from "node:path"
+import { cpSync, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs"
+import { basename, dirname, join, resolve } from "node:path"
 import { LANDING, NAV, type NavSection } from "../../docs/nav"
 import type { HelpDocsIndex, HelpDocsPage } from "../../packages/shared/src/help-docs"
 import { decodeEntities, htmlToText, type RenderedPage, renderDocs } from "./build"
@@ -90,18 +90,57 @@ export function writeAppBundle(docsDir: string, out: string): number {
     trustRepoLinks: true,
   })
   const { index, pages } = appBundle(rendered, NAV)
-  rmSync(out, { recursive: true, force: true })
-  mkdirSync(join(out, "pages"), { recursive: true })
-  writeFileSync(join(out, "index.json"), JSON.stringify(index))
+  // Written beside `out`, then swapped in: builds of one checkout run at once (the nightly's
+  // Playwright shards each build the web app), and a writer that emptied `out` in place broke
+  // the other's build halfway (rmSync and mkdir racing on the same tree).
+  const tmp = join(dirname(out), `.${basename(out)}.tmp-${process.pid}`)
+  rmSync(tmp, { recursive: true, force: true })
+  try {
+    writeBundleTo(tmp, docsDir, { index, pages })
+    swapIn(tmp, out)
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+  return pages.length
+}
+
+function writeBundleTo(
+  tmp: string,
+  docsDir: string,
+  { index, pages }: ReturnType<typeof appBundle>,
+): void {
+  mkdirSync(join(tmp, "pages"), { recursive: true })
+  writeFileSync(join(tmp, "index.json"), JSON.stringify(index))
   for (const page of pages) {
-    const file = join(out, "pages", `${page.url === "" ? "index" : page.url}.json`)
+    const file = join(tmp, "pages", `${page.url === "" ? "index" : page.url}.json`)
     mkdirSync(dirname(file), { recursive: true })
     writeFileSync(file, JSON.stringify(page))
   }
   if (existsSync(join(docsDir, "assets"))) {
-    cpSync(join(docsDir, "assets"), join(out, "assets"), { recursive: true })
+    cpSync(join(docsDir, "assets"), join(tmp, "assets"), { recursive: true })
   }
-  return pages.length
+}
+
+/**
+ * Puts the directory `tmp` at `out`: the old copy is moved aside first (a rename, not a delete
+ * in place), then removed. A concurrent writer of the same content that got there first wins:
+ * its copy stays and ours is dropped.
+ */
+export function swapIn(tmp: string, out: string): void {
+  const old = join(dirname(out), `.${basename(out)}.old-${process.pid}`)
+  try {
+    renameSync(out, old)
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e
+  }
+  try {
+    renameSync(tmp, out)
+  } catch (e) {
+    const code = (e as NodeJS.ErrnoException).code
+    if (code !== "ENOTEMPTY" && code !== "EEXIST") throw e
+    rmSync(tmp, { recursive: true, force: true })
+  }
+  rmSync(old, { recursive: true, force: true })
 }
 
 if (import.meta.main) {

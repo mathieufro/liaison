@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 
 import { afterAll, describe, expect, it } from "bun:test"
-import { mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import type { HelpDocsIndex, HelpDocsPage } from "../../packages/shared/src/help-docs"
-import { rewriteLinks, writeAppBundle } from "./build-app-bundle"
+import { rewriteLinks, swapIn, writeAppBundle } from "./build-app-bundle"
 
 describe("rewriteLinks", () => {
   it("points page links at the Help tab and images at the bundle", () => {
@@ -37,4 +37,32 @@ describe("writeAppBundle", () => {
     expect(landing.html.match(/class="lede"/g)).toHaveLength(1)
     expect(mail.showLede).toBe(true)
   })
+})
+
+describe("swapIn", () => {
+  const root = mkdtempSync(join(tmpdir(), "help-docs-swap-"))
+  afterAll(() => rmSync(root, { recursive: true, force: true }))
+
+  it("replaces the old copy by a rename, and leaves no swap directory behind", () => {
+    const out = join(root, "help-docs")
+    mkdirSync(out)
+    writeFileSync(join(out, "index.json"), "old")
+    const tmp = join(root, ".help-docs.tmp-1")
+    mkdirSync(tmp)
+    writeFileSync(join(tmp, "index.json"), "new")
+    swapIn(tmp, out)
+    expect(readFileSync(join(out, "index.json"), "utf8")).toBe("new")
+    expect(readdirSync(root)).toEqual(["help-docs"])
+  })
+
+  it("two writers at once both end with a whole copy (the nightly's Playwright shards build together)", () => {
+    const out = join(root, "pair")
+    const docs = join(import.meta.dir, "../../docs")
+    const a = writeAppBundle(docs, out)
+    const b = writeAppBundle(docs, out)
+    expect(a).toBe(b)
+    expect(JSON.parse(readFileSync(join(out, "index.json"), "utf8")).entries).toHaveLength(a)
+    expect(readdirSync(root).filter((f) => f.includes(".tmp-") || f.includes(".old-"))).toEqual([])
+    // Two full renders of the docs.
+  }, 30_000)
 })

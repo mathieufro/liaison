@@ -77,6 +77,9 @@ apps/web/test-results/
 apps/web/test-results-*/
 # The Help tab's docs bundle, written by the help-docs Vite plugin on every dev start and build.
 apps/web/public/help-docs/
+# Its writer's swap directories (scripts/docs/build-app-bundle.ts), left only by a killed build.
+apps/web/public/.help-docs.tmp-*
+apps/web/public/.help-docs.old-*
 test-results/
 
 # Test logs
