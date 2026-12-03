@@ -109,6 +109,24 @@ class MailModelsTest {
         assertFalse(controller.session.isUnlocked())
     }
 
+    /** P8-F40: a mode switch made elsewhere (a mail:account event) moves the unlock banner at once. */
+    @Test
+    fun anAccountEventMovesTheUnlockWithTheMailboxMode() {
+        val w = world { w ->
+            w.server.ok("/api/mail/conversations", """{"data":[],"meta":{"limit":25,"total":0}}""")
+            w.server.ok("/api/mail/accounts", ownPrivateAccountsJson())
+            w.server.ok("/api/mailbox-keys/me", keyringJson())
+        }
+        val api = w.app.workspace.value!!.connection.api
+        val controller = MailboxController(api, JcaMailboxCrypto(), v["userId"]!!.jsonPrimitive.content, InMemorySecureStore(), { "2026-12-01T00:00:00Z" }, MailboxSession(JcaMailboxCrypto(), Dispatchers.IO))
+        val model = MailListModel(MailClient(api), controller, w.scope, { offline }, null, { "u1" })
+        w.onModel { model.open() }
+        eventually(message = "private: the unlock is offered") { controller.state.value.status == MailboxStatus.LOCKED }
+        w.server.ok("/api/mail/accounts", ownPrivateAccountsJson().replace("\"encryptionState\":\"ready\"", "\"encryptionState\":\"managed\""))
+        w.onModel { model.onMailEvent("account") }
+        eventually(message = "made transparent elsewhere: nothing to unlock") { controller.state.value.status == MailboxStatus.NOT_ENROLLED }
+    }
+
     private fun mailboxWorld(extra: (TestWorld) -> Unit = {}): TestWorld = world { w ->
         w.server.ok("/api/mail/conversations", """{"data":[${sealedConversationJson()}],"meta":{"limit":25,"total":1}}""")
         w.server.ok("/api/mailbox-keys/me", keyringJson())
