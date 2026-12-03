@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
-import UIKit
 import XCTest
 
 /// Home, Search, Sessions, dictation, the magic wand and the bug report on the stand-in
@@ -104,14 +103,10 @@ final class HomeSearchSessionsUITests: XCTestCase {
     func testSwipeMarksOneRowRead() {
         let app = launch()
         let row = reveal(app, "attention-a5")
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            // In the iPad's narrow list column XCUITest's swipe runs past the full-swipe point
-            // (the row is marked read before Mark as read shows): drag half way to show it.
-            row.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
-                .press(forDuration: 0.05, thenDragTo: row.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.5)))
-        } else {
-            row.swipeLeft()
-        }
+        // Drag half way to show Mark as read: XCUITest's swipeLeft can run past the full-swipe
+        // point (the row is read before the button shows), always in the iPad's narrow column.
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: row.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.5)))
         element(app, "attention-a5-read").tap()
         wait(app, "home-notice-undo")
         gone(app, "attention-a5")
