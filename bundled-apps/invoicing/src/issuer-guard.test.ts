@@ -1116,6 +1116,72 @@ describe("a person's statement is bound to its customer, its target and one use"
     expect(used.used_for).toBe(results.find((r) => r?.status === "completed")?.document_id)
   })
 
+  test("a statement is used by the commit that issues on it: a failure after it keeps it used, one before it gives it back", async () => {
+    const w = world({ approved: true })
+    await w.db.update("issuer_profiles", ISSUER, {
+      siren: "123456782",
+      legal_form: "SAS",
+      share_capital: "10000 EUR",
+      rcs_city: "Paris",
+    })
+    const statementRow = async (id: string) =>
+      (await w.db.findOne("bills_other_statements", id)) as Obj
+    const invoices = async () =>
+      ((await w.db.findMany("documents", { where: { type: "invoice" } })) as Obj[]).filter(
+        (d) => d.status !== "draft",
+      )
+    const freshStatement = async () =>
+      String(
+        (
+          (await billsOtherStatementCreate(personCtx(w), {
+            contact_id: PAYER,
+            statement: "Onsite training day",
+            made_for: "invoice",
+          })) as Obj
+        ).statement_id,
+      )
+    const create = (sid: string) =>
+      ({
+        counterparty: counterparty(PAYER),
+        currency: "EUR",
+        items,
+        billsOtherStatementId: sid,
+      }) as never
+
+    // Before the commit: the issuing batch itself fails, nothing is issued, the statement is free.
+    const before = await freshStatement()
+    const batch = w.db.batch.bind(w.db)
+    w.db.batch = async () => {
+      throw new Error("database went away")
+    }
+    expect(await thrownCode(invoiceCreateAndIssue(w.ctx as never, create(before)))).toBe(
+      "database went away",
+    )
+    w.db.batch = batch
+    expect(await invoices()).toHaveLength(0)
+    expect(await statementRow(before)).toMatchObject({ used_at: null, used_for: null })
+
+    // After the commit: the audit event fails, the invoice exists and the statement stays used by it.
+    const after = await freshStatement()
+    w.ctx.emit = async () => {
+      throw new Error("audit trail down")
+    }
+    expect(await thrownCode(invoiceCreateAndIssue(w.ctx as never, create(after)))).toBe(
+      "audit trail down",
+    )
+    const issued = await invoices()
+    expect(issued).toHaveLength(1)
+    const used = await statementRow(after)
+    expect(used.used_at).toBeTruthy()
+    expect(used.used_for).toBe(issued[0]?.id)
+    // It lets nothing else through.
+    w.ctx.emit = async () => {}
+    expect(code(await invoiceCreateAndIssue(w.ctx as never, create(after)))).toBe(
+      "subscription_stream_conflict",
+    )
+    expect(await invoices()).toHaveLength(1)
+  })
+
   test("an invoice's statement is held by the draft it was made for and is used once", async () => {
     const w = world()
     await seedDraft(w.db)

@@ -38,6 +38,7 @@
 // A Shopify order is its own sale and passes, but only an order Shopify itself confirms
 // (`shopify:orders_get`) for this customer: an order id typed on a draft proves nothing.
 import { statementProblem } from "./bills-other"
+import type { IssueBatchOp } from "./issue"
 import type { ErrorEnvelope, MutationsCtx } from "./mutations/shared"
 import { ensureCardStreams, type StreamsCtx, stripeConnected } from "./streams"
 
@@ -279,7 +280,7 @@ export async function bindStatement(
  * Claims a person's statement for one use, in one conditional write (`used_at` still empty), so
  * two issues racing on it cannot both use it. A schedule's statement already bound to that schedule
  * stays good for it. False when another use came first. `used_for` is recorded with the claim, or
- * later by `recordStatementUse` once the invoice it issued has an id.
+ * by the commit that issues the invoice (`issueOnStatement`).
  */
 async function claimStatement(
   ctx: Pick<GuardCtx, "db">,
@@ -323,17 +324,21 @@ export async function useStatement(
 
 /**
  * Runs an issue that leans on a person's statement: the statement is claimed first (a second issue
- * naming it at the same moment is refused and issues nothing), recorded as used for the invoice
- * that issued, and given back when nothing issued. No statement: the issue just runs.
+ * naming it at the same moment is refused and issues nothing), then recorded as used for the
+ * invoice IN THE COMMIT that issues it (`issue` appends `useWith` to its `commit_with`). It is
+ * given back only when that commit did not land: a failure after it (the audit event, the PDF)
+ * leaves the invoice issued and the statement used, and the error surfaces as usual. A run killed
+ * between the claim and the commit leaves the statement claimed with no invoice (`used_for` empty):
+ * nothing reuses it, and the person states it again. No statement: the issue just runs.
  */
 export async function issueOnStatement<T>(
   ctx: Pick<GuardCtx, "db">,
   statement: UsableStatement | null | undefined,
   targetId: string | null,
-  issue: () => Promise<T>,
+  issue: (useWith: IssueBatchOp[]) => Promise<T>,
   issuedId: (result: T) => string | null,
 ): Promise<T | ErrorEnvelope> {
-  if (!statement) return issue()
+  if (!statement) return issue([])
   // Claimed as it stands (its target unchanged), so giving it back leaves it as the person made it.
   const usedAt = await claimStatement(ctx, statement, null, null)
   if (usedAt === null)
@@ -342,22 +347,29 @@ export async function issueOnStatement<T>(
       `The person's statement ${statement.id} was used by another invoice at the same moment, so nothing was issued.`,
       NEXT_PERSON,
     )
-  // Only this claim holds it until the issue settles, so giving it back is a plain write.
-  const giveBack = () => ctx.db.update(STATEMENTS, statement.id, { used_at: null, used_for: null })
+  const useWith: IssueBatchOp[] = [
+    {
+      update: STATEMENTS,
+      id: statement.id,
+      data: { used_for: { $ref: "document" }, target_id: targetId ?? { $ref: "document" } },
+      expect: { minRows: 1, maxRows: 1 },
+    },
+  ]
+  // Only this claim holds it until the issue settles, so giving it back is a plain write; an
+  // invoice committed on it (`used_for` set in that commit) keeps it used.
+  const giveBackUnlessIssued = async () => {
+    const row = (await ctx.db.findOne(STATEMENTS, statement.id)) as StatementRow | null
+    if (row?.used_for) return
+    await ctx.db.update(STATEMENTS, statement.id, { used_at: null, used_for: null })
+  }
   let result: T
   try {
-    result = await issue()
+    result = await issue(useWith)
   } catch (err) {
-    await giveBack()
+    await giveBackUnlessIssued()
     throw err
   }
-  const id = issuedId(result)
-  if (id)
-    await ctx.db.update(STATEMENTS, statement.id, {
-      target_id: targetId ?? id,
-      used_for: id,
-    })
-  else await giveBack()
+  if (!issuedId(result)) await giveBackUnlessIssued()
   return result
 }
 

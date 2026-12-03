@@ -356,7 +356,11 @@ export async function documentsConvertLocal(
     ctx,
     pre.statement,
     source.id,
-    () => issueWithFxRate(ctx, issueInput),
+    (useWith) =>
+      issueWithFxRate(ctx, {
+        ...issueInput,
+        commit_with: [...(issueInput.commit_with ?? []), ...useWith],
+      }),
     (r) => (r.ok ? r.result.document_id : null),
   )
   if ("status" in issued) return issued

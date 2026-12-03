@@ -386,7 +386,12 @@ async function issueDraftInvoice(
     ctx,
     pre.statement,
     draft.id,
-    () => issueWithFxRate(ctx, issueInput, { onCommitted: landed }),
+    (useWith) =>
+      issueWithFxRate(
+        ctx,
+        { ...issueInput, commit_with: [...(issueInput.commit_with ?? []), ...useWith] },
+        { onCommitted: landed },
+      ),
     (r) => (r.ok ? r.result.document_id : null),
   )
   if ("status" in issued) return issued
@@ -673,7 +678,11 @@ export async function invoiceCreateAndIssue(
     ctx,
     prepared.statement,
     null,
-    () => issueWithFxRate(ctx, prepared.issueInput),
+    (useWith) =>
+      issueWithFxRate(ctx, {
+        ...prepared.issueInput,
+        commit_with: [...(prepared.issueInput.commit_with ?? []), ...useWith],
+      }),
     (r) => (r.ok ? r.result.document_id : null),
   )
   if ("status" in issued) return issued

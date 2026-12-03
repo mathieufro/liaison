@@ -234,7 +234,7 @@ export async function recurringItemIssue(
       ctx,
       rowStatement,
       draftId,
-      () =>
+      (useWith) =>
         issueRunDraft(ctx, {
           draft_id: draftId,
           external_ref: externalRef,
@@ -245,7 +245,7 @@ export async function recurringItemIssue(
             item.approved_total_minor === null || item.approved_total_minor === undefined
               ? null
               : String(item.approved_total_minor),
-          commit_with: followers,
+          commit_with: [...followers, ...useWith],
         }),
       (r) => (r.status === "completed" ? r.document_id : null),
     )
