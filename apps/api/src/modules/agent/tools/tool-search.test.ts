@@ -12,6 +12,7 @@ import {
   compactToolSearchResult,
   handleToolSearch,
   scoreDeferredTools,
+  searchGatewayTools,
   TOOL_SEARCH_BYTE_BUDGET,
   TOOL_SEARCH_MAX_RESULTS,
   toolSynopsis,
@@ -535,5 +536,50 @@ describe("compactToolSearchResult caps a broad query", () => {
     const cut = toolSynopsis(long)
     expect(cut.length).toBeLessThanOrEqual(140)
     expect(cut.endsWith("...")).toBe(true)
+  })
+})
+
+// The MCP gateway's `liaison_tool_search` (owner rule: a tool the caller, or the bound agent's
+// ceiling, cannot use is never invisible to a search that names it). An agent-bound connection's
+// actor scopes are already the grantor's set intersected with the agent's ceiling, so the tool
+// outside it is found, marked locked with its scope and the request-access step, and never
+// recorded as usable.
+describe("the gateway tool search names a tool outside the caller's scope as locked", () => {
+  it("finds the locked tool with its missing scope and the request-access step", () => {
+    const res = searchGatewayTools({ orgId: ORG, actor: ACTOR, query: "create widget" })
+    const create = res.tools.find((t) => t.name === "widgets__create")
+    expect(create).toBeDefined()
+    expect(create?.locked).toBe(true)
+    expect(create?.requiredScope).toBe("widgets:widgets:write")
+    expect(create?.next).toContain("kernel__request_scope")
+    expect(create?.next).toContain("widgets:widgets:write")
+    expect(create?.next).toContain("Do NOT call it")
+    expect(create?.description.length).toBeLessThanOrEqual(140)
+    // The usable tool is not flagged, and only usable tools count as found to call.
+    const search = res.tools.find((t) => t.name === "widgets__search")
+    expect(search?.locked).toBeUndefined()
+    expect(res.usable).not.toContain("widgets__create")
+  })
+
+  it("an actor holding the scope finds the same tool unlocked", () => {
+    const res = searchGatewayTools({
+      orgId: ORG,
+      actor: { ...ACTOR, scopes: ["widgets:widgets:read", "widgets:widgets:write"] },
+      query: "create widget",
+    })
+    const create = res.tools.find((t) => t.name === "widgets__create")
+    expect(create?.locked).toBeUndefined()
+    expect(create?.next).toBeUndefined()
+    expect(res.usable).toContain("widgets__create")
+  })
+
+  it("a tool the caller's filter leaves out is not listed, locked or not", () => {
+    const res = searchGatewayTools({
+      orgId: ORG,
+      actor: ACTOR,
+      query: "create widget",
+      admits: (t) => t.sdkName !== "widgets__create",
+    })
+    expect(res.tools.map((t) => t.name)).not.toContain("widgets__create")
   })
 })

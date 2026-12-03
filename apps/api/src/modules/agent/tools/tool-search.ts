@@ -14,7 +14,7 @@ import {
   roomWithheldHint,
   roomWithheldSentence,
 } from "~/modules/agent/scopes/room-withheld"
-import { listDeferredTools } from "~/modules/agent/tools/tool-bridge"
+import { listDeferredTools, listGatewayTools } from "~/modules/agent/tools/tool-bridge"
 import { toolMeaningIndex } from "~/modules/agent/tools/tool-meaning"
 import {
   rankDeferredTools,
@@ -23,6 +23,7 @@ import {
 } from "~/modules/agent/tools/tool-rank"
 import { toolRegistry } from "~/modules/apps/app-registries"
 import { ensureOrgToolLists } from "~/modules/mcp-client/index"
+import { accessRouteSentence } from "~/modules/permissions/missing-access"
 
 export { scoreDeferredTools }
 
@@ -306,10 +307,23 @@ function allAlreadyLoaded(
   return usable.every((n) => callable.has(n))
 }
 
+/** What an agent does with a locked tool: not call it, say what is missing, offer to ask for it. */
+const LOCKED_CONDUCT =
+  "Do NOT call it, pretend you used it or fabricate its result; tell the user in ordinary words which access is missing (never the scope string or the tool name)"
+
 /** Mark a locked tool's description so the agent (and, via its reply, the chat UI / persona /
  *  judge) sees the capability exists but is permission-blocked, plus the exact next step. */
 function describeLocked(description: string, scope: string): string {
-  return `🔒 LOCKED — you do NOT have the "${scope}" scope this tool requires. Do NOT call it, pretend you used it or fabricate its result; tell the user in ordinary words which access is missing (never the scope string or the tool name) and offer kernel__request_scope, which takes "${scope}". ${description}`
+  return `🔒 LOCKED — you do NOT have the "${scope}" scope this tool requires. ${LOCKED_CONDUCT} and offer kernel__request_scope, which takes "${scope}". ${description}`
+}
+
+/** The gateway's `next` for a locked hit: the same conduct, then how to ask (missing-access.ts). */
+function lockedNext(scope: string): string {
+  const scopes = scope
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean)
+  return `Locked: you lack ${scopes.join(", ")}. ${LOCKED_CONDUCT}, and offer to ask for it. ${accessRouteSentence(scopes)}`
 }
 
 /** Mark a routine-only tool's description so the authoring agent understands it is REFERENCED in a
@@ -356,16 +370,26 @@ export interface CompactToolHit {
   name: string
   description: string
   score: number
+  /** The tool exists but the caller lacks `requiredScope`: found, never callable. */
+  locked?: true
+  requiredScope?: string
+  /** With locked: how to ask for the access (missing-access.ts). */
+  next?: string
 }
 
 /**
  * Project scored matches (already filtered to score>0 and sorted best-first)
  * into the compact index the MCP gateway returns: per hit only
  * { name, one-line description, score }, capped by count AND total bytes, with
- * an honest note when matches were dropped.
+ * an honest note when matches were dropped. A locked match keeps its flag, the
+ * scope it needs and, in `next`, the conduct the in-app tool_search's locked
+ * description gives (LOCKED_CONDUCT) and the request-access step.
  */
 export function compactToolSearchResult(
-  scored: ReadonlyArray<{ tool: { sdkName: string; description: string }; score: number }>,
+  scored: ReadonlyArray<{
+    tool: { sdkName: string; description: string; locked?: boolean; requiredScope?: string }
+    score: number
+  }>,
   opts?: { maxResults?: number; byteBudget?: number },
 ): { tools: CompactToolHit[]; totalMatches: number; note?: string } {
   const maxResults = opts?.maxResults ?? TOOL_SEARCH_MAX_RESULTS
@@ -374,11 +398,18 @@ export function compactToolSearchResult(
   let bytes = 0
   for (const s of scored) {
     if (tools.length >= maxResults) break
-    const hit: CompactToolHit = {
-      name: s.tool.sdkName,
-      description: toolSynopsis(s.tool.description),
-      score: s.score,
-    }
+    const synopsis = toolSynopsis(s.tool.description)
+    const scope = s.tool.locked ? (s.tool.requiredScope ?? "") : ""
+    const hit: CompactToolHit = s.tool.locked
+      ? {
+          name: s.tool.sdkName,
+          description: synopsis,
+          score: s.score,
+          locked: true,
+          requiredScope: scope,
+          next: lockedNext(scope),
+        }
+      : { name: s.tool.sdkName, description: synopsis, score: s.score }
     const hitBytes = JSON.stringify(hit).length + 1
     if (tools.length > 0 && bytes + hitBytes > byteBudget) break
     tools.push(hit)
@@ -390,10 +421,43 @@ export function compactToolSearchResult(
     totalMatches: scored.length,
     ...(omitted > 0
       ? {
-          note: `${omitted} more matches not shown, refine your query to narrow the results. Each shown tool is now in tools/list with its full schema, call it by its exact name.`,
+          note: `${omitted} more matches not shown, refine your query to narrow the results. Each shown tool that is not locked is in tools/list with its full schema, call it by its exact name.`,
         }
       : {}),
   }
+}
+
+/**
+ * The MCP gateway's `liaison_tool_search`: the gateway catalog for this actor,
+ * scope-locked tools included, ranked by the same scorer as the in-app
+ * tool_search and projected by `compactToolSearchResult`.
+ *
+ * Owner rule: a tool the caller (or, on an agent-bound connection, the agent's
+ * ceiling, already folded into the actor's scopes) cannot use is never
+ * invisible to a search that names it. It comes back locked, with the scope it
+ * needs and the request-access step, and it is never in `usable`; the call
+ * itself is still refused by `executeTool`'s scope check. tools/list keeps
+ * leaving it out.
+ *
+ * `admits` is the caller's own second filter (a bound agent's allow/deny
+ * lists): what it leaves out is an administrator's choice of tools for that
+ * agent, not access anyone can request, so it is not listed at all.
+ * Equal scores list a usable tool before a locked one.
+ */
+export function searchGatewayTools(opts: {
+  orgId: string
+  actor: UserContext
+  query: string
+  admits?: (t: { sdkName: string; appName: string; toolName: string }) => boolean
+}): ReturnType<typeof compactToolSearchResult> & { usable: string[] } {
+  const catalog = listGatewayTools(opts.orgId, opts.actor, true).filter(
+    (t) => !opts.admits || opts.admits(t),
+  )
+  const scored = scoreDeferredTools(catalog, opts.query)
+    .filter((s) => s.score > 0)
+    .sort((a, b) => b.score - a.score || Number(!!a.tool.locked) - Number(!!b.tool.locked))
+  const compact = compactToolSearchResult(scored)
+  return { ...compact, usable: compact.tools.filter((t) => !t.locked).map((t) => t.name) }
 }
 
 /** Every app with a tool registered for the org, On or Off, hot or deferred. */
