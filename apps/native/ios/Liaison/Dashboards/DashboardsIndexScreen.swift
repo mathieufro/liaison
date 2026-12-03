@@ -81,7 +81,7 @@ struct DashboardsIndexScreen: View {
             }
         } actions: {
             SecondaryButton(title: "native.dashboards.askAgent", id: DashIds.askAgent) { app.selectedTab = .threads }
-            SecondaryButton(title: "kernel.dashboards.tables.newTable", id: DashIds.newTable) { app.push(.dashboardNewTable, on: .work) }
+            SecondaryButton(title: "kernel.dashboards.tables.newTable", id: DashIds.newTable) { app.select(.dashboardNewTable, in: .dashboards, on: .work) }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(DashIds.indexEmpty)
@@ -97,7 +97,7 @@ struct DashboardsIndexScreen: View {
             }
             Section("kernel.dashboards.tables.section") {
                 ForEach(idx.tables, id: \.id) { t in
-                    Button { app.push(.dashboardTable(id: t.id), on: .work) } label: {
+                    Button { app.select(.dashboardTable(id: t.id), in: .dashboards, on: .work) } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(verbatim: t.name).foregroundStyle(.primary)
                             Text(verbatim: DashFormat.rowCount(t.rowCount)).font(.caption).foregroundStyle(.secondary)
@@ -105,7 +105,7 @@ struct DashboardsIndexScreen: View {
                     }
                     .accessibilityIdentifier(DashIds.table(t.id))
                 }
-                Button { app.push(.dashboardNewTable, on: .work) } label: {
+                Button { app.select(.dashboardNewTable, in: .dashboards, on: .work) } label: {
                     Label("kernel.dashboards.tables.newTable", systemImage: "plus")
                 }
                 .accessibilityIdentifier(DashIds.newTable)
@@ -121,7 +121,7 @@ struct DashboardsIndexScreen: View {
     }
 
     private func row(_ d: ListDashboardsDataItem) -> some View {
-        Button { app.push(.dashboard(id: d.id, rangeQuery: nil), on: .work) } label: {
+        Button { app.select(.dashboard(id: d.id, rangeQuery: nil), in: .dashboards, on: .work) } label: {
             VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: d.title).font(.body).foregroundStyle(.primary)
                 Text(verbatim: Self.meta(d)).font(.caption).foregroundStyle(.secondary)

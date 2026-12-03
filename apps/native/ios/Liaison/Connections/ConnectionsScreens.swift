@@ -50,7 +50,7 @@ struct ConnectionsYouRow: View {
     let app: AppModel
 
     var body: some View {
-        Button { app.push(.connectionsIndex, on: .you) } label: {
+        Button { app.select(.connectionsIndex, in: nil, on: .you) } label: {
             LabeledContent {
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
             } label: {
@@ -75,7 +75,7 @@ struct ConnectionsIndexScreen: View {
     var body: some View {
         List {
             ForEach(model.sections ?? [], id: \.self) { s in
-                Button { app.push(.connection(section: s.id, itemId: nil), on: .you) } label: {
+                Button { app.select(.connection(section: s.id, itemId: nil), in: .connectionsIndex, on: .you) } label: {
                     Label { Text(verbatim: ConnFormat.sectionTitle(s)) } icon: { Image(systemName: ConnFormat.sectionSymbol(s)) }
                 }
                 .foregroundStyle(.primary)

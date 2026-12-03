@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
+import UIKit
 import XCTest
 
 /// Mail over the real UI on the stand-in core (`-LiaisonStub -LiaisonStubSignedIn`): Work ->
@@ -66,7 +67,7 @@ final class MailUITests: XCTestCase {
         row(app, "Jonas Weber").tap()
         XCTAssertTrue(element(app, "mail.conversation").waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Hello, the figures are attached."].waitForExistence(timeout: 5) || element(app, "mail.message.html").exists)
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.backToList()
         XCTAssertTrue(element(app, "mail.list").waitForExistence(timeout: 5))
         element(app, "mail.mailbox.lock").tap()
         XCTAssertTrue(element(app, "mail.mailbox.locked").waitForExistence(timeout: 5))
@@ -106,7 +107,7 @@ final class MailUITests: XCTestCase {
         XCTAssertTrue(element(app, "mail.conversation").waitForExistence(timeout: 10))
         XCTAssertTrue(element(app, "mail.message.showImages").waitForExistence(timeout: 5), "remote images wait for the person")
         element(app, "mail.message.showImages").tap()
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.backToList()
         XCTAssertTrue(element(app, "mail.list").waitForExistence(timeout: 5), "back lands on the mail list")
     }
 

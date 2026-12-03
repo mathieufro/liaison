@@ -74,7 +74,7 @@ The Android app can also create a Liaison Cloud workspace: **Create a workspace*
 
 ### What is in the app
 
-The app has five tabs: **Home**, **Threads**, **Work**, **Search** and **You**. On an iPad the tabs are a sidebar, with **Approvals** beside them.
+The app has five tabs: **Home**, **Threads**, **Work**, **Search** and **You**. On an iPad the tabs are a sidebar, with **Approvals** beside them. On an iPad, an app's list stays beside what you open from it: a conversation beside **Threads**, a ticket beside the **Tickets** inbox, a mail beside **Mail**, a project, dashboard, page or admin section beside its list; **Back** at the top of the list returns to **Work** or **You**. Dashboards there place their blocks in the same grid as the web, a wide block across two or three columns when the screen has room.
 
 On an Android tablet or an unfolded foldable, **Threads**, **Tickets**, **Mail** and **Contacts** (people and companies) show the list beside what you open, and **Choose an item** until you pick one.
 

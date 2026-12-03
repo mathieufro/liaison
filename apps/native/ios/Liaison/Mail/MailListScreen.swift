@@ -159,7 +159,7 @@ private struct MailListView: View {
 
     private func rowLink(_ row: MailRowItem) -> some View {
         Button {
-            app.push(.mailConversation(id: row.id))
+            app.select(.mailConversation(id: row.id), in: .mail, on: app.selectedTab)
         } label: {
             MailRowView(row: row, subject: model.subject(row), snippet: model.snippet(row), unlocked: mailbox.isUnlocked)
                 .accessibilityIdentifier("mail.row.\(row.id)")

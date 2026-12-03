@@ -8,6 +8,8 @@ struct ShellView: View {
     @Bindable var model: AppModel
     let lock: AppLock
     @Environment(\.horizontalSizeClass) private var sizeClass
+    /// Work's and You's column choice after the person showed or hid the list (`appsSplit`).
+    @State private var splitVisibility: [AppTab: NavigationSplitViewVisibility] = [:]
 
     var body: some View {
         TabView(selection: $model.selectedTab) {
@@ -24,7 +26,7 @@ struct ShellView: View {
             }
             .accessibilityIdentifier("tab-threads")
             Tab("kernel.shellUi.work", systemImage: "tray.full", value: AppTab.work) {
-                stack(.work) { WorkScreen(model: model) }
+                appsSplit(.work) { WorkScreen(model: model) }
             }
             .accessibilityIdentifier("tab-work")
             Tab("kernel.nav.search", systemImage: "magnifyingglass", value: AppTab.search, role: .search) {
@@ -32,7 +34,7 @@ struct ShellView: View {
             }
             .accessibilityIdentifier("tab-search")
             Tab("native.shell.you", systemImage: "person.crop.circle", value: AppTab.you) {
-                stack(.you) { YouScreen(model: model, lock: lock) }
+                appsSplit(.you) { YouScreen(model: model, lock: lock) }
             }
             .accessibilityIdentifier("tab-you")
             // A sidebar item on iPad; on iPhone Approvals opens from Home's decision queue (a
@@ -95,6 +97,58 @@ struct ShellView: View {
             .accessibilityIdentifier("split-\(tab.rawValue)")
         } else {
             stack(tab) { list(nil) }
+        }
+    }
+
+    /// Work and You on a regular width (iPad): the tab's menu, with the app list it opened
+    /// pushed on it, beside the item that list opened (`ListDetailLayout` reads both columns
+    /// from the tab's one path). A compact width (iPhone, Slide Over) keeps the single stack.
+    @ViewBuilder
+    private func appsSplit<Menu: View>(_ tab: AppTab, @ViewBuilder menu: () -> Menu) -> some View {
+        if sizeClass == .regular {
+            let columns = ListDetailLayout.columns(of: model.path(for: tab))
+            let listPath = Binding<[AppDestination]>(
+                get: { ListDetailLayout.columns(of: model.path(for: tab)).list },
+                set: { model.setPath(ListDetailLayout.path(afterList: $0, current: model.path(for: tab)), for: tab) })
+            let detailPath = Binding<[AppDestination]>(
+                get: { ListDetailLayout.columns(of: model.path(for: tab)).detailPath },
+                set: { model.setPath(ListDetailLayout.path(afterDetail: $0, current: model.path(for: tab)), for: tab) })
+            let visibility = Binding<NavigationSplitViewVisibility>(
+                get: { splitVisibility[tab] ?? ListDetailLayout.visibility(of: columns) },
+                set: { splitVisibility[tab] = $0 })
+            NavigationSplitView(columnVisibility: visibility) {
+                NavigationStack(path: listPath) {
+                    menu()
+                        .navigationDestination(for: AppDestination.self) { destination in
+                            DestinationScreen(model: model, destination: destination)
+                        }
+                }
+            } detail: {
+                NavigationStack(path: detailPath) {
+                    Group {
+                        if let detail = columns.detail {
+                            DestinationScreen(model: model, destination: detail).id(detail)
+                        } else {
+                            EmptyState(
+                                title: "native.shell.splitHomeTitle", systemImage: "sidebar.left",
+                                id: "split-placeholder-\(tab.rawValue)")
+                        }
+                    }
+                    .navigationDestination(for: AppDestination.self) { destination in
+                        DestinationScreen(model: model, destination: destination)
+                    }
+                }
+                .decisionChrome(model.desk)
+                // Inside the column: a split view's own inset does not reach its columns.
+                .safeAreaInset(edge: .top, spacing: 0) { offlineBanner }
+                .animation(.default, value: model.isOffline)
+            }
+            .navigationSplitViewStyle(.balanced)
+            // A new kind of screen (an app's list, or a full-width app) takes its own default.
+            .onChange(of: ListDetailLayout.visibility(of: columns)) { splitVisibility[tab] = nil }
+            .accessibilityIdentifier("split-\(tab.rawValue)")
+        } else {
+            stack(tab, root: menu)
         }
     }
 

@@ -168,8 +168,15 @@ private struct TicketContent: View {
                 jumpTo = nil
             }
             .onChange(of: model.detail?.pendingDrafts.first?.approvalId, initial: true) { _, first in
-                // A pending agent draft is scrolled to on open.
-                if let first { withAnimation { proxy.scrollTo("draft-\(first)", anchor: .center) } }
+                // A pending agent draft is scrolled to on open. The list places rows it has
+                // not drawn at estimated heights, far off with large text: the first scroll
+                // lands short, so it is repeated once the rows above the draft are laid out.
+                guard let first else { return }
+                proxy.scrollTo("draft-\(first)", anchor: .center)
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(300))
+                    withAnimation { proxy.scrollTo("draft-\(first)", anchor: .center) }
+                }
             }
             .addOnSlot("ticket:detail:panel")
             .accessibilityIdentifier("ticket-stream")
@@ -256,19 +263,29 @@ private struct TicketContent: View {
                         .accessibilityIdentifier("ticket-second-approver")
                 }
                 GlassEffectContainer(spacing: 8) {
-                    HStack(spacing: 8) {
-                        if model.abilities.canWrite {
-                            SecondaryButton(title: "tickets.internalNote", systemImage: "note.text", id: "ticket-note") { sheet = .compose(.note) }
-                        }
-                        if model.abilities.canReply, info.row.status != "closed" || model.abilities.canWrite {
-                            PrimaryButton(title: "tickets.reply", systemImage: "arrowshape.turn.up.left", id: "ticket-reply") { sheet = .compose(.reply) }
-                        }
-                        SecondaryButton(title: "native.tickets.more", systemImage: "ellipsis", id: "ticket-more") { sheet = .more }
+                    // The labels on one line when they fit; otherwise (large text in a narrow
+                    // column, an iPad's detail beside its list) the icons, named for VoiceOver,
+                    // rather than labels broken one letter per line over the stream.
+                    ViewThatFits(in: .horizontal) {
+                        actionButtons(info)
+                        actionButtons(info).labelStyle(.iconOnly)
                     }
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 6)
             }
+        }
+    }
+
+    private func actionButtons(_ info: TicketInfo) -> some View {
+        HStack(spacing: 8) {
+            if model.abilities.canWrite {
+                SecondaryButton(title: "tickets.internalNote", systemImage: "note.text", id: "ticket-note") { sheet = .compose(.note) }
+            }
+            if model.abilities.canReply, info.row.status != "closed" || model.abilities.canWrite {
+                PrimaryButton(title: "tickets.reply", systemImage: "arrowshape.turn.up.left", id: "ticket-reply") { sheet = .compose(.reply) }
+            }
+            SecondaryButton(title: "native.tickets.more", systemImage: "ellipsis", id: "ticket-more") { sheet = .more }
         }
     }
 

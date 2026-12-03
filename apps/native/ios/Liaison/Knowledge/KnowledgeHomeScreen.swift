@@ -50,7 +50,7 @@ struct KnowledgeHomeScreen: View {
                     title: kind.shared ? "knowledge.newSharedFolder" : "knowledge.newPersonalFolder", submit: "kernel.common.create",
                     name: ""
                 ) { name in
-                    model.newFolder(name: name, shared: kind.shared) { app.push(.knowledgeFolder(id: $0)) }
+                    model.newFolder(name: name, shared: kind.shared) { app.select(.knowledgeFolder(id: $0), in: .knowledgeHome, on: app.selectedTab) }
                 }
             }
             .knowledgeScreen("knowledge.home")
@@ -64,7 +64,7 @@ struct KnowledgeHomeScreen: View {
     private var newMenu: some View {
         Menu {
             Button("knowledge.newPage", systemImage: "doc.badge.plus") {
-                model.newPage(title: KT.text("knowledge.untitled")) { app.push(.knowledgeDocument(id: $0)) }
+                model.newPage(title: KT.text("knowledge.untitled")) { app.select(.knowledgeDocument(id: $0), in: .knowledgeHome, on: app.selectedTab) }
             }
             .accessibilityIdentifier("knowledge.home.newPage")
             Button("knowledge.newPersonalFolder", systemImage: "folder.badge.person.crop") { naming = false }
@@ -138,7 +138,7 @@ struct KnowledgeHomeScreen: View {
         }
         if model.permissions.importRun {
             SecondaryButton(title: "knowledge.notionImport.entry", systemImage: "square.and.arrow.down", id: "knowledge.home.import") {
-                app.push(.knowledgeImport)
+                app.select(.knowledgeImport, in: .knowledgeHome, on: app.selectedTab)
             }
         }
     }

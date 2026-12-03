@@ -224,7 +224,7 @@ struct AppsIndexScreen: View {
     var body: some View {
         Group {
             if let addOns = app.addOns {
-                AppsIndexList(addOns: addOns, onOpen: { app.push(.appView(path: $0.path)) })
+                AppsIndexList(addOns: addOns, onOpen: { app.select(.appView(path: $0.path), in: .appsIndex, on: app.selectedTab) })
                     .task { await addOns.load() }
             } else {
                 EmptyState(title: "native.addons.appsEmptyTitle", systemImage: "square.grid.2x2", id: "addons-index-empty")

@@ -90,7 +90,7 @@ final class TicketsScreenshotUITests: XCTestCase {
     func testTicketLinkOpensOverTheInbox() {
         let app = launch(["-LiaisonStubOpen", "liaison://attention/tickets/ticket/t-1"])
         XCTAssertTrue(element(app, "ticket-stream").waitForExistence(timeout: 15))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.backToList()
         XCTAssertTrue(element(app, "tickets-list").waitForExistence(timeout: 10), "back returns to the inbox")
     }
 

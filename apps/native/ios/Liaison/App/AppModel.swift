@@ -688,6 +688,13 @@ final class AppModel {
         paths[tab] = path(for: tab) + [destination]
     }
 
+    /// Opens [destination] from the screen showing [source] (nil: the tab's own menu), replacing
+    /// what that screen opened before: a push on a compact width, the detail beside a list on
+    /// a regular one (`ListDetailLayout`).
+    func select(_ destination: AppDestination, in source: AppDestination?, on tab: AppTab) {
+        paths[tab] = ListDetailLayout.select(destination, in: source, path: path(for: tab))
+    }
+
     /// The binding a tab's NavigationStack drives.
     func path(for tab: AppTab) -> [AppDestination] { paths[tab] ?? [] }
 

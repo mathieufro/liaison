@@ -32,11 +32,11 @@ final class AgentsUITests: XCTestCase {
         _ = e.waitForExistence(timeout: 3)
         var tries = 0
         while !(e.exists && e.isHittable) && tries < 10 {
-            app.swipeUp()
+            app.swipeUpColumns()
             tries += 1
         }
         while !(e.exists && e.isHittable) && tries < 20 {
-            app.swipeDown()
+            app.swipeDownColumns()
             tries += 1
         }
     }
@@ -45,7 +45,7 @@ final class AgentsUITests: XCTestCase {
     private func tapRevealed(_ app: XCUIApplication, _ id: String) {
         reveal(app, id)
         let e = element(app, id)
-        if e.exists && !e.isHittable { app.swipeUp() }
+        if e.exists && !e.isHittable { app.swipeUpColumns() }
         if e.exists { e.tap() } else { XCTFail("\(id) never appeared") }
     }
 
@@ -162,7 +162,7 @@ final class AgentsUITests: XCTestCase {
             var app = launch(args)
             openAgent(app)
             reveal(app, "agents.overview.purpose")
-            app.swipeDown()
+            app.swipeDownColumns()
             shoot(app, "p5agents-overview-\(name)")
             tab(app, "skills")
             reveal(app, "agents.skill.s-own")

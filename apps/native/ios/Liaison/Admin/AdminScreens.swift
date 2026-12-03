@@ -43,7 +43,7 @@ struct AdminYouRow: View {
     let app: AppModel
 
     var body: some View {
-        Button { app.push(.adminIndex, on: .you) } label: {
+        Button { app.select(.adminIndex, in: nil, on: .you) } label: {
             LabeledContent {
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
             } label: {
@@ -71,7 +71,7 @@ struct AdminIndexScreen: View {
     var body: some View {
         List {
             ForEach(sections ?? [], id: \.self) { s in
-                Button { app.push(.admin(section: s.id, itemId: nil), on: .you) } label: {
+                Button { app.select(.admin(section: s.id, itemId: nil), in: .adminIndex, on: .you) } label: {
                     Label { Text(verbatim: AdminFormat.sectionTitle(s)) } icon: { Image(systemName: AdminFormat.sectionSymbol(s)) }
                 }
                 .foregroundStyle(.primary)

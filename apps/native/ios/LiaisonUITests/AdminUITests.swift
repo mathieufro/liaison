@@ -35,11 +35,11 @@ final class AdminUITests: XCTestCase {
         _ = e.waitForExistence(timeout: 3)
         var tries = 0
         while !(e.exists && e.isHittable) && tries < 12 {
-            app.swipeUp()
+            app.swipeUpColumns()
             tries += 1
         }
         while !(e.exists && e.isHittable) && tries < 24 {
-            app.swipeDown()
+            app.swipeDownColumns()
             tries += 1
         }
     }
@@ -47,7 +47,7 @@ final class AdminUITests: XCTestCase {
     private func tapRevealed(_ app: XCUIApplication, _ id: String) {
         reveal(app, id)
         let e = element(app, id)
-        if e.exists && !e.isHittable { app.swipeUp() }
+        if e.exists && !e.isHittable { app.swipeUpColumns() }
         if e.exists { e.tap() } else { XCTFail("\(id) never appeared") }
     }
 
@@ -218,7 +218,7 @@ final class AdminUITests: XCTestCase {
             // At AX5 the release notes row sits below the fold: the screen, then its rows.
             wait(element(app, "admin.system"))
             reveal(app, "admin.system.releaseNotes")
-            app.swipeDown()
+            app.swipeDownColumns()
             shoot(app, "p5admin-system-\(name)")
             app.terminate()
 

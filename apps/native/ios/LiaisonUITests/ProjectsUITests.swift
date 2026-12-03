@@ -29,6 +29,12 @@ final class ProjectsUITests: XCTestCase {
         try? png.write(to: URL(fileURLWithPath: dir).appendingPathComponent("ui-\(name).png"))
     }
 
+    /// A compact width draws one lane at a time with a status picker: the iPhone, and on iPad
+    /// the board beside the projects list (columns again once the list is hidden).
+    private func oneLane(_ app: XCUIApplication) -> Bool {
+        !isPad || element(app, "lane-pick.Todo").waitForExistence(timeout: 2)
+    }
+
     private func openProject(_ app: XCUIApplication) {
         let work = app.tabBars.buttons["Work"].exists ? app.tabBars.buttons["Work"].firstMatch : app.buttons["Work"].firstMatch
         XCTAssertTrue(work.waitForExistence(timeout: 10))
@@ -43,8 +49,8 @@ final class ProjectsUITests: XCTestCase {
     func testBoardThenATaskAndBack() {
         let app = launch()
         openProject(app)
-        if !isPad {
-            XCTAssertTrue(element(app, "lane-pick.Todo").exists, "iPhone: one lane at a time with a status picker")
+        if oneLane(app) {
+            XCTAssertTrue(element(app, "lane-pick.Todo").exists, "a compact width: one lane at a time with a status picker")
             element(app, "lane-pick.In progress").tap()
         }
         let card = element(app, "task-card.APP-1")
@@ -58,7 +64,7 @@ final class ProjectsUITests: XCTestCase {
         for _ in 0..<6 where !checklist.exists { app.swipeUp() }
         XCTAssertTrue(checklist.exists, "the checklist with its validation levels")
         save("task-\(isPad ? "ipad" : "iphone")")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.backToList()
         XCTAssertTrue(element(app, "project-layout").waitForExistence(timeout: 5))
     }
 
@@ -72,17 +78,24 @@ final class ProjectsUITests: XCTestCase {
         XCTAssertTrue(moveTo.waitForExistence(timeout: 5), "the card's status menu")
         moveTo.tap()
         let done = app.buttons["Done"].firstMatch
-        XCTAssertTrue(done.waitForExistence(timeout: 5))
+        XCTAssertTrue(done.waitForExistence(timeout: 15), "the status submenu")
         done.tap()
-        if !isPad { element(app, "lane-pick.Done").tap() }
-        XCTAssertTrue(element(app, "task-card.APP-2").waitForExistence(timeout: 5), "the card is in Done")
+        if oneLane(app) { element(app, "lane-pick.Done").tap() }
+        // Columns narrower than the board (beside the projects list on iPad): Done is off to the right.
+        let moved = element(app, "task-card.APP-2")
+        for _ in 0..<4 where !moved.waitForExistence(timeout: 2) {
+            // An empty spot low on the board: a drag there scrolls the lanes (on a card it moves it).
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.8))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.8)))
+        }
+        XCTAssertTrue(moved.waitForExistence(timeout: 5), "the card is in Done")
     }
 
     func testALinkOpensTheTaskWithTheProjectsHomeUnderneathColdAndWarm() {
         let app = launch(["-LiaisonStubOpen", "liaison://attention/projects/task/t4"])
         XCTAssertTrue(element(app, "task-screen").waitForExistence(timeout: 10))
         XCTAssertTrue(element(app, "task-title").waitForExistence(timeout: 5))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.backToList()
         XCTAssertTrue(element(app, "projects-home").waitForExistence(timeout: 5), "back lands on the projects home")
         app.open(URL(string: "liaison://attention/projects/task/t1")!)
         XCTAssertTrue(element(app, "task-screen").waitForExistence(timeout: 10))
@@ -92,7 +105,7 @@ final class ProjectsUITests: XCTestCase {
         let app = launch(["-LiaisonStubOffline"])
         openProject(app)
         XCTAssertTrue(element(app, "offline-banner").waitForExistence(timeout: 5))
-        if !isPad { element(app, "lane-pick.In progress").tap() }
+        if oneLane(app) { element(app, "lane-pick.In progress").tap() }
         element(app, "task-card.APP-1").tap()
         XCTAssertTrue(element(app, "task-screen").waitForExistence(timeout: 5))
         element(app, "task-actions").tap()

@@ -37,7 +37,7 @@ struct AgentsDirectoryScreen: View {
         .toolbar {
             if model.canCreate {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { app.push(.newAgent) } label: { Label("kernel.agents.newAgent", systemImage: "plus") }
+                    Button { app.select(.newAgent, in: .agentsDirectory, on: app.selectedTab) } label: { Label("kernel.agents.newAgent", systemImage: "plus") }
                         .accessibilityIdentifier("agents.directory.new")
                 }
             }
@@ -122,7 +122,9 @@ struct AgentsDirectoryScreen: View {
         .accessibilityIdentifier(id)
     }
 
-    private func open(_ handle: String, tab: String? = nil) { app.push(.agent(handle: bareHandle(handle), tab: tab)) }
+    private func open(_ handle: String, tab: String? = nil) {
+        app.select(.agent(handle: bareHandle(handle), tab: tab), in: .agentsDirectory, on: app.selectedTab)
+    }
 }
 
 // ---- the page --------------------------------------------------------------------------------

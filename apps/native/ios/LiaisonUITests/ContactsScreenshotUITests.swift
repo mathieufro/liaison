@@ -60,7 +60,7 @@ final class ContactsScreenshotUITests: XCTestCase {
             element(app, "contact-c-1").tap()
             XCTAssertTrue(element(app, "contact-header").waitForExistence(timeout: 10))
             shoot(app, "contact-detail-\(name)")
-            app.navigationBars.buttons.element(boundBy: 0).tap()
+            app.backToList()
             let companies = element(app, "contacts-companies")
             XCTAssertTrue(companies.waitForExistence(timeout: 10))
             companies.tap()

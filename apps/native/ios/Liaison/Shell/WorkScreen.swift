@@ -13,7 +13,7 @@ struct WorkScreen: View {
         List {
             Section {
                 Button {
-                    model.push(.sessionsList, on: .work)
+                    model.select(.sessionsList, in: nil, on: .work)
                 } label: {
                     ListRow(id: "work-sessions", title: String(localized: "kernel.nodeSessions.phone.back")) {
                         Image(systemName: "desktopcomputer")
@@ -24,7 +24,7 @@ struct WorkScreen: View {
                 }
                 .buttonStyle(.plain)
                 Button {
-                    model.push(.contactsList, on: .work)
+                    model.select(.contactsList, in: nil, on: .work)
                 } label: {
                     ListRow(id: "work-contacts", title: String(localized: "contacts.contacts")) {
                         Image(systemName: "person.2")
@@ -35,7 +35,7 @@ struct WorkScreen: View {
                 }
                 .buttonStyle(.plain)
                 Button {
-                    model.push(.ticketsInbox, on: .work)
+                    model.select(.ticketsInbox, in: nil, on: .work)
                 } label: {
                     ListRow(id: "work-tickets", title: String(localized: "native.tickets.title")) {
                         Image(systemName: "tray.full")
@@ -46,7 +46,7 @@ struct WorkScreen: View {
                 }
                 .buttonStyle(.plain)
                 Button {
-                    model.push(.mail, on: .work)
+                    model.select(.mail, in: nil, on: .work)
                 } label: {
                     ListRow(id: "work-mail", title: String(localized: "kernel.nav.mail")) {
                         Image(systemName: "envelope")
@@ -57,7 +57,7 @@ struct WorkScreen: View {
                 }
                 .buttonStyle(.plain)
                 Button {
-                    model.push(.calendar, on: .work)
+                    model.select(.calendar, in: nil, on: .work)
                 } label: {
                     ListRow(id: "work-calendar", title: String(localized: "kernel.nav.calendar")) {
                         Image(systemName: "calendar")
@@ -68,7 +68,7 @@ struct WorkScreen: View {
                 }
                 .buttonStyle(.plain)
                 Button {
-                    model.push(.projects, on: .work)
+                    model.select(.projects, in: nil, on: .work)
                 } label: {
                     ListRow(id: "work-projects", title: String(localized: "projects.projects")) {
                         Image(systemName: "square.grid.3x2")
@@ -79,7 +79,7 @@ struct WorkScreen: View {
                 }
                 .buttonStyle(.plain)
                 Button {
-                    model.push(.dashboards, on: .work)
+                    model.select(.dashboards, in: nil, on: .work)
                 } label: {
                     ListRow(id: DashIds.workRow, title: String(localized: "kernel.nav.dashboards")) {
                         Image(systemName: "chart.bar.xaxis")
@@ -91,7 +91,7 @@ struct WorkScreen: View {
                 .buttonStyle(.plain)
                 if canKnowledge {
                     Button {
-                        model.push(.knowledgeHome, on: .work)
+                        model.select(.knowledgeHome, in: nil, on: .work)
                     } label: {
                         ListRow(id: "work.row.knowledge", title: String(localized: "knowledge.knowledge")) {
                             Image(systemName: "books.vertical")
@@ -103,7 +103,7 @@ struct WorkScreen: View {
                     .buttonStyle(.plain)
                 }
                 Button {
-                    model.push(.agent(handle: "self", tab: nil), on: .work)
+                    model.select(.agent(handle: "self", tab: nil), in: nil, on: .work)
                 } label: {
                     ListRow(id: "work.row.agents", title: String(localized: "kernel.nav.agents")) {
                         Image(systemName: "wand.and.stars")

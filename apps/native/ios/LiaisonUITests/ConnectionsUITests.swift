@@ -35,11 +35,11 @@ final class ConnectionsUITests: XCTestCase {
         _ = e.waitForExistence(timeout: 3)
         var tries = 0
         while !(e.exists && e.isHittable) && tries < 12 {
-            app.swipeUp()
+            app.swipeUpColumns()
             tries += 1
         }
         while !(e.exists && e.isHittable) && tries < 24 {
-            app.swipeDown()
+            app.swipeDownColumns()
             tries += 1
         }
     }
@@ -205,7 +205,7 @@ final class ConnectionsUITests: XCTestCase {
             wait(element(app, "conn.connectorPage"))
             sleep(1)
             shoot(app, "p5conn-connector-\(name)")
-            app.navigationBars.buttons.element(boundBy: 0).tap()
+            app.backToList()
             // Google Drive has no account yet: its Connect opens the form.
             tapRevealed(app, "conn.connector.google-drive")
             tapRevealed(app, "conn.connection.google.connect")

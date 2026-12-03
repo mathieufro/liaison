@@ -15,10 +15,10 @@ enum DashFixtures {
     "filters":[{"id":"region","label":"Region","type":"select"},{"id":"tags","label":"Tags","type":"multi"}],
     "blocks":[
       {"id":"rev","type":"metric","title":"Revenue","map":{"value":"total","format":"currency","currency":"EUR","target":20000}},
-      {"id":"orders","type":"bar","title":"Orders by day","map":{"x":"day","y":"count"}},
+      {"id":"orders","type":"bar","title":"Orders by day","width":2,"map":{"x":"day","y":"count"}},
       {"id":"pipe","type":"bar","title":"Pipeline","map":{"x":"stage","y":"count"}},
       {"id":"funnel","type":"funnel","title":"Signup funnel","map":{"stages":[]}},
-      {"id":"top","type":"table","title":"Top customers","map":{"columns":[{"field":"name","label":"Name"},{"field":"total","label":"Total","format":"number"}]}},
+      {"id":"top","type":"table","title":"Top customers","width":2,"map":{"columns":[{"field":"name","label":"Name"},{"field":"total","label":"Total","format":"number"}]}},
       {"id":"stock","type":"table","title":"Stock","source":{"kind":"table","table":"\(tableId)"},"map":{"editable":true,"staleAfterDays":30}},
       {"id":"note","type":"text","title":"Notes","text":"**Read me**"},
       {"id":"spend","type":"line","title":"Spend","timeRange":"fixed","map":{"x":"day","y":"amount"}}
