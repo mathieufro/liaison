@@ -4589,17 +4589,8 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
         roomPeople,
       })
       if (withheldScope !== null) {
-        roomFrame.withheld = [...new Set([...(roomFrame.withheld ?? []), withheldScope])]
         log.info({ toolName: opts.toolName }, "Shared resource read withheld by the room")
-        return {
-          error: explainedRefusal({
-            kind: "room",
-            code: "E_ROOM_WITHHELD_RESOURCE",
-            reason: `tool ${opts.toolName}: NOT READ: this is shared with some people only, and not everyone in this conversation may read it, so it is not read here. Tell the person you cannot show it in this conversation.`,
-            wayForward:
-              "they can ask you in a direct message, or share your answer with this conversation from the card under it",
-          }),
-        }
+        return withheldByRoomRead(roomFrame, withheldScope, opts.toolName)
       }
     }
   }
@@ -7510,7 +7501,22 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
   // from the kernel's own lookup of each returned id, so what the turn writes next stays with
   // the row's list (scope-taint.ts rules 8b, 8h, 11, 13 do the rest). Fails closed: a result
   // whose rows could not be looked up is withheld.
-  if ("data" in envelope && tool.restrictedRows && taintOriginStore) {
+  //
+  // THE ROOM FLOOR REACHES IT TOO (rule 15e, as for a shared resource above): the agent's answer
+  // lands in the conversation, and its stamp is judged only when a tool posts. So a read whose
+  // result holds a record someone in the room is off the list of is withheld by the room, before
+  // the model sees it: the requester's card offers "Continue in a DM" and "Share anyway". Which
+  // record a read returns is known only from its result, so this is judged here, not before.
+  const resultRoomFrame = currentRunContext()
+  const resultRoomPeople =
+    isReadOnlyTool(tool) && resultRoomFrame?.roomPeople !== undefined
+      ? resultRoomFrame.roomPeople
+      : undefined
+  if (
+    "data" in envelope &&
+    tool.restrictedRows &&
+    (taintOriginStore || resultRoomPeople !== undefined)
+  ) {
     try {
       const scopes = await restrictedStampOf(
         opts.orgId,
@@ -7518,7 +7524,18 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
         envelope.data,
         validatedParams,
       )
-      if (scopes.length > 0) taintOriginStore.recordResultScopes(scopes)
+      const withheldScope =
+        resultRoomFrame && resultRoomPeople !== undefined && scopes.length > 0
+          ? await roomWithheldResourceRead({
+              orgId: opts.orgId,
+              restrictedScopes: scopes,
+              roomPeople: resultRoomPeople,
+            })
+          : null
+      if (resultRoomFrame && withheldScope !== null) {
+        log.info({ toolName: opts.toolName }, "Restricted record read withheld by the room")
+        envelope = withheldByRoomRead(resultRoomFrame, withheldScope, opts.toolName)
+      } else if (scopes.length > 0) taintOriginStore?.recordResultScopes(scopes)
     } catch (err) {
       log.error(
         { err, toolName: opts.toolName, orgId: opts.orgId },
@@ -7611,6 +7628,28 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
   }
 
   return envelope
+}
+
+/**
+ * A read withheld by the room (scope-taint.ts, rule 15e): `scope` joins the turn's `withheld`, the
+ * same as a scope the room floor took away, and the call answers "not read here" with the way
+ * forward, so the requester's card under the reply offers "Continue in a DM" and "Share anyway".
+ */
+function withheldByRoomRead(
+  frame: RunContext,
+  scope: string,
+  toolName: string,
+): { error: ExecuteToolError } {
+  frame.withheld = [...new Set([...(frame.withheld ?? []), scope])]
+  return {
+    error: explainedRefusal({
+      kind: "room",
+      code: "E_ROOM_WITHHELD_RESOURCE",
+      reason: `tool ${toolName}: NOT READ: this is shared with some people only, and not everyone in this conversation may read it, so it is not read here. Tell the person you cannot show it in this conversation.`,
+      wayForward:
+        "they can ask you in a direct message, or share your answer with this conversation from the card under it",
+    }),
+  }
 }
 
 /** The values at a `restrictedRows` id path (`items[].id`, `agreement.id`) in a result. */

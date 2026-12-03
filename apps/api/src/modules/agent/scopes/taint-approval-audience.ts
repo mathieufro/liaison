@@ -29,7 +29,7 @@ import { UNKNOWN_TURN_TAINT } from "~/modules/agent/scopes/scope-taint"
 import { readerScopesOf } from "~/modules/agent/scopes/taint-read-scopes"
 import { appScopeAliasProviders } from "~/modules/apps/runtime-helpers"
 import { hasScope, loadEffectivePermissions } from "~/modules/permissions/permissions"
-import { isRestrictedScope } from "~/modules/permissions/restricted-scope"
+import { isRestrictedScope, restrictedAsReadScopes } from "~/modules/permissions/restricted-scope"
 import { SHAREABLE_RESOURCES } from "~/modules/sharing/service"
 
 /**
@@ -495,31 +495,50 @@ export async function resourceReadsGap(opts: {
 }
 
 /**
- * THE ROOM FLOOR REACHES A SHARED RESOURCE (scope-taint.ts, rule 15e). A read of a resource only
- * some people see, in a turn whose room counts `roomPeople`: null when every one of them reads
- * every resource the call names (or the whole org sees it), else the scope to report as withheld
- * by the room (the requester's card offers "Continue in a DM" and "Share anyway", as for a scope
- * the floor took away). Fails closed: readers that cannot be enumerated withhold the read.
+ * THE ROOM FLOOR REACHES A RECORD ONLY SOME PEOPLE SEE (scope-taint.ts, rule 15e). A read, in a
+ * turn whose room counts `roomPeople`, of either
+ *   - a shared resource (`resourceType`, a SHAREABLE_RESOURCES type, with the ids the call names),
+ *     read by its sharing, or
+ *   - restricted records (`restrictedScopes`, the `restricted:<kind>:<id>` stamp of what the read
+ *     returned, by the kernel's lookup), read by each record's list (`kernel.restricted_readers`).
+ * Null when every one of them reads every record the read reached (or the whole org sees it),
+ * else the scope to report as withheld by the room: the read scope a reader holds besides the
+ * sharing or the list, never the record itself (the requester's card offers "Continue in a DM"
+ * and "Share anyway", as for a scope the floor took away). Fails closed: readers that cannot be
+ * enumerated withhold the read.
  */
 export async function roomWithheldResourceRead(opts: {
   orgId: string
-  resourceType: string
-  resourceIds: readonly string[]
   roomPeople: readonly string[]
+  resourceType?: string
+  resourceIds?: readonly string[]
+  restrictedScopes?: readonly string[]
 }): Promise<string | null> {
-  if (!SHAREABLE_RESOURCES[opts.resourceType]) return null
-  const scope = RESOURCE_READ_SCOPE[opts.resourceType] ?? opts.resourceType
-  for (const id of opts.resourceIds) {
-    let readers: "everyone" | string[] | null
-    try {
-      readers = await resourceReaders(opts.orgId, opts.resourceType, id)
-    } catch {
-      readers = null
+  const resourceType = opts.resourceType
+  if (resourceType !== undefined && SHAREABLE_RESOURCES[resourceType]) {
+    const scope = RESOURCE_READ_SCOPE[resourceType] ?? resourceType
+    for (const id of opts.resourceIds ?? []) {
+      let readers: "everyone" | string[] | null
+      try {
+        readers = await resourceReaders(opts.orgId, resourceType, id)
+      } catch {
+        readers = null
+      }
+      if (readers === "everyone") continue
+      if (readers === null) return scope
+      const allowed = new Set(readers)
+      if (opts.roomPeople.some((u) => !allowed.has(u))) return scope
     }
-    if (readers === "everyone") continue
-    if (readers === null) return scope
-    const allowed = new Set(readers)
-    if (opts.roomPeople.some((u) => !allowed.has(u))) return scope
+  }
+  const restricted = [...new Set((opts.restrictedScopes ?? []).filter(isRestrictedScope))]
+  if (restricted.length > 0) {
+    const lists = await restrictedListsFor(opts.orgId, restricted).catch(() => null)
+    for (const scope of restricted) {
+      const offList =
+        lists === null ||
+        opts.roomPeople.some((userId) => !onRestrictedList(scope, { userId, lists }))
+      if (offList) return restrictedAsReadScopes([scope])[0] ?? scope
+    }
   }
   return null
 }

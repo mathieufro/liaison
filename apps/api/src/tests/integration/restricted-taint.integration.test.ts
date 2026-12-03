@@ -56,6 +56,8 @@ function agreements() {
   return {
     ...agreementsManifest,
     trusted: false,
+    // The in-tree app, as init.ts installs it: its `readOnly` reads count as reads.
+    _firstParty: true,
     _format: "manifest" as const,
     _bundlePath: new URL(
       `../../../../../bundled-apps/agreements/${agreementsManifest.version}/bundle.js`,
@@ -85,7 +87,8 @@ type Call = (toolName: string, params: Record<string, unknown>) => Promise<Outco
 async function turn<T>(
   userId: string,
   threadId: string,
-  steps: (call: Call, taint: () => string[]) => Promise<T>,
+  steps: (call: Call, taint: () => string[], frame: RunContext) => Promise<T>,
+  frameExtra: Partial<RunContext> = {},
 ): Promise<T> {
   const actor = await held(userId)
   const accumulator = createTurnScopeAccumulator({ orgId })
@@ -107,8 +110,9 @@ async function turn<T>(
     effectiveScope: actor.scopes,
     turnScopeAccumulator: accumulator,
     humanTurn: true,
+    ...frameExtra,
   } as unknown as RunContext
-  return runContextStore.run(ctx, () => steps(call, () => accumulator.snapshot()))
+  return runContextStore.run(ctx, () => steps(call, () => accumulator.snapshot(), ctx))
 }
 
 async function postedIn(threadId: string, marker: string): Promise<number> {
@@ -203,6 +207,77 @@ describe("a read of a restricted agreement stamps the turn", () => {
       expect(JSON.stringify(read)).not.toContain("AG-2026-101")
       expect(taint()).not.toContain(scope)
     })
+  })
+})
+
+describe("the agent's answer in a conversation never carries a record someone there is off the list of", () => {
+  // Both people of the room hold the app's read scope: only the record's list tells them apart.
+  it("a read of a closed agreement is withheld by the room when someone there is off its list", async () => {
+    const room = await minimal.thread(orgId, listedId, {
+      title: "Supplier terms",
+      participantIds: [memberId],
+    })
+    const { out, frame, taint } = await turn(
+      listedId,
+      room,
+      async (call, taint, frame) => ({
+        out: await call("agreements:agreement_get", { id: closedId }),
+        frame,
+        taint: taint(),
+      }),
+      { roomPeople: [listedId, memberId] },
+    )
+    expect(out.data).toBeUndefined()
+    expect(out.error?.code).toBe("E_ROOM_WITHHELD_RESOURCE")
+    expect(JSON.stringify(out)).not.toContain("Closed supplier terms")
+    // Withheld by the room like a floored scope: the asker's card offers a DM or Share anyway,
+    // in the record kind's words, never the restricted scope.
+    expect(frame.withheld).toEqual(["agreements:agreements:read"])
+    // The model never saw the record, so nothing of it stamps the turn.
+    expect(taint).not.toContain(scope)
+  })
+
+  it("the same read runs when everyone there is on its list, or the record is open to the organization", async () => {
+    const sharedId = crypto.randomUUID()
+    await withPrivilegedDb(orgId, "test:restricted-agreements-room", async (tx) => {
+      await insertAppRow(tx, "agreements", "agreements", {
+        org_id: orgId,
+        id: sharedId,
+        number: "AG-2026-103",
+        kind: "nda",
+        title: "Shared supplier terms",
+        org_access: "none",
+      })
+      for (const userId of [listedId, memberId]) {
+        await insertAppRow(tx, "agreements", "agreement_shares", {
+          org_id: orgId,
+          agreement_id: sharedId,
+          user_id: userId,
+          role: "viewer",
+        })
+      }
+    })
+    const room = await minimal.thread(orgId, listedId, {
+      title: "Supplier terms, both listed",
+      participantIds: [memberId],
+    })
+    const both = await turn(
+      listedId,
+      room,
+      async (call, taint, frame) => ({
+        listed: await call("agreements:agreement_get", { id: sharedId }),
+        open: await call("agreements:agreement_get", { id: openId }),
+        frame,
+        taint: taint(),
+      }),
+      { roomPeople: [listedId, memberId] },
+    )
+    expect(both.listed.error).toBeUndefined()
+    expect(JSON.stringify(both.listed)).toContain("Shared supplier terms")
+    expect(both.open.error).toBeUndefined()
+    expect(JSON.stringify(both.open)).toContain("Open supplier terms")
+    expect(both.frame.withheld ?? []).toEqual([])
+    expect(both.taint).toContain(restrictedScope("agreements", "agreement", sharedId))
   })
 })
 
