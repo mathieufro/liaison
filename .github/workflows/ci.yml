@@ -173,7 +173,7 @@ jobs:
       # reviewed allowlist entry reached main unnoticed.
       - name: Privileged database import allowlist
         working-directory: apps/api
-        run: bun test src/tests/db-import-enforcement.test.ts
+        run: bun test --timeout 60000 src/tests/db-import-enforcement.test.ts
       # Three more pure source scans that only the `unit` suite runs, so no PR
       # check saw them: privileged org sources, raw SQL splices, and literal
       # kernel schema names each reached main red before this step. The tool-scope
@@ -183,7 +183,7 @@ jobs:
       # guard for it runs in the unit suite, after the migration has landed.
       - name: Privileged org sources, raw SQL splices, kernel schema literals, tool-scope reads, rls_ctx readers
         working-directory: apps/api
-        run: bun test src/db/privileged-org-source.test.ts src/db/raw-sql-sites.test.ts src/db/kernel-schema-literal.guard.test.ts src/modules/apps/tool-scope-read-oracle.test.ts src/db/migrations/rls-ctx-reader.guard.test.ts
+        run: bun test --timeout 60000 src/db/privileged-org-source.test.ts src/db/raw-sql-sites.test.ts src/db/kernel-schema-literal.guard.test.ts src/modules/apps/tool-scope-read-oracle.test.ts src/db/migrations/rls-ctx-reader.guard.test.ts
       # Every org scoped kernel table needs a demo reset rule: the reset refuses
       # to run without one, and a missing rule once broke a demo deploy. The scan
       # reads migrations only, but importing the reset module loads the config,
@@ -193,20 +193,22 @@ jobs:
         env:
           JWT_SECRET: replace-with-at-least-32-char-secret
           ENCRYPTION_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
-        run: bun test src/modules/demo/demo-reset-rules.test.ts
+        run: bun test --timeout 60000 src/modules/demo/demo-reset-rules.test.ts
+      # Every step names bun's timeout as the suites do (scripts/test-run.ts, 60 s): at bun's
+      # 5 s default a whole-tree scan (the thread census, ~4.5 s alone) timed out under load.
       # The rest of the api-guards suite's pure source scans, which only `unit` and
       # that suite run, so no PR check saw them: a hidden thread missing from the
       # thread census reached main red this way. The suite itself also holds tests
       # that need Redis or a database, so its pure scans are named here.
       - name: Thread census, raw fetch, Stripe imports, retired vocabulary, tool scopes, monitoring kinds
         working-directory: apps/api
-        run: bun test src/modules/threads/thread-creation-census.test.ts src/tests/raw-fetch-discipline.test.ts src/tests/no-stripe-imports.test.ts src/tests/retired-vocabulary.test.ts src/modules/apps/tool-required-scopes-guard.test.ts src/modules/notifications/monitoring-group.test.ts
+        run: bun test --timeout 60000 src/modules/threads/thread-creation-census.test.ts src/tests/raw-fetch-discipline.test.ts src/tests/no-stripe-imports.test.ts src/tests/retired-vocabulary.test.ts src/modules/apps/tool-required-scopes-guard.test.ts src/modules/notifications/monitoring-group.test.ts
       # Four more api-guards entries that are pure (no database, no Redis) and that
       # no PR check named: the raw BASE_URL read scan went red on main unseen
       # because of it. Add a pure guard of that suite here when it is written.
       - name: Raw base URL reads, entrypoint, prompt-size probe, imports
         working-directory: apps/api
-        run: bun test src/tests/no-raw-base-url.test.ts scripts/entrypoint.test.ts scripts/measure-prompt-size.test.ts src/tests/imports.test.ts
+        run: bun test --timeout 60000 src/tests/no-raw-base-url.test.ts scripts/entrypoint.test.ts scripts/measure-prompt-size.test.ts src/tests/imports.test.ts
       # The app wake-up contract (api-guards): every bundled and in-tree sandboxed
       # app's entry points run twice in one reused isolate on recorded egress,
       # under the per-run limit table, plus the wait lint and the guard that the
@@ -216,7 +218,7 @@ jobs:
         env:
           JWT_SECRET: replace-with-at-least-32-char-secret
           ENCRYPTION_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
-        run: bun test src/modules/apps/contract src/modules/apps/run-limits.test.ts
+        run: bun test --timeout 60000 src/modules/apps/contract src/modules/apps/run-limits.test.ts
       # A read-only run refuses every bridge write: each host bridge method is
       # refused, guards itself or is a reviewed read. Pure (a poison transaction),
       # but it sits in the `security` suite, which only the nightly runs: seven
@@ -226,13 +228,13 @@ jobs:
         env:
           JWT_SECRET: replace-with-at-least-32-char-secret
           ENCRYPTION_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
-        run: bun test src/tests/security/bridge-read-only-run.test.ts
+        run: bun test --timeout 60000 src/tests/security/bridge-read-only-run.test.ts
       # The self-hosted sandbox service's probes, against real workerd processes
       # (the pinned binary comes with bun install): CPU, wall and memory kills,
       # no network but the bridge, processes driven by the supervisor only,
       # recycling and the nesting cap. No database or service; about 15 s.
       - name: Sandbox service probes (workerd)
-        run: bun test packages/sandbox-supervisor
+        run: bun test --timeout 60000 packages/sandbox-supervisor
       # Erasing a user refuses to run while a kernel user column has no rule, and
       # the live check needs a database. This reads the migrations instead.
       - name: Erasure rules
@@ -240,13 +242,13 @@ jobs:
         env:
           JWT_SECRET: replace-with-at-least-32-char-secret
           ENCRYPTION_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
-        run: bun test src/modules/erasure/erase-user-rules.test.ts
+        run: bun test --timeout 60000 src/modules/erasure/erase-user-rules.test.ts
       # The guided tours' fast suites: the shared tour definitions and engine
       # rules (bun) and the web tour card and engine (vitest, jsdom). Tour
       # regressions reached the live demo while only lint, typecheck and guards ran.
       - name: Shared tour definitions and rules
         working-directory: packages/shared
-        run: bun test src/tours
+        run: bun test --timeout 60000 src/tours
       - name: Web tour engine and card
         working-directory: apps/web
         run: bunx vitest run src/modules/tours

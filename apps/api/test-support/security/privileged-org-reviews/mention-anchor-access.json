@@ -1,0 +1,5 @@
+{
+  "reviewedOrigins": {
+    "apps/api/src/modules/threads/participant.ts#mentionedWithoutAnchorAccess": "who among the @-mentioned may read the thread's record (#807): sendMessage passes the org of the message it writes, which every caller binds to its own context (a request's org, a job's or a sweep row's own org_id), the same org as its loadOrgMemberGrants read; the mentioned users are first narrowed to active members of that org, and resolveThreadAnchorForReaders resolves the anchor of that org's own thread for each of them under their own RLS context, answering only a per-person yes or no"
+  }
+}

@@ -1,0 +1,2 @@
+# Add-on views at phone width and in words, not keys (pure).
+src/ui/enum-label.test.ts

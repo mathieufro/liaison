@@ -80,7 +80,7 @@ export async function maybeDemoPaymentsResponse(
   if (!marker) {
     // A test world's org with no demo marker: its sentinel calls are answered by the stand-in,
     // and nothing else changes for it (no demo rule refuses its other calls).
-    if (fixture && holdsStandInWorld(org, "saas")) return answer(request, url, locale)
+    if (fixture && holdsStandInWorld(org, "saas")) return standInAnswer(request, url, locale)
     return fixture ? fixtureRefusal(PAYMENTS_APP) : null
   }
 
@@ -92,10 +92,10 @@ export async function maybeDemoPaymentsResponse(
       "connector_credentials",
     )
   }
-  return answer(request, url, locale)
+  return standInAnswer(request, url, locale)
 }
 
-async function answer(request: DemoPaymentsRequest, url: URL, locale: ShippedLocale) {
+async function standInAnswer(request: DemoPaymentsRequest, url: URL, locale: ShippedLocale) {
   const { answerDemoPayments } = await import("./standin")
   return answerDemoPayments({
     orgId: request.orgId,
