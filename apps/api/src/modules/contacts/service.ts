@@ -1577,6 +1577,48 @@ async function repointContactSoftReferences(
      WHERE org_id = ${orgId}::uuid AND contact_id = ${sourceId}::uuid`)
 }
 
+/**
+ * What a client was sent about the source, and the source's portal account,
+ * follow the survivor: an open signing or approval link (`client_actions`)
+ * would otherwise name nobody once the source row goes (its foreign key empties
+ * the column), and the portal person (no foreign key) would point at a deleted
+ * contact. The portal account moves only when the survivor has none of its own
+ * (one live account per contact); otherwise the source's account ends, with
+ * its open links, and the client uses the survivor's. Runs in the merge's
+ * elevated (or privileged) transaction, before the source row is deleted.
+ */
+async function repointContactClientActions(
+  tx: RlsClient,
+  params: MergeContactsParams,
+): Promise<void> {
+  const { orgId, sourceId, targetId, userId } = params
+  const k = drizzleSql.raw(quoteIdent(schemaRef("kernel")))
+  await tx.execute(drizzleSql`
+    UPDATE ${k}.client_actions SET contact_id = ${targetId}::uuid
+     WHERE org_id = ${orgId}::uuid AND contact_id = ${sourceId}::uuid`)
+  await tx.execute(drizzleSql`
+    UPDATE ${k}.portal_people
+       SET sees_only_contact_ids = array_replace(sees_only_contact_ids, ${sourceId}::uuid, ${targetId}::uuid)
+     WHERE org_id = ${orgId}::uuid AND ${sourceId}::uuid = ANY (sees_only_contact_ids)`)
+  const [survivorAccount] = extractRows<{ user_id: string }>(
+    await tx.execute(drizzleSql`
+      SELECT user_id::text AS user_id FROM ${k}.portal_people
+       WHERE org_id = ${orgId}::uuid AND contact_id = ${targetId}::uuid AND removed_at IS NULL
+       LIMIT 1`),
+  )
+  if (survivorAccount) {
+    await endPortalForContact(tx as unknown as PrivilegedDb, {
+      orgId,
+      contactId: sourceId,
+      actorId: userId,
+    })
+  }
+  // Removed accounts keep naming the person they belonged to; a live one moves.
+  await tx.execute(drizzleSql`
+    UPDATE ${k}.portal_people SET contact_id = ${targetId}::uuid
+     WHERE org_id = ${orgId}::uuid AND contact_id = ${sourceId}::uuid`)
+}
+
 async function applyContactMerge(
   tx: RlsClient,
   params: MergeContactsParams,
@@ -1618,6 +1660,8 @@ async function applyContactMerge(
   }
 
   await repointContactSoftReferences(tx, params)
+  // Before the source row goes: its foreign key would empty the signing links.
+  await repointContactClientActions(tx, params)
   // The source's discussion joins the survivor's before the source row goes.
   const discussionMoved = await mergeContactDiscussion(tx, {
     orgId: params.orgId,
@@ -1629,6 +1673,13 @@ async function applyContactMerge(
     ...params,
     mergedConversationCount,
     discussionMoved,
+  })
+  // A portal person now of another company than the survivor's loses access, as on any company change.
+  await endPortalForContact(tx as unknown as PrivilegedDb, {
+    orgId: params.orgId,
+    contactId: params.targetId,
+    actorId: params.userId,
+    companyId: survivor.companyId ?? null,
   })
   // Atomicity seam: nothing arms this outside a test (see
   // `merge-failpoint.ts`), so on every production path it is a no-op.
