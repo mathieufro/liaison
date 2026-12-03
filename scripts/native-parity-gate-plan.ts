@@ -138,6 +138,10 @@ export const ID_SOURCES: Record<string, IdSource> = {
 
 interface ManifestEntry {
   name: string
+  /** The interface bundle the person is served; null when none (a native client then draws no view). */
+  uiBundleUrl?: string | null
+  /** Why an installed interface is not served here (`not_approved`, ...). */
+  pageUnavailable?: string
   manifest: {
     views?: {
       tabTypes?: Record<string, { urlPattern?: string; entity?: string }>
@@ -258,8 +262,20 @@ export async function buildPlan(opts: {
   client: BoxClient
   now?: Date
 }): Promise<Plan> {
-  const installed = new Map(
-    (await opts.client.manifests()).map((m) => [m.name, m.manifest] as const),
+  const entries = await opts.client.manifests()
+  const installed = new Map(entries.map((m) => [m.name, m.manifest] as const))
+  // A device draws an app's views only when the list serves it an interface (`uiBundleUrl`):
+  // without one every view of the app opens no frame, so the plan names the box's reason.
+  const notServed = new Map(
+    entries
+      .filter((m) => m.uiBundleUrl === null)
+      .map(
+        (m) =>
+          [
+            m.name,
+            `${m.name}'s interface is not served on the box (${m.pageUnavailable ?? "no ui.js"})`,
+          ] as const,
+      ),
   )
   const views: PlanView[] = []
   for (const entry of opts.surfaces.entries) {
@@ -271,6 +287,11 @@ export async function buildPlan(opts: {
     views.push(view)
     if (!manifest) {
       view.seedGap = `${app} is not installed on the box`
+      continue
+    }
+    const unserved = notServed.get(app)
+    if (unserved) {
+      view.seedGap = unserved
       continue
     }
     if (kind === "tab") {
@@ -298,7 +319,7 @@ export async function buildPlan(opts: {
     }
   }
   const fixtureGap = installed.has(FIXTURE_APP)
-    ? null
+    ? (notServed.get(FIXTURE_APP) ?? null)
     : `${FIXTURE_APP} is not installed on the box (the seed engine's --app-package)`
   const fixture = (id: string, fixtureCase: PlanView["fixtureCase"], p: string): PlanView => ({
     id: `fixture:${id}`,

@@ -247,6 +247,9 @@ fun MainShell(
     val showing = conversationOf(entry)
     LaunchedEffect(showing) { onScreenShows(showing) }
     DisposableEffect(Unit) { onDispose { onScreenShows(null) } }
+    // The add-on web views made ahead at the first idle moment past sign-in (WebViewPool).
+    val appContext = LocalContext.current.applicationContext
+    LaunchedEffect(workspace) { workspace.addOns.prewarmWhenIdle(appContext) }
     LaunchedEffect(navigation) {
         if (navigation != null) {
             navController.applyPlan(Routes.plan(navigation))

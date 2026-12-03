@@ -108,6 +108,13 @@ class AddOnsModel(
     fun pool(context: Context): WebViewPool =
         pool ?: WebViewPool({ WebView(context.applicationContext) }, { r -> Handler(Looper.getMainLooper()).post(r) }).also { pool = it }
 
+    /**
+     * Fills the pool at the main thread's first idle moment (the signed-in shell calls it once
+     * it shows), so the first add-on view does not pay the web view's start, as iOS prewarms
+     * when its shell appears. [close] drains what it made.
+     */
+    fun prewarmWhenIdle(context: Context) = pool(context).prewarmWhenIdle(Looper.getMainLooper().queue)
+
     /** A controller for [view], answering its frame's calls with [navigation]. */
     fun controller(context: Context, view: AddOnView, appearance: FrameAppearance, locale: String, navigation: AppHostNavigation): AppHostController {
         val dir = current

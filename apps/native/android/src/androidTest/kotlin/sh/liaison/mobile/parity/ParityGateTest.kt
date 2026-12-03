@@ -88,6 +88,7 @@ class ParityGateTest {
         signIn(app, origin, session!!)
         // The views' pages are inspectable during a gate run (chrome://inspect, adb forward): the test APK only.
         instrumentation.runOnMainSync { WebView.setWebContentsDebuggingEnabled(true) }
+        awaitAddOnList(app, origin)
         val probes = Collections.synchronizedList(mutableListOf<FrameProbe>())
         AppHostProbe.onOpened = { probes += it }
         try {
@@ -152,10 +153,12 @@ class ParityGateTest {
             if (probe?.metrics?.firstRenderAt != null || probe?.metrics?.missingExport == true || probe?.metrics?.loadFailure != null) break
             SystemClock.sleep(POLL_MS)
         }
-        val shot = probe?.metrics?.firstRenderAt?.let { screenshot(out, view.str("id"), n) }
         // Calls made on load: wait until every one is answered and nothing new came for a while
-        // (a view draws its loading state first: its first render comes before its answers).
+        // (a view draws its loading state first: its first render comes before its answers). The
+        // screenshot is of the settled view, as on iOS: a view whose first paint is an empty page
+        // while its data loads is not blank, one still one colour once its calls are answered is.
         if (probe != null) settle(probe)
+        val shot = probe?.metrics?.firstRenderAt?.let { screenshot(out, view.str("id"), n) }
         val m = probe?.metrics
         return buildJsonObject {
             put("type", "view")
@@ -194,6 +197,29 @@ class ParityGateTest {
             put("screenshot", shot?.first?.let(::JsonPrimitive) ?: JsonNull)
             put("screenshotUniform", shot?.second?.let(::JsonPrimitive) ?: JsonNull)
         }
+    }
+
+    /**
+     * The app open on the box's home until its add-on list has loaded, as iOS does before its
+     * first view: the first view's 10 s then measures the view, not a cold start (sign-in, the
+     * session's refresh and the list's first read). The list never loading fails the run.
+     */
+    private fun awaitAddOnList(app: LiaisonApplication, origin: ServerOrigin) {
+        instrumentation.targetContext.startActivity(
+            Intent(Intent.ACTION_VIEW, Uri.parse(origin.origin + "/"))
+                .setClass(instrumentation.targetContext, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        )
+        val deadline = System.currentTimeMillis() + LIST_TIMEOUT_MS
+        while (System.currentTimeMillis() < deadline) {
+            val addOns = app.existingModel?.workspace?.value?.addOns
+            if (addOns != null) {
+                if (addOns.current != null) return
+                instrumentation.runOnMainSync { addOns.ensureLoaded() }
+            }
+            SystemClock.sleep(POLL_MS * 10)
+        }
+        throw AssertionError("the add-on list did not load within ${LIST_TIMEOUT_MS / 1000} s")
     }
 
     /** Until every call is answered and no answer came for [SETTLE_QUIET_MS], at most [SETTLE_MAX_MS]. */
@@ -253,6 +279,9 @@ class ParityGateTest {
         const val POLL_MS = 50L
         const val SETTLE_QUIET_MS = 1_500L
         const val SETTLE_MAX_MS = 8_000L
+
+        /** Sign-in and the add-on list's first read on a cold app, before the first view. */
+        const val LIST_TIMEOUT_MS = 60_000L
     }
 }
 

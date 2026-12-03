@@ -21,6 +21,7 @@ const box = (installed: string[], rows: Record<string, unknown> = {}): BoxClient
   manifests: async () =>
     installed.map((name) => ({
       name,
+      uiBundleUrl: `/api/apps/${name}/1.0.0/ui.js`,
       manifest: {
         views: {
           tabTypes: {
@@ -113,6 +114,27 @@ describe("the parity gate plan", () => {
     expect(judge(external, line({ firstRenderMs: 300, height: 10 })).views[0]?.reasons).toEqual([
       "an external-only entity (no component) opened a frame",
     ])
+  })
+
+  test("an app whose interface the box does not serve is a seed gap with the server's reason", async () => {
+    const client = box(["stripe"], { "stripe:customers_search": { data: [{ id: "cus_1" }] } })
+    const manifests = (await client.manifests()).map((m) => ({
+      ...m,
+      uiBundleUrl: null,
+      pageUnavailable: "not_approved",
+    }))
+    const plan = await buildPlan({
+      server: "s",
+      surfaces: {
+        entries: [{ id: "addon-tab:stripe:orders" }, { id: "addon-tab:stripe:customer" }],
+      },
+      expectations,
+      client: { ...client, manifests: async () => manifests },
+    })
+    for (const id of ["addon-tab:stripe:orders", "addon-tab:stripe:customer"])
+      expect(plan.views.find((v) => v.id === id)?.seedGap).toBe(
+        "stripe's interface is not served on the box (not_approved)",
+      )
   })
 
   test("firstId and fillPattern", () => {
