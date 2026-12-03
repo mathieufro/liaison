@@ -331,6 +331,13 @@ export const APP_TOOL_ERROR_STATUS: Readonly<Record<string, number>> = {
   // business buyer has no VAT number, or the consumer declaration contradicts the evidence.
   vat_id_invalid: 422,
   buyer_vat_id_required: 422,
+  // Reverse charge needs a VAT number VIES confirms: one it rejects as written, or one still
+  // unconfirmed, is the caller's to fix (422); VIES down is temporary (503, retry or omit the
+  // number); a server that cannot reach VIES at all is the admin's outbound access (502).
+  vat_id_malformed: 422,
+  vat_id_unverified: 422,
+  vies_unavailable: 503,
+  vies_no_egress: 502,
   buyer_is_consumer_refused: 422,
   buyer_status_contradiction: 400,
   // deferred_tax_override on a park already resolved, or parked on something other than a tax review.

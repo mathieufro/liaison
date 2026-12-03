@@ -30,8 +30,15 @@ import { extractRows, type PrivilegedDb } from "~/db"
 import { schemaRef } from "~/db/schema-ref"
 import { appsLogger as log } from "~/lib/logger"
 import { UUID_RE } from "~/lib/uuid"
+import { isReadOnlyTool } from "~/modules/agent/runtime/read-only-run"
 import { failureContextRequiredScopes } from "~/modules/agent/runtime/reinvoke"
+import {
+  restrictedRoomFloor,
+  roomWithheldRefusal,
+  writeHeldBack,
+} from "~/modules/agent/scopes/restricted-room-floor"
 import { markThreadsForTaintSourceResult } from "~/modules/agent/scopes/taint"
+import { threadPeopleIds } from "~/modules/agent/scopes/taint-approval-audience"
 import {
   approvalReentryWriteScopes,
   normalizeRequiredScopes,
@@ -190,11 +197,46 @@ export async function approvalResultForConversation(args: {
   outsideText: boolean
   requiredStep: RequiredStep | null
   secretCard: ApprovedSecretCard | null
+  /** The restricted records the posted text still holds: added to the notice's stamp. */
+  restrictedScopes: string[]
 }> {
   const { appName, toolShortName } = splitToolName(args.toolName)
-  const tool = toolRegistry.get([args.orgId, appName, toolShortName]) as
-    | Parameters<typeof markThreadsForTaintSourceResult>[0]
-    | undefined
+  const registered = toolRegistry.get([args.orgId, appName, toolShortName])
+  const tool = registered as Parameters<typeof markThreadsForTaintSourceResult>[0] | undefined
+  // THE ROOM FLOOR ON AN APPROVED RESULT (scope-taint.ts, rule 15f). The approved call ran
+  // outside any turn, so no live floor saw what it returned: the notice is where its result
+  // reaches the conversation (and the agent's next turn), so the same floor runs here, against
+  // the conversation's people now. A result that still holds a restricted record is stamped with
+  // it, so a later reader off its list never reads it, in the thread or in a replayed history.
+  let floored: unknown = args.result
+  let restrictedScopes: string[] = []
+  if (registered?.restrictedRows) {
+    const mayWrite = !isReadOnlyTool(registered)
+    try {
+      const floor = await restrictedRoomFloor({
+        orgId: args.orgId,
+        toolName: args.toolName,
+        decl: registered.restrictedRows,
+        data: args.result,
+        params: args.payload,
+        roomPeople: await threadPeopleIds(args.orgId, args.originatingThreadId),
+        mayWrite,
+      })
+      if (floor.kind === "refused") floored = { error: floor.error }
+      else {
+        floored = floor.data
+        restrictedScopes = floor.stamp
+      }
+    } catch (err) {
+      log.error(
+        { err, toolName: args.toolName, threadId: args.originatingThreadId },
+        "Failed to look up the restricted records of an approved call's result: result withheld",
+      )
+      floored = mayWrite
+        ? writeHeldBack(args.toolName, "unchecked", args.result)
+        : { error: roomWithheldRefusal(args.toolName, "unchecked") }
+    }
+  }
   try {
     // A tool no longer registered cannot say what it read: count it as outside text.
     const outsideText = await markThreadsForTaintSourceResult(
@@ -206,12 +248,13 @@ export async function approvalResultForConversation(args: {
       { result: args.result },
     )
     return {
-      text: formatApprovalResult(args.result),
+      text: formatApprovalResult(floored),
       outsideText,
       // A step the platform states outside the fence: an enumerated code a
       // registered host tool entry named, never text from the result (required-step.ts).
-      requiredStep: requiredStepOf({ tool, result: args.result, outsideText }),
-      secretCard: approvedSecretCardOf(args.toolName, args.result),
+      requiredStep: requiredStepOf({ tool, result: floored, outsideText }),
+      secretCard: approvedSecretCardOf(args.toolName, floored),
+      restrictedScopes,
     }
   } catch (err) {
     log.error(
@@ -223,6 +266,7 @@ export async function approvalResultForConversation(args: {
       outsideText: true,
       requiredStep: null,
       secretCard: null,
+      restrictedScopes: [],
     }
   }
 }

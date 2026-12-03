@@ -203,7 +203,9 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
     func loadProfile() async throws(CoreFailure) -> Profile {
         do {
             let p = try await connection.loadProfile(traceId: TraceId.shared.next())
-            return Profile(id: p.id, name: p.name, email: p.email, orgId: p.orgId, avatarUrl: p.avatarUrl, totpEnabled: p.totpEnabled)
+            return Profile(
+                id: p.id, name: p.name, email: p.email, orgId: p.orgId, avatarUrl: p.avatarUrl, totpEnabled: p.totpEnabled,
+                passwordConfirmsDeletion: p.passwordConfirmsDeletion?.boolValue == true)
         } catch {
             throw CoreFailure.from(error)
         }

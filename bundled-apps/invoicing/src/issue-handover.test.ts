@@ -40,6 +40,7 @@ import { documentsGet, documentsSearch } from "./reads"
 import { summarizeDocumentSend } from "./summarizers"
 import { createMockDb, type MockDb } from "./test-db"
 import { testTime } from "./test-time"
+import { viesConfirms } from "./test-vies"
 import { documentAttachmentAdd } from "./tools/document-attachment-add"
 
 type Row = Record<string, unknown>
@@ -180,6 +181,7 @@ function harness(): Harness {
   const reserved = { value: true, documentRef: null as string | null }
   let seq = 0
   const ctx: MutationsCtx = {
+    fetch: viesConfirms,
     getUserId: async () => "user-1",
     approval: null,
     db,

@@ -32,6 +32,11 @@ export interface RoomWithheldHint {
   capability: string
   /** How many people of this conversation lack it (never who). */
   lacking: number
+  /**
+   * What they lack: the access itself, or (everyone holding it) a place among the people one
+   * record is shared with, its reader list (a restricted record or a shared resource, rule 15).
+   */
+  basis: "access" | "record_readers"
   /** The answer can be given privately, with the person's own access. */
   privateAnswer: { available: true; where: "direct_message"; how: string }
 }
@@ -91,6 +96,8 @@ export async function roomWithheldHint(opts: {
     askerHasAccess: true,
     capability: [...new Set(scopes.map((s) => capabilityLabel(s)))].sort().join(", "),
     lacking,
+    // Nobody lacks the access itself: what the room withheld is a record only some people read.
+    basis: lacking > 0 ? "access" : "record_readers",
     privateAnswer: { available: true, where: "direct_message", how: PRIVATE_ANSWER_HOW },
   }
 }
@@ -103,6 +110,9 @@ function peopleCount(n: number): string {
 
 /** One sentence: why it is not usable here and the private answer. */
 export function roomWithheldSentence(hint: RoomWithheldHint): string {
+  if (hint.basis === "record_readers") {
+    return `NOT IN THIS CONVERSATION: the person asking may read this ${hint.capability} record, but someone in this conversation is not on its reader list (the people it is shared with), and this conversation's answer is seen by everyone in it. Their access is not missing, so there is nothing to request. A private answer is available ${PRIVATE_ANSWER_HOW}.`
+  }
   const who = peopleCount(hint.lacking)
   const verb = hint.lacking === 1 || hint.lacking <= 0 ? "does" : "do"
   return `NOT IN THIS CONVERSATION: the person asking has access to ${hint.capability}, but ${who} in this conversation ${verb} not, and this conversation's answer is seen by everyone in it. Their access is not missing, so there is nothing to request. A private answer is available ${PRIVATE_ANSWER_HOW}.`

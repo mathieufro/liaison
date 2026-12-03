@@ -14,7 +14,10 @@ import sh.liaison.core.auth.AccountDeletion
 import sh.liaison.core.auth.SignIn
 import sh.liaison.mobile.R
 
-/** The deletion calls of one server (S15): the emailed step-up code, then the delete. */
+/**
+ * The deletion calls of one server (S15): the emailed step-up code, then the delete; or the
+ * account's password instead of the code, when the profile allows it.
+ */
 interface AccountDeleter {
     /** Emails the code (purpose `account_delete`); answers the demo code a demo server shows. */
     suspend fun requestCode(): String?
@@ -22,6 +25,10 @@ interface AccountDeleter {
     suspend fun deleteAccount(code: String): AccountDeletion
 
     suspend fun deleteWorkspaceAndAccount(code: String): AccountDeletion
+
+    suspend fun deleteAccountWithPassword(password: String): AccountDeletion
+
+    suspend fun deleteWorkspaceAndAccountWithPassword(password: String): AccountDeletion
 }
 
 /** [AccountDeleter] on the core's [SignIn]; the core forgets the session after a delete. */
@@ -31,6 +38,11 @@ class CoreAccountDeleter(private val signIn: SignIn) : AccountDeleter {
     override suspend fun deleteAccount(code: String): AccountDeletion = signIn.deleteAccount(code)
 
     override suspend fun deleteWorkspaceAndAccount(code: String): AccountDeletion = signIn.deleteWorkspaceAndAccount(code)
+
+    override suspend fun deleteAccountWithPassword(password: String): AccountDeletion = signIn.deleteAccountWithPassword(password)
+
+    override suspend fun deleteWorkspaceAndAccountWithPassword(password: String): AccountDeletion =
+        signIn.deleteWorkspaceAndAccountWithPassword(password)
 }
 
 /** The notice shown over sign-in once the account is gone. */
@@ -44,6 +56,9 @@ enum class DeletionStep {
 
     /** The code was sent: enter it. */
     CODE,
+
+    /** The person chose to confirm with the account's password instead of a code. */
+    PASSWORD,
 
     /** The last admin with other members: the way out, nothing else to do here. */
     LAST_ADMIN,
@@ -59,11 +74,18 @@ data class DeletionUi(
     val error: Int? = null,
     val demoCode: String? = null,
     val code: String = "",
+    /** Never saved across a process death. */
+    val password: String = "",
 ) {
-    /** Six digits typed and nothing running. */
-    val canDelete: Boolean get() = !working && code.count { it.isDigit() } == 6
+    /** Never prints the password (a log line or crash report must not carry it). */
+    override fun toString(): String =
+        "DeletionUi(mode=$mode, step=$step, workspaceTiming=$workspaceTiming, working=$working, error=$error, demoCode=$demoCode, code=$code, password=${if (password.isEmpty()) "" else "***"})"
 
-    /** What survives a process death (rememberSaveable): where the flow was, and the code. */
+    /** Six digits typed (or a password, on the password step) and nothing running. */
+    val canDelete: Boolean
+        get() = !working && if (step == DeletionStep.PASSWORD) password.isNotEmpty() else code.count { it.isDigit() } == 6
+
+    /** What survives a process death (rememberSaveable): where the flow was, and the code (never the password). */
     fun saved(): List<String> = listOf(
         mode.name,
         step.name,
@@ -96,6 +118,9 @@ sealed interface Refusal {
 
     data object NotSoleMember : Refusal
 
+    /** The server refuses this account's password (the profile changed): back to the code. */
+    data object CodeOnly : Refusal
+
     data class Message(val res: Int) : Refusal
 }
 
@@ -111,6 +136,15 @@ fun refusalOf(error: ApiError): Refusal = when {
     error is ApiError.RateLimited -> Refusal.Message(rateLimitedRes(error))
     error is ApiError.Offline -> Refusal.Message(R.string.native_account_offline)
     else -> Refusal.Message(R.string.kernel_deleteAccount_failed)
+}
+
+/** A refused password: wrong (422/400) or locked by the sign-in's limits (429); the rest as for a code. */
+fun passwordRefusalOf(error: ApiError): Refusal = when {
+    error is ApiError.Http && error.status == 409 -> refusalOf(error)
+    error is ApiError.Http && error.status == 400 -> Refusal.CodeOnly
+    error is ApiError.Http && error.status == 422 -> Refusal.Message(R.string.kernel_deleteAccount_wrongPassword)
+    error is ApiError.RateLimited -> Refusal.Message(R.string.kernel_deleteAccount_passwordLocked)
+    else -> refusalOf(error)
 }
 
 /** The day's wrong-code ceiling says "tomorrow"; any other limit "an hour". */
@@ -132,16 +166,39 @@ class AccountDeletionModel(
     private val onDeleted: (AccountDeletion) -> Unit,
     /** The delete went out but no answer came back: the app checks whether the session still exists. */
     private val onUnconfirmed: () -> Unit = {},
+    /** The profile says this account may confirm with its password: offered beside the code. */
+    passwordOffered: Boolean = false,
 ) {
+    /** Set when the server refused the password path (the profile changed since it loaded). */
+    private var passwordRefused = false
+
+    /** Offered beside the code: the profile allows it and the server has not refused it. */
+    val passwordOffered: Boolean get() = offeredByProfile && !passwordRefused
+    private val offeredByProfile = passwordOffered
+
     private val _state = MutableStateFlow(DeletionUi())
     val state: StateFlow<DeletionUi> = _state.asStateFlow()
 
     /** Back where a process death left the flow (nothing running). */
     fun restore(saved: List<String>) {
-        DeletionUi.restored(saved)?.let { ui -> _state.value = ui }
+        // A password step comes back only while the profile still offers it.
+        DeletionUi.restored(saved)?.let { ui ->
+            _state.value = if (ui.step == DeletionStep.PASSWORD && !passwordOffered) ui.copy(step = DeletionStep.INTRO) else ui
+        }
     }
 
     fun setCode(code: String) = _state.update { it.copy(code = code.filter { c -> c.isDigit() }.take(6)) }
+
+    fun setPassword(password: String) = _state.update { it.copy(password = password) }
+
+    /** The password instead of a code (only when [passwordOffered]). */
+    fun usePassword() {
+        if (!passwordOffered) return
+        _state.update { it.copy(step = DeletionStep.PASSWORD, error = null) }
+    }
+
+    /** Back to the emailed code from the password step. */
+    fun useCode() = _state.update { it.copy(step = DeletionStep.INTRO, password = "", error = null) }
 
     fun sendCode() {
         if (_state.value.working) return
@@ -172,9 +229,12 @@ class AccountDeletionModel(
         _state.update { it.copy(working = true) }
         scope.launch {
             try {
+                val byPassword = now.step == DeletionStep.PASSWORD
                 val outcome = when (now.mode) {
-                    DeletionMode.ACCOUNT -> deleter.deleteAccount(now.code)
-                    DeletionMode.WORKSPACE -> deleter.deleteWorkspaceAndAccount(now.code)
+                    DeletionMode.ACCOUNT ->
+                        if (byPassword) deleter.deleteAccountWithPassword(now.password) else deleter.deleteAccount(now.code)
+                    DeletionMode.WORKSPACE ->
+                        if (byPassword) deleter.deleteWorkspaceAndAccountWithPassword(now.password) else deleter.deleteWorkspaceAndAccount(now.code)
                 }
                 _state.update { it.copy(working = false, error = null) }
                 onDeleted(outcome)
@@ -185,7 +245,7 @@ class AccountDeletionModel(
                 _state.update { it.copy(working = false, error = R.string.native_account_checkDeleted) }
                 onUnconfirmed()
             } catch (e: ApiError) {
-                apply(refusalOf(e))
+                apply(if (now.step == DeletionStep.PASSWORD) passwordRefusalOf(e) else refusalOf(e))
             }
         }
     }
@@ -196,6 +256,10 @@ class AccountDeletionModel(
             is Refusal.SoleMember -> it.copy(working = false, mode = DeletionMode.WORKSPACE, workspaceTiming = refusal.timing, error = null)
             Refusal.LastAdmin -> it.copy(working = false, step = DeletionStep.LAST_ADMIN, error = null)
             Refusal.NotSoleMember -> it.copy(working = false, mode = DeletionMode.ACCOUNT, error = R.string.kernel_deleteAccount_failed)
+            Refusal.CodeOnly -> {
+                passwordRefused = true
+                it.copy(working = false, step = DeletionStep.INTRO, password = "", error = R.string.kernel_deleteAccount_codeOnly)
+            }
             is Refusal.Message -> it.copy(working = false, error = refusal.res)
         }
     }

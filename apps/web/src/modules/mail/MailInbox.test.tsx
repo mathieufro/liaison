@@ -22,6 +22,8 @@ interface MockConversation {
 
 const mailInboxState = vi.hoisted(() => ({
   accountsLoaded: true,
+  /** ownMailboxNeedsUnlock: a zero-access mailbox of mine (null: the list is not known yet). */
+  needsUnlock: true as boolean | null,
   accounts: [] as Array<{
     id: string
     unreadCount: number
@@ -114,6 +116,7 @@ vi.mock("~/modules/mail/mail-account-store", () => ({
   allAccounts: () => mailInboxState.accounts,
   getAccount: (id: string) => mailInboxState.accounts.find((account) => account.id === id),
   loadAccounts: vi.fn(),
+  ownMailboxNeedsUnlock: () => mailInboxState.needsUnlock,
 }))
 vi.mock("~/modules/mail/mail-draft-store", () => ({
   loadDrafts: vi.fn(),
@@ -410,6 +413,7 @@ describe("MailInbox, locked mailbox on the mail home", () => {
   beforeEach(() => {
     resetMailboxStore()
     unlockRequests = 0
+    mailInboxState.needsUnlock = true
     window.addEventListener(MAILBOX_UNLOCK_EVENT, onUnlock)
   })
   afterEach(() => {
@@ -518,6 +522,26 @@ describe("MailInbox, locked mailbox on the mail home", () => {
     release()
     await waitFor(() => expect(mailboxStore.status).toBe("locked"))
     await waitFor(() => expect(unlockRequests).toBe(1))
+  })
+
+  test("a mailbox made transparent offers no unlock though the keyring is still there (P8-F40)", async () => {
+    mailInboxState.needsUnlock = false
+    wireKeyring(true)
+    render(() => <MailInbox entityId="inbox" />)
+    await waitFor(() => expect(mailboxStore.status).toBe("locked"))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(screen.queryByTestId("mail-inbox-locked")).toBeNull()
+    expect(screen.queryByTestId("mailbox-locked-notice")).toBeNull()
+    expect(unlockRequests).toBe(0)
+  })
+
+  test("the landing prompt waits for the mailboxes' mode to be known", async () => {
+    mailInboxState.needsUnlock = null
+    wireKeyring(true)
+    render(() => <MailInbox entityId="inbox" />)
+    await waitFor(() => expect(mailboxStore.status).toBe("locked"))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(unlockRequests).toBe(0)
   })
 
   test("a mailbox that is not encrypted shows no lock and asks nothing", async () => {

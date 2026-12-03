@@ -64,6 +64,9 @@ struct Profile: Equatable, Sendable {
     let avatarUrl: String?
     /// Two-factor sign-in is on (Security shows it; turning it on stays on the web).
     var totpEnabled = false
+    /// The account may confirm its deletion with its password instead of the emailed code
+    /// (the server says so; false when unknown, so no password field is shown).
+    var passwordConfirmsDeletion = false
 }
 
 /// One attention item on Home.

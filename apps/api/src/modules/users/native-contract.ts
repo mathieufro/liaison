@@ -15,6 +15,12 @@ export const ownProfileResponse = z.object({
   locale: z.string().nullable(),
   status: z.enum(["active", "suspended", "deactivated"]),
   totpEnabled: z.boolean(),
+  /**
+   * The account may confirm its deletion with its password instead of the
+   * emailed code (a password set, no two-factor sign-in). Absent from older
+   * servers: treat as false.
+   */
+  passwordConfirmsDeletion: z.boolean().optional(),
   orgId: z.guid(),
   createdAt: z.iso.datetime({ offset: true }),
   updatedAt: z.iso.datetime({ offset: true }),

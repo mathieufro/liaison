@@ -59,6 +59,27 @@ final class YouUITests: XCTestCase {
             || element(app, "onboarding-cloud").firstMatch.exists)
     }
 
+    func testDeleteMyAccountWithThePasswordInsteadOfACode() {
+        let app = launch()
+        openDeletion(app)
+        let usePassword = app.buttons["account-delete-use-password"]
+        if !usePassword.isHittable { app.swipeUp() }
+        usePassword.tap()
+        let field = app.secureTextFields["account-delete-password"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.textFields["account-delete-code"].exists, "no code field on the password path")
+        field.tap()
+        field.typeText("correct horse")
+        attach(app, "you-delete-password")
+        let confirm = app.buttons["account-delete-confirm"]
+        if !confirm.isHittable { app.swipeUp() }
+        confirm.tap()
+        let final = app.buttons["account-delete-final-confirm"].firstMatch
+        XCTAssertTrue(final.waitForExistence(timeout: 5), "one last trivial confirm")
+        final.tap()
+        XCTAssertTrue(element(app, "account-deleted").firstMatch.waitForExistence(timeout: 5))
+    }
+
     func testSoleMemberDeletesTheWorkspaceWithTheSameCode() {
         let app = launch(["-LiaisonStubSoleMember"])
         openDeletion(app)

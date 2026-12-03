@@ -94,6 +94,7 @@ import { modelTimeZoneOf } from "~/modules/agent/tools/model-times"
 import {
   admitLateTools,
   buildScopedToolSet,
+  canonicalToolNamesBySdkName,
   listDeferredTools,
 } from "~/modules/agent/tools/tool-bridge"
 import { ensureAppsForOrg } from "~/modules/apps/init"
@@ -390,6 +391,8 @@ export async function runSubRun(
       ...(def.toolAllowlist == null ? { discoveredTools: subrunDiscovered } : {}),
       // Set below for a discovering sub-run (tool-search.ts calls it).
       admitTools: undefined as RunContext["admitTools"],
+      // Set below for a sub-run with a denylist (tool-search.ts reads it).
+      notAgentTool: undefined as RunContext["notAgentTool"],
       // Every tool the run's set holds, deferred ones included (filled below).
       turnToolNames: new Set<string>(),
       // Set below when the run's tool list is fixed (kernel__call_tool reads it).
@@ -454,6 +457,15 @@ export async function runSubRun(
           subRunFrame.turnToolNames.add(name)
         }
         return callable
+      }
+      // A tool on the sub-agent's denylist is named locked by tool_search, not "not available"
+      // (the same not_agent_tool answer the MCP gateway gives).
+      const denied = new Set(def.toolDenylist ?? [])
+      if (denied.size > 0) {
+        subRunFrame.notAgentTool = (sdkName) => {
+          const canonical = canonicalToolNamesBySdkName(orgId).get(sdkName)
+          return !!canonical && denied.has(canonical)
+        }
       }
       if (deferredCatalog.length > 0) {
         deferredAnnouncement = buildDeferredToolsAnnouncement(deferredCatalog)

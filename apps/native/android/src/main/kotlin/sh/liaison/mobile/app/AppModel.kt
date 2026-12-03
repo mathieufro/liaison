@@ -478,6 +478,7 @@ class AppModel(
         val model = AccountDeletionModel(
             host = server.label,
             email = ws.profile.value?.email.orEmpty(),
+            passwordOffered = ws.profile.value?.passwordConfirmsDeletion == true,
             deleter = CoreAccountDeleter(ws.connection.signIn),
             scope = scope,
             isOffline = { _state.value.offline },

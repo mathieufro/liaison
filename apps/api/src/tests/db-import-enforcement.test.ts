@@ -1387,7 +1387,9 @@ describe("db import enforcement", () => {
     "modules/node-sessions/post-back.ts",
     // --- Scope taint and local context -----------------------------------------
     // Readers' gaps and room floors: every org member's (or participant's)
-    // effective grants, which no single caller's context can read.
+    // effective grants, which no single caller's context can read, and the
+    // restricted records' kernel lookups (which ids are closed to the org, and
+    // each one's reader list), bound to the org of the turn or result judged.
     "modules/agent/scopes/taint-approval-audience.ts",
     // Whether an agent post reaches its readers (rule 14): the thread's shape, the
     // untitled conversation an untitled create lands in, and the requester's approved

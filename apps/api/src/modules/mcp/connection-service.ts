@@ -628,6 +628,18 @@ export async function revokeConnection(
 // Load the per-connection discovered deferred-tool sdk-names (spec C4 /
 // criterion 3). A fresh stateless reconnect rehydrates this so tools/list
 // still includes tools surfaced earlier via liaison_tool_search.
+/**
+ * The grantor's OWN live scopes, before the bound agent's ceiling cuts them. The gateway reads
+ * them to tell a tool the person lacks (ask for the scope) from one only the agent's access
+ * leaves out (the person holds it: asking changes nothing).
+ */
+export async function loadGrantorScopes(orgId: string, userId: string): Promise<string[]> {
+  const perms = await withPrivilegedDb(orgId, "mcp-grantor-scopes", (pdb) =>
+    loadEffectivePermissions(pdb, userId, orgId),
+  )
+  return perms.scopes
+}
+
 export async function loadDiscoveredTools(connectionId: string): Promise<string[]> {
   const [conn] = await withSystemDb("mcp-conn-discovered-load", (db) =>
     db

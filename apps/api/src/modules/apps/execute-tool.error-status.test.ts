@@ -102,6 +102,12 @@ describe("statusForToolError: every deliberate app code is a non-500", () => {
       expect(statusForToolError(code)).toBe(422)
     }
     expect(statusForToolError("buyer_status_contradiction")).toBe(400)
+    for (const code of ["vat_id_malformed", "vat_id_unverified"]) {
+      expect(codes).toContain(code)
+      expect(statusForToolError(code)).toBe(422)
+    }
+    expect(statusForToolError("vies_unavailable")).toBe(503)
+    expect(statusForToolError("vies_no_egress")).toBe(502)
   })
 
   it("a role, scope or dimension grant aimed at a client is a conflict, not a fault", () => {

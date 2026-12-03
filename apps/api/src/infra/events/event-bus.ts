@@ -830,6 +830,10 @@ export const KERNEL_DECLARED_EMITS: ReadonlySet<string> = new Set([
   "call:ended",
   "auth:login",
   "auth:login_fail",
+  // A wrong password given to confirm an account deletion (account-delete-proof.ts).
+  "auth:step_up_fail",
+  // The account's password confirmed an account deletion (account-delete-proof.ts).
+  "auth:step_up",
   "auth:logout",
   "auth:totp_verify",
   "auth:password_reset",

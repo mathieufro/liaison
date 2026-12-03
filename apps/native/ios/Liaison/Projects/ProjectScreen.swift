@@ -293,21 +293,27 @@ struct BoardView: View {
         let lanes = model.lanes
         VStack(spacing: 0) {
             if !wide && lanes.count > 1 { statusPicker(lanes) }
-            ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: wide ? 12 : 0) {
-                    ForEach(lanes) { lane in
-                        LaneView(model: model, lane: lane, wide: wide)
-                            .containerRelativeFrame(.horizontal) { length, _ in wide ? min(320, length) : length }
-                            .containerRelativeFrame(.vertical)
-                            .id(lane.id)
+            // Each lane is as tall as the board below the header. Measured here rather than with
+            // `containerRelativeFrame(.vertical)`: beside a list (iPad) that container is the
+            // whole split column, and the lanes were drawn a header's height lower than their
+            // frames, under a band of empty board.
+            GeometryReader { board in
+                ScrollView(.horizontal) {
+                    LazyHStack(alignment: .top, spacing: wide ? 12 : 0) {
+                        ForEach(lanes) { lane in
+                            LaneView(model: model, lane: lane, wide: wide)
+                                .containerRelativeFrame(.horizontal) { length, _ in wide ? min(320, length) : length }
+                                .frame(height: board.size.height)
+                                .id(lane.id)
+                        }
                     }
+                    .scrollTargetLayout()
+                    .padding(.horizontal, wide ? 12 : 0)
                 }
-                .scrollTargetLayout()
-                .padding(.horizontal, wide ? 12 : 0)
+                .scrollPosition(id: $shown)
+                .scrollTargetBehavior(.viewAligned)
+                .scrollIndicators(.hidden)
             }
-            .scrollPosition(id: $shown)
-            .scrollTargetBehavior(.viewAligned)
-            .scrollIndicators(.hidden)
         }
         .background(LiaisonColor.screenBackground)
         .accessibilityElement(children: .contain)
@@ -525,18 +531,21 @@ struct DealBoardView: View {
 
     var body: some View {
         if let board = model.deals {
-            ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: wide ? 12 : 0) {
-                    ForEach(board.columns) { column in
-                        dealColumn(column, board: board)
-                            .containerRelativeFrame(.horizontal) { length, _ in wide ? min(320, length) : length }
-                            .containerRelativeFrame(.vertical)
+            // Columns as tall as the board, measured (see BoardView: not the split column's height).
+            GeometryReader { area in
+                ScrollView(.horizontal) {
+                    LazyHStack(alignment: .top, spacing: wide ? 12 : 0) {
+                        ForEach(board.columns) { column in
+                            dealColumn(column, board: board)
+                                .containerRelativeFrame(.horizontal) { length, _ in wide ? min(320, length) : length }
+                                .frame(height: area.size.height)
+                        }
                     }
+                    .scrollTargetLayout()
                 }
-                .scrollTargetLayout()
+                .scrollTargetBehavior(.viewAligned)
+                .scrollIndicators(.hidden)
             }
-            .scrollTargetBehavior(.viewAligned)
-            .scrollIndicators(.hidden)
             .background(LiaisonColor.screenBackground)
             .safeAreaInset(edge: .bottom) { undoBar }
             .accessibilityElement(children: .contain)

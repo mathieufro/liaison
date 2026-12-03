@@ -24,6 +24,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -96,6 +97,7 @@ fun KnowledgeDocumentScreen(
     selfId: String?,
     offline: Boolean,
     actions: DocumentActions,
+    showBack: Boolean = true,
 ) {
     var menu by remember { mutableStateOf(false) }
     var choosing by remember { mutableStateOf(false) }
@@ -113,7 +115,7 @@ fun KnowledgeDocumentScreen(
         testTag = KnowledgeTags.DOC,
         offline = offline,
         stale = state.doc.stale,
-        onBack = actions.onBack,
+        onBack = actions.onBack.takeIf { showBack },
         actions = {
             if (doc != null) {
                 Box {
@@ -143,17 +145,20 @@ fun KnowledgeDocumentScreen(
             doc == null && state.doc.problem != null -> ErrorState(loadProblemText(state.doc.problem, R.string.native_knowledge_pageFailed), onRetry = actions.onRetry, testTag = KnowledgeTags.DOC_FAILED)
             doc == null -> SkeletonRows(KnowledgeTags.DOC + ".loading", rows = 8)
             else -> Column(Modifier.fillMaxSize().imePadding()) {
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Title(state, actions.onTitle)
-                    Meta(state, editorName, selfId)
-                    if (state.synced) Synced(doc.syncedSourceApp, doc.externalPath, actions.onOpenOriginal)
-                    Banner(state, editorName(state.status.theirs?.updatedBy), onChoose = { choosing = true }, onDismiss = actions.onDismissRestored)
-                    if (state.canEdit) {
-                        key(state.editorVersion) { MarkdownEditor(editor, links) }
-                    } else {
-                        MarkdownView(doc.body, links)
+                // A tablet reads the page at the web's reading width, centred, not stretched over the pane.
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.widthIn(max = READING_WIDTH).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag(KnowledgeTags.DOC_BODY), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Title(state, actions.onTitle)
+                        Meta(state, editorName, selfId)
+                        if (state.synced) Synced(doc.syncedSourceApp, doc.externalPath, actions.onOpenOriginal)
+                        Banner(state, editorName(state.status.theirs?.updatedBy), onChoose = { choosing = true }, onDismiss = actions.onDismissRestored)
+                        if (state.canEdit) {
+                            key(state.editorVersion) { MarkdownEditor(editor, links) }
+                        } else {
+                            MarkdownView(doc.body, links)
+                        }
+                        Backlinks(state, actions.onOpenBacklink)
                     }
-                    Backlinks(state, actions.onOpenBacklink)
                 }
                 if (state.canEdit && sources != null) SuggestBar(editor, sources)
             }
@@ -451,3 +456,6 @@ fun VersionScreen(state: DocumentState, canRestore: Boolean, offline: Boolean, l
         )
     }
 }
+
+/** The widest a page's text runs on a tablet (the web's `max-w-2xl` column with its padding). */
+internal val READING_WIDTH = 760.dp

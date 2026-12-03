@@ -3,7 +3,8 @@ import Foundation
 @preconcurrency import LiaisonCore
 
 /// S15 on the core: `SignIn.requestDeletionCode` / `deleteAccount` /
-/// `deleteWorkspaceAndAccount`. The core forgets this server's session after a delete.
+/// `deleteWorkspaceAndAccount`, and their `…WithPassword` forms. The core forgets this
+/// server's session after a delete.
 extension LiveServerClient: AccountDeleting {
     func requestDeletionCode() async throws(CoreFailure) -> String? {
         do {
@@ -14,8 +15,27 @@ extension LiveServerClient: AccountDeleting {
     }
 
     func deleteAccount(code: String) async throws(CoreFailure) -> AccountDeleteAnswer {
+        try await accountDelete { try await self.connection.signIn.deleteAccount(stepUpCode: code, traceId: TraceId.shared.next()) }
+    }
+
+    func deleteAccount(password: String) async throws(CoreFailure) -> AccountDeleteAnswer {
+        try await accountDelete {
+            try await self.connection.signIn.deleteAccountWithPassword(password: password, traceId: TraceId.shared.next())
+        }
+    }
+
+    func deleteWorkspaceAndAccount(password: String) async throws(CoreFailure) -> DeletionOutcome {
         do {
-            return .deleted(Self.outcome(try await connection.signIn.deleteAccount(stepUpCode: code, traceId: TraceId.shared.next())))
+            return Self.outcome(
+                try await connection.signIn.deleteWorkspaceAndAccountWithPassword(password: password, traceId: TraceId.shared.next()))
+        } catch {
+            throw CoreFailure.from(error)
+        }
+    }
+
+    private func accountDelete(_ call: () async throws -> AccountDeletion) async throws(CoreFailure) -> AccountDeleteAnswer {
+        do {
+            return .deleted(Self.outcome(try await call()))
         } catch {
             // The sole member: the server says when its workspace deletion takes effect.
             if let http = (error as NSError).userInfo["KotlinException"] as? ApiError.Http,

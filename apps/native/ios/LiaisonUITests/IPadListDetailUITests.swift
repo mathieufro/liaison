@@ -180,4 +180,39 @@ final class IPadListDetailUITests: XCTestCase {
         XCTAssertTrue(element(app, "dashboard.grid.2").waitForExistence(timeout: 5))
         shoot(app, "dashboard-grid-landscape-dark")
     }
+
+    /// Knowledge and a project board beside their list (P8-F31), light and dark screenshots.
+    /// The board's lanes start right under its header: the accessibility frames stayed right
+    /// while the lanes were drawn lower, so the screenshots carry that check.
+    private func boardsBesideTheirLists(_ app: XCUIApplication, _ look: String) {
+        openWork(app, row: "work-projects")
+        let project = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'project-row.'")).firstMatch
+        XCTAssertTrue(project.waitForExistence(timeout: 10))
+        project.tap()
+        let lane = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'lane-header.'")).firstMatch
+        XCTAssertTrue(lane.waitForExistence(timeout: 10), "the board opened")
+        assertBeside(project, lane, "project board")
+        shoot(app, "project-board-split-\(look)")
+
+        listBack(app)
+        let knowledge = element(app, "work.row.knowledge")
+        XCTAssertTrue(knowledge.waitForExistence(timeout: 5))
+        knowledge.tap()
+        let page = element(app, "knowledge.home.recent.22222222-2222-4222-8222-222222222222")
+        for _ in 0..<6 where !(page.exists && page.isHittable) { app.swipeUpColumns() }
+        XCTAssertTrue(page.exists && page.isHittable, "the recent page row")
+        page.tap()
+        let title = element(app, "knowledge.document.title")
+        assertBeside(page, title, "knowledge page")
+        XCTAssertLessThanOrEqual(title.frame.width, 760, "the page reads at the web's reading width")
+        shoot(app, "knowledge-split-\(look)")
+    }
+
+    func testKnowledgeAndAProjectBoardSitBesideTheirLists() {
+        boardsBesideTheirLists(launch(), "light")
+    }
+
+    func testKnowledgeAndAProjectBoardSitBesideTheirListsDark() {
+        boardsBesideTheirLists(launch(["-LiaisonStubDark"]), "dark")
+    }
 }

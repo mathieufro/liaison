@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import sh.liaison.core.api.ApiError
+import sh.liaison.core.auth.TotpRefusalCodes
 import sh.liaison.core.auth.Pkce
 import sh.liaison.core.auth.SignInResult
 import sh.liaison.core.cloud.CloudSignInException
@@ -96,6 +97,12 @@ sealed interface SignInError {
     data object InvalidWorkspace : SignInError
 
     data class TooManyAttempts(val retryAfterSeconds: Long?) : SignInError
+
+    /** The TOTP challenge is spent or expired: a new code (or the password) first. */
+    data object SignInExpired : SignInError
+
+    /** The day's wrong authenticator codes are used up: a recovery code still signs in. */
+    data object TotpCodesExhausted : SignInError
 
     data object Offline : SignInError
 
@@ -327,9 +334,35 @@ class SignInFlow(
         val c = code.trim()
         run {
             val signIn = host.connection(step.server).signIn
-            val result = if (step.recovery) signIn.verifyTotp(step.challengeToken, recoveryCode = c) else signIn.verifyTotp(step.challengeToken, code = c)
+            val result = try {
+                if (step.recovery) signIn.verifyTotp(step.challengeToken, recoveryCode = c) else signIn.verifyTotp(step.challengeToken, code = c)
+            } catch (e: ApiError) {
+                if (totpRefused(step, e)) return@run
+                throw e
+            }
             settle(step.server, result, null)
         }
+    }
+
+    /**
+     * The server's named TOTP refusals: a spent challenge (expired, or the lockout that
+     * spends it) cannot be retried on this screen, so the person goes back to the step
+     * before it (a new code, or the password again) with the reason and the wait; the
+     * day's wrong-code ceiling keeps the challenge, so the screen turns to a recovery code.
+     */
+    private fun totpRefused(step: SignInStep.Totp, e: ApiError): Boolean {
+        val code = (e as? ApiError.RateLimited)?.code ?: (e as? ApiError.Http)?.code
+        val error = when (code) {
+            TotpRefusalCodes.CHALLENGE_EXPIRED -> SignInError.SignInExpired
+            TotpRefusalCodes.LOCKED -> SignInError.TooManyAttempts((e as? ApiError.RateLimited)?.retryAfterSeconds)
+            TotpRefusalCodes.CODES_EXHAUSTED -> {
+                _state.update { it.copy(stack = it.stack.dropLast(1) + step.copy(recovery = true), error = SignInError.TotpCodesExhausted) }
+                return true
+            }
+            else -> return false
+        }
+        _state.update { s -> s.copy(stack = s.stack.dropLast(1).ifEmpty { s.stack }, error = error) }
+        return true
     }
 
     fun confirm() {

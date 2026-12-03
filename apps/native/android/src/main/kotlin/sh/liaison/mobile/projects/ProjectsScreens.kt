@@ -323,7 +323,8 @@ fun NewProjectScreen(offline: Boolean, creating: Boolean, onBack: () -> Unit, on
 // ---- one project -----------------------------------------------------------------------------
 
 class ProjectActions(
-    val onBack: () -> Unit,
+    /** Null beside the projects list on a wide window (the list is the way back). */
+    val onBack: (() -> Unit)?,
     val onRetry: () -> Unit,
     val onOpenTask: (String) -> Unit,
     val onNewTask: (String?) -> Unit,

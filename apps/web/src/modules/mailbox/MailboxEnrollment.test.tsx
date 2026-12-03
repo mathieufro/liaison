@@ -8,6 +8,7 @@
 
 import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { ApiError } from "~/lib/api-error"
 import { MailboxEnrollment } from "~/modules/mailbox/MailboxEnrollment"
 import { TEST_USER_ID } from "~/modules/mailbox/mailbox-fixtures"
 
@@ -170,6 +171,49 @@ describe("MailboxEnrollment", () => {
       expect(text).not.toMatch(/recovery|twelve words|12 words/i)
     }
     expect(screen.queryByTestId("mailbox-enrollment.recovery-phrase")).toBeNull()
+  })
+
+  it("says what is missing when the server refuses the enrollment, instead of 'try again'", async () => {
+    mocks.api.post.mockRejectedValue(
+      new ApiError(
+        "enrollment was rolled back: needs the mail account write permission",
+        403,
+        "FORBIDDEN",
+      ),
+    )
+    render(() => (
+      <MailboxEnrollment
+        userId={TEST_USER_ID}
+        emailAddress="a@example.com"
+        checkPassphraseFn={floorOk}
+      />
+    ))
+    await reachPasswordStep()
+    await acceptPassword()
+    await waitFor(() => expect(screen.getByTestId("mailbox-enrollment.skip-passkey")).toBeTruthy())
+    fireEvent.click(screen.getByTestId("mailbox-enrollment.skip-passkey"))
+
+    const error = await screen.findByTestId("mailbox-enrollment.error")
+    expect(error.textContent).toMatch(/permission to read mail/)
+    expect(error.textContent).not.toMatch(/try again/)
+  })
+
+  it("keeps 'try again' for a failure that is not a refusal", async () => {
+    mocks.api.post.mockRejectedValue(new ApiError("Network error", 0))
+    render(() => (
+      <MailboxEnrollment
+        userId={TEST_USER_ID}
+        emailAddress="a@example.com"
+        checkPassphraseFn={floorOk}
+      />
+    ))
+    await reachPasswordStep()
+    await acceptPassword()
+    await waitFor(() => expect(screen.getByTestId("mailbox-enrollment.skip-passkey")).toBeTruthy())
+    fireEvent.click(screen.getByTestId("mailbox-enrollment.skip-passkey"))
+
+    const error = await screen.findByTestId("mailbox-enrollment.error")
+    expect(error.textContent).toMatch(/try again/)
   })
 
   it("enrolls the wrapped private halves so another device can rebuild the keyring", async () => {

@@ -88,6 +88,9 @@ object DashTags {
     fun dashboard(id: String) = "dashboards.row.$id"
     fun table(id: String) = "dashboards.tableRow.$id"
     fun block(id: String) = "dashboards.block.$id"
+
+    /** The block grid, with the columns it draws (1 on a phone, 2 or 3 on a tablet). */
+    fun grid(columns: Int) = "dashboards.grid.$columns"
     fun blockFailure(id: String) = "dashboards.block.$id.failure"
     fun blockMenu(id: String) = "dashboards.block.$id.menu"
     fun filter(id: String) = "dashboards.filter.$id"

@@ -239,7 +239,9 @@ final class StubCloudSignIn: CloudSignIn {
 
 /// The stub's content: the Resonant Audio Labs sample world (seed fixtures, fiction).
 enum StubFixtures {
-    static let profile = Profile(id: "u1", name: "Elodie Vasseur", email: "elodie@resonantaudiolabs.example", orgId: "o1", avatarUrl: nil)
+    static let profile = Profile(
+        id: "u1", name: "Elodie Vasseur", email: "elodie@resonantaudiolabs.example", orgId: "o1", avatarUrl: nil,
+        passwordConfirmsDeletion: true)
 
     static let workspaces = [
         CloudWorkspace(slug: "resonant", host: "resonant.liaison.sh", name: "Resonant Audio Labs"),

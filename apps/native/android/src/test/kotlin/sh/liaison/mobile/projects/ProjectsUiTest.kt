@@ -12,6 +12,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import org.junit.Assert.assertEquals
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsDisplayed
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -129,5 +131,31 @@ class ProjectsUiTest {
         }
         compose.onNodeWithTag(ProjectTags.TIMESHEET_CONFIRM).performClick()
         assertEquals(listOf("pdf" to true), exports)
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-xhdpi")
+    fun aBoardBesideTheProjectsListHasNoBackAndShowsItsLanesSideBySide() {
+        // P8-F31: the board pushed full width over the list; beside it, the list is the way back.
+        val actions = ProjectActions(null, {}, {}, {}, { _, _ -> }, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {})
+        compose.setContent {
+            LiaisonTheme(dynamicColor = false) {
+                sh.liaison.mobile.ui.ListDetail(
+                    selected = "p1",
+                    list = { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.testTag("projects.list")) },
+                    detail = { beside -> ProjectScreen(ProjectState(board = Loaded(Px.BOARD, loading = false), permissions = Px.ALL), emptyList(), false, if (beside) actions else NO_PROJECT) },
+                )
+            }
+        }
+        compose.onNodeWithTag("projects.list").assertExists()
+        compose.onNodeWithTag(ProjectTags.PROJECT).assertIsDisplayed()
+        compose.onNodeWithTag(sh.liaison.mobile.ui.AppTags.BACK).assertDoesNotExist()
+        compose.onNodeWithTag(ProjectTags.cardMenu("2")).assertIsDisplayed()
+    }
+
+    @Test
+    fun onAPhoneTheBoardKeepsItsBack() {
+        compose.setContent { LiaisonTheme(dynamicColor = false) { ProjectScreen(ProjectState(board = Loaded(Px.BOARD, loading = false), permissions = Px.ALL), emptyList(), false, NO_PROJECT) } }
+        compose.onNodeWithTag(sh.liaison.mobile.ui.AppTags.BACK).assertIsDisplayed()
     }
 }

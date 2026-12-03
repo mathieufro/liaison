@@ -282,12 +282,17 @@ final class LiveMailboxBackend: MailboxBackend {
     /// Wiped: an unlock that was running when the session ended locks again as it lands.
     private var wiped = false
 
+    /// The clock the core reads on its own thread (pins, the ledger): a closure made in this
+    /// main-actor class is main-actor isolated, and the core calling it off the main thread
+    /// trapped the app on the first unlock (P8-F38). Nonisolated, like the device-id provider (P8-F9).
+    nonisolated static func isoNow() -> String { ISO8601DateFormatter().string(from: Date()) }
+
     init(api: LiaisonApi, store: SecureStore, userId: String) {
         let crypto = SwiftMailboxCrypto()
         rpId = URL(string: api.server.origin)?.host() ?? ""
         controller = MailboxController(
             api: api, crypto: crypto, userId: userId, pins: store,
-            nowIso: { ISO8601DateFormatter().string(from: Date()) },
+            nowIso: LiveMailboxBackend.isoNow,
             session: SwiftMailbox.shared.session(crypto: crypto))
         agent = SwiftMailboxAgent(api: api, controller: controller, store: store, userId: userId)
     }

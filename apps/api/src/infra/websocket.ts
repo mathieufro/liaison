@@ -2282,6 +2282,13 @@ export function getWsManager(): WebSocketManager | null {
   return _wsManager
 }
 
+/** Tests only: put back "no manager" after a test installed its own on a process that had none. */
+export const WsManagerTestAccess = {
+  clear(): void {
+    _wsManager = null
+  },
+}
+
 /**
  * A `kernel:dashboard_table` / `kernel:dashboard_table_row` frame (modules/dashboards/tables)
  * follows the table's SELECT policy: `audience.orgWide` reaches every reader, else only the people

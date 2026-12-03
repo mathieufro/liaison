@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.signin
 
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import sh.liaison.core.auth.Pkce
+import sh.liaison.core.auth.RetryDelay
 import sh.liaison.core.cloud.CloudSignInException
 import sh.liaison.core.server.ServerOrigin
 import sh.liaison.mobile.SERVER
@@ -187,6 +191,49 @@ class SignInFlowTest {
         w.onModel { flow.toggleRecovery() }
         w.onModel { flow.submitTotp("654321") }
         eventually { w.app.state.value.phase == AppPhase.Signed(SERVER) }
+    }
+
+    /** A password sign-in at the TOTP step whose verify answers [status] with [code] (P8-F34/F35). */
+    private fun atTotpRefused(status: HttpStatusCode, code: String, retryAfter: String? = null): Pair<TestWorld, SignInFlow> {
+        val w = world()
+        w.server.ok("/api/auth/login", """{"data":{"totpRequired":true,"challengeToken":"tt1"}}""")
+        w.server.routes["/api/auth/totp/verify"] = {
+            respond(
+                """{"error":{"code":"$code","message":"nope"}}""",
+                status,
+                if (retryAfter == null) headersOf(HttpHeaders.ContentType, "application/json")
+                else headersOf(HttpHeaders.ContentType to listOf("application/json"), HttpHeaders.RetryAfter to listOf(retryAfter)),
+            )
+        }
+        val flow = w.app.signIn.value!!
+        w.onModel { flow.startAt(SERVER) }
+        w.onModel { flow.usePassword("ada@example.com") }
+        w.onModel { flow.submitPassword("ada@example.com", "pw") }
+        eventually { flow.state.value.step == SignInStep.Totp(SERVER, "tt1") }
+        w.onModel { flow.submitTotp("000000") }
+        return w to flow
+    }
+
+    @Test
+    fun aTotpLockoutGoesBackToTheStepBeforeWithTheWaitInMinutes() {
+        val (_, flow) = atTotpRefused(HttpStatusCode.TooManyRequests, "TOTP_LOCKED", retryAfter = "3525")
+        eventually { flow.state.value.error == SignInError.TooManyAttempts(3525) }
+        assertTrue(flow.state.value.step !is SignInStep.Totp)
+        assertEquals(RetryDelay("kernel.retryDelay.minutes", 59), RetryDelay.of(3525))
+    }
+
+    @Test
+    fun aSpentTotpChallengeGoesBackToTheStepBefore() {
+        val (_, flow) = atTotpRefused(HttpStatusCode.Unauthorized, "TOTP_CHALLENGE_EXPIRED")
+        eventually { flow.state.value.error == SignInError.SignInExpired }
+        assertTrue(flow.state.value.step !is SignInStep.Totp)
+    }
+
+    @Test
+    fun theDaysWrongCodesTurnTheStepToARecoveryCode() {
+        val (_, flow) = atTotpRefused(HttpStatusCode.TooManyRequests, "TOTP_CODES_EXHAUSTED", retryAfter = "7200")
+        eventually { flow.state.value.error == SignInError.TotpCodesExhausted }
+        assertEquals(SignInStep.Totp(SERVER, "tt1", recovery = true), flow.state.value.step)
     }
 
     @Test

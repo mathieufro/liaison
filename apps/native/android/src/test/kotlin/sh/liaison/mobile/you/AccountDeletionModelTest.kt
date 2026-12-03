@@ -38,6 +38,19 @@ class FakeDeleter : AccountDeleter {
         workspaceCodes += code
         return workspaceAnswer()
     }
+
+    val accountPasswords = mutableListOf<String>()
+    val workspacePasswords = mutableListOf<String>()
+
+    override suspend fun deleteAccountWithPassword(password: String): AccountDeletion {
+        accountPasswords += password
+        return accountAnswer()
+    }
+
+    override suspend fun deleteWorkspaceAndAccountWithPassword(password: String): AccountDeletion {
+        workspacePasswords += password
+        return workspaceAnswer()
+    }
 }
 
 fun http(status: Int, code: String?, timing: WorkspaceDeletionTiming? = null) = ApiError.Http(status, code, "refused", null, timing)
@@ -49,7 +62,7 @@ class AccountDeletionModelTest {
     private val outcomes = mutableListOf<AccountDeletion>()
     private var unconfirmed = 0
 
-    private fun kotlinx.coroutines.test.TestScope.model(host: String = "acme.example.com") = AccountDeletionModel(
+    private fun kotlinx.coroutines.test.TestScope.model(host: String = "acme.example.com", passwordOffered: Boolean = false) = AccountDeletionModel(
         host = host,
         email = "ada@acme.example",
         deleter = deleter,
@@ -57,7 +70,82 @@ class AccountDeletionModelTest {
         isOffline = { offline },
         onDeleted = { outcomes += it },
         onUnconfirmed = { unconfirmed++ },
+        passwordOffered = passwordOffered,
     )
+
+    @Test
+    fun theAccountPasswordDeletesInsteadOfACodeWhenOffered() = runTest {
+        val m = model(passwordOffered = true)
+        m.usePassword()
+        assertEquals(DeletionStep.PASSWORD, m.state.value.step)
+        assertFalse(m.state.value.canDelete)
+        m.setPassword("correct horse")
+        assertTrue(m.state.value.canDelete)
+        m.delete()
+        assertEquals(listOf("correct horse"), deleter.accountPasswords)
+        assertTrue("no code was sent", deleter.sent.isEmpty())
+        assertEquals(listOf<AccountDeletion>(AccountDeletion.AccountDeleted), outcomes)
+        // The password never survives a process death.
+        assertFalse(m.state.value.saved().contains("correct horse"))
+    }
+
+    @Test
+    fun noPasswordStepWhenTheProfileDoesNotOfferIt() = runTest {
+        val m = model()
+        m.usePassword()
+        assertEquals(DeletionStep.INTRO, m.state.value.step)
+    }
+
+    @Test
+    fun aWrongOrLockedPasswordSaysSoAndTheCodeIsStillThere() = runTest {
+        val m = model(passwordOffered = true)
+        m.usePassword()
+        m.setPassword("nope")
+        deleter.accountAnswer = { throw http(422, null) }
+        m.delete()
+        assertEquals(R.string.kernel_deleteAccount_wrongPassword, m.state.value.error)
+        deleter.accountAnswer = { throw ApiError.RateLimited(60, null) }
+        m.delete()
+        assertEquals(R.string.kernel_deleteAccount_passwordLocked, m.state.value.error)
+        m.useCode()
+        assertEquals(DeletionStep.INTRO, m.state.value.step)
+        assertEquals("", m.state.value.password)
+        assertTrue(outcomes.isEmpty())
+    }
+
+    @Test
+    fun aPasswordTheServerRefusesForThisAccountGoesBackToTheCode() = runTest {
+        val m = model(passwordOffered = true)
+        m.usePassword()
+        m.setPassword("x")
+        deleter.accountAnswer = { throw http(400, null) }
+        m.delete()
+        assertEquals(DeletionStep.INTRO, m.state.value.step)
+        assertEquals(R.string.kernel_deleteAccount_codeOnly, m.state.value.error)
+        assertFalse(m.passwordOffered)
+        assertEquals("", m.state.value.password)
+    }
+
+    @Test
+    fun aRestoredPasswordStepNeedsTheProfileToStillOfferIt() = runTest {
+        val saved = DeletionUi(step = DeletionStep.PASSWORD).saved()
+        val m = model(passwordOffered = false)
+        m.restore(saved)
+        assertEquals(DeletionStep.INTRO, m.state.value.step)
+        assertFalse(DeletionUi(password = "correct horse").toString().contains("correct horse"))
+    }
+
+    @Test
+    fun theSoleMemberMovesToTheWorkspaceWithTheSamePassword() = runTest {
+        val m = model(passwordOffered = true)
+        m.usePassword()
+        m.setPassword("correct horse")
+        deleter.accountAnswer = { throw http(409, "SOLE_MEMBER", WorkspaceDeletionTiming.Immediate) }
+        m.delete()
+        assertEquals(DeletionMode.WORKSPACE, m.state.value.mode)
+        m.delete()
+        assertEquals(listOf("correct horse"), deleter.workspacePasswords)
+    }
 
     @Test
     fun theCodeIsSentOnlyWhenAskedThenTheAccountIsDeletedWithIt() = runTest {

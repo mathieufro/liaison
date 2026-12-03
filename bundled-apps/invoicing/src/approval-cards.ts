@@ -387,15 +387,17 @@ export function taxCardLines(
         ? `, filled in from ${b.prior_document_number}`
         : ""
     const vies =
-      b?.vies === "valid"
-        ? `, VIES verified${b.vies_name ? `: ${text(b.vies_name, 60)}` : ""}${
-            b.vies_name_mismatch
-              ? ` (NAME MISMATCH with the buyer "${text(f.customer, 50) ?? "?"}", check it is the same company)`
-              : ""
-          }`
-        : b?.vies === "unavailable"
-          ? ", NOT verified (VIES unavailable)"
-          : ""
+      b?.vies === "valid" && b.vies_confirmed_at
+        ? `, VIES verified on ${b.vies_confirmed_at} (VIES cannot be reached right now)`
+        : b?.vies === "valid"
+          ? `, VIES verified${b.vies_name ? `: ${text(b.vies_name, 60)}` : ""}${
+              b.vies_name_mismatch
+                ? ` (NAME MISMATCH with the buyer "${text(f.customer, 50) ?? "?"}", check it is the same company)`
+                : ""
+            }`
+          : b?.vies === "unconfirmed"
+            ? ", not confirmed in VIES yet (VIES cannot be reached right now): the invoice needs it confirmed"
+            : ""
     vatPart = `buyer VAT number ${vat}${from}${vies}`
   } else if (b?.buyer_is_consumer && (b.consumer_override_evidence?.length ?? 0) > 0) {
     vatPart =

@@ -67,6 +67,12 @@ const DEFERRED_REASONS: Record<string, string> = {
   contact_missing: "Its customer is not in your contacts yet",
   counterparty_incomplete: "The buyer's details are incomplete",
   buyer_vat_missing: "An EU business buyer charged no VAT has no VAT number",
+  vat_id_unverified: "The buyer's VAT number is not validated in VIES, so no reverse charge",
+  vat_id_malformed: "VIES rejects the buyer's VAT number as written, so no reverse charge",
+  vies_unavailable:
+    "VIES cannot be reached to confirm the buyer's VAT number: retried automatically",
+  vies_no_egress:
+    "This server cannot reach VIES to confirm the buyer's VAT number: an admin allows access to ec.europa.eu",
   shopify_tax_mismatch: "Shopify's tax differs from the computed tax",
   tax_on_exempt_treatment: "Tax was charged on an exempt sale",
   tax_rate_placeholder: "A tax rate is still a placeholder",

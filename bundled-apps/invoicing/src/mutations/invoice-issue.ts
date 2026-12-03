@@ -623,6 +623,7 @@ async function preflightInvoiceCreateAndIssueParams(
     taxCountry: taxCountryOf(input.counterparty),
     counterparty: input.counterparty,
     buyerIsConsumer: input.buyer_is_consumer,
+    issuing: true,
   })
   if (!buyerCheck.ok) return { ok: false, error: buyerCheck.error }
   if (buyerCheck.facts.vat_id && !input.counterparty.vat_id) {

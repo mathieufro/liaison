@@ -69,7 +69,7 @@ private enum class FolderSheet { NEW_FOLDER, RENAME, MOVE }
  * rename, move and delete; Delete says no page is deleted.
  */
 @Composable
-fun KnowledgeFolderScreen(state: FolderState, offline: Boolean, links: MarkdownLinks, actions: FolderActions) {
+fun KnowledgeFolderScreen(state: FolderState, offline: Boolean, links: MarkdownLinks, actions: FolderActions, showBack: Boolean = true) {
     var menu by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf<FolderSheet?>(null) }
     var deleting by remember { mutableStateOf(false) }
@@ -82,7 +82,7 @@ fun KnowledgeFolderScreen(state: FolderState, offline: Boolean, links: MarkdownL
         testTag = KnowledgeTags.FOLDER,
         offline = offline,
         stale = state.folder.stale,
-        onBack = actions.onBack,
+        onBack = actions.onBack.takeIf { showBack },
         actions = {
             if (data != null) {
                 Box {
@@ -219,10 +219,10 @@ class SourceLinkActions(val onBack: () -> Unit, val onRetry: () -> Unit, val onO
 
 /** A remote document linked in (charter app-tab:knowledge:source_link): title, source, Open original, the remote-source note. */
 @Composable
-fun SourceLinkScreen(state: SourceLinkState, offline: Boolean, actions: SourceLinkActions) {
+fun SourceLinkScreen(state: SourceLinkState, offline: Boolean, actions: SourceLinkActions, showBack: Boolean = true) {
     var removing by remember { mutableStateOf(false) }
     val link = state.link.value
-    KnowledgeScaffold(link?.title.orEmpty(), KnowledgeTags.SOURCE, offline, state.link.stale, actions.onBack) {
+    KnowledgeScaffold(link?.title.orEmpty(), KnowledgeTags.SOURCE, offline, state.link.stale, actions.onBack.takeIf { showBack }) {
         when {
             link == null && isNoAccess(state.link.problem) -> EmptyState(stringResource(R.string.knowledge_linkedSourceNotFound), icon = SharedIcons.Link, actionLabel = stringResource(R.string.knowledge_noAccess_close), onAction = actions.onBack, testTag = KnowledgeTags.SOURCE_GONE)
             link == null && state.link.problem != null -> ErrorState(loadProblemText(state.link.problem, R.string.native_knowledge_pageFailed), onRetry = actions.onRetry, testTag = KnowledgeTags.SOURCE_FAILED)

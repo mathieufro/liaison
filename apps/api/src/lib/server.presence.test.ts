@@ -14,7 +14,12 @@ import type { Server } from "bun"
 import Redis from "ioredis"
 import { onEvent } from "~/infra/events/event-bus"
 import { LIVE_INSTANCE_KEY } from "~/infra/instance-registry"
-import { getWsManager, setWsManager, WebSocketManager } from "~/infra/websocket"
+import {
+  getWsManager,
+  setWsManager,
+  WebSocketManager,
+  WsManagerTestAccess,
+} from "~/infra/websocket"
 import { type LiveRedis, RedisLiveState } from "~/infra/websocket-state/redis"
 import { redis } from "~/lib/redis"
 import { createServer, type WsData } from "~/lib/server"
@@ -140,7 +145,10 @@ describe("presence over the real WebSocket server (S5)", () => {
     await Bun.sleep(100)
     for (const s of servers.splice(0)) s.stop(true)
     for (const id of instances) await redis.del(LIVE_INSTANCE_KEY(id))
+    // A process that had no manager gets none back: a test's manager (one on a hanging Redis
+    // among them) left installed made every later file's broadcast in this process hang.
     if (previous) setWsManager(previous)
+    else WsManagerTestAccess.clear()
     await releaseTestLock()
   })
 

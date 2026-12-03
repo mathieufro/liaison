@@ -93,17 +93,28 @@ private extension View {
 /// A notice under a field: what went wrong and what to do; calm, never an alarm colour.
 private struct NoticeLine: View {
     let notice: OnboardingNotice?
+    var retryAfter: Int? = nil
 
     var body: some View {
         if let notice {
-            Label(LocalizedStringKey(notice.rawValue), systemImage: "exclamationmark.circle")
+            label(notice)
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("onboarding-notice")
         }
     }
+
+    /// "Too many attempts. Try again in about 59 minutes." when the server named the wait.
+    @ViewBuilder private func label(_ notice: OnboardingNotice) -> some View {
+        if notice == .tooManyAttempts, let retryAfter {
+            Label(SharedText.format("kernel.auth.tooManyAttempts", RetryDelayText.text(seconds: retryAfter)), systemImage: "exclamationmark.circle")
+        } else {
+            Label(LocalizedStringKey(notice.rawValue), systemImage: "exclamationmark.circle")
+        }
+    }
 }
+
 
 /// A secondary text action (one tap to the other way of signing in).
 private struct LinkAction: View {
@@ -176,7 +187,7 @@ struct CloudEmailScreen: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             EmailField(email: $model.email) { Task { await model.submitCloudEmail() } }
-            NoticeLine(notice: model.notice)
+            NoticeLine(notice: model.notice, retryAfter: model.retryAfterSeconds)
             BusyPrimary(title: "kernel.auth.continueWithEmail", id: "onboarding-continue", busy: model.busy) {
                 await model.submitCloudEmail()
             }
@@ -209,7 +220,7 @@ struct CloudWorkspacesScreen: View {
             } header: {
                 Text("native.onboarding.cloudPickMessage")
             } footer: {
-                NoticeLine(notice: model.notice)
+                NoticeLine(notice: model.notice, retryAfter: model.retryAfterSeconds)
             }
         }
         .navigationTitle("native.onboarding.cloudPickTitle")
@@ -245,7 +256,7 @@ struct ServerAddressScreen: View {
             if model.offeredAddress != nil {
                 Text("native.onboarding.deepLinkConfirm").font(.callout).accessibilityIdentifier("onboarding-offered")
             }
-            NoticeLine(notice: model.notice)
+            NoticeLine(notice: model.notice, retryAfter: model.retryAfterSeconds)
             BusyPrimary(title: "native.onboarding.connectAction", id: "onboarding-connect", busy: model.busy) {
                 await model.submitAddress()
             }
@@ -275,7 +286,7 @@ struct SignInScreen: View {
                 .accessibilityIdentifier("onboarding-server-host")
             }
             EmailField(email: $model.email) { Task { await model.submitEmail() } }
-            NoticeLine(notice: model.notice)
+            NoticeLine(notice: model.notice, retryAfter: model.retryAfterSeconds)
             BusyPrimary(title: "kernel.auth.continueWithEmail", id: "onboarding-send-code", busy: model.busy) {
                 await model.submitEmail()
             }
@@ -312,7 +323,7 @@ struct CodeScreen: View {
                     if value.filter(\.isNumber).count == 6 && !model.busy { Task { await verify() } }
                 }
                 .accessibilityIdentifier("onboarding-code-input")
-            NoticeLine(notice: model.notice)
+            NoticeLine(notice: model.notice, retryAfter: model.retryAfterSeconds)
             BusyPrimary(title: "kernel.auth.verifyCode", id: "onboarding-verify-code", busy: model.busy) { await verify() }
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let wait = max(0, Int((model.resendAvailableAt ?? .distantPast).timeIntervalSince(context.date).rounded(.up)))
@@ -370,7 +381,7 @@ struct PasswordScreen: View {
                     .fieldWell()
                     .accessibilityIdentifier("onboarding-password-input")
             }
-            NoticeLine(notice: model.notice)
+            NoticeLine(notice: model.notice, retryAfter: model.retryAfterSeconds)
             BusyPrimary(title: "kernel.auth.signIn", id: "onboarding-sign-in-password", busy: model.busy) {
                 await model.submitPassword()
             }
@@ -398,7 +409,7 @@ struct TotpScreen: View {
                 .font(.title2.monospacedDigit())
                 .fieldWell()
                 .accessibilityIdentifier("onboarding-totp-input")
-            NoticeLine(notice: model.notice)
+            NoticeLine(notice: model.notice, retryAfter: model.retryAfterSeconds)
             BusyPrimary(title: "kernel.auth.verify", id: "onboarding-verify-totp", busy: model.busy) { await model.submitTotp() }
             LinkAction(
                 title: model.useRecoveryCode ? "kernel.auth.useAuthenticatorCode" : "kernel.auth.useRecoveryCode",
@@ -424,7 +435,7 @@ struct ConfirmAccountScreen: View {
             Text(String(format: String(localized: "native.onboarding.confirmAccountMessage"), model.confirmation?.accountEmail ?? ""))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            NoticeLine(notice: model.notice)
+            NoticeLine(notice: model.notice, retryAfter: model.retryAfterSeconds)
             BusyPrimary(title: "kernel.common.continue", id: "onboarding-confirm-continue", busy: model.busy) {
                 await model.confirmAccount()
             }

@@ -14,15 +14,17 @@ import { withPrivilegedDb, withSystemDb } from "~/db/privileged"
 import { type UserContext, withRlsContext } from "~/db/rls"
 import { ownerCanSeeEventEntity } from "~/infra/jobs/event-routine-gate"
 import { type RunContext, runContextStore } from "~/modules/agent/runtime/run-context"
+import { restrictedStampOf } from "~/modules/agent/scopes/restricted-room-floor"
+import { withoutRoomWithheldResourceReads } from "~/modules/agent/scopes/room-resource-history"
+import { roomWithheldHint, roomWithheldSentence } from "~/modules/agent/scopes/room-withheld"
 import { taintApprovalAudienceGapDetail } from "~/modules/agent/scopes/taint-approval-audience"
 import { createTurnScopeAccumulator } from "~/modules/agent/scopes/turn-scope-accumulator"
 import { registerKernelAgentTools } from "~/modules/agent/tools/kernel-tools"
+import { decideApproval } from "~/modules/approvals/decide"
 import { mayDecideApproval } from "~/modules/approvals/decider"
-import {
-  createApprovalRequestInBundle,
-  executeToolCore,
-  restrictedStampOf,
-} from "~/modules/apps/execute-tool"
+import { approvalPayloadHash } from "~/modules/approvals/payload-hash"
+import { toolRegistry } from "~/modules/apps/app-registries"
+import { createApprovalRequestInBundle, executeToolCore } from "~/modules/apps/execute-tool"
 import { ensureAppsForOrg } from "~/modules/apps/init"
 import { forgetOrgApps, primeOrgApps } from "~/modules/apps/org-apps"
 import { registerApps } from "~/modules/apps/runtime"
@@ -34,9 +36,11 @@ import {
 } from "~/modules/attention/kernel-translations"
 import { keepRestrictedReaders } from "~/modules/attention/restricted-recipients"
 import { followRestrictedAccess } from "~/modules/client-actions/restricted-follow"
+import { readLinkedRecords } from "~/modules/contacts/activity"
 import { loadEffectivePermissions } from "~/modules/permissions/permissions"
 import { restrictedScope } from "~/modules/permissions/restricted-scope"
 import { sendMessage } from "~/modules/threads/message"
+import { seedPersonalAgent } from "~/seed/factories/agent/agents"
 import { insertAppRow } from "~/seed/factories/app-tables"
 import * as minimal from "~/seed/tiers/minimal"
 import { createTestOrg } from "~/tests/helpers/org"
@@ -56,6 +60,8 @@ function agreements() {
   return {
     ...agreementsManifest,
     trusted: false,
+    // The in-tree app, as init.ts installs it: its `readOnly` reads count as reads.
+    _firstParty: true,
     _format: "manifest" as const,
     _bundlePath: new URL(
       `../../../../../bundled-apps/agreements/${agreementsManifest.version}/bundle.js`,
@@ -85,7 +91,8 @@ type Call = (toolName: string, params: Record<string, unknown>) => Promise<Outco
 async function turn<T>(
   userId: string,
   threadId: string,
-  steps: (call: Call, taint: () => string[]) => Promise<T>,
+  steps: (call: Call, taint: () => string[], frame: RunContext) => Promise<T>,
+  frameExtra: Partial<RunContext> = {},
 ): Promise<T> {
   const actor = await held(userId)
   const accumulator = createTurnScopeAccumulator({ orgId })
@@ -107,8 +114,9 @@ async function turn<T>(
     effectiveScope: actor.scopes,
     turnScopeAccumulator: accumulator,
     humanTurn: true,
+    ...frameExtra,
   } as unknown as RunContext
-  return runContextStore.run(ctx, () => steps(call, () => accumulator.snapshot()))
+  return runContextStore.run(ctx, () => steps(call, () => accumulator.snapshot(), ctx))
 }
 
 async function postedIn(threadId: string, marker: string): Promise<number> {
@@ -203,6 +211,369 @@ describe("a read of a restricted agreement stamps the turn", () => {
       expect(JSON.stringify(read)).not.toContain("AG-2026-101")
       expect(taint()).not.toContain(scope)
     })
+  })
+})
+
+// A member of the room who holds the app's read scope but is on no closed agreement's list.
+let bystanderId = ""
+
+describe("the agent's answer in a conversation never carries a record someone there is off the list of", () => {
+  beforeAll(async () => {
+    bystanderId = (await minimal.session(orgId, { role: "member" })).userId
+    await minimal.grantScope(bystanderId, "agreements:agreements:read")
+  })
+
+  // Both people of the room hold the app's read scope: only the record's list tells them apart.
+  it("a read of a closed agreement is withheld by the room when someone there is off its list", async () => {
+    const room = await minimal.thread(orgId, listedId, {
+      title: "Supplier terms",
+      participantIds: [bystanderId],
+    })
+    const { out, frame, taint } = await turn(
+      listedId,
+      room,
+      async (call, taint, frame) => ({
+        out: await call("agreements:agreement_get", { id: closedId }),
+        frame,
+        taint: taint(),
+      }),
+      { roomPeople: [listedId, bystanderId] },
+    )
+    expect(out.data).toBeUndefined()
+    expect(out.error?.code).toBe("E_ROOM_WITHHELD_RESOURCE")
+    expect(JSON.stringify(out)).not.toContain("Closed supplier terms")
+    // Withheld by the room like a floored scope: the asker's card offers a DM or Share anyway,
+    // in the record kind's words, never the restricted scope.
+    expect(frame.withheld).toEqual(["agreements:agreements:read"])
+    // The model never saw the record, so nothing of it stamps the turn.
+    expect(taint).not.toContain(scope)
+  })
+
+  it("the same read runs when everyone there is on its list, or the record is open to the organization", async () => {
+    const sharedId = crypto.randomUUID()
+    await withPrivilegedDb(orgId, "test:restricted-agreements-room", async (tx) => {
+      await insertAppRow(tx, "agreements", "agreements", {
+        org_id: orgId,
+        id: sharedId,
+        number: "AG-2026-103",
+        kind: "nda",
+        title: "Shared supplier terms",
+        org_access: "none",
+      })
+      for (const userId of [listedId, bystanderId]) {
+        await insertAppRow(tx, "agreements", "agreement_shares", {
+          org_id: orgId,
+          agreement_id: sharedId,
+          user_id: userId,
+          role: "viewer",
+        })
+      }
+    })
+    const room = await minimal.thread(orgId, listedId, {
+      title: "Supplier terms, both listed",
+      participantIds: [bystanderId],
+    })
+    const both = await turn(
+      listedId,
+      room,
+      async (call, taint, frame) => ({
+        listed: await call("agreements:agreement_get", { id: sharedId }),
+        open: await call("agreements:agreement_get", { id: openId }),
+        frame,
+        taint: taint(),
+      }),
+      { roomPeople: [listedId, bystanderId] },
+    )
+    expect(both.listed.error).toBeUndefined()
+    expect(JSON.stringify(both.listed)).toContain("Shared supplier terms")
+    expect(both.open.error).toBeUndefined()
+    expect(JSON.stringify(both.open)).toContain("Open supplier terms")
+    expect(both.frame.withheld ?? []).toEqual([])
+    expect(both.taint).toContain(restrictedScope("agreements", "agreement", sharedId))
+  })
+})
+
+describe("the room floor holds back only what someone there is off the list of, on any result", () => {
+  async function closedAgreement(
+    number: string,
+    title: string,
+    readers: string[],
+  ): Promise<string> {
+    const id = crypto.randomUUID()
+    await withPrivilegedDb(orgId, "test:restricted-agreements-room", async (tx) => {
+      await insertAppRow(tx, "agreements", "agreements", {
+        org_id: orgId,
+        id,
+        number,
+        kind: "nda",
+        title,
+        org_access: "none",
+      })
+      for (const userId of readers) {
+        await insertAppRow(tx, "agreements", "agreement_shares", {
+          org_id: orgId,
+          agreement_id: id,
+          user_id: userId,
+          role: "editor",
+        })
+      }
+    })
+    return id
+  }
+
+  async function inRoom<T>(
+    steps: (call: Call, taint: () => string[], frame: RunContext) => Promise<T>,
+  ) {
+    const room = await minimal.thread(orgId, listedId, {
+      title: "Supplier terms, mixed list",
+      participantIds: [bystanderId],
+    })
+    return turn(listedId, room, steps, { roomPeople: [listedId, bystanderId] })
+  }
+
+  it("a search keeps the rows everyone there may read, and neither a count nor a note tells that more exist", async () => {
+    const { out, frame, taint } = await inRoom(async (call, taint, frame) => ({
+      out: await call("agreements:agreements_search", {}),
+      frame,
+      taint: taint(),
+    }))
+    const text = JSON.stringify(out)
+    expect(out.error).toBeUndefined()
+    expect(text).toContain("AG-2026-102")
+    expect(text).not.toContain("AG-2026-101")
+    expect(text).not.toContain(closedId)
+    const items = (out.data?.items ?? []) as Array<{ id: string }>
+    expect(items.some((i) => i.id === openId)).toBe(true)
+    // No total or summary computed over the held-back rows, and no count of them.
+    expect(out.data?.total).toBeUndefined()
+    expect(out.data?.message).toBeUndefined()
+    expect(out.data?.withheldByRoom).toBeUndefined()
+    expect(String(out.data?.roomNote)).toContain("direct message")
+    expect(frame.withheld).toEqual(["agreements:agreements:read"])
+    expect(taint).not.toContain(scope)
+  })
+
+  it("the same search where everyone may read every row carries the same note and no total", async () => {
+    const room = await minimal.thread(orgId, listedId, { title: "Open terms only" })
+    const { out, frame } = await turn(
+      listedId,
+      room,
+      async (call, _taint, frame) => ({
+        out: await call("agreements:agreements_search", { query: "Open supplier" }),
+        frame,
+      }),
+      { roomPeople: [listedId, bystanderId] },
+    )
+    expect(JSON.stringify(out)).toContain("AG-2026-102")
+    expect(out.data?.total).toBeUndefined()
+    expect(out.data?.message).toBeUndefined()
+    expect(String(out.data?.roomNote)).toContain("direct message")
+    expect(frame.withheld ?? []).toEqual([])
+  })
+
+  it("an approved write's result posted into the room never carries a record someone there is off the list of", async () => {
+    const { agentId } = await seedPersonalAgent(orgId, listedId, "assistant")
+    const actor = await held(listedId)
+    async function approvedIn(
+      people: string[],
+      number: string,
+    ): Promise<{
+      notice: { metadata: Record<string, unknown>; required_scopes: string[] }
+      id: string
+    }> {
+      const id = await closedAgreement(number, `Terms ${number}`, people)
+      const room = await minimal.thread(orgId, listedId, {
+        title: `Access ${number}`,
+        participantIds: [bystanderId],
+      })
+      // The agent's call parks for a person (an agent never changes who can see a record alone).
+      const parked = await turn(
+        listedId,
+        room,
+        (call) =>
+          call("agreements:agreement_update", {
+            id,
+            org_access: "none",
+            shares: people.map((user_id) => ({ user_id, role: "editor" })),
+          }),
+        { roomPeople: [listedId, bystanderId], agentId } as Partial<RunContext>,
+      )
+      const parkedText = JSON.stringify(parked)
+      if (people.includes(bystanderId)) expect(parkedText).toContain(number)
+      else expect(parkedText).not.toContain(number)
+      const approvalId = String(parked.data?.approval_id ?? parked.blocked?.approvalRequestId ?? "")
+      expect(approvalId).not.toBe("")
+      const [row] = await sql<{ tool_name: string; current_payload: unknown }[]>`
+        SELECT tool_name, current_payload FROM kernel.approval_requests WHERE id = ${approvalId}::uuid`
+      const decided = await decideApproval({
+        orgId,
+        requestId: approvalId,
+        actor,
+        decision: "approve",
+        payloadHash: approvalPayloadHash(row?.tool_name as string, row?.current_payload),
+      })
+      expect((decided as { status?: string }).status).toBe("approved")
+      const [notice] = await sql<
+        { metadata: Record<string, unknown>; required_scopes: string[] }[]
+      >`
+        SELECT metadata, required_scopes FROM kernel.messages
+         WHERE thread_id = ${room}::uuid AND metadata->>'type' = 'approval-result'`
+      if (!notice) throw new Error("no approval-result notice")
+      return { notice, id }
+    }
+
+    const off = await approvedIn([listedId], "AG-2026-130")
+    const offText = String(off.notice.metadata.result)
+    expect(offText).not.toContain("AG-2026-130")
+    expect(offText).not.toContain("Terms AG-2026-130")
+    expect(offText).toContain("Do not run it again")
+    expect(off.notice.required_scopes.some((s) => s.startsWith("restricted:"))).toBe(false)
+
+    const on = await approvedIn([listedId, bystanderId], "AG-2026-131")
+    expect(String(on.notice.metadata.result)).toContain("AG-2026-131")
+    expect(on.notice.required_scopes).toContain(restrictedScope("agreements", "agreement", on.id))
+  })
+
+  it("a contact read in the room lists no closed agreement someone there is off the list of", async () => {
+    const contactId = await minimal.contact(orgId, "linked-terms@example.test", {
+      name: "Linked Terms",
+    })
+    await withPrivilegedDb(orgId, "test:linked-agreements", async (tx) => {
+      for (const [number, access] of [
+        ["AG-2026-140", "none"],
+        ["AG-2026-141", "editor"],
+      ] as const) {
+        const id = crypto.randomUUID()
+        await insertAppRow(tx, "agreements", "agreements", {
+          org_id: orgId,
+          id,
+          number,
+          kind: "nda",
+          title: `Linked ${number}`,
+          status: "signed",
+          signed_at: new Date().toISOString(),
+          contact_id: contactId,
+          org_access: access,
+        })
+        if (access === "none") {
+          await insertAppRow(tx, "agreements", "agreement_shares", {
+            org_id: orgId,
+            agreement_id: id,
+            user_id: listedId,
+            role: "editor",
+          })
+        }
+      }
+    })
+    const actor = await held(listedId)
+    const room = await minimal.thread(orgId, listedId, { title: "Linked terms" })
+    const read = (people: string[]) =>
+      turn(listedId, room, () => readLinkedRecords({ orgId, actor, contactId }), {
+        roomPeople: people,
+      }).then((r) => JSON.stringify(r))
+    const mixed = await read([listedId, bystanderId])
+    expect(mixed).toContain("AG-2026-141")
+    expect(mixed).not.toContain("AG-2026-140")
+    const listed = await read([listedId])
+    expect(listed).toContain("AG-2026-140")
+  })
+
+  it("the stamp of a parked send names the record it is about", async () => {
+    const pending = { status: "pending_approval", approval_id: crypto.randomUUID() }
+    const decl = (tool: string) => {
+      const entry = toolRegistry.get([orgId, "agreements", tool])
+      if (!entry?.restrictedRows) throw new Error(`${tool} declares no restricted rows`)
+      return entry.restrictedRows
+    }
+    // A change request names its parent in its arguments, before the change request exists.
+    expect(
+      await restrictedStampOf(orgId, decl("change_request_send"), pending, {
+        parent_agreement_id: closedId,
+      }),
+    ).toEqual([scope])
+    // A parked send, reminder or new link names the agreement in its result.
+    for (const tool of ["agreement_send", "agreement_reminder_send", "agreement_new_link"]) {
+      expect(
+        await restrictedStampOf(orgId, decl(tool), { ...pending, agreement: { id: closedId } }, {}),
+      ).toEqual([scope])
+    }
+  })
+
+  it("a read of an install nobody vouched for (its readOnly dropped) is held back all the same", async () => {
+    // Unvouched (a boot that could not check the install), runtime.ts registers it without
+    // `readOnly`: the same entry, that flag dropped.
+    const key: [string, string, string] = [orgId, "agreements", "agreement_get"]
+    const vouched = toolRegistry.get(key)
+    if (!vouched) throw new Error("agreement_get is not registered")
+    expect(vouched.readOnly).toBe(true)
+    const { readOnly: _dropped, ...unvouched } = vouched
+    toolRegistry.set(key, unvouched)
+    try {
+      const { out, frame } = await inRoom(async (call, _taint, frame) => ({
+        out: await call("agreements:agreement_get", { id: closedId }),
+        frame,
+      }))
+      const text = JSON.stringify(out)
+      expect(text).not.toContain("Closed supplier terms")
+      expect(text).not.toContain("AG-2026-101")
+      expect(out.data?.done).toBe(true)
+      expect(String(out.data?.resultWithheld)).toContain("Do not run it again")
+      expect(text).not.toContain("Retry")
+      expect(frame.withheld).toEqual(["agreements:agreements:read"])
+    } finally {
+      toolRegistry.set(key, vouched)
+    }
+  })
+
+  it("a write on a record someone there is off the list of stands, reported done without the record", async () => {
+    const id = await closedAgreement("AG-2026-104", "Before the room write", [listedId])
+    const { out, frame, taint } = await inRoom(async (call, taint, frame) => ({
+      out: await call("agreements:agreement_update", { id, title: "After the room write" }),
+      frame,
+      taint: taint(),
+    }))
+    const text = JSON.stringify(out)
+    expect(out.error).toBeUndefined()
+    expect(out.blocked).toBeUndefined()
+    expect(out.data?.done).toBe(true)
+    expect(text).not.toContain("AG-2026-104")
+    expect(text).not.toContain("After the room write")
+    expect(text).not.toContain("Retry")
+    expect(String(out.data?.resultWithheld)).toContain("reader list")
+    expect(frame.withheld).toEqual(["agreements:agreements:read"])
+    expect(taint).not.toContain(restrictedScope("agreements", "agreement", id))
+    const [row] = await sql<{ title: string }[]>`
+      SELECT title FROM app_agreements.agreements WHERE id = ${id}::uuid`
+    expect(row?.title).toBe("After the room write")
+  })
+
+  it("an earlier turn that read the record leaves the history once someone off its list is in the room", async () => {
+    const earlier = { id: "m1", requiredScopes: [scope], metadata: {} }
+    const plain = { id: "m2", requiredScopes: ["agreements:agreements:read"], metadata: {} }
+    const mixed = await withoutRoomWithheldResourceReads(
+      orgId,
+      [earlier, plain],
+      [listedId, bystanderId],
+    )
+    expect(mixed.map((r) => r.id)).toEqual(["m2"])
+    const listed = await withoutRoomWithheldResourceReads(orgId, [earlier, plain], [listedId])
+    expect(listed.map((r) => r.id)).toEqual(["m1", "m2"])
+  })
+
+  it("the reason given is the record's reader list, never missing access", async () => {
+    const actor = await held(listedId)
+    const hint = await roomWithheldHint({
+      orgId,
+      requesterId: listedId,
+      actorScopes: actor.scopes,
+      missing: ["agreements:agreements:read"],
+      frame: { roomPeople: [listedId, bystanderId], withheld: ["agreements:agreements:read"] },
+    })
+    expect(hint?.basis).toBe("record_readers")
+    const sentence = roomWithheldSentence(hint as NonNullable<typeof hint>)
+    expect(sentence).toContain("not on its reader list")
+    expect(sentence).not.toContain("do not")
+    expect(sentence).toContain("direct conversation")
   })
 })
 

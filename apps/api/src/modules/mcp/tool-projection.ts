@@ -218,7 +218,7 @@ export async function listMcpTools(
     {
       name: LIAISON_TOOL_SEARCH,
       description:
-        "Find a Liaison tool by task keywords, when the catalog is too large to scan by eye. Searches the user's CURRENT permissions, so it also finds tools granted after this session loaded its tool list. Returns a compact ranked index (name + one-line description + score). Call a returned name directly when it is in your tool list; when it is not (the permission is newer than your session), call it through liaison_call_tool. If a capability seems missing, it is missing because your scopes exclude it, not because it is hidden: this search comes back empty for a tool you lack the scope for, and kernel__describe_user_access (or an admin) tells you which scope is absent.",
+        "Find a Liaison tool by task keywords, when the catalog is too large to scan by eye. Searches the user's CURRENT permissions, so it also finds tools granted after this session loaded its tool list. Returns a compact ranked index (name + one-line description + score). Call a returned name directly when it is in your tool list; when it is not (the permission is newer than your session), call it through liaison_call_tool. A tool your scopes exclude is still named here, marked locked with the scope it needs and how to ask for it (kernel__request_scope): do not call it; tell the user which access is missing and offer to request it.",
       inputSchema: {
         type: "object",
         properties: { query: { type: "string" } },

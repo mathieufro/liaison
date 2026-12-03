@@ -183,4 +183,31 @@ describe("mail-account-store", () => {
     })
     expect(getAccount("mail-1")?.allowedImageSenderDomains).toEqual(["images.example.com"])
   })
+
+  it("ownMailboxNeedsUnlock follows the mode of the person's own mailboxes (P8-F40)", async () => {
+    const mod = await import("~/modules/mail/mail-account-store")
+    expect(mod.ownMailboxNeedsUnlock("me"), "unknown until the list arrives").toBeNull()
+    const mine = (encryptionState: string, encryptionConversion: string | null = null) => ({
+      id: "mine",
+      ownerType: "user",
+      ownerId: "me",
+      encryptionState,
+      encryptionConversion,
+    })
+    const load = async (rows: unknown[]) =>
+      mod.loadAccounts({ get: vi.fn().mockResolvedValue(rows), post: vi.fn() } as never)
+
+    await load([mine("ready")])
+    expect(mod.ownMailboxNeedsUnlock("me")).toBe(true)
+    await load([mine("managed")])
+    expect(mod.ownMailboxNeedsUnlock("me"), "transparent: nothing to unlock").toBe(false)
+    await load([mine("managed", "to_managed")])
+    expect(mod.ownMailboxNeedsUnlock("me"), "a move under way still needs the keys").toBe(true)
+    await load([{ ...mine("ready"), ownerId: "someone-else" }])
+    expect(mod.ownMailboxNeedsUnlock("me"), "another person's mailbox").toBe(false)
+
+    await load([mine("ready")])
+    mod.handleAccountEvent("update", { id: "mine", encryptionState: "managed" })
+    expect(mod.ownMailboxNeedsUnlock("me"), "a mode change event updates it").toBe(false)
+  })
 })

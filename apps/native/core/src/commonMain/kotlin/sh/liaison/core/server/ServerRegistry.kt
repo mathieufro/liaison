@@ -28,8 +28,16 @@ data class ServerList(
  * is saved: the app never switches to a server a link merely named (S12, confirm first).
  * Removing a server does not sign it out: the caller ends its session first
  * (`SignIn.logout`), then removes it.
+ *
+ * [allowEmulatorHost] is the build's policy for plain http to the emulator host (debug
+ * builds only, [ServerOrigin.parse]): the saved current server is read back with it, so a
+ * debug build signed in to `http://10.0.2.2:<port>` reopens on that server after a cold
+ * start (P8-F41). The one-argument constructor (release builds, iOS) keeps https and
+ * loopback only.
  */
-class ServerRegistry(private val store: SecureStore) {
+class ServerRegistry(private val store: SecureStore, private val allowEmulatorHost: Boolean) {
+    constructor(store: SecureStore) : this(store, false)
+
     private val json = Json { ignoreUnknownKeys = true }
     private val list = MutableStateFlow(load())
 
@@ -37,7 +45,7 @@ class ServerRegistry(private val store: SecureStore) {
 
     fun servers(): List<SavedServer> = list.value.servers
 
-    fun current(): ServerOrigin? = list.value.current?.let(ServerOrigin::parse)
+    fun current(): ServerOrigin? = list.value.current?.let { ServerOrigin.parse(it, allowEmulatorHost) }
 
     fun contains(origin: ServerOrigin): Boolean = list.value.servers.any { it.origin == origin.origin }
 
