@@ -41,6 +41,9 @@ afterAll(async () => {
   else declaredEmits.delete("test")
   const kernelEmits = declaredEmits.get("kernel")
   if (kernelEmits) for (const k of KERNEL_TEST_EMITS) kernelEmits.delete(k)
+  // Its rows go with it: a row this file leaves pending (the undeclared action never publishes)
+  // kept the next file's drainOutbox delivering it in a loop until that file's tests timed out.
+  await sql`DELETE FROM kernel.pending_events WHERE org_id = ${TEST_ORG_ID}`
   await sql`DELETE FROM kernel.users WHERE id = ${TEST_USER_ID}`
   await sql`DELETE FROM kernel.organizations WHERE id = ${TEST_ORG_ID}`
 })
