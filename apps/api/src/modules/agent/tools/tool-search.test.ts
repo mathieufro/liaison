@@ -10,8 +10,14 @@ import { afterAll, beforeAll, describe, expect, it } from "bun:test"
 import { rankDeferredTools } from "~/modules/agent/tools/tool-rank"
 import {
   compactToolSearchResult,
+  gatewayLockedAnswer,
   handleToolSearch,
+  LOCKED_HITS_SHOWN,
+  NOT_AGENT_TOOL,
+  notAgentToolAnswer,
+  scopeLockedAnswer,
   scoreDeferredTools,
+  searchGatewayTools,
   TOOL_SEARCH_BYTE_BUDGET,
   TOOL_SEARCH_MAX_RESULTS,
   toolSynopsis,
@@ -535,5 +541,253 @@ describe("compactToolSearchResult caps a broad query", () => {
     const cut = toolSynopsis(long)
     expect(cut.length).toBeLessThanOrEqual(140)
     expect(cut.endsWith("...")).toBe(true)
+  })
+})
+
+// The MCP gateway's `liaison_tool_search` (owner rule: a tool the caller, or the bound agent's
+// ceiling, cannot use is never invisible to a search that names it). An agent-bound connection's
+// actor scopes are already the grantor's set intersected with the agent's ceiling, so the tool
+// outside it is found, marked locked with its scope, and never recorded as usable. What to do
+// about a locked hit is said once, in the note.
+describe("the gateway tool search names a tool outside the caller's scope as locked", () => {
+  it("finds the locked tool with its missing scope; the note gives the request-access step once", () => {
+    const res = searchGatewayTools({ orgId: ORG, actor: ACTOR, query: "create widget" })
+    const create = res.tools.find((t) => t.name === "widgets__create")
+    expect(create).toBeDefined()
+    expect(create?.locked).toBe(true)
+    expect(create?.requiredScope).toBe("widgets:widgets:write")
+    expect(create?.description.length).toBeLessThanOrEqual(140)
+    expect(Object.keys(create ?? {})).not.toContain("next")
+    expect(res.note).toContain("kernel__request_scope")
+    expect(res.note).toContain("widgets:widgets:write")
+    expect(res.note).toContain("Do NOT call it")
+    // The usable tool is not flagged, and only usable tools count as found to call.
+    const search = res.tools.find((t) => t.name === "widgets__search")
+    expect(search?.locked).toBeUndefined()
+    expect(res.usable).not.toContain("widgets__create")
+  })
+
+  it("an actor holding the scope finds the same tool unlocked", () => {
+    const res = searchGatewayTools({
+      orgId: ORG,
+      actor: { ...ACTOR, scopes: ["widgets:widgets:read", "widgets:widgets:write"] },
+      query: "create widget",
+    })
+    const create = res.tools.find((t) => t.name === "widgets__create")
+    expect(create?.locked).toBeUndefined()
+    expect(res.note ?? "").not.toContain("Locked")
+    expect(res.usable).toContain("widgets__create")
+  })
+
+  it("a tool the bound agent's tool list leaves out is found locked, not an agent tool, with no scope to request", () => {
+    const res = searchGatewayTools({
+      orgId: ORG,
+      actor: { ...ACTOR, scopes: ["widgets:widgets:read", "widgets:widgets:write"] },
+      query: "create widget",
+      admits: (t) => t.sdkName !== "widgets__create",
+    })
+    const create = res.tools.find((t) => t.name === "widgets__create")
+    expect(create?.locked).toBe(true)
+    expect(create?.reason).toBe(NOT_AGENT_TOOL)
+    expect(create?.requiredScope).toBeUndefined()
+    expect(res.note).toContain("not among this agent's tools")
+    expect(res.note).toContain("personal agent")
+    expect(res.note).not.toContain("kernel__request_scope")
+    expect(res.usable).not.toContain("widgets__create")
+    // One builder: the search's note and a refused call say the same thing.
+    expect(res.note).toContain(notAgentToolAnswer("widgets__create").next)
+    expect(notAgentToolAnswer("widgets__create")).toMatchObject({
+      code: NOT_AGENT_TOOL,
+      reason: NOT_AGENT_TOOL,
+      locked: true,
+      retryable: false,
+    })
+    expect(notAgentToolAnswer("widgets__create").message).toContain("widgets__create")
+  })
+
+  // Review finding 5: the person holds the scope and only the agent's ceiling leaves it out, so
+  // requesting the scope changes nothing. It answers as not an agent tool, like the in-app byRoom.
+  it("a tool only the agent's ceiling leaves out, the person holding its scope, is not an agent tool", () => {
+    const res = searchGatewayTools({
+      orgId: ORG,
+      actor: ACTOR,
+      personScopes: ["widgets:widgets:read", "widgets:widgets:write"],
+      query: "create widget",
+    })
+    const create = res.tools.find((t) => t.name === "widgets__create")
+    expect(create?.locked).toBe(true)
+    expect(create?.reason).toBe(NOT_AGENT_TOOL)
+    expect(create?.requiredScope).toBeUndefined()
+    expect(res.note).not.toContain("kernel__request_scope")
+    // The person lacking it too: the scope is what to ask for.
+    const lacking = searchGatewayTools({
+      orgId: ORG,
+      actor: ACTOR,
+      personScopes: ["widgets:widgets:read"],
+      query: "create widget",
+    })
+    const hit = lacking.tools.find((t) => t.name === "widgets__create")
+    expect(hit?.requiredScope).toBe("widgets:widgets:write")
+    expect(lacking.note).toContain("kernel__request_scope")
+  })
+})
+
+// Review finding 1: usable tools always rank first, locked hits are capped (the rest counted) and
+// each kind's next is said once. An agent with a short tool list kept losing its own usable tools
+// to the byte budget behind ~400-byte not_agent_tool hits.
+describe("the gateway search ranks usable tools before locked ones", () => {
+  const RANK_ORG = "00000000-0000-0000-0000-000000000a20"
+  beforeAll(() => {
+    for (let i = 0; i < 40; i++) {
+      // Locked tools whose names match the query better than the usable ones.
+      toolRegistry.set([RANK_ORG, "ledger", `invoice_export_${i}`], {
+        appName: "ledger",
+        name: `invoice_export_${i}`,
+        description: `Export invoice batch ${i}: invoice export to the ledger.`,
+        requiredScopes: ["ledger:invoices:read"],
+        handler: async () => ({ ok: true }),
+        deferLoading: true,
+      } as any)
+    }
+    toolRegistry.set([RANK_ORG, "ledger", "list"], {
+      appName: "ledger",
+      name: "list",
+      description: "List ledger entries: invoice lookup and export history.",
+      requiredScopes: ["ledger:invoices:read"],
+      handler: async () => ({ ok: true }),
+      deferLoading: true,
+    } as any)
+    toolRegistry.set([RANK_ORG, "ledger", "void"], {
+      appName: "ledger",
+      name: "void",
+      description: "Void an invoice.",
+      requiredScopes: ["ledger:invoices:write"],
+      handler: async () => ({ ok: true }),
+      deferLoading: true,
+    } as any)
+  })
+  afterAll(() => toolRegistry.deleteByPrefix([RANK_ORG]))
+  const actor = { ...ACTOR, orgId: RANK_ORG, scopes: ["ledger:invoices:read"] }
+
+  it("an agent with a short tool list still sees its usable tools, the locked ones capped and counted", () => {
+    const res = searchGatewayTools({
+      orgId: RANK_ORG,
+      actor,
+      query: "invoice export",
+      admits: (t) => t.sdkName === "ledger__list",
+    })
+    expect(res.tools[0]?.name).toBe("ledger__list")
+    expect(res.usable).toEqual(["ledger__list"])
+    const locked = res.tools.filter((t) => t.locked)
+    expect(locked.length).toBe(LOCKED_HITS_SHOWN)
+    expect(res.lockedMatches).toBe(41)
+    expect(res.note).toContain(`${41 - LOCKED_HITS_SHOWN} more locked matches not shown`)
+    // The next is stated once, not per hit.
+    const next = notAgentToolAnswer("x").next
+    expect(res.note?.split(next).length).toBe(2)
+    for (const t of res.tools) expect(Object.keys(t)).not.toContain("next")
+  })
+
+  it("compactToolSearchResult puts every usable tool before a higher-scored locked one", () => {
+    const res = compactToolSearchResult([
+      {
+        tool: { sdkName: "a__locked", description: "L", locked: true, requiredScope: "a:x:w" },
+        score: 90,
+      },
+      { tool: { sdkName: "a__other", description: "N", notAgentTool: true }, score: 80 },
+      { tool: { sdkName: "a__usable", description: "U" }, score: 1 },
+    ])
+    expect(res.tools.map((t) => t.name)).toEqual(["a__usable", "a__locked", "a__other"])
+    expect(res.note).toContain("a:x:w")
+    expect(res.note).toContain("kernel__request_scope")
+    expect(res.note).toContain(notAgentToolAnswer("a__other").next)
+  })
+})
+
+// Review finding 2: a call or describe answers locked only for a tool the search itself names
+// locked. A tool the search never names (gateway-hidden, agent-invisible, routine-only, another
+// person's personal server) gets no locked answer, so a call confirms nothing it would not show.
+describe("gatewayLockedAnswer answers only for what the search names locked", () => {
+  const LEAK_ORG = "00000000-0000-0000-0000-000000000a21"
+  const OTHER_USER = "00000000-0000-0000-0000-000000000a22"
+  const reg = (app: string, name: string, extra: Record<string, unknown>) =>
+    toolRegistry.set([LEAK_ORG, app, name], {
+      appName: app,
+      name,
+      description: `Tool ${name}.`,
+      requiredScopes: ["vault:items:write"],
+      handler: async () => ({ ok: true }),
+      deferLoading: true,
+      ...extra,
+    } as any)
+  beforeAll(() => {
+    reg("vault", "open", {})
+    reg("vault", "screen_only", { gatewayHidden: true })
+    reg("vault", "internal", { agentVisible: false })
+    reg("vault", "tick_only", { routineOnly: true, deferLoading: false })
+    reg("mcp", "colleague:secret", { ownerUserId: OTHER_USER })
+  })
+  afterAll(() => toolRegistry.deleteByPrefix([LEAK_ORG]))
+  const caller = {
+    orgId: LEAK_ORG,
+    actor: { ...ACTOR, orgId: LEAK_ORG, scopes: [] },
+    admits: () => false,
+  }
+
+  it("names the locked tool, and nothing the search hides", () => {
+    expect(gatewayLockedAnswer({ ...caller, name: "vault__open" })).toEqual(
+      notAgentToolAnswer("vault__open"),
+    )
+    for (const name of [
+      "vault__screen_only",
+      "vault__internal",
+      "vault__tick_only",
+      "mcp__colleague_secret",
+      "vault__nope",
+    ]) {
+      expect(gatewayLockedAnswer({ ...caller, name })).toBeNull()
+    }
+    const search = searchGatewayTools({ ...caller, query: "vault colleague secret tool" })
+    expect(search.tools.map((t) => t.name)).toEqual(["vault__open"])
+  })
+
+  it("a scope-locked call gets the missing-access refusal plus the search's locked fields", () => {
+    const answer = gatewayLockedAnswer({
+      orgId: LEAK_ORG,
+      actor: { ...ACTOR, orgId: LEAK_ORG, scopes: [] },
+      name: "vault__open",
+    })
+    expect(answer).toEqual(scopeLockedAnswer("vault__open", "vault:items:write"))
+    expect(answer).toMatchObject({
+      code: "forbidden",
+      locked: true,
+      requiredScope: "vault:items:write",
+      details: { missingScopes: ["vault:items:write"] },
+    })
+    expect(answer?.next).toContain("kernel__request_scope")
+  })
+})
+
+// Review finding 3: in the app, a sub-agent's denylisted tool answered "Not available to you in
+// this turn", with no reason and no next. It answers as the gateway does, from the same builder.
+describe("tool_search names a tool outside the sub-agent's tools as not an agent tool", () => {
+  it("search: locked with the reason, the next once in the note, nothing loaded", async () => {
+    const frame = {
+      discoveredTools: new Set<string>(),
+      notAgentTool: (n: string) => n === "widgets__search",
+    } as any
+    const { runContextStore } = await import("~/modules/agent/runtime/run-context")
+    const res = await runContextStore.run(frame, () =>
+      handleToolSearch(
+        { query: "select:widgets__search" },
+        { orgId: ORG, userId: ACTOR.userId, scopes: ACTOR.scopes },
+      ),
+    )
+    const hit = res.matches.find((m) => m.name === "widgets__search")
+    expect(hit?.locked).toBe(true)
+    expect(hit?.reason).toBe(NOT_AGENT_TOOL)
+    expect(res.note).toContain(notAgentToolAnswer("widgets__search").next)
+    expect(res.note).not.toContain("Not available to you in this turn")
+    expect(frame.discoveredTools.has("widgets__search")).toBe(false)
   })
 })
