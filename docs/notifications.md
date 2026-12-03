@@ -26,6 +26,11 @@ what asks for you directly:
 - a computer session of yours that needs you, is done or failed;
 - a monitoring incident, if you are on call (see "On call").
 
+Mentioning a colleague who is not in the conversation adds them to it, so the mention opens. A
+conversation about a record (a contact's or a task's discussion) is the exception: someone who cannot
+see the record is neither added nor notified, and you are told who was left out. Share the record with
+them first, then mention them again.
+
 Everything else goes to the feed (and the digest) quietly. A post in a channel is one of those: by
 default a channel notifies its members only when it mentions them. To be told of every post of one
 channel, switch on "Notify me of every message" in that channel's menu (it is yours only, stored in

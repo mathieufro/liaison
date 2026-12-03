@@ -317,6 +317,19 @@ export const postedMessageSchema = z.object({
   ...messageCore,
   /** Thread type at send time: `agent_chat` marks a 1:1 agent conversation. */
   threadType: z.string(),
+  /**
+   * The people the message @-mentioned who may not see the record its thread
+   * belongs to (a private contact's discussion): neither seated nor notified,
+   * so the writer can be told. Null when nobody was left out; absent on a
+   * retried post's answer.
+   */
+  mentionsWithoutAccess: z
+    .object({
+      kindLabel: z.string(),
+      people: z.array(z.object({ id: z.string(), name: z.string() })),
+    })
+    .nullable()
+    .optional(),
 })
 
 registerNativeRoute({

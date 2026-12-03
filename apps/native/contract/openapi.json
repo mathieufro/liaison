@@ -114815,6 +114815,43 @@
                             }
                           ]
                         },
+                        "mentionsWithoutAccess": {
+                          "anyOf": [
+                            {
+                              "properties": {
+                                "kindLabel": {
+                                  "type": "string"
+                                },
+                                "people": {
+                                  "items": {
+                                    "properties": {
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "name"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "kindLabel",
+                                "people"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "metadata": {
                           "anyOf": [
                             {

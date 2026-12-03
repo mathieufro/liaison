@@ -3489,6 +3489,7 @@
     "noteTag": "note"
   },
   "threadsUi": {
+    "mentionNoAccess": "Not added or notified: {{names}} can't see what this conversation is about. Share it with them first, then mention them again.",
     "noArchivedThreads": "No archived threads",
     "filterThreads": "Filter threads",
     "noThreadsMatchYourFilters": "No threads match your filters",

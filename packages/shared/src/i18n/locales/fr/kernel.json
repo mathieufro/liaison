@@ -3486,6 +3486,7 @@
     "noteTag": "note"
   },
   "threadsUi": {
+    "mentionNoAccess": "Personne n'a été ajouté ni notifié : {{names}} n'a pas accès à ce dont parle cette conversation. Partagez-le d'abord, puis mentionnez à nouveau.",
     "noArchivedThreads": "Aucune discussion archivée",
     "filterThreads": "Filtrer les discussions",
     "noThreadsMatchYourFilters": "Aucune discussion ne correspond à vos filtres",

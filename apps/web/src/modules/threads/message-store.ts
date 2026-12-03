@@ -15,6 +15,7 @@ import { userFromToken } from "~/modules/auth/auth-store"
 import { runMessageAsLocalTurn } from "~/modules/desktop/desktop-store"
 import { tNow } from "~/modules/i18n/i18n-context"
 import { openTab } from "~/modules/shell/tab-store"
+import { addToast } from "~/modules/shell/toast-store"
 import { getAgentDisplay } from "~/modules/threads/agent-directory"
 import { localizeAgentNotice } from "~/modules/threads/agent-notice"
 import { currentClientSurface } from "~/modules/threads/client-surface"
@@ -1601,6 +1602,20 @@ export async function sendMessage(
         }
       }),
     )
+    // A mention of someone who may not see the record this conversation is
+    // about neither seats nor notifies them: the writer hears it here, so they
+    // can share the record first instead of believing the person was told.
+    const leftOut = (msg as { mentionsWithoutAccess?: { people?: Array<{ name: string }> } | null })
+      .mentionsWithoutAccess?.people
+    if (leftOut && leftOut.length > 0) {
+      addToast({
+        message: tNow("kernel.threadsUi.mentionNoAccess", {
+          names: leftOut.map((p) => p.name).join(", "),
+        }),
+        type: "warning",
+        durationMs: 10_000,
+      })
+    }
     // The SENDER'S own message, handed to the shell on the path that usually
     // wins the race with the socket (A32). Without it a desktop holding a
     // local claim never heard about the messages the person at that machine
