@@ -708,7 +708,9 @@ impl ShellStore {
         }
     }
 
-    /// The fleet flags last accepted, when they still verify.
+    /// The fleet flags last accepted, when they still verify. Read by the tests only (the
+    /// shell reads `stored_flags`); `cargo check` of the app warns on it otherwise.
+    #[cfg(test)]
     pub fn flags(&self, keys: &[PinnedKey]) -> Option<Flags> {
         match self.stored_flags(keys) {
             StoredFlags::Verified(flags) => Some(flags),
@@ -897,6 +899,7 @@ pub enum Active {
 }
 
 impl Active {
+    #[cfg(test)]
     pub fn build_id(&self) -> Option<&str> {
         match self {
             Active::Served(build) => Some(&build.build_id),
@@ -1562,6 +1565,7 @@ impl ShellState {
         }
     }
 
+    #[cfg(test)]
     pub fn active_build(&self) -> Option<String> {
         let sel = self.selection.read().ok()?;
         sel.active.build_id().map(str::to_string)
