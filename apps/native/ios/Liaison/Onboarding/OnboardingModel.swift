@@ -261,7 +261,7 @@ final class OnboardingModel {
         guard let client = server.map(servers.client(for:)), let token = totpChallenge else { return }
         let entered = totpCode.trimmingCharacters(in: .whitespaces)
         await run { [self] () throws(CoreFailure) in
-            do {
+            do throws(CoreFailure) {
                 settle(try await client.verifyTotp(
                     challengeToken: token,
                     code: useRecoveryCode ? nil : entered,
@@ -485,4 +485,13 @@ final class OnboardingModel {
     }
 
     static var locale: String { Locale.current.language.languageCode?.identifier == "fr" ? "fr" : "en" }
+}
+
+/// The web's words for a Retry-After (core `RetryDelay`: seconds, then minutes, then hours).
+enum RetryDelayText {
+    static func text(seconds: Int?) -> String {
+        let delay = RetryDelay.companion.of(seconds: seconds.map { KotlinLong(value: Int64($0)) })
+        guard let n = delay.n else { return SharedText.text(delay.key) }
+        return SharedText.format(delay.key, String(n.int64Value))
+    }
 }

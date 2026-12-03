@@ -115,14 +115,6 @@ private struct NoticeLine: View {
     }
 }
 
-/// The web's words for a Retry-After (core `RetryDelay`: seconds, then minutes, then hours).
-enum RetryDelayText {
-    static func text(seconds: Int?) -> String {
-        let delay = RetryDelay.companion.of(seconds: seconds.map { KotlinLong(value: Int64($0)) })
-        guard let n = delay.n else { return SharedText.text(delay.key) }
-        return SharedText.format(delay.key, String(n.int64Value))
-    }
-}
 
 /// A secondary text action (one tap to the other way of signing in).
 private struct LinkAction: View {
