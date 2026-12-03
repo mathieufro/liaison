@@ -301,7 +301,7 @@ private fun MailListHost(nav: NavController, d: MailDeps, offline: () -> Boolean
             onOpen = onOpen,
             onFolder = d.list::setFolder,
             onSearch = d.list::search,
-            onRefresh = d.list::reload,
+            onRefresh = d.list::refresh,
             onLoadMore = d.list::loadMore,
             onCompose = { nav.navigate(MailComposeRoute()) },
             onStar = d.list::star,

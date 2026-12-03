@@ -77,11 +77,17 @@ class MailModelsTest {
         return """{"data":{"identities":$identities,"wraps":[{"id":"wrap-passphrase","type":"passphrase","createdAt":"2026-12-01T00:00:00Z"}]}}"""
     }
 
+    /** The person's own private mailbox, as GET /api/mail/accounts lists it: what makes the unlock offered (P8-F40). */
+    private fun ownPrivateAccountsJson(): String {
+        val user = v["userId"]!!.jsonPrimitive.content
+        return """{"data":[{"id":"11111111-1111-4111-8111-aaaaaaaaaaaa","emailAddress":"ada@acme.example","provider":"gmail","ownerType":"user","ownerId":"$user","syncStatus":"idle","unreadCount":0,"messagesSynced":1,"allowedImageSenderDomains":[],"encryptionState":"ready"}]}"""
+    }
+
     @Test
     fun aSealedRowOpensOnlyWhileUnlocked() {
         val w = world { w ->
             w.server.ok("/api/mail/conversations", """{"data":[${sealedConversationJson()}],"meta":{"limit":25,"total":1}}""")
-            w.server.ok("/api/mail/accounts", "{\"data\":[]}")
+            w.server.ok("/api/mail/accounts", ownPrivateAccountsJson())
             w.server.ok("/api/mailbox-keys/me", keyringJson())
             val wrap = v["wraps"]!!.jsonObject["passphrase"]!!.jsonObject
             w.server.ok("/api/mailbox-keys/wraps/wrap-passphrase/blob", """{"data":{"wrappedAccountKey":${wrap["wrappedAccountKey"]},"kdfParams":${wrap["kdfParams"]}}}""")
@@ -131,7 +137,7 @@ class MailModelsTest {
     /** MSEC-6: an open that finishes after the lock is dropped, never shown under a lock. */
     @Test
     fun anOpenThatFinishesAfterTheLockIsDropped() {
-        val w = mailboxWorld { it.server.ok("/api/mail/accounts", "{\"data\":[]}") }
+        val w = mailboxWorld { it.server.ok("/api/mail/accounts", ownPrivateAccountsJson()) }
         val api = w.app.workspace.value!!.connection.api
         val real = JcaMailboxCrypto()
         val hit = java.util.concurrent.atomic.AtomicBoolean(false)

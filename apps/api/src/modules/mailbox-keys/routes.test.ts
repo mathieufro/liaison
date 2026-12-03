@@ -21,6 +21,7 @@ import { sql as drizzleSql } from "drizzle-orm"
 import { Hono } from "hono"
 import type { AppEnv } from "~/app"
 import { withSystemDb } from "~/db/privileged"
+import { withRlsContext } from "~/db/rls"
 import { hashToken } from "~/lib/crypto"
 import { redis } from "~/lib/redis"
 import { errorHandler } from "~/middleware/error-handler"
@@ -33,6 +34,14 @@ import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
 
 beforeAll(acquireTestLock)
 afterAll(releaseTestLock)
+
+/** A seeded member role's mail scopes: reads mail, never manages mail accounts. */
+const MEMBER_MAIL_SCOPES = [
+  "mail:conversations:read",
+  "mail:messages:read",
+  "mail:accounts:read",
+  "mail:conversations:write",
+]
 
 function appFor(user: minimal.Person, scopes: string[] = ["mail:*"]): Hono<AppEnv> {
   const app = new Hono<AppEnv>()
@@ -382,43 +391,88 @@ describe("mailbox-keys routes", () => {
     expect(after[sharedId], "an org mailbox is not in the encryption regime").toBe("none")
   })
 
-  test("enrolment FAILS rather than leaving the mailbox armed and permanently silent", async () => {
-    // The worst outcome this feature has: the identity row is created, so the
-    // database trigger ARMS and no plaintext can be written; the account stays
-    // at `pending_enrollment`, so sync is suspended forever; and the API answers
-    // 200, so nobody is told. A caller holding `mail:accounts:read` but not
-    // `mail:accounts:write` produced exactly that, because the UPDATE runs in
-    // the caller's own RLS transaction and RLS filters it SILENTLY.
-    //
-    // Enrolment is all or nothing: either the mailbox can fetch mail again, or
-    // no keyring is persisted at all.
+  test("a member sets their own mailbox password without mail:accounts:write", async () => {
+    // No seeded member role holds `mail:accounts:write`. Under RLS the state
+    // UPDATE then matched nothing, so a member could not protect their own
+    // mailbox. Owning it is what counts now: the keyring and the state move
+    // land together in the member's own transaction.
     const user = await minimal.person((await createTestOrg()).id)
-    const app = appFor(user, ["mail:accounts:read"])
-    const { personalId } = await seedMailAccounts(user)
+    const app = appFor(user, MEMBER_MAIL_SCOPES)
+    const { personalId, orgId: sharedId } = await seedMailAccounts(user)
     expect(
       (await readEncryptionStates([personalId]))[personalId],
       "non-vacuity: the fixture starts suspended",
     ).toBe("pending_enrollment")
 
-    const res = await enroll(app)
-    expect(
-      res.status,
-      "a 2xx here is a mailbox that will never receive mail again",
-    ).toBeGreaterThan(399)
+    expect((await enroll(app)).status).toBe(201)
 
-    // The mailbox is untouched, and so is the keyring: nothing half-enrolled.
-    expect((await readEncryptionStates([personalId]))[personalId]).toBe("pending_enrollment")
+    const after = await readEncryptionStates([personalId, sharedId])
+    expect(after[personalId]).toBe("ready")
+    expect(after[sharedId], "an org mailbox is not touched").toBe("none")
     const identities = await withSystemDb("mailbox-keys-test-read-identities", (db) =>
       db.execute(drizzleSql`
         SELECT count(*)::int AS n FROM kernel.user_mailbox_identities
-         WHERE user_id = ${user.id}::uuid`),
+         WHERE user_id = ${user.id}::uuid AND status = 'active'`),
     )
-    expect((identities as unknown as Array<{ n: number }>)[0]?.n).toBe(0)
-    const wraps = await withSystemDb("mailbox-keys-test-read-wraps", (db) =>
+    expect((identities as unknown as Array<{ n: number }>)[0]?.n).toBe(1)
+  })
+
+  test("an admin enrolling never moves another member's mailbox", async () => {
+    // Admins get no power over a member's private mailbox: their enrollment is
+    // their own keyring, and the state move is pinned to the caller.
+    const owner = await minimal.person((await createTestOrg()).id)
+    const admin = await minimal.person(owner.orgId)
+    const { personalId } = await seedMailAccounts(owner)
+
+    expect((await enroll(appFor(admin, ["*"]))).status).toBe(201)
+    expect((await readEncryptionStates([personalId]))[personalId]).toBe("pending_enrollment")
+  })
+
+  test("mailbox_arm_own moves the caller's own rows only, with keys, never for a shared agent", async () => {
+    const owner = await minimal.person((await createTestOrg()).id)
+    const other = await minimal.person(owner.orgId)
+    // Another org's id (a second test org would replace this file's org).
+    const elsewhere = crypto.randomUUID()
+    const { personalId } = await seedMailAccounts(owner)
+    const asUser = (who: minimal.Person, sql: ReturnType<typeof drizzleSql>, shared = false) =>
+      withRlsContext(
+        {
+          actorType: "user",
+          userId: who.id,
+          orgId: who.orgId,
+          scopes: ["*"],
+          dimensionGrants: { "*": ["*"] },
+        },
+        async (tx) => {
+          if (shared)
+            await tx.execute(drizzleSql`SELECT set_config('app.current_agent_shared', 'on', true)`)
+          return tx.execute(sql)
+        },
+      )
+    const arm = (trigger: string) => drizzleSql`SELECT app_mail.mailbox_arm_own(${trigger}) AS id`
+
+    // The owner with no keyring yet: refused (nothing to seal to).
+    await expect(asUser(owner, arm("enrolled"))).rejects.toThrow()
+    // Another member with keys of their own: their call reaches none of the owner's rows.
+    expect((await enroll(appFor(other, MEMBER_MAIL_SCOPES))).status).toBe(201)
+    expect(await asUser(other, arm("enrolled"))).toHaveLength(0)
+    expect((await readEncryptionStates([personalId]))[personalId]).toBe("pending_enrollment")
+
+    expect((await enroll(appFor(owner, MEMBER_MAIL_SCOPES))).status).toBe(201)
+    await withSystemDb("mailbox-keys-test-suspend-again", (db) =>
       db.execute(drizzleSql`
-        SELECT count(*)::int AS n FROM kernel.user_key_wraps WHERE user_id = ${user.id}::uuid`),
+        UPDATE app_mail.accounts SET encryption_state = 'paused' WHERE id = ${personalId}::uuid`),
     )
-    expect((wraps as unknown as Array<{ n: number }>)[0]?.n).toBe(0)
+    // A shared agent's turn, and a trigger outside the owner's edges, are refused.
+    await expect(asUser(owner, arm("enrolled"), true)).rejects.toThrow()
+    await expect(asUser(owner, arm("reset"))).rejects.toThrow()
+    expect((await readEncryptionStates([personalId]))[personalId]).toBe("paused")
+
+    expect(await asUser(owner, arm("enrolled"))).toHaveLength(1)
+    expect((await readEncryptionStates([personalId]))[personalId]).toBe("ready")
+
+    // The same person in another org's context holds no identity there: refused.
+    await expect(asUser({ ...owner, orgId: elsewhere }, arm("rotated"))).rejects.toThrow()
   })
 
   test("enrolling leaves another user's suspended mailbox alone", async () => {
@@ -475,7 +529,7 @@ describe("mailbox-keys routes", () => {
 
   test("rotating to a usable key lifts a blocked mailbox back to ready", async () => {
     const user = await minimal.person((await createTestOrg()).id)
-    const app = appFor(user)
+    const app = appFor(user, MEMBER_MAIL_SCOPES)
     const { personalId } = await seedMailAccounts(user)
     expect((await enroll(app)).status).toBe(201)
 

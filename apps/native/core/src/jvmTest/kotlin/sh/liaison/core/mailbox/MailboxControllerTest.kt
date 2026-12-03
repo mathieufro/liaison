@@ -141,6 +141,36 @@ class MailboxControllerTest {
         assertNotNull(pins.get("mailbox.signPin|https://liaison.example.com|$userId"))
     }
 
+    private fun account(owner: String, state: String, conversion: String? = null) =
+        """{"id":"acc-$owner-$state","emailAddress":"$owner@example.com","ownerType":"user","ownerId":"$owner",""" +
+            """"provider":"gmail","syncStatus":"idle","unreadCount":0,"messagesSynced":0,"allowedImageSenderDomains":[],""" +
+            """"encryptionState":"$state","encryptionConversion":${conversion?.let { "\"$it\"" } ?: "null"}}"""
+
+    private suspend fun kotlinx.coroutines.test.TestScope.statusWith(accounts: List<String>?): MailboxStatus {
+        val base = server()
+        val server = FakeServer { seen ->
+            if (seen.path == "/api/mail/accounts" && accounts != null) {
+                json("""{"data":[${accounts.joinToString(",")}]}""")
+            } else {
+                base.handler.invoke(this, seen)
+            }
+        }
+        val c = MailboxController(server.api(this).also { it.auth.saveSession("A0", "R0") }, JcaMailboxCrypto(), userId, InMemorySecureStore(), { "2026-12-01T00:00:00.000Z" }, MailboxSession(JcaMailboxCrypto(), Dispatchers.Unconfined))
+        c.load()
+        return c.state.value.status
+    }
+
+    /** P8-F40: the keyring outlives "Make transparent"; the unlock follows the mailbox's mode. */
+    @Test
+    fun theUnlockFollowsTheMailboxMode() = runTest {
+        assertEquals(MailboxStatus.LOCKED, statusWith(listOf(account(userId, "ready"))), "a private mailbox offers the unlock")
+        assertEquals(MailboxStatus.NOT_ENROLLED, statusWith(listOf(account(userId, "managed"))), "a transparent mailbox has nothing to unlock")
+        assertEquals(MailboxStatus.LOCKED, statusWith(listOf(account(userId, "managed", "to_managed"))), "a move still under way needs the keys")
+        assertEquals(MailboxStatus.NOT_ENROLLED, statusWith(listOf(account("someone-else", "ready"))), "another person's private mailbox is not mine to unlock")
+        assertEquals(MailboxStatus.NOT_ENROLLED, statusWith(emptyList()), "no mailbox, nothing to unlock")
+        assertEquals(MailboxStatus.LOCKED, statusWith(null), "the list unreadable: the keyring decides, as before")
+    }
+
     @Test
     fun aPasskeyCeremonyThatFailsIsSaidSo() = runTest {
         val c = MailboxController(server().api(this).also { it.auth.saveSession("A0", "R0") }, JcaMailboxCrypto(), userId, null, { "t" }, MailboxSession(JcaMailboxCrypto(), Dispatchers.Unconfined))

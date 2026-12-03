@@ -4747,7 +4747,7 @@
       "passkeyNoSecret": "Cet appareil n'a pas répondu à la demande de clé d'accès, aucune clé d'accès n'a donc été enregistrée. Continuez sans, le mot de passe de la boîte fonctionne sur tous les appareils.",
       "passkeyIncomplete": "L'étape de la clé d'accès n'a pas abouti, aucune clé d'accès n'a donc été enregistrée. Continuez sans, le mot de passe de la boîte fonctionne sur tous les appareils.",
       "saveFailed": "Votre boîte n'a pas pu être configurée. Rien n'a été enregistré, réessayez.",
-      "notAllowed": "Votre rôle ne permet pas encore de configurer cette boîte : il faut le droit de gérer les comptes mail. Rien n'a été enregistré. Demandez-le à un administrateur de votre organisation, puis recommencez.",
+      "notAllowed": "Votre rôle ne permet pas encore de configurer cette boîte : il faut le droit de lire les mails. Rien n'a été enregistré. Demandez-le à un administrateur de votre organisation, puis recommencez.",
       "emptyPassword": "Saisissez un mot de passe pour la boîte.",
       "passwordTooShort": "Utilisez au moins 12 caractères. Une courte phrase de plusieurs mots convient très bien.",
       "passwordTooCommon": "Ce mot de passe est trop facile à deviner. Choisissez une phrase plus longue ou moins courante.",

@@ -157,6 +157,15 @@ class MailListModel(
         reload()
     }
 
+    /**
+     * Pull to refresh: the list, and the mailbox's lock state with it. The mode can change
+     * elsewhere (made transparent or private on the web); the unlock banner follows it (P8-F40).
+     */
+    fun refresh() {
+        scope.launch { mailbox.load() }
+        reload()
+    }
+
     fun reload() {
         loadJob?.cancel()
         val folder = _state.value.folder

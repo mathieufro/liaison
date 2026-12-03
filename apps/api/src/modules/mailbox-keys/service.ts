@@ -36,10 +36,7 @@ import type { RlsClient } from "~/db"
 import { mailboxMigrationState, userKeyWraps, userMailboxIdentities } from "~/db/schema/kernel"
 import { schemaRef } from "~/db/schema-ref"
 import { assertIdentitySealable, MailboxSealError } from "~/modules/mailbox-crypto/seal-service"
-import {
-  advanceOwnerEncryptionState,
-  advanceOwnerEncryptionStateChecked,
-} from "~/modules/mailbox-keys/encryption-state"
+import { armOwnMailboxes } from "~/modules/mailbox-keys/encryption-state"
 
 export const WRAP_TYPES = ["passkey_prf", "recovery_phrase", "passphrase"] as const
 export type WrapType = (typeof WRAP_TYPES)[number]
@@ -293,39 +290,15 @@ async function assertSealable(ecdhPublicKey: string, userId: string, keyId: numb
 }
 
 /**
- * Lift the caller's own personal mailboxes out of suspension, and REFUSE the
- * whole enrollment if any of them cannot be lifted.
- *
- * Enrollment is all or nothing on purpose. The identity row arms the database
- * plaintext trigger, and `encryption_state` decides whether sync runs, so the
- * two must land together. They did not: the UPDATE runs inside the enrolling
- * user's own RLS transaction, and a caller holding `mail:accounts:read` but not
- * `mail:accounts:write` matched no row and got no error, so the identity was
- * created, the ledger written and 200 returned while the mailbox stayed at
- * `pending_enrollment` with its sync suspended forever. Throwing here rolls the
- * whole transaction back, which is the only honest outcome: either the mailbox
- * works, or nothing was enrolled.
- *
- * The residual limit, stated rather than hidden: this can only see accounts the
- * caller's own transaction can SELECT. A caller with no read grant at all sees
- * no rows and therefore nothing to refuse, which is indistinguishable in-tx
- * from owning no personal mailbox.
+ * Lift the caller's own personal mailboxes out of suspension, in the same
+ * transaction as the keyring write: the identity row arms the database
+ * plaintext trigger and `encryption_state` decides whether sync runs, so the
+ * two land together or not at all. Owning the mailbox is enough
+ * (`armOwnMailboxes`); it no longer needs `mail:accounts:write`, whose silent
+ * RLS refusal once left an enrolled mailbox armed and suspended for good.
  */
-async function armOwnerMailboxes(tx: RlsClient, userId: string): Promise<void> {
-  const { refused } = await advanceOwnerEncryptionStateChecked(
-    tx,
-    schemaRef("app_mail"),
-    userId,
-    "enrolled",
-  )
-  if (refused.length > 0) {
-    throw new HTTPException(403, {
-      message:
-        `enrollment was rolled back: ${refused.length} of your personal mail account(s) could not ` +
-        "be taken out of enrollment-pending, so the mailbox would have been encrypted and left " +
-        "permanently unable to fetch mail. This needs the mail account write permission.",
-    })
-  }
+async function armOwnerMailboxes(tx: RlsClient): Promise<string[]> {
+  return armOwnMailboxes(tx, schemaRef("app_mail"), "enrolled")
 }
 
 /**
@@ -352,19 +325,7 @@ export async function armMailboxes(
       message: "no active mailbox identity: finish the encryption setup before arming a mailbox",
     })
   }
-  const { moved, refused } = await advanceOwnerEncryptionStateChecked(
-    tx,
-    schemaRef("app_mail"),
-    userId,
-    "enrolled",
-  )
-  if (refused.length > 0) {
-    throw new HTTPException(403, {
-      message:
-        `${refused.length} of your personal mail account(s) could not be taken out of ` +
-        "enrollment-pending. This needs the mail account write permission.",
-    })
-  }
+  const moved = await armOwnerMailboxes(tx)
   return { moved }
 }
 
@@ -390,7 +351,7 @@ export async function enrollKeyring(
     // keyring without this line made that repair a no-op, and there is no other
     // runtime caller that lifts the state. The helper skips any row with no
     // legal edge for `enrolled`, so a `ready` mailbox is untouched.
-    await armOwnerMailboxes(tx, userId)
+    await armOwnerMailboxes(tx)
     const { identities, wraps } = await getKeyring(tx, userId, orgId)
     return {
       created: false,
@@ -461,7 +422,7 @@ export async function enrollKeyring(
   // account at `pending_enrollment`, and the identity just inserted is what arms
   // the plaintext trigger, so without this line the mailbox is armed AND
   // permanently silent.
-  await armOwnerMailboxes(tx, userId)
+  await armOwnerMailboxes(tx)
 
   const { identities, wraps } = await getKeyring(tx, userId, orgId)
   return {
@@ -646,7 +607,7 @@ export async function rotateIdentity(
   // A mailbox parked at `blocked` (a seal failed, or its key was unusable) is
   // usable again now that a fresh key exists. `ready` and the rest have no
   // `rotated` edge, so they are left where they are.
-  await advanceOwnerEncryptionState(tx, schemaRef("app_mail"), userId, "rotated")
+  await armOwnMailboxes(tx, schemaRef("app_mail"), "rotated")
 
   return toIdentityView(row)
 }

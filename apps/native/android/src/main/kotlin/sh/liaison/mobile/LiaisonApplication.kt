@@ -65,7 +65,7 @@ open class LiaisonApplication : Application() {
     fun holdsSession(server: String): Boolean {
         model?.let { return it.holdsSession(server) }
         val origin = ServerOrigin.parse(server, BuildConfig.DEBUG) ?: return false
-        return ServerRegistry(secureStore).contains(origin)
+        return ServerRegistry(secureStore, BuildConfig.DEBUG).contains(origin)
     }
 
     /**
@@ -150,7 +150,7 @@ open class LiaisonApplication : Application() {
         val integrity = integrityFor(BuildConfig.CLOUD_PROJECT_NUMBER) { PlayIntegrityTokens(this, it) }
         val humanCheck = CustomTabHumanCheck(BuildConfig.CLOUD_SITE)
         return AppEnvironment(
-            registry = ServerRegistry(store),
+            registry = ServerRegistry(store, BuildConfig.DEBUG),
             // One connection per server, shared with the call engine.
             connectionFor = ::connectionFor,
             connectivity = AndroidConnectivity(this),

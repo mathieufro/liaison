@@ -311,8 +311,8 @@ export const MailboxEnrollment: Component<MailboxEnrollmentProps> = (props) => {
     } catch (error) {
       console.error("[mailbox] the mailbox setup was not saved", error)
       // A refusal is not a hiccup: "try again" would fail the same way. Say
-      // what is missing (the server refuses an owner whose role cannot write
-      // mail accounts, so the mailbox would never leave enrollment-pending).
+      // what is missing (the keys routes refuse a role that cannot read mail;
+      // owning the mailbox is otherwise enough to set it up).
       setEnrollError(
         i18n.t(
           error instanceof ApiError && error.status === 403
