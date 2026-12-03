@@ -37,7 +37,7 @@ const load = (f: string): Workflow =>
  * The actions this repository's settings let a workflow use, besides GitHub's
  * own (`actions/*`, `github/*`) and local ones (`./…`). A copy of Settings >
  * Actions > General > "Allow select actions" (`gh api
- * repos/liaison-sh/liaison/actions/permissions/selected-actions`: github_owned_allowed
+ * repos/mathieufro/liaison/actions/permissions/selected-actions`: github_owned_allowed
  * true, verified_allowed false, patterns_allowed below, read 2026-11-29). An
  * action outside it fails the whole run at startup with no job reporting, so
  * this test fails it in `static` instead. Widening it is an owner settings
@@ -215,7 +215,7 @@ describe("workflow hardening", () => {
 
     it("publishes only from main of this repository", () => {
       expect(raw).toContain(
-        "if: github.repository == 'liaison-sh/liaison' && github.ref == 'refs/heads/main'",
+        "if: github.repository == 'mathieufro/liaison' && github.ref == 'refs/heads/main'",
       )
     })
 

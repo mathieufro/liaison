@@ -16,7 +16,7 @@
     "category": "Operations",
     "icon": "file-text",
     "summary": "Agreements: drafts, versions, templates and simple electronic signatures.",
-    "sourceRepository": "https://github.com/liaison-sh/liaison/tree/main/bundled-apps/agreements"
+    "sourceRepository": "https://github.com/mathieufro/liaison/tree/main/bundled-apps/agreements"
   },
   "packageFormat": 1,
   "license": "FSL-1.1-ALv2",

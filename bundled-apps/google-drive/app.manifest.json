@@ -11,7 +11,7 @@
     "category": "Knowledge",
     "icon": "cloud",
     "summary": "Search, read and import Google Drive files, and upload new reports.",
-    "sourceRepository": "https://github.com/liaison-sh/liaison/tree/main/bundled-apps/google-drive"
+    "sourceRepository": "https://github.com/mathieufro/liaison/tree/main/bundled-apps/google-drive"
   },
   "packageFormat": 1,
   "license": "FSL-1.1-ALv2",

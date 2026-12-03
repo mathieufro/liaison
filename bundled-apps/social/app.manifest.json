@@ -14,7 +14,7 @@
     "category": "Marketing",
     "icon": "share-2",
     "summary": "Watch Facebook, Instagram and YouTube activity and answer with approved replies.",
-    "sourceRepository": "https://github.com/liaison-sh/liaison/tree/main/bundled-apps/social"
+    "sourceRepository": "https://github.com/mathieufro/liaison/tree/main/bundled-apps/social"
   },
   "packageFormat": 1,
   "license": "FSL-1.1-ALv2",

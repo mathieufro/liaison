@@ -27,7 +27,7 @@
     "category": "Finance",
     "icon": "notebook-pen",
     "summary": "Pennylane: accounting connector for Pennylane, with invoices, balances, cash position and runway.",
-    "sourceRepository": "https://github.com/liaison-sh/liaison/tree/main/bundled-apps/pennylane"
+    "sourceRepository": "https://github.com/mathieufro/liaison/tree/main/bundled-apps/pennylane"
   },
   "packageFormat": 1,
   "license": "FSL-1.1-ALv2",

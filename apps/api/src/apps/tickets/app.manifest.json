@@ -122,7 +122,7 @@
     "category": "Support",
     "icon": "ticket",
     "summary": "Track customer requests, returns and warranty cases to resolution.",
-    "sourceRepository": "https://github.com/liaison-sh/liaison/tree/main/apps/api/src/apps/tickets"
+    "sourceRepository": "https://github.com/mathieufro/liaison/tree/main/apps/api/src/apps/tickets"
   },
   "dependencies": {
     "optional": [

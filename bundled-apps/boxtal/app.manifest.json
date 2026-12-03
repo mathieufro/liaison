@@ -234,7 +234,7 @@
     "category": "Operations",
     "icon": "send",
     "summary": "Boxtal: ship orders with Boxtal carriers, with quotes, shipments, tracking and customs documents.",
-    "sourceRepository": "https://github.com/liaison-sh/liaison/tree/main/bundled-apps/boxtal"
+    "sourceRepository": "https://github.com/mathieufro/liaison/tree/main/bundled-apps/boxtal"
   },
   "packageFormat": 1,
   "license": "FSL-1.1-ALv2",

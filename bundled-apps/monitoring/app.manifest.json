@@ -10,7 +10,7 @@
     "category": "Operations",
     "icon": "gauge",
     "summary": "Turn production alerts into deduplicated incidents to acknowledge and resolve.",
-    "sourceRepository": "https://github.com/liaison-sh/liaison/tree/main/bundled-apps/monitoring"
+    "sourceRepository": "https://github.com/mathieufro/liaison/tree/main/bundled-apps/monitoring"
   },
   "packageFormat": 1,
   "license": "FSL-1.1-ALv2",

@@ -10,7 +10,7 @@
     "category": "Developer",
     "icon": "folder-git-2",
     "summary": "Read repositories, commits, pull requests and issues on GitHub, read-only.",
-    "sourceRepository": "https://github.com/liaison-sh/liaison/tree/main/bundled-apps/github"
+    "sourceRepository": "https://github.com/mathieufro/liaison/tree/main/bundled-apps/github"
   },
   "packageFormat": 1,
   "license": "FSL-1.1-ALv2",

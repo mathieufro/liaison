@@ -9,7 +9,7 @@
     "category": "Finance",
     "icon": "credit-card",
     "summary": "Stripe: customers, subscriptions, invoices and payments from your Stripe account, read through a restricted key.",
-    "sourceRepository": "https://github.com/liaison-sh/liaison/tree/main/bundled-apps/stripe"
+    "sourceRepository": "https://github.com/mathieufro/liaison/tree/main/bundled-apps/stripe"
   },
   "packageFormat": 1,
   "license": "FSL-1.1-ALv2",

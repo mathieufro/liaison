@@ -147,7 +147,7 @@
     "category": "Productivity",
     "icon": "folder-kanban",
     "summary": "Projects and tasks with owners, statuses, due dates and discussions.",
-    "sourceRepository": "https://github.com/liaison-sh/liaison/tree/main/apps/api/src/apps/projects"
+    "sourceRepository": "https://github.com/mathieufro/liaison/tree/main/apps/api/src/apps/projects"
   },
   "dependencies": {
     "required": [
