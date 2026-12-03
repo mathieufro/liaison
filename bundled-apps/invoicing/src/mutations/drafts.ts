@@ -578,7 +578,9 @@ async function createDraft(
   // failure). The partial UNIQUE constraint on documents.shopify_order_id is the DB backstop for the race;
   // this pre-check turns the would-be duplicate into a CLEAR, agent-readable error (naming the existing
   // document) so the agent learns the order is already invoiced and stops the loop, instead of a raw 500.
-  if (input.shopify_order_id) {
+  // Only an invoice draft is a second invoice: a quote, proforma or credit note draft for the
+  // order is not, and the guard counts invoices only.
+  if (input.shopify_order_id && input.type === "invoice") {
     await assertNoLiveInvoiceForOrder(ctx.db, input.shopify_order_id)
   }
   // BL-44: route a destination country the agent put in the informational `tax_treatment` onto the

@@ -332,7 +332,7 @@
       }
     ]
   },
-  "version": "0.48.29",
+  "version": "0.48.30",
   "iconName": "receipt",
   "description": "Liaison Invoicing app: invoices, quotes, proformas, purchase orders, credit notes.",
   "listing": {
