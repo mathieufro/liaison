@@ -100,7 +100,7 @@ class MailDeps(val workspace: WorkspaceModel, private val scope: CoroutineScope,
         composer = null
     }
 
-    fun onMailEvent() = list.onMailEvent()
+    fun onMailEvent(entity: String? = null) = list.onMailEvent(entity)
 
     companion object {
         const val OPEN_CONVERSATIONS: Int = 3
@@ -150,7 +150,7 @@ fun rememberMailDeps(workspace: WorkspaceModel, offline: () -> Boolean): MailDep
     val session by workspace.realtime.collectAsStateWithLifecycle()
     LaunchedEffect(session) {
         session?.events?.collect { event ->
-            if (event is sh.liaison.core.realtime.RealtimeEvent.Event && event.payload.app == "mail") deps.onMailEvent()
+            if (event is sh.liaison.core.realtime.RealtimeEvent.Event && event.payload.app == "mail") deps.onMailEvent(event.payload.entity)
         }
     }
     return deps
@@ -301,7 +301,7 @@ private fun MailListHost(nav: NavController, d: MailDeps, offline: () -> Boolean
             onOpen = onOpen,
             onFolder = d.list::setFolder,
             onSearch = d.list::search,
-            onRefresh = d.list::reload,
+            onRefresh = d.list::refresh,
             onLoadMore = d.list::loadMore,
             onCompose = { nav.navigate(MailComposeRoute()) },
             onStar = d.list::star,

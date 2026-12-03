@@ -96,7 +96,7 @@ A routine reads your transparent mailbox only if you set it up and nobody else c
 
 A routine started by new mail (the `mail:message:create` event) runs on mail that arrives, never on mail your organization sends, whether a person or another routine sent it.
 
-Setting up a personal mailbox's password needs permission to manage mail accounts (`mail:accounts:write`); without it the setup is refused and says so (nothing is saved): ask an admin for that permission, then set it up again.
+Owning a personal mailbox is enough to set, change or remove its password: no permission to manage mail accounts is needed, and nobody else, admins included, can do it for that mailbox. A role that cannot read mail is refused and told so (nothing is saved).
 
 A mail admin decides whether private mailboxes are allowed, with **Allow private mailboxes** in the same section. Turning it off makes new mailboxes transparent; mailboxes that are already private stay private.
 

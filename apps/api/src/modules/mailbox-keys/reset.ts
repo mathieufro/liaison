@@ -605,10 +605,13 @@ export async function resetMailbox(
 }
 
 /**
- * After (re-)enrollment: start the import for every personal mailbox of this
- * user that is armed to the new key and has never synced. That is the state a
- * reset leaves behind (`pre-sync`, no cursor). The fixed job id dedupes against
- * an import already queued. The enrollment has already committed, so a queue
+ * After (re-)enrollment or arming: fetch the mail of every personal mailbox of
+ * this user that is armed (`ready`): the import for one that has never synced
+ * (`pre-sync`, no cursor: what a reset leaves behind), else a sync of what
+ * accumulated at the provider while it was suspended. Done here, server-side,
+ * because it is the owner's own mailbox: the client's "Sync now" needs
+ * `mail:accounts:write`, which a member setting up their own mailbox password
+ * does not hold. The fixed job ids dedupe against a job already queued. The enrollment has already committed, so a queue
  * failure does not fail it: each mailbox whose import could not be queued is
  * logged as an error and returned in `deferred`, which the route hands back to
  * the client, and the mail app's stranded-import sweep re-drives it. Nothing
@@ -618,15 +621,14 @@ export async function enqueueResyncForReadyMailboxes(
   userId: string,
   orgId: string,
 ): Promise<{ enqueued: string[]; deferred: string[] }> {
-  let rows: Array<{ id: string; provider: string }>
+  let rows: Array<{ id: string; provider: string; sync_status: string }>
   try {
     rows = await withPrivilegedDb(orgId, "mailbox-reset:resync-scan", async (tx) =>
-      extractRows<{ id: string; provider: string }>(
+      extractRows<{ id: string; provider: string; sync_status: string }>(
         await tx.execute(drizzleSql`
-          SELECT id::text AS id, provider FROM ${MAIL}.accounts
+          SELECT id::text AS id, provider, sync_status FROM ${MAIL}.accounts
            WHERE org_id = ${orgId}::uuid AND owner_type = 'user' AND owner_id = ${userId}::uuid
-             AND encryption_state = 'ready' AND sync_status = 'pre-sync'
-             AND disconnected_at IS NULL`),
+             AND encryption_state = 'ready' AND disconnected_at IS NULL`),
       ),
     )
   } catch (err) {
@@ -639,7 +641,8 @@ export async function enqueueResyncForReadyMailboxes(
   const enqueued: string[] = []
   const deferred: string[] = []
   for (const row of rows) {
-    const jobName = row.provider === "gmail" ? "gmail-initial-sync" : "imap-initial-sync"
+    const kind = row.sync_status === "pre-sync" ? "initial" : "incremental"
+    const jobName = `${row.provider === "gmail" ? "gmail" : "imap"}-${kind}-sync`
     try {
       await enqueueAppJob(
         "mail",

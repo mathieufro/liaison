@@ -1,6 +1,6 @@
 {
   "key": {
-    "kernel.mailboxEncryption.enrollment.notAllowed": "Votre rôle ne permet pas encore de configurer cette boîte : il faut le droit de gérer les comptes mail. Rien n'a été enregistré. Demandez-le à un administrateur de votre organisation, puis recommencez.",
+    "kernel.mailboxEncryption.enrollment.notAllowed": "Votre rôle ne permet pas encore de configurer cette boîte : il faut le droit de lire les mails. Rien n'a été enregistré. Demandez-le à un administrateur de votre organisation, puis recommencez.",
     "native.onboarding.signInExpired": "Cette connexion a expiré. Demandez un nouveau code ou retapez votre mot de passe.",
     "native.onboarding.totpCodesExhausted": "Trop de codes erronés aujourd'hui. Utilisez l'un de vos codes de récupération."
   }

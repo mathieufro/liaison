@@ -194,7 +194,7 @@ describe("MailboxEnrollment", () => {
     fireEvent.click(screen.getByTestId("mailbox-enrollment.skip-passkey"))
 
     const error = await screen.findByTestId("mailbox-enrollment.error")
-    expect(error.textContent).toMatch(/permission to manage mail accounts/)
+    expect(error.textContent).toMatch(/permission to read mail/)
     expect(error.textContent).not.toMatch(/try again/)
   })
 

@@ -63,6 +63,9 @@ private struct MailListView: View {
         .searchable(text: $query, prompt: Text("mail.searchConversations"))
         .onChange(of: query) { _, text in model.search(text) }
         .refreshable {
+            // The mailbox's mode can change elsewhere (made transparent or private on the web):
+            // the unlock banner follows it (P8-F40).
+            await model.mailbox.load()
             await model.reload()
             await model.loadJobs()
         }

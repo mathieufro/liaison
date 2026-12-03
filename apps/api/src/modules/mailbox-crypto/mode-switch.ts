@@ -154,6 +154,45 @@ async function ownedAccount(
   return row
 }
 
+/**
+ * Tells the owner's open apps that the mailbox's mode moved, so their unlock
+ * follows it at once (P8-F40: after "Make transparent" the web and the phones
+ * kept offering an unlock over a mailbox that needed none). A `mail:account`
+ * update, fanned out like every personal account event to its owner only
+ * (`event-subscribers.ts`); it carries the mode and nothing of the mail.
+ */
+async function announceMode(
+  tx: PrivilegedDb,
+  orgId: string,
+  userId: string,
+  accountId: string,
+): Promise<void> {
+  const [row] = extractRows<{ encryption_state: string; encryption_conversion: string | null }>(
+    await tx.execute(drizzleSql`
+      SELECT encryption_state, encryption_conversion FROM ${mail()}.accounts
+       WHERE id = ${accountId}::uuid AND org_id = ${orgId}::uuid`),
+  )
+  if (!row) return
+  await tx.queueEvent({
+    app: "mail",
+    entity: "account",
+    action: "update",
+    entityId: accountId,
+    orgId,
+    actorId: userId,
+    actorType: "user",
+    timestamp: new Date().toISOString(),
+    // `accountId` keeps the socket filter on this mailbox even if the owner
+    // enrichment finds no row: never fanned out org-wide.
+    data: {
+      id: accountId,
+      accountId,
+      encryptionState: row.encryption_state,
+      encryptionConversion: row.encryption_conversion,
+    },
+  })
+}
+
 async function setUpdate(tx: Exec, entity: string, id: string, columns: Record<string, unknown>) {
   const assignments = Object.entries(columns).map(
     ([name, value]) =>
@@ -401,6 +440,7 @@ export async function makeMailboxPrivate(input: {
       UPDATE ${mail()}.accounts SET encryption_conversion = 'to_private'
        WHERE id = ${accountId}::uuid AND encryption_state = 'managed'
          AND encryption_conversion IS NULL`)
+    await announceMode(tx, orgId, userId, accountId)
     // Choosing privacy is recorded as this person's pick when they had none.
     await tx.execute(drizzleSql`
       UPDATE ${kernel()}.users
@@ -456,6 +496,7 @@ export async function makeMailboxPrivate(input: {
       UPDATE ${mail()}.accounts SET encryption_state = 'ready', encryption_conversion = NULL
        WHERE id = ${accountId}::uuid`)
     await destroyMailboxServerKeys(tx, orgId, accountId)
+    await announceMode(tx, orgId, userId, accountId)
   })
   result.done = true
   return result
@@ -565,6 +606,7 @@ export async function beginMakeMailboxTransparent(input: {
       UPDATE ${mail()}.accounts SET encryption_conversion = 'to_managed'
        WHERE id = ${accountId}::uuid AND encryption_state = 'ready'`)
     await ensureMailboxServerKey(tx, orgId, accountId)
+    await announceMode(tx, orgId, userId, accountId)
   })
 }
 
@@ -1049,6 +1091,7 @@ export async function finishMakeMailboxTransparent(input: {
         locale,
       }),
     )
+    await announceMode(tx, orgId, userId, accountId)
     return { done: true, remaining: 0, counts }
   })
 }

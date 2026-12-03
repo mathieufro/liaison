@@ -4757,7 +4757,7 @@
       "passkeyNoSecret": "This device did not answer the passkey request, so no passkey was saved. Continue without one, your mailbox password works on every device.",
       "passkeyIncomplete": "The passkey step did not finish, so no passkey was saved. Continue without one, your mailbox password works on every device.",
       "saveFailed": "Your mailbox could not be set up. Nothing was saved, try again.",
-      "notAllowed": "Your role cannot set up this mailbox yet: it needs permission to manage mail accounts. Nothing was saved. Ask an admin of your organization for it, then set it up again.",
+      "notAllowed": "Your role cannot set up this mailbox yet: it needs permission to read mail. Nothing was saved. Ask an admin of your organization for it, then set it up again.",
       "emptyPassword": "Type a mailbox password.",
       "passwordTooShort": "Use at least 12 characters. A short phrase of several words works well.",
       "passwordTooCommon": "That password is too easy to guess. Choose a longer or less common phrase.",

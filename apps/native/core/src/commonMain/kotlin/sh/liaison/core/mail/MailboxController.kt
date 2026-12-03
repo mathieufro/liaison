@@ -45,7 +45,10 @@ enum class MailboxStatus {
     /** Not read yet (or the read failed: [MailboxState.loadFailed]). */
     UNKNOWN,
 
-    /** No keyring: the person's mail is not end to end encrypted (or not enrolled yet). */
+    /**
+     * Nothing to unlock: no keyring (not enrolled yet), or a keyring but none of the
+     * person's own mailboxes is zero-access (made transparent: the server reads it, P8-F40).
+     */
     NOT_ENROLLED,
 
     LOCKED,
@@ -157,16 +160,41 @@ class MailboxController(
                 else -> null
             }
         }
+        // The keyring outlives "Make transparent": what decides whether there is anything to
+        // unlock is the mode of the person's own mailboxes, read on every load (P8-F40).
+        val needsUnlock = if (enrolled) ownMailboxNeedsUnlock() else false
         _state.update {
             it.copy(
                 status = when {
-                    !enrolled -> MailboxStatus.NOT_ENROLLED
+                    !enrolled || needsUnlock == false -> MailboxStatus.NOT_ENROLLED
                     session.isUnlocked() -> MailboxStatus.UNLOCKED
                     else -> MailboxStatus.LOCKED
                 },
                 loadFailed = false,
                 options = options,
             )
+        }
+    }
+
+    /**
+     * Whether any of the person's own personal mailboxes is zero-access (web
+     * `ownMailboxNeedsUnlock`): private (`ready`, `blocked`, `paused`) or moving between
+     * modes (its content may still be sealed to the keyring). Null when the list cannot be
+     * read: the keyring alone decides then, as before.
+     */
+    private suspend fun ownMailboxNeedsUnlock(): Boolean? {
+        // Whose mailboxes: unknown when the profile could not be read, and then nothing hides the unlock.
+        if (!ensureUserId()) return null
+        val accounts = try {
+            api.listMailAccounts()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: ApiError) {
+            return null
+        }
+        return accounts.any { a ->
+            a.ownerType.wire == "user" && a.ownerId == userId &&
+                (a.encryptionState?.wire in ZERO_ACCESS_STATES || a.encryptionConversion != null)
         }
     }
 
@@ -520,5 +548,8 @@ class MailboxController(
 
         /** web attachment-opener.ts `ATTACHMENT_OPEN_MAX_BYTES`. */
         const val ATTACHMENT_OPEN_MAX_BYTES: Long = 25L * 1024 * 1024
+
+        /** A personal mailbox's states whose content is sealed to the keyring (zero-access). */
+        private val ZERO_ACCESS_STATES = setOf("ready", "blocked", "paused")
     }
 }
