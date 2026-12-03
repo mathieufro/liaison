@@ -16,6 +16,7 @@ import {
   onMount,
   Show,
 } from "solid-js"
+import { AlsoBillsField, createAlsoBills } from "./AlsoBills"
 import { ContactPicker, contactLabel, loadContact, pickedContactPatch } from "./ContactPicker"
 import { type DraftDocument, Editor, priceInputToMinor, rollupTotals } from "./Editor"
 import { tr } from "./i18n"
@@ -130,6 +131,7 @@ export const MonthEndRunPanel: Component<MonthEndRunPanelProps> = (props) => {
   const [error, setError] = createSignal<string | null>(null)
   const [discussion, setDiscussion] = createSignal<string | null>(null)
   const [adding, setAdding] = createSignal(false)
+  const alsoBills = createAlsoBills()
   const [fixing, setFixing] = createSignal<string | null>(null)
   // The card as first drawn: a later change is listed against it until the person reads it.
   const [shownItems, setShownItemsSignal] = createSignal<CardItem[] | null>(
@@ -267,15 +269,30 @@ export const MonthEndRunPanel: Component<MonthEndRunPanelProps> = (props) => {
     if (!id) return false
     setError(null)
     try {
+      // A customer a live Stripe subscription bills: the person's statement of what else this row
+      // bills, stored first, is named by the add tried again (AlsoBills.tsx).
+      const sent = await alsoBills.withStatement(
+        { type: "invoice", run_id: id, ...args },
+        {
+          contact_id:
+            typeof args.counterparty_contact_id === "string" ? args.counterparty_contact_id : null,
+        },
+      )
+      if ("error" in sent) {
+        setError(sent.error)
+        return false
+      }
       const res = await app.invokeTool<{ status?: string; error?: { message?: string } }>(
         "drafts_create",
-        { type: "invoice", run_id: id, ...args },
+        sent.payload,
       )
+      alsoBills.note(res)
       if (res?.status === "error") {
         setError(res.error?.message ?? tr("The request failed."))
         return false
       }
     } catch (e) {
+      alsoBills.note(e)
       setError(e instanceof Error ? e.message : tr("The request failed."))
       return false
     }
@@ -429,6 +446,14 @@ export const MonthEndRunPanel: Component<MonthEndRunPanelProps> = (props) => {
           issueOn={run()?.run.issue_on ?? null}
           onAdd={(args) => addToRun(args)}
           onCancel={() => setAdding(false)}
+        />
+        <AlsoBillsField
+          state={alsoBills}
+          testid="month-end-also-bills"
+          class="mt-2 flex flex-col gap-1.5"
+          prompt={tr(
+            "Also bills: if this row is not the subscription, say what it bills, then add it to the run again.",
+          )}
         />
       </Show>
       <For each={waiting()}>

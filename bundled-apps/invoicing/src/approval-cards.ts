@@ -246,6 +246,65 @@ export function finishCard(card: ApprovalCard): ApprovalCard {
 }
 
 /** The handler-side `requestApproval` shape of a card. */
+/** A person's statement of what else a call bills (issuer-guard.ts), as a card shows it. */
+export interface CardStatement {
+  statement: string
+  stated_by: string
+}
+
+const PERSON_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * The line of a card that leans on a person's statement: their own words and who wrote them (the
+ * kernel names that person for each reader). First, so the 8-line bound never drops it.
+ */
+export function statementLine(s: CardStatement | null | undefined): string | null {
+  if (!s || typeof s.statement !== "string" || !s.statement.trim()) return null
+  const words = s.statement
+    .replace(/[\uE000-\uE002]/g, "")
+    .trim()
+    .slice(0, 140)
+  const who = PERSON_ID.test(String(s.stated_by))
+    ? `\uE000kernel:user:${s.stated_by}\uE001`
+    : "a person"
+  return `Stripe bills this customer; ${who} stated what else this bills: "${words}"`
+}
+
+/** The same, short, for one row of a month-end card. */
+export function statementNote(s: CardStatement | null | undefined): string | null {
+  if (!s || typeof s.statement !== "string" || !s.statement.trim()) return null
+  const words = s.statement
+    .replace(/[\uE000-\uE002]/g, "")
+    .trim()
+    .slice(0, 80)
+  const who = PERSON_ID.test(String(s.stated_by))
+    ? `\uE000kernel:user:${s.stated_by}\uE001`
+    : "a person"
+  return `also bills, per ${who}: "${words}"`
+}
+
+/** The card with the statement's line first, when it leans on one. */
+export function withStatementLine(
+  card: ApprovalCard,
+  s: CardStatement | null | undefined,
+): ApprovalCard {
+  const line = statementLine(s)
+  return line ? finishCard({ ...card, lines: [line, ...card.lines] }) : card
+}
+
+/** The statement a card's context read carried (`bills_other_statement`), if any. */
+export function statementOfContext(context: unknown): CardStatement | null {
+  const s =
+    context && typeof context === "object"
+      ? (context as { bills_other_statement?: unknown }).bills_other_statement
+      : null
+  if (!s || typeof s !== "object") return null
+  const { statement, stated_by } = s as Record<string, unknown>
+  return typeof statement === "string" && typeof stated_by === "string"
+    ? { statement, stated_by }
+    : null
+}
+
 export function asHandlerSummary(card: ApprovalCard): {
   summary: string
   summary_detail: { subtitle?: string; lines: string[]; links?: CardLink[] }

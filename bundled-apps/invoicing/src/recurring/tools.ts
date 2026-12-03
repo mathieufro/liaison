@@ -7,7 +7,7 @@
 // Every date a schedule takes is the issuer's civil date (`civilDateOf`), never a UTC date, and a
 // schedule that is paused or ended is never due.
 import { civilDateOf, type TimeSurface } from "../issue-date"
-import { billsOtherOf, checkIssuerGuard } from "../issuer-guard"
+import { checkIssuerGuard, type UsableStatement, useStatement } from "../issuer-guard"
 import { formatMoneyMinor } from "../money"
 import type { ErrorEnvelope, MutationsCtx } from "../mutations/shared"
 import {
@@ -96,8 +96,9 @@ export interface ScheduleFields {
   language?: string
   lines: ScheduleLineInput[]
   notes?: string | null
-  /** What the schedule bills when the customer also pays a live Stripe subscription (a person's statement). */
-  billsOtherThanStripe?: string | null
+  /** A person's statement of what the schedule bills when the customer also pays a live Stripe
+   *  subscription (issuer-guard.ts), by id: only a person writes it. */
+  billsOtherStatementId?: string | null
   /** A retainer: the project its month is reconciled on, its included minutes, its overage rate. */
   retainer_project_id?: string | null
   retainer_minutes?: number | null
@@ -408,23 +409,51 @@ export async function writeRetainerTimeboxes(
 
 /**
  * One customer, one issuer (issuer-guard.ts): a schedule for a customer a live Stripe subscription
- * bills is refused unless a person says what else it bills. Checked at the card and again when it
- * runs.
+ * bills is refused unless a person's statement says what else it bills: the one the call names,
+ * else the one the schedule holds. Either is checked against the customer the schedule bills as it
+ * will stand, and must have been made for this schedule (or for a new one). Checked at the card and
+ * again when it runs. Answers the statement it passed on.
  */
 async function scheduleGuard(
   ctx: RecurringCtx,
   who: { contact_id?: string | null; company_id?: string | null },
-  billsOther: unknown,
-  stage: "preflight" | "handler",
-): Promise<Fail | null> {
+  statementId: string | null | undefined,
+  scheduleId: string | null,
+  held: string | null = null,
+): Promise<Fail | { statement: UsableStatement | null }> {
   const guard = await checkIssuerGuard(ctx, {
     contactId: who.contact_id ?? null,
     companyId: who.company_id ?? null,
-    billsOtherThanStripe: billsOther,
-    stage,
+    statementId: statementId || held,
+    target: { kind: "schedule", id: scheduleId },
   })
-  return guard.ok ? null : (guard.error as Fail)
+  return guard.ok ? { statement: guard.statement ?? null } : (guard.error as Fail)
 }
+
+/**
+ * The statement a schedule holds for the customer it bills: none once a change moves it to another
+ * customer (a statement is about one customer, and the new one has not been asked).
+ */
+function heldStatement(current: ScheduleRow, patch: Partial<ScheduleFields>): string | null {
+  const moved =
+    (patch.contact_id !== undefined &&
+      (patch.contact_id ?? null) !== (current.contact_id ?? null)) ||
+    (patch.company_id !== undefined && (patch.company_id ?? null) !== (current.company_id ?? null))
+  const id = (current as { bills_other_statement_id?: string | null }).bills_other_statement_id
+  return moved || typeof id !== "string" || !id ? null : id
+}
+
+/** The schedule's statement columns: the one a person made, or none. */
+function statementColumns(s: UsableStatement | null): Record<string, unknown> {
+  return {
+    bills_other_statement_id: s?.id ?? null,
+    bills_other_than_stripe: s?.statement ?? null,
+    bills_other_by: s?.stated_by ?? null,
+  }
+}
+
+const refusedBy = (r: Fail | { statement: UsableStatement | null }): Fail | null =>
+  "statement" in r ? null : r
 
 /** Stage-time check of a new schedule: its fields, then the issuer guard. */
 export async function checkScheduleCreate(
@@ -434,8 +463,23 @@ export async function checkScheduleCreate(
   return (
     checkScheduleInput(raw) ??
     (await retainerScopeRefusal(ctx, raw)) ??
-    (await scheduleGuard(ctx, raw, raw.billsOtherThanStripe, "preflight"))
+    refusedBy(await scheduleGuard(ctx, raw, raw.billsOtherStatementId, null))
   )
+}
+
+/**
+ * `recurring_schedule_create`'s preflight: refused as the handler would be, and a schedule that
+ * passes only on a person's statement is a person's to decide (`noAutoApprove`).
+ */
+export async function recurringScheduleCreatePreflight(
+  ctx: RecurringCtx,
+  raw: ScheduleFields & { issue_mode?: string },
+): Promise<{ error: Fail["error"] } | { ok: true; noAutoApprove?: true }> {
+  const refused = checkScheduleInput(raw) ?? (await retainerScopeRefusal(ctx, raw))
+  if (refused) return { error: refused.error }
+  const guarded = await scheduleGuard(ctx, raw, raw.billsOtherStatementId, null)
+  if (!("statement" in guarded)) return { error: guarded.error }
+  return guarded.statement ? { ok: true, noAutoApprove: true } : { ok: true }
 }
 
 export async function recurringScheduleCreate(
@@ -455,11 +499,10 @@ export async function recurringScheduleCreate(
   | Fail
 > {
   const input = withCoercedLines(raw)
-  const refused =
-    checkScheduleInput(input) ??
-    (await retainerScopeRefusal(ctx, input)) ??
-    (await scheduleGuard(ctx, input, input.billsOtherThanStripe, "handler"))
+  const refused = checkScheduleInput(input) ?? (await retainerScopeRefusal(ctx, input))
   if (refused) return refused
+  const guarded = await scheduleGuard(ctx, input, input.billsOtherStatementId, null)
+  if (!("statement" in guarded)) return guarded
   const issuer = await issuerOf(ctx, input.issuer_profile_id)
   const now = await today(ctx, issuer)
   if (!now.ok) return now.error
@@ -492,18 +535,15 @@ export async function recurringScheduleCreate(
           retainer_from: monthOf(now.date),
         }
       : {}),
-    ...(billsOtherOf(input.billsOtherThanStripe)
-      ? {
-          bills_other_than_stripe: billsOtherOf(input.billsOtherThanStripe),
-          bills_other_by: ctx.approval?.approvalDeciderId ?? userId,
-        }
-      : {}),
+    ...(guarded.statement ? statementColumns(guarded.statement) : {}),
     next_issue_on: dates?.next_issue_on ?? null,
     next_draft_on: dates?.next_draft_on ?? null,
     version: 1,
     created_by: userId,
   }
   const created = (await ctx.db.insert(ENTITY, row)) as { id: string }
+  // The statement belongs to this schedule from now on: no other schedule or invoice may use it.
+  if (guarded.statement) await useStatement(ctx, guarded.statement, created.id, created.id)
   if (isRetainerSchedule(input)) {
     const month = monthOf(now.date)
     const months =
@@ -609,8 +649,29 @@ function merged(row: ScheduleRow, patch: Partial<ScheduleFields>): ScheduleRow {
 export async function checkScheduleUpdate(
   ctx: RecurringCtx,
   raw: ScheduleUpdateInput,
-  stage: "preflight" | "handler" = "handler",
 ): Promise<Fail | null> {
+  const verdict = await scheduleUpdateVerdict(ctx, raw)
+  return "statement" in verdict ? null : verdict
+}
+
+/**
+ * `recurring_schedule_update`'s preflight: refused as the handler would be, and a change that passes
+ * only on a person's statement (named, or the one the schedule holds) is a person's to decide.
+ */
+export async function recurringScheduleUpdatePreflight(
+  ctx: RecurringCtx,
+  raw: ScheduleUpdateInput,
+): Promise<{ error: Fail["error"] } | { ok: true; noAutoApprove?: true }> {
+  const verdict = await scheduleUpdateVerdict(ctx, raw)
+  if (!("statement" in verdict)) return { error: verdict.error }
+  return verdict.statement ? { ok: true, noAutoApprove: true } : { ok: true }
+}
+
+/** The update's checks, and the statement its guard passed on (none when it needed none). */
+async function scheduleUpdateVerdict(
+  ctx: RecurringCtx,
+  raw: ScheduleUpdateInput,
+): Promise<Fail | { statement: UsableStatement | null }> {
   const input = withCoercedLines(raw)
   const row = await load(ctx, input.id)
   if ("status" in row && row.status === "error") return row as Fail
@@ -628,7 +689,7 @@ export async function checkScheduleUpdate(
     status: _status,
     expected_version: _expected,
     terms_month: _termsMonth,
-    billsOtherThanStripe,
+    billsOtherStatementId,
     ...patch
   } = input
   const next = merged(standing(current), patch)
@@ -658,8 +719,8 @@ export async function checkScheduleUpdate(
     if (past) return past
   }
   // Ending a schedule bills nothing more, so it never meets the guard.
-  if (raw.status === "ended") return null
-  return scheduleGuard(ctx, next, billsOtherThanStripe ?? current.bills_other_than_stripe, stage)
+  if (raw.status === "ended") return { statement: null }
+  return scheduleGuard(ctx, next, billsOtherStatementId, current.id, heldStatement(current, patch))
 }
 
 /**
@@ -774,8 +835,8 @@ export async function recurringScheduleUpdate(
 > {
   const input = withCoercedLines(raw)
   const read = await load(ctx, input.id)
-  const refused = await checkScheduleUpdate(ctx, input)
-  if (refused) return refused
+  const verdict = await scheduleUpdateVerdict(ctx, input)
+  if (!("statement" in verdict)) return verdict
   const issuer = await issuerOf(ctx, (read as ScheduleRow).issuer_profile_id)
   const now = await today(ctx, issuer)
   if (!now.ok) return now.error
@@ -790,16 +851,26 @@ export async function recurringScheduleUpdate(
     status: wanted,
     expected_version: _expected,
     terms_month: _termsMonth,
-    billsOtherThanStripe,
+    billsOtherStatementId: _statementId,
     ...patch
   } = input
   const next = merged(standing(current), patch)
   const data: Record<string, unknown> = {}
   for (const [k, v] of Object.entries(patch)) if (v !== undefined) data[k] = v
-  const statement = billsOtherOf(billsOtherThanStripe)
-  if (statement) {
-    data.bills_other_than_stripe = statement
-    data.bills_other_by = ctx.approval?.approvalDeciderId ?? (await ctx.getUserId())
+  // The statement the schedule bills on from here: the one the call named, kept for this schedule,
+  // or the one it holds while its customer is unchanged. A new customer clears the old one.
+  // (Checked by scheduleUpdateVerdict above, on the version claimed here.)
+  const held = heldStatement(current, patch)
+  const said = verdict.statement
+  if (said && said.id !== held) {
+    Object.assign(data, statementColumns(said))
+    await useStatement(ctx, said, current.id, current.id)
+  } else if (
+    !said &&
+    !held &&
+    (current as { bills_other_than_stripe?: string | null }).bills_other_than_stripe
+  ) {
+    Object.assign(data, statementColumns(null))
   }
   if (patch.lines)
     data.lines = patch.lines.map((l) => ({ ...l, line_kind: l.line_kind ?? "service" }))

@@ -1,0 +1,24 @@
+{
+  "entry": "tool:bills_other_statement_create",
+  "params": {
+    "contact_id": "0596bb82-9d96-4e91-b950-7f2c6689efad",
+    "statement": "Consulting days in March",
+    "made_for": "invoice"
+  },
+  "recordedFrom": "written by hand from the handler (issuer-guard.ts billsOtherStatementCreate): a person's own click (the REST tool route: origin human-ui, no agent, not over MCP), made for an invoice not saved yet, the statement stored with their id; ids from the contract org",
+  "calls": [
+    {
+      "method": "turn_get",
+      "args": [],
+      "reply": "{\"agentId\":null,\"hasPerson\":true,\"origin\":\"human-ui\"}"
+    },
+    {
+      "method": "db_insert",
+      "args": [
+        "bills_other_statements",
+        "{\"contact_id\":\"0596bb82-9d96-4e91-b950-7f2c6689efad\",\"company_id\":null,\"email\":null,\"statement\":\"Consulting days in March\",\"stated_by\":\"00000000-0000-4000-8000-00000000c0df\",\"made_for\":\"invoice\",\"target_id\":null}"
+      ],
+      "reply": "{\"id\":\"3f0c7b2e-5a1d-4c8e-9b6a-2d4e8f1a7c90\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-12-03 10:00:00+00\",\"updated_at\":\"2026-12-03 10:00:00+00\",\"contact_id\":\"0596bb82-9d96-4e91-b950-7f2c6689efad\",\"company_id\":null,\"email\":null,\"statement\":\"Consulting days in March\",\"stated_by\":\"00000000-0000-4000-8000-00000000c0df\",\"made_for\":\"invoice\",\"target_id\":null,\"used_at\":null,\"used_for\":null}"
+    }
+  ]
+}

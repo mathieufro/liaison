@@ -2,7 +2,7 @@
 //
 // Invoicing mutations: invoice issuance (issue, create and issue) and their preflights.
 
-import { asHandlerSummary, issueCard } from "../approval-cards"
+import { asHandlerSummary, issueCard, withStatementLine } from "../approval-cards"
 import { type BuyerVatFacts, checkBuyerVat, needsHumanBuyerDecision } from "../buyer-vat"
 import type { OperationCategory } from "../einvoicing/classify-operation"
 import {
@@ -20,7 +20,12 @@ import {
   taxCountryOf,
 } from "../issue"
 import { issueDateParts } from "../issue-date"
-import { checkIssuerGuard, type GuardCtx } from "../issuer-guard"
+import {
+  checkIssuerGuard,
+  type GuardCtx,
+  issueOnStatement,
+  type UsableStatement,
+} from "../issuer-guard"
 import { dueOn, paymentTermsOf, termsText } from "../payment-terms"
 import { runItemDraftRefusal } from "../recurring/run-card"
 import type { ClassifyInput } from "../tax"
@@ -82,9 +87,8 @@ import {
  */
 async function preflightInvoiceIssueParams(
   ctx: MutationsCtx,
-  input: { draft_id: string; billsOtherThanStripe?: string | null; draft_hash?: string | null },
+  input: { draft_id: string; billsOtherStatementId?: string | null; draft_hash?: string | null },
   forRun = false,
-  stage: "preflight" | "handler" = "handler",
 ): Promise<
   | {
       ok: true
@@ -93,6 +97,9 @@ async function preflightInvoiceIssueParams(
       counterparty: Counterparty
       warning: EinvoicingWarning | null
       buyer: BuyerVatFacts
+      reliesOnStatement: boolean
+      /** The person's statement it passed on, to mark used once it issues. */
+      statement: UsableStatement | null
     }
   | { ok: false; error: ErrorEnvelope }
 > {
@@ -124,15 +131,22 @@ async function preflightInvoiceIssueParams(
     }
   }
   // One customer, one issuer: a customer Stripe bills is not invoiced again by hand. A Shopify order
-  // is its own sale, and a month-end row is checked by its run (recurring_item_issue).
-  if (!forRun && !draft.shopify_order_id && !draft.external_refs?.shopify_order_id) {
+  // Shopify confirms is its own sale, and a month-end row is checked by its run
+  // (recurring_item_issue). The statement is the one the call names, else the one the draft holds.
+  let reliesOnStatement = false
+  let statement: UsableStatement | null = null
+  if (!forRun) {
     const guard = await checkIssuerGuard(ctx as GuardCtx, {
       contactId: draft.counterparty_contact_id,
       emails: [draft.counterparty_email],
-      billsOtherThanStripe: input.billsOtherThanStripe,
-      stage,
+      statementId: input.billsOtherStatementId,
+      orHeld: true,
+      target: { kind: "invoice", id: draft.id },
+      shopifyOrderId: draft.shopify_order_id ?? draft.external_refs?.shopify_order_id,
     })
     if (!guard.ok) return { ok: false, error: guard.error }
+    reliesOnStatement = guard.reliesOnStatement === true
+    statement = guard.statement ?? null
   }
   if (!draft.lines || draft.lines.length === 0) {
     return {
@@ -203,6 +217,8 @@ async function preflightInvoiceIssueParams(
     counterparty: issuedCounterparty,
     warning: gate.warning,
     buyer: buyer.buyer,
+    reliesOnStatement,
+    statement,
   }
 }
 
@@ -214,9 +230,9 @@ async function preflightInvoiceIssueParams(
  */
 export async function invoiceIssuePreflight(
   ctx: MutationsCtx,
-  input: { draft_id: string; billsOtherThanStripe?: string | null; draft_hash?: string | null },
+  input: { draft_id: string; billsOtherStatementId?: string | null; draft_hash?: string | null },
 ): Promise<PreflightResult> {
-  const pre = await preflightInvoiceIssueParams(ctx, input, false, "preflight")
+  const pre = await preflightInvoiceIssueParams(ctx, input, false)
   const result = toPreflightResult(pre)
   // The approval carries the fingerprint of the draft its card is drawn from, from the moment it
   // is made (a pinned param: a caller's own value is dropped), so the issue refuses the draft once
@@ -238,7 +254,8 @@ type InvoiceIssueInput = {
   /** The fingerprint of the draft the card was drawn from (pinned by the preflight). */
   draft_hash?: string | null
   due_at?: string | null
-  billsOtherThanStripe?: string | null
+  /** A person's statement of what else it bills (issuer-guard.ts), by id. */
+  billsOtherStatementId?: string | null
 }
 type InvoiceIssueResult = MutationResult<{
   document_id: string
@@ -296,30 +313,33 @@ async function issueDraftInvoice(
         ? { expiry_hours: ISSUE_APPROVAL_EXPIRY_HOURS }
         : {}),
       ...asHandlerSummary(
-        issueCard({
-          kind: "invoice_issue",
-          type: "invoice",
-          fromDraft: true,
-          customer: counterparty.legal_name,
-          country: counterparty.country,
-          currency: draft.currency,
-          lines: draft.lines,
-          totalMinor: total,
-          orderNumber: draft.shopify_order_number ?? null,
-          poNumber: draft.po_number ?? null,
-          dueAt: draft.due_at ?? null,
-          dueTerms: termsText(
-            (
-              await paymentTermsOf(ctx.db, {
-                issuer,
-                contactId: counterparty.contact_id,
-                externalRefs: draft.external_refs,
-              })
-            ).days,
-          ),
-          issuerName: issuer.legal_name,
-          draftId: input.draft_id,
-        }),
+        withStatementLine(
+          issueCard({
+            kind: "invoice_issue",
+            type: "invoice",
+            fromDraft: true,
+            customer: counterparty.legal_name,
+            country: counterparty.country,
+            currency: draft.currency,
+            lines: draft.lines,
+            totalMinor: total,
+            orderNumber: draft.shopify_order_number ?? null,
+            poNumber: draft.po_number ?? null,
+            dueAt: draft.due_at ?? null,
+            dueTerms: termsText(
+              (
+                await paymentTermsOf(ctx.db, {
+                  issuer,
+                  contactId: counterparty.contact_id,
+                  externalRefs: draft.external_refs,
+                })
+              ).days,
+            ),
+            issuerName: issuer.legal_name,
+            draftId: input.draft_id,
+          }),
+          pre.statement,
+        ),
       ),
       // Carry the draft's current due date / terms ON the approval payload so the
       // approver can SEE the terms and CORRECT them (NET-30 → NET-60) via
@@ -332,6 +352,8 @@ async function issueDraftInvoice(
         draft_id: input.draft_id,
         draft_hash: await issueFingerprint(ctx, draft, total),
         ...(draft.due_at ? { due_at: draft.due_at } : {}),
+        // The person's statement the card leans on, so the approved call meets the guard with it.
+        ...(pre.statement ? { billsOtherStatementId: pre.statement.id } : {}),
       },
       editable_fields: ["due_at"],
     })
@@ -359,7 +381,20 @@ async function issueDraftInvoice(
     // The amount on the card, or nothing is issued.
     ...(amount !== null ? { expected_total_minor: amount } : {}),
   })
-  const issued = await issueWithFxRate(ctx, issueInput, { onCommitted: landed })
+  // The statement it issues on is claimed first and used by this invoice: it lets nothing else through.
+  const issued = await issueOnStatement(
+    ctx,
+    pre.statement,
+    draft.id,
+    (useWith) =>
+      issueWithFxRate(
+        ctx,
+        { ...issueInput, commit_with: [...(issueInput.commit_with ?? []), ...useWith] },
+        { onCommitted: landed },
+      ),
+    (r) => (r.ok ? r.result.document_id : null),
+  )
+  if ("status" in issued) return issued
   if (!issued.ok) return issued.error
   const result = issued.result
   await withdrawIssueApprovals(ctx, draft, "issued")
@@ -472,8 +507,9 @@ export interface InvoiceCreateAndIssueInput {
   /** The intra-EU buyer is a private consumer although the org's data suggests a business
    *  (see QuoteCreateAndIssueInput.buyer_is_consumer). */
   buyer_is_consumer?: boolean | null
-  /** What this invoice bills when the customer also pays a live Stripe subscription (a person's statement). */
-  billsOtherThanStripe?: string | null
+  /** A person's statement of what this invoice bills when the customer also pays a live Stripe
+   *  subscription (issuer-guard.ts), by id: only a person writes it. */
+  billsOtherStatementId?: string | null
   items: DraftLineInput[]
 }
 
@@ -487,12 +523,13 @@ async function preflightInvoiceCreateAndIssueParams(
   ctx: MutationsCtx,
   rawInput: InvoiceCreateAndIssueInput,
   opts: InvoiceCreateAndIssueOptions = {},
-  stage: "preflight" | "handler" = "handler",
 ): Promise<
   | {
       ok: true
       input: Omit<InvoiceCreateAndIssueInput, "items"> & { items: DraftLine[] }
       notes: { value: string | null | undefined }
+      reliesOnStatement: boolean
+      statement: UsableStatement | null
       issuer: IssuerProfileRow
       buyer: BuyerVatFacts | null
     }
@@ -559,16 +596,17 @@ async function preflightInvoiceCreateAndIssueParams(
     }
   }
   // One customer, one issuer: a customer a live Stripe subscription bills is not invoiced again by
-  // hand. A Shopify order is its own sale.
-  if (!input.shopify_order_id) {
-    const guard = await checkIssuerGuard(ctx as GuardCtx, {
-      contactId: input.counterparty.contact_id ?? null,
-      emails: [input.counterparty.email],
-      billsOtherThanStripe: input.billsOtherThanStripe,
-      stage,
-    })
-    if (!guard.ok) return { ok: false, error: guard.error }
-  }
+  // hand. A Shopify order Shopify confirms is its own sale; an order id alone proves nothing.
+  const guard = await checkIssuerGuard(ctx as GuardCtx, {
+    contactId: input.counterparty.contact_id ?? null,
+    emails: [input.counterparty.email],
+    statementId: input.billsOtherStatementId,
+    target: { kind: "invoice", id: null },
+    shopifyOrderId: input.shopify_order_id,
+  })
+  if (!guard.ok) return { ok: false, error: guard.error }
+  const reliesOnStatement = guard.reliesOnStatement === true
+  const statement = guard.statement ?? null
   // Threshold check happens BEFORE persisting any draft — keeps the "above
   // threshold → no draft persisted as document" invariant the tests pin.
   // Resolve the issuer safely: default to the sole profile, or return a typed
@@ -602,7 +640,7 @@ async function preflightInvoiceCreateAndIssueParams(
     operation_category: input.operation_category ?? null,
   })
   if (!gate.ok) return { ok: false, error: gate.error }
-  return { ok: true, input, notes, issuer, buyer: buyerCheck.facts }
+  return { ok: true, input, notes, issuer, buyer: buyerCheck.facts, reliesOnStatement, statement }
 }
 
 /**
@@ -615,9 +653,7 @@ export async function invoiceCreateAndIssuePreflight(
   ctx: MutationsCtx,
   rawInput: InvoiceCreateAndIssueInput,
 ): Promise<PreflightResult> {
-  return toPreflightResult(
-    await preflightInvoiceCreateAndIssueParams(ctx, rawInput, {}, "preflight"),
-  )
+  return toPreflightResult(await preflightInvoiceCreateAndIssueParams(ctx, rawInput, {}))
 }
 
 type InvoiceCreateResult = MutationResult<{
@@ -638,7 +674,19 @@ export async function invoiceCreateAndIssue(
 ): Promise<InvoiceCreateResult> {
   const prepared = await prepareInvoiceCreateAndIssue(ctx, rawInput)
   if (!prepared.ok) return prepared.result
-  const issued = await issueWithFxRate(ctx, prepared.issueInput)
+  // The statement it issues on is claimed first and used by this invoice: it lets nothing else through.
+  const issued = await issueOnStatement(
+    ctx,
+    prepared.statement,
+    null,
+    (useWith) =>
+      issueWithFxRate(ctx, {
+        ...prepared.issueInput,
+        commit_with: [...(prepared.issueInput.commit_with ?? []), ...useWith],
+      }),
+    (r) => (r.ok ? r.result.document_id : null),
+  )
+  if ("status" in issued) return issued
   if (!issued.ok) return issued.error
   const result = issued.result
   return {
@@ -659,7 +707,7 @@ export async function prepareInvoiceCreateAndIssue(
   rawInput: InvoiceCreateAndIssueInput,
   opts: InvoiceCreateAndIssueOptions = {},
 ): Promise<
-  | { ok: true; issueInput: IssueInput }
+  | { ok: true; issueInput: IssueInput; statement: UsableStatement | null }
   | { ok: false; result: Exclude<InvoiceCreateResult, { status: "completed" }> }
 > {
   // The duplicate-invoice and issuer-resolution guards below ALSO run at stage time (the
@@ -667,7 +715,7 @@ export async function prepareInvoiceCreateAndIssue(
   // live invoice between staging and approval, so the executed call re-checks rather than trusts.
   const pre = await preflightInvoiceCreateAndIssueParams(ctx, rawInput, opts)
   if (!pre.ok) return { ok: false, result: pre.error }
-  const { input, notes, issuer, buyer } = pre
+  const { input, notes, issuer, buyer, statement } = pre
 
   const createClassifyInput: ClassifyInput = {
     issuer_country: issuer.country,
@@ -697,27 +745,30 @@ export async function prepareInvoiceCreateAndIssue(
     const approval = await ctx.requestApproval({
       tool_name: "invoicing:invoice_create_and_issue",
       ...asHandlerSummary(
-        issueCard({
-          kind: "invoice_create_and_issue",
-          type: "invoice",
-          fromDraft: false,
-          customer: input.counterparty.legal_name,
-          country: input.counterparty.country,
-          tax: taxPlan,
-          taxCountry: createClassifyInput.counterparty_country,
-          buyer,
-          currency: input.currency,
-          lines: input.items,
-          totalMinor: total,
-          orderNumber: input.shopify_order_number ?? null,
-          poNumber: input.po_number ?? null,
-          dueAt: input.due_at ?? null,
-          dueTerms: termsText(
-            (await paymentTermsOf(ctx.db, { issuer, contactId: input.counterparty.contact_id }))
-              .days,
-          ),
-          issuerName: issuer.legal_name,
-        }),
+        withStatementLine(
+          issueCard({
+            kind: "invoice_create_and_issue",
+            type: "invoice",
+            fromDraft: false,
+            customer: input.counterparty.legal_name,
+            country: input.counterparty.country,
+            tax: taxPlan,
+            taxCountry: createClassifyInput.counterparty_country,
+            buyer,
+            currency: input.currency,
+            lines: input.items,
+            totalMinor: total,
+            orderNumber: input.shopify_order_number ?? null,
+            poNumber: input.po_number ?? null,
+            dueAt: input.due_at ?? null,
+            dueTerms: termsText(
+              (await paymentTermsOf(ctx.db, { issuer, contactId: input.counterparty.contact_id }))
+                .days,
+            ),
+            issuerName: issuer.legal_name,
+          }),
+          statement,
+        ),
       ),
       // Pass the ORIGINAL wire payload (string money), not the normalised one:
       // `current_payload` crosses the JSON bridge and is persisted as the
@@ -759,5 +810,5 @@ export async function prepareInvoiceCreateAndIssue(
       lines: input.items,
     },
   }
-  return { ok: true, issueInput }
+  return { ok: true, issueInput, statement }
 }

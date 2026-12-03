@@ -272,11 +272,7 @@ describe("issue by itself", () => {
     ).toBe(65000)
     // The stage-time check refuses it as well, so no approval is ever asked for a stale change.
     expect(
-      await checkScheduleUpdate(
-        ctx,
-        { id: "sched-1", expected_version: 1, notes: "x" },
-        "preflight",
-      ),
+      await checkScheduleUpdate(ctx, { id: "sched-1", expected_version: 1, notes: "x" }),
     ).toMatchObject({
       error: { code: "schedule_changed" },
     })

@@ -31,7 +31,7 @@ A schedule an agent creates with `recurring_schedule_create` is started, or save
 
 ## When the customer already pays on Stripe
 
-If the customer has a Stripe subscription, the editor shows a conflict. Choose **Open their subscription**, **Pick another customer**, or **Bill something else**. The last one asks for one line, "What does this schedule bill instead?", so the list can say why two systems bill the same customer. **Start** stays off while the conflict is open.
+If the customer has a Stripe subscription, the editor shows a conflict. Choose **Open their subscription**, **Pick another customer**, or **Bill something else**. The last one asks for one line, "What does this schedule bill instead?", so the list can say why two systems bill the same customer: at least 5 characters, and not a yes/no word. Only a person writes it, in this editor; it is saved with their name, and the schedule's month-end rows go through on it while the schedule bills that customer. Moving the schedule to another customer clears it. An agent cannot write it for them. A row you add by hand to a month-end run for such a customer asks the same line, **Also bills**, under the add form. **Start** stays off while the conflict is open.
 
 ## Dates
 

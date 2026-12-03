@@ -16,12 +16,12 @@
 import { prepareItemSend } from "../einvoicing/run-send"
 import type { EinvCtx } from "../einvoicing/transmit"
 import type { IssueBatchOp } from "../issue"
-import { BILLED_BY_STRIPE } from "../issuer-guard"
+import { BILLED_BY_STRIPE, issueOnStatement, type UsableStatement } from "../issuer-guard"
 import { issueRunDraft } from "../mutations/invoice-issue"
 import type { ErrorEnvelope } from "../mutations/shared"
 import { KEPT_AFTER_STOP, stoppedScheduleNote } from "./end-schedule"
 import { amountWords, personReason } from "./failure-words"
-import { rowIssuerHold } from "./item-state"
+import { rowIssuerVerdict } from "./item-state"
 import {
   approvalStatus,
   approvedLateOn,
@@ -80,6 +80,7 @@ export async function recurringItemIssue(
   // One customer, one issuer: a row whose customer now pays a live Stripe subscription (a schedule
   // made before Stripe was connected), or that Stripe cannot be asked about, is not issued. Checked
   // before the claim, so no number is taken; the row stays a draft and says why.
+  let rowStatement: UsableStatement | null = null
   if (before.state === "approved") {
     const draftBefore = (await ctx.db.findOne(
       "documents",
@@ -108,10 +109,18 @@ export async function recurringItemIssue(
         `Item ${input.item_id} was not issued and no number was used: its schedule is ${String(schedule?.status)}. It is left out of the run and its draft kept; drafts_update with put_back puts it back.`,
       )
     }
-    const hold =
+    const verdict =
       draftBefore && draftBefore.status === "draft"
-        ? await rowIssuerHold(ctx, draftBefore, schedule)
+        ? await rowIssuerVerdict(ctx, draftBefore, schedule)
         : null
+    const hold = verdict && !verdict.ok ? verdict.reason : null
+    // A statement the row's own draft holds (a row added by hand) is used once it issues.
+    if (
+      verdict?.ok &&
+      verdict.statement &&
+      schedule?.bills_other_statement_id !== verdict.statement.id
+    )
+      rowStatement = verdict.statement
     if (hold) {
       const code =
         hold === BILLED_BY_STRIPE
@@ -119,7 +128,7 @@ export async function recurringItemIssue(
           : "subscription_check_unavailable"
       const message =
         code === "subscription_stream_conflict"
-          ? `Item ${input.item_id} was not issued and no number was used: its customer pays a live Stripe subscription, which already invoices them. It stays a draft; take it out of the run, or say on its schedule what else it bills.`
+          ? `Item ${input.item_id} was not issued and no number was used: its customer pays a live Stripe subscription, which already invoices them. It stays a draft; take it out of the run, or a person says what else it bills, in Invoicing: on its schedule, or on the row of the month-end run.`
           : `Item ${input.item_id} was not issued and no number was used: Stripe is connected but could not say whether its customer pays a subscription. It stays a draft, and the run names it until it is issued again.`
       if (code === "subscription_stream_conflict") {
         await ctx.db.update("recurring_run_items", input.item_id, {
@@ -220,18 +229,26 @@ export async function recurringItemIssue(
   }
   let issued: Awaited<ReturnType<typeof issueRunDraft>>
   try {
-    issued = await issueRunDraft(ctx, {
-      draft_id: draftId,
-      external_ref: externalRef,
-      lifecycle_log: carried,
-      ...(send ? { einvoice_send: send } : {}),
-      due_days: given?.days ?? null,
-      expected_total_minor:
-        item.approved_total_minor === null || item.approved_total_minor === undefined
-          ? null
-          : String(item.approved_total_minor),
-      commit_with: followers,
-    })
+    // A statement the row's draft holds is claimed first and used by this invoice, or given back.
+    issued = await issueOnStatement(
+      ctx,
+      rowStatement,
+      draftId,
+      (useWith) =>
+        issueRunDraft(ctx, {
+          draft_id: draftId,
+          external_ref: externalRef,
+          lifecycle_log: carried,
+          ...(send ? { einvoice_send: send } : {}),
+          due_days: given?.days ?? null,
+          expected_total_minor:
+            item.approved_total_minor === null || item.approved_total_minor === undefined
+              ? null
+              : String(item.approved_total_minor),
+          commit_with: [...followers, ...useWith],
+        }),
+      (r) => (r.status === "completed" ? r.document_id : null),
+    )
   } catch (err) {
     const lost = await lostRace()
     if (!lost) throw err

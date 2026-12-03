@@ -469,6 +469,8 @@ export async function parkForPerson(
   toolName: string,
   what: string,
   payload: unknown,
+  /** Facts the card shows first (a person's statement the call leans on). */
+  facts: string[] = [],
 ): Promise<{ status: "pending_approval"; approval_id: string | null; message: string } | null> {
   if (ctx.approval) return null
   if (!noPersonBehind(await turnOf(ctx))) return null
@@ -477,7 +479,7 @@ export async function parkForPerson(
     summary: what.slice(0, 200),
     summary_detail: {
       subtitle: "Asked with no person behind the turn, so a person decides it",
-      lines: ["Nothing on the month-end run changes until it is approved."],
+      lines: [...facts, "Nothing on the month-end run changes until it is approved."].slice(0, 8),
     },
     current_payload: payload,
   })

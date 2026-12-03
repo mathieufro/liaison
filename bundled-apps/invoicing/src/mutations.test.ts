@@ -2369,10 +2369,12 @@ describe("documents.convert_to_invoice", () => {
       shopify_draft_order_id: null,
       external_refs: {},
     })
-    failing.ctx.executeTool = async () => ({
-      status: "error",
-      error: { code: "forced", message: "forced failure" },
-    })
+    // The local convert fails; every other call (the issuer guard's Stripe check) answers as usual.
+    const answer = failing.ctx.executeTool
+    failing.ctx.executeTool = async (name: string, params: unknown) =>
+      name === "invoicing:documents_convert_local"
+        ? { status: "error", error: { code: "forced", message: "forced failure" } }
+        : answer(name, params as never)
     const refused = await documentsConvertToInvoice(failing.ctx, {
       operation_category: "goods",
       source_document_id: "00000000-0000-4000-8000-00000000010b",
