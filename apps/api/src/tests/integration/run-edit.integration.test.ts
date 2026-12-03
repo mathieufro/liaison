@@ -264,6 +264,52 @@ describe("editing a month-end run on the real kernel", () => {
     expect(String((await itemsOf(fx.runId))[0]?.note)).toContain("Last invoice")
   }, 120_000)
 
+  it("ending the schedule leaves its row in a later open run out, and put back brings it back", async () => {
+    const fx = await drafted(1)
+    const schedule = fx.schedules[0] as string
+    // December is drafted while November's run is still open.
+    setSystemTime(new Date("2026-12-29T09:00:00Z"))
+    await runJob("recurring-draft")
+    const decRow = async () => {
+      const [row] = await sql<Row[]>`
+        SELECT i.id, i.state, i.note, i.document_id FROM app_invoicing.recurring_run_items i
+        WHERE i.schedule_id = ${schedule} AND i.period_key = '2026-12'`
+      return row as Row
+    }
+    expect((await decRow()).state).toBe("ready")
+    const [nov] = await itemsOf(fx.runId)
+    // The last month billed is October: November's row and December's are both left out.
+    const ended = await call("drafts_discard", {
+      draft_id: String(nov?.document_id),
+      applies: "end_schedule",
+      ends_on: "2026-10-31",
+    })
+    expect(ended.error).toBeUndefined()
+    expect(ended.data).toMatchObject({ ok: true, itemState: "left_out" })
+    expect(((ended.data?.notes ?? []) as string[]).join(" ")).toContain("a later month-end run")
+    const dec = await decRow()
+    expect(dec.state).toBe("left_out")
+    expect(String(dec.note)).toContain("Schedule ended")
+    // Put back: the end is restored and December's row is back in its run.
+    const back = await call("drafts_update", {
+      ...(await asRead(String(nov?.document_id))),
+      put_back: true,
+    })
+    expect(back.error).toBeUndefined()
+    expect((await scheduleOf(schedule)).ends_on).toBeNull()
+    const again = await decRow()
+    expect(again.state).toBe("ready")
+    expect(String(again.note ?? "")).not.toContain("Schedule ended")
+    // Ending inside November keeps November as the last invoice and still stops December.
+    const last = await call("drafts_discard", {
+      draft_id: String(nov?.document_id),
+      applies: "end_schedule",
+      ends_on: "2026-11-30",
+    })
+    expect(last.data).toMatchObject({ ok: true, itemState: "ready" })
+    expect((await decRow()).state).toBe("left_out")
+  }, 120_000)
+
   it("ending names what it does not stop and writes nothing to the payment connector or an agreement", async () => {
     const fx = await drafted(1, { paidBy: "card_link", numbered: true })
     const [item] = await itemsOf(fx.runId)

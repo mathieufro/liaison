@@ -12,12 +12,11 @@ import { formatMoneyMinor } from "../money"
 import type { ErrorEnvelope, MutationsCtx } from "../mutations/shared"
 import {
   billsDeliveredPeriod,
-  KEPT_AFTER_STOP,
+  leaveOutOpenRows,
   SCHEDULE_ENDED,
   SCHEDULE_PAUSED,
 } from "./end-schedule"
 import { lastMonthOnRun, type MonthOnRun } from "./project-retainer"
-import { type EditCtx, logRunEdit, stageRunCardAfterRemoval } from "./restage"
 import {
   appliedRenewalsOf,
   droppedTermsOf,
@@ -1453,68 +1452,6 @@ export async function recurringSchedulePause(
         : `Schedule ${current.id} is paused and bills nothing until someone resumes it with recurring_schedule_update status active.`) +
       runNote,
   }
-}
-
-/** Row states of a month-end run that can still become an invoice. */
-const OPEN_ROW_STATES = new Set(["ready", "needs_fix", "approved", "waiting_reapproval"])
-
-/**
- * A pause or an end reaches the month-end run already drafted: the schedule's rows that are not
- * issued yet are left out with `note` (their drafts kept, so a person can put one back), and each
- * run's card follows. A row `keep` answers true for stays in the run. Returns how many rows were
- * left out and how many kept.
- */
-async function leaveOutOpenRows(
-  ctx: RecurringCtx,
-  scheduleId: string,
-  note: string,
-  opts: { keep?: (item: Record<string, unknown>) => boolean } = {},
-): Promise<{ leftOut: number; kept: number }> {
-  const items = (await ctx.db.findMany("recurring_run_items", {
-    where: { schedule_id: scheduleId },
-    limit: 500,
-  })) as Array<Record<string, unknown>>
-  const runs = new Set<string>()
-  let leftOut = 0
-  let kept = 0
-  for (const item of items) {
-    if (!OPEN_ROW_STATES.has(String(item.state))) continue
-    const draft = (await ctx.db.findOne("documents", String(item.document_id))) as Record<
-      string,
-      unknown
-    > | null
-    if (draft && draft.status !== "draft") continue
-    if (opts.keep?.(item)) {
-      kept += 1
-      continue
-    }
-    // A new pause or end is a new decision: a row put back after an earlier one is taken out too.
-    const notes = (typeof item.note === "string" && item.note ? item.note.split(" · ") : []).filter(
-      (n) => n !== KEPT_AFTER_STOP,
-    )
-    if (!notes.includes(note)) notes.push(note)
-    await ctx.db.update("recurring_run_items", String(item.id), {
-      state: "left_out",
-      approved_hash: null,
-      send_grant: null,
-      note: notes.join(" · "),
-    })
-    if (draft) {
-      await logRunEdit(ctx as EditCtx, String(draft.id), {
-        kind: "take_out",
-        fields: [{ field: "state", from: item.state, to: "left_out" }],
-        applies: "this_month",
-      })
-    }
-    runs.add(String(item.run_id))
-    leftOut += 1
-  }
-  // The card waiting on each run drops the row; without the approval surface (a bare ctx) the
-  // run's next job restages it.
-  if ("requestApproval" in ctx && typeof (ctx as Partial<EditCtx>).requestApproval === "function") {
-    for (const runId of runs) await stageRunCardAfterRemoval(ctx as EditCtx, runId)
-  }
-  return { leftOut, kept }
 }
 
 /**

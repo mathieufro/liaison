@@ -1125,10 +1125,16 @@ async function updateRunDraft(
   }
   const beforeLines = await runDraftLines(ctx, draftId)
   const notes: string[] = []
+  let keptPastEnd = false
   if (input.put_back) {
-    const { restoredEndsOn } = await putBack(ectx, rd)
-    if (restoredEndsOn !== undefined)
-      notes.push(`The schedule's end is back to ${restoredEndsOn ?? "none"}.`)
+    const back = await putBack(ectx, rd)
+    keptPastEnd = back.endsBefore
+    if (back.restoredEndsOn !== undefined)
+      notes.push(`The schedule's end is back to ${back.restoredEndsOn ?? "none"}.`)
+    if (back.restoredRows > 0)
+      notes.push(
+        `Its row${back.restoredRows === 1 ? "" : "s"} in ${back.restoredRows === 1 ? "a later month-end run is" : `${back.restoredRows} later month-end runs are`} back in ${back.restoredRows === 1 ? "its run" : "their runs"} too.`,
+      )
   }
   if (keys.length > 0) {
     const written = await updatePlainDraft(ctx, { draft_id: draftId, patch }, mode)
@@ -1174,7 +1180,7 @@ async function updateRunDraft(
       ? {
           noteRemove: [LAST_INVOICE, SCHEDULE_PAUSED, SCHEDULE_ENDED],
           // Put back while its schedule is paused or ended: the row issues with the run anyway.
-          ...(rd.schedule?.status === "paused" || rd.schedule?.status === "ended"
+          ...(rd.schedule?.status === "paused" || rd.schedule?.status === "ended" || keptPastEnd
             ? { noteAdd: [KEPT_AFTER_STOP] }
             : {}),
         }
