@@ -200,8 +200,20 @@ class SignIn(private val api: LiaisonApi, private val auth: AuthStore) {
      * [ApiError.RateLimited] with code `STEP_UP_CODES_EXHAUSTED`.
      */
     @Throws(ApiError::class, CancellationException::class)
-    suspend fun deleteAccount(stepUpCode: String, traceId: String = TraceId.next()): AccountDeletion {
-        api.deleteAccount(DeleteAccountRequest(stepUpCode = stepUpCode), traceId)
+    suspend fun deleteAccount(stepUpCode: String, traceId: String = TraceId.next()): AccountDeletion =
+        deleteAccountWith(DeleteAccountRequest(stepUpCode = stepUpCode), traceId)
+
+    /**
+     * [deleteAccount] confirmed by the account's password instead of the emailed code, for
+     * a profile whose `passwordConfirmsDeletion` is true. A wrong password is a 422; the
+     * sign-in's limits apply ([ApiError.RateLimited]: offer the emailed code).
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun deleteAccountWithPassword(password: String, traceId: String = TraceId.next()): AccountDeletion =
+        deleteAccountWith(DeleteAccountRequest(currentPassword = password), traceId)
+
+    private suspend fun deleteAccountWith(body: DeleteAccountRequest, traceId: String): AccountDeletion {
+        api.deleteAccount(body, traceId)
         auth.signOutLocally(SignOutReason.ACCOUNT_DELETED)
         return AccountDeletion.AccountDeleted
     }
@@ -212,8 +224,16 @@ class SignIn(private val api: LiaisonApi, private val auth: AuthStore) {
      * `OPERATOR_ORG`, `WORKSPACE_BUSY`) throw [ApiError.Http] and keep the session.
      */
     @Throws(ApiError::class, CancellationException::class)
-    suspend fun deleteWorkspaceAndAccount(stepUpCode: String, traceId: String = TraceId.next()): AccountDeletion {
-        val result = when (val data = api.deleteWorkspaceAndAccount(DeleteAccountRequest(stepUpCode = stepUpCode), traceId)) {
+    suspend fun deleteWorkspaceAndAccount(stepUpCode: String, traceId: String = TraceId.next()): AccountDeletion =
+        deleteWorkspaceWith(DeleteAccountRequest(stepUpCode = stepUpCode), traceId)
+
+    /** [deleteWorkspaceAndAccount] confirmed by the account's password (see [deleteAccountWithPassword]). */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun deleteWorkspaceAndAccountWithPassword(password: String, traceId: String = TraceId.next()): AccountDeletion =
+        deleteWorkspaceWith(DeleteAccountRequest(currentPassword = password), traceId)
+
+    private suspend fun deleteWorkspaceWith(body: DeleteAccountRequest, traceId: String): AccountDeletion {
+        val result = when (val data = api.deleteWorkspaceAndAccount(body, traceId)) {
             is DeleteWorkspaceAndAccountDataClosed -> AccountDeletion.WorkspaceClosed(data.deleteAfter)
             is DeleteWorkspaceAndAccountDataDeleting -> AccountDeletion.WorkspaceDeleting
         }

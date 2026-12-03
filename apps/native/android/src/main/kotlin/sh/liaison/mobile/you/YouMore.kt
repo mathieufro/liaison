@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.ZoneId
@@ -71,6 +72,9 @@ object YouTags {
     const val DELETE_SCREEN = "you.deleteAccount"
     const val DELETE_SEND = "you.deleteAccount.send"
     const val DELETE_CODE = "you.deleteAccount.code"
+    const val DELETE_USE_PASSWORD = "you.deleteAccount.usePassword"
+    const val DELETE_PASSWORD = "you.deleteAccount.password"
+    const val DELETE_USE_CODE = "you.deleteAccount.useCode"
     const val DELETE_DEMO = "you.deleteAccount.demoCode"
     const val DELETE_CONFIRM = "you.deleteAccount.confirm"
     const val DELETE_FINAL = "you.deleteAccount.final"
@@ -244,6 +248,43 @@ fun AccountDeletionSection(model: AccountDeletionModel) {
         if (ui.step == DeletionStep.INTRO) {
             Padded { BodyText(stringResource(R.string.kernel_deleteAccount_codeStep)) }
             Padded { PrimaryButton(stringResource(R.string.kernel_deleteAccount_sendCode), model::sendCode, enabled = !ui.working, testTag = YouTags.DELETE_SEND) }
+            // Only for an account that may confirm with its password: never a password field otherwise.
+            if (model.passwordOffered) {
+                Padded {
+                    SecondaryButton(
+                        stringResource(R.string.kernel_deleteAccount_usePassword),
+                        model::usePassword,
+                        enabled = !ui.working,
+                        testTag = YouTags.DELETE_USE_PASSWORD,
+                    )
+                }
+            }
+        } else if (ui.step == DeletionStep.PASSWORD) {
+            Padded { BodyText(stringResource(R.string.kernel_deleteAccount_passwordStep)) }
+            Padded {
+                OutlinedTextField(
+                    value = ui.password,
+                    onValueChange = model::setPassword,
+                    label = { Text(stringResource(R.string.kernel_deleteAccount_passwordLabel)) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    modifier = Modifier.fillMaxWidth().testTag(YouTags.DELETE_PASSWORD),
+                )
+            }
+            Padded {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PrimaryButton(stringResource(confirmLabel(ui.mode)), { confirming = true }, enabled = ui.canDelete, testTag = YouTags.DELETE_CONFIRM)
+                }
+            }
+            Padded {
+                SecondaryButton(
+                    stringResource(R.string.kernel_deleteAccount_useCode),
+                    model::useCode,
+                    enabled = !ui.working,
+                    testTag = YouTags.DELETE_USE_CODE,
+                )
+            }
         } else {
             Padded {
                 BodyText(if (model.email.isBlank()) stringResource(R.string.kernel_deleteAccount_codeSent) else stringResource(R.string.native_account_codeSentTo, model.email))

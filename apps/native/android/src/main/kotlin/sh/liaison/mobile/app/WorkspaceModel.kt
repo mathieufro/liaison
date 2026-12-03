@@ -43,6 +43,8 @@ data class ProfileSummary(
     val email: String,
     val avatarUrl: String? = null,
     val totpEnabled: Boolean = false,
+    /** The deletion may be confirmed with the account's password (server says so; false when unknown). */
+    val passwordConfirmsDeletion: Boolean = false,
 )
 
 /** One Home row: an attention item. Urgency is the sort order only (calm UI). */
@@ -476,7 +478,10 @@ class WorkspaceModel(
     }
 
     private fun remember(profile: GetOwnProfileData) {
-        val summary = ProfileSummary(profile.id, profile.orgId, profile.name, profile.email, profile.avatarUrl, profile.totpEnabled)
+        val summary = ProfileSummary(
+            profile.id, profile.orgId, profile.name, profile.email, profile.avatarUrl, profile.totpEnabled,
+            passwordConfirmsDeletion = profile.passwordConfirmsDeletion == true,
+        )
         _profile.value = summary
         store.set(profileKey(server.origin), json.encodeToString(ProfileSummary.serializer(), summary))
     }

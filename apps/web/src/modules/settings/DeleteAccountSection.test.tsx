@@ -29,7 +29,7 @@ function json(reply: Reply): Response {
   })
 }
 
-function stubServer(replies: { stepUp?: Reply; del?: Reply }) {
+function stubServer(replies: { stepUp?: Reply; del?: Reply; me?: Reply }) {
   const calls: Array<{ url: string; body: unknown }> = []
   vi.stubGlobal(
     "fetch",
@@ -39,6 +39,11 @@ function stubServer(replies: { stepUp?: Reply; del?: Reply }) {
       calls.push({ url, body })
       if (url.includes("/auth/totp/step-up")) {
         return json(replies.stepUp ?? { status: 200, body: { data: { sent: true } } })
+      }
+      if (url.includes("/users/me")) {
+        return json(
+          replies.me ?? { status: 200, body: { data: { passwordConfirmsDeletion: false } } },
+        )
       }
       if (url.includes("/auth/account/delete")) {
         return json(replies.del ?? { status: 200, body: { data: { deleted: true } } })
@@ -95,7 +100,71 @@ describe("DeleteAccountSection", () => {
     expect(screen.getByText("What stays")).toBeInTheDocument()
     expect(screen.getByText(/stays in the organization without your name/)).toBeInTheDocument()
     expect(screen.getByText(/other organizations are not affected/)).toBeInTheDocument()
-    expect(screen.getByText(/A password is not enough/)).toBeInTheDocument()
+    expect(screen.getByText(/we email you a 6-digit code/)).toBeInTheDocument()
+  })
+
+  it("never offers a password to an account that may not confirm with one", async () => {
+    stubServer({})
+    renderSection()
+    fireEvent.click(screen.getByRole("button", { name: "Delete my account" }))
+    await screen.findByText("What is deleted")
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Email me a code" })).toBeInTheDocument(),
+    )
+    expect(screen.queryByRole("button", { name: "Use my password instead" })).toBeNull()
+    expect(screen.queryByLabelText("Account password")).toBeNull()
+  })
+
+  const PASSWORD_ACCOUNT = { status: 200, body: { data: { passwordConfirmsDeletion: true } } }
+
+  it("deletes with the account password instead of a code, sending no code", async () => {
+    const calls = stubServer({ me: PASSWORD_ACCOUNT })
+    renderSection()
+    fireEvent.click(screen.getByRole("button", { name: "Delete my account" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Use my password instead" }))
+    fireEvent.input(await screen.findByLabelText("Account password"), {
+      target: { value: "correct horse" },
+    })
+    fireEvent.click(screen.getByRole("button", { name: "Delete my account for good" }))
+    await waitFor(() => expect(logoutMock).toHaveBeenCalledTimes(1))
+    expect(calls.find((c) => c.url.includes("/account/delete"))?.body).toEqual({
+      currentPassword: "correct horse",
+    })
+    expect(calls.some((c) => c.url.includes("/totp/step-up"))).toBe(false)
+  })
+
+  it("shows a wrong password and a locked password in words, and can go back to the code", async () => {
+    stubServer({
+      me: PASSWORD_ACCOUNT,
+      del: {
+        status: 422,
+        body: { error: { code: "INVALID_ARGUMENT", message: "Invalid password" } },
+      },
+    })
+    renderSection()
+    fireEvent.click(screen.getByRole("button", { name: "Delete my account" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Use my password instead" }))
+    fireEvent.input(await screen.findByLabelText("Account password"), { target: { value: "nope" } })
+    fireEvent.click(screen.getByRole("button", { name: "Delete my account for good" }))
+    expect(await screen.findByText(/That password is not right/)).toBeInTheDocument()
+    expect(logoutMock).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: "Email me a code instead" }))
+    expect(await screen.findByRole("button", { name: "Email me a code" })).toBeInTheDocument()
+  })
+
+  it("a rate-limited password says to use the code", async () => {
+    stubServer({
+      me: PASSWORD_ACCOUNT,
+      del: { status: 429, body: { error: { code: "RATE_LIMITED", message: "Too many attempts" } } },
+    })
+    renderSection()
+    fireEvent.click(screen.getByRole("button", { name: "Delete my account" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Use my password instead" }))
+    fireEvent.input(await screen.findByLabelText("Account password"), { target: { value: "x" } })
+    fireEvent.click(screen.getByRole("button", { name: "Delete my account for good" }))
+    expect(
+      await screen.findByText(/Confirm with an emailed code, or try again later/),
+    ).toBeInTheDocument()
   })
 
   it("sends the code for the account deletion, deletes with it, and signs out", async () => {

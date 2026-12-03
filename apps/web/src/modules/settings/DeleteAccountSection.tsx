@@ -2,8 +2,10 @@
 //
 // "Delete my account" (spec S19), on the Security screen next to the password
 // and two-factor settings, so web, desktop and the phone's You screen all reach
-// it. The dialog says what is deleted and what stays, then the emailed code is
-// the only confirmation (a password does not satisfy it). On a demo box the
+// it. The dialog says what is deleted and what stays, then the emailed code
+// confirms it; an account that signs in with a password alone may type that
+// password instead (the profile's `passwordConfirmsDeletion`; no password field
+// is ever shown to an account without one). On a demo box the
 // reserved App Review org gets the code back in the response, and the dialog
 // shows it: the reviewer cannot read that mailbox. On success the app signs
 // out; in the mobile shell through the shell, so it forgets the stored server
@@ -22,9 +24,13 @@ import { Dialog } from "~/ui/Dialog"
 import { Input } from "~/ui/Input"
 
 /** Which sentence explains a refusal. The server's own words stay English. */
-function refusalKey(err: unknown): string {
+function refusalKey(err: unknown, by: "code" | "password"): string {
   if (err instanceof ApiError) {
     if (err.status === 409) return "kernel.deleteAccount.lastAdmin"
+    if (by === "password") {
+      if (err.status === 429) return "kernel.deleteAccount.passwordLocked"
+      if (err.status === 422 || err.status === 400) return "kernel.deleteAccount.wrongPassword"
+    }
     // The code is checked by its own words too: the refusal is about the code
     // whichever status carried it (assertStepUp answers 422).
     if (err.status === 422 || err.status === 400 || /step-up code|wrong codes/i.test(err.message)) {
@@ -46,6 +52,11 @@ const DeleteAccountSection: Component = () => {
   const [codeSent, setCodeSent] = createSignal(false)
   const [demoCode, setDemoCode] = createSignal<string | null>(null)
   const [code, setCode] = createSignal("")
+  const [password, setPassword] = createSignal("")
+  // "password" only after the person chose it, and only offered when the
+  // profile says this account may confirm with its password.
+  const [by, setBy] = createSignal<"code" | "password">("code")
+  const [passwordOffered, setPasswordOffered] = createSignal(false)
   const [busy, setBusy] = createSignal(false)
   const [refusal, setRefusal] = createSignal<string | null>(null)
 
@@ -53,8 +64,21 @@ const DeleteAccountSection: Component = () => {
     setCodeSent(false)
     setDemoCode(null)
     setCode("")
+    setPassword("")
+    setBy("code")
     setRefusal(null)
     setOpen(true)
+    api
+      .get<{ passwordConfirmsDeletion?: boolean } | null>("/users/me", {
+        suppressGlobalError: true,
+      })
+      .then((me) => setPasswordOffered(me?.passwordConfirmsDeletion === true))
+      .catch(() => setPasswordOffered(false))
+  }
+
+  function choose(method: "code" | "password") {
+    setRefusal(null)
+    setBy(method)
   }
 
   async function sendCode() {
@@ -82,11 +106,11 @@ const DeleteAccountSection: Component = () => {
     try {
       await api.post(
         authApiPath("/account/delete"),
-        { stepUpCode: code().trim() },
+        by() === "password" ? { currentPassword: password() } : { stepUpCode: code().trim() },
         { suppressGlobalError: true },
       )
     } catch (err) {
-      setRefusal(refusalKey(err))
+      setRefusal(refusalKey(err, by()))
       setBusy(false)
       return
     }
@@ -128,44 +152,107 @@ const DeleteAccountSection: Component = () => {
           </div>
 
           <Show
-            when={codeSent()}
+            when={by() === "password"}
             fallback={
-              <div class="mt-4 flex flex-col gap-3">
-                <Show when={refusal()}>
-                  {(key) => (
-                    <p role="alert" class="text-xs text-error">
-                      {i18n.t(key())}
-                    </p>
-                  )}
-                </Show>
-                <div class="flex justify-end gap-2">
-                  <Button variant="outline" size="sm" onClick={() => setOpen(false)}>
-                    {i18n.t("kernel.deleteAccount.cancel")}
-                  </Button>
-                  <Button size="sm" onClick={sendCode} loading={busy()}>
-                    {i18n.t("kernel.deleteAccount.sendCode")}
-                  </Button>
-                </div>
-              </div>
+              <Show
+                when={codeSent()}
+                fallback={
+                  <div class="mt-4 flex flex-col gap-3">
+                    <Show when={refusal()}>
+                      {(key) => (
+                        <p role="alert" class="text-xs text-error">
+                          {i18n.t(key())}
+                        </p>
+                      )}
+                    </Show>
+                    <div class="flex justify-end gap-2">
+                      <Button variant="outline" size="sm" onClick={() => setOpen(false)}>
+                        {i18n.t("kernel.deleteAccount.cancel")}
+                      </Button>
+                      <Show when={passwordOffered()}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => choose("password")}
+                          data-testid="delete-account-use-password"
+                        >
+                          {i18n.t("kernel.deleteAccount.usePassword")}
+                        </Button>
+                      </Show>
+                      <Button size="sm" onClick={sendCode} loading={busy()}>
+                        {i18n.t("kernel.deleteAccount.sendCode")}
+                      </Button>
+                    </div>
+                  </div>
+                }
+              >
+                <form onSubmit={confirm} class="mt-4 flex flex-col gap-3">
+                  <p class="text-xs text-text-secondary">
+                    {i18n.t("kernel.deleteAccount.codeSent")}
+                  </p>
+                  <Show when={demoCode()}>
+                    {(demo) => (
+                      <p
+                        class="text-xs font-medium text-text"
+                        data-testid="delete-account-demo-code"
+                      >
+                        {i18n.t("kernel.deleteAccount.demoCode", { code: demo() })}
+                      </p>
+                    )}
+                  </Show>
+                  <Input
+                    label={i18n.t("kernel.deleteAccount.codeLabel")}
+                    placeholder="000000"
+                    maxLength={6}
+                    value={code()}
+                    onInput={(e) => setCode((e.currentTarget as HTMLInputElement).value)}
+                    autocomplete="one-time-code"
+                    inputmode="numeric"
+                  />
+                  <Show when={refusal()}>
+                    {(key) => (
+                      <p role="alert" class="text-xs text-error">
+                        {i18n.t(key())}
+                      </p>
+                    )}
+                  </Show>
+                  <div class="flex flex-wrap justify-end gap-2">
+                    <Button type="button" variant="ghost" size="sm" onClick={sendCode}>
+                      {i18n.t("kernel.deleteAccount.resend")}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setOpen(false)}
+                    >
+                      {i18n.t("kernel.deleteAccount.cancel")}
+                    </Button>
+                    <Button
+                      type="submit"
+                      variant="danger"
+                      size="sm"
+                      loading={busy()}
+                      disabled={code().trim().length !== 6}
+                    >
+                      {i18n.t("kernel.deleteAccount.confirm")}
+                    </Button>
+                  </div>
+                </form>
+              </Show>
             }
           >
             <form onSubmit={confirm} class="mt-4 flex flex-col gap-3">
-              <p class="text-xs text-text-secondary">{i18n.t("kernel.deleteAccount.codeSent")}</p>
-              <Show when={demoCode()}>
-                {(demo) => (
-                  <p class="text-xs font-medium text-text" data-testid="delete-account-demo-code">
-                    {i18n.t("kernel.deleteAccount.demoCode", { code: demo() })}
-                  </p>
-                )}
-              </Show>
+              <p class="text-xs text-text-secondary">
+                {i18n.t("kernel.deleteAccount.passwordStep")}
+              </p>
               <Input
-                label={i18n.t("kernel.deleteAccount.codeLabel")}
-                placeholder="000000"
-                maxLength={6}
-                value={code()}
-                onInput={(e) => setCode((e.currentTarget as HTMLInputElement).value)}
-                autocomplete="one-time-code"
-                inputmode="numeric"
+                label={i18n.t("kernel.deleteAccount.passwordLabel")}
+                type="password"
+                value={password()}
+                onInput={(e) => setPassword((e.currentTarget as HTMLInputElement).value)}
+                autocomplete="current-password"
+                data-testid="delete-account-password"
               />
               <Show when={refusal()}>
                 {(key) => (
@@ -175,8 +262,8 @@ const DeleteAccountSection: Component = () => {
                 )}
               </Show>
               <div class="flex flex-wrap justify-end gap-2">
-                <Button type="button" variant="ghost" size="sm" onClick={sendCode}>
-                  {i18n.t("kernel.deleteAccount.resend")}
+                <Button type="button" variant="ghost" size="sm" onClick={() => choose("code")}>
+                  {i18n.t("kernel.deleteAccount.useCode")}
                 </Button>
                 <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)}>
                   {i18n.t("kernel.deleteAccount.cancel")}
@@ -186,7 +273,7 @@ const DeleteAccountSection: Component = () => {
                   variant="danger"
                   size="sm"
                   loading={busy()}
-                  disabled={code().trim().length !== 6}
+                  disabled={password().length === 0}
                 >
                   {i18n.t("kernel.deleteAccount.confirm")}
                 </Button>

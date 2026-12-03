@@ -32,13 +32,16 @@ enum AccountDeleteAnswer: Equatable, Sendable {
     case soleMember(WorkspaceTiming?)
 }
 
-/// The deletion calls of one server (S15): the emailed step-up code, then the delete.
+/// The deletion calls of one server (S15): the emailed step-up code, then the delete; or the
+/// account's password instead of the code, when the profile allows it.
 @MainActor
 protocol AccountDeleting: AnyObject {
     /// Emails the code (purpose `account_delete`). Answers the demo code a demo server shows.
     func requestDeletionCode() async throws(CoreFailure) -> String?
     func deleteAccount(code: String) async throws(CoreFailure) -> AccountDeleteAnswer
     func deleteWorkspaceAndAccount(code: String) async throws(CoreFailure) -> DeletionOutcome
+    func deleteAccount(password: String) async throws(CoreFailure) -> AccountDeleteAnswer
+    func deleteWorkspaceAndAccount(password: String) async throws(CoreFailure) -> DeletionOutcome
 }
 
 /// The notice shown over sign-in once the account is gone.
@@ -61,6 +64,8 @@ final class AccountDeletionModel {
         case intro
         /// The code was sent: enter it.
         case code
+        /// The person chose to confirm with the account's password instead of a code.
+        case password
         /// The last admin with other members: the way out, nothing else to do here.
         case lastAdmin
     }
@@ -79,6 +84,9 @@ final class AccountDeletionModel {
     private(set) var errorKey: String?
     private(set) var demoCode: String?
     var code = ""
+    var password = ""
+    /// The profile says this account may confirm with its password: offered beside the code.
+    let passwordOffered: Bool
 
     private let deleter: AccountDeleting
     private let isOffline: () -> Bool
@@ -90,18 +98,36 @@ final class AccountDeletionModel {
     init(
         host: String, email: String, deleter: AccountDeleting,
         isOffline: @escaping () -> Bool, onDeleted: @escaping (DeletionOutcome) -> Void,
-        onUnconfirmed: @escaping () -> Void = {}
+        onUnconfirmed: @escaping () -> Void = {}, passwordOffered: Bool = false
     ) {
         self.host = host
         self.email = email
+        self.passwordOffered = passwordOffered
         self.deleter = deleter
         self.isOffline = isOffline
         self.onDeleted = onDeleted
         self.onUnconfirmed = onUnconfirmed
     }
 
-    /// A six-digit code is typed.
-    var canDelete: Bool { !working && code.filter(\.isNumber).count == 6 }
+    /// A six-digit code is typed (or a password, on the password step).
+    var canDelete: Bool {
+        !working && (step == .password ? !password.isEmpty : code.filter(\.isNumber).count == 6)
+    }
+
+    /// The password instead of a code (only when `passwordOffered`).
+    func usePassword() {
+        guard passwordOffered, !working else { return }
+        errorKey = nil
+        step = .password
+    }
+
+    /// Back to the emailed code from the password step.
+    func useCode() {
+        guard !working else { return }
+        password = ""
+        errorKey = nil
+        step = .intro
+    }
 
     func sendCode() async {
         guard !working else { return }
@@ -124,10 +150,13 @@ final class AccountDeletionModel {
         working = true
         defer { working = false }
         let entered = code.filter(\.isNumber)
+        let byPassword = step == .password
         do {
-            let answer: AccountDeleteAnswer = switch mode {
-            case .account: try await deleter.deleteAccount(code: entered)
-            case .workspace: .deleted(try await deleter.deleteWorkspaceAndAccount(code: entered))
+            let answer: AccountDeleteAnswer = switch (mode, byPassword) {
+            case (.account, false): try await deleter.deleteAccount(code: entered)
+            case (.account, true): try await deleter.deleteAccount(password: password)
+            case (.workspace, false): .deleted(try await deleter.deleteWorkspaceAndAccount(code: entered))
+            case (.workspace, true): .deleted(try await deleter.deleteWorkspaceAndAccount(password: password))
             }
             switch answer {
             case .deleted(let outcome):
@@ -145,7 +174,7 @@ final class AccountDeletionModel {
                 errorKey = "native.account.checkDeleted"
                 onUnconfirmed()
             } else {
-                apply(Self.refusal(error))
+                apply(byPassword ? Self.passwordRefusal(error) : Self.refusal(error))
             }
         }
     }
@@ -186,6 +215,17 @@ final class AccountDeletionModel {
         case .rateLimited: .message("kernel.deleteAccount.tooManyAttempts")
         case .offline: .message("native.account.offline")
         default: .message("kernel.deleteAccount.failed")
+        }
+    }
+
+    /// A refused password: wrong (422/400) or locked by the sign-in's limits (429); the
+    /// rest as for a code.
+    static func passwordRefusal(_ failure: CoreFailure) -> Refusal {
+        switch failure {
+        case .rejected(409, _): refusal(failure)
+        case .rejected(422, _), .rejected(400, _): .message("kernel.deleteAccount.wrongPassword")
+        case .rateLimited: .message("kernel.deleteAccount.passwordLocked")
+        default: refusal(failure)
         }
     }
 

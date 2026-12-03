@@ -25,7 +25,9 @@ import org.junit.Assert.assertNull
 import sh.liaison.mobile.LiaisonApp
 import sh.liaison.mobile.SERVER
 import sh.liaison.mobile.app.WorkspaceModel
+import sh.liaison.mobile.PROFILE_JSON
 import sh.liaison.mobile.TestWorld
+import sh.liaison.mobile.json
 import sh.liaison.mobile.app.AppPhase
 import sh.liaison.mobile.eventually
 import sh.liaison.mobile.shell.FakePlatform
@@ -82,6 +84,33 @@ class YouUiTest {
         click(YouTags.DELETED_DONE)
         eventually { world.app.deletionNotice.value == null }
         assertTrue(world.server.seen.contains("/api/auth/account/delete"))
+    }
+
+    @Test
+    fun aPasswordAccountDeletesWithItsPasswordAndNoCodeIsSent() {
+        world.server.ok("/api/users/me", PROFILE_JSON.replace("\"totpEnabled\":false", "\"totpEnabled\":false,\"passwordConfirmsDeletion\":true"))
+        var sentBody = ""
+        world.server.routes["/api/auth/account/delete"] = { request ->
+            sentBody = world.server.bodyOf(request)
+            json("""{"data":{"deleted":true,"approvalsCancelled":0}}""")
+        }
+        openDeletion()
+        compose.onNodeWithTag(YouTags.DELETE_USE_PASSWORD).performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag(YouTags.DELETE_PASSWORD).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag(YouTags.DELETE_PASSWORD).performScrollTo().performTextInput("correct horse")
+        compose.onNodeWithTag(YouTags.DELETE_CONFIRM).performScrollTo().performClick()
+        compose.waitUntil(5_000) { dialog(YouTags.DELETE_FINAL) }
+        click(YouTags.DELETE_FINAL)
+        eventually(message = "signed out") { world.app.state.value.phase == AppPhase.Onboarding }
+        assertTrue(sentBody, sentBody.contains("\"currentPassword\":\"correct horse\""))
+        assertFalse("no code was asked for", world.server.seen.contains("/api/auth/totp/step-up"))
+    }
+
+    @Test
+    fun noPasswordIsOfferedToAnAccountWithoutTheFlag() {
+        openDeletion()
+        compose.onNodeWithTag(YouTags.DELETE_SEND).assertExists()
+        compose.onNodeWithTag(YouTags.DELETE_USE_PASSWORD).assertDoesNotExist()
     }
 
     @Test

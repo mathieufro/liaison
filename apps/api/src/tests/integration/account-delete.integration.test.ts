@@ -4,7 +4,10 @@
 // middleware, the real step-up store in Redis and the real erasure.
 //
 // Pinned here:
-//   * the deletion is confirmed by the emailed code ONLY: a password is refused,
+//   * the deletion is confirmed by the emailed code or, for an account that
+//     signs in with a password alone, by that password under the sign-in's
+//     limits (same counters, lockout and daily budget); an account without a
+//     password or with two-factor sign-in is refused the password path,
 //   * five wrong codes delete the stored code, so the right one no longer works,
 //   * the last admin of the org is refused with 409 and a reason,
 //   * a success erases the account, deletes its push tokens, cancels the
@@ -28,16 +31,44 @@ import { invalidateDemoMarker, reservedMarker, visitorMarker } from "~/modules/d
 import * as minimal from "~/seed/tiers/minimal"
 import { markDemoOrgForTest } from "~/tests/helpers/demo-org"
 import { createTestOrg } from "~/tests/helpers/org"
-import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
+import { acquireTestLock, clearRedisPatterns, releaseTestLock } from "~/tests/route-test-setup"
 
 beforeAll(async () => {
   await acquireTestLock()
 })
 afterAll(releaseTestLock)
 
-afterEach(() => {
+afterEach(async () => {
   DemoModeTestAccess.set(null)
+  // The password path shares the sign-in's brute-force counters (per address and per IP).
+  await clearRedisPatterns(["bruteforce:*", "account-fail*"])
 })
+
+async function setUserColumns(userId: string, cols: { passwordless?: boolean; totp?: boolean }) {
+  await withSystemDb("account-delete-test-user-columns", (tx) =>
+    tx.execute(drizzleSql`
+      UPDATE kernel.users
+         SET password_hash = CASE WHEN ${cols.passwordless === true} THEN NULL ELSE password_hash END,
+             totp_enabled = ${cols.totp === true}
+       WHERE id = ${userId}::uuid`),
+  )
+}
+
+async function profileFlag(bearer: string): Promise<unknown> {
+  const res = await app.request("/api/users/me", { headers: headers(bearer) })
+  expect(res.status).toBe(200)
+  return ((await res.json()) as { data: { passwordConfirmsDeletion?: unknown } }).data
+    .passwordConfirmsDeletion
+}
+
+async function signIn(email: string, password: string): Promise<number> {
+  const res = await app.request("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  })
+  return res.status
+}
 
 function headers(bearer: string): Record<string, string> {
   return { Authorization: `Bearer ${bearer}`, "Content-Type": "application/json" }
@@ -113,15 +144,69 @@ async function approvalRow(id: string): Promise<{ status: string; reason: string
 }
 
 describe("POST /api/auth/account/delete", () => {
-  test("a password does not confirm the deletion; only the emailed code does", async () => {
-    const { member } = await memberSession()
-    const res = await deleteAccount(member.bearer, { currentPassword: "Passw0rd!" })
-    expect(res.status).toBe(400)
-    const body = (await res.json()) as { error?: { message?: string } }
-    expect(JSON.stringify(body)).toMatch(/emailed code/i)
-    // Still a live account: the session works.
-    const me = await app.request("/api/auth/totp/status", { headers: headers(member.bearer) })
-    expect(me.status).toBe(200)
+  test("the account's password confirms the deletion as an alternative to the code", async () => {
+    const { admin } = await memberSession()
+    const person = await minimal.person(admin.orgId, { role: "member" })
+    const member = await minimal.sessionOf(person)
+    expect(await profileFlag(member.bearer)).toBe(true)
+    const res = await deleteAccount(member.bearer, { currentPassword: minimal.MINIMAL_PASSWORD })
+    expect(res.status).toBe(200)
+    expect(((await res.json()) as { data: { deleted: boolean } }).data.deleted).toBe(true)
+    // No code was ever asked for, and the session is gone with the account.
+    const again = await app.request("/api/auth/totp/status", { headers: headers(member.bearer) })
+    expect(again.status).toBe(401)
+  })
+
+  test("a wrong password is a 422, audited, and counts on the sign-in's own counters", async () => {
+    const { admin } = await memberSession()
+    const person = await minimal.person(admin.orgId, { role: "member" })
+    const member = await minimal.sessionOf(person)
+    for (let i = 0; i < 5; i++) {
+      const res = await deleteAccount(member.bearer, { currentPassword: "not-the-password" })
+      expect(res.status).toBe(422)
+    }
+    // Locked like a sign-in: the right password is now refused here...
+    const locked = await deleteAccount(member.bearer, { currentPassword: minimal.MINIMAL_PASSWORD })
+    expect(locked.status).toBe(429)
+    // ...and the sign-in itself is locked by the same wrong answers.
+    expect(await signIn(person.email, minimal.MINIMAL_PASSWORD)).toBe(429)
+    expect(Number(await redis.get(`bruteforce:email:${person.email.toLowerCase()}`))).toBe(5)
+    const audited = await withSystemDb("account-delete-test-audit", (tx) =>
+      tx.execute(drizzleSql`
+        SELECT count(*)::int AS n FROM kernel.pending_events
+         WHERE org_id = ${admin.orgId}::uuid AND payload->>'entity' = 'auth'
+           AND payload->>'action' = 'step_up_fail' AND payload->>'entityId' = ${person.id}`),
+    )
+    expect(extractRows<{ n: number }>(audited)[0]?.n).toBe(5)
+    // The emailed code still works while the password is locked.
+    const byCode = await deleteAccount(member.bearer, {
+      stepUpCode: await plantCode(member.userId),
+    })
+    expect(byCode.status).toBe(200)
+  })
+
+  test("a sign-in lockout refuses the password path too", async () => {
+    const { admin } = await memberSession()
+    const person = await minimal.person(admin.orgId, { role: "member" })
+    const member = await minimal.sessionOf(person)
+    for (let i = 0; i < 5; i++) expect(await signIn(person.email, "not-the-password")).toBe(401)
+    const res = await deleteAccount(member.bearer, { currentPassword: minimal.MINIMAL_PASSWORD })
+    expect(res.status).toBe(429)
+    expect(await profileFlag(member.bearer)).toBe(true)
+  })
+
+  test("an account without a password, or with two-factor sign-in, confirms with the code only", async () => {
+    for (const cols of [{ passwordless: true }, { totp: true }]) {
+      const { member } = await memberSession()
+      await setUserColumns(member.userId, cols)
+      expect(await profileFlag(member.bearer)).toBe(false)
+      const res = await deleteAccount(member.bearer, { currentPassword: minimal.MINIMAL_PASSWORD })
+      expect(res.status).toBe(400)
+      expect(JSON.stringify(await res.json())).toMatch(/emailed code/i)
+      // Still a live account: the session works.
+      const me = await app.request("/api/auth/totp/status", { headers: headers(member.bearer) })
+      expect(me.status).toBe(200)
+    }
   })
 
   test("five wrong codes delete the stored code; the right code then fails", async () => {

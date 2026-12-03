@@ -26,6 +26,19 @@ final class FakeDeleter: AccountDeleting {
         workspaceCodes.append(code)
         return try workspaceResult.get()
     }
+
+    private(set) var accountPasswords: [String] = []
+    private(set) var workspacePasswords: [String] = []
+
+    func deleteAccount(password: String) async throws(CoreFailure) -> AccountDeleteAnswer {
+        accountPasswords.append(password)
+        return try accountResult.get()
+    }
+
+    func deleteWorkspaceAndAccount(password: String) async throws(CoreFailure) -> DeletionOutcome {
+        workspacePasswords.append(password)
+        return try workspaceResult.get()
+    }
 }
 
 @MainActor
@@ -42,11 +55,59 @@ final class AccountDeletionTests: XCTestCase {
         unconfirmed = 0
     }
 
-    private func model(host: String = "acme.example.com", email: String = "elodie@acme.example") -> AccountDeletionModel {
+    private func model(
+        host: String = "acme.example.com", email: String = "elodie@acme.example", passwordOffered: Bool = false
+    ) -> AccountDeletionModel {
         AccountDeletionModel(
             host: host, email: email, deleter: deleter,
             isOffline: { [unowned self] in self.offline }, onDeleted: { [unowned self] in self.outcomes.append($0) },
-            onUnconfirmed: { [unowned self] in self.unconfirmed += 1 })
+            onUnconfirmed: { [unowned self] in self.unconfirmed += 1 }, passwordOffered: passwordOffered)
+    }
+
+    func testTheAccountPasswordDeletesInsteadOfACodeWhenOffered() async {
+        let m = model(passwordOffered: true)
+        m.usePassword()
+        XCTAssertEqual(m.step, .password)
+        XCTAssertFalse(m.canDelete)
+        m.password = "correct horse"
+        XCTAssertTrue(m.canDelete)
+        await m.delete()
+        XCTAssertEqual(deleter.accountPasswords, ["correct horse"])
+        XCTAssertEqual(deleter.sent, 0, "no code was sent")
+        XCTAssertEqual(outcomes, [.accountDeleted])
+    }
+
+    func testNoPasswordStepWhenTheProfileDoesNotOfferIt() {
+        let m = model()
+        m.usePassword()
+        XCTAssertEqual(m.step, .intro)
+    }
+
+    func testAWrongOrLockedPasswordSaysSoAndTheCodeIsStillThere() async {
+        let m = model(passwordOffered: true)
+        m.usePassword()
+        m.password = "nope"
+        deleter.accountResult = .failure(.rejected(status: 422, code: nil))
+        await m.delete()
+        XCTAssertEqual(m.errorKey, "kernel.deleteAccount.wrongPassword")
+        deleter.accountResult = .failure(.rateLimited(retryAfterSeconds: 60, code: nil))
+        await m.delete()
+        XCTAssertEqual(m.errorKey, "kernel.deleteAccount.passwordLocked")
+        m.useCode()
+        XCTAssertEqual(m.step, .intro)
+        XCTAssertEqual(m.password, "")
+        XCTAssertTrue(outcomes.isEmpty)
+    }
+
+    func testTheSoleMemberMovesToTheWorkspaceWithTheSamePassword() async {
+        let m = model(passwordOffered: true)
+        m.usePassword()
+        m.password = "correct horse"
+        deleter.accountResult = .success(.soleMember(.immediate))
+        await m.delete()
+        XCTAssertEqual(m.mode, .workspace)
+        await m.delete()
+        XCTAssertEqual(deleter.workspacePasswords, ["correct horse"])
     }
 
     private func soleMember(_ timing: WorkspaceTiming?, host: String) async -> AccountDeletionModel {

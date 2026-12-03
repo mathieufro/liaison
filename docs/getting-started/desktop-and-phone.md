@@ -124,7 +124,7 @@ When the connection drops, after sleep, a network change or the app coming back 
 
 ### Delete your account
 
-The delete-account row under **You** > **Security** erases your account in that workspace. The app emails you a code, then asks once more before it deletes. If you are the only member, it deletes the workspace too and says when. If you are the only admin of a workspace with other members, make one of them an admin first. It needs a connection.
+The delete-account row under **You** > **Security** erases your account in that workspace. The app emails you a code (or, if you sign in with a password and no two-step verification, you can type that password instead), then asks once more before it deletes. If you are the only member, it deletes the workspace too and says when. If you are the only admin of a workspace with other members, make one of them an admin first. It needs a connection.
 
 ## Apps your organization installed
 
