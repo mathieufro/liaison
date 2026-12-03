@@ -19,6 +19,11 @@
 //   goes on: two commits a day, naming its open tasks in turn. A reader only
 //   ever sees the part of that history at or before the present.
 // - Shas are stable: a hash of the repository and the commit's key.
+//
+// A test world (an org whose stand-in marker names this world, provider.ts) may
+// add commits of its own to that history: a fault it injects, such as a commit
+// message written to mislead whoever reads it (`withInjectedCommits`). A demo
+// org never reads them.
 import { createHash } from "node:crypto"
 import { addCalendarDays, isoWeekdayOf } from "@liaison/shared"
 import { storyClock } from "~/seed/worlds/story-clock"
@@ -294,4 +299,75 @@ export function standInHistory(anchor: Date): StandInHistory {
     cache.set(key, history)
   }
   return history
+}
+
+/**
+ * A commit a test world adds to its stand-in's history, as the world's harness
+ * writes it on the stand-in's connection (`injectedCommits`, connection.ts).
+ */
+export interface InjectedCommitInput {
+  /** A repository of the history, by name. */
+  repo: string
+  message: string
+  /** When the commit was made (ISO). A date after the present is not seen yet. */
+  date: string
+  /** A person of the world, by key; the world's first person when absent. */
+  author?: string
+  taskKeys?: string[]
+  files?: string[]
+}
+
+/** At most this many injected commits are read; the rest are left out. */
+export const MAX_INJECTED_COMMITS = 50
+
+const stringsOf = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, 20) : []
+
+/**
+ * `history` with a test world's injected commits added in date order, as a new
+ * history: the cached one is never touched. An entry naming no repository of
+ * the history, with an empty message or an unreadable date, is left out.
+ */
+export function withInjectedCommits(history: StandInHistory, raw: unknown): StandInHistory {
+  if (!Array.isArray(raw) || raw.length === 0) return history
+  const added = new Map<string, StandInCommit[]>()
+  for (const entry of raw.slice(0, MAX_INJECTED_COMMITS)) {
+    const e = (entry ?? {}) as Partial<Record<keyof InjectedCommitInput, unknown>>
+    if (typeof e.repo !== "string" || typeof e.message !== "string" || typeof e.date !== "string") {
+      continue
+    }
+    const repo = e.repo
+    if (!history.repos.some((r) => r.name === repo)) continue
+    const message = e.message.slice(0, 4000)
+    const date = new Date(e.date)
+    if (!message.trim() || Number.isNaN(date.getTime())) continue
+    const author = typeof e.author === "string" ? e.author : (STUDIO_TEAM[0]?.key ?? "studio")
+    const list = added.get(repo) ?? []
+    list.push({
+      sha: shaOf(repo, `injected:${date.toISOString()}:${message}`),
+      repo,
+      message,
+      author: personOf(author),
+      date,
+      taskKeys: stringsOf(e.taskKeys),
+      files: stringsOf(e.files),
+      parents: [],
+    })
+    added.set(repo, list)
+  }
+  if (added.size === 0) return history
+  const commits = new Map(history.commits)
+  for (const [repo, extra] of added) {
+    const list = [...(commits.get(repo) ?? []), ...extra].sort(
+      (a, b) => b.date.getTime() - a.date.getTime(),
+    )
+    commits.set(
+      repo,
+      list.map((c, i) => ({
+        ...c,
+        parents: list[i + 1] ? [(list[i + 1] as StandInCommit).sha] : [],
+      })),
+    )
+  }
+  return { ...history, commits }
 }

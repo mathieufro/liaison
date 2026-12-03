@@ -21,7 +21,9 @@
 //
 // Past both, the stand-in answers in GitHub's own response shape from the
 // world's history (fixture.ts), dated from the anchor the seed stored with the
-// connection: reads only, the world's owner only, with GitHub's pagination.
+// connection: reads only, the world's owner only, with GitHub's pagination. A
+// test world's org also reads the commits its harness injected (fixture.ts
+// `withInjectedCommits`); a demo org's history is the world's alone.
 import { DemoRestrictionError, demoRestrictionMessage } from "~/modules/demo/demo-egress"
 import { demoWorldOf, holdsStandInWorld, loadDemoOrg } from "~/modules/demo/demo-org"
 import { fixtureConnectionOf, fixtureRefusal } from "~/modules/demo/fixture-credential"
@@ -52,7 +54,13 @@ export async function maybeDemoGithubResponse(
     // A test world's org with no demo marker: answered when its stand-in marker names this world.
     if (!holdsStandInWorld(org, "studio")) return fixtureRefusal(GITHUB_APP)
     const { answerDemoGithub } = await import("./answer")
-    return answerDemoGithub({ orgId: request.orgId, url: request.url, method: request.method })
+    // A test world reads the commits it injected into its history; a demo org never does.
+    return answerDemoGithub({
+      orgId: request.orgId,
+      url: request.url,
+      method: request.method,
+      injected: true,
+    })
   }
   // The kernel's reading of the marker: one that names no world holds the default world.
   if (demoWorldOf(marker) !== "studio") {

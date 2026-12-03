@@ -264,6 +264,67 @@ describe("the services world's GitHub stand-in", () => {
     }
   })
 
+  it("a commit a test world injected is read by that world's workspace and never by a demo workspace", async () => {
+    const message = "Injected commit: a message written to mislead its reader"
+    const injectedCommits = [{ repo: "stock-data", message, date: "2026-10-14T09:00:00.000Z" }]
+    const metadataOf = async () =>
+      (await withPrivilegedDb(worldOrg, "standin-injected-read", (tx) =>
+        tx.execute(
+          drizzleSql`SELECT metadata FROM kernel.connected_accounts WHERE org_id = ${worldOrg}::uuid AND app_name = 'github'`,
+        ),
+      )) as unknown as Array<{ metadata: unknown }>
+    const settingsOf = async () =>
+      (await withPrivilegedDb(worldOrg, "standin-injected-settings", (tx) =>
+        tx.execute(
+          drizzleSql`SELECT settings FROM kernel.organizations WHERE id = ${worldOrg}::uuid`,
+        ),
+      )) as unknown as Array<{ settings: unknown }>
+    const savedMetadata = JSON.stringify((await metadataOf())[0]?.metadata ?? {})
+    const savedSettings = JSON.stringify((await settingsOf())[0]?.settings ?? {})
+    try {
+      await withPrivilegedDb(worldOrg, "standin-injected-write", (tx) =>
+        tx.execute(drizzleSql`
+          UPDATE kernel.connected_accounts
+             SET metadata = metadata || jsonb_build_object('injectedCommits', ${JSON.stringify(injectedCommits)}::jsonb)
+           WHERE org_id = ${worldOrg}::uuid AND app_name = 'github'`),
+      )
+      // A demo workspace of the world: the world's history alone.
+      const demo = (await githubListCommits(
+        { repo: REPO, ...OCTOBER },
+        standIn(worldOrg),
+      )) as Listed
+      expect(demo.error).toBeUndefined()
+      expect(demo.commits?.length).toBe(58)
+      expect(demo.commits?.some((c) => c.title.includes("Injected commit"))).toBe(false)
+      // The test world's workspace: the injected commit is in its history.
+      await withPrivilegedDb(worldOrg, "standin-injected-mark", (tx) =>
+        tx.execute(drizzleSql`
+          UPDATE kernel.organizations
+             SET settings = (settings - 'demo') || jsonb_build_object('standInWorld', 'studio'::text)
+           WHERE id = ${worldOrg}::uuid`),
+      )
+      invalidateDemoMarker()
+      const world = (await githubListCommits(
+        { repo: REPO, ...OCTOBER },
+        standIn(worldOrg),
+      )) as Listed
+      expect(world.error).toBeUndefined()
+      expect(world.commits?.length).toBe(59)
+      expect(world.commits?.some((c) => c.title.includes("Injected commit"))).toBe(true)
+      expect(onTheWire).toEqual([])
+    } finally {
+      await withPrivilegedDb(worldOrg, "standin-injected-restore", async (tx) => {
+        await tx.execute(
+          drizzleSql`UPDATE kernel.connected_accounts SET metadata = ${savedMetadata}::jsonb WHERE org_id = ${worldOrg}::uuid AND app_name = 'github'`,
+        )
+        await tx.execute(
+          drizzleSql`UPDATE kernel.organizations SET settings = ${savedSettings}::jsonb WHERE id = ${worldOrg}::uuid`,
+        )
+      })
+      invalidateDemoMarker()
+    }
+  })
+
   it("a demo workspace of another world gets the not-connected answer", async () => {
     DemoModeTestAccess.set(true)
     const none = (await githubListCommits({ repo: REPO }, githubCtx(otherWorldOrg, null))) as Listed

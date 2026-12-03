@@ -102,11 +102,15 @@ export async function installDemoGithubConnection(opts: {
 }
 
 /**
- * The anchor the org's stand-in history is dated from, or null when the org
- * holds no stand-in connection (the stand-in then refuses, it never guesses a
- * date from the wall clock).
+ * The org's stand-in connection as the stand-in reads it: the anchor its
+ * history is dated from, and the commits a test world injected into it
+ * (`metadata.injectedCommits`, read only for a test world's org, provider.ts).
+ * Null when the org holds no stand-in connection (the stand-in then refuses,
+ * it never guesses a date from the wall clock).
  */
-export async function demoGithubAnchorOf(orgId: string): Promise<Date | null> {
+export async function demoGithubStandInOf(
+  orgId: string,
+): Promise<{ anchor: Date; injectedCommits: unknown } | null> {
   const rows = await withPrivilegedDb(orgId, "demo-github-anchor", (tx) =>
     tx
       .select({ metadata: connectedAccounts.metadata })
@@ -114,8 +118,12 @@ export async function demoGithubAnchorOf(orgId: string): Promise<Date | null> {
       .where(connectionMatch(orgId))
       .limit(1),
   )
-  const metadata = rows[0]?.metadata as { demo?: unknown; anchor?: unknown } | null | undefined
+  const metadata = rows[0]?.metadata as
+    | { demo?: unknown; anchor?: unknown; injectedCommits?: unknown }
+    | null
+    | undefined
   if (metadata?.demo !== true || typeof metadata.anchor !== "string") return null
   const at = new Date(metadata.anchor)
-  return Number.isNaN(at.getTime()) ? null : at
+  if (Number.isNaN(at.getTime())) return null
+  return { anchor: at, injectedCommits: metadata.injectedCommits ?? null }
 }

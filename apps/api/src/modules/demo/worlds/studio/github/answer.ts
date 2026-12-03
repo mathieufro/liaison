@@ -16,8 +16,13 @@
 // handed out lives on the stand-in's reserved host.
 //
 // History is cut at the present: a commit dated after it has not happened yet.
-import { demoGithubAnchorOf } from "./connection"
-import { type StandInCommit, type StandInPull, standInHistory } from "./fixture"
+import { demoGithubStandInOf } from "./connection"
+import {
+  type StandInCommit,
+  type StandInPull,
+  standInHistory,
+  withInjectedCommits,
+} from "./fixture"
 import {
   DEMO_GITHUB_OWNER,
   DEMO_GITHUB_READER_LOGIN,
@@ -123,11 +128,16 @@ function parseDate(v: string | null): number | null {
   return Number.isNaN(t) ? null : t
 }
 
-/** The stand-in's answer to one request of an org holding the services world. */
+/**
+ * The stand-in's answer to one request of an org holding the services world.
+ * `injected`: the history holds the commits the org's test world injected
+ * (provider.ts sets it for a test world's org only, never for a demo org).
+ */
 export async function answerDemoGithub(request: {
   orgId: string
   url: string
   method: string
+  injected?: boolean
 }): Promise<Response> {
   if (String(request.method).toUpperCase() !== "GET") {
     return json(405, {
@@ -143,8 +153,8 @@ export async function answerDemoGithub(request: {
     return notFound()
   }
   if (url.hostname.toLowerCase() !== GITHUB_API_HOST) return notFound()
-  const anchor = await demoGithubAnchorOf(request.orgId)
-  if (!anchor) {
+  const standIn = await demoGithubStandInOf(request.orgId)
+  if (!standIn) {
     return json(403, {
       message:
         "This organization holds no services world GitHub stand-in, so nothing was read and nothing was sent to GitHub.",
@@ -152,7 +162,9 @@ export async function answerDemoGithub(request: {
     })
   }
   const now = Date.now()
-  const history = standInHistory(anchor)
+  const history = request.injected
+    ? withInjectedCommits(standInHistory(standIn.anchor), standIn.injectedCommits)
+    : standInHistory(standIn.anchor)
   const visible = (repo: string) =>
     (history.commits.get(repo) ?? []).filter((c) => c.date.getTime() <= now)
   /** A pull request merged after the present reads as still open. */
