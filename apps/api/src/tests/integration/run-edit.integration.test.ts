@@ -491,10 +491,21 @@ describe("editing a month-end run on the real kernel", () => {
     await call("drafts_update", { ...(await asRead(draft)), patch: { notes: "First" } }, "agent")
     const second = await call("drafts_update", { ...stale, patch: { notes: "Second" } })
     expect(second.error).toContain("draft_changed")
-    // Who, in words: never a raw id (B2c-3).
-    expect(second.error).toContain("by a teammate's agent")
+    // Who, by name: the person whose agent wrote it, never a raw id (B2c-3).
+    const [me] = await sql<Array<{ name: string }>>`
+      SELECT name FROM kernel.users WHERE id = ${world.actor.userId}`
+    expect(me?.name).toBeTruthy()
+    expect(second.error).toContain(`by ${me?.name}'s agent`)
     expect(second.error).not.toContain(String(world.agentId))
+    expect(second.error).not.toContain(String(world.actor.userId))
     expect((await docOf(draft)).notes).toBe("First")
+    // A person's own change names the person.
+    const staleAgain = await asRead(draft)
+    await new Promise((r) => setTimeout(r, 5))
+    await call("drafts_update", { ...(await asRead(draft)), patch: { notes: "Person" } }, "person")
+    const third = await call("drafts_update", { ...staleAgain, patch: { notes: "Late" } })
+    expect(third.error).toContain("draft_changed")
+    expect(third.error).toContain(`(by ${me?.name} at `)
     const none = await call("drafts_update", { draft_id: draft, patch: { notes: "Third" } })
     expect(none.error).toContain("if_unchanged_since_required")
   }, 120_000)

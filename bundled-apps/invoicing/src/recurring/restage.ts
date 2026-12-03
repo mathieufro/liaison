@@ -180,16 +180,36 @@ function sameInstant(a: string | null, b: string): boolean {
   return x !== null && y !== null ? x === y : a === b
 }
 
-/** Who made the draft's latest change, in words. */
-function lastChangeOf(draft: Row): string {
+/** The org directory a run edit reads a person's name from (the kernel's `findOne("users")`). */
+export type PeopleDirectory = {
+  kernel?: { findOne(entity: "users", id: string): Promise<Record<string, unknown> | null> }
+}
+
+/** A person's name from the directory, or null when it cannot be read. */
+async function personName(ctx: PeopleDirectory, userId: unknown): Promise<string | null> {
+  if (typeof userId !== "string" || userId === "" || !ctx.kernel) return null
+  try {
+    const user = await ctx.kernel.findOne("users", userId)
+    const name = typeof user?.name === "string" ? user.name.trim() : ""
+    return name || null
+  } catch {
+    return null
+  }
+}
+
+/** Who made the draft's latest change, in words: their name, never a raw id. */
+async function lastChangeOf(ctx: PeopleDirectory, draft: Row): Promise<string> {
   const log = jsonOf<Row[]>(draft.lifecycle_log, [])
   const last = [...log].reverse().find((e) => e.event === "run_edit")
   if (!last) return "by the month-end run"
-  // Never a raw id: the row's change log names the person to whoever opens it.
-  const who = last.routine_id
-    ? "by a routine"
-    : last.agent_id
-      ? "by a teammate's agent"
+  if (last.routine_id) return `by a routine at ${String(last.at)}`
+  const name = await personName(ctx, last.actor_user_id)
+  const who = last.agent_id
+    ? name
+      ? `by ${name}'s agent`
+      : "by a teammate's agent"
+    : name
+      ? `by ${name}`
       : "by a teammate"
   return `${who} at ${String(last.at)}`
 }
@@ -199,7 +219,7 @@ function lastChangeOf(draft: Row): string {
  * means someone changed it since, and nothing is written.
  */
 export async function checkUnchangedSince(
-  ctx: Pick<RunCtx, "db">,
+  ctx: Pick<RunCtx, "db"> & PeopleDirectory,
   rd: RunDraft,
   given: string | undefined,
 ): Promise<void> {
@@ -219,7 +239,7 @@ export async function checkUnchangedSince(
   const t = await rowAmounts(ctx, rd.draft, lines, issuer)
   refuse(
     "draft_changed",
-    `Draft ${String(rd.draft.id)} changed since you read it (${lastChangeOf(rd.draft)}), so nothing was changed. It now bills ${String(rd.draft.counterparty_name ?? "its customer")} ${t.total.toString()} minor units incl. tax, updated_at "${current ?? ""}". Read it again and pass that updated_at to write over it.`,
+    `Draft ${String(rd.draft.id)} changed since you read it (${await lastChangeOf(ctx, rd.draft)}), so nothing was changed. It now bills ${String(rd.draft.counterparty_name ?? "its customer")} ${t.total.toString()} minor units incl. tax, updated_at "${current ?? ""}". Read it again and pass that updated_at to write over it.`,
   )
 }
 
