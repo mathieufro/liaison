@@ -266,10 +266,17 @@ final class HomeSearchSessionsUITests: XCTestCase {
 
     // ---- bug report --------------------------------------------------------------------
 
+    /// You's "Report a bug" row sits below the fold on an iPhone: scroll to it, then open it.
+    private func openBugReport(_ app: XCUIApplication) {
+        let entry = element(app, "settings-bug-report")
+        for _ in 0..<6 where !(entry.exists && entry.isHittable) { app.swipeUpColumns() }
+        XCTAssertTrue(entry.exists && entry.isHittable, "settings-bug-report")
+        entry.tap()
+    }
+
     func testTheBugReportShowsWhatItSendsAndSendsOnce() {
         let app = launch(["-LiaisonStubTab", "you"])
-        wait(app, "settings-bug-report")
-        element(app, "settings-bug-report").tap()
+        openBugReport(app)
         wait(app, "bug-report")
         element(app, "bug-report-text").tap()
         element(app, "bug-report-text").typeText("The export drops the last row")
@@ -291,8 +298,7 @@ final class HomeSearchSessionsUITests: XCTestCase {
 
     func testATypedReportIsNotLostToAStraySwipe() {
         let app = launch(["-LiaisonStubTab", "you"])
-        wait(app, "settings-bug-report")
-        element(app, "settings-bug-report").tap()
+        openBugReport(app)
         wait(app, "bug-report-text")
         element(app, "bug-report-text").tap()
         element(app, "bug-report-text").typeText("Crash")
@@ -304,8 +310,7 @@ final class HomeSearchSessionsUITests: XCTestCase {
 
     func testATeamOnlyServerListsTheAgentsDraftInFull() {
         let app = launch(["-LiaisonStubTab", "you", "-LiaisonStubTeamOnly"])
-        wait(app, "settings-bug-report")
-        element(app, "settings-bug-report").tap()
+        openBugReport(app)
         wait(app, "bug-report-team-only")
         let draft = element(app, "bug-report-draft-d1")
         for _ in 0..<8 where !draft.exists { app.collectionViews.firstMatch.swipeUp(velocity: .slow) }
