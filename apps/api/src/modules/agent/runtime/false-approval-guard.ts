@@ -55,9 +55,6 @@ import {
   threadHasPendingApproval,
 } from "~/modules/approvals/resolve-ref"
 
-/** How many steps the corrective continuation may take. */
-export const FALSE_APPROVAL_CORRECTION_MAX_STEPS = 6
-
 /** Written between the false text and the correction on the live stream. */
 export const CORRECTION_SEPARATOR = "\n\n"
 
