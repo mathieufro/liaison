@@ -1,0 +1,1 @@
+Closing or narrowing who can see an agreement says mail and notifications already sent stay; the agent card says it too -> bundled-apps/agreements/src/agreements.ts:707

@@ -84,7 +84,7 @@ Saving a template makes a new version. An agreement copies the text of the versi
 
 Each agreement has an organization access (none, viewer, editor) and a list of named people. With **none**, only the people on the list can read the agreement, its drafts, versions, signatures and evidence, whatever role or permission anyone else holds, administrators included. The person who creates an agreement starts on its list as an editor. The list is never empty, a viewer cannot change it, and an agent's change waits for a person.
 
-In the editor, adding someone who cannot open the Agreements app saves the share and shows a notice saying so, so you know to give them access. A change that is refused shows the reason instead of failing silently.
+In the editor, adding someone who cannot open the Agreements app saves the share and shows a notice saying so, so you know to give them access. Closing an agreement others could see, or taking someone off its list, says at that moment that mail and notifications already sent about it stay in the mailboxes they reached: the change hides it from then on and recalls nothing. An agent's card for such a change says it too. A change that is refused shows the reason instead of failing silently.
 
 What comes from a closed agreement follows its list: Home items and notifications about it reach only the people on the list, a routine whose owner is not on the list does not run on its events, and what an agent writes after reading it can be read only by the people on the list.
 

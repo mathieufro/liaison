@@ -7559,7 +7559,10 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
           return null
         })
       if (notice) {
-        envelope = { data: { ...(written as Record<string, unknown>), access_notice: notice } }
+        // The app's own notice about the change (what it does not undo) is kept beside it.
+        const own = (written as Record<string, unknown>).access_notice
+        const both = typeof own === "string" && own.trim() !== "" ? `${own} ${notice}` : notice
+        envelope = { data: { ...(written as Record<string, unknown>), access_notice: both } }
       }
     }
   }
