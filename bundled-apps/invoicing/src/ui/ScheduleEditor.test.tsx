@@ -4,6 +4,7 @@
 // Stripe subscription and nobody said what this schedule bills instead; no invoice number ever
 // shows before an invoice issues; the save sends exactly the fields the tools take.
 import { afterEach, describe, expect, it } from "bun:test"
+import { statementProblem } from "../bills-other"
 import { type RecurringCtx, recurringList, recurringScheduleUpdate } from "../recurring/tools"
 import { createMockDb } from "../test-db"
 import {
@@ -21,6 +22,7 @@ import {
   scheduleParams,
   scheduleTitle,
   seriesOf,
+  statementRequest,
 } from "./ScheduleEditor"
 
 afterEach(() => {
@@ -169,17 +171,77 @@ describe("the schedule editor", () => {
 
     expect(editorActions(filled(), null).startDisabled).toBe(false)
     expect(editorActions(filled(), conflict).startDisabled).toBe(true)
-    // Bill something else, with a line too short to say anything, still holds Start.
-    expect(editorActions(filled({ billsOtherThanStripe: "abc" }), conflict).startDisabled).toBe(
-      true,
-    )
-    // What it bills instead, said by the person, lifts it, and the save carries the text.
+    // Bill something else, with text the server would refuse, still holds Start: the field takes
+    // exactly what the server takes (bills-other.ts).
+    for (const bad of ["abc", "false", "None.", "n/a"]) {
+      expect(statementProblem(bad)).not.toBeNull()
+      expect(editorActions(filled({ billsOtherThanStripe: bad }), conflict).startDisabled).toBe(
+        true,
+      )
+      expect(statementRequest(null, filled({ billsOtherThanStripe: bad }))).toBeNull()
+    }
+    // What it bills instead, said by the person, lifts it. The text is stored first as the
+    // person's statement and the save names it by id: the save itself never carries the text.
     const said = filled({ billsOtherThanStripe: "On-site training days" })
     expect(editorActions(said, conflict).startDisabled).toBe(false)
-    expect(scheduleParams(said, "active").billsOtherThanStripe).toBe("On-site training days")
+    expect("billsOtherThanStripe" in scheduleParams(said, "active")).toBe(false)
+    expect(statementRequest(null, said)).toEqual({
+      contact_id: "contact-1",
+      company_id: null,
+      statement: "On-site training days",
+      made_for: "schedule",
+      target_id: null,
+    })
+    // Saved already with that statement: nothing new to store.
+    expect(statementRequest(said, said)).toBeNull()
+    // Moved to another customer: the statement was about the first one, so it is made again,
+    // for this schedule.
+    const moved = { ...said, id: "schedule-1", contact_id: "contact-2" }
+    expect(statementRequest(said, moved)).toEqual({
+      contact_id: "contact-2",
+      company_id: null,
+      statement: "On-site training days",
+      made_for: "schedule",
+      target_id: "schedule-1",
+    })
     // A schedule without a customer or a line cannot start either.
     expect(editorActions(filled({ contact_id: null }), null).startDisabled).toBe(true)
     expect(editorActions(filled({ lines: [] }), null).startDisabled).toBe(true)
+  })
+
+  // Mutation caught: loading an agent's old text into the field, where a save skips it as unchanged.
+  it("text no person stated opens empty and needs restating; a person's statement opens as is", () => {
+    const listed = {
+      status: "active",
+      issuer_profile_id: "issuer-1",
+      contact_id: "contact-1",
+      lines: [{ description: "Group plan {period}", qty: 1, unit_price_minor: 1000, vat_bp: 2000 }],
+    }
+    const legacy = draftFromRow("sched-1", {
+      ...listed,
+      bills_other_than_stripe: "On-site training days",
+      bills_other_statement_id: null,
+    })
+    expect(legacy.billsOtherThanStripe).toBeNull()
+    expect(legacy.unstatedBillsOther).toBe("On-site training days")
+    // The person writes the same words again: they are stored as their statement for the schedule.
+    expect(
+      statementRequest(legacy, { ...legacy, billsOtherThanStripe: "On-site training days" }),
+    ).toEqual({
+      contact_id: "contact-1",
+      company_id: null,
+      statement: "On-site training days",
+      made_for: "schedule",
+      target_id: "sched-1",
+    })
+    expect("unstatedBillsOther" in scheduleParams(legacy, "active")).toBe(false)
+    const stated = draftFromRow("sched-1", {
+      ...listed,
+      bills_other_than_stripe: "On-site training days",
+      bills_other_statement_id: "stmt-1",
+    })
+    expect(stated.billsOtherThanStripe).toBe("On-site training days")
+    expect(stated.unstatedBillsOther).toBeNull()
   })
 
   it("no number shows before issue", () => {

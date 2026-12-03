@@ -424,6 +424,19 @@
       "args": [
         "{\"entity\":\"document\",\"action\":\"credited\",\"entityId\":\"b40338f9-7498-44fa-95cf-b3413e3473da\",\"data\":{\"document_id\":\"b40338f9-7498-44fa-95cf-b3413e3473da\",\"type\":\"invoice\",\"number\":\"FAC-2026-0004\",\"status\":\"issued\",\"currency\":\"USD\",\"grand_total_minor\":\"88595\",\"credit_note_id\":\"32e8576f-c497-4ac1-8076-8bf718403add\",\"original_document_id\":\"b40338f9-7498-44fa-95cf-b3413e3473da\"}}"
       ]
+    },
+    {
+      "method": "db_findMany",
+      "args": ["stripe_streams", "{\"limit\":100}"],
+      "reply": "[]"
+    },
+    {
+      "method": "executeTool",
+      "args": [
+        "stripe:billing_status_for_counterparty",
+        "{\"contactId\":\"794d6869-23da-4680-939b-fbb048d642c3\",\"emails\":[\"marie@example.com\"]}"
+      ],
+      "reply": "{\"status\":\"error\",\"error\":{\"code\":\"tool_not_found\",\"message\":\"tool stripe:billing_status_for_counterparty not registered\",\"retryable\":false}}"
     }
   ]
 }

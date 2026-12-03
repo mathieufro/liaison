@@ -792,7 +792,7 @@ describe("a change of a retainer's terms names the version it was read at", () =
       on(2026, 12, 15)
       const h = harness()
       for (const r of [
-        await checkScheduleUpdate(h.ctx, { id: SCHEDULE, ...patch }, "preflight"),
+        await checkScheduleUpdate(h.ctx, { id: SCHEDULE, ...patch }),
         await recurringScheduleUpdate(h.ctx, { id: SCHEDULE, ...patch }),
       ]) {
         expect(r).toMatchObject({ status: "error", error: { code: "version_required" } })

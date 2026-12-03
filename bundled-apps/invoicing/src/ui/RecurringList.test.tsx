@@ -9,6 +9,7 @@ import {
   filterRows,
   InvoicingRecurringList,
   type ListRow,
+  needsRestating,
   scheduleContactIds,
   titleLine,
 } from "./RecurringList"
@@ -65,9 +66,22 @@ describe("the recurring list", () => {
 
   it("a customer billed through Stripe shows what the schedule bills instead", () => {
     expect(billsText(row({}))).toBe("Team plan")
-    expect(billsText(row({ bills_other_than_stripe: "On-site training days" }))).toBe(
-      "On-site training days",
-    )
+    expect(
+      billsText(
+        row({ bills_other_than_stripe: "On-site training days", bills_other_statement_id: "s-1" }),
+      ),
+    ).toBe("On-site training days")
+    // Text no person stated (an agent wrote it before statements existed) is no statement: the
+    // list shows what the schedule's lines bill, and says it needs restating.
+    const unstated = row({ bills_other_than_stripe: "On-site training days" })
+    expect(billsText(unstated)).toBe("Team plan")
+    expect(needsRestating(unstated)).toBe(true)
+    expect(
+      needsRestating(
+        row({ bills_other_than_stripe: "On-site training days", bills_other_statement_id: "s-1" }),
+      ),
+    ).toBe(false)
+    expect(needsRestating(row({}))).toBe(false)
     expect(typeof InvoicingRecurringList).toBe("function")
   })
 

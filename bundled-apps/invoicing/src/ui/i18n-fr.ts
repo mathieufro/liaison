@@ -868,6 +868,20 @@ export const FR: Record<string, string> = {
   "Pick another customer": "Choisir un autre client",
   "Bill something else": "Facturer autre chose",
   "What does this schedule bill instead?": "Que facture cet échéancier à la place ?",
+  "Also bills: to restate, open the schedule": "Facture aussi : à redire, ouvrez l'échéancier",
+  "Also bills": "Facture aussi",
+  'Earlier text says this schedule also bills "{{text}}", but no person stated it, so it does not count. If the customer pays a Stripe subscription, write here what this schedule bills besides it, then save.':
+    "Un texte précédent dit que cet échéancier facture aussi « {{text}} », mais personne ne l'a déclaré, il ne compte donc pas. Si le client paie un abonnement Stripe, écrivez ici ce que cet échéancier facture en plus, puis enregistrez.",
+  "Say what it bills in at least 5 characters.": "Dites ce qu'il facture en au moins 5 caractères.",
+  "Say what it bills in at most 500 characters.":
+    "Dites ce qu'il facture en 500 caractères au plus.",
+  "Say what it bills, not yes or no.": "Dites ce qu'il facture, pas oui ou non.",
+  "Also bills: if this invoice is not the subscription, say what it bills, then issue it again.":
+    "Facture aussi : si cette facture n'est pas l'abonnement, dites ce qu'elle facture, puis émettez la de nouveau.",
+  "Also bills: if this quote is not the subscription, say what its invoice bills, then convert it again.":
+    "Facture aussi : si ce devis n'est pas l'abonnement, dites ce que sa facture facture, puis convertissez-le de nouveau.",
+  "Also bills: if this row is not the subscription, say what it bills, then add it to the run again.":
+    "Facture aussi : si cette ligne n'est pas l'abonnement, dites ce qu'elle facture, puis ajoutez-la de nouveau à la clôture du mois.",
   When: "Quand",
   "Every month": "Chaque mois",
   "Every quarter": "Chaque trimestre",

@@ -45,6 +45,7 @@ import { formatMoneyMinor } from "../money"
 import { type DocumentType, transition } from "../state"
 import { taxTreatmentLabel } from "../tax-treatment-label"
 import { AdvanceLedgerPanel } from "./AdvanceLedger"
+import { AlsoBillsField, createAlsoBills } from "./AlsoBills"
 import { loadViewerAccess } from "./access"
 import { creditNoteEditorPath, isFinancialSubstanceFrozen, shipsGoods } from "./Editor"
 import { RegimeLine } from "./einvoicing/RegimeLine"
@@ -1374,16 +1375,32 @@ export const DocumentDetail: Component<DocumentDetailProps> = (props) => {
   const [confirmConvert, setConfirmConvert] = createSignal(false)
   const [converting, setConverting] = createSignal(false)
   const [convertNote, setConvertNote] = createSignal<string | null>(null)
+  // A quote for a customer a live Stripe subscription bills: the person says what else the
+  // invoice bills, and the convert tried again names their statement (AlsoBills.tsx).
+  const alsoBills = createAlsoBills()
   const askConvertToInvoice = () => {
     setConvertNote(null)
     setConfirmConvert(true)
   }
+  // The convert's params, with the person's statement of what else it bills once they wrote one.
+  const withStatement = (params: Record<string, unknown>) => {
+    const d = loaded()?.document
+    return alsoBills.withStatement(params, {
+      contact_id: d?.counterparty_contact_id ?? null,
+      email: d?.counterparty_email ?? null,
+      target_id: d?.id ?? props.documentId,
+    })
+  }
   const runConvertToInvoice = async () => {
     setConverting(true)
     try {
-      const result = await app.invokeTool<unknown>(FOOTER_ACTIONS.convert_to_invoice.tool, {
+      const s = await withStatement({
         [FOOTER_ACTIONS.convert_to_invoice.idParam]: props.documentId,
       })
+      if ("error" in s) return void setConvertNote(s.error)
+      const p = s.payload
+      const result = await app.invokeTool<unknown>(FOOTER_ACTIONS.convert_to_invoice.tool, p)
+      alsoBills.note(result)
       setConvertNote(convertResultNote(result))
       props.onMutate?.()
       refetch()
@@ -1801,6 +1818,13 @@ export const DocumentDetail: Component<DocumentDetailProps> = (props) => {
                   </div>
                 )}
               </Show>
+              <AlsoBillsField
+                state={alsoBills}
+                testid="document-detail-also-bills"
+                prompt={tr(
+                  "Also bills: if this quote is not the subscription, say what its invoice bills, then convert it again.",
+                )}
+              />
 
               {/* Tab strip */}
               <nav

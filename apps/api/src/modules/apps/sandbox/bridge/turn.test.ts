@@ -36,7 +36,11 @@ type Bridge = Record<string, (...args: unknown[]) => Promise<string>>
 async function turnOf(build: () => Bridge, inFrame: RunContext | null) {
   // Built inside the frame (or none), read after it has ended.
   const bridge = inFrame ? runContextStore.run(inFrame, build) : build()
-  return JSON.parse(await bridge.turn_get!()) as { agentId: string | null; hasPerson: boolean }
+  const { agentId, hasPerson } = JSON.parse(await bridge.turn_get!()) as {
+    agentId: string | null
+    hasPerson: boolean
+  }
+  return { agentId, hasPerson }
 }
 
 const plain = () => createRpcBridge(APP, USER, ORG, poisonTx, { name: APP }) as Bridge
@@ -70,5 +74,41 @@ describe("ctx.turn", () => {
       // No frame: a job or a webhook. No agent, no person.
       expect(await turnOf(build, null)).toEqual({ agentId: null, hasPerson: false })
     }
+  })
+})
+
+describe("ctx.turn origin", () => {
+  type Opts = Parameters<typeof createRpcBridge>[8]
+  const originOf = async (opts: Opts, approval?: Parameters<typeof createRpcBridge>[7]) => {
+    const bridge = createRpcBridge(
+      APP,
+      USER,
+      ORG,
+      poisonTx,
+      { name: APP },
+      [],
+      "user",
+      approval,
+      opts,
+    ) as Bridge
+    return (JSON.parse(await bridge.turn_get!()) as { origin?: string }).origin
+  }
+
+  it("is human-ui only for a person's own direct click, never for a hop, an agent, MCP, a job or an approval", async () => {
+    // A person's click from the interface: the REST tool route, no app between (personScopes set).
+    expect(await originOf({ origin: "human-ui", personScopes: ["x:read"] })).toBe("human-ui")
+    // Another app called this tool on that click: the words are the calling app's, not the person's.
+    expect(await originOf({ origin: "human-ui" })).toBe("app")
+    expect(await originOf({ origin: "in-app-agent" })).toBe("in-app-agent")
+    expect(await originOf({ origin: "mcp" })).toBe("mcp")
+    expect(await originOf({ origin: "system" })).toBe("system")
+    expect(await originOf(undefined)).toBe("system")
+    // An approved card runs an agent's words, even when the person clicked Approve.
+    expect(
+      await originOf(
+        { origin: "human-ui", personScopes: ["x:read"] },
+        { approvalRequestId: randomUUID(), approvalDeciderId: USER, toolName: `${APP}:t` },
+      ),
+    ).toBe("approval")
   })
 })
