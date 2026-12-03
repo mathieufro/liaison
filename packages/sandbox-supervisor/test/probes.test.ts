@@ -4,7 +4,9 @@
 // holds by its own mechanism, a run reaches nothing but the bridge, a process
 // is driven by the supervisor only, processes are bound to one key and
 // recycled, and a nested chain never deadlocks the pool.
+
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
+import { readFileSync } from "node:fs"
 import { signCellRequestV2 } from "@liaison/app-loader"
 import { SANDBOX_CELL_ID } from "../src/cell"
 import { PROBE_SHA, type Sandbox, startSandbox } from "./helpers"
@@ -179,6 +181,13 @@ describe("isolation", () => {
   // and one org's process can open neither another's environment (its key)
   // nor its memory. Elsewhere (a developer's Mac, CI as a user) there are no uids to test.
   const uidIsolation = process.platform === "linux" && process.getuid?.() === 0
+  const yamaPtraceScope = (): number => {
+    try {
+      return Number(readFileSync("/proc/sys/kernel/yama/ptrace_scope", "utf8").trim()) || 0
+    } catch {
+      return 0
+    }
+  }
   test.skipIf(!uidIsolation)(
     "each process runs as its own uid; another process's memory and key are unreadable",
     async () => {
@@ -201,6 +210,10 @@ describe("isolation", () => {
             .stdout.toString()
             .includes("opened")
         expect({ what, byOther: opened(a.uid as number) }).toEqual({ what, byOther: false })
+        // The positive control: the owner itself opens it. /proc/<pid>/mem needs ptrace attach
+        // rights, which Yama (ptrace_scope >= 1, Ubuntu's default) refuses to a sibling even of
+        // the same uid, so there the owner's open of `mem` proves nothing either way.
+        if (what === "mem" && yamaPtraceScope() >= 1) continue
         expect({ what, byOwner: opened(b.uid as number) }).toEqual({ what, byOwner: true })
       }
     },

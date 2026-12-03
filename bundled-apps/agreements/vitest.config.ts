@@ -32,6 +32,17 @@ export default {
         find: "@solidjs/testing-library",
         replacement: resolve(toolchain, "@solidjs/testing-library/dist/index.js"),
       },
+      // zod's ESM `export { z }` alias is dropped under transformMode.web, so `{ z }` reads
+      // undefined (bundled-apps/invoicing/vitest.config.ts has the whole story). The screens
+      // reach zod through @liaison/app-sdk since checks.ts reads RICH_TEXT_MAX_BLOCKS (#783).
+      // The CJS entry keeps `z`; this app's copy where installed, else the workspace's.
+      {
+        find: /^zod$/,
+        replacement: [
+          resolve(here, "node_modules/zod/index.cjs"),
+          resolve(here, "../../node_modules/zod/index.cjs"),
+        ].find((p) => existsSync(p)) as string,
+      },
     ],
   },
   test: {

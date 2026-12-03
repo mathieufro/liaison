@@ -174,18 +174,18 @@ test.describe("Ads dashboard visual", () => {
     const ral44Row = table.locator('[data-testid="ads-campaign-row-camp_RAL44"]')
     const ral44Badge = ral44Row.locator('[data-testid="ads-status-badge"]')
     await expect(ral44Badge).toBeVisible()
-    await expect(ral44Badge).toHaveText("CAMPAIGN_PAUSED")
+    await expect(ral44Badge).toHaveText("Campaign paused")
 
     // The ACTIVE row (camp_dealer_eu) badge shows ACTIVE (both-directions).
     const dealerRow = table.locator('[data-testid="ads-campaign-row-camp_dealer_eu"]')
     const dealerBadge = dealerRow.locator('[data-testid="ads-status-badge"]')
-    await expect(dealerBadge).toHaveText("ACTIVE")
+    await expect(dealerBadge).toHaveText("Active")
 
     // Budget column present (at least one cell is non-empty for a campaign with daily_budget).
     await expect(table).toContainText("€")
 
     // Objective column present.
-    await expect(table).toContainText("OUTCOME_SALES")
+    await expect(table).toContainText("Sales")
   })
 
   // ── Campaigns — empty ────────────────────────────────────────────────────────

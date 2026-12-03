@@ -383,6 +383,11 @@
     },
     {
       "direction": "page->frame",
+      "kind": "appearance",
+      "expect": "A theme or text size change restyles the frame live, without reloading it (#794)."
+    },
+    {
+      "direction": "page->frame",
       "kind": "result",
       "expect": "Every call above gets exactly one result with its id."
     },

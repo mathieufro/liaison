@@ -54,7 +54,7 @@ test("two workers see independent schema state", async () => {
     await a.close()
     await b.close()
   }
-})
+}, 150_000)
 
 test("a worker handle keeps its search_path when its connection is replaced", async () => {
   // The handle's single connection closes when idle (another worker's clone
@@ -81,8 +81,10 @@ test("orphan schema sweep is a no-op when nothing is older than the cutoff", asy
   } finally {
     await w.close()
   }
-}, 30000)
+}, 90_000)
 
+// Two worker schemas: ~22 s each on a box running every suite at once (the no-op sweep above,
+// one schema, took 23 s there; "two workers" 45 s), so 60 s was one slow schema away.
 test("orphan schema sweep drops a worker created before the cutoff, and only it", async () => {
   const live = await createWorkerSchema(95)
   const stale = await createWorkerSchema(96)
@@ -99,4 +101,4 @@ test("orphan schema sweep drops a worker created before the cutoff, and only it"
     await live.close()
     await stale.close()
   }
-}, 60000)
+}, 150_000)

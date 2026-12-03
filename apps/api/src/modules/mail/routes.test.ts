@@ -41,15 +41,15 @@ const draftFixture = (over: Record<string, unknown> = {}) => ({
   contentKeyEpk: null,
   encKeyId: null,
   encVersion: 0,
-  updatedAt: "2026-11-30 10:00:00.000+00",
+  updatedAt: "2026-11-30T10:00:00.000Z",
   ...over,
 })
 /** `RETURNING *` of app_mail.conversations. */
 const conversationRowFixture = (over: Record<string, unknown> = {}) => ({
   id: "00000000-0000-4000-8000-000000000002",
   org_id: ORG,
-  created_at: "2026-11-30 10:00:00.000+00",
-  updated_at: "2026-11-30 10:00:00.000+00",
+  created_at: "2026-11-30T10:00:00.000Z",
+  updated_at: "2026-11-30T10:00:00.000Z",
   account_id: ACCOUNT,
   owner_type: "org",
   owner_id: null,
@@ -65,7 +65,7 @@ const conversationRowFixture = (over: Record<string, unknown> = {}) => ({
   is_read: false,
   is_starred: false,
   internal_thread_id: null,
-  last_message_at: "2026-11-30 10:00:00.000+00",
+  last_message_at: "2026-11-30T10:00:00.000Z",
   message_count: 1,
   snippet_source_message_id: null,
   subject_ciphertext: null,

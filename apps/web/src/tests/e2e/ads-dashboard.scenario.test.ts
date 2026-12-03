@@ -179,7 +179,7 @@ test.describe("Meta Ads Dashboard — full journey", () => {
     await expect(ral44Badge).toBeVisible()
     // The badge should NOT have the success tone (CAMPAIGN_PAUSED is not active).
     // We verify by checking the text is CAMPAIGN_PAUSED (not ACTIVE).
-    await expect(ral44Badge).toHaveText("CAMPAIGN_PAUSED")
+    await expect(ral44Badge).toHaveText("Campaign paused")
 
     // ── 4. Campaigns: Quick actions — a gated pause an approver clicks ───────
     // Click an ACTIVE campaign row to select it.
@@ -206,7 +206,7 @@ test.describe("Meta Ads Dashboard — full journey", () => {
     await expect(page.locator('[data-testid="ads-confirm-dialog"]')).toHaveCount(0)
     const dealerDetail = page.locator('[data-testid="ads-campaign-detail-camp_dealer_eu"]')
     await expect(dealerDetail.locator('[data-testid="ads-status-badge"]').first()).toHaveText(
-      "CAMPAIGN_PAUSED",
+      "Campaign paused",
       { timeout: 15_000 },
     )
     await expect(dealerDetail).not.toContainText("pending approval")
@@ -383,7 +383,7 @@ test.describe("Meta Ads Dashboard — full journey", () => {
     // The call executes: the status flips in place, with no refusal and no
     // pending-approval note.
     await expect(detail.locator('[data-testid="ads-status-badge"]').first()).toHaveText(
-      "CAMPAIGN_PAUSED",
+      "Campaign paused",
       { timeout: 15_000 },
     )
     await expect(detail).not.toContainText("You cannot run")

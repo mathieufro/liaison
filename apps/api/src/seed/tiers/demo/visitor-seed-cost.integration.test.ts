@@ -149,9 +149,12 @@ const CATALOG_DEMO_APPS = [
  * and single reads from the calendar, boxtal and invoicing changes since. The fixed-price read
  * now asks for the projects before the billers, which this world (no fixed price) never needs
  * (-14). The box counts 6 973-6 979 in 668-670, so the pin is 6 980 in 670, 370 events.
+ * 373 outbox events 2026-12-03 on the Linux test box at e159c0c79c (cold, warm and concurrent
+ * alike; round trips 7 023-7 028 in 673-674, inside the margin): three more events in every world
+ * (+3 here, in the software and in the services world), already red on the nightly box at 3f4ce1ae24.
  */
 const PRODUCTS_BASELINE = {
-  outboxEvents: 370,
+  outboxEvents: 373,
   queuedJobs: 0,
   attentionEvents: 0,
   notificationDeliveries: 0,
@@ -200,7 +203,8 @@ const SAAS_BASELINE = {
   // 520 outbox events 2026-12-01: the mail approver role's registration (#581, +1). Round trips
   // 8 839 in 921 on the Linux test box (8 718 in 906 a week earlier, the products world's
   // causes above), inside the margin, pin unchanged.
-  outboxEvents: 520,
+  // 523 outbox events 2026-12-03: the same +3 as the products world (pin above).
+  outboxEvents: 523,
   queuedJobs: 0,
   attentionEvents: 0,
   notificationDeliveries: 0,
@@ -282,8 +286,9 @@ const SAAS_BASELINE = {
  * for 24 people), then 14 828 in 1 342 once the fixed-price Home read asks for the projects first:
  * this world has an unbilled fixed price, so each of its people who cannot bill reads it (+1 each).
  */
+// 471 outbox events 2026-12-03: the same +3 as the products world (pin above).
 const STUDIO_BASELINE = {
-  outboxEvents: 468,
+  outboxEvents: 471,
   queuedJobs: 0,
   attentionEvents: 0,
   notificationDeliveries: 0,

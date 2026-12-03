@@ -53,7 +53,9 @@ describe("the payments stand-in's boundary", () => {
       const allowed =
         hit.startsWith("apps/api/src/modules/demo/worlds/saas/payments/") ||
         hit.startsWith("apps/api/src/seed/worlds/saas/") ||
-        hit.startsWith("apps/api/src/seed/tiers/demo/")
+        hit.startsWith("apps/api/src/seed/tiers/demo/") ||
+        // The lively tier's add-on layer (#786): a private box's seed, same installer.
+        hit === "apps/api/src/seed/tiers/lively/addons.ts"
       expect({ hit, allowed }).toEqual({ hit, allowed: true })
     }
     // No route file, sandbox bridge file or tool file names it at all.
@@ -85,7 +87,10 @@ describe("the payments stand-in's boundary", () => {
 
   it("the egress bridge reaches the stand-in only past the request gate and the demo marker, through a dynamic import", () => {
     const src = readFileSync(path.join(import.meta.dir, "provider.ts"), "utf8")
-    const staticImports = [...src.matchAll(/^\s*import[^;]*?from\s+"([^"]+)"/gm)].map((m) => m[1])
+    // Runtime imports only: a type import (the locale type, #818) is erased and loads nothing.
+    const staticImports = [...src.matchAll(/^\s*import\s+(?!type\b)[^;]*?from\s+"([^"]+)"/gm)].map(
+      (m) => m[1],
+    )
     expect(staticImports.sort()).toEqual([
       "./sentinel",
       "~/modules/demo/demo-egress",
@@ -99,9 +104,15 @@ describe("the payments stand-in's boundary", () => {
     const requestGate = body.indexOf("if (!paymentsHost && !fixture) return null")
     expect(requestGate).toBeGreaterThan(-1)
     expect(requestGate).toBeLessThan(body.indexOf("loadDemoOrg("))
-    // An org without the demo marker never reaches the stand-in.
-    const markerGate = body.indexOf("if (!marker) return")
+    // An org without the demo marker reaches the stand-in only with the sentinel and its own
+    // stand-in marker naming this world (#818: a test world's org); anything else returns first.
+    const markerGate = body.indexOf("if (!marker) {")
     expect(markerGate).toBeGreaterThan(body.indexOf("loadDemoOrg("))
+    const noMarker = body.slice(markerGate, body.indexOf("\n  }", markerGate))
+    expect(noMarker).toContain(
+      'if (fixture && holdsStandInWorld(org, "saas")) return standInAnswer(',
+    )
+    expect(noMarker).toContain("return fixture ? fixtureRefusal(PAYMENTS_APP) : null")
     expect(markerGate).toBeLessThan(body.indexOf('await import("./standin")'))
     const egress = readFileSync(
       path.join(SRC, "modules", "apps", "sandbox", "bridge", "egress.ts"),
