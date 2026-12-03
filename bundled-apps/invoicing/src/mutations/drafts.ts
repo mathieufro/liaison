@@ -2,11 +2,16 @@
 //
 // Invoicing mutations: drafts (create, update, discard).
 
-import { asHandlerSummary } from "../approval-cards"
+import { asHandlerSummary, statementLine } from "../approval-cards"
 import { type BuyerVatFacts, checkBuyerVat, consumerDeclaredAgainstEvidence } from "../buyer-vat"
 import { operationCategory } from "../einvoicing/classify-operation"
 import type { DraftLine, DraftLineInput, IssueBatchOp } from "../issue"
-import { checkIssuerGuard, type GuardCtx } from "../issuer-guard"
+import {
+  bindStatement,
+  checkIssuerGuard,
+  type GuardCtx,
+  type UsableStatement,
+} from "../issuer-guard"
 import { dueOn, paymentTermsOf } from "../payment-terms"
 import { recipientOf } from "../recipient"
 import {
@@ -254,21 +259,25 @@ async function parkConsumerDeclaration(
  * One customer, one issuer (issuer-guard.ts): an invoice draft for a customer a live Stripe
  * subscription bills is refused, in the preflight and in the handler alike, unless the call names
  * a person's statement of what else it bills. Never parked for approval: an agent's words are no
- * statement, and the refusal says the person states it in Invoicing. True when it passed only on
- * that statement.
+ * statement, and the refusal says the person states it in Invoicing. A Shopify order counts only
+ * when Shopify confirms it. Answers the statement it passed on (the draft then holds it), or null.
  */
 async function guardDraftIssuer(
   ctx: MutationsCtx,
   buyer: { contactId: string | null; email: string | null },
   statementId: string | null | undefined,
-): Promise<boolean> {
+  draftId: string | null,
+  shopifyOrderId: unknown,
+): Promise<UsableStatement | null> {
   const guard = await checkIssuerGuard(ctx as GuardCtx, {
     contactId: buyer.contactId,
     emails: [buyer.email],
     statementId,
+    target: { kind: "invoice", id: draftId },
+    shopifyOrderId,
   })
   if (!guard.ok) throw new Error(`${guard.error.error.code}: ${guard.error.error.message}`)
-  return guard.reliesOnStatement === true
+  return guard.statement ?? null
 }
 
 type DraftCreated = { draft_id: string } & ReturnType<typeof serializeDraftRow> & {
@@ -632,8 +641,8 @@ async function createDraft(
       `Month-end run ${String(joining.id)} already bills this customer these lines (draft ${inRun.duplicateOf}), so nothing was added. Change that draft with drafts_update, or pass allow_duplicate if the customer is really billed twice.`,
     )
   }
-  const reliesOnStatement =
-    input.type === "invoice" && !input.shopify_order_id
+  const statement =
+    input.type === "invoice"
       ? await guardDraftIssuer(
           ctx,
           {
@@ -641,15 +650,20 @@ async function createDraft(
             email: input.counterparty_email ?? null,
           },
           input.billsOtherStatementId,
+          null,
+          input.shopify_order_id,
         )
-      : false
+      : null
+  const reliesOnStatement = statement !== null
   if (mode === "preflight") return { preflight: "passed", buyer: guarded.facts, reliesOnStatement }
   if (joining && mode === "tool") {
+    const said = statementLine(statement)
     const parkedRun = await parkForPerson(
       ctx as EditCtx,
       "invoicing:drafts_create",
       `Add ${input.counterparty_name ?? "a customer"} to the month-end run`,
       input,
+      said ? [said] : [],
     )
     if (parkedRun) return { status: "pending_approval", approval_id: parkedRun.approval_id }
   }
@@ -713,6 +727,8 @@ async function createDraft(
     lines: draftLines,
     billing_project_id: projectId,
   })
+  // The person's statement is held by this draft from now on: no other draft may use it.
+  if (statement) await bindStatement(ctx, statement, draft.id)
   // Kernel audit trail — a brand new draft entering the document lifecycle.
   await ctx.emit({
     entity: "document",
@@ -1267,16 +1283,11 @@ async function updateDraft(
   refuseUnknownFields(input.draft_id, input.patch)
   // A new buyer on an invoice draft meets the issuer guard, as a new draft does.
   const p = input.patch ?? {}
-  let reliesOnStatement = false
+  let statement: UsableStatement | null = null
   if ("counterparty_contact_id" in p || "counterparty_email" in p) {
     const current = await getDraft(ctx.db, input.draft_id)
-    if (
-      current &&
-      current.type === "invoice" &&
-      !current.shopify_order_id &&
-      !current.external_refs?.shopify_order_id
-    ) {
-      reliesOnStatement = await guardDraftIssuer(
+    if (current && current.type === "invoice") {
+      statement = await guardDraftIssuer(
         ctx,
         {
           contactId:
@@ -1287,9 +1298,12 @@ async function updateDraft(
             ("counterparty_email" in p ? p.counterparty_email : current.counterparty_email) ?? null,
         },
         input.billsOtherStatementId,
+        input.draft_id,
+        current.shopify_order_id ?? current.external_refs?.shopify_order_id,
       )
     }
   }
+  const reliesOnStatement = statement !== null
   if ("lines" in p || "currency" in p || "type" in p || "external_refs" in p) {
     const linked = (await ctx.db.findOne("documents", input.draft_id)) as Row | null
     const keyed = linked
@@ -1319,6 +1333,9 @@ async function updateDraft(
     ? await updateRunDraft(ctx, input, mode, rd)
     : await updatePlainDraft(ctx, { draft_id: input.draft_id, patch: input.patch ?? {} }, mode)
   if ("preflight" in out) return { ...out, reliesOnStatement }
+  // Changed: the draft holds the statement its new buyer passed on.
+  if (statement && (out as { status?: unknown }).status !== "pending_approval")
+    await bindStatement(ctx, statement, input.draft_id)
   if (rd) return out
   // The edit is in: an issue card still waiting on this draft is redrawn from it.
   if (!("preflight" in out) && !("approval_id" in out)) {

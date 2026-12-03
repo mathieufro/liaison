@@ -280,17 +280,37 @@ function saidOther(d: ScheduleDraft): boolean {
 }
 
 /**
- * The person's statement to store before the save (`bills_other_statement_create`), when they
- * wrote one that differs from the schedule's: the save then names it by id. Null otherwise.
+ * The person's statement to store before the save (`bills_other_statement_create`, made for this
+ * schedule, or for a new one), when they wrote one the schedule does not hold already for this
+ * same customer (a new customer clears it on the server): the save then names it by id. Null
+ * otherwise.
  */
 export function statementRequest(
-  saved: Pick<ScheduleDraft, "billsOtherThanStripe"> | null,
+  saved: Pick<ScheduleDraft, "billsOtherThanStripe" | "contact_id" | "company_id"> | null,
   d: ScheduleDraft,
-): { contact_id: string | null; company_id: string | null; statement: string } | null {
+): {
+  contact_id: string | null
+  company_id: string | null
+  statement: string
+  made_for: "schedule"
+  target_id: string | null
+} | null {
   if (!saidOther(d)) return null
   const text = (d.billsOtherThanStripe ?? "").trim()
-  if (saved && (saved.billsOtherThanStripe ?? "").trim() === text) return null
-  return { contact_id: d.contact_id, company_id: d.company_id, statement: text }
+  if (
+    saved &&
+    (saved.billsOtherThanStripe ?? "").trim() === text &&
+    (saved.contact_id ?? null) === (d.contact_id ?? null) &&
+    (saved.company_id ?? null) === (d.company_id ?? null)
+  )
+    return null
+  return {
+    contact_id: d.contact_id,
+    company_id: d.company_id,
+    statement: text,
+    made_for: "schedule",
+    target_id: d.id,
+  }
 }
 
 /** The lines error in the units the editor's fields take (a price, a percent), translated where shown. */

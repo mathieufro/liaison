@@ -16,7 +16,12 @@ import {
 import { shopifyOrderIdFromGid } from "../handlers/shopify-draft-order"
 import { type Counterparty, counterpartyCompletenessError, type DraftLine } from "../issue"
 import { issueDateParts } from "../issue-date"
-import { checkIssuerGuard, type GuardCtx } from "../issuer-guard"
+import {
+  checkIssuerGuard,
+  type GuardCtx,
+  type UsableStatement,
+  useStatement,
+} from "../issuer-guard"
 import { transition } from "../state"
 import {
   findDocumentSummary,
@@ -96,6 +101,8 @@ async function preflightConvertToInvoiceParams(
       nextStatus: string
       sourceLines: DraftLine[]
       reliesOnStatement: boolean
+      /** The person's statement it passed on, to mark used once the invoice issues. */
+      statement: UsableStatement | null
     }
   | { ok: false; error: ErrorEnvelope }
 > {
@@ -160,14 +167,19 @@ async function preflightConvertToInvoiceParams(
   // One customer, one issuer: a quote turned into an invoice is a manual invoice like any other.
   // A Shopify-linked quote becomes a Shopify order, its own sale, which never asks.
   let reliesOnStatement = false
+  let statement: UsableStatement | null = null
   if (!readDraftOrderId(source)) {
     const guard = await checkIssuerGuard(ctx as GuardCtx, {
       contactId: source.counterparty_contact_id ?? null,
       emails: [counterparty.email ?? null, source.counterparty_email],
+      // The statement the call names, else the one the person made for this quote.
       statementId: input.billsOtherStatementId,
+      orHeld: true,
+      target: { kind: "invoice", id: source.id },
     })
     if (!guard.ok) return { ok: false, error: guard.error }
     reliesOnStatement = guard.reliesOnStatement === true
+    statement = guard.statement ?? null
   }
   // E-invoicing gate on the invoice this convert produces, with the source's own lines (the
   // handler issues from the same query). Runs before a Shopify-linked quote's draft order is
@@ -199,6 +211,7 @@ async function preflightConvertToInvoiceParams(
     nextStatus: trans.next,
     sourceLines,
     reliesOnStatement,
+    statement,
   }
 }
 
@@ -341,6 +354,8 @@ export async function documentsConvertLocal(
   const issued = await issueWithFxRate(ctx, issueInput)
   if (!issued.ok) return issued.error
   const result = issued.result
+  // The statement it issued on is used: it lets nothing else through.
+  if (pre.statement) await useStatement(ctx, pre.statement, source.id, result.document_id)
   return {
     status: "completed",
     mode: "local",

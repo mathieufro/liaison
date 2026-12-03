@@ -81,6 +81,14 @@
       "method": "time_civil",
       "args": ["{\"timezone\":\"UTC\"}"],
       "reply": "{\"date\":\"2026-11-12\",\"year\":2026,\"month\":11,\"day\":12,\"hour\":10,\"minute\":9,\"weekday\":4,\"zone\":\"Europe/Paris\"}"
+    },
+    {
+      "method": "db_findMany",
+      "args": [
+        "bills_other_statements",
+        "{\"where\":{\"made_for\":\"invoice\",\"target_id\":\"cdd7bb17-9aee-40ab-afed-0d88a59ab0b8\"},\"limit\":20}"
+      ],
+      "reply": "[]"
     }
   ]
 }

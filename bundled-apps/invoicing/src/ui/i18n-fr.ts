@@ -874,6 +874,10 @@ export const FR: Record<string, string> = {
   "Say what it bills, not yes or no.": "Dites ce qu'il facture, pas oui ou non.",
   "Also bills: if this invoice is not the subscription, say what it bills, then issue it again.":
     "Facture aussi : si cette facture n'est pas l'abonnement, dites ce qu'elle facture, puis émettez la de nouveau.",
+  "Also bills: if this quote is not the subscription, say what its invoice bills, then convert it again.":
+    "Facture aussi : si ce devis n'est pas l'abonnement, dites ce que sa facture facture, puis convertissez-le de nouveau.",
+  "Also bills: if this row is not the subscription, say what it bills, then add it to the run again.":
+    "Facture aussi : si cette ligne n'est pas l'abonnement, dites ce qu'elle facture, puis ajoutez-la de nouveau à la clôture du mois.",
   When: "Quand",
   "Every month": "Chaque mois",
   "Every quarter": "Chaque trimestre",

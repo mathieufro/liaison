@@ -7,6 +7,7 @@ import {
   BILLED_BY_STRIPE,
   checkIssuerGuard,
   type GuardCtx,
+  type GuardVerdict,
   STRIPE_UNREACHABLE,
 } from "../issuer-guard"
 import { draftTotals, type Row } from "./run-card"
@@ -29,29 +30,40 @@ function blank(v: unknown): boolean {
 /**
  * The issuer guard on a month-end row: the reason it holds the row (its customer pays a live Stripe
  * subscription, or Stripe cannot be asked), or null. A schedule made before Stripe was connected
- * stops here at its next run. A person's statement on the schedule of what else it bills lets it
- * through.
+ * stops here at its next run. A person's statement of what else it bills lets it through: the one
+ * its schedule holds, made for that schedule, or the one its draft holds (a row added by hand),
+ * each checked against the customer the row's draft bills.
  */
 export async function rowIssuerHold(
   ctx: GuardCtx,
   draft: Row,
   schedule: Row | null,
 ): Promise<string | null> {
-  const guard = await checkIssuerGuard(ctx, {
+  const guard = await rowIssuerVerdict(ctx, draft, schedule)
+  return guard.ok ? null : guard.reason
+}
+
+/** The guard's verdict on a month-end row, with the statement it passed on (rowIssuerHold). */
+export async function rowIssuerVerdict(
+  ctx: GuardCtx,
+  draft: Row,
+  schedule: Row | null,
+): Promise<GuardVerdict> {
+  const scheduled =
+    schedule && typeof schedule.bills_other_statement_id === "string"
+      ? schedule.bills_other_statement_id
+      : null
+  return checkIssuerGuard(ctx, {
     contactId:
       typeof draft.counterparty_contact_id === "string"
         ? draft.counterparty_contact_id
         : ((schedule?.contact_id as string | undefined) ?? null),
     companyId: (schedule?.company_id as string | undefined) ?? null,
     emails: [draft.counterparty_email as string | null],
-    // The statement the schedule was saved with: a person's (`bills_other_by`).
-    saved:
-      typeof schedule?.bills_other_than_stripe === "string" &&
-      typeof schedule?.bills_other_by === "string"
-        ? { statement: schedule.bills_other_than_stripe, stated_by: schedule.bills_other_by }
-        : null,
+    ...(scheduled
+      ? { statementId: scheduled, target: { kind: "schedule" as const, id: String(schedule?.id) } }
+      : { target: { kind: "invoice" as const, id: String(draft.id) }, orHeld: true }),
   })
-  return guard.ok ? null : guard.reason
 }
 
 export function runItemState(

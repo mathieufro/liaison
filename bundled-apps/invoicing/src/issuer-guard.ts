@@ -7,8 +7,9 @@
 // call that skips the preflight is still refused:
 //   invoice_issue, invoice_create_and_issue, drafts_create (invoice), drafts_update (buyer change),
 //   recurring_schedule_create, recurring_schedule_update, and a month-end row (its state and the
-//   issue of the row itself), so a schedule made before Stripe was connected stops at its next run.
-// Shopify orders, credit notes and quotes never ask.
+//   issue of the row itself), so a schedule made before Stripe was connected stops at its next run,
+//   and documents_convert_to_invoice (a quote or proforma turned into an invoice).
+// Credit notes and quotes never ask. A Shopify order passes only when Shopify confirms it (below).
 //
 // The answer comes from the Stripe app's mirror (`stripe:billing_status_for_counterparty`), which
 // also matches Stripe customers not yet linked to a contact by the customer's exact email, and
@@ -22,12 +23,20 @@
 //
 // What else the invoice bills, when it is not the subscription, is a PERSON's statement, never an
 // agent's: a person types it in Invoicing (`bills_other_statement_create`, hidden from agents and
-// refused while an agent acts), it is stored with their user id, and the issuing calls name it by
-// id (`billsOtherStatementId`). It must be about the same customer. A call that leans on it is
-// decided by a person (its preflight answers `noAutoApprove`). An agent's own text, an approved
-// card (the agent wrote it) or an org's auto-approve rule never stand in for it, and the refusal
-// is never turned into an approval card: it says what happened and that the person states it in
-// Invoicing. A schedule keeps the statement it was saved with, and its month-end rows read it.
+// refused unless a person is behind the turn with no agent acting, over MCP or not), it is stored
+// with their user id, and the issuing calls name it by id (`billsOtherStatementId`). A statement is
+// made for one thing (`made_for` an invoice or a schedule, `target_id` the draft, quote or schedule,
+// or none for one not saved yet) and is checked, every time, against the customer the call bills
+// (contact, company or email). It is used once: an issue marks it used, and a draft or a schedule
+// it was named on holds it for itself. A schedule's statement stays good for that schedule while
+// its customer is the one it was stated for; changing the customer clears it. A call that leans on
+// it is decided by a person (its preflight answers `noAutoApprove`), and every card that leans on it
+// shows its words and its author. An agent's own text, an approved card or an org's auto-approve
+// rule never stand in for it, and the refusal is never turned into an approval card: it says what
+// happened and that the person states it in Invoicing.
+//
+// A Shopify order is its own sale and passes, but only an order Shopify itself confirms
+// (`shopify:orders_get`) for this customer: an order id typed on a draft proves nothing.
 import { statementProblem } from "./bills-other"
 import type { ErrorEnvelope, MutationsCtx } from "./mutations/shared"
 import { ensureCardStreams, type StreamsCtx, stripeConnected } from "./streams"
@@ -39,8 +48,18 @@ export interface GuardCtx {
   turn?: { get(): Promise<unknown> }
 }
 
-/** A person's stored statement of what else is billed (`bills_other_statements`). */
-export interface SavedStatement {
+/** What a statement was made for: an invoice (a draft, a quote to convert, one not saved yet) or a schedule. */
+export type StatementKind = "invoice" | "schedule"
+
+/** The thing a call bills: its kind and id (null for one not saved yet). */
+export interface StatementTarget {
+  kind: StatementKind
+  id: string | null
+}
+
+/** A person's statement a call may lean on (`bills_other_statements`). */
+export interface UsableStatement {
+  id: string
   statement: string
   stated_by: string
 }
@@ -51,8 +70,12 @@ export interface GuardInput {
   emails?: Array<string | null | undefined>
   /** The id of a person's statement (`bills_other_statement_create`), named by the call. */
   statementId?: unknown
-  /** The statement a schedule was saved with (its month-end rows), already a person's. */
-  saved?: SavedStatement | null
+  /** What the call bills, which the statement must have been made for. None: no statement counts. */
+  target?: StatementTarget | null
+  /** Named none: the statement the target holds (made for this draft or quote) counts. */
+  orHeld?: boolean
+  /** The Shopify order the invoice is for, when it says so: it passes only if Shopify confirms it. */
+  shopifyOrderId?: unknown
 }
 
 export type GuardVerdict =
@@ -62,6 +85,8 @@ export type GuardVerdict =
       billsOther: string | null
       /** It passed only on a person's statement: the call is a person's to decide. */
       reliesOnStatement?: true
+      /** That statement. */
+      statement?: UsableStatement
       /** The person who made that statement. */
       statedBy?: string
     }
@@ -89,27 +114,35 @@ const refusal = (code: string, message: string, next?: string): ErrorEnvelope =>
     : { code, message },
 })
 
-/** The facts of the turn this call runs in; unreadable reads as an agent acting (fail closed). */
-async function actingAgent(ctx: GuardCtx): Promise<string | null> {
-  if (!ctx.turn) return "unknown"
+/**
+ * Whether a PERSON makes this call, on their own click: a person is behind the turn, no agent acts
+ * in it (an in-app agent, or the person's own coding agent over MCP), and it is no approved card
+ * (an agent's words). A job, a routine, a webhook or a turn that cannot be read is no person.
+ */
+export async function personActs(ctx: GuardCtx): Promise<boolean> {
+  if (ctx.approval || !ctx.turn) return false
   try {
     const raw: unknown = await ctx.turn.get()
     const t = (typeof raw === "string" ? JSON.parse(raw) : raw) as {
       agentId?: string | null
+      hasPerson?: boolean
+      viaMcp?: boolean
     } | null
-    return t?.agentId ?? null
+    return !!t && (t.agentId ?? null) === null && t.hasPerson === true && t.viaMcp !== true
   } catch {
-    return "unknown"
+    return false
   }
 }
 
-const NEXT_PERSON =
-  'tell the person that Stripe already bills this customer. If this invoice bills something other than the subscription, only the person can say what: they open Invoicing, write it in "Also bills" on the invoice or schedule and issue it there. You cannot write it for them.'
+/** The next step every refusal of this guard gives: only the person says what else it bills. */
+export const NEXT_PERSON =
+  'tell the person that Stripe already bills this customer. If this invoice, quote or month-end row bills something other than the subscription, only the person can say what: they open it in Invoicing (the invoice, the quote, the month-end run or the schedule), write it in "Also bills" and go on from there. You cannot write it for them.'
 
 /**
  * `bills_other_statement_create` (hidden from agents): a person, on their own click, says what an
- * invoice for this customer bills besides the Stripe subscription. Refused while an agent acts or
- * on an approved card (an agent's words). The text follows the one rule the editors use.
+ * invoice or a schedule for this customer bills besides the Stripe subscription. `made_for` says
+ * which, and `target_id` the draft, quote or schedule it is for (none for one not saved yet).
+ * Refused unless a person acts (personActs). The text follows the one rule the editors use.
  */
 export async function billsOtherStatementCreate(
   ctx: GuardCtx & { getUserId(): Promise<string> },
@@ -118,9 +151,11 @@ export async function billsOtherStatementCreate(
     company_id?: string | null
     email?: string | null
     statement?: string
+    made_for?: string
+    target_id?: string | null
   },
 ): Promise<{ status: "completed"; statement_id: string } | ErrorEnvelope> {
-  if (ctx.approval || (await actingAgent(ctx)) !== null) {
+  if (!(await personActs(ctx))) {
     return refusal(
       "person_only",
       "Only a person can say what else an invoice bills besides a Stripe subscription, in Invoicing; nothing was saved.",
@@ -138,6 +173,27 @@ export async function billsOtherStatementCreate(
       "invalid_params",
       "Name the customer (a contact, a company or an email); nothing was saved.",
     )
+  const madeFor = input.made_for
+  if (madeFor !== "invoice" && madeFor !== "schedule")
+    return refusal(
+      "invalid_params",
+      "Say what the statement is for: made_for is invoice or schedule; nothing was saved.",
+    )
+  let targetId: string | null = null
+  if (input.target_id !== undefined && input.target_id !== null && input.target_id !== "") {
+    const found =
+      UUID.test(input.target_id) &&
+      (await ctx.db.findOne(
+        madeFor === "schedule" ? "recurring_schedules" : "documents",
+        input.target_id,
+      ))
+    if (!found)
+      return refusal(
+        "not_found",
+        `No ${madeFor === "schedule" ? "schedule" : "document"} ${input.target_id} to state this for; nothing was saved.`,
+      )
+    targetId = input.target_id
+  }
   const problem = statementProblem(input.statement)
   if (problem) return refusal("invalid_statement", `${problem} Nothing was saved.`)
   const row = (await ctx.db.insert(STATEMENTS, {
@@ -146,25 +202,170 @@ export async function billsOtherStatementCreate(
     email,
     statement: String(input.statement).trim(),
     stated_by: await ctx.getUserId(),
+    made_for: madeFor,
+    target_id: targetId,
   })) as { id: string }
   return { status: "completed", statement_id: row.id }
 }
 
-/** The person's statement the call names, when it is about this customer; else null. */
+type StatementRow = Record<string, unknown>
+
+/** The reads a statement lookup needs: any store that finds rows (a read tool's too). */
+interface StatementReader {
+  db: {
+    findOne(entity: string, id: string): Promise<unknown | null>
+    findMany(
+      entity: string,
+      opts?: {
+        where?: Record<string, unknown>
+        orderBy?: Record<string, "asc" | "desc">
+        limit?: number
+      },
+    ): Promise<unknown[]>
+  }
+}
+
+async function statementRow(ctx: StatementReader, id: unknown): Promise<StatementRow | null> {
+  if (typeof id !== "string" || !UUID.test(id)) return null
+  const row = (await ctx.db.findOne(STATEMENTS, id)) as StatementRow | null
+  if (!row || typeof row.stated_by !== "string" || !row.stated_by) return null
+  if (statementProblem(row.statement as string | null)) return null
+  return row
+}
+
+/**
+ * The person's statement the call names, when it may be used here: about this customer, made for
+ * this kind of thing and bound to this one (or to none yet), and not used already. A schedule's
+ * statement stays good for its own schedule. Else null.
+ */
 export async function statementFor(
   ctx: GuardCtx,
   id: unknown,
   who: { contactId: string | null; companyId: string | null; emails: string[] },
-): Promise<SavedStatement | null> {
-  if (typeof id !== "string" || !UUID.test(id)) return null
-  const row = (await ctx.db.findOne(STATEMENTS, id)) as Record<string, unknown> | null
-  if (!row || typeof row.stated_by !== "string" || !row.stated_by) return null
-  if (statementProblem(row.statement as string | null)) return null
+  target: StatementTarget | null | undefined,
+): Promise<UsableStatement | null> {
+  if (!target) return null
+  const row = await statementRow(ctx, id)
+  if (!row || row.made_for !== target.kind) return null
+  const bound = typeof row.target_id === "string" && row.target_id ? row.target_id : null
+  if (bound !== null && bound !== target.id) return null
+  // Used once: only a schedule keeps using the statement it was saved with.
+  if (row.used_at && !(target.kind === "schedule" && bound !== null)) return null
+  const emails = who.emails.map((e) => e.trim().toLowerCase())
   const same =
     (who.contactId !== null && row.contact_id === who.contactId) ||
     (who.companyId !== null && row.company_id === who.companyId) ||
-    (typeof row.email === "string" && who.emails.includes(row.email.toLowerCase()))
-  return same ? { statement: String(row.statement), stated_by: row.stated_by } : null
+    (typeof row.email === "string" && emails.includes(row.email.toLowerCase()))
+  return same
+    ? {
+        id: String(row.id ?? id),
+        statement: String(row.statement),
+        stated_by: String(row.stated_by),
+      }
+    : null
+}
+
+/** Hold a statement for the draft or schedule it was named on (no other may use it from here). */
+export async function bindStatement(
+  ctx: Pick<GuardCtx, "db">,
+  statement: UsableStatement,
+  targetId: string,
+): Promise<void> {
+  await ctx.db.update(STATEMENTS, statement.id, { target_id: targetId })
+}
+
+/** Mark a statement used by what it let through (an issued invoice, a saved schedule). */
+export async function useStatement(
+  ctx: Pick<GuardCtx, "db">,
+  statement: UsableStatement,
+  targetId: string,
+  usedFor: string,
+): Promise<void> {
+  await ctx.db.update(STATEMENTS, statement.id, {
+    target_id: targetId,
+    used_at: new Date().toISOString(),
+    used_for: usedFor,
+  })
+}
+
+/** The statement still held by a draft (named on it when it was made or changed), if any. */
+export async function draftStatementId(
+  ctx: StatementReader,
+  draftId: string,
+): Promise<string | null> {
+  if (!UUID.test(draftId)) return null
+  const rows = (await ctx.db.findMany(STATEMENTS, {
+    where: { made_for: "invoice", target_id: draftId },
+    limit: 20,
+  })) as StatementRow[]
+  const open = rows.find((r) => !r.used_at)
+  return open ? String(open.id) : null
+}
+
+/** A statement as a card shows it: its words and who wrote them (never checked here: display only). */
+export async function statementForCard(
+  ctx: StatementReader,
+  id: unknown,
+): Promise<{ id: string; statement: string; stated_by: string } | null> {
+  const row = await statementRow(ctx, id)
+  return row
+    ? {
+        id: String(row.id ?? id),
+        statement: String(row.statement),
+        stated_by: String(row.stated_by),
+      }
+    : null
+}
+
+/**
+ * A card's context read with the statement it leans on (`bills_other_statement`): the one the call
+ * names, else the one the draft or quote `heldBy` holds. A read that is no object is left as is.
+ */
+export async function withCardStatement<T>(
+  ctx: StatementReader,
+  result: T,
+  named: unknown,
+  heldBy?: string | null,
+): Promise<T> {
+  if (!result || typeof result !== "object" || Array.isArray(result)) return result
+  const id = named || (heldBy ? await draftStatementId(ctx, heldBy) : null)
+  const statement = id ? await statementForCard(ctx, id) : null
+  return statement ? { ...result, bills_other_statement: statement } : result
+}
+
+/**
+ * Whether Shopify itself confirms this order (`shopify:orders_get`, by its exact gid), and for this
+ * customer when the order names an email. An id typed on a draft that Shopify does not confirm,
+ * or an order of someone else, is no Shopify sale.
+ */
+export async function knownShopifyOrder(
+  ctx: GuardCtx,
+  orderId: unknown,
+  emails: string[],
+): Promise<boolean> {
+  const id =
+    typeof orderId === "string" || typeof orderId === "number"
+      ? String(orderId)
+          .trim()
+          .replace(/^gid:\/\/shopify\/Order\//, "")
+      : ""
+  if (!/^[0-9]{1,20}$/.test(id) || !ctx.executeTool) return false
+  try {
+    const env = await ctx.executeTool("shopify:orders_get", { id: `gid://shopify/Order/${id}` })
+    if (env.status !== "completed" || !env.result || typeof env.result !== "object") return false
+    const o = env.result as Record<string, unknown>
+    const attrs = (o.attributes ?? {}) as Record<string, unknown>
+    const got = String(o.id ?? attrs.id ?? "").replace(/^gid:\/\/shopify\/Order\//, "")
+    if (got !== id) return false
+    const customer = (o.customer ?? {}) as Record<string, unknown>
+    const orderEmail = [o.email, attrs.email, customer.email].find(
+      (e): e is string => typeof e === "string" && e.includes("@"),
+    )
+    if (!orderEmail || emails.length === 0) return true
+    return emails.some((e) => e.trim().toLowerCase() === orderEmail.trim().toLowerCase())
+  } catch {
+    return false
+  }
 }
 
 /** Card stream rows for every issuer profile, connected. A write that fails (a read-only stage) leaves the verdict unchanged. */
@@ -232,7 +433,14 @@ export async function checkIssuerGuard(ctx: GuardCtx, input: GuardInput): Promis
   // Stripe is connected but invoicing held no card stream: make it now (undecided until a person
   // picks), so the settings and the issuing paths see it from here on. The answer applies either way.
   if (status && !rowSaysConnected) await healCardStreams(ctx)
+  // A Shopify order Shopify confirms for this customer is its own sale, whatever Stripe says.
+  const shopifySale = async () =>
+    input.shopifyOrderId !== undefined &&
+    input.shopifyOrderId !== null &&
+    input.shopifyOrderId !== "" &&
+    (await knownShopifyOrder(ctx, input.shopifyOrderId, emails))
   if (!status || status.unavailable === true || typeof status.live !== "boolean") {
+    if (await shopifySale()) return { ok: true, calls: 1, billsOther: null }
     const why = status?.reason || failure || "no answer"
     return {
       ok: false,
@@ -248,18 +456,21 @@ export async function checkIssuerGuard(ctx: GuardCtx, input: GuardInput): Promis
   const subs = (status.subscriptions ?? [])
     .map((s) => (s.plan ? `${s.id} (${s.plan})` : s.id))
     .join(", ")
-  const said =
-    input.saved && !statementProblem(input.saved.statement) && input.saved.stated_by
-      ? input.saved
-      : await statementFor(ctx, input.statementId, { contactId, companyId, emails })
+  // A person's statement, checked against this customer and this target every time.
+  const named =
+    input.statementId ||
+    (input.orHeld && input.target?.id ? await draftStatementId(ctx, input.target.id) : null)
+  const said = await statementFor(ctx, named, { contactId, companyId, emails }, input.target)
   if (said)
     return {
       ok: true,
       calls: 1,
       billsOther: said.statement,
       reliesOnStatement: true,
+      statement: said,
       statedBy: said.stated_by,
     }
+  if (await shopifySale()) return { ok: true, calls: 1, billsOther: null }
   return {
     ok: false,
     calls: 1,

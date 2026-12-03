@@ -11,6 +11,7 @@
 import { app, navigate } from "@liaison/host"
 import { type Component, createSignal, For, Show } from "solid-js"
 import { issueLateness } from "../issue-date"
+import { AlsoBillsField, createAlsoBills } from "./AlsoBills"
 import { tr } from "./i18n"
 import { Badge, Button, formatMoneyMinor } from "./kit"
 
@@ -31,6 +32,9 @@ export interface SourcedDocument {
   annexes?: Array<{ kind: string }>
   /** The project the draft bills, for its billing plan. */
   billing_project_id?: string | null
+  /** Who it bills, for a statement of what else it bills (AlsoBills.tsx). */
+  counterparty_contact_id?: string | null
+  counterparty_email?: string | null
 }
 
 /** The parts of a line this panel reads. */
@@ -200,15 +204,30 @@ export const SourcedDraftPanel: Component<{
   const deductions = () => deductionsOf(props.doc, props.lines)
   const [busy, setBusy] = createSignal(false)
   const [note, setNote] = createSignal<{ text: string; isError: boolean } | null>(null)
+  // Its customer pays a live Stripe subscription: the person says what else it bills, and the
+  // issue tried again names their statement, held by this draft.
+  const alsoBills = createAlsoBills()
 
   const issue = async () => {
     if (busy()) return
     setBusy(true)
     setNote(null)
     try {
-      const out = issueNote(
-        await app.invokeTool<unknown>("invoice_issue", { draft_id: props.doc.id }),
+      const sent = await alsoBills.withStatement(
+        { draft_id: props.doc.id },
+        {
+          contact_id: props.doc.counterparty_contact_id ?? null,
+          email: props.doc.counterparty_email ?? null,
+          target_id: props.doc.id,
+        },
       )
+      if ("error" in sent) {
+        setNote({ text: sent.error, isError: true })
+        return
+      }
+      const result = await app.invokeTool<unknown>("invoice_issue", sent.payload)
+      alsoBills.note(result)
+      const out = issueNote(result)
       setNote(out)
       if (out.openId) {
         props.onDone?.()
@@ -297,6 +316,14 @@ export const SourcedDraftPanel: Component<{
                 </p>
               )}
             </Show>
+            <AlsoBillsField
+              state={alsoBills}
+              testid="sourced-draft-also-bills"
+              class="flex flex-col gap-1.5 text-[12px]"
+              prompt={tr(
+                "Also bills: if this invoice is not the subscription, say what it bills, then issue it again.",
+              )}
+            />
           </div>
           <div class="flex shrink-0 flex-col items-start gap-2 md:items-end">
             <Show when={props.doc.status === "draft"}>

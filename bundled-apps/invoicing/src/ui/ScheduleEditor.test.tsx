@@ -189,9 +189,21 @@ describe("the schedule editor", () => {
       contact_id: "contact-1",
       company_id: null,
       statement: "On-site training days",
+      made_for: "schedule",
+      target_id: null,
     })
     // Saved already with that statement: nothing new to store.
     expect(statementRequest(said, said)).toBeNull()
+    // Moved to another customer: the statement was about the first one, so it is made again,
+    // for this schedule.
+    const moved = { ...said, id: "schedule-1", contact_id: "contact-2" }
+    expect(statementRequest(said, moved)).toEqual({
+      contact_id: "contact-2",
+      company_id: null,
+      statement: "On-site training days",
+      made_for: "schedule",
+      target_id: "schedule-1",
+    })
     // A schedule without a customer or a line cannot start either.
     expect(editorActions(filled({ contact_id: null }), null).startDisabled).toBe(true)
     expect(editorActions(filled({ lines: [] }), null).startDisabled).toBe(true)

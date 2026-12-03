@@ -30,7 +30,7 @@ import { documentsIssuePreview } from "./buyer-vat"
 import { customerHistory } from "./customer-history"
 import { untrustedCounterparty } from "./einvoicing/issue-gate"
 import type { Counterparty } from "./issue"
-import { billsOtherStatementCreate } from "./issuer-guard"
+import { billsOtherStatementCreate, withCardStatement } from "./issuer-guard"
 import {
   contactRelationshipsSet,
   creditNoteCreateAndIssue,
@@ -135,13 +135,13 @@ import {
 } from "./recurring/run-card"
 import { recurringRunGet } from "./recurring/run-get"
 import {
-  checkScheduleCreate,
   checkScheduleInput,
-  checkScheduleUpdate,
   recurringList,
   recurringScheduleCreate,
+  recurringScheduleCreatePreflight,
   recurringSchedulePause,
   recurringScheduleUpdate,
+  recurringScheduleUpdatePreflight,
   retainerTermsRenew,
 } from "./recurring/tools"
 import {
@@ -414,14 +414,18 @@ export const deferredListHandler = (
   params: Parameters<typeof deferredList>[1],
   ctx: Parameters<typeof deferredList>[0],
 ) => deferredList(ctx, params)
-export const settingsIssuerProfileListHandler = (
-  _params: unknown,
+// Also the context of a schedule's card: with the person's statement the call names, if any.
+export const settingsIssuerProfileListHandler = async (
+  params: { bills_other_statement_id?: string } | undefined,
   ctx: Parameters<typeof settingsIssuerProfileList>[0],
-) => settingsIssuerProfileList(ctx)
-export const documentsIssuePreviewHandler = (
-  params: Parameters<typeof documentsIssuePreview>[1],
+) => withCardStatement(ctx, await settingsIssuerProfileList(ctx), params?.bills_other_statement_id)
+export const documentsIssuePreviewHandler = async (
+  params: Parameters<typeof documentsIssuePreview>[1] & { bills_other_statement_id?: string },
   ctx: Parameters<typeof documentsIssuePreview>[0],
-) => documentsIssuePreview(ctx, params)
+) => {
+  const { bills_other_statement_id: named, ...rest } = params ?? {}
+  return withCardStatement(ctx, await documentsIssuePreview(ctx, rest), named)
+}
 export const viewerAccessHandler = (_params: unknown, ctx: Parameters<typeof viewerAccess>[0]) =>
   viewerAccess(ctx)
 export const settingsTaxRegimeListHandler = (
@@ -622,10 +626,33 @@ export const proformaIssuePreflightHandler = (
   params: Parameters<typeof proformaIssuePreflight>[1],
   ctx: Parameters<typeof proformaIssuePreflight>[0],
 ) => proformaIssuePreflight(ctx, params)
-export const draftIssuePreviewHandler = (
-  params: Parameters<typeof draftIssuePreview>[1],
+// The issue card's read: with the person's statement it leans on (named, or the invoice draft's own).
+export const draftIssuePreviewHandler = async (
+  params: Parameters<typeof draftIssuePreview>[1] & { bills_other_statement_id?: string },
   ctx: Parameters<typeof draftIssuePreview>[0],
-) => draftIssuePreview(ctx, params)
+) => {
+  const doc = await draftIssuePreview(ctx, { draft_id: params.draft_id })
+  return withCardStatement(
+    ctx,
+    doc,
+    params.bills_other_statement_id,
+    doc?.type === "invoice" ? String(doc.id) : null,
+  )
+}
+// A document as a card about it shows it (a convert, a draft's change, a new draft), with the
+// person's statement of what else it bills: the one the call names, else the one it holds.
+export const documentCardContextHandler = async (
+  params: { id?: string; bills_other_statement_id?: string },
+  ctx: Parameters<typeof documentsGet>[0],
+) => {
+  const doc = params?.id ? await documentsGet(ctx, { id: params.id }) : null
+  return withCardStatement(
+    ctx,
+    (doc ?? {}) as Record<string, unknown>,
+    params?.bills_other_statement_id,
+    doc?.id ?? null,
+  )
+}
 export const poCreateAndIssuePreflightHandler = (
   params: Parameters<typeof poCreateAndIssuePreflight>[1],
   ctx: Parameters<typeof poCreateAndIssuePreflight>[0],
@@ -859,26 +886,19 @@ export const recurringScheduleCreateHandler = (
   params: Parameters<typeof recurringScheduleCreate>[1],
   ctx: Parameters<typeof recurringScheduleCreate>[0],
 ) => recurringScheduleCreate(ctx, params)
-export const recurringScheduleCreatePreflightHandler = async (
-  params: Parameters<typeof checkScheduleCreate>[1],
-  ctx: Parameters<typeof checkScheduleCreate>[0],
-) => {
-  const refused = await checkScheduleCreate(ctx, params)
-  if (refused) return { error: refused.error }
-  // A schedule that names a person's statement of what else it bills is a person's to decide.
-  return params.billsOtherStatementId ? { ok: true, noAutoApprove: true } : { ok: true }
-}
+export const recurringScheduleCreatePreflightHandler = (
+  params: Parameters<typeof recurringScheduleCreatePreflight>[1],
+  ctx: Parameters<typeof recurringScheduleCreatePreflight>[0],
+) => recurringScheduleCreatePreflight(ctx, params)
 export const recurringScheduleUpdateHandler = (
   params: Parameters<typeof recurringScheduleUpdate>[1],
   ctx: Parameters<typeof recurringScheduleUpdate>[0],
 ) => recurringScheduleUpdate(ctx, params)
-export const recurringScheduleUpdatePreflightHandler = async (
-  params: Parameters<typeof checkScheduleUpdate>[1],
-  ctx: Parameters<typeof checkScheduleUpdate>[0],
-) => {
-  const refused = await checkScheduleUpdate(ctx, params)
-  return refused ? { error: refused.error } : { ok: true }
-}
+// A change that leans on a person's statement (named, or the schedule's own) is a person's to decide.
+export const recurringScheduleUpdatePreflightHandler = (
+  params: Parameters<typeof recurringScheduleUpdatePreflight>[1],
+  ctx: Parameters<typeof recurringScheduleUpdatePreflight>[0],
+) => recurringScheduleUpdatePreflight(ctx, params)
 export const recurringSchedulePauseHandler = (
   params: Parameters<typeof recurringSchedulePause>[1],
   ctx: Parameters<typeof recurringSchedulePause>[0],
@@ -890,10 +910,14 @@ export const recurringSchedulePausePreflightHandler = async (
   const checked = await recurringSchedulePause(ctx, params, true)
   return checked.status === "error" ? { error: checked.error } : { ok: true }
 }
-export const recurringListHandler = (
-  params: Parameters<typeof recurringList>[1],
+// Also the context of a schedule change's card: with the person's statement the call names, if any.
+export const recurringListHandler = async (
+  params: Parameters<typeof recurringList>[1] & { bills_other_statement_id?: string },
   ctx: Parameters<typeof recurringList>[0],
-) => recurringList(ctx, params)
+) => {
+  const { bills_other_statement_id: named, ...rest } = params ?? {}
+  return withCardStatement(ctx, await recurringList(ctx, rest), named)
+}
 export const recurringScheduleDocumentsHandler = (
   params: Parameters<typeof recurringScheduleDocuments>[1],
   ctx: Parameters<typeof recurringScheduleDocuments>[0],
