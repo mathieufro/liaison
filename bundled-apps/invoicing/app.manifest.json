@@ -1842,7 +1842,7 @@
         ]
       }
     },
-    "bills_other_statements": {"rlsScope": "documents", "fields": {"contact_id": "uuid?", "company_id": "uuid?", "email": "text?", "statement": "text", "stated_by": {"type": "uuid", "userRef": true, "onErase": "anonymize", "required": false}, "made_for": {"type": "string", "enum": ["invoice", "schedule"]}, "target_id": "uuid?", "used_at": "date?", "used_for": "uuid?"}, "indexes": [["target_id"]]},
+    "bills_other_statements": {"rlsScope": "documents", "fields": {"contact_id": "uuid?", "company_id": "uuid?", "email": "text?", "statement": "text", "stated_by": {"type": "uuid", "userRef": true, "onErase": "anonymize", "required": false}, "made_for": {"type": "string", "enum": ["invoice", "schedule"]}, "target_id": "uuid?", "used_at": "date?", "used_for": "uuid?", "use_claim": "text?"}, "indexes": [["target_id"]]},
     "contact_relationships": {
       "rlsScope": "contacts",
       "fields": {

@@ -209,6 +209,41 @@ describe("the schedule editor", () => {
     expect(editorActions(filled({ lines: [] }), null).startDisabled).toBe(true)
   })
 
+  // Mutation caught: loading an agent's old text into the field, where a save skips it as unchanged.
+  it("text no person stated opens empty and needs restating; a person's statement opens as is", () => {
+    const listed = {
+      status: "active",
+      issuer_profile_id: "issuer-1",
+      contact_id: "contact-1",
+      lines: [{ description: "Group plan {period}", qty: 1, unit_price_minor: 1000, vat_bp: 2000 }],
+    }
+    const legacy = draftFromRow("sched-1", {
+      ...listed,
+      bills_other_than_stripe: "On-site training days",
+      bills_other_statement_id: null,
+    })
+    expect(legacy.billsOtherThanStripe).toBeNull()
+    expect(legacy.unstatedBillsOther).toBe("On-site training days")
+    // The person writes the same words again: they are stored as their statement for the schedule.
+    expect(
+      statementRequest(legacy, { ...legacy, billsOtherThanStripe: "On-site training days" }),
+    ).toEqual({
+      contact_id: "contact-1",
+      company_id: null,
+      statement: "On-site training days",
+      made_for: "schedule",
+      target_id: "sched-1",
+    })
+    expect("unstatedBillsOther" in scheduleParams(legacy, "active")).toBe(false)
+    const stated = draftFromRow("sched-1", {
+      ...listed,
+      bills_other_than_stripe: "On-site training days",
+      bills_other_statement_id: "stmt-1",
+    })
+    expect(stated.billsOtherThanStripe).toBe("On-site training days")
+    expect(stated.unstatedBillsOther).toBeNull()
+  })
+
   it("no number shows before issue", () => {
     const next = nextInvoices({ repeats: "month", billing_day: "last" }, "2026-11-10", 3)
     expect(next.map((n) => n.issueOn)).toEqual(["2026-11-30", "2026-12-31", "2027-01-31"])

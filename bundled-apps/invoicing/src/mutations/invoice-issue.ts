@@ -23,8 +23,8 @@ import { issueDateParts } from "../issue-date"
 import {
   checkIssuerGuard,
   type GuardCtx,
+  issueOnStatement,
   type UsableStatement,
-  useStatement,
 } from "../issuer-guard"
 import { dueOn, paymentTermsOf, termsText } from "../payment-terms"
 import { runItemDraftRefusal } from "../recurring/run-card"
@@ -381,11 +381,17 @@ async function issueDraftInvoice(
     // The amount on the card, or nothing is issued.
     ...(amount !== null ? { expected_total_minor: amount } : {}),
   })
-  const issued = await issueWithFxRate(ctx, issueInput, { onCommitted: landed })
+  // The statement it issues on is claimed first and used by this invoice: it lets nothing else through.
+  const issued = await issueOnStatement(
+    ctx,
+    pre.statement,
+    draft.id,
+    () => issueWithFxRate(ctx, issueInput, { onCommitted: landed }),
+    (r) => (r.ok ? r.result.document_id : null),
+  )
+  if ("status" in issued) return issued
   if (!issued.ok) return issued.error
   const result = issued.result
-  // The statement it issued on is used: it lets nothing else through.
-  if (pre.statement) await useStatement(ctx, pre.statement, draft.id, result.document_id)
   await withdrawIssueApprovals(ctx, draft, "issued")
   await raiseHeldApproval(ctx, {
     id: draft.id,
@@ -662,12 +668,17 @@ export async function invoiceCreateAndIssue(
 ): Promise<InvoiceCreateResult> {
   const prepared = await prepareInvoiceCreateAndIssue(ctx, rawInput)
   if (!prepared.ok) return prepared.result
-  const issued = await issueWithFxRate(ctx, prepared.issueInput)
+  // The statement it issues on is claimed first and used by this invoice: it lets nothing else through.
+  const issued = await issueOnStatement(
+    ctx,
+    prepared.statement,
+    null,
+    () => issueWithFxRate(ctx, prepared.issueInput),
+    (r) => (r.ok ? r.result.document_id : null),
+  )
+  if ("status" in issued) return issued
   if (!issued.ok) return issued.error
   const result = issued.result
-  // The statement it issued on is used: it lets nothing else through.
-  if (prepared.statement)
-    await useStatement(ctx, prepared.statement, result.document_id, result.document_id)
   return {
     status: "completed",
     document_id: result.document_id,

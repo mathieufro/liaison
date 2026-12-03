@@ -43,6 +43,7 @@ import {
   checkScheduleCreate,
   checkScheduleUpdate,
   recurringScheduleCreate,
+  recurringSchedulePause,
   recurringScheduleUpdate,
   recurringScheduleUpdatePreflight,
 } from "./recurring/tools"
@@ -153,8 +154,12 @@ function world(opts: WorldOpts = {}) {
       : null,
     getUserId: async () => "person-1",
     turn: {
-      // A person's own click, or an agent acting in that person's turn.
-      get: async () => ({ agentId: opts.agent ? "agent-1" : null, hasPerson: true }),
+      // A person's own click (what the kernel answers for the REST tool route: no run frame, so
+      // no person "behind a turn", origin human-ui), or an agent acting in that person's turn.
+      get: async () =>
+        opts.agent
+          ? { agentId: "agent-1", hasPerson: true, origin: "in-app-agent" }
+          : { agentId: null, hasPerson: false, origin: "human-ui" },
     },
     time: { civil: async ({ timezone }: { timezone: string }) => civilOf("2026-11-30", timezone) },
     emit: async () => {},
@@ -440,7 +445,9 @@ describe("the issuer guard on every path that invoices a named customer", () => 
       statement: "Consulting days in March",
       made_for: "invoice",
     })) as Obj
-    shared.ctx.turn = { get: async () => ({ agentId: "agent-1", hasPerson: true }) }
+    shared.ctx.turn = {
+      get: async () => ({ agentId: "agent-1", hasPerson: true, origin: "in-app-agent" }),
+    }
     const pre = (await draftsCreatePreflight(
       shared.ctx as never,
       {
@@ -758,14 +765,16 @@ describe("the issuer guard on every path that invoices a named customer", () => 
     )
     expect(((await w.db.findOne("documents", QUOTE)) as Obj).status).toBe("accepted")
     // A person's statement for this customer, named on the call: past the guard, for a person.
-    w.ctx.turn = { get: async () => ({ agentId: null, hasPerson: true }) }
+    w.ctx.turn = { get: async () => ({ agentId: null, hasPerson: false, origin: "human-ui" }) }
     const stated = (await billsOtherStatementCreate(w.ctx as never, {
       email: "Billing@Payer.example",
       statement: "Setup work quoted separately",
       made_for: "invoice",
       target_id: QUOTE,
     })) as Obj
-    w.ctx.turn = { get: async () => ({ agentId: "agent-1", hasPerson: true }) }
+    w.ctx.turn = {
+      get: async () => ({ agentId: "agent-1", hasPerson: true, origin: "in-app-agent" }),
+    }
     const pre = (await documentsConvertToInvoicePreflight(
       w.ctx as never,
       {
@@ -899,6 +908,37 @@ describe("updates that never meet the guard", () => {
     ).toBeUndefined()
     expect(stripeCalls()).toBe(0)
   })
+
+  // A schedule held for its Stripe customer (an agent's old text, no person's statement) can
+  // always be paused: pausing bills nothing, and resuming meets the guard again.
+  test("pausing a schedule bills nothing and never asks, whatever it held", async () => {
+    const { db, ctx, stripeCalls } = world()
+    await db.insert("recurring_schedules", {
+      id: SCHEDULE,
+      issuer_profile_id: ISSUER,
+      contact_id: PAYER,
+      status: "active",
+      repeats: "month",
+      billing_day: "last",
+      lines: [{ description: "R", qty: 1, unit_price_minor: 1000, vat_bp: 2000 }],
+      bills_other_than_stripe: "Consulting days, written by an agent",
+      version: 1,
+      created_by: "p",
+    })
+    // Pausing is its own tool (an update's status is active or ended), checked and run.
+    for (const checkOnly of [true, false])
+      expect(
+        code(await recurringSchedulePause(ctx as never, { id: SCHEDULE }, checkOnly)),
+      ).toBeUndefined()
+    expect(stripeCalls()).toBe(0)
+    expect(((await db.findOne("recurring_schedules", SCHEDULE)) as Obj).status).toBe("paused")
+    // Resuming bills again: the guard asks, and the old text is no statement.
+    expect(
+      code(
+        await recurringScheduleUpdate(ctx as never, { id: SCHEDULE, status: "active" } as never),
+      ),
+    ).toBe("subscription_stream_conflict")
+  })
 })
 
 describe("a person's statement is bound to its customer, its target and one use", () => {
@@ -1007,6 +1047,73 @@ describe("a person's statement is bound to its customer, its target and one use"
         }),
       ),
     ).toBe("subscription_stream_conflict")
+  })
+
+  /** The same world as a person's own click in Invoicing (not an approved card). */
+  const personCtx = (w: ReturnType<typeof world>) =>
+    ({
+      ...w.ctx,
+      approval: null,
+      turn: { get: async () => ({ agentId: null, hasPerson: true, origin: "human-ui" }) },
+    }) as never
+  // Mutation caught: marking a statement used with a plain update, so two issues racing on one
+  // statement both see it unused and both issue.
+  test("two issues racing on one statement: only one claims it, before it issues", async () => {
+    const w = world({ approved: true })
+    const fresh = (await billsOtherStatementCreate(personCtx(w), {
+      contact_id: PAYER,
+      statement: "Onsite training day",
+      made_for: "invoice",
+    })) as Obj
+    const v = await checkIssuerGuard(w.ctx as never, {
+      contactId: PAYER,
+      statementId: fresh.statement_id,
+      target: { kind: "invoice", id: null },
+    })
+    if (!v.ok || !v.statement) throw new Error("the statement should be usable")
+    const claims = await Promise.all([
+      useStatement(w.ctx as never, v.statement, DRAFT, DRAFT),
+      useStatement(w.ctx as never, v.statement, DRAFT2, DRAFT2),
+    ])
+    expect(claims.filter(Boolean)).toHaveLength(1)
+    // Through the issuing call: an approved create-and-issue on a used statement issues nothing.
+    const create = {
+      counterparty: counterparty(PAYER),
+      currency: "EUR",
+      items,
+      billsOtherStatementId: String(fresh.statement_id),
+    } as never
+    expect(code(await invoiceCreateAndIssue(w.ctx as never, create))).toBe(
+      "subscription_stream_conflict",
+    )
+    // A second fresh statement: two approved issues at once, one invoice.
+    const second = (await billsOtherStatementCreate(personCtx(w), {
+      contact_id: PAYER,
+      statement: "Onsite training day",
+      made_for: "invoice",
+    })) as Obj
+    const twice = { ...(create as Obj), billsOtherStatementId: String(second.statement_id) }
+    // An issue that fails (the issuer misses its legal details) gives the statement back.
+    expect(code(await invoiceCreateAndIssue(w.ctx as never, twice as never))).toBe(
+      "issuer_incomplete",
+    )
+    expect(
+      ((await w.db.findOne("bills_other_statements", String(second.statement_id))) as Obj).used_at,
+    ).toBeFalsy()
+    await w.db.update("issuer_profiles", ISSUER, {
+      siren: "123456782",
+      legal_form: "SAS",
+      share_capital: "10000 EUR",
+      rcs_city: "Paris",
+    })
+    const results = (await Promise.all([
+      invoiceCreateAndIssue(w.ctx as never, twice as never),
+      invoiceCreateAndIssue(w.ctx as never, twice as never),
+    ])) as Obj[]
+    expect(results.filter((r) => r?.status === "completed")).toHaveLength(1)
+    expect(results.filter((r) => code(r) === "subscription_stream_conflict")).toHaveLength(1)
+    const used = (await w.db.findOne("bills_other_statements", String(second.statement_id))) as Obj
+    expect(used.used_for).toBe(results.find((r) => r?.status === "completed")?.document_id)
   })
 
   test("an invoice's statement is held by the draft it was made for and is used once", async () => {
@@ -1234,7 +1341,8 @@ describe("a Shopify order passes only when Shopify confirms it", () => {
   })
 
   test("an order Shopify confirms for this customer is its own sale; someone else's order is not", async () => {
-    const mine = world()
+    // The customer's own email, as Liaison holds it on the contact.
+    const mine = world({ contactEmail: "accounts@payer.example" })
     withShopify(mine, { id: `gid://shopify/Order/${ORDER}`, email: "Accounts@Payer.example" })
     await seedDraft(mine.db, {
       shopify_order_id: ORDER,
@@ -1253,14 +1361,91 @@ describe("a Shopify order passes only when Shopify confirms it", () => {
       "subscription_stream_conflict",
     )
   })
+
+  // Mutation caught: matching the order against the email the call itself names.
+  test("the order is matched against the customer's stored email, never the email the call names", async () => {
+    // Contact PAYER is billed by Stripe; its stored email is billing@payer.example. The call names
+    // another person's email and that person's real order.
+    const w = world({ contactEmail: "billing@payer.example" })
+    withShopify(w, { id: `gid://shopify/Order/${ORDER}`, email: "Someone@Else.example" })
+    const create = {
+      counterparty: { ...counterparty(PAYER), email: "someone@else.example" },
+      currency: "EUR",
+      items,
+      shopify_order_id: ORDER,
+    } as never
+    expect(code(await invoiceCreateAndIssuePreflight(w.ctx as never, create))).toBe(
+      "subscription_stream_conflict",
+    )
+    expect(code(await invoiceCreateAndIssue(w.ctx as never, create))).toBe(
+      "subscription_stream_conflict",
+    )
+    expect(
+      code(
+        await draftsCreatePreflight(
+          w.ctx as never,
+          {
+            type: "invoice",
+            counterparty_contact_id: PAYER,
+            counterparty_name: "Jordan Payer",
+            counterparty_email: "someone@else.example",
+            counterparty_country: "DE",
+            shopify_order_id: ORDER,
+            items,
+          } as never,
+        ),
+      ),
+    ).toBe("subscription_stream_conflict")
+    await seedDraft(w.db, {
+      counterparty_email: "someone@else.example",
+      shopify_order_id: ORDER,
+      external_refs: { shopify_order_id: ORDER },
+    })
+    expect(code(await invoiceIssuePreflight(w.ctx as never, { draft_id: DRAFT }))).toBe(
+      "subscription_stream_conflict",
+    )
+  })
+
+  // Mutation caught: an order or a customer with no email passing as "nothing to compare".
+  test("an order with no email, or a customer with no stored email, meets the guard", async () => {
+    const noOrderEmail = world({ contactEmail: "accounts@payer.example" })
+    withShopify(noOrderEmail, { id: `gid://shopify/Order/${ORDER}` })
+    await seedDraft(noOrderEmail.db, {
+      shopify_order_id: ORDER,
+      external_refs: { shopify_order_id: ORDER },
+    })
+    expect(code(await invoiceIssuePreflight(noOrderEmail.ctx as never, { draft_id: DRAFT }))).toBe(
+      "subscription_stream_conflict",
+    )
+    // The draft names the order's email, but the contact holds none: nothing Liaison holds says
+    // the order is this customer's.
+    const noStored = world()
+    withShopify(noStored, { id: `gid://shopify/Order/${ORDER}`, email: "Accounts@Payer.example" })
+    await seedDraft(noStored.db, {
+      shopify_order_id: ORDER,
+      external_refs: { shopify_order_id: ORDER },
+    })
+    expect(code(await invoiceIssuePreflight(noStored.ctx as never, { draft_id: DRAFT }))).toBe(
+      "subscription_stream_conflict",
+    )
+  })
 })
 
 describe("only a person, on their own click, writes a statement", () => {
   test("a job, a webhook, a person's coding agent over MCP or an unreadable turn cannot", async () => {
     for (const turn of [
       { agentId: null, hasPerson: false },
+      { agentId: null, hasPerson: false, origin: "system" },
+      // A person's chat turn is not their click: the words in it are the agent's.
+      { agentId: null, hasPerson: true },
+      { agentId: null, hasPerson: true, origin: "in-app-agent" },
       { agentId: null, hasPerson: true, viaMcp: true },
-      { agentId: "agent-1", hasPerson: true },
+      { agentId: null, hasPerson: false, origin: "mcp", viaMcp: true },
+      { agentId: "agent-1", hasPerson: true, origin: "in-app-agent" },
+      { agentId: "agent-1", hasPerson: false, origin: "human-ui" },
+      // Another app's call on a click, or an approved card: not the person's own words.
+      { agentId: null, hasPerson: false, origin: "app" },
+      { agentId: null, hasPerson: false, origin: "approval" },
       null,
     ]) {
       const w = world()
@@ -1273,7 +1458,12 @@ describe("only a person, on their own click, writes a statement", () => {
       expect(r.error?.code).toBe("person_only")
       expect(await w.db.findMany("bills_other_statements", { limit: 5 })).toHaveLength(0)
     }
+    // A person's click in Invoicing (the REST tool route): no run frame, so no person "behind a
+    // turn", and the kernel says the call is the person's own (origin human-ui).
     const person = world()
+    person.ctx.turn = {
+      get: async () => ({ agentId: null, hasPerson: false, origin: "human-ui" }),
+    }
     expect(
       (
         (await billsOtherStatementCreate(person.ctx as never, {

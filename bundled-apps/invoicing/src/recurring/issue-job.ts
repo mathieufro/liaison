@@ -16,7 +16,7 @@
 import { prepareItemSend } from "../einvoicing/run-send"
 import type { EinvCtx } from "../einvoicing/transmit"
 import type { IssueBatchOp } from "../issue"
-import { BILLED_BY_STRIPE, type UsableStatement, useStatement } from "../issuer-guard"
+import { BILLED_BY_STRIPE, issueOnStatement, type UsableStatement } from "../issuer-guard"
 import { issueRunDraft } from "../mutations/invoice-issue"
 import type { ErrorEnvelope } from "../mutations/shared"
 import { KEPT_AFTER_STOP, stoppedScheduleNote } from "./end-schedule"
@@ -229,18 +229,26 @@ export async function recurringItemIssue(
   }
   let issued: Awaited<ReturnType<typeof issueRunDraft>>
   try {
-    issued = await issueRunDraft(ctx, {
-      draft_id: draftId,
-      external_ref: externalRef,
-      lifecycle_log: carried,
-      ...(send ? { einvoice_send: send } : {}),
-      due_days: given?.days ?? null,
-      expected_total_minor:
-        item.approved_total_minor === null || item.approved_total_minor === undefined
-          ? null
-          : String(item.approved_total_minor),
-      commit_with: followers,
-    })
+    // A statement the row's draft holds is claimed first and used by this invoice, or given back.
+    issued = await issueOnStatement(
+      ctx,
+      rowStatement,
+      draftId,
+      () =>
+        issueRunDraft(ctx, {
+          draft_id: draftId,
+          external_ref: externalRef,
+          lifecycle_log: carried,
+          ...(send ? { einvoice_send: send } : {}),
+          due_days: given?.days ?? null,
+          expected_total_minor:
+            item.approved_total_minor === null || item.approved_total_minor === undefined
+              ? null
+              : String(item.approved_total_minor),
+          commit_with: followers,
+        }),
+      (r) => (r.status === "completed" ? r.document_id : null),
+    )
   } catch (err) {
     const lost = await lostRace()
     if (!lost) throw err
@@ -266,7 +274,6 @@ export async function recurringItemIssue(
       `Item ${input.item_id} was not issued: the issue asked for an approval.`,
     )
   }
-  if (rowStatement) await useStatement(ctx, rowStatement, draftId, issued.document_id)
   if (held) await prepareItemSend(ctx as unknown as EinvCtx, input.item_id)
   return {
     status: "completed",

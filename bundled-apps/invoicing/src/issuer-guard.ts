@@ -115,9 +115,10 @@ const refusal = (code: string, message: string, next?: string): ErrorEnvelope =>
 })
 
 /**
- * Whether a PERSON makes this call, on their own click: a person is behind the turn, no agent acts
- * in it (an in-app agent, or the person's own coding agent over MCP), and it is no approved card
- * (an agent's words). A job, a routine, a webhook or a turn that cannot be read is no person.
+ * Whether a PERSON makes this call, on their own click: the kernel says the call is a click in the
+ * interface reaching this tool directly (origin `human-ui`), no agent acts in it and it is not over
+ * MCP, and it is no approved card (an agent's words). A person's chat turn, a job, a routine, a
+ * webhook, another app's call or a turn that cannot be read is no person's click.
  */
 export async function personActs(ctx: GuardCtx): Promise<boolean> {
   if (ctx.approval || !ctx.turn) return false
@@ -125,10 +126,10 @@ export async function personActs(ctx: GuardCtx): Promise<boolean> {
     const raw: unknown = await ctx.turn.get()
     const t = (typeof raw === "string" ? JSON.parse(raw) : raw) as {
       agentId?: string | null
-      hasPerson?: boolean
+      origin?: string
       viaMcp?: boolean
     } | null
-    return !!t && (t.agentId ?? null) === null && t.hasPerson === true && t.viaMcp !== true
+    return !!t && t.origin === "human-ui" && (t.agentId ?? null) === null && t.viaMcp !== true
   } catch {
     return false
   }
@@ -274,18 +275,90 @@ export async function bindStatement(
   await ctx.db.update(STATEMENTS, statement.id, { target_id: targetId })
 }
 
-/** Mark a statement used by what it let through (an issued invoice, a saved schedule). */
+/**
+ * Claims a person's statement for one use, in one conditional write (`used_at` still empty), so
+ * two issues racing on it cannot both use it. A schedule's statement already bound to that schedule
+ * stays good for it. False when another use came first. `used_for` is recorded with the claim, or
+ * later by `recordStatementUse` once the invoice it issued has an id.
+ */
+async function claimStatement(
+  ctx: Pick<GuardCtx, "db">,
+  statement: UsableStatement,
+  targetId: string | null,
+  usedFor: string | null,
+): Promise<string | null> {
+  const usedAt = new Date().toISOString()
+  const row = (await ctx.db.findOne(STATEMENTS, statement.id)) as StatementRow | null
+  if (!row) return null
+  const data = {
+    used_at: usedAt,
+    used_for: usedFor,
+    ...(targetId !== null ? { target_id: targetId } : {}),
+  }
+  if (row.made_for === "schedule" && targetId !== null && row.target_id === targetId) {
+    await ctx.db.update(STATEMENTS, statement.id, data)
+    return usedAt
+  }
+  if (row.used_at) return null
+  // This call's token, then one conditional write on it: of two racing claims only the last token
+  // written can match, and only while the statement is still unused.
+  const token = crypto.randomUUID()
+  await ctx.db.update(STATEMENTS, statement.id, { use_claim: token })
+  const { count } = await ctx.db.updateMany(STATEMENTS, {
+    where: { use_claim: token, used_at: null },
+    data: { ...data, use_claim: null },
+  })
+  return count === 1 ? usedAt : null
+}
+
+/** Marks the statement used for this target and this record; false when another use came first. */
 export async function useStatement(
   ctx: Pick<GuardCtx, "db">,
   statement: UsableStatement,
   targetId: string,
   usedFor: string,
-): Promise<void> {
-  await ctx.db.update(STATEMENTS, statement.id, {
-    target_id: targetId,
-    used_at: new Date().toISOString(),
-    used_for: usedFor,
-  })
+): Promise<boolean> {
+  return (await claimStatement(ctx, statement, targetId, usedFor)) !== null
+}
+
+/**
+ * Runs an issue that leans on a person's statement: the statement is claimed first (a second issue
+ * naming it at the same moment is refused and issues nothing), recorded as used for the invoice
+ * that issued, and given back when nothing issued. No statement: the issue just runs.
+ */
+export async function issueOnStatement<T>(
+  ctx: Pick<GuardCtx, "db">,
+  statement: UsableStatement | null | undefined,
+  targetId: string | null,
+  issue: () => Promise<T>,
+  issuedId: (result: T) => string | null,
+): Promise<T | ErrorEnvelope> {
+  if (!statement) return issue()
+  // Claimed as it stands (its target unchanged), so giving it back leaves it as the person made it.
+  const usedAt = await claimStatement(ctx, statement, null, null)
+  if (usedAt === null)
+    return refusal(
+      "subscription_stream_conflict",
+      `The person's statement ${statement.id} was used by another invoice at the same moment, so nothing was issued.`,
+      NEXT_PERSON,
+    )
+  // Only this claim holds it until the issue settles, so giving it back is a plain write.
+  const giveBack = () => ctx.db.update(STATEMENTS, statement.id, { used_at: null, used_for: null })
+  let result: T
+  try {
+    result = await issue()
+  } catch (err) {
+    await giveBack()
+    throw err
+  }
+  const id = issuedId(result)
+  if (id)
+    await ctx.db.update(STATEMENTS, statement.id, {
+      target_id: targetId ?? id,
+      used_for: id,
+    })
+  else await giveBack()
+  return result
 }
 
 /** The statement still held by a draft (named on it when it was made or changed), if any. */
@@ -334,9 +407,10 @@ export async function withCardStatement<T>(
 }
 
 /**
- * Whether Shopify itself confirms this order (`shopify:orders_get`, by its exact gid), and for this
- * customer when the order names an email. An id typed on a draft that Shopify does not confirm,
- * or an order of someone else, is no Shopify sale.
+ * Whether Shopify itself confirms this order (`shopify:orders_get`, by its exact gid) for this
+ * customer: the order's email is one of `emails`, the customer's emails as Liaison holds them (never
+ * an email the call names). An id typed on a draft that Shopify does not confirm, an order of
+ * someone else, and an order or a customer with no email to compare are no Shopify sale.
  */
 export async function knownShopifyOrder(
   ctx: GuardCtx,
@@ -361,7 +435,7 @@ export async function knownShopifyOrder(
     const orderEmail = [o.email, attrs.email, customer.email].find(
       (e): e is string => typeof e === "string" && e.includes("@"),
     )
-    if (!orderEmail || emails.length === 0) return true
+    if (!orderEmail || emails.length === 0) return false
     return emails.some((e) => e.trim().toLowerCase() === orderEmail.trim().toLowerCase())
   } catch {
     return false
@@ -396,11 +470,12 @@ export async function checkIssuerGuard(ctx: GuardCtx, input: GuardInput): Promis
   // A card stream row says Stripe is connected; a missing row proves nothing (the connection event
   // may have been lost), so Stripe is asked either way and its own answer decides.
   const rowSaysConnected = await stripeConnected(ctx)
-  const emails = [
-    ...new Set(
-      [...given, ...(await contactEmails(ctx, contactId))].map((e) => e.trim().toLowerCase()),
-    ),
-  ]
+  const stored = await contactEmails(ctx, contactId)
+  const emails = [...new Set([...given, ...stored].map((e) => e.trim().toLowerCase()))]
+  // Who a Shopify order must belong to: the contact's own email as Liaison holds it. A call that
+  // names only an email bills that email, so the order is matched to it; with a contact or a
+  // company, an email the call names proves nothing (it could be anyone's).
+  const identityEmails = contactId || companyId ? stored : given
   if (!ctx.executeTool) {
     if (!rowSaysConnected) return { ok: true, calls: 0, billsOther: null }
     return {
@@ -438,7 +513,7 @@ export async function checkIssuerGuard(ctx: GuardCtx, input: GuardInput): Promis
     input.shopifyOrderId !== undefined &&
     input.shopifyOrderId !== null &&
     input.shopifyOrderId !== "" &&
-    (await knownShopifyOrder(ctx, input.shopifyOrderId, emails))
+    (await knownShopifyOrder(ctx, input.shopifyOrderId, identityEmails))
   if (!status || status.unavailable === true || typeof status.live !== "boolean") {
     if (await shopifySale()) return { ok: true, calls: 1, billsOther: null }
     const why = status?.reason || failure || "no answer"

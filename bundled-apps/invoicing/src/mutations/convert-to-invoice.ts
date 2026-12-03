@@ -19,8 +19,8 @@ import { issueDateParts } from "../issue-date"
 import {
   checkIssuerGuard,
   type GuardCtx,
+  issueOnStatement,
   type UsableStatement,
-  useStatement,
 } from "../issuer-guard"
 import { transition } from "../state"
 import {
@@ -351,11 +351,17 @@ export async function documentsConvertLocal(
       },
     ],
   }
-  const issued = await issueWithFxRate(ctx, issueInput)
+  // The statement it issues on is claimed first and used by this invoice: it lets nothing else through.
+  const issued = await issueOnStatement(
+    ctx,
+    pre.statement,
+    source.id,
+    () => issueWithFxRate(ctx, issueInput),
+    (r) => (r.ok ? r.result.document_id : null),
+  )
+  if ("status" in issued) return issued
   if (!issued.ok) return issued.error
   const result = issued.result
-  // The statement it issued on is used: it lets nothing else through.
-  if (pre.statement) await useStatement(ctx, pre.statement, source.id, result.document_id)
   return {
     status: "completed",
     mode: "local",

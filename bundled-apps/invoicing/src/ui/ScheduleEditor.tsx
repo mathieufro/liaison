@@ -56,7 +56,12 @@ export interface ScheduleDraft {
   language: "fr" | "en"
   lines: ScheduleLineDraft[]
   notes: string | null
+  /** What the schedule bills besides the customer's Stripe subscription: the person's statement
+   *  the schedule holds, or what the person writes now. Never text no person stated. */
   billsOtherThanStripe: string | null
+  /** Text the schedule carries that no person stated (an agent wrote it before statements existed):
+   *  shown as needing restating, never as the statement, and never sent. */
+  unstatedBillsOther: string | null
   /** A retainer: the hours included a month (null for a plain schedule), the project its months are
    *  reconciled on, the rate per hour above them (minor units) and what unused hours do. */
   retainer_hours: number | null
@@ -94,6 +99,7 @@ export function defaultSchedule(): ScheduleDraft {
     lines: [{ description: "", qty: 1, unit_price_minor: 0, vat_bp: 2000 }],
     notes: null,
     billsOtherThanStripe: null,
+    unstatedBillsOther: null,
     retainer_hours: null,
     retainer_project_id: null,
     retainer_overage_rate_minor: null,
@@ -483,7 +489,13 @@ export function draftFromRow(id: string, row: Record<string, unknown>): Schedule
         }))
       : base.lines,
     notes: (row.notes as string | null) ?? null,
-    billsOtherThanStripe: (row.bills_other_than_stripe as string | null) ?? null,
+    // Only a statement a person made is the schedule's statement; other text needs restating.
+    billsOtherThanStripe: row.bills_other_statement_id
+      ? ((row.bills_other_than_stripe as string | null) ?? null)
+      : null,
+    unstatedBillsOther: row.bills_other_statement_id
+      ? null
+      : (row.bills_other_than_stripe as string | null)?.trim() || null,
     retainer_hours:
       row.retainer_minutes !== null &&
       row.retainer_minutes !== undefined &&
@@ -1064,6 +1076,33 @@ export const ScheduleEditor: Component<{ initial: ScheduleDraft }> = (props) => 
                 )}
               </Show>
             </div>
+            <Show when={!conflict() && d().unstatedBillsOther}>
+              {(text) => (
+                <label
+                  data-testid="schedule-restate"
+                  class="flex flex-col gap-1.5 rounded-md border border-border px-4 py-3"
+                >
+                  <span class="text-text-secondary">
+                    {tr(
+                      'Earlier text says this schedule also bills "{{text}}", but no person stated it, so it does not count. If the customer pays a Stripe subscription, write here what this schedule bills besides it, then save.',
+                      { text: text() },
+                    )}
+                  </span>
+                  <span class="text-text-tertiary">{tr("Also bills")}</span>
+                  <input
+                    data-testid="schedule-restate-input"
+                    class={`${inputClass} ${TAP}`}
+                    value={d().billsOtherThanStripe ?? ""}
+                    onInput={(e) => patch({ billsOtherThanStripe: e.currentTarget.value })}
+                  />
+                  <Show when={(d().billsOtherThanStripe ?? "").trim() !== "" && !saidOther(d())}>
+                    <span data-testid="schedule-restate-problem" class="text-text-tertiary">
+                      {tr(statementProblem(d().billsOtherThanStripe) ?? "")}
+                    </span>
+                  </Show>
+                </label>
+              )}
+            </Show>
             <Show when={conflict()}>
               {(c) => (
                 <div

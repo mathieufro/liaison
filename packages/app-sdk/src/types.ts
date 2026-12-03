@@ -630,6 +630,13 @@ export interface TurnInfo {
   agentId: string | null
   /** A person is behind the turn. False for a routine tick, a background turn and a job. */
   hasPerson: boolean
+  /**
+   * Where the call came from. `human-ui`: the person's own click in the interface, reaching this
+   * tool directly (a person's chat turn is `in-app-agent`: the words in it are the agent's).
+   * `app`: another app called this tool on such a click. `approval`: an approved card.
+   * `mcp`: a client over MCP or a capped device sign-in. `system`: a job, a routine or a webhook.
+   */
+  origin: "human-ui" | "app" | "approval" | "in-app-agent" | "mcp" | "dashboard" | "system"
 }
 
 /** What `ctx.approvals.restagePayload` answers. */
