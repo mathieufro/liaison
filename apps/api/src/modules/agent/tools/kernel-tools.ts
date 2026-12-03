@@ -115,6 +115,7 @@ import {
   handleThreadsSearch,
   readsAnsweringThread,
 } from "~/modules/agent/tools/chat-tools"
+import { companyClosureAnswer } from "~/modules/agent/tools/company-closure"
 import { registerCompanyTools } from "~/modules/agent/tools/company-tools"
 import { registerConfigTools } from "~/modules/agent/tools/config-tools"
 import { registerConnectionTools } from "~/modules/agent/tools/connection-tools"
@@ -343,6 +344,9 @@ export function settingsChangesAutonomy(params: unknown): boolean {
 }
 
 const log = rootLogger.child({ module: "kernel-tools" })
+
+/** set_away's params: one person's range, or a closure said to it (`wholeCompany`). */
+type SetAwayToolParams = Parameters<typeof setAwayRefusal>[0] & { wholeCompany?: boolean }
 
 export { KERNEL_RESULT_HINTS, WEB_RESEARCH_HINT } from "~/modules/agent/tools/kernel-result-hints"
 
@@ -3882,7 +3886,7 @@ When to use: When an admin asks to set up a reusable role they will spawn repeat
     // person's, and names the company's own record, so a closure is not set as someone's leave.
     deferLoading: false,
     description:
-      "One person's days off (dates only, no reason): set, end, or name who stands in. A whole-company closure is projects__days_off_set. Own: omit userId. Give on, from and to, week, or everyWeekday; say back the stated dates, with weekdays.",
+      "One person's days off (dates only, no reason): set, end, or name who stands in. Own: omit userId. Give on, from and to, week, or everyWeekday; say back the stated dates, with weekdays.",
     searchKeywords: [
       "absent",
       "absence",
@@ -3920,16 +3924,27 @@ When to use: When an admin asks to set up a reusable role they will spawn repeat
         .optional()
         .describe("Who stands in for these dates; with no dates, by default."),
       end: z.boolean().optional().describe("true: end what is running today."),
+      wholeCompany: z
+        .boolean()
+        .optional()
+        .describe("true: the whole company is closed these days, not one person's leave."),
     }),
-    handler: handleSetAwayTool as (params: unknown, ctx: any) => Promise<unknown>,
+    // A closure is never written as someone's leave (company-closure.ts); the handler sees it only
+    // when the refusal below is skipped (a web or nested call), and answers it the same way.
+    handler: ((params: SetAwayToolParams, ctx: any) => {
+      const { wholeCompany, ...rest } = params
+      return wholeCompany === true ? companyClosureAnswer(ctx) : handleSetAwayTool(rest, ctx)
+    }) as (params: unknown, ctx: any) => Promise<unknown>,
     writesToTable: "kernel.away_ranges",
     conditionalGate: true,
     externalEffect: true,
     requiresHumanTurn: true,
     noAutoApprove: true,
     approvalImpact: "internal",
-    refuseBeforeGate: (params, ctx) =>
-      setAwayRefusal(params as Parameters<typeof setAwayRefusal>[0], ctx),
+    refuseBeforeGate: (params, ctx) => {
+      const { wholeCompany, ...rest } = params as SetAwayToolParams
+      return wholeCompany === true ? companyClosureAnswer(ctx) : setAwayRefusal(rest, ctx)
+    },
   })
   // A parked call is decided by the person who asked (a routine's card by its author), whatever
   // the tool's own scope, so a colleague or an admin can never decide it (SEC-18).

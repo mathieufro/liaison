@@ -1,1 +1,2 @@
 set_away is one person's days off; a whole-company closure is days_off_set -> apps/api/src/modules/agent/tools/kernel-tools.ts (buildKernelAgentTools) ; apps/api/src/apps/projects/app.manifest.json (days_off_set)
+set_away with wholeCompany records nothing, loads days_off_set for a holder of its scope, else answers missing access -> apps/api/src/modules/agent/tools/company-closure.ts (companyClosureAnswer) ; apps/api/src/modules/users/set-away-company-closure.test.ts
