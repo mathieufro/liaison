@@ -16,7 +16,7 @@ Liaison ships as one app image plus PostgreSQL, Redis, MeiliSearch and a Seaweed
 1. Clone the repository and run the quickstart:
 
    ```bash
-   git clone https://github.com/liaison-sh/liaison.git
+   git clone https://github.com/mathieufro/liaison.git
    cd liaison
    ./deploy/quickstart.sh
    ```

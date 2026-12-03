@@ -121,7 +121,7 @@ describe("docs build", () => {
     )
     expect(html).toContain('<div class="tbl"><table>')
     expect(html).toContain('class="copy"')
-    expect(html).toContain("https://github.com/liaison-sh/liaison/edit/main/docs/guides/one.md")
+    expect(html).toContain("https://github.com/mathieufro/liaison/edit/main/docs/guides/one.md")
     expect(read(out, "docs/index.html")).toContain("Welcome to the fixture.")
   })
 
@@ -158,7 +158,7 @@ describe("docs build", () => {
     })
     const html = trusted.rendered.find((r) => r.page.nav.id === "guides/two")?.html ?? ""
     expect(html).toContain(
-      'href="https://github.com/liaison-sh/liaison/blob/main/.claude/skills/x/SKILL.md"',
+      'href="https://github.com/mathieufro/liaison/blob/main/.claude/skills/x/SKILL.md"',
     )
     mkdirSync(join(dirname(docsDir), ".claude/skills/x"), { recursive: true })
     writeFileSync(join(dirname(docsDir), ".claude/skills/x/SKILL.md"), "x")

@@ -59,7 +59,7 @@ To check a signature:
 ```bash
 cosign verify ghcr.io/liaison-sh/liaison:nightly-20270115 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity https://github.com/liaison-sh/liaison/.github/workflows/nightly.yml@refs/heads/main
+  --certificate-identity https://github.com/mathieufro/liaison/.github/workflows/nightly.yml@refs/heads/main
 ```
 
 ### Migrations only go forward
