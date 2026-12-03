@@ -7,6 +7,7 @@ import { withPrivilegedDb } from "~/db/privileged"
 import type { UserContext } from "~/db/rls"
 import { schemaRef } from "~/db/schema-ref"
 import { appsLogger as log } from "~/lib/logger"
+import { normalizeRequiredScopes } from "~/modules/agent/scopes/write-required-scopes"
 import { enqueueApprovalResultTurn } from "~/modules/approvals/approval-result-turn"
 import { failBundle } from "~/modules/approvals/cascade-fail"
 import {
@@ -410,13 +411,17 @@ async function terminalizeApproved(
   // its error as the result (run-approved-handler.ts, `answersWithItsError`):
   // the decision line says so instead of claiming success.
   const ranWithError = softErrorOf(decided) !== null
+  // The restricted records the posted result still holds stamp it too (result-notice.ts).
   const resultScopes = resultNotice
-    ? approvalResultRequiredScopes({
-        orgId: args.orgId,
-        toolName: claimed.tool_name,
-        proposingTurnScopes: claimed.proposing_turn_scopes,
-        requesterScopes: resultNotice.requesterScopes,
-      })
+    ? normalizeRequiredScopes([
+        ...approvalResultRequiredScopes({
+          orgId: args.orgId,
+          toolName: claimed.tool_name,
+          proposingTurnScopes: claimed.proposing_turn_scopes,
+          requesterScopes: resultNotice.requesterScopes,
+        }),
+        ...(result?.restrictedScopes ?? []),
+      ])
     : []
   let resultPosted = false
   let terminalized = false

@@ -643,6 +643,8 @@ export async function agreementSend(ctx: AgreementsCtx, p: SendParams) {
     return {
       status: "pending_approval",
       approval_id: a.approval_id,
+      // The record it is about, so the kernel stamps the result with its list (restrictedRows).
+      agreement: { id: ready.agreement.id },
       message: `Nothing was sent yet: ${ready.agreement.number} version ${ready.version.number} goes to ${ready.signers.length} signer(s) only when a person approves card ${a.approval_id}.`,
     }
   }
@@ -1554,6 +1556,7 @@ async function parkUnlessDecided(
   summary: string,
   lines: string[],
   payload: unknown,
+  agreementId: string,
 ): Promise<object | null> {
   const agent = await actingAgentId(ctx)
   if (agent === null || ctx.approval) return null
@@ -1570,6 +1573,8 @@ async function parkUnlessDecided(
   return {
     status: "pending_approval",
     approval_id: ap.approval_id,
+    // The record it is about, so the kernel stamps the result with its list (restrictedRows).
+    agreement: { id: agreementId },
     message: `Nothing was sent yet: ${summary} happens only when a person approves card ${ap.approval_id}.`,
   }
 }
@@ -1676,6 +1681,7 @@ export async function agreementReminderSend(ctx: AgreementsCtx, p: ReminderParam
       ...records.map((r) => `Signer: ${r.invited_name} <${r.invited_email}>`),
     ],
     p,
+    a.id,
   )
   if (parked) return parked
   if (ctx.approval || p.sendGuard !== undefined || p.guardKey !== undefined) {
@@ -1798,6 +1804,7 @@ export async function agreementNewLink(
       `Signer: ${rec.invited_name} <${p.email ?? rec.invited_email}>`,
     ],
     p,
+    a.id,
   )
   if (parked) return parked
   const out = bridgeAnswer<{

@@ -15,10 +15,14 @@
 // A RESTRICTED RECORD LEAVES IT THE SAME WAY (rule 15f). A message whose stamp carries a record
 // closed to the organization (`restricted:<kind>:<id>`: a turn that read it, its answer, the
 // stored result) leaves the history once someone of the room is off that record's list NOW, by
-// the same `roomWithheldResourceRead`. The stamp is what the kernel recorded from the result,
+// the same per-record check (`roomOffListRestricted`), in one lookup for the whole history. The
+// stamp is what the kernel recorded from the result,
 // so a stored result trimmed or absent cannot hide the record from this check.
 
-import { roomWithheldResourceRead } from "~/modules/agent/scopes/taint-approval-audience"
+import {
+  roomOffListRestricted,
+  roomWithheldResourceRead,
+} from "~/modules/agent/scopes/taint-approval-audience"
 import { canonicalToolNamesBySdkName } from "~/modules/agent/tools/tool-bridge"
 import { toolRegistry } from "~/modules/apps/app-registries"
 import { isRestrictedScope } from "~/modules/permissions/restricted-scope"
@@ -35,13 +39,17 @@ export async function withoutRoomWithheldResourceReads<
   T extends { metadata?: unknown; requiredScopes?: readonly string[] | null },
 >(orgId: string, rows: T[], roomPeople: readonly string[]): Promise<T[]> {
   let canonicalBySdkName: Map<string, string> | undefined
+  // Every record the history's stamps name, judged in one lookup (never one per message).
+  const stamped = rows.flatMap((row) => (row.requiredScopes ?? []).filter(isRestrictedScope))
+  const offList = new Set(
+    stamped.length > 0
+      ? (await roomOffListRestricted({ orgId, restrictedScopes: stamped, roomPeople })).offList
+      : [],
+  )
   const kept: T[] = []
   for (const row of rows) {
     const calls = (row.metadata as { toolCalls?: unknown } | null)?.toolCalls
-    const restrictedScopes = (row.requiredScopes ?? []).filter(isRestrictedScope)
-    let withheld =
-      restrictedScopes.length > 0 &&
-      (await roomWithheldResourceRead({ orgId, restrictedScopes, roomPeople })) !== null
+    let withheld = (row.requiredScopes ?? []).some((scope) => offList.has(scope))
     if (!withheld && Array.isArray(calls)) {
       for (const tc of calls as StoredToolCall[]) {
         if (typeof tc?.toolName !== "string" || tc.status === "error") continue

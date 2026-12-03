@@ -18,7 +18,7 @@
 
 import { and, eq, inArray, isNotNull, sql } from "drizzle-orm"
 import { extractRows, type PrivilegedDb } from "~/db"
-import { withPrivilegedDb } from "~/db/privileged"
+import { withPrivilegedDb, withPrivilegedReadReusingHeld } from "~/db/privileged"
 import { resourceGrants, threadParticipants, userRoles, users } from "~/db/schema/kernel"
 import { schemaRef } from "~/db/schema-ref"
 import { quoteIdent } from "~/lib/sql-utils"
@@ -58,7 +58,8 @@ export async function restrictedListsFor(
 ): Promise<RestrictedLists> {
   const wanted = [...new Set(taintScopes.filter(isRestrictedScope))]
   if (wanted.length === 0) return NO_LISTS
-  return withPrivilegedDb(orgId, "restricted-scope-lists", (db) =>
+  // A read: from inside a privileged write (an approved call's notice) it reuses that slot.
+  return withPrivilegedReadReusingHeld(orgId, "restricted-scope-lists", (db) =>
     restrictedListsOn(db, orgId, wanted),
   )
 }
@@ -71,15 +72,19 @@ async function restrictedListsOn(
 ): Promise<RestrictedLists> {
   const wanted = [...new Set(taintScopes.filter(isRestrictedScope))]
   if (wanted.length === 0) return NO_LISTS
+  // One statement for every record, however many a result or a history holds.
+  const rows = extractRows<{ scope: string; readers: string[] | null }>(
+    await db.execute(
+      sql`SELECT w.scope, ${sql.raw(quoteIdent(schemaRef("kernel")))}.restricted_readers(${orgId}::uuid, w.scope) AS readers
+            FROM unnest(ARRAY[${sql.join(
+              wanted.map((scope) => sql`${scope}`),
+              sql`, `,
+            )}]::text[]) AS w(scope)`,
+    ),
+  )
   const out = new Map<string, ReadonlySet<string> | null>()
-  for (const scope of wanted) {
-    const rows = extractRows<{ readers: string[] | null }>(
-      await db.execute(
-        sql`SELECT ${sql.raw(quoteIdent(schemaRef("kernel")))}.restricted_readers(${orgId}::uuid, ${scope}) AS readers`,
-      ),
-    )
-    const readers = rows[0]?.readers
-    out.set(scope, readers == null ? null : new Set(readers.map(String)))
+  for (const row of rows) {
+    out.set(String(row.scope), row.readers == null ? null : new Set(row.readers.map(String)))
   }
   return out
 }
@@ -530,31 +535,37 @@ export async function roomWithheldResourceRead(opts: {
       if (opts.roomPeople.some((u) => !allowed.has(u))) return scope
     }
   }
-  const [offList] = await roomOffListRestricted({
+  const check = await roomOffListRestricted({
     orgId: opts.orgId,
     restrictedScopes: opts.restrictedScopes ?? [],
     roomPeople: opts.roomPeople,
   })
+  const [offList] = check.offList
   return offList === undefined ? null : (restrictedAsReadScopes([offList])[0] ?? offList)
 }
 
 /**
  * The restricted scopes among `restrictedScopes` (`restricted:<kind>:<id>`) whose record has
- * someone of `roomPeople` off its list: what the room floor holds back of a read's result, row by
- * row (rule 15f). Fails closed: lists that cannot be read hold every record back.
+ * someone of `roomPeople` off its list: what the room floor holds back, row by row (rule 15f),
+ * in one lookup. Fails closed: lists that cannot be read hold every record back, and say so
+ * (`unchecked`), so the caller tells the person the access could not be checked rather than
+ * claiming someone is off a list.
  */
 export async function roomOffListRestricted(opts: {
   orgId: string
   restrictedScopes: readonly string[]
   roomPeople: readonly string[]
-}): Promise<string[]> {
+}): Promise<{ offList: string[]; unchecked: boolean }> {
   const restricted = [...new Set(opts.restrictedScopes.filter(isRestrictedScope))]
-  if (restricted.length === 0) return []
+  if (restricted.length === 0) return { offList: [], unchecked: false }
   const lists = await restrictedListsFor(opts.orgId, restricted).catch(() => null)
-  if (lists === null) return restricted
-  return restricted.filter((scope) =>
-    opts.roomPeople.some((userId) => !onRestrictedList(scope, { userId, lists })),
-  )
+  if (lists === null) return { offList: restricted, unchecked: true }
+  return {
+    offList: restricted.filter((scope) =>
+      opts.roomPeople.some((userId) => !onRestrictedList(scope, { userId, lists })),
+    ),
+    unchecked: false,
+  }
 }
 
 /** The people (user participants) of `threadId`, deduplicated: a parked post's audience. */
