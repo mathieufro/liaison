@@ -1,0 +1,1 @@
+A bounce of a link mail synced back from a connected mailbox marks the link failed and tells its sender on Home: apps/api/src/modules/client-actions/synced-mail.ts (withoutActionMail), apps/api/src/modules/client-actions/mint.ts (failBouncedLinkMail)
