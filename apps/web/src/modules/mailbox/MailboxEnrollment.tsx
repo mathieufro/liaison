@@ -29,8 +29,8 @@ import {
   wrapWithPassphrase,
   zeroBytes,
 } from "@liaison/mailbox-crypto/src/client"
-import { ApiError } from "~/lib/api-error"
 import { type Component, createResource, createSignal, onMount, Show } from "solid-js"
+import { ApiError } from "~/lib/api-error"
 import { useI18n } from "~/modules/i18n/i18n-context"
 import { startMailboxCryptoWorker } from "~/modules/mailbox/crypto-worker-boot"
 import { rememberDevicePasskey } from "~/modules/mailbox/device-state"

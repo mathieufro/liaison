@@ -175,10 +175,18 @@ describe("MailboxEnrollment", () => {
 
   it("says what is missing when the server refuses the enrollment, instead of 'try again'", async () => {
     mocks.api.post.mockRejectedValue(
-      new ApiError("enrollment was rolled back: needs the mail account write permission", 403, "FORBIDDEN"),
+      new ApiError(
+        "enrollment was rolled back: needs the mail account write permission",
+        403,
+        "FORBIDDEN",
+      ),
     )
     render(() => (
-      <MailboxEnrollment userId={TEST_USER_ID} emailAddress="a@example.com" checkPassphraseFn={floorOk} />
+      <MailboxEnrollment
+        userId={TEST_USER_ID}
+        emailAddress="a@example.com"
+        checkPassphraseFn={floorOk}
+      />
     ))
     await reachPasswordStep()
     await acceptPassword()
@@ -193,7 +201,11 @@ describe("MailboxEnrollment", () => {
   it("keeps 'try again' for a failure that is not a refusal", async () => {
     mocks.api.post.mockRejectedValue(new ApiError("Network error", 0))
     render(() => (
-      <MailboxEnrollment userId={TEST_USER_ID} emailAddress="a@example.com" checkPassphraseFn={floorOk} />
+      <MailboxEnrollment
+        userId={TEST_USER_ID}
+        emailAddress="a@example.com"
+        checkPassphraseFn={floorOk}
+      />
     ))
     await reachPasswordStep()
     await acceptPassword()
