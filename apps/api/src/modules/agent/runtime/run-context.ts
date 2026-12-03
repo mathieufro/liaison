@@ -263,6 +263,13 @@ export interface RunContext {
    */
   admitTools?: (names: readonly string[]) => ReadonlySet<string>
   /**
+   * True for a tool this run's agent may not run whatever the scopes (a
+   * sub-agent's denylist). tool_search names it locked with the reason
+   * `not_agent_tool` and the same next the MCP gateway gives, instead of "not
+   * available". Absent when the agent has no such list.
+   */
+  notAgentTool?: (sdkName: string) => boolean
+  /**
    * Lazily-created record of failing tool calls in THIS run, keyed by
    * toolName + serialized args, holding the STEPS each one failed in. Lets the
    * tool bridge detect a model stuck re-issuing the exact same failing call

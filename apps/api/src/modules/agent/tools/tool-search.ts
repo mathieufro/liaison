@@ -23,7 +23,12 @@ import {
 } from "~/modules/agent/tools/tool-rank"
 import { toolRegistry } from "~/modules/apps/app-registries"
 import { ensureOrgToolLists } from "~/modules/mcp-client/index"
-import { accessRouteSentence } from "~/modules/permissions/missing-access"
+import {
+  accessRouteSentence,
+  type MissingAccessDetails,
+  missingAccessError,
+} from "~/modules/permissions/missing-access"
+import { hasScope } from "~/modules/permissions/permissions"
 
 export { scoreDeferredTools }
 
@@ -79,6 +84,9 @@ interface ToolSearchResult {
     // watch_state). Discoverable here so the routine-authoring agent learns it exists and
     // references it in the routine PROMPT; it cannot be called directly from chat.
     routineOnly?: boolean
+    // With locked: no scope request unlocks it, the run's agent cannot run it
+    // (`NOT_AGENT_TOOL`, a sub-agent's denylist). The note says once what to do.
+    reason?: typeof NOT_AGENT_TOOL
     // With locked: the person asking HOLDS the access, and the conversation's people took it
     // away (the room floor): how many lack it and the private answer (room-withheld.ts). Never
     // something to request.
@@ -130,8 +138,10 @@ function unlockMatches(
   const unlocked: string[] = []
   const already: string[] = []
   const unavailable: string[] = []
+  const notAgent: string[] = []
   for (const name of usable) {
-    if (!callable.has(name)) unavailable.push(name)
+    if (frame?.notAgentTool?.(name)) notAgent.push(name)
+    else if (!callable.has(name)) unavailable.push(name)
     else if (discovered.has(name)) already.push(name)
     else {
       discovered.add(name)
@@ -154,6 +164,7 @@ function unlockMatches(
       `Not available to you in this turn: ${unavailable.join(", ")}. Say so rather than searching again.`,
     )
   }
+  if (notAgent.length > 0) parts.push(notAgentToolsNote(notAgent))
   if (parts.length === 0 && notLoaded.length > 0) {
     parts.push("Nothing loaded: no listed match satisfied every term of the query.")
   }
@@ -317,12 +328,16 @@ function describeLocked(description: string, scope: string): string {
   return `🔒 LOCKED — you do NOT have the "${scope}" scope this tool requires. ${LOCKED_CONDUCT} and offer kernel__request_scope, which takes "${scope}". ${description}`
 }
 
-/** The gateway's `next` for a locked hit: the same conduct, then how to ask (missing-access.ts). */
-function lockedNext(scope: string): string {
-  const scopes = scope
+/** A locked hit's `requiredScope` ("a, b") as its scopes. */
+function scopesOf(requiredScope: string | undefined): string[] {
+  return (requiredScope ?? "")
     .split(",")
     .map((x) => x.trim())
     .filter(Boolean)
+}
+
+/** The `next` for tools locked by a missing scope: the conduct, then how to ask (missing-access.ts). */
+function lockedNext(scopes: readonly string[]): string {
   return `Locked: you lack ${scopes.join(", ")}. ${LOCKED_CONDUCT}, and offer to ask for it. ${accessRouteSentence(scopes)}`
 }
 
@@ -374,18 +389,28 @@ export interface CompactToolHit {
   locked?: true
   /** With locked, for a missing scope: the scope to request. */
   requiredScope?: string
-  /** With locked, when no scope unlocks it: why (`NOT_AGENT_TOOL`). */
+  /** With locked, when no scope request unlocks it: why (`NOT_AGENT_TOOL`). */
   reason?: typeof NOT_AGENT_TOOL
-  /** With locked: what the person can do about it. */
-  next?: string
 }
 
-/** A locked hit's reason when the bound agent's allow/deny lists leave the tool out. */
+/** A locked hit's reason when the bound agent's tool list or access leaves the tool out. */
 export const NOT_AGENT_TOOL = "not_agent_tool"
 
 /**
- * THE ONE ANSWER for a tool the bound agent's allow/deny lists leave out (owner ruling, D348: the
- * agent is always told why). The gateway search's locked hit carries its `reason` and `next`; a call
+ * How many locked hits one gateway search shows. Usable tools always come first; past this
+ * many, the locked matches are only counted. An agent with a short tool list would otherwise
+ * see its few usable tools pushed out of the byte budget by tools it cannot run.
+ */
+export const LOCKED_HITS_SHOWN = 3
+
+/** What a tool outside the agent's tools means and what the person can do about it (D348). */
+const NOT_AGENT_TOOL_NEXT =
+  "Locked: this tool is not among this agent's tools (its tool list or its access leaves it out), so this agent cannot run it, whatever the person's access. Do NOT call it or fabricate its result; tell the user it is not one of this agent's tools. An administrator can add it to the agent's tools, or the person can do it themselves, directly in Liaison or through their personal agent. Requesting a scope does not unlock it."
+
+/**
+ * THE ONE ANSWER for a tool the bound agent cannot run whatever the person's access: its
+ * allow/deny lists leave it out, or its access (ceiling) does while the person holds the scope
+ * (owner ruling, D348: the agent is always told why). The searches state its `next` once; a call
  * to such a tool is refused with all of it. No scope request unlocks it, so none is offered.
  */
 export function notAgentToolAnswer(toolName: string): {
@@ -401,110 +426,210 @@ export function notAgentToolAnswer(toolName: string): {
     reason: NOT_AGENT_TOOL,
     locked: true,
     message: `${toolName} is not among this agent's tools, so this agent cannot run it, whatever the person's access. Nothing ran.`,
-    next: "Locked: this tool is not among this agent's tools, so this agent cannot run it, whatever the person's access. Do NOT call it or fabricate its result; tell the user it is not one of this agent's tools. An administrator can add it to the agent's tools, or the person can do it themselves, directly in Liaison or through their personal agent. Requesting a scope does not unlock it.",
+    next: NOT_AGENT_TOOL_NEXT,
     retryable: false,
   }
 }
 
 /**
- * Project scored matches (already filtered to score>0 and sorted best-first)
- * into the compact index the MCP gateway returns: per hit only
- * { name, one-line description, score }, capped by count AND total bytes, with
- * an honest note when matches were dropped. A locked match keeps its flag, the
- * scope it needs and, in `next`, the conduct the in-app tool_search's locked
- * description gives (LOCKED_CONDUCT) and the request-access step.
+ * THE ONE ANSWER for a call to a tool the gateway search names locked by a missing scope: the
+ * missing-access refusal (missing-access.ts: its message and `details`) with the search's locked
+ * fields and `next`.
  */
-export function compactToolSearchResult(
-  scored: ReadonlyArray<{
-    tool: {
-      sdkName: string
-      description: string
-      locked?: boolean
-      requiredScope?: string
-      notAgentTool?: boolean
-    }
-    score: number
-  }>,
-  opts?: { maxResults?: number; byteBudget?: number },
-): { tools: CompactToolHit[]; totalMatches: number; note?: string } {
-  const maxResults = opts?.maxResults ?? TOOL_SEARCH_MAX_RESULTS
-  const byteBudget = opts?.byteBudget ?? TOOL_SEARCH_BYTE_BUDGET
-  const tools: CompactToolHit[] = []
-  let bytes = 0
-  for (const s of scored) {
-    if (tools.length >= maxResults) break
-    const synopsis = toolSynopsis(s.tool.description)
-    const scope = s.tool.locked ? (s.tool.requiredScope ?? "") : ""
-    const hit: CompactToolHit = s.tool.notAgentTool
-      ? {
-          name: s.tool.sdkName,
-          description: synopsis,
-          score: s.score,
-          locked: true,
-          reason: NOT_AGENT_TOOL,
-          next: notAgentToolAnswer(s.tool.sdkName).next,
-        }
-      : s.tool.locked
-        ? {
-            name: s.tool.sdkName,
-            description: synopsis,
-            score: s.score,
-            locked: true,
-            requiredScope: scope,
-            next: lockedNext(scope),
-          }
-        : { name: s.tool.sdkName, description: synopsis, score: s.score }
-    const hitBytes = JSON.stringify(hit).length + 1
-    if (tools.length > 0 && bytes + hitBytes > byteBudget) break
-    tools.push(hit)
-    bytes += hitBytes
-  }
-  const omitted = scored.length - tools.length
+export function scopeLockedAnswer(
+  toolName: string,
+  requiredScope: string | undefined,
+): {
+  code: string
+  message: string
+  retryable: false
+  details: MissingAccessDetails
+  locked: true
+  requiredScope: string
+  next: string
+} {
+  const scopes = scopesOf(requiredScope)
+  const refusal = missingAccessError({
+    scopes,
+    lead: `${toolName} needs ${scopes.join(" and ")}, which you do not hold, so it did not run.`,
+  })
   return {
-    tools,
-    totalMatches: scored.length,
-    ...(omitted > 0
-      ? {
-          note: `${omitted} more matches not shown, refine your query to narrow the results. Each shown tool that is not locked is in tools/list with its full schema, call it by its exact name.`,
-        }
-      : {}),
+    code: refusal.code,
+    message: refusal.message,
+    retryable: false,
+    details: refusal.details,
+    locked: true,
+    requiredScope: scopes.join(", "),
+    next: lockedNext(scopes),
   }
 }
 
+type CompactInput = {
+  tool: {
+    sdkName: string
+    description: string
+    locked?: boolean
+    requiredScope?: string
+    notAgentTool?: boolean
+  }
+  score: number
+}
+
+const isLocked = (t: { locked?: boolean; notAgentTool?: boolean }) => !!t.locked || !!t.notAgentTool
+
 /**
- * The MCP gateway's `liaison_tool_search`: the gateway catalog for this actor,
- * scope-locked tools included, ranked by the same scorer as the in-app
- * tool_search and projected by `compactToolSearchResult`.
+ * Project scored matches (already filtered to score>0 and sorted best-first)
+ * into the compact index the MCP gateway returns: per hit only
+ * { name, one-line description, score }, capped by count AND total bytes, with
+ * an honest note when matches were dropped.
+ *
+ * Usable tools always rank before locked ones, whatever the scores. At most
+ * `LOCKED_HITS_SHOWN` locked hits follow (flag, and the scope or the reason),
+ * the rest only counted, and each kind of locked hit's `next` (the conduct
+ * and the way to ask) is stated once in the note, not per hit.
+ */
+export function compactToolSearchResult(
+  scored: ReadonlyArray<CompactInput>,
+  opts?: { maxResults?: number; byteBudget?: number },
+): { tools: CompactToolHit[]; totalMatches: number; lockedMatches?: number; note?: string } {
+  const maxResults = opts?.maxResults ?? TOOL_SEARCH_MAX_RESULTS
+  const byteBudget = opts?.byteBudget ?? TOOL_SEARCH_BYTE_BUDGET
+  const usable = scored.filter((s) => !isLocked(s.tool))
+  const locked = scored.filter((s) => isLocked(s.tool))
+  const tools: CompactToolHit[] = []
+  let bytes = 0
+  const fits = (hit: CompactToolHit): boolean => {
+    if (tools.length >= maxResults) return false
+    const hitBytes = JSON.stringify(hit).length + 1
+    if (tools.length > 0 && bytes + hitBytes > byteBudget) return false
+    tools.push(hit)
+    bytes += hitBytes
+    return true
+  }
+  let usableShown = 0
+  for (const s of usable) {
+    const hit = {
+      name: s.tool.sdkName,
+      description: toolSynopsis(s.tool.description),
+      score: s.score,
+    }
+    if (!fits(hit)) break
+    usableShown++
+  }
+  const lockedScopes = new Set<string>()
+  let notAgentShown = false
+  let lockedShown = 0
+  for (const s of locked) {
+    if (lockedShown >= LOCKED_HITS_SHOWN) break
+    const base = {
+      name: s.tool.sdkName,
+      description: toolSynopsis(s.tool.description),
+      score: s.score,
+      locked: true as const,
+    }
+    const scopes = s.tool.notAgentTool ? [] : scopesOf(s.tool.requiredScope)
+    const hit: CompactToolHit = s.tool.notAgentTool
+      ? { ...base, reason: NOT_AGENT_TOOL }
+      : { ...base, requiredScope: scopes.join(", ") }
+    if (!fits(hit)) break
+    lockedShown++
+    if (s.tool.notAgentTool) notAgentShown = true
+    else for (const x of scopes) lockedScopes.add(x)
+  }
+  const omittedUsable = usable.length - usableShown
+  const omittedLocked = locked.length - lockedShown
+  const notes = [
+    omittedUsable > 0
+      ? `${omittedUsable} more matches not shown, refine your query to narrow the results. Each shown tool that is not locked is in tools/list with its full schema, call it by its exact name.`
+      : undefined,
+    lockedScopes.size > 0
+      ? `For a hit locked with a requiredScope: ${lockedNext([...lockedScopes])}`
+      : undefined,
+    notAgentShown
+      ? `For a hit locked with reason ${NOT_AGENT_TOOL}: ${NOT_AGENT_TOOL_NEXT}`
+      : undefined,
+    omittedLocked > 0 ? `${omittedLocked} more locked matches not shown.` : undefined,
+  ].filter(Boolean)
+  return {
+    tools,
+    totalMatches: scored.length,
+    ...(locked.length > 0 ? { lockedMatches: locked.length } : {}),
+    ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
+  }
+}
+
+/** Who searches or calls through the MCP gateway, and what the bound agent admits. */
+export interface GatewayCaller {
+  orgId: string
+  actor: UserContext
+  /** The bound agent's allow/deny lists: what they leave out is not an agent tool (D348). */
+  admits?: (t: { sdkName: string; appName: string; toolName: string }) => boolean
+  /**
+   * On an agent-bound connection, the person's OWN scopes (the actor's are already cut to the
+   * agent's ceiling). A tool locked only by the ceiling, whose scope the person holds, is not
+   * an agent tool: requesting the scope would change nothing.
+   */
+  personScopes?: readonly string[]
+}
+
+/**
+ * THE ONE PREDICATE for what the gateway names locked: its catalog with locked tools included
+ * (`listGatewayTools`: Off apps, feature-off, gateway-hidden, agent-invisible, routine-only and
+ * another user's personal tools are left out entirely), each tool the caller's agent cannot run
+ * flagged `notAgentTool`. The search ranks it, and a call or describe of a tool it does not
+ * flag keeps its own answer.
+ */
+function gatewayCatalog(caller: GatewayCaller) {
+  const personScopes = caller.personScopes ? [...caller.personScopes] : null
+  return listGatewayTools(caller.orgId, caller.actor, true).map((t) => {
+    if (caller.admits && !caller.admits(t)) return { ...t, notAgentTool: true }
+    if (
+      t.locked &&
+      personScopes &&
+      scopesOf(t.requiredScope).every((s) => hasScope(s, personScopes))
+    ) {
+      return { ...t, notAgentTool: true }
+    }
+    return t
+  })
+}
+
+/**
+ * The MCP gateway's `liaison_tool_search`: the gateway catalog for this caller,
+ * locked tools included, ranked by the same scorer as the in-app tool_search
+ * and projected by `compactToolSearchResult`.
  *
  * Owner rule: a tool the caller (or, on an agent-bound connection, the agent's
  * ceiling, already folded into the actor's scopes) cannot use is never
  * invisible to a search that names it. It comes back locked, with the scope it
- * needs and the request-access step, and it is never in `usable`; the call
- * itself is still refused by `executeTool`'s scope check. tools/list keeps
- * leaving it out.
- *
- * `admits` is the caller's own second filter (a bound agent's allow/deny
- * lists). What it leaves out is found too (owner ruling, D348: the agent is
- * always told why), locked with the reason `not_agent_tool` and a `next` that
- * says who can add it to the agent's tools; never a scope to request, since no
- * scope unlocks it. Equal scores list a usable tool before a locked one.
+ * needs, or with the reason `not_agent_tool` when the agent's tool list leaves
+ * it out or the person already holds the scope; it is never in `usable`, and
+ * tools/list keeps leaving it out.
  */
-const isLocked = (t: { locked?: boolean; notAgentTool?: boolean }) => !!t.locked || !!t.notAgentTool
-
-export function searchGatewayTools(opts: {
-  orgId: string
-  actor: UserContext
-  query: string
-  admits?: (t: { sdkName: string; appName: string; toolName: string }) => boolean
-}): ReturnType<typeof compactToolSearchResult> & { usable: string[] } {
-  const catalog = listGatewayTools(opts.orgId, opts.actor, true).map((t) =>
-    opts.admits && !opts.admits(t) ? { ...t, notAgentTool: true } : t,
-  )
-  const scored = scoreDeferredTools(catalog, opts.query)
+export function searchGatewayTools(
+  opts: GatewayCaller & { query: string },
+): ReturnType<typeof compactToolSearchResult> & { usable: string[] } {
+  const scored = scoreDeferredTools(gatewayCatalog(opts), opts.query)
     .filter((s) => s.score > 0)
-    .sort((a, b) => b.score - a.score || Number(isLocked(a.tool)) - Number(isLocked(b.tool)))
+    .sort((a, b) => b.score - a.score)
   const compact = compactToolSearchResult(scored)
   return { ...compact, usable: compact.tools.filter((t) => !t.locked).map((t) => t.name) }
+}
+
+/**
+ * The answer to a call (or describe) of `name` when the gateway search names it locked:
+ * `notAgentToolAnswer` or `scopeLockedAnswer`. Null for anything else, which then keeps its
+ * own answer (not found, app off, feature off): a tool the search would not name is never
+ * confirmed by a call either.
+ */
+export function gatewayLockedAnswer(
+  caller: GatewayCaller & { name: string },
+): ReturnType<typeof notAgentToolAnswer> | ReturnType<typeof scopeLockedAnswer> | null {
+  const t = gatewayCatalog(caller).find((x) => x.sdkName === caller.name)
+  if (!t) return null
+  if ("notAgentTool" in t) return notAgentToolAnswer(caller.name)
+  if (t.locked) return scopeLockedAnswer(caller.name, t.requiredScope)
+  return null
 }
 
 /** Every app with a tool registered for the org, On or Off, hot or deferred. */
@@ -550,7 +675,22 @@ export async function handleToolSearch(
   ctx: ToolSearchContext,
 ): Promise<ToolSearchResult> {
   const result = await searchTools(params, ctx)
-  return { ...result, matches: await withRoomReasons(result.matches, ctx) }
+  // A match the run's agent cannot run (its denylist) is named locked with its reason; what
+  // to do about it is said once, by the builder the MCP gateway answers with.
+  const notAgent = result.matches.filter((m) => m.reason === NOT_AGENT_TOOL).map((m) => m.name)
+  const note = [result.note, notAgent.length > 0 ? notAgentToolsNote(notAgent) : undefined]
+    .filter(Boolean)
+    .join(" ")
+  return {
+    ...result,
+    matches: await withRoomReasons(result.matches, ctx),
+    ...(note ? { note } : {}),
+  }
+}
+
+/** The tools the run's agent cannot run, named once with `notAgentToolAnswer`'s next. */
+function notAgentToolsNote(names: readonly string[]): string {
+  return `Not among this agent's tools: ${names.join(", ")}. ${notAgentToolAnswer(names[0] ?? "").next}`
 }
 
 /**
@@ -644,8 +784,18 @@ async function searchTools(
   // one-line synopsis (the full description arrives with the tool itself once
   // loaded). The locked/routine-only behavioral prefixes are added AFTER the
   // cut so they always survive intact.
-  const toMatch = (t: (typeof allDeferred)[number]) => {
+  const toMatch = (t: (typeof allDeferred)[number]): ToolSearchResult["matches"][number] => {
     const short = toolSynopsis(t.description, t.synopsisChars)
+    // Outside the run's agent's tools (a sub-agent's denylist): locked, whatever the scopes.
+    if (frame?.notAgentTool?.(t.sdkName)) {
+      return {
+        name: t.sdkName,
+        appName: t.appName,
+        description: `🔒 LOCKED — not among this agent's tools. ${short}`,
+        locked: true,
+        reason: NOT_AGENT_TOOL,
+      }
+    }
     // A locked tool the room took away keeps its plain description here: withRoomReasons says
     // why it is not usable in this conversation. The person holds it, so it is no access they
     // lack. Any other locked tool shown to the turn is access it was told it lacks.

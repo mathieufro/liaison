@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { afterAll, afterEach, beforeAll, describe, expect, it, spyOn } from "bun:test"
+import { APP_DISABLED_CODE } from "@liaison/shared"
 import { eq } from "drizzle-orm"
 import { z } from "zod"
 import { sql } from "~/db"
@@ -18,9 +19,15 @@ import { setTaintFlag } from "~/modules/agent/scopes/taint"
 import { createTurnScopeAccumulator } from "~/modules/agent/scopes/turn-scope-accumulator"
 import { registerKernelAgentTools } from "~/modules/agent/tools/kernel-tools"
 import { ALL_DEFERRED_TOOLS_UNLOCKED, buildToolSet } from "~/modules/agent/tools/tool-bridge"
-import { NOT_AGENT_TOOL, notAgentToolAnswer } from "~/modules/agent/tools/tool-search"
+import {
+  LOCKED_HITS_SHOWN,
+  NOT_AGENT_TOOL,
+  notAgentToolAnswer,
+} from "~/modules/agent/tools/tool-search"
 import { resolveApprovalRef } from "~/modules/approvals/resolve-ref"
 import { appCrossAppCallsRegistry, toolRegistry } from "~/modules/apps/app-registries"
+import { setOrgAppStatus } from "~/modules/apps/org-app-service"
+import { FEATURE_OFF_CODE } from "~/modules/apps/org-apps"
 import { initSandboxPool, shutdownSandboxPool } from "~/modules/apps/sandbox/pool"
 import {
   connectionTaintWindowId,
@@ -31,6 +38,7 @@ import {
   cleanupSeededOrg,
   gatedTicketTool,
   mutatingTicketTool,
+  revokeScope,
   seedAgentForOrg,
   seedMcpConnection,
   seedOrgWithSeparateApprover,
@@ -570,20 +578,29 @@ describe("mcp tools/call", () => {
       expect(schema.type).toBe("object")
       expect(Object.keys(schema.properties)).toContain("sessionId")
     }
-    // Still the caller's permissions: without the scope it is not found.
+    // Still the caller's permissions: without the scope it is not described. It is answered
+    // locked, as the search names it (review finding 4), never with its schema.
     const scopeless = await makeCtx({ ...seed, scopes: [] })
     const hidden = await handleToolCall(scopeless, "liaison_call_tool", {
       name: "kernel__computer_session_send",
     })
-    expect((hidden.structuredContent as any).code).toBe("tool_not_found")
+    expect(hidden.isError).toBe(true)
+    expect((hidden.structuredContent as any).code).toBe("forbidden")
+    expect((hidden.structuredContent as any).locked).toBe(true)
+    expect((hidden.structuredContent as any).inputSchema).toBeUndefined()
   }, 30_000)
 
   it("liaison_call_tool keeps the caller's permissions", async () => {
     const seed = await seedOrgWithTicketsApp()
     orgs.push(seed.orgId)
     const ctx = await makeCtx({ ...seed, scopes: [] })
+    // Described: refused with the search's locked answer, never its schema (review finding 4).
     const described = await handleToolCall(ctx, "liaison_call_tool", { name: "test__createItem" })
-    expect((described.structuredContent as any).code).toBe("tool_not_found")
+    expect(described.isError).toBe(true)
+    expect((described.structuredContent as any).code).toBe("forbidden")
+    expect((described.structuredContent as any).locked).toBe(true)
+    expect((described.structuredContent as any).requiredScope).toBe("test:items:write")
+    expect((described.structuredContent as any).inputSchema).toBeUndefined()
     const res = await handleToolCall(ctx, "liaison_call_tool", {
       name: "test__createItem",
       arguments: mutatingTicketTool.validParams,
@@ -615,13 +632,13 @@ describe("mcp tools/call", () => {
       expect(typeof t.name).toBe("string")
       expect(t.description.length).toBeLessThanOrEqual(140)
       // A tool outside the caller's scopes is named locked: the same index entry plus its
-      // scope and the request-access step, never a description or schema dump.
+      // scope or its reason, never a description or schema dump; what to do is in the note.
       expect(Object.keys(t).sort()).toEqual(
         !t.locked
           ? ["description", "name", "score"]
           : t.reason
-            ? ["description", "locked", "name", "next", "reason", "score"]
-            : ["description", "locked", "name", "next", "requiredScope", "score"],
+            ? ["description", "locked", "name", "reason", "score"]
+            : ["description", "locked", "name", "requiredScope", "score"],
       )
     }
     // No gated call → connection thread never provisioned.
@@ -1100,10 +1117,12 @@ describe("mcp tools/call catalog parity on the invoke path", () => {
     expect(res.isError).toBe(true)
     expect(res.structuredContent).toEqual({ ...notAgentToolAnswer(hidden) })
     const search = await handleToolCall(ctx, "liaison_tool_search", { query: "create item" })
-    const hit = (
-      search.structuredContent as { tools: Array<{ name: string; reason?: string; next?: string }> }
-    ).tools.find((t) => t.name === hidden)
-    expect([hit?.reason, hit?.next]).toEqual([NOT_AGENT_TOOL, notAgentToolAnswer(hidden).next])
+    const out = search.structuredContent as {
+      tools: Array<{ name: string; reason?: string }>
+      note?: string
+    }
+    expect(out.tools.find((t) => t.name === hidden)?.reason).toBe(NOT_AGENT_TOOL)
+    expect(out.note).toContain(notAgentToolAnswer(hidden).next)
     // Through the dispatcher too, called and described.
     const via = await handleToolCall(ctx, "liaison_call_tool", {
       name: hidden,
@@ -1128,23 +1147,16 @@ describe("mcp tools/call catalog parity on the invoke path", () => {
     // Owner ruling (D348): the search names it, locked as not among this agent's tools, and the
     // way to add it; never a scope request, and never usable.
     const res = await handleToolCall(ctx, "liaison_tool_search", { query: "create item" })
-    const found =
-      (
-        res.structuredContent as {
-          tools?: Array<{
-            name: string
-            locked?: boolean
-            reason?: string
-            requiredScope?: string
-            next?: string
-          }>
-        }
-      ).tools ?? []
-    const hit = found.find((t) => t.name === hidden)
+    const out = res.structuredContent as {
+      tools?: Array<{ name: string; locked?: boolean; reason?: string; requiredScope?: string }>
+      note?: string
+    }
+    const hit = (out.tools ?? []).find((t) => t.name === hidden)
     expect(hit?.locked).toBe(true)
     expect(hit?.reason).toBe("not_agent_tool")
     expect(hit?.requiredScope).toBeUndefined()
-    expect(hit?.next).not.toContain("kernel__request_scope")
+    expect(out.note).toContain(notAgentToolAnswer(hidden).next)
+    expect(out.note).not.toContain("kernel__request_scope")
     expect(ctx.discovered.has(hidden)).toBe(false)
     // The search still works: another tool of the same app is still findable.
     const unbounded = await handleToolCall(await makeCtx(seed), "liaison_tool_search", {
@@ -1212,10 +1224,12 @@ describe("mcp tools/call catalog parity on the invoke path", () => {
 
   // Owner rule: a tool the caller (or the bound agent's ceiling) cannot use is never invisible to
   // a search that names it. tools/list still leaves it out; the search answers it as locked, with
-  // the missing scope and the request-access step, and the call is still refused.
+  // the missing scope and (once, in the note) the request-access step, and the call is refused
+  // with the same locked answer. The grantor lacks the scope here: asking for it is the way.
   it("liaison_tool_search names a tool outside the intersected scope as locked, with the route", async () => {
     const seed = await seedOrgWithTicketsApp()
     orgs.push(seed.orgId)
+    await revokeScope(seed.orgId, seed.ownerId, "test:items:write")
     const { agentId } = await seedAgentForOrg(seed.orgId, {})
     const ctx = await makeCtx({ ...seed, scopes: ["test:items:read"] })
     ctx.agentId = agentId
@@ -1226,37 +1240,170 @@ describe("mcp tools/call catalog parity on the invoke path", () => {
     expect(names).not.toContain("test__createItem")
 
     const res = await handleToolCall(ctx, "liaison_tool_search", { query: "create item" })
-    const found =
-      (
-        res.structuredContent as {
-          tools?: Array<{ name: string; locked?: boolean; requiredScope?: string; next?: string }>
-        }
-      ).tools ?? []
-    const hit = found.find((t) => t.name === "test__createItem")
+    const out = res.structuredContent as {
+      tools?: Array<{ name: string; locked?: boolean; requiredScope?: string; reason?: string }>
+      note?: string
+    }
+    const hit = (out.tools ?? []).find((t) => t.name === "test__createItem")
     expect(hit?.locked).toBe(true)
     expect(hit?.requiredScope).toContain("test:items:write")
-    expect(hit?.next).toContain("kernel__request_scope")
+    expect(hit?.reason).toBeUndefined()
+    expect(out.note).toContain("kernel__request_scope")
+    expect(out.note).toContain("test:items:write")
     // Found is not usable: it is never recorded as a discovered tool.
     expect(ctx.discovered.has("test__createItem")).toBe(false)
   }, 30_000)
 
-  it("a locked tool the search names is still refused when called, with the request-access step", async () => {
+  // Review finding 4: the call and describe of a scope-locked tool answer what the search says.
+  it("a locked tool the search names is refused when called and when described, with the search's locked answer", async () => {
     const seed = await seedOrgWithTicketsApp()
     orgs.push(seed.orgId)
+    await revokeScope(seed.orgId, seed.ownerId, "test:items:write")
     const { agentId } = await seedAgentForOrg(seed.orgId, {})
     const ctx = await makeCtx({ ...seed, scopes: ["test:items:read"] })
     ctx.agentId = agentId
 
-    const res = await handleToolCall(ctx, "test__createItem", mutatingTicketTool.validParams)
-    expect(res.isError).toBe(true)
-    const out = res.structuredContent as {
+    type Locked = {
       code?: string
       message?: string
+      locked?: boolean
+      requiredScope?: string
+      next?: string
       details?: { missingScopes?: string[] }
     }
+    const res = await handleToolCall(ctx, "test__createItem", mutatingTicketTool.validParams)
+    expect(res.isError).toBe(true)
+    const out = res.structuredContent as Locked
     expect(out.code).toBe("forbidden")
     expect(out.message).toContain("kernel__request_scope")
     expect(out.details?.missingScopes).toContain("test:items:write")
+    expect(out.locked).toBe(true)
+    expect(out.requiredScope).toContain("test:items:write")
+    expect(out.next).toContain("kernel__request_scope")
+    // The search's note carries the same next.
+    const search = await handleToolCall(ctx, "liaison_tool_search", { query: "create item" })
+    expect((search.structuredContent as { note?: string }).note).toContain(out.next ?? "-")
+
+    const described = await handleToolCall(ctx, "liaison_call_tool", { name: "test__createItem" })
+    expect(described.isError).toBe(true)
+    expect(described.structuredContent).toEqual(res.structuredContent)
+  }, 30_000)
+
+  // Review finding 5: the grantor holds the scope and only the agent's ceiling leaves it out, so
+  // requesting it changes nothing: the answer is not an agent tool, never a scope request.
+  it("a tool only the agent's ceiling leaves out (the person holds it) is not an agent tool", async () => {
+    const seed = await seedOrgWithTicketsApp()
+    orgs.push(seed.orgId)
+    const { agentId } = await seedAgentForOrg(seed.orgId, { scopeCeiling: ["test:items:read"] })
+    const ctx = await makeCtx({ ...seed, scopes: ["test:items:read"] })
+    ctx.agentId = agentId
+
+    const search = await handleToolCall(ctx, "liaison_tool_search", { query: "create item" })
+    const out = search.structuredContent as {
+      tools?: Array<{ name: string; reason?: string; requiredScope?: string }>
+      note?: string
+    }
+    const hit = (out.tools ?? []).find((t) => t.name === "test__createItem")
+    expect(hit?.reason).toBe(NOT_AGENT_TOOL)
+    expect(hit?.requiredScope).toBeUndefined()
+    expect(out.note).not.toContain("kernel__request_scope")
+
+    const res = await handleToolCall(ctx, "test__createItem", mutatingTicketTool.validParams)
+    expect(res.structuredContent).toEqual({ ...notAgentToolAnswer("test__createItem") })
+  }, 30_000)
+
+  // Review finding 1: a short allowlist keeps its usable tools in the result.
+  it("an agent with a short allowlist sees its usable tool first, the locked ones capped", async () => {
+    const seed = await seedOrgWithTicketsApp()
+    orgs.push(seed.orgId)
+    const { agentId } = await seedAgentForOrg(seed.orgId, { toolAllowlist: ["test:listItems"] })
+    const ctx = await makeCtx(seed)
+    ctx.agentId = agentId
+
+    const res = await handleToolCall(ctx, "liaison_tool_search", { query: "item" })
+    const out = res.structuredContent as {
+      tools: Array<{ name: string; locked?: boolean }>
+      lockedMatches?: number
+      note?: string
+    }
+    expect(out.tools[0]?.name).toBe("test__listItems")
+    expect(out.tools[0]?.locked).toBeUndefined()
+    expect(out.tools.filter((t) => t.locked).length).toBeLessThanOrEqual(LOCKED_HITS_SHOWN)
+    expect(out.note?.split(notAgentToolAnswer("x").next).length).toBe(2)
+  }, 30_000)
+
+  // Review finding 2: the locked answer is only for what the search names locked. An Off app, a
+  // feature that is off, a gateway-hidden tool and another person's personal server keep their
+  // previous answers, on the call and on describe, and nothing is confirmed by a reason.
+  it("Off, feature-off, gateway-hidden and personal tools stay unnamed on call and describe", async () => {
+    const seed = await seedOrgWithTicketsApp()
+    orgs.push(seed.orgId)
+    const other = "00000000-0000-0000-0000-0000000c0ffe"
+    const reg = (app: string, name: string, extra: Record<string, unknown>) =>
+      toolRegistry.set([seed.orgId, app, name], {
+        appName: app,
+        name,
+        description: `Tool ${name}.`,
+        requiredScopes: ["test:items:read"],
+        handler: async () => ({ ran: true }),
+        deferLoading: true,
+        ...extra,
+      } as never)
+    reg("test", "betaThing", { feature: "beta-never-on" })
+    reg("test", "screenOnly", { gatewayHidden: true })
+    reg("mcp", "colleague:secret", { ownerUserId: other })
+    const { agentId } = await seedAgentForOrg(seed.orgId, { toolAllowlist: ["test:listItems"] })
+    const ctx = await makeCtx(seed)
+    ctx.agentId = agentId
+
+    const unnamed = (r: { structuredContent?: unknown }) => {
+      const o = r.structuredContent as { reason?: string; locked?: boolean; code?: string }
+      expect(o.reason).toBeUndefined()
+      expect(o.locked).toBeUndefined()
+      return o.code
+    }
+    for (const name of ["test__screenOnly", "mcp__colleague_secret", "test__betaThing"]) {
+      expect(unnamed(await handleToolCall(ctx, name, {}))).toBe(
+        name === "test__betaThing" ? FEATURE_OFF_CODE : "tool_not_found",
+      )
+      expect(unnamed(await handleToolCall(ctx, "liaison_call_tool", { name }))).toBe(
+        "tool_not_found",
+      )
+    }
+    const search = await handleToolCall(ctx, "liaison_tool_search", {
+      query: "screen colleague secret beta thing",
+    })
+    const hits = (search.structuredContent as { tools?: Array<{ name: string }> }).tools ?? []
+    for (const n of ["test__screenOnly", "mcp__colleague_secret", "test__betaThing"]) {
+      expect(hits.map((t) => t.name)).not.toContain(n)
+    }
+
+    // An Off app: the call says the app is off (as before), describe says not found.
+    await setOrgAppStatus(seed.orgId, "test", "disabled")
+    expect(unnamed(await handleToolCall(ctx, "test__createItem", {}))).toBe(APP_DISABLED_CODE)
+    expect(
+      unnamed(await handleToolCall(ctx, "liaison_call_tool", { name: "test__createItem" })),
+    ).toBe("tool_not_found")
+  }, 30_000)
+
+  // Review finding 6: an archived bound agent's connection lists nothing, says why, and runs
+  // nothing; it never names the whole catalog locked.
+  it("a connection whose agent is archived finds nothing, with a note saying so", async () => {
+    const seed = await seedOrgWithTicketsApp()
+    orgs.push(seed.orgId)
+    const { agentId } = await seedAgentForOrg(seed.orgId, { archived: true })
+    const ctx = await makeCtx(seed)
+    ctx.agentId = agentId
+
+    const res = await handleToolCall(ctx, "liaison_tool_search", { query: "create item" })
+    const out = res.structuredContent as { tools: unknown[]; note?: string }
+    expect(out.tools).toEqual([])
+    expect(out.note).toContain("archived")
+    const call = await handleToolCall(ctx, "test__createItem", mutatingTicketTool.validParams)
+    const refused = call.structuredContent as { code?: string; message?: string; reason?: string }
+    expect(refused.code).toBe("tool_not_found")
+    expect(refused.message).toContain("archived")
+    expect(refused.reason).toBeUndefined()
   }, 30_000)
 })
 

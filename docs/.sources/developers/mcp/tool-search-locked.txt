@@ -1,4 +1,8 @@
-liaison_tool_search names a tool outside the caller's scopes as locked, with its scope and the request step -> apps/api/src/modules/agent/tools/tool-search.ts:320-327 ; apps/api/src/modules/agent/tools/tool-search.ts:400-413 ; apps/api/src/modules/agent/tools/tool-search.ts:447-461
-an agent-bound connection's scopes already carry the agent's limit -> apps/api/src/modules/mcp/tool-call.ts:324-330
-calling a locked tool is refused with the request-access step -> apps/api/src/modules/apps/execute-tool.ts:5434-5460 ; apps/api/src/modules/mcp/tool-call.ts:1099-1107
-a tool the bound agent's tool list leaves out is found locked as not among the agent's tools, with who can add it -> apps/api/src/modules/agent/tools/tool-search.ts:384-389 ; apps/api/src/modules/agent/tools/tool-search.ts:475-489
+liaison_tool_search names a tool outside the caller's scopes as locked, with its scope; the note gives the request step once -> apps/api/src/modules/agent/tools/tool-search.ts:340-342 ; apps/api/src/modules/agent/tools/tool-search.ts:491-559
+calling or describing a scope-locked tool returns the same locked answer, the missing-access refusal with the locked fields -> apps/api/src/modules/agent/tools/tool-search.ts:439-466 ; apps/api/src/modules/agent/tools/tool-search.ts:625-633 ; apps/api/src/modules/mcp/tool-call.ts:446-447 ; apps/api/src/modules/mcp/tool-call.ts:517-521
+an agent-bound connection's scopes already carry the agent's limit -> apps/api/src/modules/mcp/connection-service.ts:279
+a tool the bound agent's tool list leaves out, or only its limit while the person holds the scope, is found locked as not among the agent's tools, with who can add it -> apps/api/src/modules/agent/tools/tool-search.ts:404-431 ; apps/api/src/modules/agent/tools/tool-search.ts:582-595 ; apps/api/src/modules/mcp/tool-call.ts:356-375
+calling such a tool returns that same answer -> apps/api/src/modules/mcp/tool-call.ts:506-514
+usable tools come first and at most three locked tools are shown, the others counted -> apps/api/src/modules/agent/tools/tool-search.ts:404 ; apps/api/src/modules/agent/tools/tool-search.ts:491-559
+a tool the search never shows is not named locked by a call either -> apps/api/src/modules/agent/tools/tool-search.ts:582-595 ; apps/api/src/modules/agent/tools/tool-search.ts:625-633 ; apps/api/src/modules/mcp/tool-call.ts:506-514
+a connection whose agent was archived finds nothing and says so -> apps/api/src/modules/mcp/tool-call.ts:264-266 ; apps/api/src/modules/mcp/tool-call.ts:391-394 ; apps/api/src/modules/mcp/tool-call.ts:477

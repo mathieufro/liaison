@@ -291,7 +291,7 @@ export async function seedAgentForOrg(
             ${JSON.stringify(opts.scopeCeiling ?? [])}::jsonb,
             ${opts.toolAllowlist ?? null},
             ${opts.toolDenylist ?? null},
-            ${opts.archived ? new Date() : null})
+            ${opts.archived ? new Date().toISOString() : null})
     RETURNING id`
   return { agentId: row!.id, handle }
 }
