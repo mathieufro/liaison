@@ -261,7 +261,7 @@ final class HomeSearchSessionsUITests: XCTestCase {
     func testTheWandFixesTheText() {
         let app = launch(["-LiaisonStubOpen", "liaison://thread/t2"])
         wait(app, "composer.field")
-        element(app, "composer.field").tap()
+        element(app, "composer.field").focusByTouch()
         element(app, "composer.field").typeText("teh order")
         element(app, "composer.attach").tap()
         wait(app, "composer.wand")

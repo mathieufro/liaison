@@ -25,6 +25,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.text.input.TextFieldValue
+import java.lang.management.ManagementFactory
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -289,8 +290,11 @@ class ThreadsUiTest {
      * A virtualisation guard for S21, NOT the S21 frame budget. 500 messages fling for 600
      * frames on Robolectric: the list composes only what shows, is keyed, and really
      * scrolls. Nothing is drawn on the JVM (no RenderThread, no GPU) and the timing below is
-     * the wall clock of composition + layout per frame, so it only catches a gross
+     * the test thread's CPU time for composition + layout per frame, so it only catches a gross
      * regression (a frame's work over [COMPOSE_CEILING_MS]); it says nothing about JankStats.
+     * CPU time, not the wall clock: a frame's wall clock also counts the time the OS gave other
+     * processes (a landing runs this beside other builds), which failed the guard with no
+     * change to the list's work.
      * S21 (JankStats under 1% on a device) is measured at the walk and is not met until then.
      */
     @Test
@@ -304,12 +308,15 @@ class ThreadsUiTest {
         assertTrue("virtualised", list.layoutInfo.visibleItemsInfo.size < 40)
         assertTrue("every message is in the list", list.layoutInfo.totalItemsCount >= 500)
         compose.mainClock.autoAdvance = false
+        val cpu = ManagementFactory.getThreadMXBean()
+        assertTrue("thread CPU time is measurable", cpu.isCurrentThreadCpuTimeSupported)
+        cpu.isThreadCpuTimeEnabled = true
         val frames = mutableListOf<Long>()
         repeat(FRAMES) { f ->
             if (f % 30 == 0) compose.onNodeWithTag(ThreadTags.MESSAGES).performTouchInput { swipeDown(durationMillis = 120) }
-            val t0 = System.nanoTime()
+            val t0 = cpu.currentThreadCpuTime
             compose.mainClock.advanceTimeByFrame()
-            frames += (System.nanoTime() - t0) / 1_000_000
+            frames += (cpu.currentThreadCpuTime - t0) / 1_000_000
         }
         compose.mainClock.autoAdvance = true
         val measured = frames.drop(WARMUP)
