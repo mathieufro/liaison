@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
+import UIKit
 import XCTest
 
 /// Home, Search, Sessions, dictation, the magic wand and the bug report on the stand-in
@@ -44,14 +45,23 @@ final class HomeSearchSessionsUITests: XCTestCase {
         return e.exists && e.isHittable && e.frame.minY > window.minY + 120 && e.frame.maxY < window.maxY - 100
     }
 
+    /// A slow scroll of Home: on iPad Home is the list column beside the item, so the swipe
+    /// goes on that column (a swipe mid-screen lands on the item's side and scrolls nothing).
+    private func scrollHome(_ app: XCUIApplication, up: Bool) {
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            if up { app.swipeUpColumns() } else { app.swipeDownColumns() }
+        } else {
+            if up { app.swipeUp(velocity: .slow) } else { app.swipeDown(velocity: .slow) }
+        }
+    }
+
     /// Home's decision queue (approval cards) sits above the rest of Needs you: scroll down to
     /// a row the lazy list has not built yet.
     @discardableResult
     private func reveal(_ app: XCUIApplication, _ id: String) -> XCUIElement {
         let e = element(app, id)
         for _ in 0..<12 where !(e.waitForExistence(timeout: 1) && clear(app, e)) {
-            // On iPad Home is the list column beside the item: the swipe goes on the list.
-            if e.exists && e.frame.minY <= app.windows.firstMatch.frame.minY + 120 { app.swipeDownColumns() } else { app.swipeUpColumns() }
+            if e.exists && e.frame.minY <= app.windows.firstMatch.frame.minY + 120 { scrollHome(app, up: false) } else { scrollHome(app, up: true) }
         }
         XCTAssertTrue(e.exists, id)
         return e
@@ -60,7 +70,7 @@ final class HomeSearchSessionsUITests: XCTestCase {
     /// Back to the top of Home (the chips and the brief), with the chips clear of the bar.
     private func toTop(_ app: XCUIApplication, _ id: String) {
         let e = element(app, id)
-        for _ in 0..<12 where !(e.waitForExistence(timeout: 1) && clear(app, e)) { app.swipeDownColumns() }
+        for _ in 0..<12 where !(e.waitForExistence(timeout: 1) && clear(app, e)) { scrollHome(app, up: false) }
         XCTAssertTrue(e.exists, id)
     }
 
