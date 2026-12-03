@@ -1247,19 +1247,31 @@ export function summarizeDeferredTaxOverride(
   const items = ((meta?.context as { items?: Array<Record<string, unknown>> } | null)?.items ??
     []) as Array<Record<string, unknown>>
   const row = items.find((r) => String(r.id) === String(params.deferred_id)) ?? null
+  const blocked = (row?.blocked_on ?? null) as Record<string, unknown> | null
+  const stripeInvoice =
+    typeof blocked?.stripe_invoice_id === "string" ? blocked.stripe_invoice_id : null
+  const reason = text(row?.reason, 120)
+  const parked = reason ? [`Parked because: ${reason.replace(/_/g, " ")}`] : []
+  if (stripeInvoice) {
+    const mode =
+      params.mode === "shopify_reported"
+        ? "the tax Stripe charged on each line"
+        : (TAX_MODE_LABEL[String(params.mode)] ?? shown(params.mode))
+    return done({
+      kind: "deferred_tax_override",
+      title: `Issue the invoice for Stripe invoice ${stripeInvoice} with ${mode}`,
+      subtitle:
+        "The Stripe invoice was parked for a tax review; approving reads it from Stripe again and issues its invoice now",
+      lines: [`Stripe invoice: ${stripeInvoice}`, `Tax used: ${mode}`, ...parked],
+    })
+  }
   const order = orderName(row?.order_number)
   const mode = TAX_MODE_LABEL[String(params.mode)] ?? shown(params.mode)
   return done({
     kind: "deferred_tax_override",
     title: `Issue the invoice for ${order ? `order ${order}` : "the parked Shopify order"} with ${mode}`,
     subtitle: "The order was parked for a tax review; approving issues its invoice now",
-    lines: [
-      ...(order ? [`Order: ${order}`] : []),
-      `Tax used: ${mode}`,
-      ...(text(row?.reason, 120)
-        ? [`Parked because: ${text(row?.reason, 120)!.replace(/_/g, " ")}`]
-        : []),
-    ],
+    lines: [...(order ? [`Order: ${order}`] : []), `Tax used: ${mode}`, ...parked],
   })
 }
 

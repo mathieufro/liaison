@@ -16,6 +16,10 @@
 // will not wait takes as_computed here too (without the number, VAT charged).
 // The decision re-drives the ordinary order flow (same documents, numbering, PDF, email), resolves
 // the park, records the choice on every issued document and clears the attention row.
+//
+// A Stripe invoice parked on its tax (stripe_tax_mismatch, stripe_total_mismatch) is decided the
+// same way: it is read from Stripe again and issued, `shopify_reported` at the rate Stripe charged
+// on each line, `as_computed` at the rate Liaison's own tax rule gives the customer.
 
 import { refuseTool, type ToolRefusal } from "@liaison/app-sdk"
 import {
@@ -23,6 +27,8 @@ import {
   needsHumanReview,
   resolvableWithoutVatId,
   resolveParkAttention,
+  STRIPE_INVOICE_PARK,
+  toDeferredRow,
 } from "../deferred"
 import {
   type OrderPaidCtx,
@@ -30,6 +36,11 @@ import {
   onShopifyOrderPaid,
   type TaxOverrideMode,
 } from "./shopify-order-paid"
+import {
+  currentStripeInvoice,
+  onStripeInvoiceFinalized,
+  type StripeCtx,
+} from "./stripe-invoice-finalized"
 
 export const TAX_OVERRIDE_MODES: readonly TaxOverrideMode[] = ["shopify_reported", "as_computed"]
 
@@ -133,6 +144,8 @@ export async function deferredTaxOverride(
   const check = await checkPark(ctx, input)
   if (!check.ok) return check.error
   const { id, mode, row } = check
+  if ((row.event_payload_json as { kind?: unknown } | null)?.kind === STRIPE_INVOICE_PARK)
+    return stripeTaxOverride(ctx, id, mode, row)
   const payload = row.event_payload_json as OrderPaidPayload
   const result = await onShopifyOrderPaid(
     {
@@ -209,4 +222,75 @@ export async function deferredTaxOverride(
       scope: d.scope,
     })),
   }
+}
+
+/** A Stripe invoice's tax review decided: read again from Stripe, issued with the decision. */
+/** The host's context is the whole mutations surface (the Stripe issue path needs it); a narrower
+ *  one (a test of the order flow) cannot issue a Stripe invoice. */
+function isStripeCtx(ctx: OrderPaidCtx): ctx is OrderPaidCtx & StripeCtx {
+  const db = ctx.db
+  return (
+    "decideApproval" in ctx &&
+    typeof ctx.decideApproval === "function" &&
+    "delete" in db &&
+    typeof db.delete === "function" &&
+    "updateMany" in db &&
+    typeof db.updateMany === "function" &&
+    "count" in db &&
+    typeof db.count === "function"
+  )
+}
+
+async function stripeTaxOverride(
+  ctx: OrderPaidCtx,
+  id: string,
+  mode: TaxOverrideMode,
+  row: Record<string, unknown>,
+): Promise<TaxOverrideResult> {
+  const stored = (row.event_payload_json ?? {}) as { stripe_invoice_id?: unknown }
+  const stripeInvoiceId = String(stored.stripe_invoice_id ?? "")
+  if (!isStripeCtx(ctx))
+    return err("not_available", "this context cannot issue a Stripe invoice; nothing was issued")
+  const stripeCtx = ctx
+  const invoice = await currentStripeInvoice(stripeCtx, stripeInvoiceId)
+  if (!invoice) {
+    return err(
+      "stripe_unreachable",
+      `Stripe could not be read for the invoice ${stripeInvoiceId}, so nothing was issued and no number was used: try again in a few minutes`,
+    )
+  }
+  const result = await onStripeInvoiceFinalized(invoice, stripeCtx, {
+    byPerson: true,
+    park: toDeferredRow(row),
+    taxOverride: mode,
+  })
+  if (result.status === "deferred")
+    return err("still_blocked", `the invoice is still blocked: ${result.words ?? result.reason}`)
+  if (result.status === "error") return err(result.error.code ?? "error", result.error.message)
+  if (result.status === "skipped" && result.reason !== "duplicate_document")
+    return err("not_issued", `the invoice was not issued: ${result.reason}`)
+  const documents =
+    result.status === "ok"
+      ? [{ document_id: result.document_id, number: result.number, scope: "invoice" }]
+      : []
+  const actor = await ctx.getUserId()
+  for (const d of documents) {
+    const doc = (await ctx.db.findOne("documents", d.document_id)) as Record<string, unknown> | null
+    const log = (doc?.lifecycle_log as Array<Record<string, unknown>> | undefined) ?? []
+    await ctx.db.update("documents", d.document_id, {
+      lifecycle_log: [
+        ...log,
+        {
+          event: "tax_override",
+          actor,
+          ts: new Date().toISOString(),
+          mode,
+          deferred_id: id,
+          park_reason: row.reason ?? null,
+        },
+      ],
+    })
+  }
+  // The issue closed the invoice's parks and their Home items (closeSale).
+  return { status: "completed", deferred_id: id, mode, documents }
 }

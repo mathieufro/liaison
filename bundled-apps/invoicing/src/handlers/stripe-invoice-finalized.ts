@@ -14,8 +14,10 @@
 //   3. finalized before Stripe was connected: stop;
 //   4. a zero total: stop; a negative total: park for a person;
 //   5. issuer profile missing: park awaiting_config; buyer's email or address missing: awaiting_data;
-//   6. Stripe's tax per line against Liaison's, more than 1 minor unit apart: park for review; a
-//      line Stripe charged no tax on is judged at the rate Liaison's own tax rule gives the buyer;
+//   6. every line's rate against the one Liaison's own tax rule gives this issuer and buyer (a line
+//      Stripe charged no tax on, or at an explicit 0 %, included), and Stripe's tax per line
+//      against its rate, more than 1 minor unit apart: park for review (deferred_tax_override
+//      decides it; a customer with no country in Stripe is said so);
 //   7. the e-invoicing gate refuses: park on the buyer's identity;
 //   8. issue, due on the issue date, paid already when Stripe says so; link the Stripe invoice.
 //
@@ -225,7 +227,10 @@ async function raise(ctx: StripeCtx, action: string, entityId: string, data: Row
 export interface TaxMismatch {
   position: number
   description: string
+  /** The rate Stripe charged on the line. */
   tax_rate_bp: number
+  /** The rate Liaison's own tax rule gives the buyer, when the line's rate is not it. */
+  liaison_rate_bp?: number
   computed_minor: string
   stripe_minor: string
 }
@@ -270,20 +275,96 @@ export function stripeTaxMismatches(lines: StripeInvoiceLine[]): TaxMismatch[] {
 /**
  * The rate Liaison's own tax rule gives this sale's lines (services): the issuer's regime and the
  * buyer's (its country, its VAT number). French consumer: 20 %; another member state's business
- * with its VAT number: 0 % (reverse charge); outside the EU: 0 % (export).
+ * with its VAT number: 0 % (reverse charge); outside the EU: 0 % (export). An issuer that charges
+ * no VAT (not registered, or an exempt activity): 0 %. An EU consumer of an issuer under the
+ * EUR 10 000 threshold and not in the OSS: the issuer's own rate.
  */
-export function liaisonRateBp(
-  issuer: { country: string | null; postcode?: string | null },
+export function liaisonRateBp(issuer: LiaisonRateIssuer, counterparty: Counterparty): number {
+  return liaisonRates(issuer, counterparty).rate_bp
+}
+
+interface LiaisonRateIssuer {
+  country: string | null
+  postcode?: string | null
+  charges_no_vat?: boolean | null
+  vat_eu_b2c_below_threshold?: boolean | null
+}
+
+/** Mainland France's reduced VAT rates (CGI art. 278-0 bis to 281 nonies), beside its 20 %: a
+ *  line Stripe charged at one of them (a book, a ticket) is no mismatch for a French sale. */
+const FR_REDUCED_RATES_BP: readonly number[] = [1000, 550, 210]
+
+/** The rate Liaison's rule gives the sale, and the reduced rates of the same country a line may
+ *  legitimately carry instead (known for mainland France only). */
+export function liaisonRates(
+  issuer: LiaisonRateIssuer,
   counterparty: Counterparty,
-): number {
-  const c = classify({
-    issuer_country: issuer.country,
-    issuer_postcode: issuer.postcode ?? null,
-    counterparty_country: taxCountryOf(counterparty),
-    has_vat_id: !!counterparty.vat_id,
-    line_kinds: ["service"],
-  })
-  return lineRateBp(c, { line_kind: "service" })
+): { rate_bp: number; reduced_bp: readonly number[] } {
+  if (issuer.charges_no_vat === true) return { rate_bp: 0, reduced_bp: [] }
+  const rateFor = (country: string | null, hasVat: boolean) => {
+    const c = classify({
+      issuer_country: issuer.country,
+      issuer_postcode: issuer.postcode ?? null,
+      counterparty_country: country,
+      has_vat_id: hasVat,
+      line_kinds: ["service"],
+    })
+    return { treatment: c.treatment, rate: lineRateBp(c, { line_kind: "service" }), country }
+  }
+  const dest = taxCountryOf(counterparty)
+  const sale =
+    rateFor(dest, !!counterparty.vat_id).treatment === "eu_b2c_oss" &&
+    issuer.vat_eu_b2c_below_threshold === true
+      ? rateFor(issuer.country, false)
+      : rateFor(dest, !!counterparty.vat_id)
+  const mainlandFrench = String(sale.country ?? "").toUpperCase() === "FR" && sale.rate === 2000
+  return { rate_bp: sale.rate, reduced_bp: mainlandFrench ? FR_REDUCED_RATES_BP : [] }
+}
+
+/**
+ * The lines whose rate is not the one Liaison's own tax rule gives the buyer (`rateBp`): a 0 %
+ * line Stripe set by hand, or one Stripe Tax left untaxed ("not collecting"), for a customer who
+ * owes VAT; a rate of another country. Each says both rates and both taxes.
+ */
+export function rateMismatches(
+  lines: StripeInvoiceLine[],
+  rateBp: number,
+  reducedBp: readonly number[] = [],
+): TaxMismatch[] {
+  const out: TaxMismatch[] = []
+  for (const [i, l] of lines.entries()) {
+    if (typeof l.tax_rate_bp !== "number" || l.tax_rate_bp === rateBp) continue
+    if (reducedBp.includes(l.tax_rate_bp)) continue
+    const { qty, unit, discount } = lineNet(l)
+    const net = qty * unit - discount
+    out.push({
+      position: i + 1,
+      description: String(l.description ?? ""),
+      tax_rate_bp: l.tax_rate_bp,
+      liaison_rate_bp: rateBp,
+      computed_minor: lineTax({ subtotal_minor: net, tax_rate_bp: rateBp }).toString(),
+      stripe_minor:
+        l.tax_minor != null && l.tax_minor !== ""
+          ? toBigInt(l.tax_minor).toString()
+          : lineTax({ subtotal_minor: net, tax_rate_bp: l.tax_rate_bp }).toString(),
+    })
+  }
+  return out
+}
+
+/** A mismatch in words a person reads: the line, what Stripe charged and what Liaison expects. */
+function mismatchWords(m: TaxMismatch): string {
+  const pct = (bp: number) => `${bp / 100} %`
+  return typeof m.liaison_rate_bp === "number"
+    ? `line ${m.position}: Stripe charged ${pct(m.tax_rate_bp)} (${m.stripe_minor} of tax), Liaison's rate for this customer is ${pct(m.liaison_rate_bp)} (${m.computed_minor})`
+    : `line ${m.position}: Stripe charged ${m.stripe_minor} of tax, Liaison computes ${m.computed_minor}`
+}
+
+/** The customer has no country in Stripe: it was taken as the issuer's, and a person is told so. */
+function noCountryWords(p: StripeInvoicePayload, issuerCountry: string): string | null {
+  const country = p.customer?.country
+  if (typeof country === "string" && country.trim()) return null
+  return `the customer has no country in Stripe, so Liaison took ${issuerCountry.toUpperCase()} (the issuer's). If that is not where the customer is, add the customer's billing country in Stripe, then issue it with invoice_from_stripe_payment (stripeInvoiceId ${p.stripe_invoice_id}): it reads the invoice from Stripe again`
 }
 
 /**
@@ -415,6 +496,13 @@ export interface FinalizedOptions {
   park?: DeferredRow
   /** The Stripe invoice a clicked payment pays: that invoice is issued whole, never the payment. */
   paysInvoice?: string
+  /**
+   * A person's decision on a tax review park (`deferred_tax_override`): `shopify_reported` issues
+   * each line at the rate Stripe charged (the source's tax), `as_computed` every line at the rate
+   * Liaison's own tax rule gives the buyer. The tax checks do not run again: the decision IS the
+   * review.
+   */
+  taxOverride?: "shopify_reported" | "as_computed"
 }
 
 /** The names a payload gives its sale. */
@@ -651,19 +739,31 @@ export async function onStripeInvoiceFinalized(
     return { status: "deferred", deferred_id: def.id, reason: "awaiting_data" }
   }
 
-  // 6. Tax as charged, line by line; a line with no tax at the rate Liaison's rule gives the buyer.
-  const judged = judgedLines(p.lines ?? [], liaisonRateBp(issuer, counterparty))
-  const mismatches = stripeTaxMismatches(judged)
+  // 6. Tax as charged, line by line: every line at the rate Liaison's own rule gives the buyer (a
+  //    line with no tax, or at an explicit 0 %, included), and Stripe's tax against its rate.
+  const { rate_bp: rateBp, reduced_bp: reducedBp } = liaisonRates(issuer, counterparty)
+  const judged =
+    opts.taxOverride === "as_computed"
+      ? (p.lines ?? []).map((l) => ({ ...l, tax_rate_bp: rateBp, tax_minor: null }))
+      : judgedLines(p.lines ?? [], rateBp)
+  const noCountry = noCountryWords(p, issuer.country)
+  const ownRate = stripeTaxMismatches(judged)
+  // A payment with no Stripe invoice carries the rate the person who issues it stated: theirs.
+  const personsRate = !p.stripe_invoice_id.startsWith("in_")
+  const mismatches = opts.taxOverride
+    ? []
+    : [
+        ...ownRate,
+        ...(personsRate ? [] : rateMismatches(judged, rateBp, reducedBp)).filter(
+          (m) => !ownRate.some((o) => o.position === m.position),
+        ),
+      ].sort((a, b) => a.position - b.position)
   if (mismatches.length > 0) {
-    if (opts.byPerson)
-      return refuseClick(
-        ctx,
-        opts.park,
-        "stripe_tax_mismatch",
-        `line ${mismatches[0]?.position}: Stripe charged ${mismatches[0]?.stripe_minor} of tax, Liaison computes ${mismatches[0]?.computed_minor}`,
-      )
+    const words = [mismatchWords(mismatches[0]!), ...(noCountry ? [noCountry] : [])].join("; ")
+    if (opts.byPerson) return refuseClick(ctx, opts.park, "stripe_tax_mismatch", words)
     const def = await parkInvoice(ctx, p, "awaiting_data", "stripe_tax_mismatch", STRIPE_TAX_PARK, {
       lines: mismatches,
+      detail: `${words}. A person decides with deferred_tax_override: mode shopify_reported issues each line at the rate Stripe charged, as_computed at Liaison's rate for this customer`,
     })
     if (def.created && ctx.emit) {
       await ctx.emit({
@@ -673,7 +773,7 @@ export async function onStripeInvoiceFinalized(
         data: {
           deferred_id: def.id,
           stripe_invoice_id: p.stripe_invoice_id,
-          reason: `line ${mismatches[0]?.position}: Stripe charged ${mismatches[0]?.stripe_minor}, Liaison computes ${mismatches[0]?.computed_minor}`,
+          reason: words,
           resolved: false,
         },
       })
@@ -685,14 +785,18 @@ export async function onStripeInvoiceFinalized(
   //     (checked above); what that leaves goes on one 0-tax "Rounding adjustment" line, so the
   //     invoice totals the charge exactly. Anything more, or a line with several taxes (no single
   //     rate to issue at), waits for a person.
+  //     Decided at Liaison's rate (`as_computed`), the invoice totals what that rate gives.
   const liaisonTotal = liaisonTotalOf(judged)
-  const residual = liaisonTotal === null ? null : total - liaisonTotal
+  const residual =
+    liaisonTotal === null ? null : opts.taxOverride === "as_computed" ? 0n : total - liaisonTotal
   const tolerance = BigInt((p.lines ?? []).length)
   if (residual === null || residual > tolerance || -residual > tolerance) {
-    const difference =
+    const difference = [
       liaisonTotal === null
         ? "a line carries several taxes, so no single rate can be issued"
-        : `Stripe charged ${money(total, p.currency)}, Liaison computes ${money(liaisonTotal, p.currency)}`
+        : `Stripe charged ${money(total, p.currency)}, Liaison computes ${money(liaisonTotal, p.currency)}`,
+      ...(noCountry ? [noCountry] : []),
+    ].join("; ")
     if (opts.byPerson) return refuseClick(ctx, opts.park, "stripe_total_mismatch", difference)
     const def = await parkInvoice(
       ctx,
@@ -703,6 +807,7 @@ export async function onStripeInvoiceFinalized(
       {
         liaison_total_minor: liaisonTotal === null ? null : liaisonTotal.toString(),
         stripe_total_minor: total.toString(),
+        detail: difference,
       },
     )
     if (def.created && ctx.emit) {

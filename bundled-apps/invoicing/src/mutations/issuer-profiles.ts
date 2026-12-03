@@ -46,6 +46,7 @@ const ISSUER_WRITE_COLUMNS = [
   "reply_to_email",
   "vat_single_evidence",
   "vat_eu_b2c_below_threshold",
+  "charges_no_vat",
   "prices_include_tax",
   "mail_account_id",
   "timezone",
@@ -149,6 +150,7 @@ export const ISSUER_SENSITIVE_COLUMNS: ReadonlyArray<string> = [
   "reply_to_email",
   "vat_single_evidence",
   "vat_eu_b2c_below_threshold",
+  "charges_no_vat",
   "mail_account_id",
 ]
 

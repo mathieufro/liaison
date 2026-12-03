@@ -1,1 +1,1 @@
-A finalized invoice's line with no tax carries the tax charged and no VAT rate -> bundled-apps/stripe/src/money-events.ts (invoiceLine)
+A finalized invoice's line with no tax, or only zero taxes with no rate (Stripe Tax not collecting), carries the tax charged and no VAT rate -> bundled-apps/stripe/src/money-events.ts (invoiceLine)

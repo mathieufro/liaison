@@ -1083,6 +1083,9 @@ export const FR: Record<string, string> = {
     "Petit vendeur (moins de 100 000 EUR de services numériques B2C transfrontaliers)",
   "Your telecom, broadcasting and electronic services to consumers in other countries stayed under EUR 100,000 this calendar year and last: one piece of evidence of the buyer's country is enough (EU Reg. 282/2011 art. 24b). Off: two are needed. Check with your accountant.":
     "Vos services de télécommunications, de radiodiffusion et électroniques aux particuliers d'autres pays sont restés sous 100 000 EUR cette année civile et la précédente : une seule preuve du pays de l'acheteur suffit (règlement UE 282/2011, art. 24 ter). Désactivé : deux sont nécessaires. Vérifiez avec votre comptable.",
+  "This company charges no VAT": "Cette société ne facture pas de TVA",
+  "Not registered for VAT (in France, the franchise en base, CGI art. 293 B) or a VAT-exempt activity. Card invoices from Stripe that charge no VAT are then issued as they are, never held for a tax review. Check with your accountant.":
+    "Non assujettie à la TVA (en France, la franchise en base, art. 293 B du CGI) ou activité exonérée de TVA. Les factures de carte venant de Stripe sans TVA sont alors émises telles quelles, jamais retenues pour une vérification de la TVA. Vérifiez avec votre comptable.",
   "Under EUR 10,000 EU-wide, not registered for the OSS":
     "Moins de 10 000 EUR dans l'UE, sans inscription au guichet unique (OSS)",
   "Your sales of digital services and distance sales of goods to consumers in other EU countries stayed under EUR 10,000 this calendar year and last, and you have not opted for the OSS (One-Stop Shop): they are charged French VAT. Off (the default, and the right choice once you are registered for the OSS): the buyer's country rate. Check with your accountant.":

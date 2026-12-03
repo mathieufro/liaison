@@ -381,6 +381,22 @@ describe("finalized invoices carry what invoicing issues from", () => {
             ],
           },
           { id: "il_2", description: "Setup", quantity: 1, amount: 0, taxes: [] },
+          // Stripe Tax registered nowhere for this buyer: a zero tax with no rate.
+          {
+            id: "il_3",
+            description: "Support",
+            quantity: 1,
+            amount: 1000,
+            taxes: [
+              {
+                amount: 0,
+                taxable_amount: 1000,
+                tax_behavior: "exclusive",
+                taxability_reason: "not_collecting",
+                tax_rate_details: null,
+              },
+            ],
+          },
         ],
       },
     })
@@ -418,6 +434,17 @@ describe("finalized invoices carry what invoicing issues from", () => {
         unit_amount_excl_minor: "0",
         amount_minor: "0",
         // No tax on the line: the tax charged (none), never a 0 % rate.
+        tax_minor: "0",
+        period_start: null,
+        period_end: null,
+        product_name: null,
+      },
+      {
+        description: "Support",
+        quantity: 1,
+        unit_amount_excl_minor: "1000",
+        amount_minor: "1000",
+        // Stripe Tax "not collecting": no tax charged, no rate, judged by invoicing's own rule.
         tax_minor: "0",
         period_start: null,
         period_end: null,

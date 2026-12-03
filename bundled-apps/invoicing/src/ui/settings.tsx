@@ -68,6 +68,8 @@ export interface IssuerProfileDraft {
   vat_single_evidence?: boolean
   /** Under the EUR 10,000 EU threshold and not registered for the OSS: French VAT for EU consumers. */
   vat_eu_b2c_below_threshold?: boolean
+  /** Not registered for VAT, or a VAT-exempt activity: the issuer charges no VAT. */
+  charges_no_vat?: boolean
   /** The mailbox documents are emailed from (a mail account id); null when none is chosen. */
   mail_account_id?: string | null
   /** Typed unit prices are gross (tax included). Mirrors the Shopify shop's
@@ -147,6 +149,7 @@ const ISSUER_SAVE_FIELDS = [
   "reply_to_email",
   "vat_single_evidence",
   "vat_eu_b2c_below_threshold",
+  "charges_no_vat",
   "prices_include_tax",
   "mail_account_id",
   "timezone",
@@ -821,6 +824,25 @@ export const InvoicingIssuerProfiles: Component = () => {
                     <span class="text-text-tertiary">
                       {tr(
                         "Your sales of digital services and distance sales of goods to consumers in other EU countries stayed under EUR 10,000 this calendar year and last, and you have not opted for the OSS (One-Stop Shop): they are charged French VAT. Off (the default, and the right choice once you are registered for the OSS): the buyer's country rate. Check with your accountant.",
+                      )}
+                    </span>
+                  </span>
+                </label>
+                <label class="flex items-start gap-2">
+                  <input
+                    type="checkbox"
+                    data-testid="issuer-charges-no-vat"
+                    checked={!!d().charges_no_vat}
+                    onChange={(e) =>
+                      setEditing({ ...d(), charges_no_vat: e.currentTarget.checked })
+                    }
+                    class="mt-0.5"
+                  />
+                  <span class="flex flex-col gap-0.5">
+                    <span class="text-text">{tr("This company charges no VAT")}</span>
+                    <span class="text-text-tertiary">
+                      {tr(
+                        "Not registered for VAT (in France, the franchise en base, CGI art. 293 B) or a VAT-exempt activity. Card invoices from Stripe that charge no VAT are then issued as they are, never held for a tax review. Check with your accountant.",
                       )}
                     </span>
                   </span>
