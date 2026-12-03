@@ -530,17 +530,31 @@ export async function roomWithheldResourceRead(opts: {
       if (opts.roomPeople.some((u) => !allowed.has(u))) return scope
     }
   }
-  const restricted = [...new Set((opts.restrictedScopes ?? []).filter(isRestrictedScope))]
-  if (restricted.length > 0) {
-    const lists = await restrictedListsFor(opts.orgId, restricted).catch(() => null)
-    for (const scope of restricted) {
-      const offList =
-        lists === null ||
-        opts.roomPeople.some((userId) => !onRestrictedList(scope, { userId, lists }))
-      if (offList) return restrictedAsReadScopes([scope])[0] ?? scope
-    }
-  }
-  return null
+  const [offList] = await roomOffListRestricted({
+    orgId: opts.orgId,
+    restrictedScopes: opts.restrictedScopes ?? [],
+    roomPeople: opts.roomPeople,
+  })
+  return offList === undefined ? null : (restrictedAsReadScopes([offList])[0] ?? offList)
+}
+
+/**
+ * The restricted scopes among `restrictedScopes` (`restricted:<kind>:<id>`) whose record has
+ * someone of `roomPeople` off its list: what the room floor holds back of a read's result, row by
+ * row (rule 15f). Fails closed: lists that cannot be read hold every record back.
+ */
+export async function roomOffListRestricted(opts: {
+  orgId: string
+  restrictedScopes: readonly string[]
+  roomPeople: readonly string[]
+}): Promise<string[]> {
+  const restricted = [...new Set(opts.restrictedScopes.filter(isRestrictedScope))]
+  if (restricted.length === 0) return []
+  const lists = await restrictedListsFor(opts.orgId, restricted).catch(() => null)
+  if (lists === null) return restricted
+  return restricted.filter((scope) =>
+    opts.roomPeople.some((userId) => !onRestrictedList(scope, { userId, lists })),
+  )
 }
 
 /** The people (user participants) of `threadId`, deduplicated: a parked post's audience. */

@@ -242,6 +242,7 @@ import {
   resourceReaders,
   resourceReadersTaintGap,
   resourceReadsGap,
+  roomOffListRestricted,
   roomWithheldResourceRead,
   selfReaderTaintGap,
   sinkReaderScopes,
@@ -4590,7 +4591,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
       })
       if (withheldScope !== null) {
         log.info({ toolName: opts.toolName }, "Shared resource read withheld by the room")
-        return withheldByRoomRead(roomFrame, withheldScope, opts.toolName)
+        return withheldByRoomRead(roomFrame, withheldScope, opts.toolName, "shared")
       }
     }
   }
@@ -7502,21 +7503,26 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
   // the row's list (scope-taint.ts rules 8b, 8h, 11, 13 do the rest). Fails closed: a result
   // whose rows could not be looked up is withheld.
   //
-  // THE ROOM FLOOR REACHES IT TOO (rule 15e, as for a shared resource above): the agent's answer
-  // lands in the conversation, and its stamp is judged only when a tool posts. So a read whose
-  // result holds a record someone in the room is off the list of is withheld by the room, before
-  // the model sees it: the requester's card offers "Continue in a DM" and "Share anyway". Which
-  // record a read returns is known only from its result, so this is judged here, not before.
+  // THE ROOM FLOOR REACHES IT TOO (rule 15f, as for a shared resource above): the agent's answer
+  // lands in the conversation, and its stamp is judged only when a tool posts. So whatever a call
+  // returns of a record someone in the room is off the list of is held back before the model
+  // sees it, and the record kind's read scope joins the turn's `withheld` (the requester's card
+  // offers "Continue in a DM" and "Share anyway"). Which records a call returns is known only from
+  // its result, so this is judged here, on every tool that declares restricted rows, whatever its
+  // `readOnly` says (an install nobody vouched for loses that flag, and a write returns its
+  // record too):
+  //   - a list read keeps its other rows and says how many were held back;
+  //   - a one-record read is withheld whole;
+  //   - a write stands and is reported done, without the record, and never invites a retry.
   const resultRoomFrame = currentRunContext()
-  const resultRoomPeople =
-    isReadOnlyTool(tool) && resultRoomFrame?.roomPeople !== undefined
-      ? resultRoomFrame.roomPeople
-      : undefined
+  const resultRoomPeople = resultRoomFrame?.roomPeople
+  let roomHeldBack = false
   if (
     "data" in envelope &&
     tool.restrictedRows &&
     (taintOriginStore || resultRoomPeople !== undefined)
   ) {
+    const isWrite = !isReadOnlyTool(tool)
     try {
       const scopes = await restrictedStampOf(
         opts.orgId,
@@ -7524,37 +7530,72 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
         envelope.data,
         validatedParams,
       )
-      const withheldScope =
+      const offList =
         resultRoomFrame && resultRoomPeople !== undefined && scopes.length > 0
-          ? await roomWithheldResourceRead({
+          ? await roomOffListRestricted({
               orgId: opts.orgId,
               restrictedScopes: scopes,
               roomPeople: resultRoomPeople,
             })
+          : []
+      let kept = scopes
+      if (resultRoomFrame && offList.length > 0) {
+        roomHeldBack = true
+        const readScopes = restrictedAsReadScopes(offList)
+        resultRoomFrame.withheld = [
+          ...new Set([...(resultRoomFrame.withheld ?? []), ...readScopes]),
+        ]
+        const pruned = tool.restrictedRows.idPath
+          ? withoutRestrictedRows(envelope.data, tool.restrictedRows.idPath, offList)
           : null
-      if (resultRoomFrame && withheldScope !== null) {
-        log.info({ toolName: opts.toolName }, "Restricted record read withheld by the room")
-        envelope = withheldByRoomRead(resultRoomFrame, withheldScope, opts.toolName)
-      } else if (scopes.length > 0) taintOriginStore?.recordResultScopes(scopes)
+        if (pruned) {
+          log.info(
+            { toolName: opts.toolName, heldBack: pruned.dropped },
+            "Restricted rows held back from a result by the room",
+          )
+          envelope = { data: pruned.data }
+          kept = scopes.filter((sc) => !offList.includes(sc))
+        } else if (isWrite) {
+          log.info(
+            { toolName: opts.toolName },
+            "Restricted record held back from a result by the room",
+          )
+          envelope = { data: writeHeldBack(opts.toolName, "room") }
+          kept = []
+        } else {
+          log.info({ toolName: opts.toolName }, "Restricted record read withheld by the room")
+          envelope = withheldByRoomRead(
+            resultRoomFrame,
+            readScopes[0] ?? offList[0] ?? "",
+            opts.toolName,
+            "record",
+          )
+          kept = []
+        }
+      }
+      if (kept.length > 0) taintOriginStore?.recordResultScopes(kept)
     } catch (err) {
       log.error(
         { err, toolName: opts.toolName, orgId: opts.orgId },
-        "Failed to look up restricted rows of a read: result withheld",
+        "Failed to look up restricted rows of a result: result withheld",
       )
-      envelope = {
-        error: {
-          code: "restricted_stamp_failed",
-          message: `${opts.toolName}: the result was withheld because the kernel could not check whether it holds a record closed to the organization (${err instanceof Error ? err.message : String(err)}). Nothing was shown. Retry the same call.`,
-          retryable: true,
-        },
-      }
+      roomHeldBack = true
+      envelope = isWrite
+        ? { data: writeHeldBack(opts.toolName, "unchecked") }
+        : {
+            error: {
+              code: "restricted_stamp_failed",
+              message: `${opts.toolName}: the result was withheld because the kernel could not check whether it holds a record closed to the organization (${err instanceof Error ? err.message : String(err)}). Nothing was shown. Retry the same call.`,
+              retryable: true,
+            },
+          }
     }
   }
 
   // People a write put on a restricted record's list who cannot open its app: the share stands,
   // and the result says so, with who can give the access. Any surface (an agent turn, a person's
   // click in the app), so it does not wait on a turn's taint store.
-  if ("data" in envelope && tool.restrictedRows && restrictedListBefore) {
+  if ("data" in envelope && tool.restrictedRows && restrictedListBefore && !roomHeldBack) {
     const written = envelope.data
     if (written !== null && typeof written === "object" && !Array.isArray(written)) {
       const notice = await restrictedStampOf(
@@ -7639,16 +7680,91 @@ function withheldByRoomRead(
   frame: RunContext,
   scope: string,
   toolName: string,
+  what: "shared" | "record",
 ): { error: ExecuteToolError } {
   frame.withheld = [...new Set([...(frame.withheld ?? []), scope])]
   return {
     error: explainedRefusal({
       kind: "room",
       code: "E_ROOM_WITHHELD_RESOURCE",
-      reason: `tool ${toolName}: NOT READ: this is shared with some people only, and not everyone in this conversation may read it, so it is not read here. Tell the person you cannot show it in this conversation.`,
+      reason: `tool ${toolName}: NOT READ: this is shared with some people only, and not everyone in this conversation may read it: ${ROOM_OFF_LIST[what]}, so it is not read here. The person asking may read it, so no access is missing and there is nothing to request. Tell the person you cannot show it in this conversation.`,
       wayForward:
         "they can ask you in a direct message, or share your answer with this conversation from the card under it",
     }),
+  }
+}
+
+/** Why a room holds a record back: the record's own readers, never a missing scope. */
+const ROOM_OFF_LIST = {
+  shared: "someone in this conversation is not among the people it is shared with",
+  record: "someone in this conversation is not on this record's reader list",
+} as const
+
+/**
+ * What the model reads instead of the result of a call that ran and held a record back, when the
+ * call may have written (no vouched `readOnly`): it ran, and is never invited to run again.
+ */
+function writeHeldBack(toolName: string, why: "room" | "unchecked"): Record<string, unknown> {
+  const reason =
+    why === "room"
+      ? `the record is open to named people only and ${ROOM_OFF_LIST.record}`
+      : "the kernel could not check whether the record is open to everyone who would read it"
+  return {
+    done: true,
+    resultWithheld: `${toolName} ran: whatever it changed is saved. Its result is not shown here: ${reason}. The person asking may read it, so no access is missing. Tell them it is done and that they can see the record in a direct message with you. Do not run it again.`,
+  }
+}
+
+/**
+ * A list result without the rows whose id (at `idPath`, under its last `[]` segment) has a
+ * restricted scope in `offList`, with how many were held back said in `withheldByRoom`. Null when
+ * the path names one record (no `[]`), when no row could be dropped, or when a held-back id is
+ * still in the result: the caller then withholds the whole result (fails closed).
+ */
+export function withoutRestrictedRows(
+  data: unknown,
+  idPath: string,
+  offList: readonly string[],
+): { data: Record<string, unknown>; dropped: number } | null {
+  const drop = new Set(offList.map((sc) => sc.slice(sc.lastIndexOf(":") + 1)))
+  const segs = idPath.split(".")
+  const last = segs.map((seg) => seg.endsWith("[]")).lastIndexOf(true)
+  if (last === -1 || data === null || typeof data !== "object" || Array.isArray(data)) return null
+  let dropped = 0
+  const walk = (node: unknown, i: number): unknown => {
+    if (node === null || typeof node !== "object" || Array.isArray(node)) return node
+    const raw = segs[i] ?? ""
+    const many = raw.endsWith("[]")
+    const key = many ? raw.slice(0, -2) : raw
+    const value = (node as Record<string, unknown>)[key]
+    if (value === undefined) return node
+    let next: unknown = value
+    if (i === last) {
+      if (!Array.isArray(value)) return node
+      const rest = segs.slice(i + 1).join(".")
+      next = value.filter((el) => {
+        const ids = rest ? idsAtPath(el, rest) : typeof el === "string" ? [el] : []
+        const held = ids.some((id) => drop.has(id))
+        if (held) dropped++
+        return !held
+      })
+    } else if (many) {
+      if (Array.isArray(value)) next = value.map((el) => walk(el, i + 1))
+    } else {
+      next = walk(value, i + 1)
+    }
+    return { ...(node as Record<string, unknown>), [key]: next }
+  }
+  const out = walk(data, 0) as Record<string, unknown>
+  if (dropped === 0) return null
+  const text = JSON.stringify(out)
+  if ([...drop].some((id) => text.includes(id))) return null
+  return {
+    data: {
+      ...out,
+      withheldByRoom: `${dropped} result(s) not shown in this conversation: they are open to named people only, and ${ROOM_OFF_LIST.record}. The person asking may read them, so no access is missing and there is nothing to request: tell them how many were left out and that they can see them in a direct message with you.`,
+    },
+    dropped,
   }
 }
 

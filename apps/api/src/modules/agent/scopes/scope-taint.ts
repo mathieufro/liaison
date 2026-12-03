@@ -489,7 +489,12 @@
 //         same `roomWithheldResourceRead`, judged on the result (which record a read returns is
 //         known only then), before the model sees it; the record kind's read scope joins
 //         `withheld`, so the requester gets the same card. Rule 11 judges tool posts only, so
-//         without this the answer itself carried the record into the room.
+//         without this the answer itself carried the record into the room. It applies to every
+//         tool declaring restricted rows, whatever its `readOnly` says: a list keeps the rows
+//         everyone there reads and says how many it held back, a one-record read is withheld
+//         whole, and a write stands, reported done without the record and never retried. The
+//         history drops an earlier message whose stamp carries such a record
+//         (room-resource-history.ts), and the reason given is the record's reader list.
 //
 // SAME-RESOURCE ALLOWANCE (A46). The taint also records WHERE it came from: per table, the row
 // ids the turn's scoped reads RETURNED (A46b: filed after the read succeeded, never from its
