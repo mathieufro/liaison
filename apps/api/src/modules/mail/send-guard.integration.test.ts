@@ -2139,6 +2139,28 @@ describe("the card says what the check says, and Send now", () => {
     expect((await requestRow(plain)).status).toBe("expired")
   }, 60_000)
 
+  it("a second hold reuses the first window: the deadline does not grow with each hold", async () => {
+    const { id } = await heldDraft()
+    const until = new Date((await card(id))?.sendGuard?.holdUntil ?? 0).getTime()
+    await sql`UPDATE kernel.approval_requests
+                 SET created_at = now() - interval '7 days', expires_at = now() - interval '1 minute'
+               WHERE id = ${id}`
+    await runApprovalExpiry({ orgId, requestId: id })
+    // Time runs to the moved deadline (both stamps shift together) and the person is still away.
+    await sql`UPDATE kernel.approval_requests
+                 SET created_at = created_at - (expires_at - now()) - interval '1 minute',
+                     expires_at = now() - interval '1 minute'
+               WHERE id = ${id}`
+    await runApprovalExpiry({ orgId, requestId: id })
+    const [row] = await sql<Array<{ status: string; expires_at: Date }>>`
+      SELECT status, expires_at FROM kernel.approval_requests WHERE id = ${id}`
+    expect(row?.status).toBe("pending")
+    const deadline = new Date(row?.expires_at ?? 0).getTime()
+    // The hold's end plus the first window (7 days less a minute), not the window grown by the hold.
+    expect(deadline).toBeGreaterThan(until + 6 * DAY)
+    expect(deadline).toBeLessThan(until + 8 * DAY)
+  }, 60_000)
+
   it("Send now sends and audits the override", async () => {
     const { id } = await heldDraft()
     const before = sent.length
