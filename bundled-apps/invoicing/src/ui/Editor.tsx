@@ -25,6 +25,7 @@ import {
   Show,
   untrack,
 } from "solid-js"
+import { statementProblem } from "../bills-other"
 import { issuerLacksVatId } from "../issuer-vat-note"
 import {
   documentRollup,
@@ -1048,6 +1049,10 @@ export const Editor: Component<EditorProps> = (props) => {
     () => !!props.documentId && draft().status !== "draft" && !statusLocked(),
   )
   const [lastError, setLastError] = createSignal<string | null>(null)
+  // The customer pays a live Stripe subscription: issuing waits until the person says, in their
+  // own words, what else this invoice bills (issuer-guard.ts). Only a person's click stores it.
+  const [streamConflict, setStreamConflict] = createSignal(false)
+  const [alsoBills, setAlsoBills] = createSignal("")
   const [lastSuccess, setLastSuccess] = createSignal<string | null>(null)
 
   const [issuerLoad] = app.createResource(loadIssuerProfiles)
@@ -1176,6 +1181,25 @@ export const Editor: Component<EditorProps> = (props) => {
     setDraft({ ...draft(), lines })
   }
 
+  /** The person's statement, stored first and named by id on an invoice issue; null when refused. */
+  const withStatement = async (
+    tool: string,
+    payload: Record<string, unknown>,
+  ): Promise<Record<string, unknown> | null> => {
+    if (tool !== "invoice_issue" && tool !== "invoice_create_and_issue") return payload
+    if (!streamConflict() || statementProblem(alsoBills()) !== null) return payload
+    const d = draft()
+    const r = (await app.invokeTool("bills_other_statement_create", {
+      contact_id: d.counterparty_contact_id ?? null,
+      email: d.counterparty_email ?? null,
+      statement: alsoBills().trim(),
+    })) as { status?: string; statement_id?: string; error?: { message?: string } } | null
+    if (r?.status === "completed" && r.statement_id)
+      return { ...payload, billsOtherStatementId: r.statement_id }
+    setLastError(r?.error?.message ?? tr("The request failed."))
+    return null
+  }
+
   const invoke = async (
     tool: string,
     payload: Record<string, unknown>,
@@ -1188,11 +1212,14 @@ export const Editor: Component<EditorProps> = (props) => {
     setLastError(null)
     setLastSuccess(null)
     try {
+      const sent = await withStatement(tool, payload)
+      if (!sent) return
       const result = await app.invokeTool<
         Record<string, unknown> | { status: "error"; error: { code: string; message: string } }
-      >(tool, payload)
+      >(tool, sent)
       if (result && typeof result === "object" && "status" in result && result.status === "error") {
         const err = (result as { error?: { code?: string; message?: string } }).error
+        if (err?.code === "subscription_stream_conflict") setStreamConflict(true)
         setLastError(err?.message ?? err?.code ?? tr("The request failed."))
         return
       }
@@ -1448,11 +1475,14 @@ export const Editor: Component<EditorProps> = (props) => {
     setLastSuccess(null)
     if (!(await pushDraftPatch(documentId))) return
     try {
+      const sent = await withStatement(issueTool(draft().type), { draft_id: documentId })
+      if (!sent) return
       const result = await app.invokeTool<
         Record<string, unknown> | { status: "error"; error: { code: string; message: string } }
-      >(issueTool(draft().type), { draft_id: documentId })
+      >(issueTool(draft().type), sent)
       if (result && typeof result === "object" && "status" in result && result.status === "error") {
         const err = (result as { error?: { code?: string; message?: string } }).error
+        if (err?.code === "subscription_stream_conflict") setStreamConflict(true)
         setLastError(err?.message ?? err?.code ?? tr("The request failed."))
         return
       }
@@ -1546,6 +1576,29 @@ export const Editor: Component<EditorProps> = (props) => {
         >
           {lastError()}
         </div>
+      </Show>
+      <Show when={streamConflict() && draft().type === "invoice"}>
+        <label
+          data-testid="editor-also-bills"
+          class="flex flex-col gap-1.5 border-b border-border-subtle px-5 py-2.5 text-[12px]"
+        >
+          <span class="text-text-tertiary">
+            {tr(
+              "Also bills: if this invoice is not the subscription, say what it bills, then issue it again.",
+            )}
+          </span>
+          <input
+            data-testid="editor-also-bills-input"
+            class={inputClass}
+            value={alsoBills()}
+            onInput={(e) => setAlsoBills(e.currentTarget.value)}
+          />
+          <Show when={alsoBills().trim() !== "" && statementProblem(alsoBills()) !== null}>
+            <span data-testid="editor-also-bills-problem" class="text-text-tertiary">
+              {tr(statementProblem(alsoBills()) ?? "")}
+            </span>
+          </Show>
+        </label>
       </Show>
       <Show when={lastSuccess() && !lastError()}>
         <div

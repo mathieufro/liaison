@@ -20,13 +20,17 @@
 // row (a lost connection event): the row is made and the customer is checked as usual. Stripe
 // cannot be asked: unavailable, and nothing issues for that customer.
 //
-// A person may say what else the customer is billed for (`billsOtherThanStripe`, at least 5
-// characters): then the invoice is not the subscription, and it passes. Only a person says it: an
-// approved card, or a person's own click. An agent's statement alone waits for a person.
+// What else the invoice bills, when it is not the subscription, is a PERSON's statement, never an
+// agent's: a person types it in Invoicing (`bills_other_statement_create`, hidden from agents and
+// refused while an agent acts), it is stored with their user id, and the issuing calls name it by
+// id (`billsOtherStatementId`). It must be about the same customer. A call that leans on it is
+// decided by a person (its preflight answers `noAutoApprove`). An agent's own text, an approved
+// card (the agent wrote it) or an org's auto-approve rule never stand in for it, and the refusal
+// is never turned into an approval card: it says what happened and that the person states it in
+// Invoicing. A schedule keeps the statement it was saved with, and its month-end rows read it.
+import { statementProblem } from "./bills-other"
 import type { ErrorEnvelope, MutationsCtx } from "./mutations/shared"
 import { ensureCardStreams, type StreamsCtx, stripeConnected } from "./streams"
-
-export const BILLS_OTHER_MIN = 5
 
 export interface GuardCtx {
   db: MutationsCtx["db"]
@@ -35,18 +39,33 @@ export interface GuardCtx {
   turn?: { get(): Promise<unknown> }
 }
 
+/** A person's stored statement of what else is billed (`bills_other_statements`). */
+export interface SavedStatement {
+  statement: string
+  stated_by: string
+}
+
 export interface GuardInput {
   contactId?: string | null
   companyId?: string | null
   emails?: Array<string | null | undefined>
-  billsOtherThanStripe?: unknown
-  /** `preflight`: the card is about to be staged (a person will read the statement on it). */
-  stage: "preflight" | "handler"
+  /** The id of a person's statement (`bills_other_statement_create`), named by the call. */
+  statementId?: unknown
+  /** The statement a schedule was saved with (its month-end rows), already a person's. */
+  saved?: SavedStatement | null
 }
 
 export type GuardVerdict =
-  | { ok: true; calls: number; billsOther: string | null }
-  | { ok: false; calls: number; needsPerson?: true; error: ErrorEnvelope; reason: string }
+  | {
+      ok: true
+      calls: number
+      billsOther: string | null
+      /** It passed only on a person's statement: the call is a person's to decide. */
+      reliesOnStatement?: true
+      /** The person who made that statement. */
+      statedBy?: string
+    }
+  | { ok: false; calls: number; error: ErrorEnvelope; reason: string }
 
 /** The reason a month-end row shows when the guard holds it. */
 export const BILLED_BY_STRIPE = "Billed by Stripe"
@@ -61,41 +80,20 @@ const STRIPE_NOT_BILLING = new Set(["tool_not_found", "app_disabled"])
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-const refusal = (code: string, message: string): ErrorEnvelope => ({
+const STATEMENTS = "bills_other_statements"
+
+const refusal = (code: string, message: string, next?: string): ErrorEnvelope => ({
   status: "error",
-  error: { code, message },
+  error: next
+    ? { code, message: `${message} Next step: ${next}`, body: { next } }
+    : { code, message },
 })
 
-/**
- * Answers that say nothing about what else is billed: a flag's value or an empty word, as a model
- * reading `billsOtherThanStripe` as a yes/no question sends it ("false" is five characters).
- */
-const NOT_A_STATEMENT = new Set([
-  "false",
-  "true",
-  "yes",
-  "no",
-  "none",
-  "null",
-  "nil",
-  "undefined",
-  "n/a",
-  "na",
-  "nothing",
-  "unknown",
-])
-
-/** The statement, trimmed, when it says something: long enough and not a flag's value; else null. */
-export function billsOtherOf(v: unknown): string | null {
-  const t = typeof v === "string" ? v.trim() : ""
-  if (t.length < BILLS_OTHER_MIN) return null
-  const word = t.toLowerCase().replace(/[\s.!"'`]+/g, "")
-  return NOT_A_STATEMENT.has(word) ? null : t
-}
-
+/** The facts of the turn this call runs in; unreadable reads as an agent acting (fail closed). */
 async function actingAgent(ctx: GuardCtx): Promise<string | null> {
+  if (!ctx.turn) return "unknown"
   try {
-    const raw: unknown = ctx.turn ? await ctx.turn.get() : null
+    const raw: unknown = await ctx.turn.get()
     const t = (typeof raw === "string" ? JSON.parse(raw) : raw) as {
       agentId?: string | null
     } | null
@@ -105,10 +103,68 @@ async function actingAgent(ctx: GuardCtx): Promise<string | null> {
   }
 }
 
-/** A person said it: an approved card, or a call with no agent acting (a person's own click). */
-async function personSaid(ctx: GuardCtx): Promise<boolean> {
-  if (ctx.approval) return true
-  return (await actingAgent(ctx)) === null
+const NEXT_PERSON =
+  'tell the person that Stripe already bills this customer. If this invoice bills something other than the subscription, only the person can say what: they open Invoicing, write it in "Also bills" on the invoice or schedule and issue it there. You cannot write it for them.'
+
+/**
+ * `bills_other_statement_create` (hidden from agents): a person, on their own click, says what an
+ * invoice for this customer bills besides the Stripe subscription. Refused while an agent acts or
+ * on an approved card (an agent's words). The text follows the one rule the editors use.
+ */
+export async function billsOtherStatementCreate(
+  ctx: GuardCtx & { getUserId(): Promise<string> },
+  input: {
+    contact_id?: string | null
+    company_id?: string | null
+    email?: string | null
+    statement?: string
+  },
+): Promise<{ status: "completed"; statement_id: string } | ErrorEnvelope> {
+  if (ctx.approval || (await actingAgent(ctx)) !== null) {
+    return refusal(
+      "person_only",
+      "Only a person can say what else an invoice bills besides a Stripe subscription, in Invoicing; nothing was saved.",
+      NEXT_PERSON,
+    )
+  }
+  const contactId = input.contact_id && UUID.test(input.contact_id) ? input.contact_id : null
+  const companyId = input.company_id && UUID.test(input.company_id) ? input.company_id : null
+  const email =
+    typeof input.email === "string" && input.email.includes("@")
+      ? input.email.trim().toLowerCase()
+      : null
+  if (!contactId && !companyId && !email)
+    return refusal(
+      "invalid_params",
+      "Name the customer (a contact, a company or an email); nothing was saved.",
+    )
+  const problem = statementProblem(input.statement)
+  if (problem) return refusal("invalid_statement", `${problem} Nothing was saved.`)
+  const row = (await ctx.db.insert(STATEMENTS, {
+    contact_id: contactId,
+    company_id: companyId,
+    email,
+    statement: String(input.statement).trim(),
+    stated_by: await ctx.getUserId(),
+  })) as { id: string }
+  return { status: "completed", statement_id: row.id }
+}
+
+/** The person's statement the call names, when it is about this customer; else null. */
+export async function statementFor(
+  ctx: GuardCtx,
+  id: unknown,
+  who: { contactId: string | null; companyId: string | null; emails: string[] },
+): Promise<SavedStatement | null> {
+  if (typeof id !== "string" || !UUID.test(id)) return null
+  const row = (await ctx.db.findOne(STATEMENTS, id)) as Record<string, unknown> | null
+  if (!row || typeof row.stated_by !== "string" || !row.stated_by) return null
+  if (statementProblem(row.statement as string | null)) return null
+  const same =
+    (who.contactId !== null && row.contact_id === who.contactId) ||
+    (who.companyId !== null && row.company_id === who.companyId) ||
+    (typeof row.email === "string" && who.emails.includes(row.email.toLowerCase()))
+  return same ? { statement: String(row.statement), stated_by: row.stated_by } : null
 }
 
 /** Card stream rows for every issuer profile, connected. A write that fails (a read-only stage) leaves the verdict unchanged. */
@@ -192,30 +248,26 @@ export async function checkIssuerGuard(ctx: GuardCtx, input: GuardInput): Promis
   const subs = (status.subscriptions ?? [])
     .map((s) => (s.plan ? `${s.id} (${s.plan})` : s.id))
     .join(", ")
-  const other = billsOtherOf(input.billsOtherThanStripe)
-  if (other) {
-    // On the card a person reads the statement before anything happens; at the handler a person
-    // must have made it.
-    if (input.stage === "preflight" || (await personSaid(ctx)))
-      return { ok: true, calls: 1, billsOther: other }
+  const said =
+    input.saved && !statementProblem(input.saved.statement) && input.saved.stated_by
+      ? input.saved
+      : await statementFor(ctx, input.statementId, { contactId, companyId, emails })
+  if (said)
     return {
-      ok: false,
+      ok: true,
       calls: 1,
-      needsPerson: true,
-      reason: BILLED_BY_STRIPE,
-      error: refusal(
-        "subscription_stream_conflict",
-        `This customer pays the live Stripe subscription ${subs}; that this bills something else ("${other}") is a person's statement, so it waits for a person.`,
-      ),
+      billsOther: said.statement,
+      reliesOnStatement: true,
+      statedBy: said.stated_by,
     }
-  }
   return {
     ok: false,
     calls: 1,
     reason: BILLED_BY_STRIPE,
     error: refusal(
       "subscription_stream_conflict",
-      `This customer pays the live Stripe subscription ${subs}, which already invoices them, so nothing was issued or saved. Open their subscription in Stripe, pick another customer, or, if this bills something else, ask the person what it bills and pass it as billsOtherThanStripe.`,
+      `This customer pays the live Stripe subscription ${subs}, which already invoices them, so nothing was issued or saved.`,
+      NEXT_PERSON,
     ),
   }
 }

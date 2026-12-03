@@ -16,6 +16,7 @@ import {
 import { shopifyOrderIdFromGid } from "../handlers/shopify-draft-order"
 import { type Counterparty, counterpartyCompletenessError, type DraftLine } from "../issue"
 import { issueDateParts } from "../issue-date"
+import { checkIssuerGuard, type GuardCtx } from "../issuer-guard"
 import { transition } from "../state"
 import {
   findDocumentSummary,
@@ -46,6 +47,9 @@ export interface ConvertToInvoiceInput {
   /** E-invoicing: the operation category of the invoice, when the source does not state one
    *  (a French B2B e-invoice needs it stated). An explicit value wins over the source's. */
   operation_category?: OperationCategory | null
+  /** A person's statement of what the invoice bills when the customer also pays a live Stripe
+   *  subscription (issuer-guard.ts), by id: only a person writes it. */
+  billsOtherStatementId?: string | null
 }
 
 /** The category the converted invoice carries: the call's, else the one the source stated. */
@@ -91,6 +95,7 @@ async function preflightConvertToInvoiceParams(
       notes: { value: string | null | undefined }
       nextStatus: string
       sourceLines: DraftLine[]
+      reliesOnStatement: boolean
     }
   | { ok: false; error: ErrorEnvelope }
 > {
@@ -152,6 +157,18 @@ async function preflightConvertToInvoiceParams(
   if (convertIncompleteErr) {
     return { ok: false, error: { status: "error", error: convertIncompleteErr } }
   }
+  // One customer, one issuer: a quote turned into an invoice is a manual invoice like any other.
+  // A Shopify-linked quote becomes a Shopify order, its own sale, which never asks.
+  let reliesOnStatement = false
+  if (!readDraftOrderId(source)) {
+    const guard = await checkIssuerGuard(ctx as GuardCtx, {
+      contactId: source.counterparty_contact_id ?? null,
+      emails: [counterparty.email ?? null, source.counterparty_email],
+      statementId: input.billsOtherStatementId,
+    })
+    if (!guard.ok) return { ok: false, error: guard.error }
+    reliesOnStatement = guard.reliesOnStatement === true
+  }
   // E-invoicing gate on the invoice this convert produces, with the source's own lines (the
   // handler issues from the same query). Runs before a Shopify-linked quote's draft order is
   // completed, so a refused convert never reaches Shopify. A Shopify-linked quote's invoice is
@@ -173,7 +190,16 @@ async function preflightConvertToInvoiceParams(
         : null,
   })
   if (!gate.ok) return { ok: false, error: gate.error }
-  return { ok: true, source, issuer, counterparty, notes, nextStatus: trans.next, sourceLines }
+  return {
+    ok: true,
+    source,
+    issuer,
+    counterparty,
+    notes,
+    nextStatus: trans.next,
+    sourceLines,
+    reliesOnStatement,
+  }
 }
 
 /**

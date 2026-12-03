@@ -30,6 +30,7 @@ import { documentsIssuePreview } from "./buyer-vat"
 import { customerHistory } from "./customer-history"
 import { untrustedCounterparty } from "./einvoicing/issue-gate"
 import type { Counterparty } from "./issue"
+import { billsOtherStatementCreate } from "./issuer-guard"
 import {
   contactRelationshipsSet,
   creditNoteCreateAndIssue,
@@ -863,7 +864,9 @@ export const recurringScheduleCreatePreflightHandler = async (
   ctx: Parameters<typeof checkScheduleCreate>[0],
 ) => {
   const refused = await checkScheduleCreate(ctx, params)
-  return refused ? { error: refused.error } : { ok: true }
+  if (refused) return { error: refused.error }
+  // A schedule that names a person's statement of what else it bills is a person's to decide.
+  return params.billsOtherStatementId ? { ok: true, noAutoApprove: true } : { ok: true }
 }
 export const recurringScheduleUpdateHandler = (
   params: Parameters<typeof recurringScheduleUpdate>[1],
@@ -873,7 +876,7 @@ export const recurringScheduleUpdatePreflightHandler = async (
   params: Parameters<typeof checkScheduleUpdate>[1],
   ctx: Parameters<typeof checkScheduleUpdate>[0],
 ) => {
-  const refused = await checkScheduleUpdate(ctx, params, "preflight")
+  const refused = await checkScheduleUpdate(ctx, params)
   return refused ? { error: refused.error } : { ok: true }
 }
 export const recurringSchedulePauseHandler = (
@@ -931,6 +934,11 @@ export const approvalRouteReadHandler = (
 ) => approvalRouteRead(ctx, params)
 
 // --- Who issues what: the card stream's issuer and Stripe's own emails (see streams.ts) ---
+// A person's statement of what else an invoice bills besides a live Stripe subscription (issuer-guard.ts).
+export const billsOtherStatementCreateHandler = (
+  params: Parameters<typeof billsOtherStatementCreate>[1],
+  ctx: Parameters<typeof billsOtherStatementCreate>[0],
+) => billsOtherStatementCreate(ctx, params ?? {})
 export const issuerStreamGetHandler = (
   params: Parameters<typeof issuerStreamGet>[1],
   ctx: Parameters<typeof issuerStreamGet>[0],

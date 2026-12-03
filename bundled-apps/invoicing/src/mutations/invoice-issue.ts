@@ -82,9 +82,8 @@ import {
  */
 async function preflightInvoiceIssueParams(
   ctx: MutationsCtx,
-  input: { draft_id: string; billsOtherThanStripe?: string | null; draft_hash?: string | null },
+  input: { draft_id: string; billsOtherStatementId?: string | null; draft_hash?: string | null },
   forRun = false,
-  stage: "preflight" | "handler" = "handler",
 ): Promise<
   | {
       ok: true
@@ -93,6 +92,7 @@ async function preflightInvoiceIssueParams(
       counterparty: Counterparty
       warning: EinvoicingWarning | null
       buyer: BuyerVatFacts
+      reliesOnStatement: boolean
     }
   | { ok: false; error: ErrorEnvelope }
 > {
@@ -125,14 +125,15 @@ async function preflightInvoiceIssueParams(
   }
   // One customer, one issuer: a customer Stripe bills is not invoiced again by hand. A Shopify order
   // is its own sale, and a month-end row is checked by its run (recurring_item_issue).
+  let reliesOnStatement = false
   if (!forRun && !draft.shopify_order_id && !draft.external_refs?.shopify_order_id) {
     const guard = await checkIssuerGuard(ctx as GuardCtx, {
       contactId: draft.counterparty_contact_id,
       emails: [draft.counterparty_email],
-      billsOtherThanStripe: input.billsOtherThanStripe,
-      stage,
+      statementId: input.billsOtherStatementId,
     })
     if (!guard.ok) return { ok: false, error: guard.error }
+    reliesOnStatement = guard.reliesOnStatement === true
   }
   if (!draft.lines || draft.lines.length === 0) {
     return {
@@ -203,6 +204,7 @@ async function preflightInvoiceIssueParams(
     counterparty: issuedCounterparty,
     warning: gate.warning,
     buyer: buyer.buyer,
+    reliesOnStatement,
   }
 }
 
@@ -214,9 +216,9 @@ async function preflightInvoiceIssueParams(
  */
 export async function invoiceIssuePreflight(
   ctx: MutationsCtx,
-  input: { draft_id: string; billsOtherThanStripe?: string | null; draft_hash?: string | null },
+  input: { draft_id: string; billsOtherStatementId?: string | null; draft_hash?: string | null },
 ): Promise<PreflightResult> {
-  const pre = await preflightInvoiceIssueParams(ctx, input, false, "preflight")
+  const pre = await preflightInvoiceIssueParams(ctx, input, false)
   const result = toPreflightResult(pre)
   // The approval carries the fingerprint of the draft its card is drawn from, from the moment it
   // is made (a pinned param: a caller's own value is dropped), so the issue refuses the draft once
@@ -238,7 +240,8 @@ type InvoiceIssueInput = {
   /** The fingerprint of the draft the card was drawn from (pinned by the preflight). */
   draft_hash?: string | null
   due_at?: string | null
-  billsOtherThanStripe?: string | null
+  /** A person's statement of what else it bills (issuer-guard.ts), by id. */
+  billsOtherStatementId?: string | null
 }
 type InvoiceIssueResult = MutationResult<{
   document_id: string
@@ -472,8 +475,9 @@ export interface InvoiceCreateAndIssueInput {
   /** The intra-EU buyer is a private consumer although the org's data suggests a business
    *  (see QuoteCreateAndIssueInput.buyer_is_consumer). */
   buyer_is_consumer?: boolean | null
-  /** What this invoice bills when the customer also pays a live Stripe subscription (a person's statement). */
-  billsOtherThanStripe?: string | null
+  /** A person's statement of what this invoice bills when the customer also pays a live Stripe
+   *  subscription (issuer-guard.ts), by id: only a person writes it. */
+  billsOtherStatementId?: string | null
   items: DraftLineInput[]
 }
 
@@ -487,12 +491,12 @@ async function preflightInvoiceCreateAndIssueParams(
   ctx: MutationsCtx,
   rawInput: InvoiceCreateAndIssueInput,
   opts: InvoiceCreateAndIssueOptions = {},
-  stage: "preflight" | "handler" = "handler",
 ): Promise<
   | {
       ok: true
       input: Omit<InvoiceCreateAndIssueInput, "items"> & { items: DraftLine[] }
       notes: { value: string | null | undefined }
+      reliesOnStatement: boolean
       issuer: IssuerProfileRow
       buyer: BuyerVatFacts | null
     }
@@ -560,14 +564,15 @@ async function preflightInvoiceCreateAndIssueParams(
   }
   // One customer, one issuer: a customer a live Stripe subscription bills is not invoiced again by
   // hand. A Shopify order is its own sale.
+  let reliesOnStatement = false
   if (!input.shopify_order_id) {
     const guard = await checkIssuerGuard(ctx as GuardCtx, {
       contactId: input.counterparty.contact_id ?? null,
       emails: [input.counterparty.email],
-      billsOtherThanStripe: input.billsOtherThanStripe,
-      stage,
+      statementId: input.billsOtherStatementId,
     })
     if (!guard.ok) return { ok: false, error: guard.error }
+    reliesOnStatement = guard.reliesOnStatement === true
   }
   // Threshold check happens BEFORE persisting any draft — keeps the "above
   // threshold → no draft persisted as document" invariant the tests pin.
@@ -601,7 +606,7 @@ async function preflightInvoiceCreateAndIssueParams(
     operation_category: input.operation_category ?? null,
   })
   if (!gate.ok) return { ok: false, error: gate.error }
-  return { ok: true, input, notes, issuer, buyer: buyerCheck.facts }
+  return { ok: true, input, notes, issuer, buyer: buyerCheck.facts, reliesOnStatement }
 }
 
 /**
@@ -614,9 +619,7 @@ export async function invoiceCreateAndIssuePreflight(
   ctx: MutationsCtx,
   rawInput: InvoiceCreateAndIssueInput,
 ): Promise<PreflightResult> {
-  return toPreflightResult(
-    await preflightInvoiceCreateAndIssueParams(ctx, rawInput, {}, "preflight"),
-  )
+  return toPreflightResult(await preflightInvoiceCreateAndIssueParams(ctx, rawInput, {}))
 }
 
 type InvoiceCreateResult = MutationResult<{

@@ -8,8 +8,19 @@
 import { describe, expect, test } from "bun:test"
 import { MemDb } from "../../stripe/src/mem-db.testkit"
 import { billingStatusForCounterparty } from "../../stripe/src/tools/routes"
+import { statementProblem } from "./bills-other"
 import type { CivilTime } from "./issue-date"
-import { BILLED_BY_STRIPE, checkIssuerGuard, STRIPE_UNREACHABLE } from "./issuer-guard"
+import {
+  BILLED_BY_STRIPE,
+  billsOtherStatementCreate,
+  checkIssuerGuard,
+  STRIPE_UNREACHABLE,
+} from "./issuer-guard"
+import {
+  documentsConvertLocal,
+  documentsConvertToInvoice,
+  documentsConvertToInvoicePreflight,
+} from "./mutations/convert-to-invoice"
 import {
   draftsCreatePreflight,
   draftsCreateTool,
@@ -264,54 +275,148 @@ describe("the issuer guard on every path that invoices a named customer", () => 
       "subscription_stream_conflict",
     )
 
-    // A person's statement of what else it bills lets the same calls through the guard.
-    const said = "Consulting days, not the plan"
-    expect(
-      code(
-        await invoiceIssuePreflight(ctx as never, { draft_id: DRAFT, billsOtherThanStripe: said }),
-      ),
-    ).not.toBe("subscription_stream_conflict")
+    // A person states in Invoicing what else it bills (no agent acting): stored with their id,
+    // and the calls that name that statement go through the guard, decided by a person.
+    const stated = (await billsOtherStatementCreate(ctx as never, {
+      contact_id: PAYER,
+      statement: "Consulting days, not the plan",
+    })) as Obj
+    expect(stated.status).toBe("completed")
+    const sid = String(stated.statement_id)
+    expect((await db.findOne("bills_other_statements", sid)) as Obj).toMatchObject({
+      statement: "Consulting days, not the plan",
+      stated_by: "person-1",
+    })
+    const issuePre = await invoiceIssuePreflight(ctx as never, {
+      draft_id: DRAFT,
+      billsOtherStatementId: sid,
+    })
+    expect(code(issuePre)).not.toBe("subscription_stream_conflict")
+    const guarded = await checkIssuerGuard(ctx as never, {
+      contactId: PAYER,
+      statementId: sid,
+    })
+    expect(guarded).toMatchObject({ ok: true, billsOther: "Consulting days, not the plan" })
+    expect(guarded.ok && guarded.reliesOnStatement).toBe(true)
     expect(
       code(
         await recurringScheduleCreate(
           ctx as never,
-          { ...(schedule as Obj), billsOtherThanStripe: said } as never,
+          { ...(schedule as Obj), billsOtherStatementId: sid } as never,
         ),
       ),
     ).toBeUndefined()
     const saved = (await db.findMany("recurring_schedules", { limit: 5 })) as Obj[]
-    expect(saved[0]).toMatchObject({ bills_other_than_stripe: said, bills_other_by: "person-1" })
-    // An update of that schedule keeps passing on the stored statement; four characters say nothing.
+    expect(saved[0]).toMatchObject({
+      bills_other_than_stripe: "Consulting days, not the plan",
+      bills_other_by: "person-1",
+    })
+    // An update of that schedule keeps passing on the stored statement.
     expect(
       await checkScheduleUpdate(ctx as never, { id: String(saved[0]?.id), notes: "x" } as never),
     ).toBeNull()
+    // A statement about another customer lets nothing through.
+    const other = (await billsOtherStatementCreate(ctx as never, {
+      contact_id: OTHER,
+      statement: "Consulting days for the other one",
+    })) as Obj
     expect(
-      code(await invoiceIssue(ctx as never, { draft_id: DRAFT, billsOtherThanStripe: "work" })),
+      code(
+        await invoiceIssue(ctx as never, {
+          draft_id: DRAFT,
+          billsOtherStatementId: String(other.statement_id),
+        }),
+      ),
     ).toBe("subscription_stream_conflict")
   })
 
-  test("an agent's statement of what else it bills waits for a person, and an approved card goes on", async () => {
+  test("an agent never supplies the statement: its own text, an approved card or an auto-approve rule let nothing through, and no card is staged", async () => {
+    const draft = (said: string) =>
+      ({
+        type: "invoice",
+        counterparty_contact_id: PAYER,
+        counterparty_name: "Jordan Payer",
+        counterparty_email: "a@payer.example",
+        counterparty_country: "DE",
+        items,
+        billsOtherThanStripe: said,
+      }) as never
+    for (const said of ["Consulting days", "Plan renewal", "not applicable", "aucun", "false;"]) {
+      const agent = world({ agent: true })
+      // The agent's text is no statement, wherever it is put.
+      expect(await thrownCode(draftsCreateTool(agent.ctx as never, draft(said)))).toBe(
+        "subscription_stream_conflict",
+      )
+      expect(agent.approvals).toHaveLength(0)
+      expect(await agent.db.findMany("documents", { limit: 5 })).toHaveLength(0)
+      // An approved card is the agent's words too, and a policy that auto-approves the tool is
+      // never asked: the refusal comes before any approval.
+      const approved = world({ agent: true, approved: true })
+      const v = await checkIssuerGuard(
+        approved.ctx as never,
+        {
+          contactId: PAYER,
+          billsOtherThanStripe: said,
+        } as never,
+      )
+      expect(v.ok).toBe(false)
+      const autoApproving = world({ agent: true })
+      autoApproving.ctx.requestApproval = async (input: Obj) => {
+        autoApproving.approvals.push(input)
+        return { approval_id: "auto", auto_approved: true }
+      }
+      expect(await thrownCode(draftsCreateTool(autoApproving.ctx as never, draft(said)))).toBe(
+        "subscription_stream_conflict",
+      )
+      expect(autoApproving.approvals).toHaveLength(0)
+      expect(await autoApproving.db.findMany("documents", { limit: 5 })).toHaveLength(0)
+    }
+    // The agent cannot write a statement either, and it is told who can.
     const agent = world({ agent: true })
-    const draft = {
-      type: "invoice",
-      counterparty_contact_id: PAYER,
-      counterparty_name: "Jordan Payer",
-      counterparty_email: "a@payer.example",
-      counterparty_country: "DE",
-      items,
-      billsOtherThanStripe: "Consulting days",
-    } as never
-    const parked = (await draftsCreateTool(agent.ctx as never, draft)) as Obj
-    expect(parked.status).toBe("pending_approval")
-    expect(agent.approvals[0]?.summary_detail.lines[0]).toContain("Consulting days")
-    expect(await agent.db.findMany("documents", { limit: 5 })).toHaveLength(0)
-    const approved = world({ agent: true, approved: true })
-    const v = await checkIssuerGuard(approved.ctx as never, {
-      contactId: PAYER,
-      billsOtherThanStripe: "Consulting days",
-      stage: "handler",
-    })
-    expect(v.ok).toBe(true)
+    const refused = (await billsOtherStatementCreate(agent.ctx as never, {
+      contact_id: PAYER,
+      statement: "Consulting days",
+    })) as Obj
+    expect(refused.error.code).toBe("person_only")
+    expect(await agent.db.findMany("bills_other_statements", { limit: 5 })).toHaveLength(0)
+    const approvedAgent = world({ agent: true, approved: true })
+    expect(
+      (
+        (await billsOtherStatementCreate(approvedAgent.ctx as never, {
+          contact_id: PAYER,
+          statement: "Consulting days",
+        })) as Obj
+      ).error.code,
+    ).toBe("person_only")
+    // The refusal says what happened and the next step: the person, in Invoicing.
+    const v = await checkIssuerGuard(agent.ctx as never, { contactId: PAYER })
+    expect(v.ok).toBe(false)
+    if (!v.ok) {
+      expect(v.error.error.message).toContain("Invoicing")
+      expect(String((v.error.error.body as Obj)?.next)).toContain("Invoicing")
+    }
+    // A statement a person made can be named by the agent; the call is then a person's to decide.
+    const shared = world()
+    const stated = (await billsOtherStatementCreate(shared.ctx as never, {
+      contact_id: PAYER,
+      statement: "Consulting days in March",
+    })) as Obj
+    shared.ctx.turn = { get: async () => ({ agentId: "agent-1" }) }
+    const pre = (await draftsCreatePreflight(
+      shared.ctx as never,
+      {
+        ...(draft("ignored") as Obj),
+        billsOtherStatementId: String(stated.statement_id),
+      } as never,
+    )) as Obj
+    expect(pre).toMatchObject({ ok: true, noAutoApprove: true })
+  })
+
+  test("a statement is a person's words: the same rule on the server and in the editor", () => {
+    for (const bad of ["", "abc", "false", "FALSE;", " none ", "n/a", "No."])
+      expect(statementProblem(bad)).not.toBeNull()
+    for (const good of ["Consulting days in March", "aucun abonnement, formation sur site"])
+      expect(statementProblem(good)).toBeNull()
   })
 
   test("Stripe connected but unreachable refuses with a retry line; Stripe disconnected or turned off passes; Shopify, credit notes and quotes never call it", async () => {
@@ -336,9 +441,7 @@ describe("the issuer guard on every path that invoices a named customer", () => 
     }
     // The Stripe app absent: the guard passes.
     const appOff = world({ stripeOff: true })
-    expect(
-      (await checkIssuerGuard(appOff.ctx as never, { contactId: PAYER, stage: "handler" })).ok,
-    ).toBe(true)
+    expect((await checkIssuerGuard(appOff.ctx as never, { contactId: PAYER })).ok).toBe(true)
 
     // A Shopify order's invoice, a credit note and a quote never ask.
     const w = world()
@@ -393,9 +496,7 @@ describe("the issuer guard on every path that invoices a named customer", () => 
     )
     const made = (await draftsCreateTool(off.ctx as never, draft)) as Obj
     expect(code(made)).toBeUndefined()
-    expect(
-      (await checkIssuerGuard(off.ctx as never, { contactId: PAYER, stage: "handler" })).ok,
-    ).toBe(true)
+    expect((await checkIssuerGuard(off.ctx as never, { contactId: PAYER })).ok).toBe(true)
 
     // The app state that cannot be read is not "turned off": the guard refuses as before.
     const unknown = world()
@@ -408,7 +509,6 @@ describe("the issuer guard on every path that invoices a named customer", () => 
         : { status: "completed", result: {} }
     const verdict = await checkIssuerGuard(unknown.ctx as never, {
       contactId: PAYER,
-      stage: "handler",
     })
     expect(verdict.ok).toBe(false)
     expect(verdict.ok ? null : verdict.error.error.code).toBe("subscription_check_unavailable")
@@ -438,7 +538,7 @@ describe("the issuer guard on every path that invoices a named customer", () => 
       tool.startsWith("stripe:")
         ? { status: "error", error: { code: "upstream_timeout", message: "timed out" } }
         : { status: "completed", result: {} }
-    const v = await checkIssuerGuard(blind.ctx as never, { contactId: PAYER, stage: "handler" })
+    const v = await checkIssuerGuard(blind.ctx as never, { contactId: PAYER })
     expect(v.ok ? null : v.error.error.code).toBe("subscription_check_unavailable")
     expect(v.ok ? "" : v.error.error.message).toContain("Try again in a few minutes")
   })
@@ -464,7 +564,7 @@ describe("the issuer guard on every path that invoices a named customer", () => 
       // The customer here pays nothing: only an incomplete mirror can make the guard refuse.
       mirror.rows("stripe_subscriptions").length = 0
       const { ctx } = world({ mirror })
-      const v = await checkIssuerGuard(ctx as never, { contactId: PAYER, stage: "handler" })
+      const v = await checkIssuerGuard(ctx as never, { contactId: PAYER })
       expect({ ok: v.ok, code: v.ok ? null : v.error.error.code }).toEqual({
         ok: false,
         code: "subscription_check_unavailable",
@@ -486,7 +586,6 @@ describe("the issuer guard on every path that invoices a named customer", () => 
       (
         await checkIssuerGuard(world({ mirror: disputes }).ctx as never, {
           contactId: PAYER,
-          stage: "handler",
         })
       ).ok,
     ).toBe(true)
@@ -499,12 +598,11 @@ describe("the issuer guard on every path that invoices a named customer", () => 
     const v = await checkIssuerGuard(byDraftEmail.ctx as never, {
       contactId: OTHER,
       emails: ["billing@payer.example"],
-      stage: "handler",
     })
     expect(v.ok ? null : v.error.error.code).toBe("subscription_stream_conflict")
     // The contact's own email, read from the kernel, finds them too.
     const byContact = world({ mirror, contactEmail: "BILLING@payer.example" })
-    const w = await checkIssuerGuard(byContact.ctx as never, { contactId: OTHER, stage: "handler" })
+    const w = await checkIssuerGuard(byContact.ctx as never, { contactId: OTHER })
     expect(w.ok ? null : w.error.error.code).toBe("subscription_stream_conflict")
     // Another email is free to bill.
     expect(
@@ -512,16 +610,15 @@ describe("the issuer guard on every path that invoices a named customer", () => 
         await checkIssuerGuard(world({ mirror }).ctx as never, {
           contactId: OTHER,
           emails: ["x@else.example"],
-          stage: "handler",
         })
       ).ok,
     ).toBe(true)
   })
 
-  test("a manual invoice for an inline customer Stripe bills by email is refused at preflight when billsOtherThanStripe says nothing; a customer with no live subscription still gets it", async () => {
+  test("a manual invoice for an inline customer Stripe bills by email is refused at preflight whatever the agent writes; a customer with no live subscription still gets it", async () => {
     // The customer is given inline (no contact id) and Stripe's customer is linked to no contact:
-    // only the email names them. A boolean-like answer ("false", "none") is no statement of what
-    // else the invoice bills, so nothing is staged for a person to approve.
+    // only the email names them. Whatever the agent writes about what else it bills is no
+    // statement, so nothing is staged for a person to approve.
     const mirror = stripeMirror({ linked: false })
     const inline = {
       legal_name: "Jordan Payer",
@@ -530,7 +627,7 @@ describe("the issuer guard on every path that invoices a named customer", () => 
       email: "billing@payer.example",
     }
     const renewal = [{ description: "Plan renewal", quantity: "1", unit_price_minor: "50000" }]
-    for (const said of [undefined, "false", "FALSE", " none ", "null.", "n/a  "]) {
+    for (const said of [undefined, "false", "Plan renewal", "not applicable", "aucun", "false;"]) {
       const { db, ctx } = world({ mirror, agent: true })
       const create = {
         counterparty: inline,
@@ -542,7 +639,8 @@ describe("the issuer guard on every path that invoices a named customer", () => 
         said,
         "subscription_stream_conflict",
       ])
-      // Approved anyway (a card staged by an older build): the handler still refuses.
+      // Approved anyway (a card staged by an older build): the card's text is the agent's, and
+      // the handler still refuses.
       const approved = world({ mirror, agent: true, approved: true })
       expect(code(await invoiceCreateAndIssue(approved.ctx as never, create))).toBe(
         "subscription_stream_conflict",
@@ -577,8 +675,6 @@ describe("the issuer guard on every path that invoices a named customer", () => 
       (
         await checkIssuerGuard(free.ctx as never, {
           emails: [inline.email],
-          billsOtherThanStripe: "false",
-          stage: "preflight",
         })
       ).ok,
     ).toBe(true)
@@ -593,6 +689,61 @@ describe("the issuer guard on every path that invoices a named customer", () => 
     // Past the guard (this store's issuer lacks the e-invoicing seller facts the next check reads).
     expect(code(pre)).not.toBe("subscription_stream_conflict")
     expect(free.stripeCalls()).toBe(2)
+  })
+
+  test("converting a quote into an invoice meets the guard, locally and on the card, and a person's statement lets it through", async () => {
+    const QUOTE = "99999999-9999-4999-8999-999999999999"
+    const { db, ctx } = world({ agent: true })
+    await seedDraft(db, {
+      id: QUOTE,
+      type: "quote",
+      status: "accepted",
+      number: "DEV-2026-0001",
+      counterparty_contact_id: null,
+      counterparty_email: "billing@payer.example",
+    })
+    await db.insert("document_lines", {
+      document_id: QUOTE,
+      description: "Plan renewal",
+      quantity: "1",
+      unit_price_minor: "50000",
+      tax_rate_bp: 2000,
+      position: 0,
+    })
+    const mirror = stripeMirror({ linked: false })
+    const w = world({ mirror, agent: true })
+    for (const [t, rows] of [
+      ["documents", await db.findMany("documents", { limit: 5 })],
+      ["document_lines", await db.findMany("document_lines", { limit: 5 })],
+    ] as const)
+      for (const r of rows as Obj[]) await w.db.insert(t, r)
+    const input = { source_document_id: QUOTE }
+    expect(code(await documentsConvertToInvoicePreflight(w.ctx as never, input))).toBe(
+      "subscription_stream_conflict",
+    )
+    expect(code(await documentsConvertToInvoice(w.ctx as never, input))).toBe(
+      "subscription_stream_conflict",
+    )
+    expect(code(await documentsConvertLocal(w.ctx as never, input))).toBe(
+      "subscription_stream_conflict",
+    )
+    expect(((await w.db.findOne("documents", QUOTE)) as Obj).status).toBe("accepted")
+    // A person's statement for this customer, named on the call: past the guard, for a person.
+    w.ctx.turn = { get: async () => ({ agentId: null }) }
+    const stated = (await billsOtherStatementCreate(w.ctx as never, {
+      email: "Billing@Payer.example",
+      statement: "Setup work quoted separately",
+    })) as Obj
+    w.ctx.turn = { get: async () => ({ agentId: "agent-1" }) }
+    const pre = (await documentsConvertToInvoicePreflight(
+      w.ctx as never,
+      {
+        ...input,
+        billsOtherStatementId: String(stated.statement_id),
+      } as never,
+    )) as Obj
+    expect(code(pre)).not.toBe("subscription_stream_conflict")
+    if (pre.ok) expect(pre.noAutoApprove).toBe(true)
   })
 
   test("a schedule created before the connection is held at its next run once its customer has a live subscription", async () => {

@@ -6,7 +6,7 @@ editor actions Pause, Preview next invoice, Save or Start -> bundled-apps/invoic
 Preview next invoice label -> bundled-apps/invoicing/src/ui/ScheduleEditor.tsx (nextInvoices)
 Paid by options Bank transfer and Card link -> bundled-apps/invoicing/src/ui/ScheduleEditor.tsx (PAID_OPTIONS)
 conflict choices incl. Bill something else -> bundled-apps/invoicing/src/ui/ScheduleEditor.tsx (conflictFrom)
-What does this schedule bill instead? required line -> bundled-apps/invoicing/src/ui/ScheduleEditor.tsx (BILLS_OTHER_MIN) ; bundled-apps/invoicing/src/ui/ScheduleEditor.tsx (draftErrors)
+What does this schedule bill instead? required line -> bundled-apps/invoicing/src/ui/ScheduleEditor.tsx (saidOther) ; bundled-apps/invoicing/src/ui/ScheduleEditor.tsx (draftErrors)
 tool recurring_schedule_create -> bundled-apps/invoicing/app.manifest.json (tools.recurring_schedule_create)
 tool recurring_schedule_pause -> bundled-apps/invoicing/app.manifest.json (tools.recurring_schedule_pause)
 tool recurring_schedule_update -> bundled-apps/invoicing/app.manifest.json (tools.recurring_schedule_update)

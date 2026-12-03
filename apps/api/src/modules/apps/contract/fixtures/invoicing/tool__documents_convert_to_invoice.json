@@ -4,7 +4,7 @@
     "source_document_id": "49c442a5-59c4-4cd8-9c46-4de9c9bcbbb8",
     "operation_category": "goods"
   },
-  "recordedFrom": "a contract org with the Shopify development store, scripts/contract/record-invoicing.ts",
+  "recordedFrom": "a contract org with the Shopify development store, scripts/contract/record-invoicing.ts; the issuer guard's card stream read and Stripe check (the Stripe app absent from the contract org, as in preflight__invoice_create_and_issue) added by hand after the issuer read",
   "calls": [
     {
       "method": "db_findMany",
@@ -25,6 +25,22 @@
     {
       "method": "db_findMany",
       "args": [
+        "stripe_streams",
+        "{\"limit\":100}"
+      ],
+      "reply": "[]"
+    },
+    {
+      "method": "executeTool",
+      "args": [
+        "stripe:billing_status_for_counterparty",
+        "{\"emails\":[\"person1@example.com\"]}"
+      ],
+      "reply": "{\"status\":\"error\",\"error\":{\"code\":\"tool_not_found\",\"message\":\"tool stripe:billing_status_for_counterparty not registered\",\"retryable\":false}}"
+    },
+    {
+      "method": "db_findMany",
+      "args": [
         "document_lines",
         "{\"where\":{\"document_id\":\"49c442a5-59c4-4cd8-9c46-4de9c9bcbbb8\"},\"orderBy\":{\"position\":\"asc\"},\"limit\":1000}"
       ],
@@ -32,7 +48,10 @@
     },
     {
       "method": "db_findMany",
-      "args": ["einvoicing_settings", "{\"limit\":1}"],
+      "args": [
+        "einvoicing_settings",
+        "{\"limit\":1}"
+      ],
       "reply": "[{\"id\":\"9e1e124f-d2cc-4fe9-9390-2cd93f628881\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-11-12 10:41:00.823546+00\",\"updated_at\":\"2026-11-12 10:41:00.823546+00\",\"gate_mode\":\"warn\",\"gate_mode_source\":\"tool\",\"cibs_switch_date\":null,\"changed_by\":\"00000000-0000-4000-8000-00000000c0df\",\"provider_app\":null,\"cutover_date\":\"2026-09-01\",\"send_enabled\":false,\"book_enabled\":null}]"
     },
     {

@@ -868,6 +868,12 @@ export const FR: Record<string, string> = {
   "Pick another customer": "Choisir un autre client",
   "Bill something else": "Facturer autre chose",
   "What does this schedule bill instead?": "Que facture cet échéancier à la place ?",
+  "Say what it bills in at least 5 characters.": "Dites ce qu'il facture en au moins 5 caractères.",
+  "Say what it bills in at most 500 characters.":
+    "Dites ce qu'il facture en 500 caractères au plus.",
+  "Say what it bills, not yes or no.": "Dites ce qu'il facture, pas oui ou non.",
+  "Also bills: if this invoice is not the subscription, say what it bills, then issue it again.":
+    "Facture aussi : si cette facture n'est pas l'abonnement, dites ce qu'elle facture, puis émettez la de nouveau.",
   When: "Quand",
   "Every month": "Chaque mois",
   "Every quarter": "Chaque trimestre",

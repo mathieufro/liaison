@@ -4,6 +4,7 @@
 // Stripe subscription and nobody said what this schedule bills instead; no invoice number ever
 // shows before an invoice issues; the save sends exactly the fields the tools take.
 import { afterEach, describe, expect, it } from "bun:test"
+import { statementProblem } from "../bills-other"
 import { type RecurringCtx, recurringList, recurringScheduleUpdate } from "../recurring/tools"
 import { createMockDb } from "../test-db"
 import {
@@ -21,6 +22,7 @@ import {
   scheduleParams,
   scheduleTitle,
   seriesOf,
+  statementRequest,
 } from "./ScheduleEditor"
 
 afterEach(() => {
@@ -169,14 +171,27 @@ describe("the schedule editor", () => {
 
     expect(editorActions(filled(), null).startDisabled).toBe(false)
     expect(editorActions(filled(), conflict).startDisabled).toBe(true)
-    // Bill something else, with a line too short to say anything, still holds Start.
-    expect(editorActions(filled({ billsOtherThanStripe: "abc" }), conflict).startDisabled).toBe(
-      true,
-    )
-    // What it bills instead, said by the person, lifts it, and the save carries the text.
+    // Bill something else, with text the server would refuse, still holds Start: the field takes
+    // exactly what the server takes (bills-other.ts).
+    for (const bad of ["abc", "false", "None.", "n/a"]) {
+      expect(statementProblem(bad)).not.toBeNull()
+      expect(editorActions(filled({ billsOtherThanStripe: bad }), conflict).startDisabled).toBe(
+        true,
+      )
+      expect(statementRequest(null, filled({ billsOtherThanStripe: bad }))).toBeNull()
+    }
+    // What it bills instead, said by the person, lifts it. The text is stored first as the
+    // person's statement and the save names it by id: the save itself never carries the text.
     const said = filled({ billsOtherThanStripe: "On-site training days" })
     expect(editorActions(said, conflict).startDisabled).toBe(false)
-    expect(scheduleParams(said, "active").billsOtherThanStripe).toBe("On-site training days")
+    expect("billsOtherThanStripe" in scheduleParams(said, "active")).toBe(false)
+    expect(statementRequest(null, said)).toEqual({
+      contact_id: "contact-1",
+      company_id: null,
+      statement: "On-site training days",
+    })
+    // Saved already with that statement: nothing new to store.
+    expect(statementRequest(said, said)).toBeNull()
     // A schedule without a customer or a line cannot start either.
     expect(editorActions(filled({ contact_id: null }), null).startDisabled).toBe(true)
     expect(editorActions(filled({ lines: [] }), null).startDisabled).toBe(true)

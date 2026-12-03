@@ -7,7 +7,7 @@
 // Every date a schedule takes is the issuer's civil date (`civilDateOf`), never a UTC date, and a
 // schedule that is paused or ended is never due.
 import { civilDateOf, type TimeSurface } from "../issue-date"
-import { billsOtherOf, checkIssuerGuard } from "../issuer-guard"
+import { checkIssuerGuard, type SavedStatement, statementFor } from "../issuer-guard"
 import { formatMoneyMinor } from "../money"
 import type { ErrorEnvelope, MutationsCtx } from "../mutations/shared"
 import {
@@ -96,8 +96,9 @@ export interface ScheduleFields {
   language?: string
   lines: ScheduleLineInput[]
   notes?: string | null
-  /** What the schedule bills when the customer also pays a live Stripe subscription (a person's statement). */
-  billsOtherThanStripe?: string | null
+  /** A person's statement of what the schedule bills when the customer also pays a live Stripe
+   *  subscription (issuer-guard.ts), by id: only a person writes it. */
+  billsOtherStatementId?: string | null
   /** A retainer: the project its month is reconciled on, its included minutes, its overage rate. */
   retainer_project_id?: string | null
   retainer_minutes?: number | null
@@ -408,23 +409,35 @@ export async function writeRetainerTimeboxes(
 
 /**
  * One customer, one issuer (issuer-guard.ts): a schedule for a customer a live Stripe subscription
- * bills is refused unless a person says what else it bills. Checked at the card and again when it
- * runs.
+ * bills is refused unless a person's statement says what else it bills: the one the call names,
+ * else the one the schedule was saved with. Checked at the card and again when it runs. Answers the
+ * statement the call named, to be saved on the schedule.
  */
 async function scheduleGuard(
   ctx: RecurringCtx,
   who: { contact_id?: string | null; company_id?: string | null },
-  billsOther: unknown,
-  stage: "preflight" | "handler",
-): Promise<Fail | null> {
-  const guard = await checkIssuerGuard(ctx, {
-    contactId: who.contact_id ?? null,
-    companyId: who.company_id ?? null,
-    billsOtherThanStripe: billsOther,
-    stage,
-  })
-  return guard.ok ? null : (guard.error as Fail)
+  statementId: string | null | undefined,
+  stored: SavedStatement | null = null,
+): Promise<Fail | { named: SavedStatement | null }> {
+  const contactId = who.contact_id ?? null
+  const companyId = who.company_id ?? null
+  const named = await statementFor(ctx, statementId, { contactId, companyId, emails: [] })
+  const guard = await checkIssuerGuard(ctx, { contactId, companyId, saved: named ?? stored })
+  return guard.ok ? { named } : (guard.error as Fail)
 }
+
+/** The statement a schedule row was saved with, when a person made it. */
+function storedStatement(row: {
+  bills_other_than_stripe?: string | null
+  bills_other_by?: string | null
+}): SavedStatement | null {
+  return row.bills_other_than_stripe && row.bills_other_by
+    ? { statement: row.bills_other_than_stripe, stated_by: row.bills_other_by }
+    : null
+}
+
+const refusedBy = (r: Fail | { named: SavedStatement | null }): Fail | null =>
+  "named" in r ? null : r
 
 /** Stage-time check of a new schedule: its fields, then the issuer guard. */
 export async function checkScheduleCreate(
@@ -434,7 +447,7 @@ export async function checkScheduleCreate(
   return (
     checkScheduleInput(raw) ??
     (await retainerScopeRefusal(ctx, raw)) ??
-    (await scheduleGuard(ctx, raw, raw.billsOtherThanStripe, "preflight"))
+    refusedBy(await scheduleGuard(ctx, raw, raw.billsOtherStatementId))
   )
 }
 
@@ -455,11 +468,10 @@ export async function recurringScheduleCreate(
   | Fail
 > {
   const input = withCoercedLines(raw)
-  const refused =
-    checkScheduleInput(input) ??
-    (await retainerScopeRefusal(ctx, input)) ??
-    (await scheduleGuard(ctx, input, input.billsOtherThanStripe, "handler"))
+  const refused = checkScheduleInput(input) ?? (await retainerScopeRefusal(ctx, input))
   if (refused) return refused
+  const guarded = await scheduleGuard(ctx, input, input.billsOtherStatementId)
+  if (!("named" in guarded)) return guarded
   const issuer = await issuerOf(ctx, input.issuer_profile_id)
   const now = await today(ctx, issuer)
   if (!now.ok) return now.error
@@ -492,10 +504,10 @@ export async function recurringScheduleCreate(
           retainer_from: monthOf(now.date),
         }
       : {}),
-    ...(billsOtherOf(input.billsOtherThanStripe)
+    ...(guarded.named
       ? {
-          bills_other_than_stripe: billsOtherOf(input.billsOtherThanStripe),
-          bills_other_by: ctx.approval?.approvalDeciderId ?? userId,
+          bills_other_than_stripe: guarded.named.statement,
+          bills_other_by: guarded.named.stated_by,
         }
       : {}),
     next_issue_on: dates?.next_issue_on ?? null,
@@ -609,7 +621,6 @@ function merged(row: ScheduleRow, patch: Partial<ScheduleFields>): ScheduleRow {
 export async function checkScheduleUpdate(
   ctx: RecurringCtx,
   raw: ScheduleUpdateInput,
-  stage: "preflight" | "handler" = "handler",
 ): Promise<Fail | null> {
   const input = withCoercedLines(raw)
   const row = await load(ctx, input.id)
@@ -628,7 +639,7 @@ export async function checkScheduleUpdate(
     status: _status,
     expected_version: _expected,
     terms_month: _termsMonth,
-    billsOtherThanStripe,
+    billsOtherStatementId,
     ...patch
   } = input
   const next = merged(standing(current), patch)
@@ -659,7 +670,7 @@ export async function checkScheduleUpdate(
   }
   // Ending a schedule bills nothing more, so it never meets the guard.
   if (raw.status === "ended") return null
-  return scheduleGuard(ctx, next, billsOtherThanStripe ?? current.bills_other_than_stripe, stage)
+  return refusedBy(await scheduleGuard(ctx, next, billsOtherStatementId, storedStatement(current)))
 }
 
 /**
@@ -790,16 +801,20 @@ export async function recurringScheduleUpdate(
     status: wanted,
     expected_version: _expected,
     terms_month: _termsMonth,
-    billsOtherThanStripe,
+    billsOtherStatementId,
     ...patch
   } = input
   const next = merged(standing(current), patch)
   const data: Record<string, unknown> = {}
   for (const [k, v] of Object.entries(patch)) if (v !== undefined) data[k] = v
-  const statement = billsOtherOf(billsOtherThanStripe)
-  if (statement) {
-    data.bills_other_than_stripe = statement
-    data.bills_other_by = ctx.approval?.approvalDeciderId ?? (await ctx.getUserId())
+  const named = await statementFor(ctx, billsOtherStatementId, {
+    contactId: next.contact_id ?? null,
+    companyId: next.company_id ?? null,
+    emails: [],
+  })
+  if (named) {
+    data.bills_other_than_stripe = named.statement
+    data.bills_other_by = named.stated_by
   }
   if (patch.lines)
     data.lines = patch.lines.map((l) => ({ ...l, line_kind: l.line_kind ?? "service" }))

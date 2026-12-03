@@ -44,9 +44,12 @@ export async function rowIssuerHold(
         : ((schedule?.contact_id as string | undefined) ?? null),
     companyId: (schedule?.company_id as string | undefined) ?? null,
     emails: [draft.counterparty_email as string | null],
-    billsOtherThanStripe: schedule?.bills_other_than_stripe,
-    // The statement on the schedule was made by a person when the schedule was saved.
-    stage: "preflight",
+    // The statement the schedule was saved with: a person's (`bills_other_by`).
+    saved:
+      typeof schedule?.bills_other_than_stripe === "string" &&
+      typeof schedule?.bills_other_by === "string"
+        ? { statement: schedule.bills_other_than_stripe, stated_by: schedule.bills_other_by }
+        : null,
   })
   return guard.ok ? null : guard.reason
 }

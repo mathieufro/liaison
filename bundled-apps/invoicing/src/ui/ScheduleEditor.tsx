@@ -14,6 +14,7 @@
 // line is not said. No invoice number shows before an invoice issues.
 import { app, fetch as hostFetch, navigate, onEntityChange } from "@liaison/host"
 import { type Component, createResource, createSignal, For, Show } from "solid-js"
+import { statementProblem } from "../bills-other"
 import { periodLabel } from "../recurring/flags"
 import { PREPAID_WARNING, retainerTermsOf, TERM_FIELDS } from "../recurring/retainer"
 import {
@@ -29,7 +30,6 @@ import { tr, uiLocale } from "./i18n"
 import { Button, formatMoneyMinor, inputClass } from "./kit"
 
 const TAP = "min-h-11 md:min-h-8"
-const BILLS_OTHER_MIN = 5
 
 export interface ScheduleLineDraft {
   description: string
@@ -274,8 +274,23 @@ export function conflictFrom(result: unknown): Conflict | null {
   return null
 }
 
+/** The person's own text says what the schedule bills, by the server's rule (bills-other.ts). */
 function saidOther(d: ScheduleDraft): boolean {
-  return (d.billsOtherThanStripe?.trim().length ?? 0) >= BILLS_OTHER_MIN
+  return statementProblem(d.billsOtherThanStripe) === null
+}
+
+/**
+ * The person's statement to store before the save (`bills_other_statement_create`), when they
+ * wrote one that differs from the schedule's: the save then names it by id. Null otherwise.
+ */
+export function statementRequest(
+  saved: Pick<ScheduleDraft, "billsOtherThanStripe"> | null,
+  d: ScheduleDraft,
+): { contact_id: string | null; company_id: string | null; statement: string } | null {
+  if (!saidOther(d)) return null
+  const text = (d.billsOtherThanStripe ?? "").trim()
+  if (saved && (saved.billsOtherThanStripe ?? "").trim() === text) return null
+  return { contact_id: d.contact_id, company_id: d.company_id, statement: text }
 }
 
 /** The lines error in the units the editor's fields take (a price, a percent), translated where shown. */
@@ -367,7 +382,6 @@ export function scheduleParams(
   if (d.paid_by === "card_link" && d.card_link_url) p.card_link_url = d.card_link_url
   // A plain schedule sends no retainer field on create; an update clears them (changedParams).
   if (isRetainerDraft(d) || d.id !== null) Object.assign(p, retainerParams(d))
-  if (saidOther(d)) p.billsOtherThanStripe = d.billsOtherThanStripe?.trim()
   return p
 }
 
@@ -850,17 +864,39 @@ export const ScheduleEditor: Component<{ initial: ScheduleDraft }> = (props) => 
     }
     return false
   }
+  /** The person's statement, stored first and named by id on the save; false when refused. */
+  const statementParam = async (): Promise<{ billsOtherStatementId?: string } | false> => {
+    const req = statementRequest(isNew() ? null : saved(), d())
+    if (!req) return {}
+    const r = (await app.invokeTool("bills_other_statement_create", req)) as {
+      status?: string
+      statement_id?: string
+      error?: { message?: string }
+    } | null
+    if (r?.status === "completed" && r.statement_id)
+      return { billsOtherStatementId: r.statement_id }
+    setNote(r?.error?.message ?? tr("Nothing was saved."))
+    return false
+  }
   const save = async () => {
     setNote(null)
     saving = true
     try {
+      const statement = await statementParam()
+      if (statement === false) return
       if (isNew())
-        outcome(await app.invokeTool("recurring_schedule_create", scheduleParams(d(), "active")))
+        outcome(
+          await app.invokeTool("recurring_schedule_create", {
+            ...scheduleParams(d(), "active"),
+            ...statement,
+          }),
+        )
       else {
         const r = await app.invokeTool("recurring_schedule_update", {
           id: d().id,
           expected_version: saved().version,
           ...changedParams(saved(), d()),
+          ...statement,
         })
         if (staleSaveFrom(r)) {
           await reload()
@@ -1061,6 +1097,13 @@ export const ScheduleEditor: Component<{ initial: ScheduleDraft }> = (props) => 
                         value={d().billsOtherThanStripe ?? ""}
                         onInput={(e) => patch({ billsOtherThanStripe: e.currentTarget.value })}
                       />
+                      <Show
+                        when={(d().billsOtherThanStripe ?? "").trim() !== "" && !saidOther(d())}
+                      >
+                        <span data-testid="conflict-bills-other-problem" class="text-text-tertiary">
+                          {tr(statementProblem(d().billsOtherThanStripe) ?? "")}
+                        </span>
+                      </Show>
                     </label>
                   </Show>
                 </div>
