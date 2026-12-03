@@ -3444,15 +3444,11 @@
       "params": {
         "type": "object",
         "properties": {
-          "deferred_id": { "type": "string", "description": "The deferred_list item id of the tax review park." },
-          "mode": {
-            "type": "string",
-            "enum": ["shopify_reported", "as_computed"],
-            "description": "shopify_reported: the tax Shopify reported on each line. as_computed: the tax treatment's own rate on every line."
-          },
+          "deferred_id": { "type": "string", "description": "The deferred_list item id." },
+          "mode": { "type": "string", "enum": ["shopify_reported", "as_computed"] },
           "remember_for_product": {
             "type": "boolean",
-            "description": "Stripe stripe_tax_mismatch with mode shopify_reported only: also remember that each mismatched line's Stripe product takes the rate Stripe charged, so its next invoices at that rate issue on their own. A person's decision: the call is never auto-approved."
+            "description": "shopify_reported on a Stripe rate park: remember each product takes that rate (a person decides)."
           }
         },
         "required": ["deferred_id", "mode"]
@@ -3619,6 +3615,7 @@
       "readOnly": true
     },
     "stripe_product_rates_list": {
+      "searchKeywords": ["réduit", "taux", "mémorisé", "produit"],
       "description": "List the VAT rates people remembered for Stripe products (deferred_tax_override with remember_for_product): each row is an issuer, a Stripe product (or price) id, the rate Stripe charges it (tax_rate_bp) and the rate Liaison's tax rule gives the buyer where it applies (liaison_rate_bp). A Stripe invoice line of that product at that rate issues without a tax review.",
       "requiredScopes": ["invoicing:settings:read"],
       "handler": "stripeProductRatesListHandler",
@@ -3631,6 +3628,7 @@
       "readOnly": true
     },
     "stripe_product_rate_delete": {
+      "searchKeywords": ["oublier", "supprimer", "réduit", "produit"],
       "description": "Forget a remembered Stripe product rate by its id (from stripe_product_rates_list): that product's next invoice at that rate parks for a person's tax review again. Invoices already issued keep their rate.",
       "requiredScopes": ["invoicing:settings:write"],
       "handler": "stripeProductRateDeleteHandler",
