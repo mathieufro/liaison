@@ -13,8 +13,10 @@
 //     VIES gave for this buyer within VIES_CONFIRMATION_REUSE_DAYS still stands
 //     (vies-confirmation.ts); without one, issuing an invoice is refused with "retry in a few
 //     minutes", while a draft, an edit, a quote or a proforma goes on and says the number is not
-//     confirmed yet (the invoice checks it again). A VIES-registered name that does not match the
-//     buyer is flagged on the approval card;
+//     confirmed yet (the invoice checks it again). Only a real outage waits like that: a number
+//     VIES rejects as written (`vat_id_malformed`) is refused, and a server that cannot reach VIES
+//     at all (`vies_no_egress`) refuses the invoice with what an admin opens (viesFailureKind).
+//     A VIES-registered name that does not match the buyer is flagged on the approval card;
 //   - the org's own data is ALWAYS searched for signs the buyer is a business (earlier documents
 //     for the same contact, email or address, however the address is written; the buyer's Shopify
 //     orders and customer record by email, by those documents' order numbers, by name and by
@@ -39,7 +41,11 @@ import { addressMatch, addressParts, normaliseAddress } from "./address-match"
 import type { CrossAppExecuteTool } from "./cross-app"
 import { isUuid, type ReadsFetch, settingsIssuerProfileList, vatValidate } from "./reads"
 import { isEuCountry } from "./tax"
-import { storedViesConfirmation } from "./vies-confirmation"
+import {
+  forgetViesConfirmation,
+  storedViesConfirmation,
+  type ViesForgetDb,
+} from "./vies-confirmation"
 
 /** The `documents` row fields the evidence search reads. */
 interface PriorDocumentRow {
@@ -785,9 +791,60 @@ function refuse(code: string, message: string, body?: unknown): BuyerVatOutcome 
 }
 
 export interface ViesAnswer {
-  status: "valid" | "invalid" | "unavailable"
+  /**
+   * valid / invalid: VIES's answer about the number. unavailable: VIES (or a member state's
+   * register behind it) is down or did not answer in time, which passes. rejected: VIES refuses
+   * the request as it stands (a malformed number), which asking again never changes. no_egress:
+   * this server cannot reach VIES at all (no outbound access), which only an admin changes.
+   */
+  status: "valid" | "invalid" | "unavailable" | "rejected" | "no_egress"
   name: string | null
   address: string | null
+  /** The raw reason VIES could not answer (`vatValidate`'s `error`), when it could not. */
+  error?: string | null
+}
+
+/** VIES's own outage codes (`userError`): its service or a member state's register is down or
+ *  overloaded. Asking again later gets an answer. */
+const VIES_OUTAGE_CODES = new Set([
+  "MS_UNAVAILABLE",
+  "SERVICE_UNAVAILABLE",
+  "TIMEOUT",
+  "MS_MAX_CONCURRENT_REQ",
+  "MS_MAX_CONCURRENT_REQ_TIME",
+  "GLOBAL_MAX_CONCURRENT_REQ",
+  "GLOBAL_MAX_CONCURRENT_REQ_TIME",
+  "SERVER_BUSY",
+])
+
+/**
+ * What a VIES failure (`vatValidate`'s `error`) means for the sale: an outage that passes
+ * (`unavailable`: a timeout or a network error, a 5xx, 408 or 429, a VIES outage code, a garbled
+ * answer), or a permanent one asking again never fixes: the request is rejected (`rejected`: a
+ * malformed number, any other 4xx, any other VIES code) or VIES cannot be reached from this server
+ * at all (`no_egress`: no outbound access, a proxy refusing it, VIES blocking the server's IP).
+ */
+export function viesFailureKind(error: string): "unavailable" | "rejected" | "no_egress" {
+  const e = error.trim()
+  if (e === "no_egress") return "no_egress"
+  if (e === "invalid_input") return "rejected"
+  if (e.startsWith("network_error")) return "unavailable"
+  if (e === "envelope_parse_error" || e === "no_body" || e === "parse_error") return "unavailable"
+  const http = /^http_(\d{3})$/.exec(e)
+  if (http) {
+    const code = Number(http[1])
+    if (code >= 500 || code === 408 || code === 429) return "unavailable"
+    if (code === 401 || code === 403 || code === 407) return "no_egress"
+    return "rejected"
+  }
+  if (e.startsWith("http_")) return "unavailable"
+  if (e.startsWith("vies_")) {
+    const code = e.slice("vies_".length).toUpperCase()
+    if (VIES_OUTAGE_CODES.has(code)) return "unavailable"
+    if (code === "IP_BLOCKED") return "no_egress"
+    return "rejected"
+  }
+  return "unavailable"
 }
 
 /** How long one VIES answer is reused, so one issue (its preflight, its card, its numbering) asks
@@ -833,12 +890,19 @@ async function askVies(
     vat_number: compact,
     timeout_ms: BUYER_VIES_TIMEOUT_MS,
   })
-  if (r.error) return { status: "unavailable", name: null, address: null }
+  if (r.error)
+    return { status: viesFailureKind(r.error), name: null, address: null, error: r.error }
   return { status: r.isValid ? "valid" : "invalid", name: r.name, address: r.address }
 }
 
 /** Why a VAT number does not earn the reverse charge, or "valid" when it does. */
-export type ReverseChargeVatStanding = "valid" | "invalid" | "unavailable" | "other_country"
+export type ReverseChargeVatStanding =
+  | "valid"
+  | "invalid"
+  | "unavailable"
+  | "other_country"
+  | "rejected"
+  | "no_egress"
 
 /**
  * Whether a VAT number earns the 0 % reverse charge to a buyer in `taxCountry`: only a number
@@ -847,7 +911,7 @@ export type ReverseChargeVatStanding = "valid" | "invalid" | "unavailable" | "ot
  * the sale then takes the VAT it would have without one, or waits for a person.
  */
 export async function reverseChargeVatStanding(
-  ctx: Pick<BuyerVatCtx, "fetch"> & { db?: BuyerVatCtx["db"] },
+  ctx: Pick<BuyerVatCtx, "fetch"> & { db?: BuyerVatCtx["db"] & Partial<ViesForgetDb> },
   vat: string | null | undefined,
   taxCountry: string,
   contactId?: string | null,
@@ -855,10 +919,15 @@ export async function reverseChargeVatStanding(
   return (await reverseChargeVatCheck(ctx, vat, taxCountry, contactId)).standing
 }
 
-/** The standing, and whether VIES said so now (`vies`) or an earlier confirmation stood in for it
- *  while VIES could not be reached (`stored`, with its date). */
+/**
+ * The standing, and whether VIES said so now (`vies`) or an earlier confirmation stood in for it
+ * while VIES could not be reached (`stored`, with its date). VIES answering "invalid" withdraws
+ * every stored confirmation of that number (when `db` can write): a number VIES once confirmed
+ * and now refuses never earns the reverse charge again from the store, in the next outage either.
+ * Only an outage (`unavailable`) looks at the store: a rejected request or no egress is no outage.
+ */
 export async function reverseChargeVatCheck(
-  ctx: Pick<BuyerVatCtx, "fetch"> & { db?: BuyerVatCtx["db"] },
+  ctx: Pick<BuyerVatCtx, "fetch"> & { db?: BuyerVatCtx["db"] & Partial<ViesForgetDb> },
   vat: string | null | undefined,
   taxCountry: string,
   contactId?: string | null,
@@ -874,6 +943,9 @@ export async function reverseChargeVatCheck(
   if (isOtherStatesVat(compact, taxCountry)) return { standing: "other_country", ...none }
   const dest = taxCountry.trim().toUpperCase()
   const v = await viesCheck(ctx, compact, dest)
+  if (v.status === "invalid" && ctx.db?.update) {
+    await forgetViesConfirmation(ctx.db as ViesForgetDb, compact)
+  }
   if (v.status !== "unavailable")
     return { standing: v.status, from: "vies", vies: v, confirmedAt: null }
   const stored = ctx.db ? await storedViesConfirmation(ctx.db, contactId, compact, dest) : null
@@ -928,6 +1000,28 @@ export function viesUnavailableWords(vat: string, dest: string, which?: string):
   )
 }
 
+/**
+ * VIES rejects the request for this number as it stands (malformed, or a code that asking again
+ * never changes): what happened and what works (D348).
+ */
+export function vatRejectedWords(vat: string, dest: string, error?: string | null): string {
+  return (
+    `VIES, the EU's VAT number service, rejects the VAT number ${vat} as it is written${error ? ` (${error})` : ""}, so it cannot be confirmed and the reverse charge (0 % VAT) needs a confirmed number. Nothing was issued and no number was used. ` +
+    `Correct the number (a ${dest} VAT number starts with ${dest === "GR" ? "EL" : dest}; check it with invoicing__vat_validate), or leave it out so the buyer is charged ${dest} VAT.`
+  )
+}
+
+/**
+ * This server cannot reach VIES at all (no outbound access to ec.europa.eu): waiting never helps,
+ * an admin must open it. What happened and what works (D348).
+ */
+export function viesNoEgressWords(vat: string, dest: string, alternative?: string): string {
+  return (
+    `This Liaison server cannot reach VIES, the EU's VAT number service (no outbound access to ec.europa.eu), so the buyer's VAT number ${vat} cannot be confirmed, and the reverse charge (0 % VAT) needs a confirmed number. Nothing was issued and no number was used. ` +
+    `An admin of the server allows outbound HTTPS to ec.europa.eu (firewall or proxy), after which it is confirmed on the next try${alternative ? `; ${alternative}` : `; or issue it now with VAT charged: leave out the VAT number and the buyer is charged ${dest} VAT`}.`
+  )
+}
+
 function recordWords(r: VatOnRecord): string {
   return `${r.vat} (on ${r.from}, ${r.how})`
 }
@@ -972,6 +1066,12 @@ export async function checkBuyerVat(
     const v = c.vies ?? { status: "unavailable", name: null, address: null }
     if (c.standing === "unavailable" && input.issuing) {
       return refuse("vies_unavailable", viesUnavailableWords(suppliedVat, dest))
+    }
+    if (c.standing === "no_egress" && input.issuing) {
+      return refuse("vies_no_egress", viesNoEgressWords(suppliedVat, dest))
+    }
+    if (c.standing === "rejected") {
+      return refuse("vat_id_malformed", vatRejectedWords(suppliedVat, dest, v.error))
     }
     if (v.status === "invalid") {
       return refuse(
@@ -1058,7 +1158,10 @@ export async function checkBuyerVat(
         ),
       )
     }
-    if (c.standing === "valid" || c.standing === "unavailable") {
+    if (c.standing === "no_egress" && input.issuing) {
+      return refuse("vies_no_egress", viesNoEgressWords(only.vat, dest))
+    }
+    if (c.standing === "valid" || c.standing === "unavailable" || c.standing === "no_egress") {
       return {
         ok: true,
         facts: vatFacts(
@@ -1074,7 +1177,9 @@ export async function checkBuyerVat(
     ev.lines.push(
       c.standing === "other_country"
         ? `the VAT number ${only.vat} on ${only.from} is not a number of ${dest}, the buyer's member state`
-        : `the VAT number ${only.vat} on ${only.from} is NOT valid in VIES any more`,
+        : c.standing === "rejected"
+          ? `VIES rejects the VAT number ${only.vat} on ${only.from} as it is written`
+          : `the VAT number ${only.vat} on ${only.from} is NOT valid in VIES any more`,
     )
   }
   if (ev.lines.length === 0 && weak.length === 0) {

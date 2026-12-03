@@ -5,7 +5,9 @@
 // state; VIES is down now and then, for minutes or hours. A number VIES confirmed for this very
 // buyer within VIES_CONFIRMATION_REUSE_DAYS still earns the reverse charge while VIES cannot be
 // asked, so an outage never turns a known business buyer into a refusal. VIES answering always
-// wins: a number it now says is invalid is invalid, whatever was stored.
+// wins: a number it now says is invalid is invalid, whatever was stored, and that answer withdraws
+// every stored confirmation of the number (forgetViesConfirmation), so the next outage cannot
+// bring back a confirmation older than VIES's "invalid".
 
 /** How long a VIES confirmation stands in for VIES while VIES cannot be reached. */
 export const VIES_CONFIRMATION_REUSE_DAYS = 30
@@ -16,6 +18,11 @@ export interface ViesConfirmationDb {
     entity: string,
     opts?: { where?: Record<string, unknown>; limit?: number },
   ): Promise<unknown[]>
+}
+
+/** The writes withdrawing a confirmation need. */
+export interface ViesForgetDb extends ViesConfirmationDb {
+  update(entity: string, id: string, data: Record<string, unknown>): Promise<unknown>
 }
 
 type WritableDb = ViesConfirmationDb & {
@@ -109,5 +116,27 @@ export async function recordViesConfirmation(
     const now = await find()
     if (now?.id == null) throw err
     await db.update("counterparty_identities", String(now.id), fields)
+  }
+}
+
+/**
+ * VIES now says `vat` is invalid: withdraw every stored confirmation of it, whichever buyer it was
+ * kept on. Nothing else of the identity changes (nor its `changed_at`).
+ */
+export async function forgetViesConfirmation(db: ViesForgetDb, vat: string): Promise<void> {
+  const compact = compactVat(vat)
+  if (!compact) return
+  const rows = (await db.findMany("counterparty_identities", {
+    where: { vies_vat_id: compact },
+    limit: 50,
+  })) as Array<Record<string, unknown>>
+  for (const row of rows) {
+    if (row.id == null || row.vies_confirmed_at == null) continue
+    if (compactVat(row.vies_vat_id as string | null) !== compact) continue
+    await db.update("counterparty_identities", String(row.id), {
+      vies_vat_id: null,
+      vies_country: null,
+      vies_confirmed_at: null,
+    })
   }
 }

@@ -1836,4 +1836,37 @@ describe("a Stripe invoice under the reverse charge while VIES cannot be reached
     expect(park.blocked_on.detail).toContain("invoice_from_stripe_payment")
     expect(park.blocked_on.detail).not.toContain("remove it")
   })
+
+  test("no outbound access to VIES: it waits for VIES, and Home says at once what an admin opens", async () => {
+    const db = stripeDb()
+    const app = stripeApp({ invoice: de() })
+    const ctx = stripeCtx(db, { executeTool: app, fetch: undefined })
+    await onStripeInvoiceFinalized({ data: de() }, ctx)
+    const park = parks(db)[0] as Any
+    expect(park).toMatchObject({
+      status: "awaiting_dependency",
+      reason: "vies_no_egress",
+      blocked_on: { kind: "vies_unavailable" },
+    })
+    expect(park.blocked_on.detail).toContain("ec.europa.eu")
+    const raised = ctx.emitted.filter((e) => e.action === "vies_wait")
+    expect(raised).toHaveLength(1)
+    expect((raised[0] as Any).data.sale).toContain("Stripe invoice in_1")
+    // Access is opened: the sweep issues it and closes the Home line.
+    await sweep(stripeCtx(db, { executeTool: app, fetch: answers(true) }), 30)
+    expect(invoices(db).map((d) => d.tax_treatment)).toEqual(["eu_reverse_charge"])
+    expect(parks(db).every((p) => p.status === "resolved")).toBe(true)
+  })
+
+  test("VIES rejects the number as written: a person's tax review, not an outage", async () => {
+    const db = stripeDb()
+    const rejects = async () => ({ status: 400, headers: {}, body: "" })
+    const ctx = stripeCtx(db, { executeTool: stripeApp({ invoice: de() }), fetch: rejects })
+    await onStripeInvoiceFinalized({ data: de() }, ctx)
+    const park = parks(db)[0] as Any
+    expect(park.reason).toBe("vat_id_malformed")
+    expect(park.status).toBe("awaiting_data")
+    expect(park.blocked_on.detail).toContain("invoice_from_stripe_payment")
+    expect(ctx.emitted.filter((e) => e.action === "stripe_tax_review")).toHaveLength(1)
+  })
 })

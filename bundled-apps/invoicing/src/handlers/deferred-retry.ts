@@ -18,9 +18,11 @@ import {
   isIssuerWait,
   isViesWait,
   markPermanentFailure,
+  raiseViesWaitAttention,
   resolveParkAttention,
   retryEligible,
   toDeferredRow,
+  VIES_WAIT_ATTENTION_MS,
 } from "../deferred"
 
 export type DeferredRetryCtx = DeferredCtx
@@ -148,6 +150,16 @@ export async function deferredRetryJob(
           retried_at: now,
           retry_count: row.retry_count + 1,
           reason: reason ?? row.reason,
+        }
+        // A VIES wait (never dead-lettered) that has waited a day: Home says so, once.
+        if (
+          isViesWait(row.blocked_on) &&
+          now.getTime() - row.created_at.getTime() >= VIES_WAIT_ATTENTION_MS
+        ) {
+          const fresh = await ctx.db.findOne("deferred_events", row.id)
+          const current = fresh ? toDeferredRow(fresh) : row
+          if (isViesWait(current.blocked_on) && current.status !== "resolved")
+            await raiseViesWaitAttention(ctx, current, now)
         }
         const after = await markPermanentFailure(ctx, updatedRow, { now })
         if (after.status === "permanent_failure") {

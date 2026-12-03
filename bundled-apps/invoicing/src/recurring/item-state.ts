@@ -27,6 +27,8 @@ export const NO_CUSTOMER = "No customer"
 export const NO_EMAIL = "No customer email"
 export const NO_COUNTRY = "No customer country"
 export const VAT_UNVERIFIED = "VAT number not validated in VIES: no reverse charge without it"
+export const VIES_NO_EGRESS =
+  "This server cannot reach VIES to check the VAT number: an admin allows access to ec.europa.eu"
 
 function blank(v: unknown): boolean {
   return v === null || v === undefined || String(v).trim() === ""
@@ -59,9 +61,11 @@ export async function rowIssuerHold(
 
 /**
  * The tax hold on a month-end row: its customer's VAT number would carry the reverse charge (0 %
- * VAT) but VIES says it is invalid, or it is another member state's number. The row waits on its
- * Fix, as the issue would refuse it. VIES not reachable is no fix a person can make: the row stays
- * ready (a recent confirmation stands in for VIES, and the issue asks VIES again). Null otherwise.
+ * VAT) but VIES says it is invalid or rejects it as written, or it is another member state's
+ * number. The row waits on its Fix, as the issue would refuse it. This server unable to reach VIES
+ * at all holds it too, saying what an admin opens. A VIES outage is no fix a person can make: the
+ * row stays ready (a recent confirmation stands in for VIES, and the issue asks VIES again). Null
+ * otherwise.
  */
 export async function rowVatHold(
   ctx: Pick<GuardCtx, "db"> & { fetch?: ReadsFetch },
@@ -84,7 +88,10 @@ export async function rowVatHold(
   const contactId =
     typeof draft.counterparty_contact_id === "string" ? draft.counterparty_contact_id : null
   const standing = await reverseChargeVatStanding(ctx, vat, dest, contactId)
-  return standing === "invalid" || standing === "other_country" ? VAT_UNVERIFIED : null
+  if (standing === "no_egress") return VIES_NO_EGRESS
+  return standing === "invalid" || standing === "other_country" || standing === "rejected"
+    ? VAT_UNVERIFIED
+    : null
 }
 
 export function runItemState(
@@ -115,6 +122,7 @@ export const STATE_REASONS = [
   NO_EMAIL,
   NO_COUNTRY,
   VAT_UNVERIFIED,
+  VIES_NO_EGRESS,
   BILLED_BY_STRIPE,
   STRIPE_UNREACHABLE,
 ]

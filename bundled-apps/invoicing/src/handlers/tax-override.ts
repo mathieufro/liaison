@@ -7,15 +7,23 @@
 // an exempt treatment (tax_on_exempt_treatment), a line would take the OSS placeholder rate
 // (tax_rate_placeholder), or an order to another member state is charged no VAT and carries no
 // VAT number (buyer_vat_missing: once the number is on the Shopify order, shopify_reported re-reads
-// it and issues the reverse charge). Those facts never change on their own, so the retry cron leaves the park
+// it and issues the reverse charge), or a buyer VAT number cannot carry the reverse charge
+// (vat_id_unverified, vat_id_malformed: only as_computed, without the number). Those facts never change on their own, so the retry cron leaves the park
 // alone (deferred.ts HUMAN_REVIEW_KINDS) and a person decides here, through a GATED call:
 //   - `shopify_reported`: issue with the tax Shopify reported on each line,
 //   - `as_computed`: issue with the tax treatment's own rate on every line.
+// A VIES wait (vies_unavailable, vies_no_egress) issues by itself once VIES answers; a person who
+// will not wait takes as_computed here too (without the number, VAT charged).
 // The decision re-drives the ordinary order flow (same documents, numbering, PDF, email), resolves
 // the park, records the choice on every issued document and clears the attention row.
 
 import { refuseTool, type ToolRefusal } from "@liaison/app-sdk"
-import { needsHumanReview } from "../deferred"
+import {
+  isViesWait,
+  needsHumanReview,
+  resolvableWithoutVatId,
+  resolveParkAttention,
+} from "../deferred"
 import {
   type OrderPaidCtx,
   type OrderPaidPayload,
@@ -70,6 +78,24 @@ async function checkPark(
     return refuse("already_resolved", `deferred event ${id} is already ${String(row.status)}`)
   }
   const blockedOn = (row.blocked_on as Record<string, unknown> | null) ?? {}
+  // A VIES wait (an outage, or no outbound access to VIES): it issues by itself once VIES answers;
+  // a person who will not wait issues it without the number (as_computed). A Stripe invoice's
+  // wait is decided in Stripe (its customer's tax ID) and by the click that re-reads it.
+  if (isViesWait(blockedOn)) {
+    if (typeof blockedOn.stripe_invoice_id === "string") {
+      return refuse(
+        "not_a_tax_review",
+        `deferred event ${id} is a Stripe invoice waiting for VIES to confirm its buyer's VAT number: it is issued automatically once VIES answers, or by a click on invoice_from_stripe_payment (stripeInvoiceId ${String(blockedOn.stripe_invoice_id)}) once it does. A Stripe invoice has no deferred_tax_override.`,
+      )
+    }
+    if (mode !== "as_computed") {
+      return refuse(
+        "invalid_params",
+        `deferred event ${id} waits for VIES to confirm the buyer's VAT number (Shopify's 0 % is the reverse charge, which needs it). It is invoiced automatically once VIES answers; not to wait, use mode as_computed: it is invoiced without the number, charging the buyer's country's VAT.`,
+      )
+    }
+    return { ok: true, id, mode, row }
+  }
   if (!needsHumanReview(blockedOn)) {
     return refuse(
       "not_a_tax_review",
@@ -78,7 +104,7 @@ async function checkPark(
   }
   // A buyer VAT number VIES does not confirm: Shopify's 0 % is the reverse charge it cannot have,
   // so only as_computed (without that number) decides it.
-  if (row.reason === "vat_id_unverified" && mode !== "as_computed") {
+  if (resolvableWithoutVatId(row as { reason?: unknown }) && mode !== "as_computed") {
     return refuse(
       "invalid_params",
       `deferred event ${id} waits on a buyer VAT number VIES does not confirm: Shopify's tax (0 %, the reverse charge) needs that number validated. Use mode as_computed to invoice it without the number (the buyer's country's VAT), or invoice it by hand with the buyer's valid number (invoice_create_and_issue with shopify_order_id) and dismiss this park.`,
@@ -114,7 +140,11 @@ export async function deferredTaxOverride(
       tax_override: {
         mode,
         deferred_id: id,
-        ...(row.reason === "vat_id_unverified" ? { without_vat_id: true } : {}),
+        ...(resolvableWithoutVatId(
+          row as { reason?: unknown; blocked_on?: Record<string, unknown> },
+        )
+          ? { without_vat_id: true }
+          : {}),
       },
     },
     ctx,
@@ -152,7 +182,10 @@ export async function deferredTaxOverride(
     })
   }
   await ctx.db.update("deferred_events", id, { status: "resolved", reason: `tax_override_${mode}` })
-  if (ctx.emit) {
+  const blocked = (row.blocked_on as Record<string, unknown> | null) ?? {}
+  if (isViesWait(blocked)) {
+    await resolveParkAttention(ctx, { id, blocked_on: blocked })
+  } else if (ctx.emit) {
     await ctx.emit({
       entity: "deferred",
       action: "tax_review",

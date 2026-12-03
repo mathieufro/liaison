@@ -10,7 +10,7 @@
 // real runtime.
 
 import { describe, expect, test } from "bun:test"
-import { reverseChargeVatStanding } from "./buyer-vat"
+import { reverseChargeVatStanding, viesFailureKind } from "./buyer-vat"
 import { FxRateUnavailableError } from "./einvoicing/fx"
 import { EinvoiceGateRefusal } from "./einvoicing/gate"
 import { FICTIONAL_SIRENS, FR_SELLER_IDENTITY } from "./einvoicing/test-fixtures"
@@ -1347,5 +1347,140 @@ describe("the reverse charge needs a validated VAT number, on every issue", () =
     const doc = db.__all("documents")[0]!
     expect(doc.tax_treatment).toBe("eu_domestic")
     expect(doc.tax_total_minor).toBe("2000")
+  })
+})
+
+describe("VIES's live answer beats any stored confirmation; only a real outage waits", () => {
+  const answer =
+    (
+      a: { status: number; body?: Record<string, unknown> } | "down" | "valid" | "invalid",
+    ): NonNullable<IssueCtx["fetch"]> =>
+    async () => {
+      if (a === "down") throw new Error("connect ETIMEDOUT")
+      if (a === "valid" || a === "invalid")
+        return {
+          status: 200,
+          headers: {},
+          body: JSON.stringify({ isValid: a === "valid", userError: a.toUpperCase() }),
+        }
+      return { status: a.status, headers: {}, body: JSON.stringify(a.body ?? {}) }
+    }
+  const issue = (ctx: IssueCtx) =>
+    issueDocument(ctx, {
+      type: "invoice",
+      operation_category: "goods",
+      issuer: issuerFR,
+      counterparty: counterpartyDE,
+      draft: baseDraft(),
+    })
+  const refusalOf = async (ctx: IssueCtx) =>
+    (await issue(ctx).catch((e: unknown) => e)) as VatIdUnverifiedRefusal
+
+  test("confirmed day 0, invalid day 5, VIES down day 6: the old confirmation gives no reverse charge", async () => {
+    const { ctx, db } = makeCtx()
+    ctx.fetch = answer("valid")
+    await issue(ctx)
+    expect(db.__all("documents")).toHaveLength(1)
+    ctx.fetch = answer("invalid")
+    expect((await refusalOf(ctx)).error.code).toBe("vat_id_unverified")
+    const identity = db.__all("counterparty_identities").find((r) => r.contact_id === "contact-1")
+    expect(identity?.vies_confirmed_at ?? null).toBeNull()
+    ctx.fetch = answer("down")
+    const err = await refusalOf(ctx)
+    expect(err).toBeInstanceOf(VatIdUnverifiedRefusal)
+    expect(err.error.code).toBe("vies_unavailable")
+    expect(db.__all("documents")).toHaveLength(1)
+  })
+
+  test("VIES's invalid withdraws the number's confirmation on every buyer it was kept on", async () => {
+    const { db } = makeCtx()
+    for (const contact of ["contact-1", "contact-9"]) {
+      await db.insert("counterparty_identities", {
+        contact_id: contact,
+        source: "derived",
+        vies_vat_id: "DE123456789",
+        vies_country: "DE",
+        vies_confirmed_at: new Date().toISOString(),
+      })
+    }
+    expect(
+      await reverseChargeVatStanding(
+        { fetch: answer("invalid"), db },
+        "DE 123 456 789",
+        "DE",
+        "contact-1",
+      ),
+    ).toBe("invalid")
+    const left = db.__all("counterparty_identities").filter((r) => r.vies_confirmed_at)
+    expect(left).toHaveLength(0)
+  })
+
+  for (const [what, fetch, code, says] of [
+    ["a timeout", answer("down"), "vies_unavailable", "Retry in a few minutes"],
+    ["HTTP 503", answer({ status: 503 }), "vies_unavailable", "Retry in a few minutes"],
+    ["HTTP 429", answer({ status: 429 }), "vies_unavailable", "Retry in a few minutes"],
+    [
+      "a member state's register down (MS_UNAVAILABLE)",
+      answer({ status: 200, body: { isValid: false, userError: "MS_UNAVAILABLE" } }),
+      "vies_unavailable",
+      "Retry in a few minutes",
+    ],
+    ["HTTP 400", answer({ status: 400 }), "vat_id_malformed", "Correct the number"],
+    [
+      "an unknown VIES code",
+      answer({ status: 200, body: { isValid: false, userError: "VAT_BLOCKED" } }),
+      "vat_id_malformed",
+      "Correct the number",
+    ],
+    ["HTTP 403 (a proxy)", answer({ status: 403 }), "vies_no_egress", "ec.europa.eu"],
+    [
+      "VIES blocking the server (IP_BLOCKED)",
+      answer({ status: 200, body: { isValid: false, userError: "IP_BLOCKED" } }),
+      "vies_no_egress",
+      "ec.europa.eu",
+    ],
+    ["no egress at all", undefined, "vies_no_egress", "An admin of the server allows outbound"],
+  ] as const) {
+    test(`${what}: ${code}, with what works`, async () => {
+      const { ctx, db } = makeCtx()
+      ctx.fetch = fetch
+      const err = await refusalOf(ctx)
+      expect(err).toBeInstanceOf(VatIdUnverifiedRefusal)
+      expect(err.error.code).toBe(code)
+      expect(err.error.message).toContain(says)
+      expect(err.error.message).toContain("Nothing was issued and no number was used")
+      expect(db.__all("documents")).toHaveLength(0)
+    })
+  }
+
+  test("a permanent failure is never an outage: a recent confirmation does not stand in for it", async () => {
+    const { ctx, db } = makeCtx()
+    await db.insert("counterparty_identities", {
+      contact_id: "contact-1",
+      source: "derived",
+      vies_vat_id: "DE123456789",
+      vies_country: "DE",
+      vies_confirmed_at: new Date().toISOString(),
+    })
+    ctx.fetch = answer({ status: 400 })
+    expect((await refusalOf(ctx)).error.code).toBe("vat_id_malformed")
+    // An outage still uses it.
+    ctx.fetch = answer({ status: 502 })
+    await issue(ctx)
+    expect(db.__all("documents").map((d) => d.tax_treatment)).toEqual(["eu_reverse_charge"])
+  })
+
+  test("viesFailureKind: outages pass, the rest is permanent", () => {
+    expect(viesFailureKind("network_error: TimeoutError")).toBe("unavailable")
+    expect(viesFailureKind("http_500")).toBe("unavailable")
+    expect(viesFailureKind("http_408")).toBe("unavailable")
+    expect(viesFailureKind("vies_ms_max_concurrent_req")).toBe("unavailable")
+    expect(viesFailureKind("vies_timeout")).toBe("unavailable")
+    expect(viesFailureKind("parse_error")).toBe("unavailable")
+    expect(viesFailureKind("invalid_input")).toBe("rejected")
+    expect(viesFailureKind("http_404")).toBe("rejected")
+    expect(viesFailureKind("vies_invalid_requester_info")).toBe("rejected")
+    expect(viesFailureKind("no_egress")).toBe("no_egress")
+    expect(viesFailureKind("http_407")).toBe("no_egress")
   })
 })

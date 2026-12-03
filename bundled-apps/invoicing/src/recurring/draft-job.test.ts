@@ -7,7 +7,7 @@ import { describe, expect, test } from "bun:test"
 import { CONTACT, harness, previousDoc, schedule } from "../__fixtures__/recurring-draft"
 import { createMockDb } from "../test-db"
 import { recurringDraftJob } from "./draft-job"
-import { rowVatHold, VAT_UNVERIFIED } from "./item-state"
+import { rowVatHold, VAT_UNVERIFIED, VIES_NO_EGRESS } from "./item-state"
 
 describe("the month-end draft job", () => {
   test("the job drafts one unnumbered draft per due schedule from the schedule alone and stores the period", async () => {
@@ -464,9 +464,16 @@ describe("a month-end row whose VAT number is not validated is not ready", () =>
     expect(await rowVatHold({ db, fetch: vies("invalid") }, draft())).toBe(VAT_UNVERIFIED)
   })
 
-  test("VIES not reachable is no fix a person can make: the row stays ready (the issue asks VIES again)", async () => {
+  test("a VIES outage is no fix a person can make: the row stays ready (the issue asks VIES again)", async () => {
     expect(await rowVatHold({ db, fetch: vies("down") }, draft())).toBeNull()
-    expect(await rowVatHold({ db }, draft())).toBeNull()
+    const status = (s: number) => async () => ({ status: s, headers: {}, body: "" })
+    expect(await rowVatHold({ db, fetch: status(503) }, draft())).toBeNull()
+  })
+
+  test("permanent VIES failures are fixes: a server with no access to VIES, a number VIES rejects as written", async () => {
+    expect(await rowVatHold({ db }, draft())).toBe(VIES_NO_EGRESS)
+    const status = (s: number) => async () => ({ status: s, headers: {}, body: "" })
+    expect(await rowVatHold({ db, fetch: status(400) }, draft())).toBe(VAT_UNVERIFIED)
   })
 
   test("another member state's number for the buyer (FR00000000000 for a German buyer) needs a fix", async () => {

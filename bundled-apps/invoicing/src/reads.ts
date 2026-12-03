@@ -20,7 +20,7 @@
 import { addressMatch, addressParts, normaliseAddress } from "./address-match"
 import type { CrossAppExecuteTool } from "./cross-app"
 import { csvCell } from "./csv"
-import { needsHumanReview } from "./deferred"
+import { isViesWait, needsHumanReview, resolvableWithoutVatId } from "./deferred"
 import { type LinkedShipment, linkedShipments } from "./handlers/link-shipments"
 import { LINES_PARK } from "./handlers/stripe-lines"
 import { civilDateOf, issuerTimezoneUnset, type TimeSurface } from "./issue-date"
@@ -1729,15 +1729,21 @@ export async function deferredList(
         order_number: typeof orderNumber === "string" && orderNumber !== "" ? orderNumber : null,
         blocked_on: (r.blocked_on as Record<string, unknown> | null) ?? null,
         created_at: r.created_at != null ? String(r.created_at) : null,
-        ...(needsHumanReview(r.blocked_on as Record<string, unknown> | null) &&
+        ...((needsHumanReview(r.blocked_on as Record<string, unknown> | null) ||
+          (isViesWait(r.blocked_on as Record<string, unknown> | null) &&
+            typeof (r.blocked_on as Record<string, unknown> | null)?.stripe_invoice_id !==
+              "string")) &&
         r.status !== "resolved" &&
         r.status !== "permanent_failure"
           ? {
-              // A buyer VAT number VIES does not confirm: only as_computed (without the number).
-              resolution_options:
-                r.reason === "vat_id_unverified"
-                  ? ["as_computed" as const]
-                  : ["shopify_reported" as const, "as_computed" as const],
+              // A buyer VAT number that cannot carry the reverse charge (VIES does not confirm it,
+              // or cannot be asked): only as_computed (without the number).
+              resolution_options: resolvableWithoutVatId({
+                reason: r.reason,
+                blocked_on: r.blocked_on as Record<string, unknown> | null,
+              })
+                ? ["as_computed" as const]
+                : ["shopify_reported" as const, "as_computed" as const],
             }
           : {}),
       }
