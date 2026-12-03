@@ -7,7 +7,13 @@
 // added, put back), waits for a new approval, and every such row joins one second card.
 import type { ErrorEnvelope } from "../mutations/shared"
 import { isComparisonFlag, linesSignature, runItemFlags } from "./flags"
-import { NEGATIVE_TOTAL, rowIssuerHold, runItemState, STATE_REASONS } from "./item-state"
+import {
+  NEGATIVE_TOTAL,
+  rowIssuerHold,
+  rowVatHold,
+  runItemState,
+  STATE_REASONS,
+} from "./item-state"
 import {
   approvalStatus,
   cardItems,
@@ -365,7 +371,11 @@ export async function afterRunWrite(
       })
       note = [...fresh, ...note.filter((n) => !isComparisonFlag(n))]
     }
-    const now = runItemState(draft, lines, await rowIssuerHold(ctx, draft, schedule))
+    const now = runItemState(
+      draft,
+      lines,
+      (await rowIssuerHold(ctx, draft, schedule)) ?? (await rowVatHold(ctx, draft)),
+    )
     if (now.state === "needs_fix") {
       state = "needs_fix"
       note = [...note, now.reason]

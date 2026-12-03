@@ -1,0 +1,1 @@
+A month-end row with an EU VAT number VIES says is not valid, or another country's, is not ready until fixed -> bundled-apps/invoicing/src/recurring/item-state.ts (rowVatHold) ; bundled-apps/invoicing/src/recurring/draft-job.ts (recurringDraftJob) ; bundled-apps/invoicing/src/recurring/restage.ts (afterRunWrite)

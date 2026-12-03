@@ -327,7 +327,7 @@ export interface MutationsCtx extends Omit<IssueCtx, "db"> {
   approvals?: OwnApprovals
 
   /** Kernel-mediated outbound HTTP (allowlisted hosts): the VIES check of a buyer VAT number.
-   *  Optional: absent, a VAT number is reported "not verified (VIES unavailable)". */
+   *  Optional: absent, VIES cannot be reached (a VAT number confirms only from a stored check). */
   fetch?: ReadsFetch
 
   /** Whether the calling user holds a scope (kernel bridge; hierarchical, `*` holds everything).

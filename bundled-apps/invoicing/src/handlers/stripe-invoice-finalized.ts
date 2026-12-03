@@ -27,15 +27,20 @@
 //
 // The typed payload is the Stripe app's `invoice:finalized` (and `invoice:paid`): minor units as
 // strings across the JSON bridge, as the Shopify order payload is.
+
+import { viesNoEgressWords } from "../buyer-vat"
 import {
   closeParksOfKind,
   type DeferredRow,
   isBulkDeadLettered,
   park,
   parksOf,
+  raiseViesWaitAttention,
   resolveOpenParks,
   resolveParkAttention,
   STRIPE_INVOICE_PARK,
+  VIES_NO_EGRESS_REASON,
+  VIES_WAIT_KIND,
 } from "../deferred"
 import {
   EINVOICE_IDENTITY_PARK_KIND,
@@ -45,7 +50,7 @@ import {
 } from "../einvoicing/gate"
 import { checkEinvoiceGate } from "../einvoicing/issue-gate"
 import { issuerParkBlockedOn, raiseIssuerAttention } from "../einvoicing/seller"
-import type { Counterparty, DraftLine } from "../issue"
+import { type Counterparty, type DraftLine, waitsOnVies } from "../issue"
 import { civilDateOf, issueDateParts } from "../issue-date"
 import { lineAmounts, lineTax } from "../money"
 import { findIssuerProfile } from "../mutations/db-helpers"
@@ -793,6 +798,74 @@ export async function onStripeInvoiceFinalized(
     const other = isSaleTaken(err) ? await saleDocument(ctx, saleNames(p)) : null
     if (!other) throw err
     return alreadyInvoiced(ctx, p, other)
+  }
+  if (!issued.ok && waitsOnVies(issued.error.error.code)) {
+    // VIES cannot be asked about the buyer's VAT number: an outage with nothing that confirmed the
+    // number before, or no outbound access to VIES at all. The invoice waits for VIES and the
+    // retry sweep issues it once VIES answers; Home hears of it at once when only an admin can
+    // help, after a day of outage otherwise.
+    const code = issued.error.error.code
+    const vat = String(counterparty.vat_id ?? "")
+    const dest = String(counterparty.tax_country ?? counterparty.country ?? "")
+    const words =
+      code === VIES_NO_EGRESS_REASON
+        ? viesNoEgressWords(
+            vat,
+            dest,
+            `then the invoice is issued automatically, or by a click on invoice_from_stripe_payment (stripeInvoiceId ${p.stripe_invoice_id})`,
+          )
+        : `VIES, the EU's VAT number service, cannot be reached right now, so the buyer's VAT number ${vat} cannot be confirmed for the reverse charge (0 % VAT). Nothing was issued and no number was used. Retry in a few minutes (invoice_from_stripe_payment, stripeInvoiceId ${p.stripe_invoice_id}); the invoice is also issued automatically once VIES answers.`
+    if (opts.byPerson) return refuseClick(ctx, opts.park, code, words)
+    const def = await parkInvoice(ctx, p, "awaiting_dependency", code, VIES_WAIT_KIND, {
+      vat_id: counterparty.vat_id,
+      sale_label: `Stripe invoice ${p.stripe_invoice_id}`,
+      detail: words,
+    })
+    if (code === VIES_NO_EGRESS_REASON) {
+      const [row] = (await ctx.db.findMany("deferred_events", {
+        where: { id: def.id },
+        limit: 1,
+      })) as Array<Record<string, unknown>>
+      await raiseViesWaitAttention(ctx, {
+        id: def.id,
+        blocked_on: (row?.blocked_on as Record<string, unknown> | undefined) ?? {},
+      })
+    }
+    return { status: "deferred", deferred_id: def.id, reason: "awaiting_dependency" }
+  }
+  if (
+    !issued.ok &&
+    (issued.error.error.code === "vat_id_unverified" ||
+      issued.error.error.code === "vat_id_malformed")
+  ) {
+    // VIES says the number is invalid or rejects it as written, or it is another member state's:
+    // no reverse charge. A person corrects it in Stripe and issues the invoice by click, which
+    // reads Stripe again.
+    const code = issued.error.error.code
+    const why =
+      code === "vat_id_malformed"
+        ? "VIES rejects it as it is written"
+        : `VIES does not confirm it for the buyer's member state, ${counterparty.tax_country ?? counterparty.country}`
+    const words = `the buyer's VAT number ${String(counterparty.vat_id ?? "")} is not validated (${why}), so it cannot be invoiced under the reverse charge (0 % VAT). Correct the customer's VAT number (tax ID) in Stripe, then issue it with invoice_from_stripe_payment (stripeInvoiceId ${p.stripe_invoice_id}): it reads the invoice from Stripe again`
+    if (opts.byPerson) return refuseClick(ctx, opts.park, code, words)
+    const def = await parkInvoice(ctx, p, "awaiting_data", code, STRIPE_TAX_PARK, {
+      vat_id: counterparty.vat_id,
+      detail: words,
+    })
+    if (def.created && ctx.emit) {
+      await ctx.emit({
+        entity: "deferred",
+        action: "stripe_tax_review",
+        entityId: def.id,
+        data: {
+          deferred_id: def.id,
+          stripe_invoice_id: p.stripe_invoice_id,
+          reason: words,
+          resolved: false,
+        },
+      })
+    }
+    return { status: "deferred", deferred_id: def.id, reason: "awaiting_data" }
   }
   if (!issued.ok) return { status: "error", error: issued.error.error }
   await closeSale(ctx, saleNames(p), "issued")

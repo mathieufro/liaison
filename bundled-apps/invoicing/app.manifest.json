@@ -332,7 +332,7 @@
       }
     ]
   },
-  "version": "0.48.31",
+  "version": "0.48.32",
   "iconName": "receipt",
   "description": "Liaison Invoicing app: invoices, quotes, proformas, purchase orders, credit notes.",
   "listing": {
@@ -1956,7 +1956,10 @@
             ],
             "required": false
           },
-          "changed_at": "date?"
+          "changed_at": "date?",
+          "vies_vat_id": "text?",
+          "vies_country": "text?",
+          "vies_confirmed_at": "date?"
         },
         "constraints": {
           "unique": [
@@ -3413,7 +3416,7 @@
       "readOnly": true
     },
     "deferred_tax_override": {
-      "description": "Resolve a TAX REVIEW park (deferred_list items whose reason is shopify_tax_mismatch, tax_on_exempt_treatment, tax_rate_placeholder or buyer_vat_missing; they carry resolution_options) by issuing the order with an explicit tax decision. mode shopify_reported issues each line with the tax Shopify reported for it; mode as_computed issues every line at the tax treatment's own rate (Shopify's rates ignored: an export or reverse charge then carries no tax). These parks never clear on their own. GATED: report it as a pending approval, never as done.",
+      "description": "Resolve a TAX REVIEW park (a deferred_list item with resolution_options) by issuing the order with one of its resolution_options. mode shopify_reported issues each line with the tax Shopify reported for it; mode as_computed issues every line at the tax treatment's own rate (Shopify's rates ignored: an export or reverse charge then carries no tax), and on a buyer VAT number VIES does not confirm, without that number, charging VAT. Only a VIES wait clears on its own. GATED: report it as a pending approval, never as done.",
       "requiredScopes": ["invoicing:documents:write"],
       "handler": "deferredTaxOverrideHandler",
       "preflight": "deferredTaxOverridePreflightHandler",
@@ -3438,7 +3441,7 @@
     },
     "deferred_list": {
       "taintSource": true,
-      "description": "List the open parks, newest first: Shopify orders whose invoice did not issue automatically. Each item names its order (order_number, order_id), why it is parked (reason, e.g. customer_email_missing when the Shopify order and customer carry no email, which an issued invoice requires) and what it waits on (blocked_on). It retries on its own once the blocker is fixed at the source, EXCEPT a tax review (reason shopify_tax_mismatch, tax_on_exempt_treatment, tax_rate_placeholder or buyer_vat_missing, with resolution_options; buyer_vat_missing is an order to another EU member state charged no VAT and carrying no VAT number: blocked_on.detail says how to fix it): those wait for a person to choose a tax source with deferred_tax_override. A park with reason email_outcome_unknown is an automatic invoice mail that may or may not have gone and is never resent on its own: a person checks the mailbox's sent folder and, when it is not there, sends the document with documents_send_to_customer, which closes the park.",
+      "description": "List the open parks, newest first: Shopify orders whose invoice did not issue automatically. Each item names its order (order_number, order_id), why it is parked (reason, e.g. customer_email_missing: no email on the order or customer, which an issued invoice requires) and what it waits on (blocked_on, whose detail says how to fix it). It retries on its own once the blocker is fixed at the source, EXCEPT a tax review (an item with resolution_options, e.g. shopify_tax_mismatch, buyer_vat_missing or vat_id_unverified): a person decides with deferred_tax_override. A VIES wait (vies_unavailable, vies_no_egress: VIES, the EU VAT number service, down or out of reach) issues by itself once VIES answers, or now via deferred_tax_override as_computed. A park with reason email_outcome_unknown is an automatic invoice mail that may not have gone, never resent on its own: a person checks the mailbox's sent folder and, if it is not there, sends the document with documents_send_to_customer, which closes the park.",
       "requiredScopes": ["invoicing:documents:read"],
       "handler": "deferredListHandler",
       "params": {
@@ -7934,6 +7937,7 @@
       {"event": "stripe_refund:failed", "kind": "invoicing:stripe_refund.refund_failed", "urgency": 60, "summary": "Stripe refund {{data.refund_id}} on {{data.charge_id}} failed. Credit note: {{data.credit_note}}.", "recipients": {"kind": "scope_holders", "scope": "invoicing:documents:write"}, "resolveWhen": {"field": "resolved", "equals": true}},
       {"event": "stripe_refund:waiting", "kind": "invoicing:stripe_refund.refund_waiting", "urgency": 50, "summary": "Stripe refund {{data.refund_id}} on {{data.charge_id}} has waited a day for its invoice, so it has no credit note yet.", "recipients": {"kind": "scope_holders", "scope": "invoicing:documents:write"}, "resolveWhen": {"field": "resolved", "equals": true}},
       {"event": "stripe_payment:unmatched", "kind": "invoicing:stripe_payment.unmatched", "urgency": 60, "summary": "Stripe payment {{data.charge_id}} of {{data.amount}} from {{data.customer}} has no invoice. Create the invoice or link it to one.", "recipients": {"kind": "scope_holders", "scope": "invoicing:documents:write"}, "resolveWhen": {"field": "resolved", "equals": true}},
+      {"event": "deferred:vies_wait", "kind": "invoicing:sale.vies_wait", "urgency": 60, "summary": "{{data.sale}} is not invoiced: {{data.reason}}", "recipients": {"kind": "scope_holders", "scope": "invoicing:documents:write"}, "resolveWhen": {"field": "resolved", "equals": true}},
       {"event": "deferred:stripe_tax_review", "kind": "invoicing:stripe_invoice.tax_review", "urgency": 60, "summary": "Stripe invoice {{data.stripe_invoice_id}} is not invoiced: its tax needs a decision ({{data.reason}}).", "recipients": {"kind": "scope_holders", "scope": "invoicing:documents:write"}, "resolveWhen": {"field": "resolved", "equals": true}},
       {"event": "stripe_stream:switched", "kind": "invoicing:stripe_stream.issuer_switched", "urgency": 60, "summary": "Card subscriptions are now invoiced by {{data.issuer}}. {{data.unpaid}} invoices issued before the change are unpaid: they keep their issuer and numbers. Check the change with your accountant.", "recipients": {"kind": "scope_holders", "scope": "invoicing:settings:write"}},
       {"event": "stripe_payment:advance_received", "kind": "invoicing:stripe_payment.advance_received", "urgency": 60, "summary": "{{data.customer}} paid {{data.amount}} ({{data.charge_id}}) before any invoice, and {{data.step_label}} has none yet. Draft the advance invoice from the billing plan, or say it is not an advance and invoice or link the payment as usual. Nothing was issued.", "recipients": {"kind": "scope_holders", "scope": "invoicing:documents:write"}, "resolveWhen": {"field": "resolved", "equals": true}},

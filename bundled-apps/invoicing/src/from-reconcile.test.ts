@@ -16,6 +16,7 @@ import { draftsDiscard, invoiceIssue, type MutationsCtx } from "./mutations"
 import { draftFromReconcile, monthEnd } from "./mutations/from-reconcile"
 import { createMockDb, type MockDb } from "./test-db"
 import { testTime } from "./test-time"
+import { viesConfirms } from "./test-vies"
 
 type Row = Record<string, unknown>
 
@@ -94,6 +95,7 @@ function harness(opts: { scopes?: string[]; issuer?: boolean } = {}): Harness {
   const park: Harness["park"] = { fail: null }
   let seq = 0
   const ctx = {
+    fetch: viesConfirms,
     getUserId: async () => "user-1",
     approval: null,
     db,

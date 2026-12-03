@@ -18,6 +18,7 @@ import type { MutationsCtx } from "../mutations/shared"
 import { documentsDownloadPdf, documentsPreviewPdf, type ReadsCtx } from "../reads"
 import { createMockDb, type MockDb } from "../test-db"
 import { testTime } from "../test-time"
+import { viesConfirms } from "../test-vies"
 
 type RenderCall = Record<string, unknown> & {
   pdfa?: string
@@ -56,6 +57,7 @@ function makeCtx() {
   const seq = 0
   let failRender = false
   const ctx: IssueCtx & { files_importAttachment(a: string): Promise<string> } = {
+    fetch: viesConfirms,
     getUserId: async () => "user-1",
     db,
     time: testTime(),

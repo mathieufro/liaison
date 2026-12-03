@@ -103,6 +103,7 @@ import {
 } from "./summarizers"
 import { createMockDb, type MockDb } from "./test-db"
 import { testTime } from "./test-time"
+import { viesConfirms } from "./test-vies"
 
 interface MockExtras {
   threadPosts: Array<{
@@ -315,6 +316,7 @@ function makeCtx(opts?: {
   }
 
   const ctx: MutationsCtx = {
+    fetch: viesConfirms,
     getUserId: async () => opts?.actorUserId ?? "user-1",
     approval: opts?.approval ?? null,
     db,
@@ -10576,7 +10578,7 @@ describe("intra-EU business buyer guard", () => {
     )
   })
 
-  test("an invalid VAT number is refused; a VIES outage lets it through, said on the card", async () => {
+  test("an invalid VAT number is refused, and another member state's; a VIES outage refuses only an invoice", async () => {
     const bad = itCtx({ vies: "invalid" })
     const pre = await proformaCreateAndIssuePreflight(
       bad.ctx,
@@ -10585,13 +10587,100 @@ describe("intra-EU business buyer guard", () => {
     if (!("error" in pre)) throw new Error("an invalid VAT number was accepted")
     expect(pre.error.code).toBe("vat_id_invalid")
 
-    const down = itCtx({ vies: "down" })
+    // A number of another member state is never the Italian buyer's: refused before VIES.
+    const other = itCtx({ approved: true })
+    const preOther = await proformaCreateAndIssuePreflight(
+      other.ctx,
+      proforma({ ...itBuyer, vat_id: "FR00000000000" }),
+    )
+    if (!("error" in preOther)) throw new Error("another state's VAT number was accepted")
+    expect(preOther.error.code).toBe("vat_id_unverified")
+    expect(other.viesCalls).toHaveLength(0)
+  })
+
+  test("VIES down, nothing confirmed the number before: an invoice is refused with the retry and the VAT-charged way out", async () => {
+    const down = itCtx({ vies: "down", approved: true })
+    const params = proforma({ ...itBuyer, vat_id: VALID_VAT })
+    const pre = await invoiceCreateAndIssuePreflight(down.ctx, params)
+    if (!("error" in pre)) throw new Error("an unconfirmed VAT number was staged on an invoice")
+    expect(pre.error.code).toBe("vies_unavailable")
+    expect(pre.error.message).toContain("cannot be reached right now")
+    expect(pre.error.message).toContain("Retry in a few minutes")
+    expect(pre.error.message).toContain("leave out the VAT number")
+    expect(pre.error.message).not.toContain("vat_id is empty")
+    const res = await invoiceCreateAndIssue(down.ctx, params)
+    expect(res.status).toBe("error")
+    expect(down.db.__all("documents").filter((d) => d.type === "invoice")).toHaveLength(0)
+    // VIES asked once for the whole call (preflight, then the issue).
+    const once = itCtx({ vies: "down", approved: true })
+    await invoiceCreateAndIssue(once.ctx, params)
+    expect(once.viesCalls).toHaveLength(1)
+  })
+
+  test("VIES down: a proforma, a quote and a draft go on, the card says the number is not confirmed yet", async () => {
+    const down = itCtx({ vies: "down", approved: true })
     const params = proforma({ ...itBuyer, vat_id: VALID_VAT })
     expect(await proformaCreateAndIssuePreflight(down.ctx, params)).toEqual({ ok: true })
+    expect((await proformaCreateAndIssue(down.ctx, params)).status).toBe("completed")
+    expect(await quoteCreateAndIssuePreflight(down.ctx, params)).toEqual({ ok: true })
     const card = await summarizeProformaCreateAndIssue(params, undefined, {
       context: await documentsIssuePreview(down.ctx, params),
     })
-    expect(card.lines.join("\n")).toContain("NOT verified (VIES unavailable)")
+    const t = card.lines.join("\n")
+    expect(t).toContain("not confirmed in VIES yet (VIES cannot be reached right now)")
+    expect(t).not.toContain("VIES unavailable")
+    const draft = await draftsCreate(down.ctx, {
+      type: "invoice",
+      counterparty_contact_id: null,
+      counterparty_name: itBuyer.legal_name,
+      counterparty_country: "IT",
+      counterparty_email: IT_EMAIL,
+      counterparty_address: itBuyer.address,
+      counterparty_vat_id: VALID_VAT,
+      issuer_profile_id: "iss-1",
+      items: [],
+    })
+    expect(draft.draft_id).toBeTruthy()
+    expect(draft.counterparty_vat_id).toBe(VALID_VAT)
+  })
+
+  test("VIES down, the VAT number on record: an invoice says VIES cannot be reached (never 'vat_id is empty'); a proforma takes the number", async () => {
+    const prior = {
+      ...priorInvoice,
+      counterparty_vat_id: VALID_VAT,
+      counterparty_contact_id: "contact-it-1",
+    }
+    const itBuyer2 = { ...itBuyer, contact_id: "contact-it-1" }
+    const down = itCtx({ prior: [prior], vies: "down", approved: true })
+    const pre = await invoiceCreateAndIssuePreflight(down.ctx, proforma(itBuyer2))
+    if (!("error" in pre)) throw new Error("an unconfirmed VAT number on record was staged")
+    expect(pre.error.code).toBe("vies_unavailable")
+    expect(pre.error.message).toContain(`on record for this buyer (on INV-2025-0100) ${VALID_VAT}`)
+    expect(pre.error.message).not.toContain("vat_id is empty")
+    const res = await proformaCreateAndIssue(down.ctx, proforma(itBuyer2))
+    expect(res.status).toBe("completed")
+    const doc = down.db.__all("documents").find((d) => d.type === "proforma")!
+    expect(doc.counterparty_vat_id).toBe(VALID_VAT)
+  })
+
+  test("VIES down, a recent VIES confirmation on the buyer: the invoice issues the reverse charge, the card gives its date", async () => {
+    const down = itCtx({ vies: "down", approved: true })
+    const buyer = { ...itBuyer, contact_id: "contact-it-1", vat_id: VALID_VAT }
+    const confirmed = new Date(Date.now() - 2 * 86_400_000).toISOString()
+    await down.db.insert("counterparty_identities", {
+      contact_id: "contact-it-1",
+      source: "derived",
+      vies_vat_id: VALID_VAT,
+      vies_country: "IT",
+      vies_confirmed_at: confirmed,
+    })
+    expect(await invoiceCreateAndIssuePreflight(down.ctx, proforma(buyer))).toMatchObject({
+      ok: true,
+    })
+    const card = await summarizeProformaCreateAndIssue(proforma(buyer), undefined, {
+      context: await documentsIssuePreview(down.ctx, proforma(buyer)),
+    })
+    expect(card.lines.join("\n")).toContain(`VIES verified on ${confirmed.slice(0, 10)}`)
   })
 
   test("a VAT number on an earlier document for the same CONTACT is filled in, and the card says where from", async () => {
