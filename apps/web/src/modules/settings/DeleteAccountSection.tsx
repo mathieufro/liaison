@@ -29,7 +29,9 @@ function refusalKey(err: unknown, by: "code" | "password"): string {
     if (err.status === 409) return "kernel.deleteAccount.lastAdmin"
     if (by === "password") {
       if (err.status === 429) return "kernel.deleteAccount.passwordLocked"
-      if (err.status === 422 || err.status === 400) return "kernel.deleteAccount.wrongPassword"
+      // 400: this account may not use its password (the profile changed): the code it is.
+      if (err.status === 400) return "kernel.deleteAccount.codeOnly"
+      if (err.status === 422) return "kernel.deleteAccount.wrongPassword"
     }
     // The code is checked by its own words too: the refusal is about the code
     // whichever status carried it (assertStepUp answers 422).
@@ -110,7 +112,12 @@ const DeleteAccountSection: Component = () => {
         { suppressGlobalError: true },
       )
     } catch (err) {
-      setRefusal(refusalKey(err, by()))
+      const key = refusalKey(err, by())
+      if (key === "kernel.deleteAccount.codeOnly") {
+        setPasswordOffered(false)
+        setBy("code")
+      }
+      setRefusal(key)
       setBusy(false)
       return
     }

@@ -1324,6 +1324,7 @@
     "kernel.decisionToast.waiting",
     "kernel.deleteAccount.cancel",
     "kernel.deleteAccount.codeLabel",
+    "kernel.deleteAccount.codeOnly",
     "kernel.deleteAccount.codeSent",
     "kernel.deleteAccount.codeStep",
     "kernel.deleteAccount.confirm",

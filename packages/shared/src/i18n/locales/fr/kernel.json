@@ -4584,6 +4584,7 @@
     "passwordLabel": "Mot de passe du compte",
     "wrongPassword": "Ce mot de passe est incorrect. Réessayez, ou confirmez avec un code reçu par mail.",
     "passwordLocked": "Trop de tentatives. Confirmez avec un code reçu par mail, ou réessayez plus tard.",
+    "codeOnly": "Ce compte confirme sa suppression avec un code reçu par mail.",
     "codeSent": "Nous avons envoyé un code à votre adresse mail. Saisissez-le ci-dessous.",
     "demoCode": "Compte de démonstration : votre code est {{code}}",
     "codeLabel": "Code reçu par mail",

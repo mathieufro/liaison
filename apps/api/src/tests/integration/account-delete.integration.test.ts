@@ -152,6 +152,14 @@ describe("POST /api/auth/account/delete", () => {
     const res = await deleteAccount(member.bearer, { currentPassword: minimal.MINIMAL_PASSWORD })
     expect(res.status).toBe(200)
     expect(((await res.json()) as { data: { deleted: boolean } }).data.deleted).toBe(true)
+    // The audit trail says the password confirmed it.
+    const proof = await withSystemDb("account-delete-test-proof", (tx) =>
+      tx.execute(drizzleSql`
+        SELECT payload->'data'->>'factor' AS factor FROM kernel.pending_events
+         WHERE payload->>'entity' = 'auth' AND payload->>'action' = 'step_up'
+           AND payload->>'entityId' = ${person.id}`),
+    )
+    expect(extractRows<{ factor: string }>(proof)[0]?.factor).toBe("password")
     // No code was ever asked for, and the session is gone with the account.
     const again = await app.request("/api/auth/totp/status", { headers: headers(member.bearer) })
     expect(again.status).toBe(401)

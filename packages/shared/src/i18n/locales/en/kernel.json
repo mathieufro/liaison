@@ -4587,6 +4587,7 @@
     "passwordLabel": "Account password",
     "wrongPassword": "That password is not right. Try again, or confirm with an emailed code.",
     "passwordLocked": "Too many attempts. Confirm with an emailed code, or try again later.",
+    "codeOnly": "This account confirms its deletion with an emailed code.",
     "codeSent": "We sent a code to your email address. Enter it below.",
     "demoCode": "Demo account: your code is {{code}}",
     "codeLabel": "Code from the email",

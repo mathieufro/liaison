@@ -106,6 +106,19 @@ export async function assertAccountDeleteProof(
     } catch (err) {
       log.warn({ err }, "brute-force reset failed")
     }
+    // The audit trail says which proof confirmed the (irreversible) deletion.
+    await withSystemDb("account-delete-password-ok", (db) =>
+      db.queueEvent({
+        app: "kernel",
+        entity: "auth",
+        action: "step_up",
+        entityId: user.userId,
+        orgId: user.orgId,
+        actorId: user.userId,
+        actorType: "user",
+        data: { purpose: "account_delete", factor: "password" },
+      }),
+    )
     return
   }
 

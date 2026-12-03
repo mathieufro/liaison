@@ -77,6 +77,10 @@ data class DeletionUi(
     /** Never saved across a process death. */
     val password: String = "",
 ) {
+    /** Never prints the password (a log line or crash report must not carry it). */
+    override fun toString(): String =
+        "DeletionUi(mode=$mode, step=$step, workspaceTiming=$workspaceTiming, working=$working, error=$error, demoCode=$demoCode, code=$code, password=${if (password.isEmpty()) "" else "***"})"
+
     /** Six digits typed (or a password, on the password step) and nothing running. */
     val canDelete: Boolean
         get() = !working && if (step == DeletionStep.PASSWORD) password.isNotEmpty() else code.count { it.isDigit() } == 6
@@ -114,6 +118,9 @@ sealed interface Refusal {
 
     data object NotSoleMember : Refusal
 
+    /** The server refuses this account's password (the profile changed): back to the code. */
+    data object CodeOnly : Refusal
+
     data class Message(val res: Int) : Refusal
 }
 
@@ -134,7 +141,8 @@ fun refusalOf(error: ApiError): Refusal = when {
 /** A refused password: wrong (422/400) or locked by the sign-in's limits (429); the rest as for a code. */
 fun passwordRefusalOf(error: ApiError): Refusal = when {
     error is ApiError.Http && error.status == 409 -> refusalOf(error)
-    error is ApiError.Http && (error.status == 422 || error.status == 400) -> Refusal.Message(R.string.kernel_deleteAccount_wrongPassword)
+    error is ApiError.Http && error.status == 400 -> Refusal.CodeOnly
+    error is ApiError.Http && error.status == 422 -> Refusal.Message(R.string.kernel_deleteAccount_wrongPassword)
     error is ApiError.RateLimited -> Refusal.Message(R.string.kernel_deleteAccount_passwordLocked)
     else -> refusalOf(error)
 }
@@ -159,14 +167,24 @@ class AccountDeletionModel(
     /** The delete went out but no answer came back: the app checks whether the session still exists. */
     private val onUnconfirmed: () -> Unit = {},
     /** The profile says this account may confirm with its password: offered beside the code. */
-    val passwordOffered: Boolean = false,
+    passwordOffered: Boolean = false,
 ) {
+    /** Set when the server refused the password path (the profile changed since it loaded). */
+    private var passwordRefused = false
+
+    /** Offered beside the code: the profile allows it and the server has not refused it. */
+    val passwordOffered: Boolean get() = offeredByProfile && !passwordRefused
+    private val offeredByProfile = passwordOffered
+
     private val _state = MutableStateFlow(DeletionUi())
     val state: StateFlow<DeletionUi> = _state.asStateFlow()
 
     /** Back where a process death left the flow (nothing running). */
     fun restore(saved: List<String>) {
-        DeletionUi.restored(saved)?.let { ui -> _state.value = ui }
+        // A password step comes back only while the profile still offers it.
+        DeletionUi.restored(saved)?.let { ui ->
+            _state.value = if (ui.step == DeletionStep.PASSWORD && !passwordOffered) ui.copy(step = DeletionStep.INTRO) else ui
+        }
     }
 
     fun setCode(code: String) = _state.update { it.copy(code = code.filter { c -> c.isDigit() }.take(6)) }
@@ -238,6 +256,10 @@ class AccountDeletionModel(
             is Refusal.SoleMember -> it.copy(working = false, mode = DeletionMode.WORKSPACE, workspaceTiming = refusal.timing, error = null)
             Refusal.LastAdmin -> it.copy(working = false, step = DeletionStep.LAST_ADMIN, error = null)
             Refusal.NotSoleMember -> it.copy(working = false, mode = DeletionMode.ACCOUNT, error = R.string.kernel_deleteAccount_failed)
+            Refusal.CodeOnly -> {
+                passwordRefused = true
+                it.copy(working = false, step = DeletionStep.INTRO, password = "", error = R.string.kernel_deleteAccount_codeOnly)
+            }
             is Refusal.Message -> it.copy(working = false, error = refusal.res)
         }
     }

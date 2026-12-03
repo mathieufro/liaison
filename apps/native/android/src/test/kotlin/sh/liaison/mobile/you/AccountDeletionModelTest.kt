@@ -114,6 +114,28 @@ class AccountDeletionModelTest {
     }
 
     @Test
+    fun aPasswordTheServerRefusesForThisAccountGoesBackToTheCode() = runTest {
+        val m = model(passwordOffered = true)
+        m.usePassword()
+        m.setPassword("x")
+        deleter.accountAnswer = { throw http(400, null) }
+        m.delete()
+        assertEquals(DeletionStep.INTRO, m.state.value.step)
+        assertEquals(R.string.kernel_deleteAccount_codeOnly, m.state.value.error)
+        assertFalse(m.passwordOffered)
+        assertEquals("", m.state.value.password)
+    }
+
+    @Test
+    fun aRestoredPasswordStepNeedsTheProfileToStillOfferIt() = runTest {
+        val saved = DeletionUi(step = DeletionStep.PASSWORD).saved()
+        val m = model(passwordOffered = false)
+        m.restore(saved)
+        assertEquals(DeletionStep.INTRO, m.state.value.step)
+        assertFalse(DeletionUi(password = "correct horse").toString().contains("correct horse"))
+    }
+
+    @Test
     fun theSoleMemberMovesToTheWorkspaceWithTheSamePassword() = runTest {
         val m = model(passwordOffered = true)
         m.usePassword()

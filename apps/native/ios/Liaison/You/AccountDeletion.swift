@@ -86,7 +86,7 @@ final class AccountDeletionModel {
     var code = ""
     var password = ""
     /// The profile says this account may confirm with its password: offered beside the code.
-    let passwordOffered: Bool
+    private(set) var passwordOffered: Bool
 
     private let deleter: AccountDeleting
     private let isOffline: () -> Bool
@@ -187,6 +187,11 @@ final class AccountDeletionModel {
         case .lastAdmin:
             step = .lastAdmin
             errorKey = nil
+        case .codeOnly:
+            passwordOffered = false
+            password = ""
+            step = .intro
+            errorKey = "kernel.deleteAccount.codeOnly"
         case .notSoleMember:
             mode = .account
             errorKey = "kernel.deleteAccount.failed"
@@ -197,6 +202,8 @@ final class AccountDeletionModel {
 
     enum Refusal: Equatable {
         case soleMember, lastAdmin, notSoleMember
+        /// The server refuses this account's password (the profile changed): back to the code.
+        case codeOnly
         case message(String)
     }
 
@@ -223,7 +230,8 @@ final class AccountDeletionModel {
     static func passwordRefusal(_ failure: CoreFailure) -> Refusal {
         switch failure {
         case .rejected(409, _): refusal(failure)
-        case .rejected(422, _), .rejected(400, _): .message("kernel.deleteAccount.wrongPassword")
+        case .rejected(400, _): .codeOnly
+        case .rejected(422, _): .message("kernel.deleteAccount.wrongPassword")
         case .rateLimited: .message("kernel.deleteAccount.passwordLocked")
         default: refusal(failure)
         }

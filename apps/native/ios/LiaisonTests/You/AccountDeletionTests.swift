@@ -99,6 +99,18 @@ final class AccountDeletionTests: XCTestCase {
         XCTAssertTrue(outcomes.isEmpty)
     }
 
+    func testAPasswordTheServerRefusesForThisAccountGoesBackToTheCode() async {
+        let m = model(passwordOffered: true)
+        m.usePassword()
+        m.password = "x"
+        deleter.accountResult = .failure(.rejected(status: 400, code: nil))
+        await m.delete()
+        XCTAssertEqual(m.step, .intro)
+        XCTAssertEqual(m.errorKey, "kernel.deleteAccount.codeOnly")
+        XCTAssertFalse(m.passwordOffered)
+        XCTAssertEqual(m.password, "")
+    }
+
     func testTheSoleMemberMovesToTheWorkspaceWithTheSamePassword() async {
         let m = model(passwordOffered: true)
         m.usePassword()

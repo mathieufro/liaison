@@ -152,6 +152,23 @@ describe("DeleteAccountSection", () => {
     expect(await screen.findByRole("button", { name: "Email me a code" })).toBeInTheDocument()
   })
 
+  it("a password the server refuses for this account goes back to the code", async () => {
+    stubServer({
+      me: PASSWORD_ACCOUNT,
+      del: { status: 400, body: { error: { message: "confirms with the emailed code" } } },
+    })
+    renderSection()
+    fireEvent.click(screen.getByRole("button", { name: "Delete my account" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Use my password instead" }))
+    fireEvent.input(await screen.findByLabelText("Account password"), { target: { value: "x" } })
+    fireEvent.click(screen.getByRole("button", { name: "Delete my account for good" }))
+    expect(
+      await screen.findByText(/confirms its deletion with an emailed code/),
+    ).toBeInTheDocument()
+    expect(screen.queryByLabelText("Account password")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Use my password instead" })).toBeNull()
+  })
+
   it("a rate-limited password says to use the code", async () => {
     stubServer({
       me: PASSWORD_ACCOUNT,
