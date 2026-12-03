@@ -1375,7 +1375,6 @@
         "reply_to_email": "text?",
         "vat_single_evidence": { "type": "boolean", "default": false },
         "vat_eu_b2c_below_threshold": { "type": "boolean", "default": false },
-        "charges_no_vat": { "type": "boolean", "default": false },
         "prices_include_tax": {
           "type": "boolean",
           "default": false
@@ -6375,7 +6374,6 @@
           "sale_thanks_sender": { "type": "string", "enum": ["mailbox", "notifications"], "description": "Thank-you mail sender: the profile mailbox (default) or the org notifications sender." },
           "reply_to_email": { "type": ["string", "null"] },
           "vat_single_evidence": { "type": "boolean", "description": "Cross-border B2C digital services under EUR 100,000: one location proof suffices." },
-          "charges_no_vat": { "type": "boolean", "description": "This issuer charges no VAT: not registered for VAT (e.g. the French franchise en base, CGI art. 293 B) or a VAT-exempt activity. A card invoice from Stripe charged no VAT then issues as is, never waiting on a tax review. Check with your accountant." },
           "vat_eu_b2c_below_threshold": { "type": "boolean", "description": "Under EUR 10,000 EU-wide and not in the OSS: French VAT for EU consumers. Off when OSS-registered." },
           "mail_account_id": { "type": ["string", "null"], "description": "Mailbox invoices are sent from. Changing it needs invoicing:issuer:admin." },
           "timezone": { "type": "string", "description": "IANA time zone of this issuer's issue dates and number years, e.g. Europe/Paris. An unknown name is refused (issuer_timezone_invalid). UTC chosen on purpose is stored as Etc/UTC. Left unset, dates follow the organization's time zone, then UTC." },
@@ -6441,7 +6439,6 @@
           "sale_thanks_sender": { "type": "string", "enum": ["mailbox", "notifications"], "description": "Thank-you mail sender: the profile mailbox (default) or the org notifications sender." },
           "reply_to_email": { "type": ["string", "null"] },
           "vat_single_evidence": { "type": "boolean", "description": "Cross-border B2C digital services under EUR 100,000: one location proof suffices." },
-          "charges_no_vat": { "type": "boolean", "description": "This issuer charges no VAT: not registered for VAT (e.g. the French franchise en base, CGI art. 293 B) or a VAT-exempt activity. A card invoice from Stripe charged no VAT then issues as is, never waiting on a tax review. Check with your accountant." },
           "vat_eu_b2c_below_threshold": { "type": "boolean", "description": "Under EUR 10,000 EU-wide and not in the OSS: French VAT for EU consumers. Off when OSS-registered." },
           "mail_account_id": { "type": ["string", "null"], "description": "Mailbox invoices are sent from. Changing it needs invoicing:issuer:admin." },
           "timezone": { "type": "string", "description": "IANA time zone of this issuer's issue dates and number years, e.g. Europe/Paris. An unknown name is refused (issuer_timezone_invalid). UTC chosen on purpose is stored as Etc/UTC. Left unset, dates follow the organization's time zone, then UTC." },

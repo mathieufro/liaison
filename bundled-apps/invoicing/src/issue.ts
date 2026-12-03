@@ -101,9 +101,6 @@ export interface IssuerProfile {
   timezone?: string | null
   /** Defaults the `vat_on_debits` flag recorded on each issued document. */
   vat_on_debits_default?: boolean | null
-  /** The issuer charges no VAT: not registered for VAT (e.g. the French franchise en base, CGI
-   *  art. 293 B) or a VAT-exempt activity. A card invoice charged no VAT is then what it owes. */
-  charges_no_vat?: boolean
   /** Under the EUR 10 000 EU-wide threshold, not in the OSS: EU consumers pay the seller's VAT. */
   vat_eu_b2c_below_threshold?: boolean
   /** Days a customer has to pay, for an invoice with no due date of its own (`payment-terms.ts`). */

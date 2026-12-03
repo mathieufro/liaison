@@ -482,9 +482,20 @@ describe("Stripe invoices handled by invoicing", () => {
       expect(String(blocked.detail)).toContain("deferred_tax_override")
     })
 
-    test("a French reduced rate (5.5 %, a book) on a French consumer's line is no mismatch", async () => {
+    test("a French reduced rate (5.5 %) parks: nothing in Liaison says the product takes it, and the review says so", async () => {
       const db = stripeDb()
-      expect((await onStripeInvoiceFinalized(rated(550), stripeCtx(db))).status).toBe("ok")
+      expect((await onStripeInvoiceFinalized(rated(550), stripeCtx(db))).status).toBe("deferred")
+      expect(invoices(db)).toHaveLength(0)
+      const park = parks(db)[0] as Record<string, unknown>
+      expect(park.reason).toBe("stripe_tax_mismatch")
+      const blocked = park.blocked_on as Record<string, unknown>
+      expect((blocked.lines as Array<Record<string, unknown>>)[0]).toMatchObject({
+        tax_rate_bp: 550,
+        liaison_rate_bp: 2000,
+        reduced_rate: true,
+      })
+      expect(String(blocked.detail)).toContain("5.5 % is a French reduced rate")
+      expect(String(blocked.detail)).toContain("shopify_reported keeps Stripe's 5.5 %")
     })
 
     test("another country's rate on a French consumer's line parks too", async () => {
@@ -493,13 +504,17 @@ describe("Stripe invoices handled by invoicing", () => {
       expect((parks(db)[0] as Record<string, unknown>).reason).toBe("stripe_tax_mismatch")
     })
 
-    test("an issuer that charges no VAT (not registered, or exempt): an untaxed or 0 % line issues as is", async () => {
+    test("an issuer with no VAT number charged no VAT: it parks, saying Liaison cannot issue a franchise or exempt invoice yet and what works", async () => {
       for (const payload of [untaxed(), rated(0)]) {
-        const db = stripeDb("liaison", { charges_no_vat: true })
+        const db = stripeDb("liaison", { vat_id: null })
         const r = await onStripeInvoiceFinalized(payload, stripeCtx(db))
-        expect(r.status).toBe("ok")
-        expect(String((invoices(db)[0] as Record<string, unknown>).tax_total_minor)).toBe("0")
-        expect(parks(db)).toHaveLength(0)
+        expect(r.status).toBe("deferred")
+        expect(invoices(db)).toHaveLength(0)
+        const detail = String(
+          ((parks(db)[0] as Record<string, unknown>).blocked_on as Record<string, unknown>).detail,
+        )
+        expect(detail).toContain("art. 293 B du CGI")
+        expect(detail).toContain("let Stripe send the invoices of card payments")
       }
     })
 
@@ -542,9 +557,11 @@ describe("Stripe invoices handled by invoicing", () => {
       expect(String(blocked.detail)).toContain("add the customer's billing country in Stripe")
     })
 
-    test("deferred_tax_override decides a Stripe tax park: as_computed issues at Liaison's rate, shopify_reported at Stripe's", async () => {
+    test("deferred_tax_override decides a Stripe tax park: as_computed splits what was collected at Liaison's rate, shopify_reported keeps Stripe's", async () => {
+      // The customer paid 100.00 with no VAT. French practice: VAT not collected is taken out of
+      // the price paid, never added on top, so the invoice totals 100.00 = 83.33 + 16.67 at 20 %.
       for (const [mode, total, tax] of [
-        ["as_computed", "12000", "2000"],
+        ["as_computed", "10000", "1667"],
         ["shopify_reported", "10000", "0"],
       ] as const) {
         const db = stripeDb()
@@ -567,8 +584,53 @@ describe("Stripe invoices handled by invoicing", () => {
         const doc = invoices(db)[0] as Record<string, unknown>
         expect(String(doc.grand_total_minor)).toBe(total)
         expect(String(doc.tax_total_minor)).toBe(tax)
+        if (mode === "as_computed") expect(String(doc.subtotal_minor)).toBe("8333")
         expect(parks(db).every((p) => p.status === "resolved")).toBe(true)
       }
+    })
+
+    test("as_computed keeps every line's collected amount, quantities and discounts included: the invoice totals the charge", async () => {
+      const db = stripeDb()
+      const payload = finalized({
+        total_minor: "25000",
+        tax_minor: "0",
+        lines: [
+          {
+            description: "Seat",
+            quantity: 3,
+            unit_amount_excl_minor: "5000",
+            tax_rate_bp: 0,
+            tax_minor: "0",
+          },
+          {
+            description: "Setup",
+            quantity: 1,
+            unit_amount_excl_minor: "12000",
+            discount_minor: "2000",
+            tax_rate_bp: 0,
+            tax_minor: "0",
+          },
+        ],
+      })
+      const ctx = stripeCtx(db, {
+        executeTool: (async (tool: string) =>
+          tool === "stripe:invoice_payload"
+            ? { status: "completed", result: { invoice: payload } }
+            : { status: "error", error: { code: "absent", message: "absent" } }) as never,
+      })
+      await onStripeInvoiceFinalized(payload, ctx)
+      const park = parks(db)[0] as Record<string, unknown>
+      const host = { ...ctx, resolveContact: async () => ({ id: CONTACT }) }
+      const res = await deferredTaxOverride(host, {
+        deferred_id: String(park.id),
+        mode: "as_computed",
+      })
+      expect(res.status).toBe("completed")
+      const doc = invoices(db)[0] as Record<string, unknown>
+      expect(String(doc.grand_total_minor)).toBe("25000")
+      // 150.00 -> 125.00 + 25.00; 100.00 -> 83.33 + 16.67.
+      expect(String(doc.tax_total_minor)).toBe("4167")
+      expect(String(doc.subtotal_minor)).toBe("20833")
     })
 
     test("a French consumer Stripe taxed at 20 % still issues", async () => {

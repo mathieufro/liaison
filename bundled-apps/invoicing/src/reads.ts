@@ -1730,9 +1730,7 @@ export async function deferredList(
         blocked_on: (r.blocked_on as Record<string, unknown> | null) ?? null,
         created_at: r.created_at != null ? String(r.created_at) : null,
         ...((needsHumanReview(r.blocked_on as Record<string, unknown> | null) ||
-          (isViesWait(r.blocked_on as Record<string, unknown> | null) &&
-            typeof (r.blocked_on as Record<string, unknown> | null)?.stripe_invoice_id !==
-              "string")) &&
+          isViesWait(r.blocked_on as Record<string, unknown> | null)) &&
         r.status !== "resolved" &&
         r.status !== "permanent_failure"
           ? {

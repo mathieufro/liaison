@@ -19,7 +19,10 @@
 //
 // A Stripe invoice parked on its tax (stripe_tax_mismatch, stripe_total_mismatch) is decided the
 // same way: it is read from Stripe again and issued, `shopify_reported` at the rate Stripe charged
-// on each line, `as_computed` at the rate Liaison's own tax rule gives the customer.
+// on each line, `as_computed` keeping what Stripe collected on each line, split at the rate
+// Liaison's own tax rule gives the customer (the invoice totals what the customer paid). A Stripe
+// invoice on a buyer VAT number that cannot carry the reverse charge (vat_id_unverified,
+// vat_id_malformed, or a VIES wait) takes as_computed without the number, like a Shopify order.
 
 import { refuseTool, type ToolRefusal } from "@liaison/app-sdk"
 import {
@@ -93,16 +96,10 @@ async function checkPark(
   // a person who will not wait issues it without the number (as_computed). A Stripe invoice's
   // wait is decided in Stripe (its customer's tax ID) and by the click that re-reads it.
   if (isViesWait(blockedOn)) {
-    if (typeof blockedOn.stripe_invoice_id === "string") {
-      return refuse(
-        "not_a_tax_review",
-        `deferred event ${id} is a Stripe invoice waiting for VIES to confirm its buyer's VAT number: it is issued automatically once VIES answers, or by a click on invoice_from_stripe_payment (stripeInvoiceId ${String(blockedOn.stripe_invoice_id)}) once it does. A Stripe invoice has no deferred_tax_override.`,
-      )
-    }
     if (mode !== "as_computed") {
       return refuse(
         "invalid_params",
-        `deferred event ${id} waits for VIES to confirm the buyer's VAT number (Shopify's 0 % is the reverse charge, which needs it). It is invoiced automatically once VIES answers; not to wait, use mode as_computed: it is invoiced without the number, charging the buyer's country's VAT.`,
+        `deferred event ${id} waits for VIES to confirm the buyer's VAT number (the source's 0 % is the reverse charge, which needs it). It is invoiced automatically once VIES answers; not to wait, use mode as_computed: it is invoiced without the number, charging the buyer's country's VAT${typeof blockedOn.stripe_invoice_id === "string" ? ", split from what Stripe collected" : ""}.`,
       )
     }
     return { ok: true, id, mode, row }
@@ -116,9 +113,13 @@ async function checkPark(
   // A buyer VAT number VIES does not confirm: Shopify's 0 % is the reverse charge it cannot have,
   // so only as_computed (without that number) decides it.
   if (resolvableWithoutVatId(row as { reason?: unknown }) && mode !== "as_computed") {
+    const stripeId =
+      typeof blockedOn.stripe_invoice_id === "string" ? blockedOn.stripe_invoice_id : null
     return refuse(
       "invalid_params",
-      `deferred event ${id} waits on a buyer VAT number VIES does not confirm: Shopify's tax (0 %, the reverse charge) needs that number validated. Use mode as_computed to invoice it without the number (the buyer's country's VAT), or invoice it by hand with the buyer's valid number (invoice_create_and_issue with shopify_order_id) and dismiss this park.`,
+      stripeId
+        ? `deferred event ${id} waits on a buyer VAT number VIES does not confirm: Stripe's 0 % (the reverse charge) needs that number validated. Use mode as_computed to invoice it without the number (the buyer's country's VAT, split from what Stripe collected), or correct the customer's tax ID in Stripe and issue it with invoice_from_stripe_payment (stripeInvoiceId ${stripeId}).`
+        : `deferred event ${id} waits on a buyer VAT number VIES does not confirm: Shopify's tax (0 %, the reverse charge) needs that number validated. Use mode as_computed to invoice it without the number (the buyer's country's VAT), or invoice it by hand with the buyer's valid number (invoice_create_and_issue with shopify_order_id) and dismiss this park.`,
     )
   }
   return { ok: true, id, mode, row }
@@ -263,6 +264,10 @@ async function stripeTaxOverride(
     byPerson: true,
     park: toDeferredRow(row),
     taxOverride: mode,
+    // A VAT number VIES does not confirm (or cannot be asked about): issued without it.
+    ...(resolvableWithoutVatId(row as { reason?: unknown; blocked_on?: Record<string, unknown> })
+      ? { withoutVatId: true }
+      : {}),
   })
   if (result.status === "deferred")
     return err("still_blocked", `the invoice is still blocked: ${result.words ?? result.reason}`)
