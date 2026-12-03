@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
+import UIKit
 import XCTest
 
 /// Home, Search, Sessions, dictation, the magic wand and the bug report on the stand-in
@@ -44,13 +45,23 @@ final class HomeSearchSessionsUITests: XCTestCase {
         return e.exists && e.isHittable && e.frame.minY > window.minY + 120 && e.frame.maxY < window.maxY - 100
     }
 
+    /// A slow scroll of Home: on iPad Home is the list column beside the item, so the swipe
+    /// goes on that column (a swipe mid-screen lands on the item's side and scrolls nothing).
+    private func scrollHome(_ app: XCUIApplication, up: Bool) {
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            if up { app.swipeUpColumns() } else { app.swipeDownColumns() }
+        } else {
+            if up { app.swipeUp(velocity: .slow) } else { app.swipeDown(velocity: .slow) }
+        }
+    }
+
     /// Home's decision queue (approval cards) sits above the rest of Needs you: scroll down to
     /// a row the lazy list has not built yet.
     @discardableResult
     private func reveal(_ app: XCUIApplication, _ id: String) -> XCUIElement {
         let e = element(app, id)
         for _ in 0..<12 where !(e.waitForExistence(timeout: 1) && clear(app, e)) {
-            if e.exists && e.frame.minY <= app.windows.firstMatch.frame.minY + 120 { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
+            if e.exists && e.frame.minY <= app.windows.firstMatch.frame.minY + 120 { scrollHome(app, up: false) } else { scrollHome(app, up: true) }
         }
         XCTAssertTrue(e.exists, id)
         return e
@@ -59,7 +70,7 @@ final class HomeSearchSessionsUITests: XCTestCase {
     /// Back to the top of Home (the chips and the brief), with the chips clear of the bar.
     private func toTop(_ app: XCUIApplication, _ id: String) {
         let e = element(app, id)
-        for _ in 0..<12 where !(e.waitForExistence(timeout: 1) && clear(app, e)) { app.swipeDown(velocity: .slow) }
+        for _ in 0..<12 where !(e.waitForExistence(timeout: 1) && clear(app, e)) { scrollHome(app, up: false) }
         XCTAssertTrue(e.exists, id)
     }
 
@@ -101,7 +112,11 @@ final class HomeSearchSessionsUITests: XCTestCase {
 
     func testSwipeMarksOneRowRead() {
         let app = launch()
-        reveal(app, "attention-a5").swipeLeft()
+        let row = reveal(app, "attention-a5")
+        // Drag half way to show Mark as read: XCUITest's swipeLeft can run past the full-swipe
+        // point (the row is read before the button shows), always in the iPad's narrow column.
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: row.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.5)))
         element(app, "attention-a5-read").tap()
         wait(app, "home-notice-undo")
         gone(app, "attention-a5")
@@ -121,11 +136,17 @@ final class HomeSearchSessionsUITests: XCTestCase {
         element(app, "search-chip-type-ticket").tap()
         gone(app, "search-hit-s2")
         wait(app, "search-chip-type-ticket")
+        // A ticket opens its native screen; a record the phone does not show yet opens "elsewhere".
         element(app, "search-hit-s3").tap()
+        wait(app, "ticket-stream")
+        gone(app, "destination-pending")
+        app.tapBack()
+        element(app, "search-chip-type-ticket").tap()
+        wait(app, "search-hit-s4")
+        element(app, "search-hit-s4").tap()
         wait(app, "destination-pending")
         wait(app, "elsewhere-open")
-        app.navigationBars.buttons.firstMatch.tap()
-        element(app, "search-chip-type-ticket").tap()
+        app.tapBack()
         wait(app, "search-hit-s2")
         element(app, "search-hit-s2").tap()
         wait(app, "thread-screen")
@@ -250,10 +271,17 @@ final class HomeSearchSessionsUITests: XCTestCase {
 
     // ---- bug report --------------------------------------------------------------------
 
+    /// You's "Report a bug" row sits below the fold on an iPhone: scroll to it, then open it.
+    private func openBugReport(_ app: XCUIApplication) {
+        let entry = element(app, "settings-bug-report")
+        for _ in 0..<6 where !(entry.exists && entry.isHittable) { app.swipeUpColumns() }
+        XCTAssertTrue(entry.exists && entry.isHittable, "settings-bug-report")
+        entry.tap()
+    }
+
     func testTheBugReportShowsWhatItSendsAndSendsOnce() {
         let app = launch(["-LiaisonStubTab", "you"])
-        wait(app, "settings-bug-report")
-        element(app, "settings-bug-report").tap()
+        openBugReport(app)
         wait(app, "bug-report")
         element(app, "bug-report-text").tap()
         element(app, "bug-report-text").typeText("The export drops the last row")
@@ -275,8 +303,7 @@ final class HomeSearchSessionsUITests: XCTestCase {
 
     func testATypedReportIsNotLostToAStraySwipe() {
         let app = launch(["-LiaisonStubTab", "you"])
-        wait(app, "settings-bug-report")
-        element(app, "settings-bug-report").tap()
+        openBugReport(app)
         wait(app, "bug-report-text")
         element(app, "bug-report-text").tap()
         element(app, "bug-report-text").typeText("Crash")
@@ -288,8 +315,7 @@ final class HomeSearchSessionsUITests: XCTestCase {
 
     func testATeamOnlyServerListsTheAgentsDraftInFull() {
         let app = launch(["-LiaisonStubTab", "you", "-LiaisonStubTeamOnly"])
-        wait(app, "settings-bug-report")
-        element(app, "settings-bug-report").tap()
+        openBugReport(app)
         wait(app, "bug-report-team-only")
         let draft = element(app, "bug-report-draft-d1")
         for _ in 0..<8 where !draft.exists { app.collectionViews.firstMatch.swipeUp(velocity: .slow) }

@@ -12,6 +12,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -208,5 +211,35 @@ class KnowledgeUiTest {
         assertEquals(AppTab.YOU, add.tab)
         assertEquals(listOf(YouRoute, AppSettingsRoute("knowledge", "synced-sources"), KnowledgeAddSourceRoute), add.routes)
         assertEquals(AppTab.WORK, Routes.tabOfRoute(KnowledgeFolderRoute("f")))
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-xhdpi")
+    fun aTabletPageReadsAtTheWebsWidthWithoutABackBesideTheList() {
+        // P8-F31: a page pushed full width over Knowledge, its lines running across the window.
+        val doc = KnowledgeFixtures.document(canEdit = false)
+        compose.setContent {
+            LiaisonTheme(dynamicColor = false) {
+                KnowledgeDocumentScreen(DocumentState(doc = Load(doc, loading = false), permissions = KnowledgeFixtures.READER, title = doc.title), remember { MarkdownEditorState(doc.body) }, MarkdownLinks(), null, { null }, null, false, docActions(ArrayList()), showBack = false)
+            }
+        }
+        val body = compose.onNodeWithTag(KnowledgeTags.DOC_BODY).getUnclippedBoundsInRoot()
+        assertTrue("the text column is capped: ${body.width}", body.width <= READING_WIDTH)
+        assertTrue("and centred: ${body.left}", body.left > 200.dp)
+        compose.onNodeWithTag(sh.liaison.mobile.ui.AppTags.BACK).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w400dp-h860dp-xhdpi")
+    fun aPhonePageUsesTheWholeWidthAndKeepsItsBack() {
+        val doc = KnowledgeFixtures.document(canEdit = false)
+        compose.setContent {
+            LiaisonTheme(dynamicColor = false) {
+                KnowledgeDocumentScreen(DocumentState(doc = Load(doc, loading = false), permissions = KnowledgeFixtures.READER, title = doc.title), remember { MarkdownEditorState(doc.body) }, MarkdownLinks(), null, { null }, null, false, docActions(ArrayList()))
+            }
+        }
+        val body = compose.onNodeWithTag(KnowledgeTags.DOC_BODY).getUnclippedBoundsInRoot()
+        assertEquals("the window less the 16 dp margins", 368.dp, body.width)
+        compose.onNodeWithTag(sh.liaison.mobile.ui.AppTags.BACK).assertIsDisplayed()
     }
 }

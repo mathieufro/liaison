@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -123,11 +124,12 @@ fun BlockCard(
     actions: BlockActions,
     canDrill: Boolean,
     editable: (@Composable () -> Unit)? = null,
+    margin: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
 ) {
     var menu by remember { mutableStateOf(false) }
     val loc = locale()
     Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).testTag(DashTags.block(blockId)),
+        modifier = Modifier.fillMaxWidth().padding(margin).testTag(DashTags.block(blockId)),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

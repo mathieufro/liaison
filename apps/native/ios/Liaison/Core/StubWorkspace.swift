@@ -59,8 +59,9 @@ final class StubWorkspaceClient: WorkspaceClient {
         SearchHit(id: "s1", app: "kernel", entityType: "message", entityId: "m2-3",
                   title: nil, body: "The studio monitors restock lands on Thursday, 24 units.", threadId: "t2"),
         SearchHit(id: "s2", app: "kernel", entityType: "thread", entityId: "t2", title: "Studio monitors restock", body: nil),
-        SearchHit(id: "s3", app: "tickets", entityType: "ticket", entityId: "1042",
-                  title: "Firmware update stuck at 80 %", body: "Customer reports the studio monitors firmware stops at 80 %."),
+        // The stand-in tickets' first ticket, so the hit opens its native screen.
+        SearchHit(id: "s3", app: "tickets", entityType: "ticket", entityId: "t-1",
+                  title: "Pedal board arrived with a cracked footswitch", body: "Shipped with the studio monitors order; the footswitch is cracked."),
         SearchHit(id: "s4", app: "files", entityType: "file", entityId: "f9", title: "Studio monitors datasheet.pdf", body: nil),
         SearchHit(id: "s5", app: "contacts", entityType: "contact", entityId: "c4", title: "Atelier Nord", body: "Studio monitor dealer, Lyon"),
     ]

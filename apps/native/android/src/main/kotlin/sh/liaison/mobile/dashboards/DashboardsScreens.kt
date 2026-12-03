@@ -9,6 +9,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -305,13 +307,12 @@ fun DashboardScreen(state: DashboardState, offline: Boolean, actions: DashboardA
             open == null && loaded.problem != null -> ErrorState(stringResource(R.string.kernel_dashboards_loadFailed), onRetry = actions.onRetry, testTag = DashTags.DASHBOARD_FAILED)
             open == null -> SkeletonRows("dashboards.dashboard.loading", 5)
             else -> androidx.compose.runtime.CompositionLocalProvider(LocalColourScope provides scope) {
-                LazyColumn(Modifier.fillMaxSize()) {
-                    item(key = "bar") { RangeFilterBar(open, offline, onRange = { rangeSheet = true }, onFilter = { filterSheet = it }, onResetFilters = { actions.onFilters(open.filters.reset()) }) }
-                    if (editRow && open.view.canEdit) item(key = "edit-web") { EditOnWebRow() }
-                    if (open.blocks.isEmpty()) {
-                        item(key = "empty") { EmptyState(stringResource(R.string.kernel_dashboards_emptyTitle), body = stringResource(R.string.kernel_dashboards_emptyHint), testTag = DashTags.DASHBOARD_EMPTY) }
-                    }
-                    items(DashboardBlocks.phoneOrder(open.blocks), key = { "b-${it.id}" }) { b ->
+                // One column on a phone; on a tablet the web's grid at this panel's width
+                // (core `DashboardBlocks.gridRows`: a block spans its width, one that does not fit starts a row).
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val columns = DashboardBlocks.gridColumns(maxWidth.value.toDouble())
+                    val rows = DashboardBlocks.gridRows(open.blocks, columns)
+                    val card: @Composable (sh.liaison.core.contract.CreateDashboardDataSpecBlocksItem, PaddingValues) -> Unit = { b, margin ->
                         val slot = state.blocks[b.id]
                         val editable = DashboardBlocks.editableTableOf(b)
                         BlockCard(
@@ -323,9 +324,28 @@ fun DashboardScreen(state: DashboardState, offline: Boolean, actions: DashboardA
                             actions = actions.blocks,
                             canDrill = editable == null && b.type != sh.liaison.core.contract.CreateDashboardDataSpecBlocksItemType.TEXT,
                             editable = editable?.let { e -> { actions.editableTable(e.tableId, e.columns, e.staleAfterDays) } },
+                            margin = margin,
                         )
                     }
-                    item(key = "end") { androidx.compose.foundation.layout.Spacer(Modifier.padding(24.dp)) }
+                    LazyColumn(Modifier.fillMaxSize().testTag(DashTags.grid(columns))) {
+                        item(key = "bar") { RangeFilterBar(open, offline, onRange = { rangeSheet = true }, onFilter = { filterSheet = it }, onResetFilters = { actions.onFilters(open.filters.reset()) }) }
+                        if (editRow && open.view.canEdit) item(key = "edit-web") { EditOnWebRow() }
+                        if (open.blocks.isEmpty()) {
+                            item(key = "empty") { EmptyState(stringResource(R.string.kernel_dashboards_emptyTitle), body = stringResource(R.string.kernel_dashboards_emptyHint), testTag = DashTags.DASHBOARD_EMPTY) }
+                        }
+                        if (columns == 1) {
+                            items(DashboardBlocks.phoneOrder(open.blocks), key = { "b-${it.id}" }) { b -> card(b, PaddingValues(horizontal = 16.dp, vertical = 6.dp)) }
+                        } else {
+                            items(rows, key = { "r-${it.first().block.id}" }) { row ->
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), verticalAlignment = Alignment.Top) {
+                                    row.forEach { cell -> Box(Modifier.weight(cell.span.toFloat())) { card(cell.block, PaddingValues(horizontal = 6.dp, vertical = 6.dp)) } }
+                                    val left = columns - row.sumOf { it.span }
+                                    if (left > 0) androidx.compose.foundation.layout.Spacer(Modifier.weight(left.toFloat()))
+                                }
+                            }
+                        }
+                        item(key = "end") { androidx.compose.foundation.layout.Spacer(Modifier.padding(24.dp)) }
+                    }
                 }
             }
         }

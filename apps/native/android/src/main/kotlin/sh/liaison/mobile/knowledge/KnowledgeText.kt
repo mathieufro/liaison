@@ -70,6 +70,9 @@ object KnowledgeTags {
     const val DOC_STATUS = "knowledge.document.status"
     const val DOC_META = "knowledge.document.meta"
     const val DOC_ACTIONS = "knowledge.document.actions"
+
+    /** The page's text column (capped at the reading width on a tablet). */
+    const val DOC_BODY = "knowledge.document.body"
     const val DOC_VERIFY = "knowledge.document.verify"
     const val DOC_SHARE = "knowledge.document.share"
     const val DOC_COPY_LINK = "knowledge.document.copyLink"
