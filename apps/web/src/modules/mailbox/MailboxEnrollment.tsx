@@ -29,6 +29,7 @@ import {
   wrapWithPassphrase,
   zeroBytes,
 } from "@liaison/mailbox-crypto/src/client"
+import { ApiError } from "~/lib/api-error"
 import { type Component, createResource, createSignal, onMount, Show } from "solid-js"
 import { useI18n } from "~/modules/i18n/i18n-context"
 import { startMailboxCryptoWorker } from "~/modules/mailbox/crypto-worker-boot"
@@ -309,7 +310,16 @@ export const MailboxEnrollment: Component<MailboxEnrollmentProps> = (props) => {
       props.onEnrolled?.()
     } catch (error) {
       console.error("[mailbox] the mailbox setup was not saved", error)
-      setEnrollError(i18n.t("kernel.mailboxEncryption.enrollment.saveFailed"))
+      // A refusal is not a hiccup: "try again" would fail the same way. Say
+      // what is missing (the server refuses an owner whose role cannot write
+      // mail accounts, so the mailbox would never leave enrollment-pending).
+      setEnrollError(
+        i18n.t(
+          error instanceof ApiError && error.status === 403
+            ? "kernel.mailboxEncryption.enrollment.notAllowed"
+            : "kernel.mailboxEncryption.enrollment.saveFailed",
+        ),
+      )
     } finally {
       setBusy(false)
     }
