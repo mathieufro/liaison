@@ -130,7 +130,7 @@ class MailboxControllerTest {
             if (seen.path == "/api/users/me") {
                 json("""{"data":{"id":"$userId","orgId":"o","name":"Ada","email":"ada@example.com","avatarUrl":null,"totpEnabled":false,"status":"active","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z"}}""")
             } else {
-                base.handler(seen)
+                base.handler.invoke(this, seen)
             }
         }
         val pins = InMemorySecureStore()
