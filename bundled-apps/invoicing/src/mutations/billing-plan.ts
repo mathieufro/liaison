@@ -406,13 +406,25 @@ export async function billingPlanSet(ctx: MutationsCtx, input: BillingPlanSetInp
       "plan_on_rate_project",
       `This project bills ${read.basis === "retainer" ? "a monthly retainer" : `by the ${read.basis === "daily" ? "day" : "hour"}`}, from planned vs done, so a billing plan was not saved. Change its billing terms to a fixed price first.`,
     )
+  // The read answers the project's open tasks. A task the stored plan already names that has since
+  // been archived or deleted stays on its step as it was: refusing it would leave the plan
+  // uneditable for a reason the person cannot fix here. Only a task the plan did not name yet must
+  // be an open task of this project.
   const known = new Set(read.tasks.map((t) => t.id))
-  const missingTask = taskIds.find((t) => !known.has(t))
-  if (missingTask)
+  const stored = new Set(
+    current.flatMap((s) => (typeof s.task_id === "string" && s.task_id !== "" ? [s.task_id] : [])),
+  )
+  const missingTask = taskIds.find((t) => !known.has(t) && !stored.has(t))
+  if (missingTask) {
+    const pos = steps.findIndex((s) => s.taskId === missingTask) + 1
     return refuse(
       "task_not_in_project",
-      `Task ${missingTask} is not a task of this project. No plan was saved.`,
+      `Step ${pos} (${steps[pos - 1]?.label ?? ""}) names task ${missingTask}, which is not an open task of this project (it may be archived, deleted or another project's). Name one of this project's open tasks. No plan was saved.`,
     )
+  }
+  const goneSteps = steps.flatMap((s, i) =>
+    s.taskId && !known.has(s.taskId) ? [`step ${i + 1} (${s.label})`] : [],
+  )
   for (const t of taskIds) {
     const other = await one(ctx, "billing_steps", { task_id: t })
     if (other && other.billing_project_id !== projectId)
@@ -484,7 +496,10 @@ export async function billingPlanSet(ctx: MutationsCtx, input: BillingPlanSetInp
             currency,
           )} deducted at the final`
         : "") +
-      ". Nothing was invoiced. Draft each milestone's invoice once its task is done (milestone_draft_create with the task); a done milestone with no invoice is raised on Home within the hour.",
+      ". Nothing was invoiced. Draft each milestone's invoice once its task is done (milestone_draft_create with the task); a done milestone with no invoice is raised on Home within the hour." +
+      (goneSteps.length
+        ? ` The task of ${goneSteps.join(", ")} was archived or deleted, so ${goneSteps.length === 1 ? "that step is" : "those steps are"} not invoiced by a task being done: link ${goneSteps.length === 1 ? "it" : "each"} to an open task of the project with billing_plan_set.`
+        : ""),
   }
 }
 

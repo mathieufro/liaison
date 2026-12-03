@@ -76,6 +76,35 @@ describe("a billing plan", () => {
     }
   })
 
+  test("a stored step whose task was archived keeps it and the plan stays editable; a new unknown task is refused", async () => {
+    const h = harness()
+    await withPlan(h)
+    // The final's task is archived: the projects read no longer answers it.
+    h.tasks.delete(T_LAUNCH)
+    const relabeled = PLAN_STEPS.map((s) => (s.label === "Gamma" ? { ...s, label: "Gamma v2" } : s))
+    const res = await billingPlanSet(h.ctx, {
+      projectId: PROJECT,
+      quoteDocumentId: QUOTE,
+      steps: relabeled,
+    })
+    expect(res.status).toBe("completed")
+    const msg = (res as { message: string }).message
+    expect(msg).toContain("step 5 (Launch) was archived or deleted")
+    expect(msg).toContain("link it to an open task")
+    const launch = h.db.__all("billing_steps").find((s) => s.label === "Launch")
+    expect(launch?.task_id).toBe(T_LAUNCH)
+    expect(h.db.__all("billing_steps").some((s) => s.label === "Gamma v2")).toBe(true)
+    // A task the plan never named must be an open task of the project.
+    const foreign = "0b7c4e2a-0000-4000-8000-0000000000ff"
+    const refused = await billingPlanSet(h.ctx, {
+      projectId: PROJECT,
+      quoteDocumentId: QUOTE,
+      steps: PLAN_STEPS.map((s) => (s.label === "Gamma" ? { ...s, taskId: foreign } : s)),
+    })
+    expect(refused).toMatchObject({ status: "error", error: { code: "task_not_in_project" } })
+    expect((refused as { error: { message: string } }).error.message).toContain("Step 4 (Gamma)")
+  })
+
   test("the milestone read hands invoicing no assignee or time", async () => {
     const h = harness()
     await withPlan(h)
