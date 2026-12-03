@@ -9,6 +9,7 @@ import { FR_LEGAL_MENTIONS } from "../einvoicing/test-fixtures"
 import type { MutationsCtx } from "../mutations"
 import type { MockDb } from "../test-db"
 import { testTime } from "../test-time"
+import { viesConfirms } from "../test-vies"
 
 export const ISSUER_ROW = {
   ...FR_LEGAL_MENTIONS,
@@ -105,9 +106,11 @@ export function issuePipelineCtx(db: MockDb): {
   messages: MutationsCtx["messages"]
   requestApproval: MutationsCtx["requestApproval"]
   executeTool: MutationsCtx["executeTool"]
+  fetch: MutationsCtx["fetch"]
 } {
   let idSeq = 0
   return {
+    fetch: viesConfirms,
     getUserId: async () => "system",
     // The kernel always injects `emit` alongside the rest of the issue pipeline
     // (creditNoteCreateAndIssue's kernel audit trail calls it unconditionally).

@@ -8,6 +8,8 @@
 const PERSON_REASONS: Readonly<Record<string, string>> = {
   buyer_vat_id_required:
     "the customer looks like a business but has no VAT number on record. Add their VAT number, or confirm they are a private person",
+  vat_id_unverified:
+    "the customer's VAT number is not validated in VIES, so it cannot be invoiced without VAT. Correct the number, or remove it so VAT is charged",
   buyer_territory_required: "the customer's territory needs a decision",
   issuer_not_found: "its issuer profile is gone",
   invalid_lines: "a line of the draft is not valid",

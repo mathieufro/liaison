@@ -46,6 +46,7 @@ import {
   type PreviewedDocument,
   type PreviewParent,
   previewDocument,
+  VatIdUnverifiedRefusal,
 } from "../issue"
 import { civilDateOf, type IssueDateParts, issueDateParts } from "../issue-date"
 import { deliveryFileId } from "../legal-originals/delivery"
@@ -1485,6 +1486,22 @@ export async function issueOrderFlow(
     try {
       issueResult = await issueDocument(ctx, issueInput)
     } catch (err) {
+      // A VAT number VIES did not confirm never earns the reverse charge: the order waits for a
+      // person on the tax question, nothing issued and no number used (every split shares the
+      // buyer, so the first one stops here).
+      if (err instanceof VatIdUnverifiedRefusal) {
+        return parkForTaxReview(ctx, parkPayload, orderNumber, src, {
+          status: "awaiting_data",
+          reason: "vat_id_unverified",
+          blocked_on: {
+            kind: "tax_rate",
+            treatment: "eu_reverse_charge",
+            counterparty_country: err.taxCountry,
+            vat_id: err.vatId,
+            detail: err.error.message,
+          },
+        })
+      }
       // A foreign-currency e-invoice the ECB could not price is refused before numbering (its
       // Factur-X needs the EUR VAT total). Defer it: the deferred retry re-runs this handler,
       // which warms the rate again. Nothing of this split was persisted.

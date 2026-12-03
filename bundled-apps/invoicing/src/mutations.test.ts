@@ -103,6 +103,7 @@ import {
 } from "./summarizers"
 import { createMockDb, type MockDb } from "./test-db"
 import { testTime } from "./test-time"
+import { viesConfirms } from "./test-vies"
 
 interface MockExtras {
   threadPosts: Array<{
@@ -315,6 +316,7 @@ function makeCtx(opts?: {
   }
 
   const ctx: MutationsCtx = {
+    fetch: viesConfirms,
     getUserId: async () => opts?.actorUserId ?? "user-1",
     approval: opts?.approval ?? null,
     db,
@@ -10576,7 +10578,7 @@ describe("intra-EU business buyer guard", () => {
     )
   })
 
-  test("an invalid VAT number is refused; a VIES outage lets it through, said on the card", async () => {
+  test("an invalid VAT number is refused; so is one VIES could not confirm, or another state's: no reverse charge on an unvalidated number", async () => {
     const bad = itCtx({ vies: "invalid" })
     const pre = await proformaCreateAndIssuePreflight(
       bad.ctx,
@@ -10585,13 +10587,25 @@ describe("intra-EU business buyer guard", () => {
     if (!("error" in pre)) throw new Error("an invalid VAT number was accepted")
     expect(pre.error.code).toBe("vat_id_invalid")
 
-    const down = itCtx({ vies: "down" })
+    // A VIES outage is no validation: refused, nothing staged or created.
+    const down = itCtx({ vies: "down", approved: true })
     const params = proforma({ ...itBuyer, vat_id: VALID_VAT })
-    expect(await proformaCreateAndIssuePreflight(down.ctx, params)).toEqual({ ok: true })
-    const card = await summarizeProformaCreateAndIssue(params, undefined, {
-      context: await documentsIssuePreview(down.ctx, params),
-    })
-    expect(card.lines.join("\n")).toContain("NOT verified (VIES unavailable)")
+    const preDown = await proformaCreateAndIssuePreflight(down.ctx, params)
+    if (!("error" in preDown)) throw new Error("an unconfirmed VAT number was accepted")
+    expect(preDown.error.code).toBe("vat_id_unverified")
+    const res = await proformaCreateAndIssue(down.ctx, params)
+    expect(res.status).toBe("error")
+    expect(down.db.__all("documents").filter((d) => d.type === "proforma")).toHaveLength(0)
+
+    // A number of another member state is never the Italian buyer's: refused before VIES.
+    const other = itCtx({ approved: true })
+    const preOther = await proformaCreateAndIssuePreflight(
+      other.ctx,
+      proforma({ ...itBuyer, vat_id: "FR00000000000" }),
+    )
+    if (!("error" in preOther)) throw new Error("another state's VAT number was accepted")
+    expect(preOther.error.code).toBe("vat_id_unverified")
+    expect(other.viesCalls).toHaveLength(0)
   })
 
   test("a VAT number on an earlier document for the same CONTACT is filled in, and the card says where from", async () => {

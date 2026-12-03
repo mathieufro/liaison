@@ -22,6 +22,7 @@ import { deferredList } from "../reads"
 import { createMockDb, type MockDb } from "../test-db"
 import { LedgerDouble } from "../test-effects"
 import { testTime } from "../test-time"
+import { viesConfirms } from "../test-vies"
 import { deferredRetryJobHandler } from "./deferred-dispatch"
 import {
   adaptShopifyOrderCreatedEvent,
@@ -165,6 +166,7 @@ function makeCtx(opts?: {
   }
 
   const ctx: OrderPaidCtx = {
+    fetch: viesConfirms,
     getUserId: async () => "user-1",
     approval: opts?.approval ?? null,
     db,
@@ -1219,40 +1221,47 @@ describe("adaptShopifyOrderCreatedEvent (cross-app contract)", () => {
     expect(p.total_price_minor).toBe("1200")
   })
 
-  test("a buyer VAT number on an EU cross-border order triggers reverse charge without any lookup", async () => {
-    // The buyer's VAT number is the buyer's own declaration: no registry check sits between it and
-    // the reverse-charge treatment, and the handler makes no network call for it.
+  test("a buyer VAT number on an EU cross-border order earns the reverse charge only once VIES confirms it", async () => {
+    // A VAT number checked for nothing but its format never earns 0 % VAT: VIES must confirm it
+    // for the buyer's member state. Confirmed: reverse charge. Not valid: the order waits for a
+    // person on the tax question, and no invoice or number is made.
+    const order = basePayload({
+      customer: {
+        id: "c-eu",
+        email: "buyer@example.com",
+        contact_id: "contact-1",
+        country: "DE",
+        legal_name: "EU Buyer GmbH",
+        vat_id: "DE123456789",
+        address: "Hauptstrasse 5, 10115 Berlin",
+      },
+      line_items: [
+        { id: "prod-1", description: "Software", quantity: "1", unit_price_minor: 10000n },
+      ],
+    })
+    const confirmed = makeCtx({
+      issuerProfiles: [{ profile: issuerFR, shopify_shop_id: "shop-1" }],
+    })
+    expect((await onShopifyOrderPaid(order, confirmed.ctx)).status).toBe("ok")
+    const docs = confirmed.db.__all("documents") as Array<Record<string, unknown>>
+    expect(docs.some((d) => d.tax_treatment === "eu_reverse_charge")).toBe(true)
+
     let fetched = false
     const { ctx, db } = makeCtx({
       issuerProfiles: [{ profile: issuerFR, shopify_shop_id: "shop-1" }],
     })
-    const result = await onShopifyOrderPaid(
-      basePayload({
-        customer: {
-          id: "c-eu",
-          email: "buyer@example.com",
-          contact_id: "contact-1",
-          country: "DE",
-          legal_name: "EU Buyer GmbH",
-          vat_id: "DE123456789",
-          address: "Hauptstrasse 5, 10115 Berlin",
-        },
-        line_items: [
-          { id: "prod-1", description: "Software", quantity: "1", unit_price_minor: 10000n },
-        ],
-      }),
-      {
-        ...ctx,
-        fetch: async () => {
-          fetched = true
-          return { status: 200, headers: {}, body: JSON.stringify({ isValid: false }) }
-        },
-      } as typeof ctx,
-    )
-    expect(result.status).toBe("ok")
-    expect(fetched).toBe(false)
-    const docs = db.__all("documents") as Array<Record<string, unknown>>
-    expect(docs.some((d) => d.tax_treatment === "eu_reverse_charge")).toBe(true)
+    const result = await onShopifyOrderPaid(order, {
+      ...ctx,
+      fetch: async () => {
+        fetched = true
+        return { status: 200, headers: {}, body: JSON.stringify({ isValid: false }) }
+      },
+    } as typeof ctx)
+    expect(result.status).toBe("deferred")
+    expect(fetched).toBe(true)
+    expect(db.__all("documents")).toHaveLength(0)
+    const park = db.__all("deferred_events")[0] as Record<string, unknown>
+    expect(park.reason).toBe("vat_id_unverified")
   })
 
   test("an order above the threshold issues its computed total with no card, not the Shopify gross total", async () => {

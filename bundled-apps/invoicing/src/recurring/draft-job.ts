@@ -22,7 +22,7 @@ import type { ErrorEnvelope } from "../mutations/shared"
 import { dueOn, scheduleTermsDays } from "../payment-terms"
 import { recipientOf } from "../recipient"
 import { type CurrentDraft, linesSignature, periodLabel, runItemFlags } from "./flags"
-import { rowIssuerHold, runItemState } from "./item-state"
+import { rowIssuerHold, rowVatHold, runItemState } from "./item-state"
 import { isRetainerSchedule, monthOf, termsForMonth } from "./retainer"
 import { plannedAmounts } from "./row-amounts"
 import {
@@ -340,7 +340,8 @@ async function draftSchedule(
   const rowState = runItemState(
     draftRow ?? docRow,
     lines,
-    await rowIssuerHold(ctx, draftRow ?? docRow, s as unknown as Row),
+    (await rowIssuerHold(ctx, draftRow ?? docRow, s as unknown as Row)) ??
+      (await rowVatHold(ctx, draftRow ?? docRow)),
   )
   const missing = rowState.state === "needs_fix"
   const position = (await runItems(ctx, runId)).length + 1

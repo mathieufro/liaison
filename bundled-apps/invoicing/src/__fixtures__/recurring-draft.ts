@@ -5,6 +5,7 @@
 import type { RunCtx } from "../recurring/run-card"
 import { weekdayOf } from "../recurring/schedule"
 import { createMockDb, type MockDb } from "../test-db"
+import { viesConfirms } from "../test-vies"
 
 export const ISSUER = "11111111-1111-4111-8111-111111111111"
 export const CONTACT = "22222222-2222-4222-8222-222222222222"
@@ -147,6 +148,7 @@ export function harness(
   }
   let n = 0
   h.ctx = {
+    fetch: viesConfirms,
     db: db as never,
     getUserId: async () => "user-person",
     approval: null,

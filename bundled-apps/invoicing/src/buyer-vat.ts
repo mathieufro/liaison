@@ -7,9 +7,10 @@
 // consumer sale with VAT nobody owes. So the server never takes a missing VAT number on trust, and
 // never takes the agent's word that the buyer is a consumer either:
 //
-//   - a supplied VAT number is checked against VIES (a short deadline): invalid is refused, an
-//     outage is let through and said on the approval card ("not verified, VIES unavailable"), and
-//     a VIES-registered name that does not match the buyer is flagged there;
+//   - a supplied VAT number is checked against VIES (a short deadline): only a number VIES confirms
+//     for the buyer's member state earns the reverse charge, so invalid, an outage and another
+//     member state's number are refused, and a VIES-registered name that does not match the buyer
+//     is flagged on the approval card;
 //   - the org's own data is ALWAYS searched for signs the buyer is a business (earlier documents
 //     for the same contact, email or address, however the address is written; the buyer's Shopify
 //     orders and customer record by email, by those documents' order numbers, by name and by
@@ -796,6 +797,33 @@ export async function viesCheck(
   return { status: r.isValid ? "valid" : "invalid", name: r.name, address: r.address }
 }
 
+/** Why a VAT number does not earn the reverse charge, or "valid" when it does. */
+export type ReverseChargeVatStanding = "valid" | "invalid" | "unavailable" | "other_country"
+
+/**
+ * Whether a VAT number earns the 0 % reverse charge to a buyer in `taxCountry`: only a number
+ * VIES answers valid, registered in that member state. A number checked for its format only, one
+ * VIES says is not valid or could not be asked about, and another member state's number never do:
+ * the sale then takes the VAT it would have without one, or waits for a person.
+ */
+export async function reverseChargeVatStanding(
+  ctx: Pick<BuyerVatCtx, "fetch">,
+  vat: string | null | undefined,
+  taxCountry: string,
+): Promise<ReverseChargeVatStanding> {
+  const compact = (vat ?? "").replace(/[\s.-]/g, "").toUpperCase()
+  if (!compact) return "invalid"
+  if (isOtherStatesVat(compact, taxCountry)) return "other_country"
+  return (await viesCheck(ctx, compact, taxCountry.trim().toUpperCase())).status
+}
+
+/** A VAT number whose prefix names another member state than the buyer's (Greece is EL). */
+export function isOtherStatesVat(vat: string, taxCountry: string): boolean {
+  const compact = vat.replace(/[\s.-]/g, "").toUpperCase()
+  const dest = taxCountry.trim().toUpperCase()
+  return /^[A-Z]{2}/.test(compact) && compact.slice(0, 2) !== (dest === "GR" ? "EL" : dest)
+}
+
 /** The facts for a VAT number the document will carry, with what VIES said about it. */
 function vatFacts(
   vat: string,
@@ -855,7 +883,20 @@ export async function checkBuyerVat(
     )
   }
   if (suppliedVat) {
+    // Only a VAT number VIES confirms for the buyer's member state earns the reverse charge.
+    if (isOtherStatesVat(suppliedVat, dest)) {
+      return refuse(
+        "vat_id_unverified",
+        `The VAT number ${suppliedVat} is not a number of ${dest}, the buyer's member state, so it cannot carry the reverse charge (0 % VAT). Nothing was created. Pass the buyer's own ${dest} VAT number (check it with invoicing__vat_validate), or remove it so the buyer is charged VAT.`,
+      )
+    }
     const v = await viesCheck(ctx, suppliedVat, dest)
+    if (v.status === "unavailable") {
+      return refuse(
+        "vat_id_unverified",
+        `VIES could not confirm the VAT number ${suppliedVat} (not reachable or not checked), and the reverse charge (0 % VAT) needs a validated number. Nothing was created. Check it with invoicing__vat_validate and call again once VIES confirms it, or remove it so the buyer is charged VAT.`,
+      )
+    }
     if (v.status === "invalid") {
       return refuse(
         "vat_id_invalid",
@@ -924,17 +965,21 @@ export async function checkBuyerVat(
     }
   }
 
-  // One VAT number on record by a strong match: fill it in, after VIES confirms it is not invalid.
+  // One VAT number on record by a strong match: fill it in once VIES confirms it.
   if (strong.length === 1) {
     const only = strong[0]!
     const v = await viesCheck(ctx, only.vat, dest)
-    if (v.status !== "invalid") {
+    if (v.status === "valid") {
       return {
         ok: true,
         facts: vatFacts(only.vat, "prior_document", only.from, v, input.counterparty.legal_name),
       }
     }
-    ev.lines.push(`the VAT number ${only.vat} on ${only.from} is NOT valid in VIES any more`)
+    ev.lines.push(
+      v.status === "invalid"
+        ? `the VAT number ${only.vat} on ${only.from} is NOT valid in VIES any more`
+        : `the VAT number ${only.vat} on ${only.from} could not be confirmed in VIES`,
+    )
   }
   if (ev.lines.length === 0 && weak.length === 0) {
     return {

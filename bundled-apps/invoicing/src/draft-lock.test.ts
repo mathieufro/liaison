@@ -9,6 +9,7 @@ import { describe, expect, test } from "bun:test"
 import { documentsUpdate, draftsCreate, draftsUpdate, type MutationsCtx } from "./mutations"
 import { createMockDb, type MockDb } from "./test-db"
 import { testTime } from "./test-time"
+import { viesConfirms } from "./test-vies"
 
 const ISSUER = {
   id: "iss-1",
@@ -53,6 +54,7 @@ const LINE = {
 function makeCtx(): { ctx: MutationsCtx; db: MockDb } {
   const db = createMockDb({ seed: { issuer_profiles: [ISSUER] } })
   const ctx: MutationsCtx = {
+    fetch: viesConfirms,
     getUserId: async () => "user-1",
     approval: null,
     db,

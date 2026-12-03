@@ -794,6 +794,29 @@ export async function onStripeInvoiceFinalized(
     if (!other) throw err
     return alreadyInvoiced(ctx, p, other)
   }
+  if (!issued.ok && issued.error.error.code === "vat_id_unverified") {
+    // A VAT number VIES did not confirm never earns the reverse charge: the invoice waits for a
+    // person on the tax question, and no number is taken.
+    const words = issued.error.error.message
+    if (opts.byPerson) return refuseClick(ctx, opts.park, "vat_id_unverified", words)
+    const def = await parkInvoice(ctx, p, "awaiting_data", "vat_id_unverified", STRIPE_TAX_PARK, {
+      vat_id: counterparty.vat_id,
+    })
+    if (def.created && ctx.emit) {
+      await ctx.emit({
+        entity: "deferred",
+        action: "stripe_tax_review",
+        entityId: def.id,
+        data: {
+          deferred_id: def.id,
+          stripe_invoice_id: p.stripe_invoice_id,
+          reason: words,
+          resolved: false,
+        },
+      })
+    }
+    return { status: "deferred", deferred_id: def.id, reason: "awaiting_data" }
+  }
   if (!issued.ok) return { status: "error", error: issued.error.error }
   await closeSale(ctx, saleNames(p), "issued")
   await linkBack(ctx, p.stripe_invoice_id, issued.result.document_id, issued.result.number ?? null)

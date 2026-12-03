@@ -5,7 +5,9 @@
 
 import { describe, expect, test } from "bun:test"
 import { CONTACT, harness, previousDoc, schedule } from "../__fixtures__/recurring-draft"
+import { createMockDb } from "../test-db"
 import { recurringDraftJob } from "./draft-job"
+import { rowVatHold, VAT_UNVERIFIED } from "./item-state"
 
 describe("the month-end draft job", () => {
   test("the job drafts one unnumbered draft per due schedule from the schedule alone and stores the period", async () => {
@@ -433,5 +435,58 @@ describe("the month-end draft job", () => {
       document_id: whole.id,
       state: "ready",
     })
+  })
+})
+
+describe("a month-end row whose VAT number is not validated is not ready", () => {
+  const ISSUER_ID = "iss-vat"
+  const db = createMockDb({
+    seed: { issuer_profiles: [{ id: ISSUER_ID, country: "FR", legal_name: "Maison Nord SARL" }] },
+  })
+  const draft = (over: Record<string, unknown> = {}) => ({
+    issuer_profile_id: ISSUER_ID,
+    counterparty_country: "DE",
+    counterparty_vat_id: "DE298765432",
+    ...over,
+  })
+  const vies =
+    (answer: "valid" | "invalid" | "down") =>
+    async (): Promise<{ status: number; headers: Record<string, string>; body: string }> => {
+      if (answer === "down") throw new Error("connect ETIMEDOUT")
+      return {
+        status: 200,
+        headers: {},
+        body: JSON.stringify({ isValid: answer === "valid", userError: answer.toUpperCase() }),
+      }
+    }
+
+  test("VIES not reachable, or saying invalid: the row needs a fix (no reverse charge on it)", async () => {
+    expect(await rowVatHold({ db, fetch: vies("down") }, draft())).toBe(VAT_UNVERIFIED)
+    expect(await rowVatHold({ db, fetch: vies("invalid") }, draft())).toBe(VAT_UNVERIFIED)
+    expect(await rowVatHold({ db }, draft())).toBe(VAT_UNVERIFIED)
+  })
+
+  test("another member state's number for the buyer (FR00000000000 for a German buyer) needs a fix", async () => {
+    expect(
+      await rowVatHold(
+        { db, fetch: vies("valid") },
+        draft({ counterparty_vat_id: "FR00000000000" }),
+      ),
+    ).toBe(VAT_UNVERIFIED)
+  })
+
+  test("a validated EU business number is ready for the reverse charge", async () => {
+    expect(await rowVatHold({ db, fetch: vies("valid") }, draft())).toBeNull()
+  })
+
+  test("a domestic buyer, or no VAT number, is not a reverse charge: nothing to hold", async () => {
+    const down = { db, fetch: vies("down") }
+    expect(
+      await rowVatHold(
+        down,
+        draft({ counterparty_country: "FR", counterparty_vat_id: "FR00000000000" }),
+      ),
+    ).toBeNull()
+    expect(await rowVatHold(down, draft({ counterparty_vat_id: null }))).toBeNull()
   })
 })

@@ -28,6 +28,7 @@ import {
 import { retainerTimeboxRoll } from "./retainer-timebox-roll"
 import { createMockDb, type MockDb } from "./test-db"
 import { testTime } from "./test-time"
+import { viesConfirms } from "./test-vies"
 import { previewTotals } from "./tools/preview-totals"
 
 type Row = Record<string, unknown>
@@ -142,6 +143,7 @@ function harness(opts: { schedule?: Row; docs?: Row[]; lines?: Row[]; scopes?: s
   const approvals: Array<Row & { id: string; status: string }> = []
   const scopes = new Set(opts.scopes ?? ["invoicing:documents:write"])
   const ctx = {
+    fetch: viesConfirms,
     getUserId: async () => "user-1",
     approval: null,
     db,
@@ -975,6 +977,7 @@ function scheduleCtx(opts: { scopes?: string[]; seed?: Row[] } = {}) {
   const calls: Row[] = []
   const scopes = new Set(opts.scopes ?? ["invoicing:documents:write", "projects:money:write"])
   const ctx = {
+    fetch: viesConfirms,
     getUserId: async () => "user-1",
     db: db as never,
     time: testTime(),

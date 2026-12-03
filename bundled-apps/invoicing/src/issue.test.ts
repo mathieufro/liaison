@@ -10,12 +10,14 @@
 // real runtime.
 
 import { describe, expect, test } from "bun:test"
+import { reverseChargeVatStanding } from "./buyer-vat"
 import { FxRateUnavailableError } from "./einvoicing/fx"
 import { EinvoiceGateRefusal } from "./einvoicing/gate"
 import { FICTIONAL_SIRENS, FR_SELLER_IDENTITY } from "./einvoicing/test-fixtures"
-import { type IssueCtx, type IssueInput, issueDocument } from "./issue"
+import { type IssueCtx, type IssueInput, issueDocument, VatIdUnverifiedRefusal } from "./issue"
 import { createMockDb, type MockDb } from "./test-db"
 import { testTime } from "./test-time"
+import { viesConfirms } from "./test-vies"
 
 // ── In-memory ctx scaffold ──────────────────────────────────────────────
 
@@ -90,6 +92,7 @@ function makeCtx(opts?: {
   const failThreadPost = !!opts?.failThreadPost
 
   const ctx: IssueCtx = {
+    fetch: viesConfirms,
     getUserId: async () => "user-1",
     db,
     time: testTime(),
@@ -1187,5 +1190,75 @@ describe("issueDocument commits number, document and lines in one batch", () => 
       Array.from({ length: 8 }, (_, i) => `INV-2026-000${i + 1}`),
     )
     expect(new Set(db.__all("documents").map((d) => d.number_int)).size).toBe(8)
+  })
+})
+
+describe("the reverse charge needs a validated VAT number, on every issue", () => {
+  /** VIES as the test says: valid, invalid, or not reachable. */
+  const vies =
+    (answer: "valid" | "invalid" | "down"): NonNullable<IssueCtx["fetch"]> =>
+    async () => {
+      if (answer === "down") throw new Error("connect ETIMEDOUT")
+      const isValid = answer === "valid"
+      return {
+        status: 200,
+        headers: {},
+        body: JSON.stringify({ isValid, userError: isValid ? "VALID" : "INVALID" }),
+      }
+    }
+  const issue = (ctx: IssueCtx, counterparty: IssueInput["counterparty"]) =>
+    issueDocument(ctx, {
+      type: "invoice",
+      operation_category: "goods",
+      issuer: issuerFR,
+      counterparty,
+      draft: baseDraft(),
+    })
+
+  for (const [answer, standing] of [
+    ["down", "unavailable"],
+    ["invalid", "invalid"],
+  ] as const) {
+    test(`VIES ${answer}: no reverse charge, nothing issued and no number used`, async () => {
+      const { ctx, db } = makeCtx()
+      ctx.fetch = vies(answer)
+      const err = await issue(ctx, counterpartyDE).catch((e: unknown) => e)
+      expect(err).toBeInstanceOf(VatIdUnverifiedRefusal)
+      expect((err as VatIdUnverifiedRefusal).error.code).toBe("vat_id_unverified")
+      expect((err as VatIdUnverifiedRefusal).standing).toBe(standing)
+      expect(db.__all("documents")).toHaveLength(0)
+      expect(db.__all("__sequences")).toHaveLength(0)
+    })
+  }
+
+  test("a number of another member state (FR00000000000, an Italian one, for a German buyer) is no reverse charge, VIES not even asked", async () => {
+    let asked = false
+    const fetch: NonNullable<IssueCtx["fetch"]> = async () => {
+      asked = true
+      return { status: 200, headers: {}, body: JSON.stringify({ isValid: true }) }
+    }
+    expect(await reverseChargeVatStanding({ fetch }, "FR00000000000", "DE")).toBe("other_country")
+    expect(await reverseChargeVatStanding({ fetch }, "IT01234567890", "DE")).toBe("other_country")
+    expect(asked).toBe(false)
+    // Greece registers as EL.
+    expect(await reverseChargeVatStanding({ fetch }, "EL123456789", "GR")).toBe("valid")
+  })
+
+  test("a validated EU business number still gets the reverse charge", async () => {
+    const { ctx, db } = makeCtx()
+    ctx.fetch = vies("valid")
+    await issue(ctx, counterpartyDE)
+    const doc = db.__all("documents")[0]!
+    expect(doc.tax_treatment).toBe("eu_reverse_charge")
+    expect(doc.tax_total_minor).toBe("0")
+  })
+
+  test("a domestic buyer's number is never asked about: French VAT at 20 %", async () => {
+    const { ctx, db } = makeCtx()
+    ctx.fetch = vies("down")
+    await issue(ctx, { ...counterpartyFR, vat_id: "FR00000000000" })
+    const doc = db.__all("documents")[0]!
+    expect(doc.tax_treatment).toBe("eu_domestic")
+    expect(doc.tax_total_minor).toBe("2000")
   })
 })

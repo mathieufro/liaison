@@ -12,6 +12,7 @@ import {
   type DraftLineInput,
   issueDocument,
   taxCountryOf,
+  VatIdUnverifiedRefusal,
 } from "../issue"
 import { issueDateParts } from "../issue-date"
 import { issuerLacksVatId } from "../issuer-vat-note"
@@ -217,7 +218,13 @@ async function issueFromDraftWithGating(
     draft,
     buildIssueInputFromDraft(draft, issuer, counterparty, when),
   )
-  const result = await issueDocument(ctx, issueInput)
+  let result: Awaited<ReturnType<typeof issueDocument>>
+  try {
+    result = await issueDocument(ctx, issueInput)
+  } catch (err) {
+    if (err instanceof VatIdUnverifiedRefusal) return { status: "error", error: err.error }
+    throw err
+  }
   return {
     status: "completed",
     document_id: result.document_id,
@@ -652,6 +659,7 @@ async function createAndIssueGenerically(
   try {
     result = await issueDocument(ctx, issueInput)
   } catch (err) {
+    if (err instanceof VatIdUnverifiedRefusal) return { status: "error", error: err.error }
     // The partial UNIQUE on shopify_draft_order_id fired: another delivery of the same
     // draft-order event won the race between our read above and this insert. Resolve by
     // re-reading rather than surfacing a 23505 the caller cannot act on -- the outcome the

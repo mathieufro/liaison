@@ -28,6 +28,7 @@
 // the snapshotted line — this is enforced by storing the values inline on
 // the document_lines row rather than referencing the overlay.
 
+import { type ReverseChargeVatStanding, reverseChargeVatStanding } from "./buyer-vat"
 import type { CrossAppExecuteTool } from "./cross-app"
 import type { CustomerKind, Regime } from "./einvoicing/classify"
 import { classifyRegime } from "./einvoicing/classify"
@@ -64,6 +65,7 @@ import { hasLegalOriginal, recordLegalOriginal } from "./legal-originals/record"
 import { documentRollup, lineAmounts, sourceLineTax } from "./money"
 import { numberingSequence } from "./numbering"
 import { dueOn, paymentTermsOf } from "./payment-terms"
+import type { ReadsFetch } from "./reads"
 import type { PlaceOfSupply } from "./sale-tax"
 import { classify, operationLabel } from "./tax"
 import { vatTerritoryOf } from "./vat-territory"
@@ -389,6 +391,32 @@ export interface Draft {
  */
 export type DocumentScope = "goods" | "software"
 
+/** Why a VAT number does not earn the reverse charge, as a person reads it. */
+const STANDING_WORDS: Record<Exclude<ReverseChargeVatStanding, "valid">, string> = {
+  invalid: "VIES says it is not valid",
+  unavailable: "VIES could not confirm it (not checked or not reachable)",
+  other_country: "it is not a number of the buyer's member state",
+}
+
+/**
+ * The document would charge 0 % VAT under the reverse charge on a VAT number that is not validated
+ * (VIES unchecked, unreachable or invalid, or another member state's number). A number checked
+ * for its format only never earns the reverse charge: nothing is written and no number is used.
+ */
+export class VatIdUnverifiedRefusal extends Error {
+  readonly error: { code: "vat_id_unverified"; message: string }
+  constructor(
+    readonly vatId: string,
+    readonly taxCountry: string,
+    readonly standing: Exclude<ReverseChargeVatStanding, "valid">,
+  ) {
+    const message = `The buyer's VAT number ${vatId} is not validated: ${STANDING_WORDS[standing]}. The reverse charge (0 % VAT) needs a VAT number VIES confirms for the buyer's member state (${taxCountry}), so nothing was issued and no number was used. Check the number with invoicing__vat_validate and correct it, or remove it so the buyer is charged VAT.`
+    super(message)
+    this.name = "VatIdUnverifiedRefusal"
+    this.error = { code: "vat_id_unverified", message }
+  }
+}
+
 /** The document would issue at another amount than the one a person approved. Nothing is written. */
 export class AmountChangedRefusal extends Error {
   readonly error: { code: "amount_changed"; message: string }
@@ -680,6 +708,8 @@ export interface IssueCtx {
    * yet, then caches the result into `product_customs_overlay`.
    */
   executeTool?: CrossAppExecuteTool
+  /** Egress, for the VIES check a reverse charge needs (absent: VIES cannot be asked). */
+  fetch?: ReadsFetch
   /** The host's clock in a time zone: the issue date and number year (`issue-date.ts`). */
   time: TimeSurface["time"]
   pdf: {
@@ -1571,6 +1601,18 @@ export async function prepareIssue(ctx: IssueCtx, input: IssueInput): Promise<Pr
     ...draft.external_refs,
     ...(taxCountry && taxCountry !== counterparty.country ? { tax_country: taxCountry } : {}),
     ...(input.place_of_supply ? { place_of_supply: input.place_of_supply } : {}),
+  }
+  // 1b) The reverse charge only on a validated VAT number: VIES confirms it for the buyer's member
+  //     state, or nothing is issued. A credit note keeps its original's regime; a purchase order
+  //     is the org buying.
+  if (
+    classification.treatment === "eu_reverse_charge" &&
+    type !== "credit_note" &&
+    type !== "purchase_order"
+  ) {
+    const vat = String(counterparty.vat_id ?? "")
+    const standing = await reverseChargeVatStanding(ctx, vat, taxCountry)
+    if (standing !== "valid") throw new VatIdUnverifiedRefusal(vat, taxCountry, standing)
   }
   const docDefaultRateBp = classification.default_rate_bp
 

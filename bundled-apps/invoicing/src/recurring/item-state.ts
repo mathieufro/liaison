@@ -3,12 +3,17 @@
 // Whether a month-end row can be approved as it stands: `ready`, or `needs_fix` with the reason a
 // person reads on the row. One function, from facts already on the draft (who it bills, where, and
 // its total), so the card's "Approve N" counts exactly the rows shown as ready.
+
+import { reverseChargeVatStanding } from "../buyer-vat"
+import { storedTaxCountry } from "../issue"
 import {
   BILLED_BY_STRIPE,
   checkIssuerGuard,
   type GuardCtx,
   STRIPE_UNREACHABLE,
 } from "../issuer-guard"
+import type { ReadsFetch } from "../reads"
+import { classify } from "../tax"
 import { draftTotals, type Row } from "./run-card"
 
 export type RunItemState =
@@ -21,6 +26,7 @@ export const NO_ADDRESS = "No billing address"
 export const NO_CUSTOMER = "No customer"
 export const NO_EMAIL = "No customer email"
 export const NO_COUNTRY = "No customer country"
+export const VAT_UNVERIFIED = "VAT number not validated in VIES: no reverse charge without it"
 
 function blank(v: unknown): boolean {
   return v === null || v === undefined || String(v).trim() === ""
@@ -51,6 +57,32 @@ export async function rowIssuerHold(
   return guard.ok ? null : guard.reason
 }
 
+/**
+ * The tax hold on a month-end row: its customer's VAT number would carry the reverse charge (0 %
+ * VAT) but VIES does not confirm it for their member state (format only, invalid, not reachable,
+ * another state's number). The row waits on its Fix, as the issue would refuse it. Null otherwise.
+ */
+export async function rowVatHold(
+  ctx: Pick<GuardCtx, "db"> & { fetch?: ReadsFetch },
+  draft: Row,
+): Promise<string | null> {
+  const vat = typeof draft.counterparty_vat_id === "string" ? draft.counterparty_vat_id.trim() : ""
+  if (!vat || typeof draft.issuer_profile_id !== "string") return null
+  const issuer = (await ctx.db.findOne("issuer_profiles", draft.issuer_profile_id)) as Row | null
+  if (!issuer) return null
+  const dest = String(
+    storedTaxCountry(draft) ?? draft.counterparty_country ?? draft.billing_country_code ?? "",
+  )
+  const regime = classify({
+    issuer_country: issuer.country as string | null,
+    issuer_postcode: (issuer.postcode as string | null) ?? null,
+    counterparty_country: dest,
+    has_vat_id: true,
+  })
+  if (regime.treatment !== "eu_reverse_charge") return null
+  return (await reverseChargeVatStanding(ctx, vat, dest)) === "valid" ? null : VAT_UNVERIFIED
+}
+
 export function runItemState(
   draft: Row,
   lines: Row[],
@@ -78,6 +110,7 @@ export const STATE_REASONS = [
   NO_CUSTOMER,
   NO_EMAIL,
   NO_COUNTRY,
+  VAT_UNVERIFIED,
   BILLED_BY_STRIPE,
   STRIPE_UNREACHABLE,
 ]
