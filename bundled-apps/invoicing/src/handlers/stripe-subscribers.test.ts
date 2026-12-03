@@ -8,7 +8,7 @@ import { afterEach, describe, expect, setSystemTime, test } from "bun:test"
 import { seedConfirmedIdentity } from "../einvoicing/test-fixtures"
 import { deferredRetryJobHandler } from "./deferred-dispatch"
 import { reconcileStripePayments } from "./reconcile-stripe-payments"
-import { onStripeInvoiceFinalized } from "./stripe-invoice-finalized"
+import { onStripeInvoiceFinalized, type StripeInvoicePayload } from "./stripe-invoice-finalized"
 import {
   onStripeInvoiceClosed,
   onStripeInvoicePaid,
@@ -16,7 +16,6 @@ import {
 } from "./stripe-invoice-paid"
 import {
   CONTACT,
-  creditNotes,
   finalized,
   invoices,
   parks,
@@ -354,6 +353,96 @@ describe("Stripe invoices handled by invoicing", () => {
     ).toBe(true)
     // No number was taken.
     expect(off2.__all("__sequences")).toHaveLength(0)
+  })
+
+  describe("a line Stripe charged no tax on is judged at the rate Liaison's own tax rule gives the buyer", () => {
+    // What the Stripe app sends for a line with no taxes: the tax charged (none), and no rate.
+    const untaxed = (over: Partial<StripeInvoicePayload> = {}) =>
+      finalized({
+        total_minor: "10000",
+        tax_minor: "0",
+        lines: [
+          {
+            description: "Pro plan",
+            quantity: 1,
+            unit_amount_excl_minor: "10000",
+            tax_minor: "0",
+            period_start: "2026-11-01",
+            period_end: "2026-11-30",
+          },
+        ],
+        ...over,
+      })
+
+    test("a French consumer charged no tax parks on the tax mismatch: Liaison's rule says 20 %", async () => {
+      const db = stripeDb()
+      const ctx = stripeCtx(db)
+      const r = await onStripeInvoiceFinalized(untaxed(), ctx)
+      expect(r).toMatchObject({ status: "deferred" })
+      expect(invoices(db)).toHaveLength(0)
+      const park = parks(db)[0] as Record<string, unknown>
+      expect(park.reason).toBe("stripe_tax_mismatch")
+      const blocked = park.blocked_on as Record<string, unknown>
+      expect(blocked.kind).toBe("tax_check")
+      expect(blocked.lines).toEqual([
+        {
+          position: 1,
+          description: "Pro plan",
+          tax_rate_bp: 2000,
+          computed_minor: "2000",
+          stripe_minor: "0",
+        },
+      ])
+      expect(
+        ctx.emitted.some((e) => e.entity === "deferred" && e.action === "stripe_tax_review"),
+      ).toBe(true)
+      expect(db.__all("__sequences")).toHaveLength(0)
+    })
+
+    test("a business in another member state with its VAT number issues at 0 % (reverse charge)", async () => {
+      const db = stripeDb()
+      const r = await onStripeInvoiceFinalized(
+        untaxed({
+          customer: {
+            name: "Tonwerk Audio GmbH",
+            email: "billing@tonwerk.example",
+            country: "DE",
+            address: "Industriestrasse 12, 80807 München",
+            vat_id: "DE000000000",
+          },
+        }),
+        stripeCtx(db),
+      )
+      expect(r.status).toBe("ok")
+      const doc = invoices(db)[0] as Record<string, unknown>
+      expect(doc.tax_treatment).toBe("eu_reverse_charge")
+      expect(String(doc.grand_total_minor)).toBe("10000")
+      expect(String(doc.tax_total_minor)).toBe("0")
+    })
+
+    test("a buyer outside the EU issues at 0 % (export)", async () => {
+      const db = stripeDb()
+      const r = await onStripeInvoiceFinalized(
+        untaxed({
+          customer: {
+            name: "Lumen Inc",
+            email: "billing@lumen-us.example",
+            country: "US",
+            address: "1 Main St, Austin TX 78701",
+          },
+        }),
+        stripeCtx(db),
+      )
+      expect(r.status).toBe("ok")
+      expect(String((invoices(db)[0] as Record<string, unknown>).grand_total_minor)).toBe("10000")
+    })
+
+    test("a French consumer Stripe taxed at 20 % still issues", async () => {
+      const db = stripeDb()
+      const r = await onStripeInvoiceFinalized(finalized(), stripeCtx(db))
+      expect(r.status).toBe("ok")
+      expect(String((invoices(db)[0] as Record<string, unknown>).grand_total_minor)).toBe("12000")
+    })
   })
 
   test("paid sets the charge's date, re-renders and reports collection once, and a paid-before-finalized issues first", async () => {

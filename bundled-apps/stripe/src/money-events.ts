@@ -340,10 +340,12 @@ export async function invoiceLine(
     unit_amount_excl_minor: String(Math.round(unit)),
     amount_minor: minor(l.amount),
     ...(discount > 0 ? { discount_minor: String(discount) } : {}),
+    // A line Stripe charged no tax on states the tax (none) and no rate: no tax is not a 0 % rate,
+    // so invoicing judges it at the rate its own tax rule gives the buyer.
     ...(rate !== null
       ? { tax_rate_bp: rate, tax_minor: String(tax) }
       : taxes.length === 0
-        ? { tax_rate_bp: 0, tax_minor: "0" }
+        ? { tax_minor: "0" }
         : {}),
     period_start: at(period.start),
     period_end: at(period.end),

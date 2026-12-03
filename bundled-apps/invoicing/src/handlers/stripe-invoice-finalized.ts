@@ -14,7 +14,8 @@
 //   3. finalized before Stripe was connected: stop;
 //   4. a zero total: stop; a negative total: park for a person;
 //   5. issuer profile missing: park awaiting_config; buyer's email or address missing: awaiting_data;
-//   6. Stripe's tax per line against Liaison's, more than 1 minor unit apart: park for review;
+//   6. Stripe's tax per line against Liaison's, more than 1 minor unit apart: park for review; a
+//      line Stripe charged no tax on is judged at the rate Liaison's own tax rule gives the buyer;
 //   7. the e-invoicing gate refuses: park on the buyer's identity;
 //   8. issue, due on the issue date, paid already when Stripe says so; link the Stripe invoice.
 //
@@ -50,13 +51,14 @@ import {
 } from "../einvoicing/gate"
 import { checkEinvoiceGate } from "../einvoicing/issue-gate"
 import { issuerParkBlockedOn, raiseIssuerAttention } from "../einvoicing/seller"
-import { type Counterparty, type DraftLine, waitsOnVies } from "../issue"
+import { type Counterparty, type DraftLine, taxCountryOf, waitsOnVies } from "../issue"
 import { civilDateOf, issueDateParts } from "../issue-date"
 import { lineAmounts, lineTax } from "../money"
 import { findIssuerProfile } from "../mutations/db-helpers"
 import { issueWithFxRate } from "../mutations/fx-issue"
 import { type ErrorEnvelope, type MutationsCtx, toBigInt } from "../mutations/shared"
 import { isoOf, issuerAt, type StreamIssuer, streamRows } from "../streams"
+import { classify, lineRateBp } from "../tax"
 import { isPersonOnly, sayLineOf } from "./stripe-lines"
 import { claimOps, isSaleTaken, recordSale, saleDocument, stripeRef } from "./stripe-sale"
 
@@ -73,7 +75,8 @@ export interface StripeInvoiceLine {
   amount_minor?: string | number | null
   discount_minor?: string | number | null
   tax_rate_bp?: number | null
-  /** Tax Stripe charged on the line, minor units. Absent: the line is not judged. */
+  /** Tax Stripe charged on the line, minor units. Absent: the line is not judged. Stated with no
+   *  rate: Stripe charged no tax on it, judged at the rate Liaison's tax rule gives the buyer. */
   tax_minor?: string | number | null
   period_start?: string | null
   period_end?: string | null
@@ -262,6 +265,41 @@ export function stripeTaxMismatches(lines: StripeInvoiceLine[]): TaxMismatch[] {
     }
   }
   return out
+}
+
+/**
+ * The rate Liaison's own tax rule gives this sale's lines (services): the issuer's regime and the
+ * buyer's (its country, its VAT number). French consumer: 20 %; another member state's business
+ * with its VAT number: 0 % (reverse charge); outside the EU: 0 % (export).
+ */
+export function liaisonRateBp(
+  issuer: { country: string | null; postcode?: string | null },
+  counterparty: Counterparty,
+): number {
+  const c = classify({
+    issuer_country: issuer.country,
+    issuer_postcode: issuer.postcode ?? null,
+    counterparty_country: taxCountryOf(counterparty),
+    has_vat_id: !!counterparty.vat_id,
+    line_kinds: ["service"],
+  })
+  return lineRateBp(c, { line_kind: "service" })
+}
+
+/**
+ * The lines as they are judged: a line Stripe charged no tax on (its tax stated, no rate) takes
+ * the rate Liaison's own tax rule gives the buyer, so no tax where that rule asks for some is a
+ * mismatch like any other, and an exempt buyer's line issues at 0 %.
+ */
+export function judgedLines(lines: StripeInvoiceLine[], rateBp: number): StripeInvoiceLine[] {
+  return lines.map((l) =>
+    typeof l.tax_rate_bp !== "number" &&
+    l.tax_minor != null &&
+    l.tax_minor !== "" &&
+    toBigInt(l.tax_minor) === 0n
+      ? { ...l, tax_rate_bp: rateBp }
+      : l,
+  )
 }
 
 /**
@@ -613,8 +651,9 @@ export async function onStripeInvoiceFinalized(
     return { status: "deferred", deferred_id: def.id, reason: "awaiting_data" }
   }
 
-  // 6. Tax as charged, line by line.
-  const mismatches = stripeTaxMismatches(p.lines ?? [])
+  // 6. Tax as charged, line by line; a line with no tax at the rate Liaison's rule gives the buyer.
+  const judged = judgedLines(p.lines ?? [], liaisonRateBp(issuer, counterparty))
+  const mismatches = stripeTaxMismatches(judged)
   if (mismatches.length > 0) {
     if (opts.byPerson)
       return refuseClick(
@@ -646,7 +685,7 @@ export async function onStripeInvoiceFinalized(
   //     (checked above); what that leaves goes on one 0-tax "Rounding adjustment" line, so the
   //     invoice totals the charge exactly. Anything more, or a line with several taxes (no single
   //     rate to issue at), waits for a person.
-  const liaisonTotal = liaisonTotalOf(p.lines ?? [])
+  const liaisonTotal = liaisonTotalOf(judged)
   const residual = liaisonTotal === null ? null : total - liaisonTotal
   const tolerance = BigInt((p.lines ?? []).length)
   if (residual === null || residual > tolerance || -residual > tolerance) {
@@ -682,7 +721,7 @@ export async function onStripeInvoiceFinalized(
     return { status: "deferred", deferred_id: def.id, reason: "awaiting_data" }
   }
 
-  const lines = invoiceLines(p)
+  const lines = invoiceLines({ ...p, lines: judged })
   if (residual !== 0n) {
     lines.push({
       position: lines.length + 1,

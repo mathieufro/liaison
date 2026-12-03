@@ -1,0 +1,1 @@
+A Stripe line charged no tax is checked against the rate Liaison's tax rule gives the customer: waits when that rate is above 0, issues at 0% for a reverse-charge or export customer -> bundled-apps/invoicing/src/handlers/stripe-invoice-finalized.ts (liaisonRateBp, judgedLines, onStripeInvoiceFinalized) ; bundled-apps/invoicing/src/tax.ts (classify)

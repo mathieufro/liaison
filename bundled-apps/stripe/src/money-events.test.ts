@@ -417,7 +417,7 @@ describe("finalized invoices carry what invoicing issues from", () => {
         quantity: 1,
         unit_amount_excl_minor: "0",
         amount_minor: "0",
-        tax_rate_bp: 0,
+        // No tax on the line: the tax charged (none), never a 0 % rate.
         tax_minor: "0",
         period_start: null,
         period_end: null,
