@@ -59,8 +59,9 @@ export async function rowIssuerHold(
 
 /**
  * The tax hold on a month-end row: its customer's VAT number would carry the reverse charge (0 %
- * VAT) but VIES does not confirm it for their member state (format only, invalid, not reachable,
- * another state's number). The row waits on its Fix, as the issue would refuse it. Null otherwise.
+ * VAT) but VIES says it is invalid, or it is another member state's number. The row waits on its
+ * Fix, as the issue would refuse it. VIES not reachable is no fix a person can make: the row stays
+ * ready (a recent confirmation stands in for VIES, and the issue asks VIES again). Null otherwise.
  */
 export async function rowVatHold(
   ctx: Pick<GuardCtx, "db"> & { fetch?: ReadsFetch },
@@ -80,7 +81,10 @@ export async function rowVatHold(
     has_vat_id: true,
   })
   if (regime.treatment !== "eu_reverse_charge") return null
-  return (await reverseChargeVatStanding(ctx, vat, dest)) === "valid" ? null : VAT_UNVERIFIED
+  const contactId =
+    typeof draft.counterparty_contact_id === "string" ? draft.counterparty_contact_id : null
+  const standing = await reverseChargeVatStanding(ctx, vat, dest, contactId)
+  return standing === "invalid" || standing === "other_country" ? VAT_UNVERIFIED : null
 }
 
 export function runItemState(

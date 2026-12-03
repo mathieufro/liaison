@@ -36,6 +36,7 @@ import {
   resolveOpenParks,
   resolveParkAttention,
   STRIPE_INVOICE_PARK,
+  VIES_WAIT_KIND,
 } from "../deferred"
 import {
   EINVOICE_IDENTITY_PARK_KIND,
@@ -794,13 +795,24 @@ export async function onStripeInvoiceFinalized(
     if (!other) throw err
     return alreadyInvoiced(ctx, p, other)
   }
+  if (!issued.ok && issued.error.error.code === "vies_unavailable") {
+    // VIES cannot be reached and nothing confirmed this buyer's VAT number before: the invoice
+    // waits for VIES, never for a person. The retry sweep issues it once VIES answers.
+    const words = `VIES, the EU's VAT number service, cannot be reached right now, so the buyer's VAT number ${String(counterparty.vat_id ?? "")} cannot be confirmed for the reverse charge (0 % VAT). Nothing was issued and no number was used. Retry in a few minutes; the invoice is also issued automatically once VIES answers.`
+    if (opts.byPerson) return refuseClick(ctx, opts.park, VIES_WAIT_KIND, words)
+    const def = await parkInvoice(ctx, p, "awaiting_dependency", VIES_WAIT_KIND, VIES_WAIT_KIND, {
+      vat_id: counterparty.vat_id,
+    })
+    return { status: "deferred", deferred_id: def.id, reason: "awaiting_dependency" }
+  }
   if (!issued.ok && issued.error.error.code === "vat_id_unverified") {
-    // A VAT number VIES did not confirm never earns the reverse charge: the invoice waits for a
-    // person on the tax question, and no number is taken.
-    const words = issued.error.error.message
+    // VIES says the number is invalid, or it is another member state's: no reverse charge. A
+    // person corrects it in Stripe and issues the invoice by click, which reads Stripe again.
+    const words = `the buyer's VAT number ${String(counterparty.vat_id ?? "")} is not validated (VIES does not confirm it for the buyer's member state, ${counterparty.tax_country ?? counterparty.country}), so it cannot be invoiced under the reverse charge (0 % VAT). Correct the customer's VAT number (tax ID) in Stripe, then issue it with invoice_from_stripe_payment (stripeInvoiceId ${p.stripe_invoice_id}): it reads the invoice from Stripe again`
     if (opts.byPerson) return refuseClick(ctx, opts.park, "vat_id_unverified", words)
     const def = await parkInvoice(ctx, p, "awaiting_data", "vat_id_unverified", STRIPE_TAX_PARK, {
       vat_id: counterparty.vat_id,
+      detail: words,
     })
     if (def.created && ctx.emit) {
       await ctx.emit({

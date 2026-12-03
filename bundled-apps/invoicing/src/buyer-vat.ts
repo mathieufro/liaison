@@ -7,10 +7,14 @@
 // consumer sale with VAT nobody owes. So the server never takes a missing VAT number on trust, and
 // never takes the agent's word that the buyer is a consumer either:
 //
-//   - a supplied VAT number is checked against VIES (a short deadline): only a number VIES confirms
-//     for the buyer's member state earns the reverse charge, so invalid, an outage and another
-//     member state's number are refused, and a VIES-registered name that does not match the buyer
-//     is flagged on the approval card;
+//   - a supplied VAT number is checked against VIES (a short deadline, once per number and minute):
+//     only a number VIES confirms for the buyer's member state earns the reverse charge. Invalid
+//     and another member state's number are refused. While VIES cannot be reached, a confirmation
+//     VIES gave for this buyer within VIES_CONFIRMATION_REUSE_DAYS still stands
+//     (vies-confirmation.ts); without one, issuing an invoice is refused with "retry in a few
+//     minutes", while a draft, an edit, a quote or a proforma goes on and says the number is not
+//     confirmed yet (the invoice checks it again). A VIES-registered name that does not match the
+//     buyer is flagged on the approval card;
 //   - the org's own data is ALWAYS searched for signs the buyer is a business (earlier documents
 //     for the same contact, email or address, however the address is written; the buyer's Shopify
 //     orders and customer record by email, by those documents' order numbers, by name and by
@@ -35,6 +39,7 @@ import { addressMatch, addressParts, normaliseAddress } from "./address-match"
 import type { CrossAppExecuteTool } from "./cross-app"
 import { isUuid, type ReadsFetch, settingsIssuerProfileList, vatValidate } from "./reads"
 import { isEuCountry } from "./tax"
+import { storedViesConfirmation } from "./vies-confirmation"
 
 /** The `documents` row fields the evidence search reads. */
 interface PriorDocumentRow {
@@ -84,6 +89,12 @@ export interface BuyerVatInput {
   buyerIsConsumer?: boolean | null
   /** The document being edited, left out of its own evidence. */
   excludeDocumentId?: string | null
+  /**
+   * An invoice is being issued: a VAT number neither VIES nor a recent stored confirmation can
+   * confirm (VIES unreachable) is refused with `vies_unavailable`. Otherwise (a draft, an edit, a
+   * quote, a proforma) it goes on with `vies: "unconfirmed"`, and the invoice checks it again.
+   */
+  issuing?: boolean
 }
 
 /** What the approval card says about the buyer's VAT status. */
@@ -95,7 +106,11 @@ export interface BuyerVatFacts {
   vat_id_source: "caller" | "prior_document" | null
   /** The earlier document the VAT number was taken from. */
   prior_document_number: string | null
-  vies: "valid" | "unavailable" | null
+  /** valid: VIES confirmed it (now, or on `vies_confirmed_at` while VIES is unreachable);
+   *  unconfirmed: VIES could not be reached and nothing confirmed it before (never on an invoice). */
+  vies: "valid" | "unconfirmed" | null
+  /** VIES could not be reached: the earlier confirmation that stands in for it (ISO date). */
+  vies_confirmed_at: string | null
   vies_name: string | null
   vies_address: string | null
   /** VIES registers the VAT number to a name that shares no word with the buyer's name. */
@@ -125,6 +140,7 @@ const NONE: BuyerVatFacts = {
   vat_id_source: null,
   prior_document_number: null,
   vies: null,
+  vies_confirmed_at: null,
   vies_name: null,
   vies_address: null,
   vies_name_mismatch: false,
@@ -154,7 +170,7 @@ export function needsHumanBuyerDecision(
   return consumerDeclaredAgainstEvidence(facts) || !!facts?.business_unverified
 }
 
-/** VIES's answer within this deadline, else "NOT verified (VIES unavailable)". */
+/** VIES's answer within this deadline, else unavailable. */
 export const BUYER_VIES_TIMEOUT_MS = 3000
 /** How many earlier documents each lookup reads, newest first. */
 const PRIOR_BY_PARTY_LIMIT = 25
@@ -774,8 +790,32 @@ export interface ViesAnswer {
   address: string | null
 }
 
-/** VIES on one VAT number within BUYER_VIES_TIMEOUT_MS: valid, invalid (with VIES's answer) or unavailable. */
+/** How long one VIES answer is reused, so one issue (its preflight, its card, its numbering) asks
+ *  VIES once per number. */
+export const VIES_ANSWER_TTL_MS = 60_000
+/** VIES answers by egress (one per org runtime), by number and member state. */
+const viesAnswers = new WeakMap<object, Map<string, { answer: ViesAnswer; at: number }>>()
+
+/** VIES on one VAT number within BUYER_VIES_TIMEOUT_MS: valid, invalid (with VIES's answer) or
+ *  unavailable. The same number asked again within VIES_ANSWER_TTL_MS gets the same answer. */
 export async function viesCheck(
+  ctx: Pick<BuyerVatCtx, "fetch">,
+  vat: string,
+  taxCountry: string,
+): Promise<ViesAnswer> {
+  const key = `${vat.replace(/[\s.-]/g, "").toUpperCase()}|${taxCountry}`
+  const memo = ctx.fetch ? (viesAnswers.get(ctx.fetch) ?? new Map()) : null
+  const hit = memo?.get(key)
+  if (hit && Date.now() - hit.at < VIES_ANSWER_TTL_MS) return hit.answer
+  const answer = await askVies(ctx, vat, taxCountry)
+  if (ctx.fetch && memo) {
+    memo.set(key, { answer, at: Date.now() })
+    viesAnswers.set(ctx.fetch, memo)
+  }
+  return answer
+}
+
+async function askVies(
   ctx: Pick<BuyerVatCtx, "fetch">,
   vat: string,
   taxCountry: string,
@@ -807,14 +847,39 @@ export type ReverseChargeVatStanding = "valid" | "invalid" | "unavailable" | "ot
  * the sale then takes the VAT it would have without one, or waits for a person.
  */
 export async function reverseChargeVatStanding(
-  ctx: Pick<BuyerVatCtx, "fetch">,
+  ctx: Pick<BuyerVatCtx, "fetch"> & { db?: BuyerVatCtx["db"] },
   vat: string | null | undefined,
   taxCountry: string,
+  contactId?: string | null,
 ): Promise<ReverseChargeVatStanding> {
+  return (await reverseChargeVatCheck(ctx, vat, taxCountry, contactId)).standing
+}
+
+/** The standing, and whether VIES said so now (`vies`) or an earlier confirmation stood in for it
+ *  while VIES could not be reached (`stored`, with its date). */
+export async function reverseChargeVatCheck(
+  ctx: Pick<BuyerVatCtx, "fetch"> & { db?: BuyerVatCtx["db"] },
+  vat: string | null | undefined,
+  taxCountry: string,
+  contactId?: string | null,
+): Promise<{
+  standing: ReverseChargeVatStanding
+  from: "vies" | "stored" | null
+  vies: ViesAnswer | null
+  confirmedAt: Date | null
+}> {
   const compact = (vat ?? "").replace(/[\s.-]/g, "").toUpperCase()
-  if (!compact) return "invalid"
-  if (isOtherStatesVat(compact, taxCountry)) return "other_country"
-  return (await viesCheck(ctx, compact, taxCountry.trim().toUpperCase())).status
+  const none = { from: null, vies: null, confirmedAt: null }
+  if (!compact) return { standing: "invalid", ...none }
+  if (isOtherStatesVat(compact, taxCountry)) return { standing: "other_country", ...none }
+  const dest = taxCountry.trim().toUpperCase()
+  const v = await viesCheck(ctx, compact, dest)
+  if (v.status !== "unavailable")
+    return { standing: v.status, from: "vies", vies: v, confirmedAt: null }
+  const stored = ctx.db ? await storedViesConfirmation(ctx.db, contactId, compact, dest) : null
+  return stored
+    ? { standing: "valid", from: "stored", vies: v, confirmedAt: stored }
+    : { standing: "unavailable", from: null, vies: v, confirmedAt: null }
 }
 
 /** A VAT number whose prefix names another member state than the buyer's (Greece is EL). */
@@ -831,6 +896,7 @@ function vatFacts(
   from: string | null,
   v: ViesAnswer,
   buyerName: string | null | undefined,
+  confirmedAt: Date | null = null,
 ): BuyerVatFacts {
   return {
     ...NONE,
@@ -838,7 +904,8 @@ function vatFacts(
     vat_id: vat,
     vat_id_source: source,
     prior_document_number: from,
-    vies: v.status === "valid" ? "valid" : "unavailable",
+    vies: v.status === "valid" || confirmedAt ? "valid" : "unconfirmed",
+    vies_confirmed_at: confirmedAt ? confirmedAt.toISOString().slice(0, 10) : null,
     vies_name: v.name,
     vies_address: v.address,
     // VIES often answers "---" for a name it withholds: only a real name can mismatch.
@@ -848,6 +915,17 @@ function vatFacts(
       !!str(buyerName) &&
       !compatibleNames(buyerName, v.name),
   }
+}
+
+/**
+ * The refusal of an invoice whose buyer VAT number VIES cannot confirm right now, nothing having
+ * confirmed it before: what happened and the two things that work (D348).
+ */
+export function viesUnavailableWords(vat: string, dest: string, which?: string): string {
+  return (
+    `VIES, the EU's VAT number service, cannot be reached right now, so ${which ?? "the buyer's VAT number"} ${vat} cannot be confirmed, and the reverse charge (0 % VAT) needs a confirmed number. Nothing was issued and no number was used. ` +
+    `Retry in a few minutes (VIES outages are usually short), or issue it now with VAT charged: leave out the VAT number and the buyer is charged ${dest} VAT.`
+  )
 }
 
 function recordWords(r: VatOnRecord): string {
@@ -890,12 +968,10 @@ export async function checkBuyerVat(
         `The VAT number ${suppliedVat} is not a number of ${dest}, the buyer's member state, so it cannot carry the reverse charge (0 % VAT). Nothing was created. Pass the buyer's own ${dest} VAT number (check it with invoicing__vat_validate), or remove it so the buyer is charged VAT.`,
       )
     }
-    const v = await viesCheck(ctx, suppliedVat, dest)
-    if (v.status === "unavailable") {
-      return refuse(
-        "vat_id_unverified",
-        `VIES could not confirm the VAT number ${suppliedVat} (not reachable or not checked), and the reverse charge (0 % VAT) needs a validated number. Nothing was created. Check it with invoicing__vat_validate and call again once VIES confirms it, or remove it so the buyer is charged VAT.`,
-      )
+    const c = await reverseChargeVatCheck(ctx, suppliedVat, dest, input.counterparty.contact_id)
+    const v = c.vies ?? { status: "unavailable", name: null, address: null }
+    if (c.standing === "unavailable" && input.issuing) {
+      return refuse("vies_unavailable", viesUnavailableWords(suppliedVat, dest))
     }
     if (v.status === "invalid") {
       return refuse(
@@ -905,7 +981,7 @@ export async function checkBuyerVat(
     }
     return {
       ok: true,
-      facts: vatFacts(suppliedVat, "caller", null, v, input.counterparty.legal_name),
+      facts: vatFacts(suppliedVat, "caller", null, v, input.counterparty.legal_name, c.confirmedAt),
     }
   }
 
@@ -968,17 +1044,37 @@ export async function checkBuyerVat(
   // One VAT number on record by a strong match: fill it in once VIES confirms it.
   if (strong.length === 1) {
     const only = strong[0]!
-    const v = await viesCheck(ctx, only.vat, dest)
-    if (v.status === "valid") {
+    const c = await reverseChargeVatCheck(ctx, only.vat, dest, input.counterparty.contact_id)
+    const v = c.vies ?? { status: "unavailable", name: null, address: null }
+    // VIES unreachable and nothing confirmed the number before: issuing waits for VIES; anything
+    // else takes the number on record, said not confirmed yet.
+    if (c.standing === "unavailable" && input.issuing) {
+      return refuse(
+        "vies_unavailable",
+        viesUnavailableWords(
+          only.vat,
+          dest,
+          `the VAT number on record for this buyer (on ${only.from})`,
+        ),
+      )
+    }
+    if (c.standing === "valid" || c.standing === "unavailable") {
       return {
         ok: true,
-        facts: vatFacts(only.vat, "prior_document", only.from, v, input.counterparty.legal_name),
+        facts: vatFacts(
+          only.vat,
+          "prior_document",
+          only.from,
+          v,
+          input.counterparty.legal_name,
+          c.confirmedAt,
+        ),
       }
     }
     ev.lines.push(
-      v.status === "invalid"
-        ? `the VAT number ${only.vat} on ${only.from} is NOT valid in VIES any more`
-        : `the VAT number ${only.vat} on ${only.from} could not be confirmed in VIES`,
+      c.standing === "other_country"
+        ? `the VAT number ${only.vat} on ${only.from} is not a number of ${dest}, the buyer's member state`
+        : `the VAT number ${only.vat} on ${only.from} is NOT valid in VIES any more`,
     )
   }
   if (ev.lines.length === 0 && weak.length === 0) {

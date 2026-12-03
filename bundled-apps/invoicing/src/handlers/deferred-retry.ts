@@ -16,6 +16,7 @@ import {
   type IdentityChangedAt,
   type IssuerChangedAt,
   isIssuerWait,
+  isViesWait,
   markPermanentFailure,
   resolveParkAttention,
   retryEligible,
@@ -117,14 +118,18 @@ export async function deferredRetryJob(
         // The park is closed: close its attention item (the identity item once no other park
         // waits on the contact).
         await resolveParkAttention(ctx, row)
-      } else if (isIssuerWait(row.blocked_on) && (await waitsElsewhere(ctx, row))) {
-        // The issuer no longer blocks (the event now waits on something else): this park is
-        // closed with its attention item, never left retrying beside the new one.
+      } else if (
+        (isIssuerWait(row.blocked_on) || isViesWait(row.blocked_on)) &&
+        (await waitsElsewhere(ctx, row))
+      ) {
+        // The issuer, or VIES, no longer blocks (the event now waits on something else, e.g. a
+        // person on a number VIES said is invalid): this park is closed with its attention item,
+        // never left retrying beside the new one.
         await ctx.db.update("deferred_events", row.id, {
           retried_at: now.toISOString(),
           retry_count: row.retry_count + 1,
           status: "resolved",
-          reason: "issuer_completed",
+          reason: isViesWait(row.blocked_on) ? "vies_answered" : "issuer_completed",
         })
         succeeded += 1
         await resolveParkAttention(ctx, row)
@@ -184,6 +189,6 @@ async function waitsElsewhere(ctx: DeferredRetryCtx, row: DeferredRow): Promise<
         r.id !== row.id &&
         r.status !== "resolved" &&
         r.status !== "permanent_failure" &&
-        !isIssuerWait(r.blocked_on),
+        String(r.blocked_on.kind ?? "") !== String(row.blocked_on.kind ?? ""),
     )
 }

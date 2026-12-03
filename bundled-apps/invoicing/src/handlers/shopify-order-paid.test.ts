@@ -1264,6 +1264,112 @@ describe("adaptShopifyOrderCreatedEvent (cross-app contract)", () => {
     expect(park.reason).toBe("vat_id_unverified")
   })
 
+  const euOrder = () =>
+    basePayload({
+      customer: {
+        id: "c-eu",
+        email: "buyer@example.com",
+        contact_id: "contact-1",
+        country: "DE",
+        legal_name: "EU Buyer GmbH",
+        vat_id: "DE123456789",
+        address: "Hauptstrasse 5, 10115 Berlin",
+      },
+      line_items: [
+        { id: "prod-1", description: "Software", quantity: "1", unit_price_minor: 10000n },
+      ],
+    })
+  const viesDown: NonNullable<OrderPaidCtx["fetch"]> = async () => {
+    throw new Error("connect ETIMEDOUT")
+  }
+
+  test("VIES down: the order waits for VIES (retried by the sweep, never a person's tax review), then issues once VIES answers", async () => {
+    const { ctx, db } = makeCtx({
+      issuerProfiles: [{ profile: issuerFR, shopify_shop_id: "shop-1" }],
+    })
+    const down = { ...ctx, fetch: viesDown } as typeof ctx
+    const result = await onShopifyOrderPaid(euOrder(), down)
+    expect(result.status).toBe("deferred")
+    expect(db.__all("documents")).toHaveLength(0)
+    const park = db.__all("deferred_events")[0] as Record<string, unknown>
+    expect(park.reason).toBe("vies_unavailable")
+    expect(park.status).toBe("awaiting_dependency")
+    expect((park.blocked_on as Record<string, unknown>).kind).toBe("vies_unavailable")
+    expect(String((park.blocked_on as Record<string, unknown>).detail)).toContain(
+      "invoiced automatically once VIES answers",
+    )
+    const cron = (fetch: NonNullable<OrderPaidCtx["fetch"]>) => ({
+      ...ctx,
+      fetch,
+      db,
+      emit: async () => {},
+      decideApproval: async () => ({ status: "ok" as const }),
+    })
+    // Still down, long after the retry cap: never given up on.
+    for (let i = 0; i < 12; i++) {
+      await deferredRetryJobHandler(undefined, cron(viesDown), {
+        now: new Date(Date.UTC(2030, 0, 1 + i)),
+      })
+    }
+    expect((db.__all("deferred_events")[0] as Record<string, unknown>).status).toBe(
+      "awaiting_dependency",
+    )
+    expect(db.__all("documents")).toHaveLength(0)
+    // VIES is back: the sweep issues the reverse charge invoice and closes the park.
+    const r = await deferredRetryJobHandler(undefined, cron(viesConfirms), {
+      now: new Date("2030-02-01T00:00:00Z"),
+    })
+    expect(r.succeeded).toBe(1)
+    const docs = db.__all("documents") as Array<Record<string, unknown>>
+    expect(docs.map((d) => d.tax_treatment)).toEqual(["eu_reverse_charge"])
+    expect((db.__all("deferred_events")[0] as Record<string, unknown>).status).toBe("resolved")
+  })
+
+  test("VIES down, but VIES confirmed this buyer's number recently: the order issues the reverse charge", async () => {
+    const { ctx, db } = makeCtx({
+      issuerProfiles: [{ profile: issuerFR, shopify_shop_id: "shop-1" }],
+    })
+    // The buyer's identity (the fixture's) keeps VIES's confirmation of yesterday.
+    await db.update("counterparty_identities", "identity-contact-1", {
+      vies_vat_id: "DE123456789",
+      vies_country: "DE",
+      vies_confirmed_at: new Date(Date.now() - 86_400_000).toISOString(),
+    })
+    const result = await onShopifyOrderPaid(euOrder(), { ...ctx, fetch: viesDown } as typeof ctx)
+    expect(result.status).toBe("ok")
+    const docs = db.__all("documents") as Array<Record<string, unknown>>
+    expect(docs.map((d) => d.tax_treatment)).toEqual(["eu_reverse_charge"])
+  })
+
+  test("an invalid VAT number on a paid order: the review says what works, as_computed issues it without the number, shopify_reported is refused", async () => {
+    const { ctx, db } = makeCtx({
+      issuerProfiles: [{ profile: issuerFR, shopify_shop_id: "shop-1" }],
+    })
+    const invalid = {
+      ...ctx,
+      fetch: async () => ({ status: 200, headers: {}, body: JSON.stringify({ isValid: false }) }),
+    } as typeof ctx
+    expect((await onShopifyOrderPaid(euOrder(), invalid)).status).toBe("deferred")
+    const park = db.__all("deferred_events")[0] as Record<string, unknown>
+    const detail = String((park.blocked_on as Record<string, unknown>).detail)
+    expect(detail).not.toContain("remove it")
+    expect(detail).toContain("deferred_tax_override mode as_computed")
+    const id = String(park.id)
+    const listed = await deferredList({ db } as never, {})
+    expect(listed.items.find((i) => i.id === id)?.resolution_options).toEqual(["as_computed"])
+    const refused = await deferredTaxOverridePreflight(invalid, {
+      deferred_id: id,
+      mode: "shopify_reported",
+    })
+    expect("error" in refused && refused.error.code).toBe("invalid_params")
+    const res = await deferredTaxOverride(invalid, { deferred_id: id, mode: "as_computed" })
+    expect(res.status).toBe("completed")
+    const [doc] = db.__all("documents") as Array<Record<string, unknown>>
+    expect(doc!.tax_treatment).toBe("eu_b2c_oss")
+    expect(doc!.counterparty_vat_id ?? null).toBeNull()
+    expect(String(doc!.tax_total_minor)).not.toBe("0")
+  })
+
   test("an order above the threshold issues its computed total with no card, not the Shopify gross total", async () => {
     // Shopify total_price_minor is 15000n but the computed invoice total is
     // 10000n (1 line × 10000n at 0% — EU B2B reverse charge). Both are above

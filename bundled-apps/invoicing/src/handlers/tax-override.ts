@@ -76,6 +76,14 @@ async function checkPark(
       `deferred event ${id} is parked on ${String(blockedOn.kind ?? "unknown")}, not a tax review; it retries on its own once its blocker is fixed`,
     )
   }
+  // A buyer VAT number VIES does not confirm: Shopify's 0 % is the reverse charge it cannot have,
+  // so only as_computed (without that number) decides it.
+  if (row.reason === "vat_id_unverified" && mode !== "as_computed") {
+    return refuse(
+      "invalid_params",
+      `deferred event ${id} waits on a buyer VAT number VIES does not confirm: Shopify's tax (0 %, the reverse charge) needs that number validated. Use mode as_computed to invoice it without the number (the buyer's country's VAT), or invoice it by hand with the buyer's valid number (invoice_create_and_issue with shopify_order_id) and dismiss this park.`,
+    )
+  }
   return { ok: true, id, mode, row }
 }
 
@@ -101,7 +109,14 @@ export async function deferredTaxOverride(
   const { id, mode, row } = check
   const payload = row.event_payload_json as OrderPaidPayload
   const result = await onShopifyOrderPaid(
-    { ...payload, tax_override: { mode, deferred_id: id } },
+    {
+      ...payload,
+      tax_override: {
+        mode,
+        deferred_id: id,
+        ...(row.reason === "vat_id_unverified" ? { without_vat_id: true } : {}),
+      },
+    },
     ctx,
   )
   if (result.status === "deferred" || result.status === "pending_approval") {

@@ -1760,3 +1760,80 @@ test("the stage-time check of a click writes nothing and names what already invo
   expect(r.error.code).toBe("already_invoiced")
   expect(openParks(db)).toHaveLength(2)
 })
+
+describe("a Stripe invoice under the reverse charge while VIES cannot be reached", () => {
+  const de = (over: Any = {}) =>
+    finalized({
+      total_minor: "10000",
+      tax_minor: "0",
+      customer: {
+        name: "Muster Handel GmbH",
+        email: "rechnung@muster.example",
+        country: "DE",
+        address: "Hauptstrasse 5, 10115 Berlin",
+        vat_id: "DE123456789",
+      },
+      lines: [
+        {
+          description: "Pro plan",
+          quantity: 1,
+          unit_amount_excl_minor: "10000",
+          tax_rate_bp: 0,
+          tax_minor: "0",
+          period_start: "2026-11-01",
+          period_end: "2026-11-30",
+        },
+      ],
+      ...over,
+    })
+  const down = async () => {
+    throw new Error("connect ETIMEDOUT")
+  }
+  const answers = (isValid: boolean) => async () => ({
+    status: 200,
+    headers: {},
+    body: JSON.stringify({ isValid, userError: isValid ? "VALID" : "INVALID" }),
+  })
+
+  test("it waits for VIES, never for a person, and the sweep issues it once VIES answers", async () => {
+    const db = stripeDb()
+    const app = stripeApp({ invoice: de() })
+    const ctx = stripeCtx(db, { executeTool: app, fetch: down })
+    const r: Any = await onStripeInvoiceFinalized({ data: de() }, ctx)
+    expect(r.status).toBe("deferred")
+    expect(invoices(db)).toHaveLength(0)
+    expect(parks(db)[0]).toMatchObject({
+      status: "awaiting_dependency",
+      reason: "vies_unavailable",
+      blocked_on: { kind: "vies_unavailable" },
+    })
+    // No tax review for a person: an outage is not theirs to fix.
+    expect(ctx.emitted.filter((e) => e.action === "stripe_tax_review")).toHaveLength(0)
+    for (let i = 0; i < 12; i++) await sweep(ctx, i * 2)
+    expect(invoices(db)).toHaveLength(0)
+    expect(String(parks(db)[0]?.status)).toBe("awaiting_dependency")
+    await sweep(stripeCtx(db, { executeTool: app, fetch: answers(true) }), 30)
+    expect(invoices(db).map((d) => d.tax_treatment)).toEqual(["eu_reverse_charge"])
+    expect(parks(db).every((p) => p.status === "resolved")).toBe(true)
+  })
+
+  test("a person's click while VIES is down is refused with the retry, no number taken", async () => {
+    const db = stripeDb()
+    const app = stripeApp({ invoice: de() })
+    await onStripeInvoiceFinalized({ data: de() }, stripeCtx(db, { executeTool: app, fetch: down }))
+    const ctx = stripeCtx(db, { executeTool: app, fetch: down })
+    const r: Any = await invoiceFromStripePayment(asPerson(ctx), { stripeInvoiceId: "in_1" })
+    expect(JSON.stringify(r)).toContain("Retry in a few minutes")
+    expect(numbersTaken(db)).toBe(0)
+  })
+
+  test("VIES says invalid: a person's tax review that names the way out (fix it in Stripe, then issue by click)", async () => {
+    const db = stripeDb()
+    const ctx = stripeCtx(db, { executeTool: stripeApp({ invoice: de() }), fetch: answers(false) })
+    await onStripeInvoiceFinalized({ data: de() }, ctx)
+    const park = parks(db)[0] as Any
+    expect(park.reason).toBe("vat_id_unverified")
+    expect(park.blocked_on.detail).toContain("invoice_from_stripe_payment")
+    expect(park.blocked_on.detail).not.toContain("remove it")
+  })
+})

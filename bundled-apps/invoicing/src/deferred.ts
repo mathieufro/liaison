@@ -129,9 +129,21 @@ export function isIssuerWait(blocked_on: Record<string, unknown> | null | undefi
   return String(blocked_on?.kind ?? "") === ISSUER_WAIT_KIND
 }
 
-/** A wait only a person can clear: never capped, never dead-lettered. */
+/**
+ * A sale whose buyer VAT number VIES could not be asked about (VIES unreachable, nothing confirmed
+ * it before): the issue waits for VIES, not for a person. The sweep re-drives it on the ordinary
+ * backoff until VIES answers, however long the outage, so it is never capped or dead-lettered.
+ * VIES answering valid issues it; invalid parks it again for a person (a tax review).
+ */
+export const VIES_WAIT_KIND = "vies_unavailable"
+
+export function isViesWait(blocked_on: Record<string, unknown> | null | undefined): boolean {
+  return String(blocked_on?.kind ?? "") === VIES_WAIT_KIND
+}
+
+/** A wait only a person (or VIES coming back) can clear: never capped, never dead-lettered. */
 function waitsOnPerson(blocked_on: Record<string, unknown> | null | undefined): boolean {
-  return isIdentityWait(blocked_on) || isIssuerWait(blocked_on)
+  return isIdentityWait(blocked_on) || isIssuerWait(blocked_on) || isViesWait(blocked_on)
 }
 
 /** A Stripe invoice parked before its issue. */

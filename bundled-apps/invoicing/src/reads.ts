@@ -1732,7 +1732,13 @@ export async function deferredList(
         ...(needsHumanReview(r.blocked_on as Record<string, unknown> | null) &&
         r.status !== "resolved" &&
         r.status !== "permanent_failure"
-          ? { resolution_options: ["shopify_reported" as const, "as_computed" as const] }
+          ? {
+              // A buyer VAT number VIES does not confirm: only as_computed (without the number).
+              resolution_options:
+                r.reason === "vat_id_unverified"
+                  ? ["as_computed" as const]
+                  : ["shopify_reported" as const, "as_computed" as const],
+            }
           : {}),
       }
     }),

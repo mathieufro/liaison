@@ -460,10 +460,13 @@ describe("a month-end row whose VAT number is not validated is not ready", () =>
       }
     }
 
-  test("VIES not reachable, or saying invalid: the row needs a fix (no reverse charge on it)", async () => {
-    expect(await rowVatHold({ db, fetch: vies("down") }, draft())).toBe(VAT_UNVERIFIED)
+  test("VIES saying invalid: the row needs a fix (no reverse charge on it)", async () => {
     expect(await rowVatHold({ db, fetch: vies("invalid") }, draft())).toBe(VAT_UNVERIFIED)
-    expect(await rowVatHold({ db }, draft())).toBe(VAT_UNVERIFIED)
+  })
+
+  test("VIES not reachable is no fix a person can make: the row stays ready (the issue asks VIES again)", async () => {
+    expect(await rowVatHold({ db, fetch: vies("down") }, draft())).toBeNull()
+    expect(await rowVatHold({ db }, draft())).toBeNull()
   })
 
   test("another member state's number for the buyer (FR00000000000 for a German buyer) needs a fix", async () => {

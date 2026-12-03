@@ -147,6 +147,8 @@ export async function checkDraftBuyer(
     },
     buyerIsConsumer: draft.external_refs?.buyer_is_consumer === true,
     excludeDocumentId: draft.id,
+    // Only an invoice waits for VIES; a quote or proforma says the number is not confirmed yet.
+    issuing: draft.type === "invoice",
   })
   if (!r.ok) return { ok: false, error: r.error }
   return {
@@ -519,6 +521,7 @@ const NO_BUYER_FACTS: BuyerVatFacts = {
   vat_id_source: null,
   prior_document_number: null,
   vies: null,
+  vies_confirmed_at: null,
   vies_name: null,
   vies_address: null,
   vies_name_mismatch: false,

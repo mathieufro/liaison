@@ -29,7 +29,7 @@
 //       → email_failed deferred row.
 
 import type { CrossAppExecuteTool } from "../cross-app"
-import { park, resolveOpenParks } from "../deferred"
+import { park, resolveOpenParks, VIES_WAIT_KIND } from "../deferred"
 import { type FxFetchCtx, FxRateUnavailableError, fxRateDate, warmFxRate } from "../einvoicing/fx"
 import { EINVOICE_IDENTITY_PARK_KIND, raiseIdentityAttention } from "../einvoicing/gate"
 import { ensureDerivedIdentity } from "../einvoicing/identity-derive"
@@ -46,6 +46,7 @@ import {
   type PreviewedDocument,
   type PreviewParent,
   previewDocument,
+  STANDING_WORDS,
   VatIdUnverifiedRefusal,
 } from "../issue"
 import { civilDateOf, type IssueDateParts, issueDateParts } from "../issue-date"
@@ -174,7 +175,13 @@ export interface OrderPaidPayload {
    *    Shopify reported for it (a line Shopify reported at zero is zero).
    *  - `as_computed`: every line takes the tax treatment's own rate; Shopify's rates are ignored.
    */
-  tax_override?: { mode: TaxOverrideMode; deferred_id: string }
+  tax_override?: {
+    mode: TaxOverrideMode
+    deferred_id: string
+    /** A park on a buyer VAT number VIES does not confirm, decided `as_computed`: the sale is
+     *  issued without that number, charging the VAT a buyer with none owes. */
+    without_vat_id?: boolean
+  }
 }
 
 export type TaxOverrideMode = "shopify_reported" | "as_computed"
@@ -846,7 +853,9 @@ export async function issueOrderFlow(
 
   // Step 5 — fetch full order details from Shopify to enrich the payload.
   const enrichedOrder = src ? null : await tryFetchShopifyOrder(ctx, payload.id)
-  const customer = mergeCustomer(payload.customer, enrichedOrder)
+  const merged = mergeCustomer(payload.customer, enrichedOrder)
+  const customer =
+    merged && payload.tax_override?.without_vat_id ? { ...merged, vat_id: null } : merged
   // The human order reference to stamp on the invoice. The webhook carries it
   // (`name`), but a payload adapted by an OLDER shopify-app build -- or replayed
   // from a deferred row written before this field existed -- does not, so the
@@ -1486,10 +1495,30 @@ export async function issueOrderFlow(
     try {
       issueResult = await issueDocument(ctx, issueInput)
     } catch (err) {
-      // A VAT number VIES did not confirm never earns the reverse charge: the order waits for a
-      // person on the tax question, nothing issued and no number used (every split shares the
-      // buyer, so the first one stops here).
+      // A VAT number VIES did not confirm never earns the reverse charge; nothing issued and no
+      // number used (every split shares the buyer, so the first one stops here). VIES not
+      // reachable (and no recent confirmation of this buyer's number): the order waits for VIES,
+      // and the retry sweep issues it once VIES answers. Invalid, or another member state's
+      // number: a person decides (a tax review).
       if (err instanceof VatIdUnverifiedRefusal) {
+        if (err.standing === "unavailable") {
+          const def = await park(
+            { db: ctx.db },
+            {
+              event_id: parkId,
+              event_payload_json: parkBodyOf(parkPayload),
+              status: "awaiting_dependency",
+              reason: VIES_WAIT_KIND,
+              blocked_on: {
+                kind: VIES_WAIT_KIND,
+                counterparty_country: err.taxCountry,
+                vat_id: err.vatId,
+                detail: `VIES, the EU's VAT number service, cannot be reached right now, so the buyer's VAT number ${err.vatId} cannot be confirmed for the reverse charge. Nothing to do: the order is invoiced automatically once VIES answers.`,
+              },
+            },
+          )
+          return { status: "deferred", deferred_id: def.id, reason: "awaiting_dependency" }
+        }
         return parkForTaxReview(ctx, parkPayload, orderNumber, src, {
           status: "awaiting_data",
           reason: "vat_id_unverified",
@@ -1498,7 +1527,10 @@ export async function issueOrderFlow(
             treatment: "eu_reverse_charge",
             counterparty_country: err.taxCountry,
             vat_id: err.vatId,
-            detail: err.error.message,
+            detail:
+              `the buyer's VAT number ${err.vatId} is not validated (${STANDING_WORDS[err.standing]}), so the order cannot be invoiced under the reverse charge (0 % VAT). ` +
+              `If the buyer has another, valid VAT number, invoice the order by hand with it (invoice_create_and_issue with shopify_order_id) and dismiss this park; ` +
+              `otherwise deferred_tax_override mode as_computed invoices it without that number, charging ${err.taxCountry} VAT.`,
           },
         })
       }

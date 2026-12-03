@@ -18,6 +18,7 @@ import { type IssueCtx, type IssueInput, issueDocument, VatIdUnverifiedRefusal }
 import { createMockDb, type MockDb } from "./test-db"
 import { testTime } from "./test-time"
 import { viesConfirms } from "./test-vies"
+import { VIES_CONFIRMATION_REUSE_DAYS } from "./vies-confirmation"
 
 // ── In-memory ctx scaffold ──────────────────────────────────────────────
 
@@ -1215,21 +1216,107 @@ describe("the reverse charge needs a validated VAT number, on every issue", () =
       draft: baseDraft(),
     })
 
-  for (const [answer, standing] of [
-    ["down", "unavailable"],
-    ["invalid", "invalid"],
+  for (const [answer, standing, code] of [
+    ["down", "unavailable", "vies_unavailable"],
+    ["invalid", "invalid", "vat_id_unverified"],
   ] as const) {
     test(`VIES ${answer}: no reverse charge, nothing issued and no number used`, async () => {
       const { ctx, db } = makeCtx()
       ctx.fetch = vies(answer)
       const err = await issue(ctx, counterpartyDE).catch((e: unknown) => e)
       expect(err).toBeInstanceOf(VatIdUnverifiedRefusal)
-      expect((err as VatIdUnverifiedRefusal).error.code).toBe("vat_id_unverified")
+      expect((err as VatIdUnverifiedRefusal).error.code).toBe(code)
       expect((err as VatIdUnverifiedRefusal).standing).toBe(standing)
       expect(db.__all("documents")).toHaveLength(0)
       expect(db.__all("__sequences")).toHaveLength(0)
     })
   }
+
+  test("VIES down: the refusal says VIES cannot be reached, to retry in a few minutes or issue with VAT charged", async () => {
+    const { ctx } = makeCtx()
+    ctx.fetch = vies("down")
+    const err = (await issue(ctx, counterpartyDE).catch(
+      (e: unknown) => e,
+    )) as VatIdUnverifiedRefusal
+    expect(err.error.message).toContain("cannot be reached right now")
+    expect(err.error.message).toContain("Retry in a few minutes")
+    expect(err.error.message).toContain("buyer is charged DE VAT")
+  })
+
+  test("VIES's confirmation is kept on the buyer, and stands in for VIES while it is down", async () => {
+    const { ctx, db } = makeCtx()
+    ctx.fetch = vies("valid")
+    await issue(ctx, counterpartyDE)
+    const identity = db.__all("counterparty_identities").find((r) => r.contact_id === "contact-1")
+    expect(identity).toMatchObject({
+      contact_id: "contact-1",
+      vies_vat_id: "DE123456789",
+      vies_country: "DE",
+    })
+    expect(identity!.vies_confirmed_at).toBeTruthy()
+    ctx.fetch = vies("down")
+    await issue(ctx, counterpartyDE)
+    const docs = db.__all("documents")
+    expect(docs).toHaveLength(2)
+    expect(docs.map((d) => d.tax_treatment)).toEqual(["eu_reverse_charge", "eu_reverse_charge"])
+  })
+
+  test("a stored confirmation older than the reuse window, or of another number, does not stand in", async () => {
+    const { ctx, db } = makeCtx()
+    const old = new Date(Date.now() - (VIES_CONFIRMATION_REUSE_DAYS + 1) * 86_400_000)
+    await db.insert("counterparty_identities", {
+      contact_id: "contact-1",
+      source: "derived",
+      vies_vat_id: "DE123456789",
+      vies_country: "DE",
+      vies_confirmed_at: old.toISOString(),
+    })
+    ctx.fetch = vies("down")
+    const err = await issue(ctx, counterpartyDE).catch((e: unknown) => e)
+    expect((err as VatIdUnverifiedRefusal).error.code).toBe("vies_unavailable")
+    const err2 = await issue(ctx, { ...counterpartyDE, contact_id: "contact-2" }).catch(
+      (e: unknown) => e,
+    )
+    expect((err2 as VatIdUnverifiedRefusal).error.code).toBe("vies_unavailable")
+  })
+
+  test("VIES says invalid: a stored confirmation never overrides it", async () => {
+    const { ctx, db } = makeCtx()
+    await db.insert("counterparty_identities", {
+      contact_id: "contact-1",
+      source: "derived",
+      vies_vat_id: "DE123456789",
+      vies_country: "DE",
+      vies_confirmed_at: new Date().toISOString(),
+    })
+    ctx.fetch = vies("invalid")
+    const err = await issue(ctx, counterpartyDE).catch((e: unknown) => e)
+    expect((err as VatIdUnverifiedRefusal).error.code).toBe("vat_id_unverified")
+  })
+
+  test("a quote is no tax document: VIES down, it is issued (its invoice is checked)", async () => {
+    const { ctx, db } = makeCtx()
+    ctx.fetch = vies("down")
+    await issueDocument(ctx, {
+      type: "quote",
+      operation_category: "goods",
+      issuer: issuerFR,
+      counterparty: counterpartyDE,
+      draft: baseDraft(),
+    })
+    expect(db.__all("documents")).toHaveLength(1)
+  })
+
+  test("one number is asked of VIES once per issue, however many checks read it", async () => {
+    let calls = 0
+    const fetch: NonNullable<IssueCtx["fetch"]> = async () => {
+      calls += 1
+      return { status: 200, headers: {}, body: JSON.stringify({ isValid: true }) }
+    }
+    expect(await reverseChargeVatStanding({ fetch }, "DE123456789", "DE")).toBe("valid")
+    expect(await reverseChargeVatStanding({ fetch }, "DE 123.456.789", "DE")).toBe("valid")
+    expect(calls).toBe(1)
+  })
 
   test("a number of another member state (FR00000000000, an Italian one, for a German buyer) is no reverse charge, VIES not even asked", async () => {
     let asked = false
