@@ -370,12 +370,22 @@ export interface CompactToolHit {
   name: string
   description: string
   score: number
-  /** The tool exists but the caller lacks `requiredScope`: found, never callable. */
+  /** The tool exists but the caller cannot use it: found, never callable. */
   locked?: true
+  /** With locked, for a missing scope: the scope to request. */
   requiredScope?: string
-  /** With locked: how to ask for the access (missing-access.ts). */
+  /** With locked, when no scope unlocks it: why (`NOT_AGENT_TOOL`). */
+  reason?: typeof NOT_AGENT_TOOL
+  /** With locked: what the person can do about it. */
   next?: string
 }
+
+/** A locked hit's reason when the bound agent's allow/deny lists leave the tool out. */
+export const NOT_AGENT_TOOL = "not_agent_tool"
+
+/** The `next` of a tool the bound agent's tool list leaves out: no scope request unlocks it. */
+const NOT_AGENT_TOOL_NEXT =
+  "Locked: this tool is not among this agent's tools, so this agent cannot run it, whatever the person's access. Do NOT call it or fabricate its result; tell the user it is not one of this agent's tools. An administrator can add it to the agent's tools, or the person can do it themselves, directly in Liaison or through their personal agent. Requesting a scope does not unlock it."
 
 /**
  * Project scored matches (already filtered to score>0 and sorted best-first)
@@ -387,7 +397,13 @@ export interface CompactToolHit {
  */
 export function compactToolSearchResult(
   scored: ReadonlyArray<{
-    tool: { sdkName: string; description: string; locked?: boolean; requiredScope?: string }
+    tool: {
+      sdkName: string
+      description: string
+      locked?: boolean
+      requiredScope?: string
+      notAgentTool?: boolean
+    }
     score: number
   }>,
   opts?: { maxResults?: number; byteBudget?: number },
@@ -400,16 +416,25 @@ export function compactToolSearchResult(
     if (tools.length >= maxResults) break
     const synopsis = toolSynopsis(s.tool.description)
     const scope = s.tool.locked ? (s.tool.requiredScope ?? "") : ""
-    const hit: CompactToolHit = s.tool.locked
+    const hit: CompactToolHit = s.tool.notAgentTool
       ? {
           name: s.tool.sdkName,
           description: synopsis,
           score: s.score,
           locked: true,
-          requiredScope: scope,
-          next: lockedNext(scope),
+          reason: NOT_AGENT_TOOL,
+          next: NOT_AGENT_TOOL_NEXT,
         }
-      : { name: s.tool.sdkName, description: synopsis, score: s.score }
+      : s.tool.locked
+        ? {
+            name: s.tool.sdkName,
+            description: synopsis,
+            score: s.score,
+            locked: true,
+            requiredScope: scope,
+            next: lockedNext(scope),
+          }
+        : { name: s.tool.sdkName, description: synopsis, score: s.score }
     const hitBytes = JSON.stringify(hit).length + 1
     if (tools.length > 0 && bytes + hitBytes > byteBudget) break
     tools.push(hit)
@@ -440,22 +465,25 @@ export function compactToolSearchResult(
  * leaving it out.
  *
  * `admits` is the caller's own second filter (a bound agent's allow/deny
- * lists): what it leaves out is an administrator's choice of tools for that
- * agent, not access anyone can request, so it is not listed at all.
- * Equal scores list a usable tool before a locked one.
+ * lists). What it leaves out is found too (owner ruling, D348: the agent is
+ * always told why), locked with the reason `not_agent_tool` and a `next` that
+ * says who can add it to the agent's tools; never a scope to request, since no
+ * scope unlocks it. Equal scores list a usable tool before a locked one.
  */
+const isLocked = (t: { locked?: boolean; notAgentTool?: boolean }) => !!t.locked || !!t.notAgentTool
+
 export function searchGatewayTools(opts: {
   orgId: string
   actor: UserContext
   query: string
   admits?: (t: { sdkName: string; appName: string; toolName: string }) => boolean
 }): ReturnType<typeof compactToolSearchResult> & { usable: string[] } {
-  const catalog = listGatewayTools(opts.orgId, opts.actor, true).filter(
-    (t) => !opts.admits || opts.admits(t),
+  const catalog = listGatewayTools(opts.orgId, opts.actor, true).map((t) =>
+    opts.admits && !opts.admits(t) ? { ...t, notAgentTool: true } : t,
   )
   const scored = scoreDeferredTools(catalog, opts.query)
     .filter((s) => s.score > 0)
-    .sort((a, b) => b.score - a.score || Number(!!a.tool.locked) - Number(!!b.tool.locked))
+    .sort((a, b) => b.score - a.score || Number(isLocked(a.tool)) - Number(isLocked(b.tool)))
   const compact = compactToolSearchResult(scored)
   return { ...compact, usable: compact.tools.filter((t) => !t.locked).map((t) => t.name) }
 }

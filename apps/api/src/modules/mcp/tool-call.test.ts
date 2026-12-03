@@ -616,9 +616,11 @@ describe("mcp tools/call", () => {
       // A tool outside the caller's scopes is named locked: the same index entry plus its
       // scope and the request-access step, never a description or schema dump.
       expect(Object.keys(t).sort()).toEqual(
-        t.locked
-          ? ["description", "locked", "name", "next", "requiredScope", "score"]
-          : ["description", "name", "score"],
+        !t.locked
+          ? ["description", "name", "score"]
+          : t.reason
+            ? ["description", "locked", "name", "next", "reason", "score"]
+            : ["description", "locked", "name", "next", "requiredScope", "score"],
       )
     }
     // No gated call → connection thread never provisioned.
@@ -1098,7 +1100,7 @@ describe("mcp tools/call catalog parity on the invoke path", () => {
     expect((res.structuredContent as { code?: string }).code).toBe("tool_not_found")
   }, 30_000)
 
-  it("liaison_tool_search never lists a tool the catalog hides", async () => {
+  it("liaison_tool_search names a tool the bound agent's tool list hides as locked, not an agent tool", async () => {
     const seed = await seedOrgWithTicketsApp()
     orgs.push(seed.orgId)
     const hidden = "test__createItem"
@@ -1106,9 +1108,27 @@ describe("mcp tools/call catalog parity on the invoke path", () => {
     const ctx = await makeCtx(seed)
     ctx.agentId = agentId
 
+    // Owner ruling (D348): the search names it, locked as not among this agent's tools, and the
+    // way to add it; never a scope request, and never usable.
     const res = await handleToolCall(ctx, "liaison_tool_search", { query: "create item" })
-    const found = (res.structuredContent as { tools?: Array<{ name: string }> }).tools ?? []
-    expect(found.map((t) => t.name)).not.toContain(hidden)
+    const found =
+      (
+        res.structuredContent as {
+          tools?: Array<{
+            name: string
+            locked?: boolean
+            reason?: string
+            requiredScope?: string
+            next?: string
+          }>
+        }
+      ).tools ?? []
+    const hit = found.find((t) => t.name === hidden)
+    expect(hit?.locked).toBe(true)
+    expect(hit?.reason).toBe("not_agent_tool")
+    expect(hit?.requiredScope).toBeUndefined()
+    expect(hit?.next).not.toContain("kernel__request_scope")
+    expect(ctx.discovered.has(hidden)).toBe(false)
     // The search still works: another tool of the same app is still findable.
     const unbounded = await handleToolCall(await makeCtx(seed), "liaison_tool_search", {
       query: "create item",
@@ -1136,8 +1156,9 @@ describe("mcp tools/call catalog parity on the invoke path", () => {
     expect((res.structuredContent as { code?: string }).code).toBe("tool_not_found")
 
     const search = await handleToolCall(ctx, "liaison_tool_search", { query: "create item" })
-    const found = (search.structuredContent as { tools?: Array<{ name: string }> }).tools ?? []
-    expect(found.map((t) => t.name)).not.toContain("test__createItem")
+    const found =
+      (search.structuredContent as { tools?: Array<{ name: string; reason?: string }> }).tools ?? []
+    expect(found.find((t) => t.name === "test__createItem")?.reason).toBe("not_agent_tool")
   }, 30_000)
 
   it("an allowlist in canonical form yields the same catalog as in bare form", async () => {

@@ -11,6 +11,7 @@ import { rankDeferredTools } from "~/modules/agent/tools/tool-rank"
 import {
   compactToolSearchResult,
   handleToolSearch,
+  NOT_AGENT_TOOL,
   scoreDeferredTools,
   searchGatewayTools,
   TOOL_SEARCH_BYTE_BUDGET,
@@ -573,13 +574,20 @@ describe("the gateway tool search names a tool outside the caller's scope as loc
     expect(res.usable).toContain("widgets__create")
   })
 
-  it("a tool the caller's filter leaves out is not listed, locked or not", () => {
+  it("a tool the bound agent's tool list leaves out is found locked, not an agent tool, with no scope to request", () => {
     const res = searchGatewayTools({
       orgId: ORG,
-      actor: ACTOR,
+      actor: { ...ACTOR, scopes: ["widgets:widgets:read", "widgets:widgets:write"] },
       query: "create widget",
       admits: (t) => t.sdkName !== "widgets__create",
     })
-    expect(res.tools.map((t) => t.name)).not.toContain("widgets__create")
+    const create = res.tools.find((t) => t.name === "widgets__create")
+    expect(create?.locked).toBe(true)
+    expect(create?.reason).toBe(NOT_AGENT_TOOL)
+    expect(create?.requiredScope).toBeUndefined()
+    expect(create?.next).toContain("not among this agent's tools")
+    expect(create?.next).toContain("personal agent")
+    expect(create?.next).not.toContain("kernel__request_scope")
+    expect(res.usable).not.toContain("widgets__create")
   })
 })

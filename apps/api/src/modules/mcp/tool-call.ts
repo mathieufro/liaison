@@ -347,9 +347,9 @@ export async function handleToolCall(
       orgId: ctx.orgId,
       actor: ctx.actor,
       query: String(args.query ?? ""),
-      // The bound agent's allow/deny lists are an administrator's choice of
-      // tools for that agent, not access to request: what they leave out is not
-      // in tools/list and not named here either.
+      // The bound agent's allow/deny lists: what they leave out is not in
+      // tools/list, and is named here locked as not among this agent's tools
+      // (D348), with who can add it; it is never callable.
       admits: (t) =>
         !agentPolicy ||
         isToolAllowedByAgentPolicy(agentPolicy, [
