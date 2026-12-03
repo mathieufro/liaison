@@ -1084,6 +1084,49 @@ describe("another person in a withdrawn signer's place", () => {
     ])
   })
 
+  it("a version whose text names the withdrawn signer is refused in words: a new version is needed", async () => {
+    const { ctx, db, base } = await sentWith({ Anne: "open", "Jean Martel": "revoked" })
+    const { replaces: _r, ...unnamed } = base
+    await db.update("agreement_versions", base.version_id, {
+      source_text: "This agreement is made between Studio SAS and JEAN   martel, the client.",
+    })
+    for (const params of [
+      { ...unnamed, signers: [pat] },
+      { ...unnamed, replaces: "ca-2", signers: [pat] },
+    ]) {
+      const refused = (await agreementSendPreflight(ctx, params)) as {
+        error: { code: string; message: string }
+      }
+      expect(refused.error.code).toBe("NAMED_IN_TEXT")
+      expect(refused.error.message).toContain("names Jean Martel in its text")
+      expect(refused.error.message).toContain("A new version is needed")
+      expect(refused.error.message).toContain("Nothing was sent.")
+    }
+    expect(ctx.calls.mints).toEqual([])
+    // An uploaded version names them on a page: the same.
+    await db.update("agreement_versions", base.version_id, {
+      source_text: null,
+      pages: [
+        { n: 1, picture_file_id: "f", sha256: "s", text: "Signed for the client: Jean Martel" },
+      ],
+    })
+    const onPage = (await agreementSendPreflight(ctx, { ...unnamed, signers: [pat] })) as {
+      error?: { code: string }
+    }
+    expect(onPage.error?.code).toBe("NAMED_IN_TEXT")
+    // A text that does not name them: the new signer goes in their place.
+    await db.update("agreement_versions", base.version_id, {
+      source_text: "This agreement is made between Studio SAS and the client named in the order.",
+      pages: null,
+    })
+    const pre = (await agreementSendPreflight(ctx, { ...unnamed, signers: [pat] })) as {
+      pinnedParams?: { replaced: unknown }
+      error?: unknown
+    }
+    expect(pre.error).toBeUndefined()
+    expect(pre.pinnedParams?.replaced).toEqual(expect.objectContaining({ name: "Jean Martel" }))
+  })
+
   it("without replaces, two withdrawn signers are named back, and a link withdrawn by a void or a newer version is no place", async () => {
     const two = await sentWith({ Anne: "revoked", Jean: "revoked" })
     const { replaces: _a, ...unnamed } = two.base

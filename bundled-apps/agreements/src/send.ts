@@ -304,7 +304,38 @@ async function withdrawnSigner(
       "HOLDS_A_LINK",
       `${holds.invited_name} already holds a signing link of ${agreement.number} at ${who.email}: nobody signs on two. Nothing was sent.`,
     )
+  // The text is never changed by a replacement: a version that names the withdrawn signer would
+  // be signed by someone it does not name.
+  if (textNames(version, link))
+    return refusal(
+      "NAMED_IN_TEXT",
+      `${agreement.number} version ${version.number} names ${link.invited_name} in its text, so nobody can sign it in their place: the signed text would still name them. A new version is needed: save the agreement with the new signer, freeze it with agreement_prepare and send that version. Nothing was sent.`,
+    )
   return link
+}
+
+/** The words of a version as it was frozen: its text, an upload's page text, else its source. */
+function versionWords(version: Version): string {
+  if (typeof version.source_text === "string" && version.source_text.trim() !== "")
+    return version.source_text
+  const pages = (version.pages ?? []).map((p) => p.text ?? "").join("\n")
+  if (pages.trim() !== "") return pages
+  return version.source ? JSON.stringify(version.source.body ?? {}) : ""
+}
+
+/** Does the version's text name this signer, by their full name or their address? */
+function textNames(version: Version, link: SigningLink): boolean {
+  const words = versionWords(version).replace(/\s+/g, " ").toLowerCase()
+  if (words === "") return false
+  const literal = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+  const name = (link.invited_name ?? "").replace(/\s+/g, " ").trim().toLowerCase()
+  if (
+    name.length >= 2 &&
+    new RegExp(`(^|[^\\p{L}\\p{N}])${literal(name)}($|[^\\p{L}\\p{N}])`, "u").test(words)
+  )
+    return true
+  const email = (link.invited_email ?? "").trim().toLowerCase()
+  return email.includes("@") && words.includes(email)
 }
 
 /** The withdrawals another person may sign in the place of, as the kernel holds them: never a void or a newer version. */

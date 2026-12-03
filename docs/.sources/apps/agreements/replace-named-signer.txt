@@ -1,0 +1,1 @@
+A replacement on a version whose text names the withdrawn signer is refused: a new version is needed -> bundled-apps/agreements/src/send.ts (textNames, NAMED_IN_TEXT)
