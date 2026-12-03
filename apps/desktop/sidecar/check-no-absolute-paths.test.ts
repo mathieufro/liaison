@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import {
+  buildRootPrefixes,
   firstMatchContext,
   type PrefixHit,
   scanFiles,
@@ -64,6 +65,18 @@ describe("check-no-absolute-paths", () => {
   it("refuses a Windows runner path, either slash kind, either case", () => {
     const file = fixture("windows.bin", "panic at d:/A/Liaison/liaison/src\\main.rs")
     expect(run(file, "D:\\a\\liaison\\liaison").exitCode).toBe(1)
+  })
+})
+
+describe("prefixes", () => {
+  it("leaves out a one-segment home such as /root, which every bun compile names as /$bunfs/root/", () => {
+    const names = (env: Record<string, string>) =>
+      buildRootPrefixes(env, "/srv/co/liaison").map((p) => `${p.name}=${p.prefix}`)
+    expect(names({ HOME: "/root" })).toEqual(["repository root=/srv/co/liaison"])
+    expect(names({ HOME: "/home/runner" })).toEqual([
+      "HOME=/home/runner",
+      "repository root=/srv/co/liaison",
+    ])
   })
 })
 

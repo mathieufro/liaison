@@ -2530,11 +2530,21 @@ if (suite === "nightly") {
     .split(",")
     .map((x) => x.trim())
     .filter(Boolean)
-  const unknown = unknownNightlySuites(only, all)
+  // TEST_NIGHTLY_SKIP=desktop leaves suites out: a caller that runs the suites on a Linux box
+  // runs the macOS-bound desktop suite (zsh shims, the session sandbox) on the Mac instead.
+  const skip = (process.env.TEST_NIGHTLY_SKIP ?? "")
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean)
+  const unknown = unknownNightlySuites([...only, ...skip], all)
   if (unknown.length > 0) {
-    failPreflight(`TEST_NIGHTLY_SUITES names unknown suite(s): ${unknown.join(", ")}`)
+    failPreflight(
+      `TEST_NIGHTLY_SUITES or TEST_NIGHTLY_SKIP names unknown suite(s): ${unknown.join(", ")}`,
+    )
   }
-  const suites = only.length > 0 ? all.filter((s) => only.includes(s)) : all
+  const suites = (only.length > 0 ? all.filter((s) => only.includes(s)) : all).filter(
+    (s) => !skip.includes(s),
+  )
   const os = await import("node:os")
   const { mkdirSync, createWriteStream } = await import("node:fs")
   const MIB = 1024 * 1024

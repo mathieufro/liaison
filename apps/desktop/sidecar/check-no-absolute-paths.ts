@@ -77,6 +77,13 @@ export function repoRoot(): string {
 /** Directories that belong to THIS build, read from the environment and from
  *  the checkout rather than guessed: a CI runner's root is not a developer
  *  machine's, and a Windows runner's is neither. */
+const HOME_NAMES = new Set(["HOME", "USERPROFILE"])
+
+/** `/root`, `C:\\` style roots and other paths with a single segment. */
+export function isOneSegment(value: string): boolean {
+  return /^(?:[A-Za-z]:)?[\\/][^\\/]+[\\/]?$/.test(value)
+}
+
 export function buildRootPrefixes(
   env: Record<string, string | undefined>,
   root: string = repoRoot(),
@@ -93,6 +100,11 @@ export function buildRootPrefixes(
   const seen = new Set<string>()
   return candidates.filter((entry) => {
     if (!isUsablePrefix(entry.prefix)) return false
+    // A home of one segment (`/root`, root's HOME on a Linux runner or test box)
+    // is not a build machine path a compile can be blamed for: every bun
+    // compile names its own modules under `/$bunfs/root/`, and tar headers say
+    // `/rootdir`. The repository root and BUILD_ROOT_PREFIX still name the build.
+    if (HOME_NAMES.has(entry.name) && isOneSegment(entry.prefix)) return false
     const key = canonicalPrefix(entry.prefix)
     if (seen.has(key)) return false
     seen.add(key)
