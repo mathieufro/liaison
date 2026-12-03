@@ -1,0 +1,1 @@
+A feature_off answer carries the same message and next on every door; a REST call reads feature and next in error.details, HTTP 409 -> apps/api/src/modules/apps/org-features.ts (featureOffToolError) ; apps/api/src/modules/apps/execute-tool.ts:5481 ; apps/api/src/middleware/error-handler.ts (errorHandler)

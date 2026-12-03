@@ -9,6 +9,13 @@ import XCTest
 /// hygiene (charters `app-tab:mail:*`; security review MSEC-3, 4, 6, 7).
 @MainActor
 final class MailModelTests: XCTestCase {
+    /// The core reads the mailbox clock on its own thread (pins, the ledger, after an unlock):
+    /// it must not be main-actor isolated, or the first unlock traps (P8-F38).
+    func testTheMailboxClockRunsOffTheMainActor() async {
+        let now = await Task.detached { LiveMailboxBackend.isoNow() }.value
+        XCTAssertNotNil(ISO8601DateFormatter().date(from: now))
+    }
+
     private func setUp(_ service: StubMailService = StubMailService()) -> (StubMailService, MailboxModel) {
         (service, MailboxModel(backend: service.mailbox))
     }

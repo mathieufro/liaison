@@ -109,3 +109,8 @@ Ending away hands back what the next in line took on -> apps/api/src/modules/use
 Hand-over noted when the next in line takes an item -> apps/api/src/modules/users/away-handover.ts:46
 Cover preview route -> apps/api/src/modules/users/preferences-routes.ts:228
 The hourly hand-back reaches every ended away range, however many run on the server -> apps/api/src/modules/users/away-handover.ts (handBackEndedCover, HANDBACK_PAGE)
+TOTP step after the emailed code or password, authenticator or recovery code -> apps/api/src/modules/auth/routes.ts (auth.post("/totp/verify"))
+5 wrong codes in a row lock the step: 429 TOTP_LOCKED with Retry-After, challenge spent -> apps/api/src/modules/auth/routes.ts (TotpRefusal, checkBruteForce) ; apps/api/src/middleware/brute-force.ts (MAX_EMAIL_ATTEMPTS)
+Expired or spent challenge: 401 TOTP_CHALLENGE_EXPIRED -> apps/api/src/modules/auth/routes.ts (TotpRefusal)
+Day's ceiling of 10 wrong codes: 429 TOTP_CODES_EXHAUSTED, recovery code still works -> apps/api/src/modules/auth/routes.ts (MAX_WRONG_TOTP_CODES_PER_DAY, TotpRefusal)
+The apps say the wait in minutes and go back a step, or switch to a recovery code -> apps/native/core/src/commonMain/kotlin/sh/liaison/core/auth/RetryDelay.kt ; apps/native/android/src/main/kotlin/sh/liaison/mobile/signin/SignInFlow.kt (totpRefused) ; apps/native/ios/Liaison/Onboarding/OnboardingModel.swift (totpRefused)

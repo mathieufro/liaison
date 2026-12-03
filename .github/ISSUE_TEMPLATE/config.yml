@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
   - name: Report a security vulnerability
-    url: https://github.com/liaison-sh/liaison/security
+    url: https://github.com/mathieufro/liaison/security
     about: Please do not report security vulnerabilities as public issues. See SECURITY.md.

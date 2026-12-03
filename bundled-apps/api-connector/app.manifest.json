@@ -1,7 +1,7 @@
 {
   "name": "api-connector",
   "displayName": "API connector",
-  "version": "2.1.4",
+  "version": "2.1.5",
   "kind": "connector",
   "description": "Generic connector for an ERP, CRM or any HTTP API described by an adapter document: named operations, projected fields, customer card and agent tools.",
   "iconName": "plug",
@@ -10,7 +10,7 @@
     "category": "Developer",
     "icon": "link-2",
     "summary": "Connect an ERP, CRM or any HTTP API from an adapter document, with agent tools and a customer card.",
-    "sourceRepository": "https://github.com/liaison-sh/liaison/tree/main/bundled-apps/api-connector"
+    "sourceRepository": "https://github.com/mathieufro/liaison/tree/main/bundled-apps/api-connector"
   },
   "packageFormat": 1,
   "license": "FSL-1.1-ALv2",

@@ -1058,20 +1058,36 @@ auth.post("/totp/confirm", zValidator("json", totpConfirmSchema), async (c) => {
 })
 
 // TOTP Verify (unauthenticated — uses challenge token)
+/**
+ * The second step's refusals a client tells apart (`error.code`; status and message
+ * unchanged): the challenge is spent or expired (`TOTP_CHALLENGE_EXPIRED`: start the
+ * sign-in again), the lockout that also spent it (`TOTP_LOCKED`, Retry-After: start
+ * again after the wait), and the day's wrong-code ceiling (`TOTP_CODES_EXHAUSTED`:
+ * the challenge stays valid, a recovery code still signs in).
+ */
+class TotpRefusal extends HTTPException {
+  constructor(
+    status: 401 | 429,
+    message: string,
+    readonly code: "TOTP_CHALLENGE_EXPIRED" | "TOTP_LOCKED" | "TOTP_CODES_EXHAUSTED",
+  ) {
+    super(status, { message })
+  }
+}
+
 auth.post("/totp/verify", zValidator("json", totpVerifySchema), async (c) => {
   const { challengeToken, code, recoveryCode } = c.req.valid("json")
   // Validate challenge token (non-destructive GET — allows retries for brute-force tracking).
   // Token is consumed (deleted) only on successful verification below.
   const challengeKey = `challenge:${challengeToken}`
   const challengeRaw = await redis.get(challengeKey)
-  if (!challengeRaw) {
-    throw new HTTPException(401, { message: "Invalid or expired challenge token" })
-  }
+  if (!challengeRaw)
+    throw new TotpRefusal(401, "Invalid or expired challenge token", "TOTP_CHALLENGE_EXPIRED")
   let payload: { userId: string }
   try {
     payload = JSON.parse(challengeRaw)
   } catch {
-    throw new HTTPException(401, { message: "Invalid or expired challenge token" })
+    throw new TotpRefusal(401, "Invalid or expired challenge token", "TOTP_CHALLENGE_EXPIRED")
   }
   const userId = payload.userId
 
@@ -1091,7 +1107,7 @@ auth.post("/totp/verify", zValidator("json", totpVerifySchema), async (c) => {
     // password step when the lockout expires, preventing indefinite TOTP enumeration.
     await redis.del(challengeKey)
     c.header("Retry-After", String(totpBruteCheck.retryAfter))
-    throw new HTTPException(429, { message: "Too many attempts" })
+    throw new TotpRefusal(429, "Too many attempts", "TOTP_LOCKED")
   }
 
   const [user] = await withSystemDb("totp-verify-lookup", (db) =>
@@ -1131,9 +1147,11 @@ auth.post("/totp/verify", zValidator("json", totpVerifySchema), async (c) => {
     }
     if (totpBudgetExhausted) {
       log.warn({ userId }, "TOTP code path locked for account")
-      throw new HTTPException(429, {
-        message: "Too many wrong codes today. Sign in with a recovery code instead.",
-      })
+      throw new TotpRefusal(
+        429,
+        "Too many wrong codes today. Sign in with a recovery code instead.",
+        "TOTP_CODES_EXHAUSTED",
+      )
     }
   }
 

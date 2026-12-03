@@ -20,7 +20,7 @@ import { SettingsPageHeader, SettingsPageSection } from "./SettingsPageParts"
 
 /** The self-hosting page's media server section. */
 export const CALLS_DOCS_URL =
-  "https://github.com/liaison-sh/liaison/blob/main/docs/self-hosting/calls.md"
+  "https://github.com/mathieufro/liaison/blob/main/docs/self-hosting/calls.md"
 
 const CallsSettings: Component = () => {
   const i18n = useI18n()

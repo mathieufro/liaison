@@ -616,6 +616,43 @@ describe("sendReply", () => {
   })
 })
 
+describe("sendReply — the subject the person sent", () => {
+  it("keeps the composer's subject: a private mailbox's conversation has none on the server", async () => {
+    await seedConversation()
+    // A private mailbox's conversation keeps no plaintext subject: the reply
+    // used to leave as a bare "Re:" (walk finding P8-F39).
+    await db.execute(
+      drizzleSql`UPDATE app_mail.conversations SET subject = NULL WHERE id = ${conversationId}`,
+    )
+    SandboxBridgeTestAccess.setFetch(
+      (async () =>
+        new Response(JSON.stringify({ id: "out-msg-subj", threadId: "thread-1" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })) as unknown as typeof fetch,
+    )
+
+    try {
+      await mailService.sendReply(mailDb, {
+        orgId,
+        userId,
+        conversationId,
+        htmlBody: "<p>Reply</p>",
+        textBody: "Reply",
+        subject: "Re: Reverse charge on the Northfield account",
+      })
+      const [row] = extractRows<{ subject: string | null }>(
+        await db.execute(
+          drizzleSql`SELECT subject FROM app_mail.messages WHERE external_message_id = 'out-msg-subj' LIMIT 1`,
+        ),
+      )
+      expect(row?.subject).toBe("Re: Reverse charge on the Northfield account")
+    } finally {
+      SandboxBridgeTestAccess.setFetch(null)
+    }
+  })
+})
+
 describe("sendReply — threading correctness when newest message is outbound", () => {
   it("always replies to the inbound sender, even when the last stored message is outbound", async () => {
     // Seed a conversation whose most-recent message is an outbound one

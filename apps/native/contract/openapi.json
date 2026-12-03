@@ -33762,7 +33762,7 @@
           }
         },
         "security": [],
-        "summary": "Second factor after a TOTP challenge: an authenticator code or a recovery code."
+        "summary": "Second factor after a TOTP challenge: an authenticator code or a recovery code. A wrong code is a 401; 401 `TOTP_CHALLENGE_EXPIRED`: the challenge is spent or expired, start the sign-in again; 429 `TOTP_LOCKED` (Retry-After): too many wrong codes, the challenge is spent, start again after the wait; 429 `TOTP_CODES_EXHAUSTED`: the day's wrong-code ceiling, the challenge stays valid and a recovery code still signs in."
       }
     },
     "/api/auth/ws-ticket": {

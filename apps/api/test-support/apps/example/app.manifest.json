@@ -7,7 +7,7 @@
     "category": "Developer",
     "icon": "code",
     "summary": "Reference app showing every surface of the Liaison app SDK.",
-    "sourceRepository": "https://github.com/liaison-sh/liaison/tree/main/apps/api/test-support/apps/example"
+    "sourceRepository": "https://github.com/mathieufro/liaison/tree/main/apps/api/test-support/apps/example"
   },
   "packageFormat": 1,
   "license": "MIT",
