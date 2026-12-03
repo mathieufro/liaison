@@ -36,6 +36,7 @@ import {
   turnOf,
 } from "../recurring/restage"
 import { dayOf, type Row, draftLines as runDraftLines } from "../recurring/run-card"
+import { classifyLines, lineRateBp } from "../tax"
 import { type RecordLanded, underApprovalProtocol } from "./approval-protocol"
 import { type OpenCard, readMilestones } from "./billing-plan"
 import { assertNoLiveInvoiceForOrder } from "./credit-coverage"
@@ -1006,6 +1007,36 @@ async function schedulePatchFrom(ctx: MutationsCtx, rd: RunDraft, applies: Appli
   const draft = (await ctx.db.findOne("documents", String(rd.draft.id))) as Row
   const lines = await runDraftLines(ctx, String(draft.id))
   const label = String(rd.run.period_label ?? "")
+  // A line with no rate of its own is taxed at issue by the draft's treatment. The schedule keeps
+  // a rate on every line, so it takes that one: never 0, which would bill the next months untaxed.
+  const unrated = lines.some((l) => l.tax_rate_bp === null || l.tax_rate_bp === undefined)
+  const issuer = unrated
+    ? await findIssuerProfile(ctx.db, String(draft.issuer_profile_id ?? ""))
+    : null
+  const refs = (draft.external_refs ?? {}) as Row
+  const taxCountry =
+    typeof refs.tax_country === "string" && refs.tax_country.trim() !== ""
+      ? refs.tax_country
+      : ((draft.counterparty_country as string | null) ?? null)
+  const classification = issuer
+    ? classifyLines(
+        {
+          issuer_country: issuer.country,
+          counterparty_country: taxCountry,
+          has_vat_id: !!draft.counterparty_vat_id,
+        },
+        lines.map((l) => ({ line_kind: (l.line_kind as string | null) ?? "service" })),
+      )
+    : null
+  const rateOf = (l: Row): number => {
+    if (l.tax_rate_bp !== null && l.tax_rate_bp !== undefined) return Number(l.tax_rate_bp)
+    if (!classification)
+      return refuse(
+        "rate_unknown",
+        `A line of draft ${String(draft.id)} has no VAT rate and its issuer could not be read, so the schedule was not changed. Give the line its tax_rate_bp.`,
+      )
+    return lineRateBp(classification, { line_kind: (l.line_kind as string | null) ?? "service" })
+  }
   const patch: Row = {
     applies,
     // The schedule's version this change was made on: approval writes it only onto that version.
@@ -1018,7 +1049,7 @@ async function schedulePatchFrom(ctx: MutationsCtx, rd: RunDraft, applies: Appli
         : String(l.description ?? ""),
       qty: Number(l.quantity),
       unit_price_minor: Number(l.unit_price_minor),
-      vat_bp: l.tax_rate_bp === null || l.tax_rate_bp === undefined ? 0 : Number(l.tax_rate_bp),
+      vat_bp: rateOf(l),
       line_kind: l.line_kind ?? "service",
     })),
   }

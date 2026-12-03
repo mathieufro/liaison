@@ -414,6 +414,26 @@ describe("editing a month-end run on the real kernel", () => {
     expect((kept.lines as Array<{ unit_price_minor: number }>)[0]?.unit_price_minor).toBe(10000)
   }, 120_000)
 
+  it("from now on with a line left without a rate keeps the rate the draft is taxed at, never 0", async () => {
+    const fx = await drafted(1)
+    const [item] = await itemsOf(fx.runId)
+    const { tax_rate_bp: _rate, ...unrated } = LINES(65000)[0]!
+    const changed = await call("drafts_update", {
+      ...(await asRead(String(item?.document_id))),
+      patch: { lines: [unrated] },
+      applies: "from_now_on",
+    })
+    expect(changed.error).toBeUndefined()
+    // The fixture's buyer is a consumer in Germany: the draft is taxed at the German rate (OSS).
+    const patch = (await itemsOf(fx.runId))[0]?.schedule_patch as {
+      lines: Array<{ vat_bp: number }>
+    }
+    expect(patch.lines[0]?.vat_bp).toBe(1900)
+    await approve(fx.card)
+    const s = await scheduleOf(fx.schedules[0] as string)
+    expect((s.lines as Array<{ vat_bp: number }>)[0]?.vat_bp).toBe(1900)
+  }, 120_000)
+
   it("from now on staged before a later schedule edit is not written over it at approval, and the row says why", async () => {
     const fx = await drafted(1)
     const schedule = fx.schedules[0] as string

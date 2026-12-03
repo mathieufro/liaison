@@ -1,0 +1,1 @@
+A from-now-on line with no rate goes on the schedule at the rate the draft is taxed at -> bundled-apps/invoicing/src/mutations/drafts.ts:1031
