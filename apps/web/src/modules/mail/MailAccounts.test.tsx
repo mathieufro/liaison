@@ -910,10 +910,11 @@ describe("MailAccounts", () => {
     expect(armRequests).toHaveLength(0)
   })
 
-  it("an owner who already has keys re-arms the suspended mailbox and syncs it, without OAuth", async () => {
+  it("an owner who already has keys re-arms the suspended mailbox, without OAuth or Sync now", async () => {
     // The wizard has nothing to offer an owner with keys ("nothing new to do
-    // here"), so the action goes straight to the arm route and then fetches
-    // what accumulated at the provider.
+    // here"), so the action goes straight to the arm route, which queues the
+    // fetch of what accumulated at the provider itself: "Sync now" needs
+    // mail:accounts:write, which a member arming their own mailbox lacks.
     keyringResponse = {
       identityId: "id-1",
       keyId: 1,
@@ -927,8 +928,8 @@ describe("MailAccounts", () => {
     fireEvent.click(await screen.findByTestId("mail-account-enroll"))
 
     await waitFor(() => expect(armRequests).toEqual(["POST"]))
-    await waitFor(() => expect(syncRequests).toHaveLength(1))
-    expect(syncRequests[0]).toContain("/api/mail/accounts/acc-personal/sync")
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(syncRequests).toHaveLength(0)
     expect(authorizeRequests).toHaveLength(0)
     expect(screen.queryByTestId("mailbox-enrollment")).toBeNull()
   })
