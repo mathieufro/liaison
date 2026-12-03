@@ -1205,6 +1205,12 @@ export async function sendReply(
     attachments?: OutboundMimeAttachment[]
     /** The draft being sent: the send happens at most once per draft. */
     draftSend?: DraftSendKey
+    /**
+     * The subject the person sent (the composer's field). A private mailbox's
+     * conversation has no plaintext subject on the server, so without it the
+     * reply left as a bare "Re:"; it also keeps an edited subject.
+     */
+    subject?: string
   },
 ) {
   const convRows = extractRows<any>(
@@ -1267,9 +1273,11 @@ export async function sendReply(
       [...(latest?.message_references ?? []), latest?.external_message_id].filter(Boolean),
     ),
   ]
-  const replySubject = conversation.subject?.startsWith("Re:")
-    ? conversation.subject
-    : `Re: ${conversation.subject ?? ""}`.trim()
+  const replySubject = params.subject?.trim()
+    ? params.subject.trim()
+    : conversation.subject?.startsWith("Re:")
+      ? conversation.subject
+      : `Re: ${conversation.subject ?? ""}`.trim()
 
   const sendResult = await providerSend(params.orgId, params.draftSend, "sendReply", {
     provider: account.provider,
@@ -2103,6 +2111,7 @@ export async function sendDraft(
             bcc: bccAddresses.map((a: any) => a.email),
             attachments,
             draftSend,
+            ...(params.subject !== undefined ? { subject } : {}),
           })
         ).messageId,
       }

@@ -19,6 +19,8 @@
     "cloudEmailHelper": "Enter your work email. We send you a code, then you choose your workspace.",
     "emailInvalid": "Enter a valid email address.",
     "tooManyAttempts": "Too many attempts. Wait a moment, then try again.",
+    "signInExpired": "This sign-in expired. Ask for a new code or type your password again.",
+    "totpCodesExhausted": "Too many wrong codes today. Use one of your recovery codes.",
     "cloudUnavailable": "Liaison Cloud sign-in did not work. Try again, or use a self-hosted server.",
     "cloudPickTitle": "Choose a workspace",
     "cloudPickMessage": "Your email belongs to more than one workspace.",

@@ -96,8 +96,13 @@ internal class MailWebClient(
     private val attachments: List<MailAttachment>,
     private val resources: MailResources,
 ) : WebViewClient() {
-    override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest): WebResourceResponse {
+    override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest): WebResourceResponse? {
         val url = request.url.toString()
+        // The page itself: the HTML handed to loadDataWithBaseURL, which the WebView loads
+        // as a data: document. Refusing it painted "Webpage not available" over every
+        // HTML message (P8-F37). Nothing else may load into the main frame
+        // (shouldOverrideUrlLoading keeps navigations out).
+        if (isOwnDocument(request.isForMainFrame, url)) return null
         val answer = runCatching {
             when (val load = MailContent.resolve(url, imagesAllowed, attachments)) {
                 is MailLoad.Proxy -> runBlocking { resources.proxied(load.url) }
@@ -117,6 +122,10 @@ internal class MailWebClient(
         return true
     }
 }
+
+/** The message document [MailHtmlView] loaded itself (a data: page in the main frame). */
+internal fun isOwnDocument(isForMainFrame: Boolean, url: String): Boolean =
+    isForMainFrame && url.startsWith("data:text/html")
 
 /** A link the person tapped in a message: the browser (or mail app) outside, http(s) and mailto only. */
 internal fun openExternally(context: Context, uri: Uri) {

@@ -72,5 +72,20 @@ describe("TOTP code guessing is bounded per account over a day, not only per hou
     const second = await windowOfGuesses(1)
     console.log(`totp windows: ${first} + ${second} wrong codes checked`)
     expect(first + second).toBeLessThanOrEqual(10)
+
+    // Past the day's ceiling the code path answers with its own code, and the
+    // challenge stays valid (a recovery code still signs in).
+    await redis.del(`bruteforce:email:totp:${userId}`)
+    const challengeToken = await issueToken(redis, "challenge", { userId }, 300)
+    const res = await app.request("/api/auth/totp/verify", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-bun-socket-ip": "203.0.113.250" },
+      body: JSON.stringify({ challengeToken, code: "100999" }),
+    })
+    expect(res.status).toBe(429)
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe(
+      "TOTP_CODES_EXHAUSTED",
+    )
+    expect(await redis.get(`challenge:${challengeToken}`)).not.toBeNull()
   }, 60_000)
 })

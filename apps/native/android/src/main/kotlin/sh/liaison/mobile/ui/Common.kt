@@ -152,11 +152,25 @@ fun signInErrorText(error: SignInError): String =
         SignInError.CheckNotFinished -> stringResource(R.string.native_onboarding_checkNotFinished)
         SignInError.CodeExpired -> stringResource(R.string.native_onboarding_codeExpired)
         SignInError.InvalidWorkspace -> stringResource(R.string.native_onboarding_cloudInvalid)
-        is SignInError.TooManyAttempts -> {
-            val retry = error.retryAfterSeconds?.takeIf { it > 0 }?.let { stringResource(R.string.kernel_retryDelay_seconds, it.toString()) }
-                ?: stringResource(R.string.kernel_retryDelay_moment)
-            stringResource(R.string.kernel_auth_tooManyAttempts, retry)
-        }
+        SignInError.SignInExpired -> stringResource(R.string.native_onboarding_signInExpired)
+        SignInError.TotpCodesExhausted -> stringResource(R.string.native_onboarding_totpCodesExhausted)
+        is SignInError.TooManyAttempts -> stringResource(R.string.kernel_auth_tooManyAttempts, retryDelayText(error.retryAfterSeconds))
+    }
+
+/** "Try again in about 59 minutes": the web's units for a Retry-After (core [RetryDelay]). */
+@Composable
+fun retryDelayText(seconds: Long?): String {
+    val delay = sh.liaison.core.auth.RetryDelay.of(seconds)
+    val n = delay.n?.toString() ?: ""
+    return when (delay.key) {
+        "kernel.retryDelay.oneSecond" -> stringResource(R.string.kernel_retryDelay_oneSecond)
+        "kernel.retryDelay.seconds" -> stringResource(R.string.kernel_retryDelay_seconds, n)
+        "kernel.retryDelay.oneMinute" -> stringResource(R.string.kernel_retryDelay_oneMinute)
+        "kernel.retryDelay.minutes" -> stringResource(R.string.kernel_retryDelay_minutes, n)
+        "kernel.retryDelay.oneHour" -> stringResource(R.string.kernel_retryDelay_oneHour)
+        "kernel.retryDelay.hours" -> stringResource(R.string.kernel_retryDelay_hours, n)
+        else -> stringResource(R.string.kernel_retryDelay_moment)
+    }
     }
 
 /** Test tags of the app's own screens (the kit's are [sh.liaison.mobile.designsystem.KitTags]). */
