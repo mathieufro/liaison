@@ -19,6 +19,8 @@
     "cloudEmailHelper": "Saisissez votre e-mail professionnel. Nous vous envoyons un code, puis vous choisissez votre espace de travail.",
     "emailInvalid": "Saisissez une adresse e-mail valide.",
     "tooManyAttempts": "Trop de tentatives. Patientez un instant, puis réessayez.",
+    "signInExpired": "Cette connexion a expiré. Demandez un nouveau code ou retapez votre mot de passe.",
+    "totpCodesExhausted": "Trop de codes erronés aujourd'hui. Utilisez l'un de vos codes de récupération.",
     "cloudUnavailable": "La connexion à Liaison Cloud n'a pas abouti. Réessayez, ou utilisez un serveur auto-hébergé.",
     "cloudPickTitle": "Choisissez un espace de travail",
     "cloudPickMessage": "Votre e-mail appartient à plusieurs espaces de travail.",

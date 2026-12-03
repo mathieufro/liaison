@@ -52,10 +52,18 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
     var connections: ConnectionsService { liveConnections }
     private var authWatch: Task<Void, Never>?
     private var mailHandle: MailHandle?
+    /// The user `mailHandle` was made for.
+    private var mailUserId: String?
     /// Made once a session exists (the mailbox belongs to the signed-in person), dropped by
     /// `wipeMail`.
     var mail: MailHandle {
-        if let mailHandle { return mailHandle }
+        let userId = connection.sessionScope.value?.userId ?? ""
+        if let mailHandle, mailUserId == userId { return mailHandle }
+        // Made before the session was bound, the mailbox had no user, and every key of it
+        // is derived with the user's id: the right password read as a wrong one (P8-F36).
+        // It never held keys; make it again for the user now known.
+        mailHandle?.mailbox.wipe()
+        mailUserId = userId
         let service = LiveMailService(connection: connection, chat: liveChat, store: store)
         let made = MailHandle(service: service, mailbox: MailboxModel(backend: service.mailbox))
         service.live.attach(openedRealtime)

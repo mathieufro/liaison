@@ -103,6 +103,53 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(model.phase, .signedIn)
     }
 
+    /// At the TOTP step after an email code (P8-F35).
+    private func atTotpStep() async -> (OnboardingModel, FakeServerClient) {
+        model.start()
+        let onboarding = model.onboarding
+        onboarding.useSelfHosted()
+        onboarding.addressInput = "liaison.example.com"
+        await onboarding.submitAddress()
+        let client = store.fake(address("liaison.example.com"))
+        client.codeResult = .success(.totp(challengeToken: "tt"))
+        onboarding.email = "elodie@example.com"
+        await onboarding.submitEmail()
+        onboarding.code = "123456"
+        await onboarding.submitCode()
+        XCTAssertEqual(onboarding.path, [.signIn, .code, .totp])
+        return (onboarding, client)
+    }
+
+    func testTotpLockoutGoesBackWithTheWaitInMinutes() async {
+        let (onboarding, client) = await atTotpStep()
+        client.totpResult = .failure(.rateLimited(retryAfterSeconds: 3525, code: "TOTP_LOCKED"))
+        onboarding.totpCode = "000000"
+        await onboarding.submitTotp()
+        XCTAssertEqual(onboarding.path, [.signIn, .code], "the spent challenge cannot be retried")
+        XCTAssertEqual(onboarding.notice, .tooManyAttempts)
+        XCTAssertEqual(onboarding.retryAfterSeconds, 3525)
+        XCTAssertEqual(RetryDelayText.text(seconds: 3525), SharedText.format("kernel.retryDelay.minutes", "59"))
+    }
+
+    func testSpentTotpChallengeGoesBack() async {
+        let (onboarding, client) = await atTotpStep()
+        client.totpResult = .failure(.rejected(status: 401, code: "TOTP_CHALLENGE_EXPIRED"))
+        onboarding.totpCode = "000000"
+        await onboarding.submitTotp()
+        XCTAssertEqual(onboarding.path, [.signIn, .code])
+        XCTAssertEqual(onboarding.notice, .signInExpired)
+    }
+
+    func testTheDaysWrongCodesTurnToARecoveryCode() async {
+        let (onboarding, client) = await atTotpStep()
+        client.totpResult = .failure(.rateLimited(retryAfterSeconds: nil, code: "TOTP_CODES_EXHAUSTED"))
+        onboarding.totpCode = "000000"
+        await onboarding.submitTotp()
+        XCTAssertEqual(onboarding.path, [.signIn, .code, .totp])
+        XCTAssertTrue(onboarding.useRecoveryCode)
+        XCTAssertEqual(onboarding.notice, .totpCodesExhausted)
+    }
+
     func testWrongCodeSaysSoAndStays() async {
         model.start()
         let onboarding = model.onboarding

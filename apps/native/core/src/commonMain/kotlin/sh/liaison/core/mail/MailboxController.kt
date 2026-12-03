@@ -174,6 +174,9 @@ class MailboxController(
         val started = generation
         _state.update { it.copy(unlocking = true, lastError = null) }
         try {
+            // Every key is derived with the user's id: without it the right password would
+            // read as a wrong one. Say the keyring is not ready instead (P8-F36).
+            if (userId.isBlank()) return fail(MailboxErrorCode.MAILBOX_KEYRING_UNAVAILABLE)
             val blob = try {
                 api.getMailboxWrapBlob(option.wrapId)
             } catch (e: CancellationException) {

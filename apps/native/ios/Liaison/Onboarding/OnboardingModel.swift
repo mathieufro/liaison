@@ -36,6 +36,8 @@ enum OnboardingNotice: String, Equatable, Sendable {
     case emailInvalid = "native.onboarding.emailInvalid"
     case didNotWork = "kernel.auth.didNotWork"
     case tooManyAttempts = "native.onboarding.tooManyAttempts"
+    case signInExpired = "native.onboarding.signInExpired"
+    case totpCodesExhausted = "native.onboarding.totpCodesExhausted"
     case offline = "kernel.cannotReachTheServer"
     case cloudUnavailable = "native.onboarding.cloudUnavailable"
     case codeExpired = "native.onboarding.codeExpired"
@@ -58,7 +60,11 @@ final class OnboardingModel {
     var root: OnboardingRoot = .cloud
     var path: [OnboardingStep] = []
     var busy = false
-    var notice: OnboardingNotice?
+    var notice: OnboardingNotice? {
+        didSet { if notice != .tooManyAttempts { retryAfterSeconds = nil } }
+    }
+    /// The wait the server named with a 429 (its Retry-After), shown with `.tooManyAttempts`.
+    var retryAfterSeconds: Int?
     /// Onboarding opened from a signed-in app (a link, a sign-out with another server left).
     var canCancel = false
 
@@ -255,11 +261,43 @@ final class OnboardingModel {
         guard let client = server.map(servers.client(for:)), let token = totpChallenge else { return }
         let entered = totpCode.trimmingCharacters(in: .whitespaces)
         await run { [self] () throws(CoreFailure) in
-            settle(try await client.verifyTotp(
-                challengeToken: token,
-                code: useRecoveryCode ? nil : entered,
-                recoveryCode: useRecoveryCode ? entered : nil))
+            do {
+                settle(try await client.verifyTotp(
+                    challengeToken: token,
+                    code: useRecoveryCode ? nil : entered,
+                    recoveryCode: useRecoveryCode ? entered : nil))
+            } catch {
+                if !totpRefused(error) { throw error }
+            }
         }
+    }
+
+    /// The server's named TOTP refusals (P8-F35): a spent challenge (expired, or the lockout
+    /// that spends it) cannot be retried here, so back to the step before it (a new code or
+    /// the password again) with the reason and the wait; the day's wrong-code ceiling keeps
+    /// the challenge, so the step turns to a recovery code.
+    private func totpRefused(_ failure: CoreFailure) -> Bool {
+        switch failure {
+        case .rejected(_, let code) where code == TotpRefusalCodes.shared.CHALLENGE_EXPIRED:
+            leaveTotp(.signInExpired, retryAfter: nil)
+        case .rateLimited(let wait, let code) where code == TotpRefusalCodes.shared.LOCKED:
+            leaveTotp(.tooManyAttempts, retryAfter: wait)
+        case .rateLimited(_, let code) where code == TotpRefusalCodes.shared.CODES_EXHAUSTED:
+            useRecoveryCode = true
+            totpCode = ""
+            notice = .totpCodesExhausted
+        default:
+            return false
+        }
+        return true
+    }
+
+    private func leaveTotp(_ reason: OnboardingNotice, retryAfter: Int?) {
+        totpChallenge = nil
+        totpCode = ""
+        if path.last == .totp { path.removeLast() }
+        notice = reason
+        retryAfterSeconds = retryAfter
     }
 
     func confirmAccount() async { await submitCode(confirm: true) }
@@ -385,6 +423,7 @@ final class OnboardingModel {
         } catch {
             if onGate?(error, server) == true { return }
             notice = Self.notice(for: error)
+            if case .rateLimited(let wait, _) = error { retryAfterSeconds = wait }
         }
     }
 
