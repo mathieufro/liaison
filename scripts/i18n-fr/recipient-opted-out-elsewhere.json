@@ -1,0 +1,5 @@
+{
+  "key": {
+    "mail.recipientFacts.optedOutElsewhere": "Désinscrit depuis {{address}} le {{date}}"
+  }
+}

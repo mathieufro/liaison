@@ -269,7 +269,8 @@
     "consumer": "Consommateur",
     "consumerUnknown": "Consommateur ou professionnel non enregistré",
     "optedOut": "Désinscrit le {{date}}",
-    "notOptedOut": "Non désinscrit"
+    "notOptedOut": "Non désinscrit",
+    "optedOutElsewhere": "Désinscrit depuis {{address}} le {{date}}"
   },
   "commercialFooter": {
     "optOut": "Pour ne plus recevoir de messages commerciaux de {{name}} : {{url}} ou répondez stop.",

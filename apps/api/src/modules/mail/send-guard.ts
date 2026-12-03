@@ -1696,13 +1696,75 @@ export async function recipientFacts(
       )
     ).map((h) => [h.email.toLowerCase(), h.createdAt]),
   )
-  return known.map((r) => ({
-    email: r.email,
-    name: r.name,
-    basis: r.basis,
-    isConsumer: r.isConsumer,
-    optedOutAt: since.get(r.email) ?? null,
-  }))
+  const elsewhere = await optedOutElsewhere(
+    orgId,
+    known.map((r) => r.email),
+  )
+  return known.map((r) => {
+    const other = elsewhere.get(r.email)
+    return {
+      email: r.email,
+      name: r.name,
+      basis: r.basis,
+      isConsumer: r.isConsumer,
+      optedOutAt: since.get(r.email) ?? null,
+      ...(other && other.length > 0 ? { optedOutElsewhere: other } : {}),
+    }
+  })
+}
+
+/**
+ * The same person's other addresses that opted out, for each recipient: another contact with the
+ * same name at the same company. Each address is its own opt-out, so the mail to this one may
+ * still go; the card and the composer warn that the person opted out from the other one. Only
+ * contacts the whole organization reads are matched, so no private contact's address is shown.
+ * An unreadable list leaves the warning out: it warns, it never stops a send.
+ */
+async function optedOutElsewhere(
+  orgId: string,
+  recipients: readonly string[],
+): Promise<Map<string, Array<{ email: string; optedOutAt: string }>>> {
+  const out = new Map<string, Array<{ email: string; optedOutAt: string }>>()
+  const addresses = [...new Set(recipients.map((a) => a.trim().toLowerCase()))]
+  if (addresses.length === 0) return out
+  try {
+    const pairs = await withPrivilegedDb(orgId, "send-guard-same-person", async (tx) =>
+      extractRows<{ recipient: string; other: string }>(
+        await tx.execute(drizzleSql`
+          SELECT DISTINCT lower(r.email) AS recipient, lower(o.email) AS other
+            FROM ${table("kernel", "contacts")} r
+            JOIN ${table("kernel", "contacts")} o
+              ON o.org_id = r.org_id AND o.id <> r.id AND o.company_id = r.company_id
+             AND lower(trim(o.name)) = lower(trim(r.name))
+             AND lower(o.email) <> lower(r.email)
+           WHERE r.org_id = ${orgId}::uuid AND r.org_wide AND o.org_wide
+             AND r.company_id IS NOT NULL AND NULLIF(trim(r.name), '') IS NOT NULL
+             AND NULLIF(trim(o.email), '') IS NOT NULL
+             AND lower(r.email) = ANY(${textSet(addresses)})`),
+      ),
+    )
+    // An address that is itself a recipient already reads its own opt-out.
+    const others = pairs.filter((p) => !addresses.includes(p.other))
+    if (others.length === 0) return out
+    const since = new Map(
+      (
+        await listSuppressions(
+          orgId,
+          others.map((p) => p.other),
+        )
+      ).map((h) => [h.email.toLowerCase(), h.createdAt]),
+    )
+    for (const { recipient, other } of others) {
+      const at = since.get(other)
+      if (!at) continue
+      const list = out.get(recipient) ?? []
+      list.push({ email: other, optedOutAt: at })
+      out.set(recipient, list)
+    }
+  } catch (err) {
+    rootLogger.warn({ err, orgId }, "send guard: other-address opt-out not read")
+  }
+  return out
 }
 
 /** The one outside recipient a commercial mail's link is minted for (the first when none is outside). */

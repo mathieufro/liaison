@@ -1779,6 +1779,32 @@ describe("ApprovalCard: the send check on an agent's mail draft", () => {
     expect(screen.getAllByTestId("approval-card-action-approve").length).toBeGreaterThan(0)
   })
 
+  it("a mail to a person's other address warns that they opted out from one address, and still offers Approve", async () => {
+    handleWsCreate(
+      guarded({
+        state: "clear",
+        recipients: [
+          {
+            email: "hugo.home@example.com",
+            name: "Hugo Arlon",
+            basis: "customer",
+            isConsumer: false,
+            optedOutAt: null,
+            optedOutElsewhere: [
+              { email: "hugo@arlon.example", optedOutAt: "2026-10-02T09:00:00.000Z" },
+            ],
+          },
+        ],
+      }),
+      "u-approver",
+    )
+    render(() => <ApprovalCard requestId="ar-1" />)
+    const facts = await screen.findByTestId("approval-card-recipient-facts")
+    const row = facts.querySelector("[data-testid=approval-card-recipient-facts-row]")
+    expect(row?.textContent).toContain("Not opted out · Opted out from hugo@arlon.example on")
+    expect(screen.getAllByTestId("approval-card-action-approve").length).toBeGreaterThan(0)
+  })
+
   it("a stopped card has no Approve", async () => {
     handleWsCreate(
       guarded({

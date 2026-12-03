@@ -1,0 +1,1 @@
+A recipient's line warns when the same person opted out from another of their addresses -> apps/api/src/modules/mail/send-guard.ts (optedOutElsewhere)

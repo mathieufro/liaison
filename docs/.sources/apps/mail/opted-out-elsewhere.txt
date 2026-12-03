@@ -1,0 +1,1 @@
+Composer and card warn of the same person's opt-out from another address -> apps/web/src/modules/mail/RecipientFactsLine.tsx (RecipientFactsLine)

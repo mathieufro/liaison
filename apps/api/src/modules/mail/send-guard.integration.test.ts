@@ -56,6 +56,7 @@ import {
   evaluateSendGuard,
   type PinnedSendGuard,
   plainGuardSince,
+  recipientFacts,
   stopCode,
 } from "~/modules/mail/send-guard"
 import * as mailService from "~/modules/mail/service"
@@ -3266,5 +3267,54 @@ describe("the recipient facts on an agent mail's card", () => {
     expect(body2.data.recipients.map((r) => [r.email, r.basis, typeof r.optedOutAt])).toEqual([
       [optedOut, null, "string"],
     ])
+  }, 60_000)
+
+  it("a mail to a person's other address warns, without stopping it, that they opted out from one address", async () => {
+    // Mutation caught: the card of a mail to a person's second address said nothing about the
+    // opt-out from their first one.
+    const company = await createTestCompany(orgId, "Two Address Co")
+    const work = unique("person-work")
+    const home = unique("person-home")
+    const stranger = unique("person-namesake")
+    const otherCompany = await createTestCompany(orgId, "Namesake Co")
+    for (const [email, companyId, access] of [
+      [work, company, "editor"],
+      [home, company, "editor"],
+      [stranger, otherCompany, "editor"],
+    ] as const) {
+      const id = crypto.randomUUID()
+      await sql.unsafe(
+        insertSql("kernel.contacts", {
+          id,
+          org_id: orgId,
+          handle: `@two-${id.slice(0, 8)}`,
+          email,
+          name: "Hugo Twoaddress",
+          company_id: companyId,
+          org_access: access,
+          created_by: userId,
+        } as never),
+      )
+    }
+    await suppressionsModule.addSuppression(null, { orgId, email: work, reason: "person" })
+    const before = sent.length
+    const staged = blockedId(
+      await agentCall("mail:reply", {
+        conversationId: (await seedInbound(home, { sentAt: ago(HOUR) })).conversationId,
+        textBody: "Here you go.",
+      }),
+    )
+    const read = await withRlsContext(admin, (tx) =>
+      getApproval(tx as never, { orgId, userId, requestId: staged, sendGuards: true }),
+    )
+    const fact = read?.sendGuard?.recipients?.find((r) => r.email === home)
+    expect(fact?.optedOutAt).toBeNull()
+    expect(fact?.optedOutElsewhere?.map((o) => o.email)).toEqual([work])
+    expect(typeof fact?.optedOutElsewhere?.[0]?.optedOutAt).toBe("string")
+    // A namesake at another company is another person: no warning on a mail to them.
+    expect((await recipientFacts(orgId, [stranger]))[0]?.optedOutElsewhere).toBeUndefined()
+    // A warning only: the mail still goes on approval.
+    await approve(staged)
+    expect(sent.length).toBe(before + 1)
   }, 60_000)
 })
