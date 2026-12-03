@@ -39,3 +39,18 @@ extension XCUIApplication {
         }
     }
 }
+
+extension XCUIElement {
+    /// Puts the caret in a text field with a touch at its centre, as a finger does, and waits for
+    /// the field to hold the keyboard focus. On iPad, XCUITest's element tap (`tap()`) on the
+    /// thread composer's field in the Threads split never gives it the focus (measured
+    /// 2026-12-03: 0 of 9 element taps, at 0 to 5 s after it appeared, any delay; 10 of 10
+    /// coordinate taps at the same points, the software keyboard up), so `typeText` failed with
+    /// "no keyboard focus" while a person's tap works. iPhone takes either.
+    func focusByTouch(file: StaticString = #filePath, line: UInt = #line) {
+        coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        let focused = NSPredicate(format: "hasKeyboardFocus == true")
+        let wait = XCTNSPredicateExpectation(predicate: focused, object: self)
+        XCTAssertEqual(XCTWaiter().wait(for: [wait], timeout: 5), .completed, "the field takes the keyboard focus", file: file, line: line)
+    }
+}
