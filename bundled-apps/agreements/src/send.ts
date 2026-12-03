@@ -323,19 +323,25 @@ function versionWords(version: Version): string {
   return version.source ? JSON.stringify(version.source.body ?? {}) : ""
 }
 
-/** Does the version's text name this signer, by their full name or their address? */
+/**
+ * Does the version's text name this signer, by their full name or their address? A name of one
+ * word ("Will", "May") counts only where the text writes it with a capital, so a common word of
+ * the text does not pass for it; a name of several words counts in any case and spacing.
+ */
 function textNames(version: Version, link: SigningLink): boolean {
-  const words = versionWords(version).replace(/\s+/g, " ").toLowerCase()
-  if (words === "") return false
+  const text = versionWords(version).replace(/\s+/g, " ")
+  if (text.trim() === "") return false
   const literal = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-  const name = (link.invited_name ?? "").replace(/\s+/g, " ").trim().toLowerCase()
-  if (
-    name.length >= 2 &&
-    new RegExp(`(^|[^\\p{L}\\p{N}])${literal(name)}($|[^\\p{L}\\p{N}])`, "u").test(words)
-  )
-    return true
+  const name = (link.invited_name ?? "").replace(/\s+/g, " ").trim()
+  if (name.length >= 2) {
+    const found = text.matchAll(
+      new RegExp(`(?<=^|[^\\p{L}\\p{N}])${literal(name)}(?=$|[^\\p{L}\\p{N}])`, "giu"),
+    )
+    const capital = (w: string) => w[0] !== w[0]?.toLowerCase()
+    for (const [w] of found) if (name.includes(" ") || capital(w)) return true
+  }
   const email = (link.invited_email ?? "").trim().toLowerCase()
-  return email.includes("@") && words.includes(email)
+  return email.includes("@") && text.toLowerCase().includes(email)
 }
 
 /** The withdrawals another person may sign in the place of, as the kernel holds them: never a void or a newer version. */

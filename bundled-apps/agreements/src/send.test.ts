@@ -1127,6 +1127,26 @@ describe("another person in a withdrawn signer's place", () => {
     expect(pre.pinnedParams?.replaced).toEqual(expect.objectContaining({ name: "Jean Martel" }))
   })
 
+  it("a one-word name counts only where the text writes it as a name, not as a common word", async () => {
+    const { ctx, db, base } = await sentWith({ Anne: "open", Will: "revoked" })
+    const { replaces: _r, ...unnamed } = base
+    await db.update("agreement_versions", base.version_id, {
+      source_text: "The parties will keep this confidential; the client will sign below.",
+    })
+    const common = (await agreementSendPreflight(ctx, { ...unnamed, signers: [pat] })) as {
+      pinnedParams?: { replaced: unknown }
+      error?: unknown
+    }
+    expect(common.error).toBeUndefined()
+    expect(common.pinnedParams?.replaced).toEqual(expect.objectContaining({ name: "Will" }))
+    await db.update("agreement_versions", base.version_id, {
+      source_text: "Signed for the client by Will, its director.",
+    })
+    expect(codeOf(await agreementSendPreflight(ctx, { ...unnamed, signers: [pat] }))).toBe(
+      "NAMED_IN_TEXT",
+    )
+  })
+
   it("without replaces, two withdrawn signers are named back, and a link withdrawn by a void or a newer version is no place", async () => {
     const two = await sentWith({ Anne: "revoked", Jean: "revoked" })
     const { replaces: _a, ...unnamed } = two.base

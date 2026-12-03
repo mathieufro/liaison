@@ -361,14 +361,18 @@ describe("new links and the signers of a send", () => {
         signers: [signer],
         replaces: first,
       })
-    // Without naming who is replaced it is still refused, and the holder of a link too.
-    const unnamed = await asPerson(w.admin.userId, "agreement_send", {
-      version_id: versionId,
-      sha256,
-      signers: [pat],
-    })
-    expect(JSON.stringify(unnamed)).toContain("ALREADY_SENT")
+    const unnamed = (signer: object) =>
+      asPerson(w.admin.userId, "agreement_send", {
+        version_id: versionId,
+        sha256,
+        expires_in_days: 7,
+        signers: [signer],
+      })
+    // The holder of a link is refused, whether the place is named or found (one withdrawn signer).
     expect(JSON.stringify(await proxy({ contact_id: w.clientA2.contactId }))).toContain(
+      "HOLDS_A_LINK",
+    )
+    expect(JSON.stringify(await unnamed({ contact_id: w.clientA2.contactId }))).toContain(
       "HOLDS_A_LINK",
     )
     const at = capture.sent.length
@@ -376,6 +380,14 @@ describe("new links and the signers of a send", () => {
     expect(placed.error).toBeUndefined()
     expect(placed.data?.status).toBe("ok")
     const tokenP = tokenOf(await mailTo(pat.email, "client-action.link", at))
+    // The place is taken: a further send naming no place has none to fill, and nothing is sent.
+    const afterPlaced = capture.sent.length
+    const another = await unnamed({
+      email: `sam-${versionId.slice(0, 8)}@proxy.example`,
+      name: "Sam Second",
+    })
+    expect(JSON.stringify(another)).toContain("ALREADY_SENT")
+    expect(capture.sent.length).toBe(afterPlaced)
     const turnAt = capture.sent.length
     await signAs(tokenP, pat, "198.51.100.89")
     const tokenB = tokenOf(await mailTo(w.clientA2.email, "client-action.link", turnAt))
