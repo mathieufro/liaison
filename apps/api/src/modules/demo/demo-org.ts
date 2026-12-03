@@ -18,6 +18,7 @@ import {
   demoOrgMarkerSchema,
   demoWelcomeChoiceSchema,
   demoWorldIdOf,
+  isDemoWorldId,
   resolveLocale,
   type ShippedLocale,
 } from "@liaison/shared"
@@ -126,6 +127,22 @@ export interface DemoOrgEntry {
   marker: DemoOrgMarker | null
   /** The org's `default_locale`, narrowed to a locale the dictionaries ship. */
   locale: ShippedLocale
+  /**
+   * The world whose outside stand-ins answer this org although it holds no demo marker
+   * (`settings.standInWorld`, written by a QA box's seed for a test world). It turns on that
+   * world's stand-ins only, never a demo rule: read it through `holdsStandInWorld` and nowhere
+   * else. Absent or null when unset or not a world.
+   */
+  standInWorld?: DemoWorldId | null
+}
+
+/**
+ * Does this org get `world`'s outside stand-ins? A demo org always does (each stand-in still
+ * checks the marker's own world where it cares); an org with no demo marker only when its
+ * stand-in marker names `world`. Never a reason to apply a demo-only rule.
+ */
+export function holdsStandInWorld(entry: DemoOrgEntry, world: DemoWorldId): boolean {
+  return entry.marker !== null || entry.standInWorld === world
 }
 
 /** Narrow an arbitrary stored locale ("fr-FR", "en-GB", null) to a shipped one. */
@@ -192,7 +209,12 @@ export async function loadDemoOrg(
   // postgres.js normally hands back a parsed object but returns a string under
   // some role/connection contexts, exactly as getOrgKernelSettings documents.
   const settings = typeof raw === "string" ? JSON.parse(raw) : raw
-  const entry: DemoOrgEntry = { marker: demoMarker({ settings }), locale: shippedLocale(row?.loc) }
+  const standIn = (settings as { standInWorld?: unknown } | null)?.standInWorld
+  const entry: DemoOrgEntry = {
+    marker: demoMarker({ settings }),
+    locale: shippedLocale(row?.loc),
+    standInWorld: isDemoWorldId(standIn) ? standIn : null,
+  }
   if (!on) cache.set(orgId, { entry, at: Date.now(), version })
   return entry
 }

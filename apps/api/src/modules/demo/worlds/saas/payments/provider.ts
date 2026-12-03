@@ -15,7 +15,9 @@
 //
 // Gate two, the org: an org without the demo marker is not a demo org, so its
 // call is forwarded exactly as before, on every box (a sentinel request from
-// such an org is refused, never forwarded). A demo-marked org's call is the
+// such an org is refused, never forwarded), except an org whose stand-in marker
+// (`settings.standInWorld`) names this world: a test world's sentinel request is
+// answered by the stand-in, and its other calls go as any org's. A demo-marked org's call is the
 // stand-in's on every box, whether or not demo mode or
 // `LIAISON_DEMO_PAYMENTS_FIXTURES` is on: a self-hosted demo seed or a walk box
 // holds demo orgs too.
@@ -24,8 +26,9 @@
 // answers or refuses. A demo org whose request carries anything but the
 // sentinel (a real key, a connector's own credential) is refused with the
 // connector sentence and its key is never used.
+import type { ShippedLocale } from "@liaison/shared"
 import { DemoRestrictionError, demoRestrictionMessage } from "~/modules/demo/demo-egress"
-import { loadDemoOrg } from "~/modules/demo/demo-org"
+import { holdsStandInWorld, loadDemoOrg } from "~/modules/demo/demo-org"
 import { fixtureConnectionOf, fixtureRefusal } from "~/modules/demo/fixture-credential"
 import { isDeclaredPaymentsHost, isPaymentsHost, PAYMENTS_APP } from "./sentinel"
 
@@ -72,8 +75,14 @@ export async function maybeDemoPaymentsResponse(
   if (!paymentsHost && !fixture) return null
 
   // Gate two: the org.
-  const { marker, locale } = await loadDemoOrg(request.orgId)
-  if (!marker) return fixture ? fixtureRefusal(PAYMENTS_APP) : null
+  const org = await loadDemoOrg(request.orgId)
+  const { marker, locale } = org
+  if (!marker) {
+    // A test world's org with no demo marker: its sentinel calls are answered by the stand-in,
+    // and nothing else changes for it (no demo rule refuses its other calls).
+    if (fixture && holdsStandInWorld(org, "saas")) return answer(request, url, locale)
+    return fixture ? fixtureRefusal(PAYMENTS_APP) : null
+  }
 
   // A demo org's connection carries the sentinel and nothing else: anything
   // else is a real key, refused and never sent.
@@ -83,6 +92,10 @@ export async function maybeDemoPaymentsResponse(
       "connector_credentials",
     )
   }
+  return answer(request, url, locale)
+}
+
+async function answer(request: DemoPaymentsRequest, url: URL, locale: ShippedLocale) {
   const { answerDemoPayments } = await import("./standin")
   return answerDemoPayments({
     orgId: request.orgId,

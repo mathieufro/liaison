@@ -11,6 +11,7 @@
 // not go out" are read off that recorder.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test"
 import { randomBytes } from "node:crypto"
+import { sql as drizzleSql } from "drizzle-orm"
 import { Hono } from "hono"
 import { type AppEnv, app } from "~/app"
 import { withPrivilegedDb } from "~/db/privileged"
@@ -22,7 +23,7 @@ import { createEgressMethods } from "~/modules/apps/sandbox/bridge/egress"
 import { SandboxBridgeTestAccess } from "~/modules/apps/sandbox/bridge/shared"
 import { DemoRestrictionError } from "~/modules/demo/demo-egress"
 import { DemoModeTestAccess } from "~/modules/demo/demo-mode"
-import { invalidateDemoMarker, visitorMarker } from "~/modules/demo/demo-org"
+import { invalidateDemoMarker, isDemoOrgId, visitorMarker } from "~/modules/demo/demo-org"
 import { ensureOrg } from "~/modules/provisioning/ensure-org"
 import { ensureUser } from "~/modules/provisioning/ensure-user"
 import { markDemoOrgForTest } from "~/tests/helpers/demo-org"
@@ -399,6 +400,11 @@ describe("the stand-in's gates", () => {
   let normalOrgId: string
   let demoUserId: string
   let normalUserId: string
+  // Test worlds' orgs with the stand-in marker and no demo marker: this world's, and another's.
+  let worldOrgId: string
+  let worldUserId: string
+  let studioOrgId: string
+  let studioUserId: string
 
   beforeAll(async () => {
     await acquireTestLock()
@@ -411,6 +417,21 @@ describe("the stand-in's gates", () => {
     demoUserId = await user(demoOrgId, "standin-demo@example.com")
     normalUserId = await user(normalOrgId, "standin-normal@example.com")
     await markDemoOrgForTest(demoOrgId, visitorMarker(24))
+    const standIn = async (slug: string, world: string) => {
+      const orgId = (await ensureOrg({ slug, name: "Stand-in World" })).orgId
+      await withPrivilegedDb(orgId, "standin-world-marker", (tx) =>
+        tx.execute(drizzleSql`
+          UPDATE kernel.organizations
+             SET settings = (COALESCE(settings, '{}'::jsonb) - 'demo')
+                            || jsonb_build_object('standInWorld', ${world}::text)
+           WHERE id = ${orgId}::uuid`),
+      )
+      return orgId
+    }
+    worldOrgId = await standIn("payments-standin-world", "saas")
+    studioOrgId = await standIn("payments-standin-studio", "studio")
+    worldUserId = await user(worldOrgId, "standin-world@example.com")
+    studioUserId = await user(studioOrgId, "standin-studio@example.com")
     // The unit database holds no app schemas: the stand-in reads an empty mirror here
     // (its reads of a real mirror are in the integration file).
     DemoPaymentsStandInTestAccess.setMirror(() => ({
@@ -438,6 +459,7 @@ describe("the stand-in's gates", () => {
     LoadHarnessTestAccess.setKey(undefined)
     DemoPaymentsStandInTestAccess.setMirror()
     await forgetDemoPaymentsOutside(demoOrgId)
+    await forgetDemoPaymentsOutside(worldOrgId)
     await releaseTestLock()
   })
 
@@ -556,6 +578,31 @@ describe("the stand-in's gates", () => {
     expect(onTheWire).toEqual([])
   })
 
+  it("a test world's org with the stand-in marker and no demo marker gets the stand-in, and no demo rule", async () => {
+    DemoModeTestAccess.set(false)
+    // Its sentinel call is answered by the stand-in (the empty mirror's 404), never sent.
+    const answered = await sandboxFetch(worldOrgId, worldUserId)(
+      "/v1/customers/cus_nobody",
+      DEMO_PAYMENTS_SENTINEL_KEY,
+    )
+    expect(answered.status).toBe(404)
+    // A stand-in marker naming another world is refused like any org's sentinel.
+    const other = await sandboxFetch(studioOrgId, studioUserId)(
+      "/v1/customers/cus_nobody",
+      DEMO_PAYMENTS_SENTINEL_KEY,
+    )
+    expect(other.status).toBe(403)
+    expect(onTheWire).toEqual([])
+    // Not a demo org: its own key goes to the wire as any org's, never refused by a demo rule.
+    const real = await sandboxFetch(worldOrgId, worldUserId)(
+      "/v1/customers?limit=1",
+      "rk_test_customerOwnKey",
+    )
+    expect(real.body.data).toEqual([{ id: "cus_REAL" }])
+    expect(onTheWire).toEqual([`https://${HOST}/v1/customers?limit=1`])
+    expect(await isDemoOrgId(worldOrgId)).toBe(false)
+  })
+
   it("an unmodelled path from a demo org is refused by name through the demo refusal", async () => {
     DemoModeTestAccess.set(true)
     let refused: unknown = null
@@ -624,7 +671,7 @@ describe("the stand-in's gates", () => {
     expect(app.routes.filter((r) => r.path.startsWith("/api/demo-payments"))).toEqual([])
   })
 
-  it("the outside-state route answers 404 without the flag, without a signature or for a non-demo org", async () => {
+  it("the outside-state route answers 404 without the flag, without a signature or for an org holding neither marker", async () => {
     // Mounted as app.ts mounts it on a box with the flag set at boot; the
     // route still checks the flag on every request.
     const mounted = new Hono<AppEnv>().route("/api/demo-payments", demoPaymentsHarnessRoutes)
@@ -659,9 +706,14 @@ describe("the stand-in's gates", () => {
       expect(await outsideObject(demoOrgId, "ch_outside01")).toBeNull()
       expect(await send(demoOrgId, true)).toBe(200)
       expect(await outsideObject(demoOrgId, "ch_outside01")).toMatchObject({ status: "succeeded" })
+      // A test world's org: its own world's stand-in marker opens the route, another world's does not.
+      expect(await send(studioOrgId, true)).toBe(404)
+      expect(await send(worldOrgId, true)).toBe(200)
+      expect(await outsideObject(worldOrgId, "ch_outside01")).toMatchObject({ status: "succeeded" })
     } finally {
       env.LIAISON_DEMO_PAYMENTS_FIXTURES = before
       await forgetDemoPaymentsOutside(demoOrgId)
+      await forgetDemoPaymentsOutside(worldOrgId)
     }
   })
 })

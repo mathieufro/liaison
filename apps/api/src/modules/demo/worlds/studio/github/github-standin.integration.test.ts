@@ -9,7 +9,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { and, eq } from "drizzle-orm"
+import { and, sql as drizzleSql, eq } from "drizzle-orm"
 import { keptProofUrl, repoHostsOf } from "~/apps/projects/service/reconcile-lines"
 import { withPrivilegedDb } from "~/db/privileged"
 import type { UserContext } from "~/db/rls"
@@ -26,7 +26,7 @@ import { initSandboxPool, shutdownSandboxPool } from "~/modules/apps/sandbox/poo
 import { initWorkerPool, shutdownWorkerPool } from "~/modules/apps/sandbox/worker-pool"
 import { DemoRestrictionError } from "~/modules/demo/demo-egress"
 import { DemoModeTestAccess } from "~/modules/demo/demo-mode"
-import { invalidateDemoMarker, visitorMarker } from "~/modules/demo/demo-org"
+import { invalidateDemoMarker, isDemoOrgId, visitorMarker } from "~/modules/demo/demo-org"
 import { ensureOrg } from "~/modules/provisioning/ensure-org"
 import * as minimal from "~/seed/tiers/minimal"
 import { markDemoOrgForTest } from "~/tests/helpers/demo-org"
@@ -222,6 +222,46 @@ describe("the services world's GitHub stand-in", () => {
     expect(raw.status).toBe(403)
     expect(raw.body).toContain("demo fixture")
     expect(onTheWire).toEqual([])
+  })
+
+  it("a workspace with no demo marker whose stand-in marker names this world is answered by the stand-in, and is no demo", async () => {
+    const settingsOf = async () =>
+      (await withPrivilegedDb(worldOrg, "standin-world-read", (tx) =>
+        tx.execute(
+          drizzleSql`SELECT settings FROM kernel.organizations WHERE id = ${worldOrg}::uuid`,
+        ),
+      )) as unknown as Array<{ settings: unknown }>
+    const saved = JSON.stringify((await settingsOf())[0]?.settings ?? {})
+    const mark = (world: string) =>
+      withPrivilegedDb(worldOrg, "standin-world-mark", (tx) =>
+        tx.execute(drizzleSql`
+          UPDATE kernel.organizations
+             SET settings = (settings - 'demo') || jsonb_build_object('standInWorld', ${world}::text)
+           WHERE id = ${worldOrg}::uuid`),
+      )
+    try {
+      await mark("studio")
+      invalidateDemoMarker()
+      expect(await isDemoOrgId(worldOrg)).toBe(false)
+      const out = (await githubListCommits({ repo: REPO, ...OCTOBER }, standIn(worldOrg))) as Listed
+      expect(out.error).toBeUndefined()
+      expect(out.commits?.length).toBe(58)
+      // Another world's stand-in marker: the sentinel is refused as from any workspace.
+      await mark("saas")
+      invalidateDemoMarker()
+      const refused = await standIn(worldOrg).fetch("https://api.github.com/user", {
+        auth: { connection: "github", scheme: "bearer", fields: ["token"] },
+      })
+      expect(refused.status).toBe(403)
+      expect(onTheWire).toEqual([])
+    } finally {
+      await withPrivilegedDb(worldOrg, "standin-world-restore", (tx) =>
+        tx.execute(
+          drizzleSql`UPDATE kernel.organizations SET settings = ${saved}::jsonb WHERE id = ${worldOrg}::uuid`,
+        ),
+      )
+      invalidateDemoMarker()
+    }
   })
 
   it("a demo workspace of another world gets the not-connected answer", async () => {
