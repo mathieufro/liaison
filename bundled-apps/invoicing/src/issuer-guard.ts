@@ -66,10 +66,31 @@ const refusal = (code: string, message: string): ErrorEnvelope => ({
   error: { code, message },
 })
 
-/** The statement, trimmed, when it is long enough to say something; else null. */
+/**
+ * Answers that say nothing about what else is billed: a flag's value or an empty word, as a model
+ * reading `billsOtherThanStripe` as a yes/no question sends it ("false" is five characters).
+ */
+const NOT_A_STATEMENT = new Set([
+  "false",
+  "true",
+  "yes",
+  "no",
+  "none",
+  "null",
+  "nil",
+  "undefined",
+  "n/a",
+  "na",
+  "nothing",
+  "unknown",
+])
+
+/** The statement, trimmed, when it says something: long enough and not a flag's value; else null. */
 export function billsOtherOf(v: unknown): string | null {
   const t = typeof v === "string" ? v.trim() : ""
-  return t.length >= BILLS_OTHER_MIN ? t : null
+  if (t.length < BILLS_OTHER_MIN) return null
+  const word = t.toLowerCase().replace(/[\s.!"'`]+/g, "")
+  return NOT_A_STATEMENT.has(word) ? null : t
 }
 
 async function actingAgent(ctx: GuardCtx): Promise<string | null> {

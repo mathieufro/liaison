@@ -14,6 +14,7 @@ One customer, one issuer on six tools and the month-end row -> bundled-apps/invo
 subscription_check_unavailable until imported or while the key cannot read -> bundled-apps/stripe/src/tools/routes.ts (billingStatusForCounterparty)
 Unlinked Stripe customers found by email -> bundled-apps/stripe/src/tools/routes.ts (customerIdsByEmail)
 billsOtherThanStripe at least 5 characters, a person's statement -> bundled-apps/invoicing/src/issuer-guard.ts (BILLS_OTHER_MIN)
+billsOtherThanStripe a yes/no word (false, none) is no statement -> bundled-apps/invoicing/src/issuer-guard.ts (NOT_A_STATEMENT)
 A missing card stream row is not trusted: Stripe is asked and the row healed -> bundled-apps/invoicing/src/issuer-guard.ts (healCardStreams)
 A finalized Stripe invoice issues one Liaison invoice keyed by its id, due on the issue date -> bundled-apps/invoicing/src/handlers/stripe-invoice-finalized.ts (onStripeInvoiceFinalized) ; bundled-apps/invoicing/src/handlers/stripe-invoice-finalized.ts (documentByRef)
 Issue date and year from the issuer's zone at issue, never finalized_at -> bundled-apps/invoicing/src/handlers/stripe-invoice-finalized.ts (onStripeInvoiceFinalized)

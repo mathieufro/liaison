@@ -332,7 +332,7 @@
       }
     ]
   },
-  "version": "0.48.31",
+  "version": "0.48.32",
   "iconName": "receipt",
   "description": "Liaison Invoicing app: invoices, quotes, proformas, purchase orders, credit notes.",
   "listing": {
@@ -3632,7 +3632,7 @@
       "writesToTable": "app_invoicing.recurring_schedules",
       "params": {
         "type": "object",
-        "properties": { "billsOtherThanStripe": { "type": "string", "minLength": 5 }, 
+        "properties": { "billsOtherThanStripe": { "type": "string", "minLength": 5, "description": "Only when the customer pays a live Stripe subscription: what else this invoice bills, in the person's words (e.g. \"Consulting days in March\"). Not a yes/no flag: omit it when it bills the subscription." }, 
           "issuer_profile_id": { "type": "string" },
           "status": { "type": "string", "enum": ["draft", "active"], "description": "Default active; draft bills nothing yet." },
           "issue_mode": { "type": "string", "enum": ["review", "auto"], "description": "review only here; auto is set by recurring_schedule_update." },
@@ -3689,7 +3689,7 @@
       "writesToTable": "app_invoicing.recurring_schedules",
       "params": {
         "type": "object",
-        "properties": { "billsOtherThanStripe": { "type": "string", "minLength": 5 }, 
+        "properties": { "billsOtherThanStripe": { "type": "string", "minLength": 5, "description": "Only when the customer pays a live Stripe subscription: what else this invoice bills, in the person's words (e.g. \"Consulting days in March\"). Not a yes/no flag: omit it when it bills the subscription." }, 
           "id": { "type": "string" },
           "expected_version": { "type": "integer", "description": "The version read in recurring_list. Required to change a retainer's hours, rate, rollover or lines." },
           "terms_month": { "type": "string", "pattern": "^\\d{4}-\\d{2}$", "description": "The retainer_terms_month the terms were read at." },
@@ -3978,7 +3978,7 @@
       "writesToTable": "app_invoicing.documents",
       "params": {
         "type": "object",
-        "properties": { "billsOtherThanStripe": { "type": "string", "minLength": 5 }, 
+        "properties": { "billsOtherThanStripe": { "type": "string", "minLength": 5, "description": "Only when the customer pays a live Stripe subscription: what else this invoice bills, in the person's words (e.g. \"Consulting days in March\"). Not a yes/no flag: omit it when it bills the subscription." }, 
           "run_id": {
             "type": "string",
             "description": "Add as a row of this month-end run."
@@ -4267,7 +4267,7 @@
       "writesToTable": "app_invoicing.documents",
       "params": {
         "type": "object",
-        "properties": { "billsOtherThanStripe": { "type": "string", "minLength": 5 }, 
+        "properties": { "billsOtherThanStripe": { "type": "string", "minLength": 5, "description": "Only when the customer pays a live Stripe subscription: what else this invoice bills, in the person's words (e.g. \"Consulting days in March\"). Not a yes/no flag: omit it when it bills the subscription." }, 
           "draft_id": {
             "type": "string"
           },
@@ -4573,7 +4573,7 @@
       "approvalImpact": "external",
       "params": {
         "type": "object",
-        "properties": { "billsOtherThanStripe": { "type": "string", "minLength": 5 }, 
+        "properties": { "billsOtherThanStripe": { "type": "string", "minLength": 5, "description": "Only when the customer pays a live Stripe subscription: what else this invoice bills, in the person's words (e.g. \"Consulting days in March\"). Not a yes/no flag: omit it when it bills the subscription." }, 
           "draft_id": {
             "type": "string"
           },
@@ -4619,7 +4619,7 @@
       "gated": true,
       "params": {
         "type": "object",
-        "properties": { "billsOtherThanStripe": { "type": "string", "minLength": 5 }, 
+        "properties": { "billsOtherThanStripe": { "type": "string", "minLength": 5, "description": "Only when the customer pays a live Stripe subscription: what else this invoice bills, in the person's words (e.g. \"Consulting days in March\"). Not a yes/no flag: omit it when it bills the subscription." }, 
           "buyer_is_consumer": {
             "type": "boolean",
             "description": "The approval card shows it."

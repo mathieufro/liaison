@@ -518,6 +518,80 @@ describe("the issuer guard on every path that invoices a named customer", () => 
     ).toBe(true)
   })
 
+  test("a manual invoice for an inline customer Stripe bills by email is refused at preflight when billsOtherThanStripe says nothing; a customer with no live subscription still gets it", async () => {
+    // The customer is given inline (no contact id) and Stripe's customer is linked to no contact:
+    // only the email names them. A boolean-like answer ("false", "none") is no statement of what
+    // else the invoice bills, so nothing is staged for a person to approve.
+    const mirror = stripeMirror({ linked: false })
+    const inline = {
+      legal_name: "Jordan Payer",
+      address: "Hauptstrasse 1, 10115 Berlin",
+      country: "DE",
+      email: "billing@payer.example",
+    }
+    const renewal = [{ description: "Plan renewal", quantity: "1", unit_price_minor: "50000" }]
+    for (const said of [undefined, "false", "FALSE", " none ", "null.", "n/a  "]) {
+      const { db, ctx } = world({ mirror, agent: true })
+      const create = {
+        counterparty: inline,
+        currency: "EUR",
+        items: renewal,
+        ...(said === undefined ? {} : { billsOtherThanStripe: said }),
+      } as never
+      expect([said, code(await invoiceCreateAndIssuePreflight(ctx as never, create))]).toEqual([
+        said,
+        "subscription_stream_conflict",
+      ])
+      // Approved anyway (a card staged by an older build): the handler still refuses.
+      const approved = world({ mirror, agent: true, approved: true })
+      expect(code(await invoiceCreateAndIssue(approved.ctx as never, create))).toBe(
+        "subscription_stream_conflict",
+      )
+      // Drafts then issue: the draft is refused, and an existing draft does not issue.
+      const draft = {
+        type: "invoice",
+        counterparty_name: inline.legal_name,
+        counterparty_email: inline.email,
+        counterparty_country: inline.country,
+        items: renewal,
+        ...(said === undefined ? {} : { billsOtherThanStripe: said }),
+      } as never
+      expect(code(await draftsCreatePreflight(ctx as never, draft))).toBe(
+        "subscription_stream_conflict",
+      )
+      await seedDraft(db, { counterparty_contact_id: null, counterparty_email: inline.email })
+      expect(
+        code(
+          await invoiceIssuePreflight(ctx as never, {
+            draft_id: DRAFT,
+            ...(said === undefined ? {} : { billsOtherThanStripe: said }),
+          }),
+        ),
+      ).toBe("subscription_stream_conflict")
+    }
+    // The counter-case: the same inline customer with no live subscription is invoiced by hand.
+    const lapsed = stripeMirror({ linked: false })
+    for (const s of lapsed.rows("stripe_subscriptions")) s.status = "canceled"
+    const free = world({ mirror: lapsed, agent: true })
+    expect(
+      (
+        await checkIssuerGuard(free.ctx as never, {
+          emails: [inline.email],
+          billsOtherThanStripe: "false",
+          stage: "preflight",
+        })
+      ).ok,
+    ).toBe(true)
+    const pre = await invoiceCreateAndIssuePreflight(free.ctx as never, {
+      counterparty: inline,
+      currency: "EUR",
+      items: renewal,
+    } as never)
+    // Past the guard (this store's issuer lacks the e-invoicing seller facts the next check reads).
+    expect(code(pre)).not.toBe("subscription_stream_conflict")
+    expect(free.stripeCalls()).toBe(2)
+  })
+
   test("a schedule created before the connection is held at its next run once its customer has a live subscription", async () => {
     const { db, ctx, stripeCalls } = world()
     await db.insert("recurring_schedules", {
