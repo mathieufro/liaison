@@ -332,7 +332,7 @@
       }
     ]
   },
-  "version": "0.48.35",
+  "version": "0.48.36",
   "iconName": "receipt",
   "description": "Liaison Invoicing app: invoices, quotes, proformas, purchase orders, credit notes.",
   "listing": {
@@ -1907,6 +1907,7 @@
     },
       "counterparty_identities": {
         "rlsScope": "contacts",
+        "internalWriteScope": "invoicing:documents:write",
         "fields": {
           "contact_id": "uuid",
           "customer_kind": {
