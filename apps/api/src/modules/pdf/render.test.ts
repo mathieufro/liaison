@@ -71,9 +71,9 @@ describe("pdf.render (K2)", () => {
       template_kind: "invoicing:invoice_v1",
       data: { title: "Hi" },
       pdf_a3: false,
-      filename: "invoice-EMB-2026-8201.pdf",
+      filename: "invoice-ACME-2026-8201.pdf",
     })
-    expect(withName.filename).toBe("invoice-EMB-2026-8201.pdf")
+    expect(withName.filename).toBe("invoice-ACME-2026-8201.pdf")
     expect(withName.filename).not.toBe("invoicing_invoice_v1.pdf")
 
     // Omitting filename still yields the kind-based fallback (back-compat).

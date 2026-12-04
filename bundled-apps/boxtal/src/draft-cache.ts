@@ -88,7 +88,7 @@ export function customsArticleDefect(articles: CustomsArticle[]): string | undef
 }
 
 /**
- * Deterministic products summary from the draft's line summaries, e.g. "1xES, 1xET2". ALWAYS
+ * Deterministic products summary from the draft's line summaries, e.g. "1xES, 1xK1". ALWAYS
  * available regardless of whether the route requires a customs declaration, unlike customsArticles.
  */
 export function summarizeProducts(draft: ShipmentDraft): string {

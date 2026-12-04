@@ -13,7 +13,7 @@ const VALID = {
   name: "Aluminium: smelt and cast (US import)",
   conditions: [
     { field: "destination", op: "in", value: ["US"] },
-    { field: "products", op: "contains", value: "ET2" },
+    { field: "products", op: "contains", value: "K1" },
   ],
   documents: [{ name: "Smelt and cast declaration", note: "Country of smelt and of cast" }],
   knowledge_ref: "kb:customs-us-aluminium",

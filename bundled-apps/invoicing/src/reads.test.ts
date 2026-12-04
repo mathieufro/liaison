@@ -205,7 +205,7 @@ describe("documentsSearch (E5)", () => {
     const claudineInvoice = {
       ...sampleDocs[0],
       id: "00000000-0000-4000-8000-000000000003",
-      number: "EMB-2026-00164",
+      number: "ACME-2026-00164",
       counterparty_name: "Claudine Moreau",
     }
     const { ctx, observe } = makeCtx({ documents: [...sampleDocs, claudineInvoice] })
@@ -236,7 +236,7 @@ describe("documentsSearch (E5)", () => {
     const orderRefInvoice = {
       ...sampleDocs[0],
       id: "00000000-0000-4000-8000-000000000004",
-      number: "EMB-2026-08201",
+      number: "ACME-2026-08201",
       counterparty_name: "Sylvain Mercier",
       shopify_order_id: "#2357",
     }
@@ -253,7 +253,7 @@ describe("documentsSearch (E5)", () => {
     const orderNameInvoice = {
       ...sampleDocs[0],
       id: "00000000-0000-4000-8000-000000000009",
-      number: "EMB-2026-08444",
+      number: "ACME-2026-08444",
       shopify_order_id: "12768069779622",
       shopify_order_number: "#1149",
     }
@@ -271,7 +271,7 @@ describe("documentsSearch (E5)", () => {
     const legacy = {
       ...sampleDocs[0],
       id: "00000000-0000-4000-8000-000000000010",
-      number: "EMB-2026-02677",
+      number: "ACME-2026-02677",
       shopify_order_id: "12768069779622",
       external_refs: { shopify_order_number: "#2677" },
     }
@@ -288,7 +288,7 @@ describe("documentsSearch (E5)", () => {
     const poInvoice = {
       ...sampleDocs[0],
       id: "00000000-0000-4000-8000-000000000011",
-      number: "EMB-2026-09000",
+      number: "ACME-2026-09000",
       po_number: "PO-4471",
     }
     const { ctx } = makeCtx({ documents: [...sampleDocs, poInvoice] })
@@ -303,7 +303,7 @@ describe("documentsSearch (E5)", () => {
     const notedInvoice = {
       ...sampleDocs[0],
       id: "00000000-0000-4000-8000-000000000013",
-      number: "EMB-2026-09002",
+      number: "ACME-2026-09002",
       notes: "Contract FR-2026-118, delivery in 2 batches",
     }
     const { ctx } = makeCtx({ documents: [...sampleDocs, notedInvoice] })
@@ -320,7 +320,7 @@ describe("documentsSearch (E5)", () => {
     const poInvoice = {
       ...sampleDocs[0],
       id: "00000000-0000-4000-8000-000000000012",
-      number: "EMB-2026-09001",
+      number: "ACME-2026-09001",
       po_number: "PO-4471",
     }
     const { ctx } = makeCtx({ documents: [...sampleDocs, poInvoice] })
@@ -384,7 +384,7 @@ describe("documentsSearch (E5)", () => {
     const legacy = {
       ...sampleDocs[0],
       id: "00000000-0000-4000-8000-000000000013",
-      number: "EMB-2026-09002",
+      number: "ACME-2026-09002",
       external_refs: { po_number: "PO-LEGACY" },
     }
     const { ctx } = makeCtx({ documents: [...sampleDocs, legacy] })

@@ -33,7 +33,7 @@ export interface QueueFacts {
   destination: string | null
   /** Physical units in the box (goods lines only — shipping and software lines are not things). */
   items: number | null
-  /** WHICH items, in the prep grid's own wording ("1xES, 2xET2"). A bare count answers "how many
+  /** WHICH items, in the prep grid's own wording ("1xES, 2xK1"). A bare count answers "how many
    *  boxes of something" and leaves the operator opening the invoice to find out what they are
    *  packing, which is precisely the trip this snapshot exists to remove. */
   products: string | null
@@ -78,7 +78,7 @@ export const EMPTY_QUEUE_FACTS: QueueFacts = {
  *  import shipment.ts (which imports half the app). */
 export interface QueueFactsDraftView {
   parcels?: Parcel[] | null
-  /** Pre-summarized products ("1xES, 2xET2"), from the SAME summarizeProducts the prep grid uses,
+  /** Pre-summarized products ("1xES, 2xK1"), from the SAME summarizeProducts the prep grid uses,
    *  so the two screens word the identical parcel identically. */
   products?: string | null
   recipient?: string | null

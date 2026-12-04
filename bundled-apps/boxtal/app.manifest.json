@@ -1543,7 +1543,7 @@
           },
           "short_code": {
             "type": "string",
-            "description": "Short operator-facing product code (2-4 chars, e.g. ET2, MP, BS) shown in the prep-grid products summary. Empty string clears it."
+            "description": "Short operator-facing product code (2-4 chars, e.g. K1, MP, BS) shown in the prep-grid products summary. Empty string clears it."
           },
           "accessory": {
             "type": "boolean",
@@ -1656,7 +1656,7 @@
           },
           "carton_tare": {
             "type": "number",
-            "description": "Optional. The shipping carton's own tare in kg, ONLY when gross_weight already includes a tare from a prior carton-ladder stacking calculation (e.g. this pack's weight came straight off a resolver worked example like ET2+MP -> 7.6kg, which already carries a 0.5kg carton tare). Leave unset for a pack whose gross_weight is just its own retail-box weight with no separate shipping-carton tare baked in. This is what lets a later merge (a loose leftover riding into this pack's carton) tare the combined shipment exactly once instead of double-taping it."
+            "description": "Optional. The shipping carton's own tare in kg, ONLY when gross_weight already includes a tare from a prior carton-ladder stacking calculation (e.g. this pack's weight came straight off a resolver worked example like K1+MP -> 7.6kg, which already carries a 0.5kg carton tare). Leave unset for a pack whose gross_weight is just its own retail-box weight with no separate shipping-carton tare baked in. This is what lets a later merge (a loose leftover riding into this pack's carton) tare the combined shipment exactly once instead of double-taping it."
           },
           "components": {
             "type": "array",
@@ -2873,7 +2873,7 @@
                     "declared_value",
                     "items"
                   ],
-                  "description": "destination is the ISO country; products is the summary string (e.g. \"1xET2, 2xHC\"); weight is kg; declared_value is the customs value."
+                  "description": "destination is the ISO country; products is the summary string (e.g. \"1xK1, 2xHC\"); weight is kg; declared_value is the customs value."
                 },
                 "op": {
                   "type": "string",
@@ -3400,7 +3400,7 @@
               "properties": {
                 "code": {
                   "type": "string",
-                  "description": "A short code as the products column shows it (profile short_code or alias code), e.g. \"ET2\". Case-insensitive."
+                  "description": "A short code as the products column shows it (profile short_code or alias code), e.g. \"K1\". Case-insensitive."
                 },
                 "rank": {
                   "type": "integer",

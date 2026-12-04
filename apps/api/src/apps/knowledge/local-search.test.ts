@@ -43,11 +43,11 @@ const keepAll = async (hits: IndexedKnowledgeHit[]) => hits
 describe("searchLocalKnowledge", () => {
   it("asks the engine for Knowledge documents and source links only, as the actor", async () => {
     const search = index(3)
-    await searchLocalKnowledge({ actor, q: "erae", limit: 20, keep: keepAll, search })
+    await searchLocalKnowledge({ actor, q: "acme", limit: 20, keep: keepAll, search })
     const p = search.mock.calls[0]![0]
     expect(p.app).toEqual(["knowledge"])
     expect(p.entityType).toEqual(["document", "source_link"])
-    expect(p).toMatchObject({ orgId: "org-1", userId: "user-1", roleIds: ["role-1"], q: "erae" })
+    expect(p).toMatchObject({ orgId: "org-1", userId: "user-1", roleIds: ["role-1"], q: "acme" })
   })
 
   it("one short page answers at once, ranked from 1", async () => {

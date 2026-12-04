@@ -263,21 +263,21 @@ async function seedPrepWorld(serverUrl: string, token: string, orgId: string): P
     { title: "Tessera 2 controller", sku: "VARIANT-STAB", quantity: 1, unitAmount: "699.00" },
   ]
   // The DEALER order, copied line for line off the prod row of 2026-09-08. Its skus are the
-  // wholesale variants (`EMB-` house prefix, `-B2B` channel suffix), which carry no shipping
+  // wholesale variants (`ACME-` house prefix, `-B2B` channel suffix), which carry no shipping
   // profile and therefore no short_code, and Shopify lists the SAME unit on two separate line
   // items. Verbatim, that summary printed nine wrapped lines in the products cell and made the
   // row three times the height of its neighbours; the tags made the client cell a third line on
   // top of it. It is in the fixture so the capture shows the condition the grid has to survive,
   // not just the two-character retail case.
   const b2bLineItems = [
-    { title: "Tessera 2 black", sku: "EMB-ET2-BLACK-B2B", quantity: 2, unitAmount: "559.00" },
-    { title: "Fabric skin", sku: "EMB-ET2-FABRICSKIN-B2B", quantity: 1, unitAmount: "39.00" },
-    { title: "Hard cover", sku: "EMB-ET2-HARDCOVER-B2B", quantity: 1, unitAmount: "59.00" },
-    { title: "Metal plate", sku: "EMB-ET2-PLATE-B2B", quantity: 1, unitAmount: "49.00" },
+    { title: "Tessera 2 black", sku: "ACME-K1-BLACK-B2B", quantity: 2, unitAmount: "559.00" },
+    { title: "Fabric skin", sku: "ACME-K1-FABRICSKIN-B2B", quantity: 1, unitAmount: "39.00" },
+    { title: "Hard cover", sku: "ACME-K1-HARDCOVER-B2B", quantity: 1, unitAmount: "59.00" },
+    { title: "Metal plate", sku: "ACME-K1-PLATE-B2B", quantity: 1, unitAmount: "49.00" },
     { title: "USB-C power supply", sku: "PSUSBCACMEII-B2B", quantity: 2, unitAmount: "19.00" },
-    { title: "Drum skin", sku: "EMB-ET2-DRUMSKIN-B2B", quantity: 1, unitAmount: "39.00" },
+    { title: "Drum skin", sku: "ACME-K1-DRUMSKIN-B2B", quantity: 1, unitAmount: "39.00" },
     { title: "USB-C cable 2m", sku: "USBC2M-B2B", quantity: 2, unitAmount: "12.00" },
-    { title: "Tessera 2 black", sku: "EMB-ET2-BLACK-B2B", quantity: 1, unitAmount: "559.00" },
+    { title: "Tessera 2 black", sku: "ACME-K1-BLACK-B2B", quantity: 1, unitAmount: "559.00" },
   ]
   const [gidA, gidB, gidC, gidD] = await seedOpenOrders(serverUrl, token, [
     { name: "#8001", email: "amina-prep@e2e.test", shippingAddress: FR_ADDRESS, lineItems },

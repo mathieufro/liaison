@@ -144,7 +144,7 @@ export type {
 // ── Pure helpers (unit-tested in PrepGrid.test.ts) ──────────────────────────
 
 /** Deterministic, sorted list of product tokens across all rows, for the
- *  product filter chip bar — derived from each row's "1xES, 1xET2" summary. */
+ *  product filter chip bar — derived from each row's "1xES, 1xK1" summary. */
 export function productsSummaryList(rows: PrepRow[]): string[] {
   const set = new Set<string>()
   for (const row of rows) {
@@ -2255,8 +2255,8 @@ export const PrepGrid: Component<{
             {/* The option VALUE stays the raw token -- that is what prep_list's own
                 server-side filter matches as a substring of `products`. Only the LABEL is
                 resolved, so the dropdown reads in the same short codes the column now
-                shows instead of offering `EMB-ET2-BLACK-B2B` next to a row that says
-                `ET2`. */}
+                shows instead of offering `ACME-K1-BLACK-B2B` next to a row that says
+                `K1`. */}
             <For each={productChips()}>
               {(p) => <option value={p}>{productLabel(p.trim())}</option>}
             </For>
@@ -2612,12 +2612,12 @@ export const PrepGrid: Component<{
                                 {/* RESOLVED, MERGED, COMPACT (2026-09-08). This cell used to print
                                 the row's `products` summary verbatim, and for an order with no
                                 document that summary is the raw Shopify sku: a real prod row read
-                                nine wrapped lines of `2xEMB-ET2-BLACK-B2B, ...` and stood three
+                                nine wrapped lines of `2xEMB-K1-BLACK-B2B, ...` and stood three
                                 times as tall as its neighbours, with the SAME product listed
                                 twice as two entries. The server codes every sku through the
                                 kernel's product-code rules (the same short codes the retail rows
                                 use) and `mergeProductCodes` (products-summary.ts) merges duplicates, so that row now reads
-                                `3xET2 FS HC MP 2xPS DS 2xUSBC` on two lines.
+                                `3xK1 FS HC MP 2xPS DS 2xUSBC` on two lines.
                                 The quantity is dropped when it is 1 -- a column of "1x" prefixes
                                 is noise -- and shown quieter than the code, which is the value.
                                 The VERBATIM original summary stays on the cell's `title`, so the

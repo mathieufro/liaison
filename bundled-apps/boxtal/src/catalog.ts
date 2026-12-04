@@ -50,8 +50,8 @@ export interface ProductProfileInput {
   solo_width?: number | null
   solo_height?: number | null
   content_category?: string | null
-  /** Short operator-facing product code (2-4 chars, e.g. "ET2", "MP", "BS") shown in the
-   *  prep-grid products summary ("1xET2, 1xMP"). Optional; when unset the summary derives
+  /** Short operator-facing product code (2-4 chars, e.g. "K1", "MP", "BS") shown in the
+   *  prep-grid products summary ("1xK1, 1xMP"). Optional; when unset the summary derives
    *  a code from the invoice line description's initials. */
   short_code?: string
   /** Operator-facing name of the profile ("Device 2"), shown in the catalog. Only written when sent. */

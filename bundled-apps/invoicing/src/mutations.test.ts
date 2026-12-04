@@ -1423,7 +1423,7 @@ describe("draft round-trip — VAT not dropped when no per-line rate", () => {
 
   test("drafts_update persists counterparty_country and tax_treatment (whitelist regression)", async () => {
     // updateDraftRow's field whitelist omitted counterparty_country + tax_treatment, so the agent's
-    // correction (Juno: switch eu_reverse_charge → UK export) was silently dropped and the stale
+    // correction (a customer: switch eu_reverse_charge → UK export) was silently dropped and the stale
     // treatment/country survived to issue. Both must now round-trip through drafts_update.
     const { ctx } = makeCtx()
     const { draft_id } = await draftsCreate(ctx, {

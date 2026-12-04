@@ -17,7 +17,7 @@ const US_TESSERA2: AttentionFacts = {
   destination: "US",
   carrier: "FEDX-InternationalEconomy",
   category: "sale",
-  products: "1xET2, 1xHC",
+  products: "1xK1, 1xHC",
   weight: 8.1,
   declared_value: 899,
   items: 2,
@@ -29,7 +29,7 @@ const SMELT_AND_CAST: AttentionRule = {
   name: "Aluminium: smelt and cast (US import)",
   conditions: [
     { field: "destination", op: "in", value: ["US", "PR"] },
-    { field: "products", op: "contains", value: "ET2" },
+    { field: "products", op: "contains", value: "K1" },
   ],
   documents: [
     {

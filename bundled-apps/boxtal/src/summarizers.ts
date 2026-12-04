@@ -345,7 +345,7 @@ export function summarizeCreateShipment(
     )
   }
 
-  // CONTENTS — compact goods summary ("1x ET2, 1x MP"). A PARTIAL batch (the call's `lines`)
+  // CONTENTS — compact goods summary ("1x K1, 1x MP"). A PARTIAL batch (the call's `lines`)
   // ships only those lines and quantities, so the card lists the batch, never the whole invoice.
   const batch = isArr(p.lines)
     ? p.lines.filter(

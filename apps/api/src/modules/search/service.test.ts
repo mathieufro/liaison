@@ -1083,7 +1083,7 @@ describe("one kind of record is narrowed in the engine, never filtered out of a 
   it("globalSearch reads the people/thread buckets and the other records in two windows", async () => {
     const { globalSearch } = await importService()
     await withRlsContext(actor, () =>
-      globalSearch({ orgId: ORG, userId: USER_A, scopes: actor.scopes, q: "erae", limit: 5 }),
+      globalSearch({ orgId: ORG, userId: USER_A, scopes: actor.scopes, q: "acme", limit: 5 }),
     )
     const filters = meiliSearch.mock.calls.map((c) => c[1].filter ?? "")
     expect(filters).toHaveLength(2)
@@ -1103,13 +1103,13 @@ describe("one kind of record is narrowed in the engine, never filtered out of a 
       app: "kernel",
       entity_type: "contact",
       entity_id: "c1",
-      title: "Erae Dealer",
+      title: "Acme Dealer",
     }
     meiliSearch.mockImplementation(async () => ({ hits: [contact], estimatedTotalHits: 1 }))
     try {
       const { globalSearch } = await importService()
       const res = await withRlsContext(actor, () =>
-        globalSearch({ orgId: ORG, userId: USER_A, scopes: actor.scopes, q: "erae", limit: 5 }),
+        globalSearch({ orgId: ORG, userId: USER_A, scopes: actor.scopes, q: "acme", limit: 5 }),
       )
       expect(res.contacts.map((c) => c.id)).toEqual(["c1"])
     } finally {
@@ -1124,7 +1124,7 @@ describe("one kind of record is narrowed in the engine, never filtered out of a 
         orgId: ORG,
         userId: USER_A,
         scopes: actor.scopes,
-        q: "erae",
+        q: "acme",
         app: ["tickets"],
         entityType: ["ticket"],
         limit: 50,
@@ -1144,7 +1144,7 @@ describe("one kind of record is narrowed in the engine, never filtered out of a 
         orgId: ORG,
         userId: USER_A,
         scopes: actor.scopes,
-        q: "erae",
+        q: "acme",
         limit: 10,
         app: "tickets",
         entityType: "ticket",
@@ -1177,7 +1177,7 @@ describe("one kind of record is narrowed in the engine, never filtered out of a 
         orgId: ORG,
         userId: USER_A,
         scopes: ["*"],
-        q: "erae",
+        q: "acme",
         threadIds: mine,
         limit: 20,
       })

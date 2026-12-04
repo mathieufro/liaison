@@ -195,7 +195,7 @@ export interface PrepRow {
   customer: string
   destination: string
   order_tags: string[]
-  /** e.g. "1xES, 1xET2" — from the cached draft resolution, or from the order's line items when
+  /** e.g. "1xES, 1xK1" — from the cached draft resolution, or from the order's line items when
    *  the row has no document yet. */
   products: string
   grand_total_minor: number | null

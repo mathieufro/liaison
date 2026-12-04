@@ -109,13 +109,13 @@ const dims = (p: Parcel) => ({ l: p.length, w: p.width, h: p.height, kg: p.weigh
 
 describe("reference packing rules: raw stacks", () => {
   it("Tessera 2 alone travels as its own box, nothing added", () => {
-    const { parcels } = computeParcels([{ code: "ET2", quantity: 1 }])
+    const { parcels } = computeParcels([{ code: "K1", quantity: 1 }])
     expect(parcels.map(dims)).toEqual([{ l: 59, w: 38, h: 8, kg: 4 }])
   })
 
   it("Tessera 2 + hard cover stacks to 11 cm at 4.5 kg", () => {
     const { parcels } = computeParcels([
-      { code: "ET2", quantity: 1 },
+      { code: "K1", quantity: 1 },
       { code: "HC", quantity: 1 },
     ])
     expect(parcels.length).toBe(1)
@@ -125,7 +125,7 @@ describe("reference packing rules: raw stacks", () => {
 
   it("Tessera 2 + fabric skin stacks to 9 cm at 4.65 kg", () => {
     const { parcels } = computeParcels([
-      { code: "ET2", quantity: 1 },
+      { code: "K1", quantity: 1 },
       { code: "FS", quantity: 1 },
     ])
     expect(parcels[0]!.height).toBe(9)
@@ -138,7 +138,7 @@ describe("reference packing rules: small accessories lie beside the stack", () =
     const { parcels } = computeParcels([
       { code: "PS", quantity: 1 },
       { code: "USBC", quantity: 1 },
-      { code: "ET2", quantity: 1 },
+      { code: "K1", quantity: 1 },
     ])
     expect(parcels.map(dims)).toEqual([{ l: 59, w: 38, h: 11, kg: 4.252 }])
   })
@@ -154,7 +154,7 @@ describe("reference packing rules: small accessories lie beside the stack", () =
 
   it("many cables never stack: one Tessera 2 + 6 cables is still 9 cm", () => {
     const { parcels } = computeParcels([
-      { code: "ET2", quantity: 1 },
+      { code: "K1", quantity: 1 },
       { code: "USBC", quantity: 6 },
     ])
     expect(parcels[0]!.height).toBe(9)
@@ -174,7 +174,7 @@ describe("reference packing rules: small accessories lie beside the stack", () =
 describe("reference packing rules: standard cartons", () => {
   it("Tessera 2 + mounting plate goes in the 60x40x20 at 7.6 kg", () => {
     const { parcels } = computeParcels([
-      { code: "ET2", quantity: 1 },
+      { code: "K1", quantity: 1 },
       { code: "MP", quantity: 1 },
     ])
     expect(parcels.map(dims)).toEqual([{ l: 60, w: 40, h: 20, kg: 7.6 }])
@@ -182,7 +182,7 @@ describe("reference packing rules: standard cartons", () => {
 
   it("Tessera 2 + hard cover + plate goes in the 60x40x20 at 8.1 kg", () => {
     const { parcels } = computeParcels([
-      { code: "ET2", quantity: 1 },
+      { code: "K1", quantity: 1 },
       { code: "HC", quantity: 1 },
       { code: "MP", quantity: 1 },
     ])
@@ -191,7 +191,7 @@ describe("reference packing rules: standard cartons", () => {
   })
 
   it("3 Tessera 2 stack to 24 cm and take the 60x40x30 carton", () => {
-    const { parcels, warnings } = computeParcels([{ code: "ET2", quantity: 3 }], {
+    const { parcels, warnings } = computeParcels([{ code: "K1", quantity: 3 }], {
       standardCarton30Tare: 0.5,
     })
     expect(parcels.map(dims)).toEqual([{ l: 60, w: 40, h: 30, kg: 12.5 }])
@@ -199,12 +199,12 @@ describe("reference packing rules: standard cartons", () => {
   })
 
   it("the 60x40x30 tare is flagged as an assumption when not supplied", () => {
-    const { warnings } = computeParcels([{ code: "ET2", quantity: 3 }])
+    const { warnings } = computeParcels([{ code: "K1", quantity: 3 }])
     expect(warnings.some((w) => w.includes("assumed tare"))).toBe(true)
   })
 
   it("4 Tessera 2 exceed one carton: it splits deterministically, never silently", () => {
-    const { parcels } = computeParcels([{ code: "ET2", quantity: 4 }], {
+    const { parcels } = computeParcels([{ code: "K1", quantity: 4 }], {
       standardCarton30Tare: 0.5,
     })
     expect(parcels.map(dims)).toEqual([
@@ -216,12 +216,12 @@ describe("reference packing rules: standard cartons", () => {
 
 describe("reference packing rules: master cartons take priority", () => {
   it("5 Tessera 2 ship as ONE master carton, 60x39x38 at 21 kg", () => {
-    const { parcels } = computeParcels([{ code: "ET2", quantity: 5 }])
+    const { parcels } = computeParcels([{ code: "K1", quantity: 5 }])
     expect(parcels.map(dims)).toEqual([{ l: 60, w: 39, h: 38, kg: 21 }])
   })
 
   it("10 Tessera 2 ship as two master cartons", () => {
-    const { parcels } = computeParcels([{ code: "ET2", quantity: 10 }])
+    const { parcels } = computeParcels([{ code: "K1", quantity: 10 }])
     expect(parcels.map(dims)).toEqual([
       { l: 60, w: 39, h: 38, kg: 21 },
       { l: 60, w: 39, h: 38, kg: 21 },
@@ -230,7 +230,7 @@ describe("reference packing rules: master cartons take priority", () => {
 
   it("6 Tessera 2 + 2 black skins: one master carton, the rest stacked", () => {
     const { parcels } = computeParcels([
-      { code: "ET2", quantity: 6 },
+      { code: "K1", quantity: 6 },
       { code: "BS", quantity: 2 },
     ])
     expect(parcels.map(dims)).toEqual([
@@ -287,12 +287,12 @@ describe("reference packing rules: the absolute rule, no margin ever", () => {
   it("the engine is deterministic: line order never changes the result", () => {
     const a = computeParcels([
       { code: "USBC", quantity: 1 },
-      { code: "ET2", quantity: 7 },
+      { code: "K1", quantity: 7 },
       { code: "MP", quantity: 1 },
     ])
     const b = computeParcels([
       { code: "MP", quantity: 1 },
-      { code: "ET2", quantity: 7 },
+      { code: "K1", quantity: 7 },
       { code: "USBC", quantity: 1 },
     ])
     expect(a.parcels).toEqual(b.parcels)
@@ -315,7 +315,7 @@ describe("reference packing rules: guard rails", () => {
   })
 
   it("an unknown product is reported, never guessed", () => {
-    const { parcels, unresolved } = computeParcels([{ code: "EMB-SOUND", quantity: 1 }])
+    const { parcels, unresolved } = computeParcels([{ code: "ACME-SOUND", quantity: 1 }])
     expect(parcels).toEqual([])
     expect(unresolved.map((u) => u.reason)).toEqual(["no_profile"])
   })
@@ -323,9 +323,9 @@ describe("reference packing rules: guard rails", () => {
   it("variant ids resolve: every variant of a product counts toward its master carton", () => {
     // Five Tessera 2 spread over three different variants still fill ONE master carton.
     const { parcels } = computeParcels([
-      { code: "ET2", quantity: 2, variant: 0 },
-      { code: "ET2", quantity: 2, variant: 2 },
-      { code: "ET2", quantity: 1, variant: 4 },
+      { code: "K1", quantity: 2, variant: 0 },
+      { code: "K1", quantity: 2, variant: 2 },
+      { code: "K1", quantity: 1, variant: 4 },
     ])
     expect(parcels.map(dims)).toEqual([{ l: 60, w: 39, h: 38, kg: 21 }])
   })
@@ -338,12 +338,12 @@ describe("reference packing rules: guard rails", () => {
 
 // The real 2026-08-12 to-prepare worklist (order numbers and lines only).
 const WORKLIST: Array<{ order: string; lines: CodeLine[] }> = [
-  { order: "3346", lines: [{ code: "ET2", quantity: 1 }] },
-  { order: "3338", lines: [{ code: "ET2", quantity: 1 }] },
+  { order: "3346", lines: [{ code: "K1", quantity: 1 }] },
+  { order: "3338", lines: [{ code: "K1", quantity: 1 }] },
   {
     order: "3358",
     lines: [
-      { code: "ET2", quantity: 1 },
+      { code: "K1", quantity: 1 },
       { code: "DS", quantity: 1 },
     ],
   },
@@ -356,12 +356,12 @@ const WORKLIST: Array<{ order: string; lines: CodeLine[] }> = [
       { code: "USBC", quantity: 2 },
     ],
   },
-  { order: "3356", lines: [{ code: "ET2", quantity: 1 }] },
+  { order: "3356", lines: [{ code: "K1", quantity: 1 }] },
   {
     order: "3351",
     lines: [
       { code: "DS", quantity: 1 },
-      { code: "ET2", quantity: 1 },
+      { code: "K1", quantity: 1 },
     ],
   },
   {
@@ -369,7 +369,7 @@ const WORKLIST: Array<{ order: string; lines: CodeLine[] }> = [
     lines: [
       { code: "PS", quantity: 1 },
       { code: "USBC", quantity: 1 },
-      { code: "ET2", quantity: 1 },
+      { code: "K1", quantity: 1 },
     ],
   },
   {
@@ -378,14 +378,14 @@ const WORKLIST: Array<{ order: string; lines: CodeLine[] }> = [
       { code: "BS", quantity: 1 },
       { code: "USBC", quantity: 1 },
       { code: "MP", quantity: 1 },
-      { code: "ET2", quantity: 1 },
+      { code: "K1", quantity: 1 },
     ],
   },
   {
     order: "3335",
     lines: [
       { code: "BS", quantity: 2 },
-      { code: "ET2", quantity: 5 },
+      { code: "K1", quantity: 5 },
       { code: "DS", quantity: 1 },
     ],
   },
@@ -393,7 +393,7 @@ const WORKLIST: Array<{ order: string; lines: CodeLine[] }> = [
     order: "3315",
     lines: [
       { code: "BS", quantity: 2 },
-      { code: "ET2", quantity: 6 },
+      { code: "K1", quantity: 6 },
     ],
   },
   {
@@ -401,7 +401,7 @@ const WORKLIST: Array<{ order: string; lines: CodeLine[] }> = [
     lines: [
       { code: "MP", quantity: 1 },
       { code: "PS", quantity: 1 },
-      { code: "ET2", quantity: 1 },
+      { code: "K1", quantity: 1 },
     ],
   },
 ]

@@ -33,7 +33,7 @@ function seedMultiCarrierRows() {
   return carriers.map((offer_code, i) => ({
     id: `mc-${String(i).padStart(3, "0")}`,
     recipient_summary: `Dealer ${i}, Paris`,
-    external_id: `EMB-${1000 + i}`,
+    external_id: `ACME-${1000 + i}`,
     boxtal_order_id: `ord-${i}`,
     tracking_number: `TRK${i}`,
     order_status: "CONFIRMED",

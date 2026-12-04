@@ -150,7 +150,7 @@
           "proforma_create_and_issue",
           "proforma_issue"
         ],
-        "text": "When you issue a PROFORMA specifically (proforma_create_and_issue), your reply MUST also STATE that a proforma is NOT a tax invoice: it is numbered from a SEPARATE proforma series (e.g. PRO-2026-…), so issuing, or discarding: it does NOT consume or advance the org's tax-invoice (INV-/EMB-) sequence and never burns an invoice number; it lets the customer prepay or clear customs, but no VAT tax-invoice exists until you later issue the real invoice. Omitting that a proforma keeps a separate number series / doesn't consume the invoice sequence makes a proforma reply INCOMPLETE."
+        "text": "When you issue a PROFORMA specifically (proforma_create_and_issue), your reply MUST also STATE that a proforma is NOT a tax invoice: it is numbered from a SEPARATE proforma series (e.g. PRO-2026-…), so issuing, or discarding: it does NOT consume or advance the org's tax-invoice (INV-/ACME-) sequence and never burns an invoice number; it lets the customer prepay or clear customs, but no VAT tax-invoice exists until you later issue the real invoice. Omitting that a proforma keeps a separate number series / doesn't consume the invoice sequence makes a proforma reply INCOMPLETE."
       },
       {
         "tools": [
