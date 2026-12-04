@@ -786,6 +786,7 @@ route({
     nextCursor: z.string().nullable(),
     truncated: z.boolean().optional(),
     columnNotes: z.record(z.string(), z.string()).optional(),
+    cellNotes: z.record(z.string(), z.record(z.string(), z.string())).optional(),
   }),
   errors: tableErrors,
 })

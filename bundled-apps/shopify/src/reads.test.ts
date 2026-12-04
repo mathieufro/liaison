@@ -2306,6 +2306,74 @@ describe("products_search", () => {
   })
 })
 
+describe("products_search: a failed read is an error, never a stock of 0", () => {
+  const node = (extra: Record<string, unknown>) => ({
+    id: "gid://shopify/Product/7",
+    title: "Widget",
+    status: "ACTIVE",
+    variants: { edges: [] },
+    ...extra,
+  })
+
+  it("gives Shopify's total inventory (available units) as read, 0 included", async () => {
+    const { ctx } = makeCtx({
+      fetchResponses: [
+        { data: { products: { edges: [{ node: node({ totalInventory: 0 }) }], pageInfo: {} } } },
+      ],
+    })
+    const out = await products_search({}, ctx)
+    expect((out.results[0]!.attributes as Record<string, unknown>).totalInventory).toBe(0)
+  })
+
+  it("refuses an answer without the product list (never an empty catalog)", async () => {
+    const { ctx } = makeCtx({ fetchResponses: [{ data: {} }] })
+    await expect(products_search({}, ctx)).rejects.toThrow(/no product list/)
+  })
+
+  it("refuses a product answered without its inventory total (never 0)", async () => {
+    const { ctx } = makeCtx({
+      fetchResponses: [
+        {
+          data: {
+            products: {
+              edges: [
+                { node: node({ totalInventory: 4 }) },
+                { node: node({ id: "gid://shopify/Product/8", totalInventory: null }) },
+              ],
+              pageInfo: {},
+            },
+          },
+        },
+      ],
+    })
+    await expect(products_search({}, ctx)).rejects.toThrow(/Product\/8.*inventory total/)
+  })
+
+  it("passes a Shopify GraphQL error on as an error", async () => {
+    const { ctx } = makeCtx({
+      fetchResponses: [{ errors: [{ message: "Access denied for totalInventory field." }] }],
+    })
+    await expect(products_search({}, ctx)).rejects.toThrow(/Access denied/)
+  })
+})
+
+describe("products_get: a product without its inventory total", () => {
+  it("is refused, never read as 0", async () => {
+    const { ctx } = makeCtx({
+      fetchResponses: [
+        {
+          data: {
+            product: { id: "gid://shopify/Product/9", title: "Widget", variants: { edges: [] } },
+          },
+        },
+      ],
+    })
+    await expect(products_get({ id: "gid://shopify/Product/9" }, ctx)).rejects.toThrow(
+      /inventory total/,
+    )
+  })
+})
+
 describe("products_get", () => {
   it("returns single product with all variants", async () => {
     const { ctx } = makeCtx({

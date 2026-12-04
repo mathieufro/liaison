@@ -12,7 +12,10 @@
 //   LOOKUP_TTL_SEC; only the join pairs are kept. A failed read is kept FAILED_BLOCK_TTL_SEC. A
 //   read the cache could not keep counts toward the viewer's run budget, as a dashboard's does.
 // - A failed, forbidden or rate-limited read leaves that column's cells empty and says why in a
-//   column note; the rows are always returned.
+//   column note; the rows are always returned. A formula reading the column is then empty too,
+//   with a note (formula.ts failedFormulas): a failed read never reads as "nothing found".
+// - A row whose value no tool row carries (the read worked) gets a cell note, `no match for
+//   <value>`, so a missing product reads apart from a product with no stock.
 // - The join: a tool row's `match.field` equals the row's `match.on` cell (a link cell by its
 //   record id), compared as trimmed, case-insensitive text. Several tool rows with one key: a
 //   number column shows their sum, a text column their distinct values joined by ", ".
@@ -117,6 +120,41 @@ export function joinLookup<R extends { cells: Record<string, unknown> }>(
     return { ...r, cells: { ...r.cells, [column.key]: value } }
   })
 }
+
+/** How a row's value is named in its no-match note: a link by its label, a text as typed. */
+function matchText(v: unknown): string {
+  if (v && typeof v === "object" && !Array.isArray(v)) {
+    const { label, id } = v as { label?: unknown; id?: unknown }
+    if (typeof label === "string" && label.trim() !== "") return matchText(label)
+    return matchText(id)
+  }
+  return String(v).trim().slice(0, 80)
+}
+
+/**
+ * Why a lookup cell is empty though its row has a value to match: no tool row carried that value
+ * (`no match for <value>`), by row id. A row with nothing to match, or one a tool row carries
+ * without a value, has no note.
+ */
+export function lookupMisses(
+  column: Column,
+  pairs: LookupPairs,
+  rows: readonly { id: string; cells: Record<string, unknown> }[],
+): Record<string, string> {
+  const on = column.lookup?.match.on
+  if (!on) return {}
+  const keys = new Set(pairs.map(([key]) => key))
+  const out: Record<string, string> = {}
+  for (const r of rows) {
+    const key = joinKey(r.cells[on])
+    if (key === null || keys.has(key)) continue
+    out[r.id] = `no match for ${matchText(r.cells[on])}`
+  }
+  return out
+}
+
+/** Notes on single cells of a read, by row id then column key. */
+export type CellNotes = Record<string, Record<string, string>>
 
 /** The tool source a lookup reads (as a dashboard block's). */
 export function lookupSource(def: LookupDef): ToolSource {
@@ -228,21 +266,23 @@ async function readLookup(
 }
 
 /**
- * The rows with every lookup column's cells in, and a note per lookup column whose read failed
- * (its cells stay empty). One read per lookup column, run together.
+ * The rows with every lookup column's cells in, a note per lookup column whose read failed (its
+ * cells stay empty), and a cell note per row no tool row matched. One read per lookup column, run
+ * together.
  */
-export async function applyLookups<R extends { cells: Record<string, unknown> }>(
+export async function applyLookups<R extends { id: string; cells: Record<string, unknown> }>(
   viewer: UserContext,
   tableId: string,
   columns: readonly Column[],
   rows: readonly R[],
   opts: { signal?: AbortSignal } = {},
-): Promise<{ rows: R[]; notes: Record<string, string> }> {
+): Promise<{ rows: R[]; notes: Record<string, string>; cellNotes: CellNotes }> {
   const lookups = columns.filter((c) => c.type === "lookup" && c.lookup)
-  if (lookups.length === 0) return { rows: [...rows], notes: {} }
+  if (lookups.length === 0) return { rows: [...rows], notes: {}, cellNotes: {} }
   const reads = await Promise.all(lookups.map((c) => readLookup(viewer, tableId, c, opts.signal)))
   let out = [...rows]
   const notes: Record<string, string> = {}
+  const cellNotes: CellNotes = {}
   lookups.forEach((c, i) => {
     const read = reads[i]!
     if (!read.ok) {
@@ -250,6 +290,9 @@ export async function applyLookups<R extends { cells: Record<string, unknown> }>
       return
     }
     out = joinLookup(c, lookupIndex(read.pairs, c.lookup!.valueType), out)
+    for (const [rowId, note] of Object.entries(lookupMisses(c, read.pairs, out))) {
+      cellNotes[rowId] = { ...cellNotes[rowId], [c.key]: note }
+    }
   })
-  return { rows: out, notes }
+  return { rows: out, notes, cellNotes }
 }

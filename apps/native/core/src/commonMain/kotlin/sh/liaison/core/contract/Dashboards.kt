@@ -1046,6 +1046,7 @@ typealias ListDashboardTableChangesResponse = Envelope<ListDashboardTableChanges
 
 @Serializable
 data class ListDashboardTableRowsData(
+    val cellNotes: Map<String, Map<String, String>>? = null,
     val columnNotes: Map<String, String>? = null,
     val nextCursor: String? = null,
     val rows: List<ListDashboardTableRowsDataRowsItem>,

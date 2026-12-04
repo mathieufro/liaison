@@ -1643,6 +1643,8 @@ export interface TableRowsPage {
   nextCursor: string | null
   /** Why a lookup column's cells are empty on this read (its read failed), by column key. */
   columnNotes: Record<string, string>
+  /** Why single lookup cells are empty (`no match for <value>`), by row id then column key. */
+  cellNotes: Record<string, Record<string, string>>
 }
 
 export function tableRowsQuery(opts: TableRowsQuery = {}): string {
@@ -1667,6 +1669,12 @@ export async function getTableRows(
     rows: rows.map(rowFrom).filter((r): r is TableRow => !!r),
     nextCursor: isRecord(body) && typeof body.nextCursor === "string" ? body.nextCursor : null,
     columnNotes: isRecord(body) ? stringRecord(body.columnNotes) : {},
+    cellNotes:
+      isRecord(body) && isRecord(body.cellNotes)
+        ? Object.fromEntries(
+            Object.entries(body.cellNotes).map(([rowId, notes]) => [rowId, stringRecord(notes)]),
+          )
+        : {},
   }
 }
 

@@ -52344,6 +52344,21 @@
                   "properties": {
                     "data": {
                       "properties": {
+                        "cellNotes": {
+                          "additionalProperties": {
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          },
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "type": "object"
+                        },
                         "columnNotes": {
                           "additionalProperties": {
                             "type": "string"

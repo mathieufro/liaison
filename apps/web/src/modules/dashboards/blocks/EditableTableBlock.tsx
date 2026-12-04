@@ -151,6 +151,8 @@ export const EditableTableBlock: Component<EditableTableBlockProps> = (props) =>
   const [nextCursor, setNextCursor] = createSignal<string | null>(null)
   // Why a lookup column is empty on the last read (its app read failed), by column key.
   const [columnNotes, setColumnNotes] = createSignal<Record<string, string>>({})
+  // Why single lookup cells are empty on the last read (no tool row for the value), by row id.
+  const [cellNotes, setCellNotes] = createSignal<Record<string, Record<string, string>>>({})
   const [sort, setSort] = createSignal<{ key: string; dir: "asc" | "desc" } | null>(null)
   const [editing, setEditing] = createSignal<Editing | null>(null)
   const [saving, setSaving] = createSignal(false)
@@ -219,6 +221,7 @@ export const EditableTableBlock: Component<EditableTableBlockProps> = (props) =>
     })
     setNextCursor(page.nextCursor)
     setColumnNotes(page.columnNotes)
+    setCellNotes(page.cellNotes)
     return page.rows
   }
 
@@ -689,6 +692,22 @@ export const EditableTableBlock: Component<EditableTableBlockProps> = (props) =>
     </Show>
   )
 
+  /** Why an empty lookup cell is empty though its row names a value (hover for which). */
+  const CellNote: Component<{ row: TableRow; column: TableColumn }> = (p) => (
+    <Show when={isEmptyCell(p.row.cells[p.column.key]) && cellNotes()[p.row.id]?.[p.column.key]}>
+      {(note) => (
+        <span
+          data-testid={`${tid()}-cellnote-${p.row.id}-${p.column.key}`}
+          role="note"
+          title={note()}
+          class="text-[11px] text-text-tertiary"
+        >
+          {i18n.t("kernel.dashboards.tables.lookupNoMatch")}
+        </span>
+      )}
+    </Show>
+  )
+
   const numeric = (c: TableColumn) =>
     c.type === "number" ||
     c.type === "amount" ||
@@ -1122,6 +1141,7 @@ export const EditableTableBlock: Component<EditableTableBlockProps> = (props) =>
                                       )}
                                     >
                                       <CellView row={row} column={c} />
+                                      <CellNote row={row} column={c} />
                                     </span>
                                   </Match>
                                   <Match when={isEditing(row, c)}>

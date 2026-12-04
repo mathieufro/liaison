@@ -1747,7 +1747,10 @@ function normalizeProduct(node: ProductNode): NormalizedHit {
     attributes: {
       vendor: node.vendor ?? null,
       status: node.status ?? null,
-      totalInventory: node.totalInventory ?? 0,
+      // Shopify's Product.totalInventory: the AVAILABLE (sellable) units summed over the
+      // tracked variants at every location, not the units on hand. Null when not read (a
+      // products read refuses a node without it: incompleteProduct), never 0.
+      totalInventory: typeof node.totalInventory === "number" ? node.totalInventory : null,
       firstVariantPrice: firstPrice,
       variantCount: variants.length,
       customs_description: customsDescription,
@@ -1787,6 +1790,15 @@ const PRODUCTS_GET_QUERY = `
   }
 `
 
+/** A product node the query asked a total inventory for and got none: the read is incomplete. */
+function assertInventoryRead(node: ProductNode): void {
+  if (typeof node.totalInventory === "number") return
+  throw makeReadError(
+    "INCOMPLETE_READ",
+    `Shopify answered product ${node.id} without its inventory total: the read is incomplete, so it gives no stock figure (try again)`,
+  )
+}
+
 export async function products_search(
   params: Record<string, unknown>,
   ctx: AppContext,
@@ -1800,7 +1812,13 @@ export async function products_search(
     first: limit,
     after: params.cursor ?? null,
   })
-  const edges = data.products?.edges ?? []
+  // A failed read is an error, never an empty catalog nor a stock of 0 (a dashboard lookup reads
+  // totalInventory: an empty value would fall back to a typed figure as if the shop had none).
+  if (!data.products) {
+    throw makeReadError("INCOMPLETE_READ", "Shopify answered no product list: try again")
+  }
+  const edges = data.products.edges ?? []
+  for (const e of edges) assertInventoryRead(e.node)
   return {
     results: edges.map((e) => normalizeProduct(e.node)),
     nextCursor: data.products?.pageInfo?.endCursor ?? null,
@@ -1818,6 +1836,7 @@ export async function products_get(
   const client = await getShopifyClient(ctx)
   const data = await client.query<{ product?: ProductNode }>(PRODUCTS_GET_QUERY, { id })
   if (!data.product) throw makeReadError("NOT_FOUND", `product ${id} not found`)
+  assertInventoryRead(data.product)
   return normalizeProduct(data.product)
 }
 

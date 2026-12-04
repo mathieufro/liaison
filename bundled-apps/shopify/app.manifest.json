@@ -282,7 +282,7 @@
       }
     ]
   },
-  "version": "0.4.42",
+  "version": "0.4.43",
   "network": {
     "imageHosts": ["cdn.shopify.com"],
     "linkHosts": ["admin.shopify.com"]
@@ -1666,7 +1666,7 @@
     },
     "products_search": {
       "focusCore": true,
-      "description": "Search Shopify products",
+      "description": "Search Shopify products. Each result's attributes.totalInventory is Shopify's product total: the AVAILABLE (sellable) units summed over its tracked variants at every location, i.e. on hand minus units committed to unfulfilled orders, NOT the units on the shelf; per-location on_hand and committed come from inventory_levels_list. A read Shopify answers incompletely is an error, never a total of 0.",
       "searchKeywords": ["produit", "produits", "catalogue", "article", "chercher", "rechercher", "trouver", "find"],
       "requiredScopes": ["shopify:products:read"],
       "handler": "products_search",

@@ -79,6 +79,7 @@ import {
 } from "~/modules/dashboards/tables/columns"
 import { applyComputedColumns, needsMonth, orgMonth } from "~/modules/dashboards/tables/computed"
 import { isMonthsFormula } from "~/modules/dashboards/tables/formula"
+import type { CellNotes } from "~/modules/dashboards/tables/lookup"
 import {
   type ContainsQuery,
   DataStoreError,
@@ -858,8 +859,11 @@ export async function listRows(
   rows: Row[]
   nextCursor: string | null
   truncated?: boolean
-  /** Why a lookup or rollup column's cells are empty on this read (its read failed), by key. */
+  /** Why a lookup or rollup column's cells are empty on this read (its read failed), or a
+   *  formula's (it reads one of those), by key. */
   columnNotes?: Record<string, string>
+  /** Why single lookup cells are empty (`no match for <value>`), by row id then column key. */
+  cellNotes?: CellNotes
 }> {
   assertRead(viewer)
   // Row links and rollups read other tables in the same transaction, as the reader. The lookup
@@ -874,12 +878,13 @@ export async function listRows(
     return { columns, ...listed, rows: linked.rows, linkNotes: linked.notes }
   })
   const { columns, linkNotes, ...rest } = page
-  const looked = await applyComputedColumns(viewer, id, columns, rest.rows)
+  const looked = await applyComputedColumns(viewer, id, columns, rest.rows, { failed: linkNotes })
   const notes = { ...linkNotes, ...looked.notes }
   return {
     ...rest,
     rows: looked.rows,
     ...(Object.keys(notes).length ? { columnNotes: notes } : {}),
+    ...(Object.keys(looked.cellNotes).length ? { cellNotes: looked.cellNotes } : {}),
   }
 }
 

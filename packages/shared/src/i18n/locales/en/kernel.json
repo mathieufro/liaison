@@ -7521,6 +7521,7 @@
       },
       "lookupColumn": "Read live from {{tool}}, not editable",
       "lookupUnavailable": "Not available",
+      "lookupNoMatch": "No match",
       "rollupSumColumn": "Sum of {{value}} in the rows of another table that link here, not editable",
       "formulaColumn": "Computed: {{expr}}, not editable",
       "formulaHint": "Formula, with column keys",

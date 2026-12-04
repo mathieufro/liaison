@@ -8,6 +8,7 @@ import { describe, expect, it } from "bun:test"
 import { type Column, columnSchema, columnsSchema } from "~/modules/dashboards/tables/columns"
 import {
   applyFormulas,
+  failedFormulas,
   formulaOrder,
   formulaProblems,
   isMonthsFormula,
@@ -52,8 +53,12 @@ const formula = (key: string, expr: string, extra: Partial<Column> = {}): Column
   ...extra,
 })
 
-function run(columns: Column[], cells: Record<string, unknown>): Record<string, unknown> {
-  const [row] = applyFormulas(columns, [{ id: "r1", cells }], () => WINDOW)
+function run(
+  columns: Column[],
+  cells: Record<string, unknown>,
+  failed: Record<string, string> = {},
+): Record<string, unknown> {
+  const [row] = applyFormulas(columns, [{ id: "r1", cells }], () => WINDOW, failed)
   return row!.cells
 }
 
@@ -283,5 +288,103 @@ describe("formula column: ifempty", () => {
     expect(formulaProblems([...base, formula("f", "ifempty(stock)")])[0]?.message).toContain(
       "ifempty takes a value and a fallback",
     )
+  })
+})
+
+describe("formula column: a column whose read failed", () => {
+  const shop = {
+    key: "shop",
+    label: "Shop stock",
+    type: "lookup",
+    lookup: {
+      source: { tool: "shop:products" },
+      match: { field: "sku", on: "item" },
+      value: "qty",
+      valueType: "number",
+    },
+  } as const satisfies Column
+  const FAILED = { shop: "shop:products needs shop:products:read" }
+
+  it("empties every formula reading it, with a note naming the column and its reason", () => {
+    const cols = [...base, shop, formula("left", "shop - sold"), formula("plain", "stock + 1")]
+    const out = run(cols, { stock: 4, sold: 1 }, FAILED)
+    expect(out.left).toBeUndefined()
+    // A formula that does not read the failed column is computed as usual.
+    expect(out.plain).toBe(5)
+    const notes = failedFormulas(cols, FAILED)
+    expect(Object.keys(notes)).toEqual(["left"])
+    expect(notes.left).toContain("Shop stock")
+    expect(notes.left).toContain("shop:products needs shop:products:read")
+  })
+
+  it("is never swallowed by ifempty, while a real empty still falls through to the fallback", () => {
+    const cols = [...base, shop, formula("have", "ifempty(shop, stock)")]
+    // Failed: empty with a note, never the typed fallback.
+    expect(run(cols, { stock: 4 }, FAILED).have).toBeUndefined()
+    expect(failedFormulas(cols, FAILED).have).toContain("Shop stock")
+    // A failed fallback empties it too, even where the first value is there.
+    expect(run(cols, { shop: 9 }, { stock: "unreadable" }).have).toBeUndefined()
+    // No match (the read worked, no row for this item): the fallback, no note.
+    expect(run(cols, { stock: 4 }).have).toBe(4)
+    expect(failedFormulas(cols, {})).toEqual({})
+    // A value: the value.
+    expect(run(cols, { shop: 9, stock: 4 }).have).toBe(9)
+  })
+
+  it("carries through a chain of formulas, the note naming the column that failed", () => {
+    const cols = [
+      ...base,
+      shop,
+      formula("have", "ifempty(shop, stock)"),
+      formula("free", "have - sold"),
+      formula("cover", "free / 2"),
+    ]
+    const out = run(cols, { stock: 4, sold: 1 }, FAILED)
+    expect(out.have).toBeUndefined()
+    expect(out.free).toBeUndefined()
+    expect(out.cover).toBeUndefined()
+    const notes = failedFormulas(cols, FAILED)
+    expect(Object.keys(notes).sort()).toEqual(["cover", "free", "have"])
+    for (const note of Object.values(notes)) expect(note).toContain("Shop stock")
+    // The same chain with a successful read computes.
+    expect(run(cols, { shop: 10, stock: 4, sold: 1 }).cover).toBe(4.5)
+  })
+
+  it("empties a months-shaped formula (never months of zeros), ifempty and cumsum included", () => {
+    const cols = [
+      ...base,
+      shop,
+      formula("projected", "ifempty(shop, stock) - sold + cumsum(expected)"),
+    ]
+    expect(isMonthsFormula(cols[7]!, cols)).toBe(true)
+    const cells = { stock: 4, sold: 1, expected: { "2026-12": 5 } }
+    expect(run(cols, cells, FAILED).projected).toBeUndefined()
+    expect(failedFormulas(cols, FAILED).projected).toContain("Shop stock")
+    expect(run(cols, cells).projected).toEqual({ "2026-11": 3, "2026-12": 8, "2027-01": 8 })
+  })
+
+  it("treats a rollup whose read failed like a failed lookup (a by-month one never reads as zeros)", () => {
+    const arriving: Column = {
+      key: "arriving",
+      label: "Arriving",
+      type: "rollup",
+      rollup: {
+        table: "00000000-0000-4000-8000-000000000001",
+        link: "part",
+        value: "qty",
+        agg: "sum",
+        byMonth: "eta",
+      },
+    }
+    const cols = [...base, arriving, formula("projected", "stock + cumsum(arriving)")]
+    const failed = { arriving: "you cannot read the table" }
+    expect(run(cols, { stock: 2 }, failed).projected).toBeUndefined()
+    expect(failedFormulas(cols, failed).projected).toContain("you cannot read the table")
+  })
+
+  it("ignores a note on a column no formula reads (a link to a table one may not read)", () => {
+    const cols = [...base, formula("f", "stock + 1")]
+    expect(failedFormulas(cols, { item: "you cannot read the table" })).toEqual({})
+    expect(run(cols, { stock: 1 }, { item: "you cannot read the table" }).f).toBe(2)
   })
 })

@@ -264,7 +264,7 @@ async function readTableSource(source: TableSource, ctx: BlockRunContext) {
       const columns = allColumns(loaded)
       // Row links and rollup columns read their other table in this transaction, as the viewer.
       const { applyTableLinks } = await import("~/modules/dashboards/tables/rollup")
-      const { rows } = await applyTableLinks(
+      const { rows, notes: linkNotes } = await applyTableLinks(
         tx,
         viewer,
         source.table,
@@ -287,14 +287,16 @@ async function readTableSource(source: TableSource, ctx: BlockRunContext) {
             ).map((u) => [u.id, u.name]),
           )
         : new Map<string, string>()
-      return { rows, columns, names, truncated }
+      return { rows, columns, names, truncated, linkNotes }
     })
     // A lookup column runs its app's tool as the viewer, after the table's own transaction; the
     // formula columns are computed after it.
     const { applyComputedColumns } = await import("~/modules/dashboards/tables/computed")
     const { columns, names, truncated } = read
+    // A formula reading a rollup the viewer cannot read stays empty, as in the grid.
     const { rows } = await applyComputedColumns(viewer, source.table, columns, read.rows, {
       ...(ctx.signal ? { signal: ctx.signal } : {}),
+      failed: read.linkNotes,
     })
     const flat = rows.map((r) => {
       const out: Record<string, unknown> = {}
