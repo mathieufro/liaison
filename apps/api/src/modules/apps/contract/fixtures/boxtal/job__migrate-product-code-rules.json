@@ -1,0 +1,15 @@
+{
+  "entry": "job:migrate-product-code-rules",
+  "params": {},
+  "recordedFrom": "the Boxtal sandbox, in a seeded demo org, record-boxtal.recorder.test.ts",
+  "calls": [
+    {
+      "method": "db_findMany",
+      "args": [
+        "app_config",
+        "{\"where\":{\"key\":\"product_code_aliases\"},\"limit\":10}"
+      ],
+      "reply": "[]"
+    }
+  ]
+}

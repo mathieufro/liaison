@@ -391,4 +391,17 @@ describe("surfaceFor", () => {
     const once = scrubValue(fixture, [])
     expect(JSON.stringify(scrubValue(once, []))).toBe(JSON.stringify(once))
   })
+  it("scrubs a SKU inside a quantity-prefixed summary the same as the bare SKU", () => {
+    const out = JSON.stringify(
+      scrubStoreIdentity({
+        lines: [{ sku: "LMI-X", title: "Mixer" }],
+        summary: "2xLMI-X, 1xLMI-X",
+        asked: JSON.stringify({ skus: ["LMI-X"] }),
+      }),
+    )
+    expect(out).not.toContain("LMI-X")
+    const tag = /SKU-[0-9A-F]{8}/.exec(out)?.[0]
+    expect(tag).toBeDefined()
+    expect(out).toContain(`2x${tag}, 1x${tag}`)
+  })
 })

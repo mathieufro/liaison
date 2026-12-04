@@ -284,7 +284,7 @@ export function scrubStoreIdentity(value: unknown): unknown {
   // Longest first, so a title inside a longer display name is not cut in two.
   pairs.sort((a, b) => b[0].length - a[0].length)
   const re = new RegExp(
-    `(?<![\\p{L}\\p{N}])(?:${pairs.map(([live]) => escapeRe(live)).join("|")})(?![\\p{L}\\p{N}])`,
+    `(?:(?<![\\p{L}\\p{N}])|(?<=(?<![\\p{L}\\p{N}])\\d+x))(?:${pairs.map(([live]) => escapeRe(live)).join("|")})(?![\\p{L}\\p{N}])`,
     "gu",
   )
   const to = new Map(pairs)
