@@ -13,6 +13,7 @@
 import "~/cli/cli-env"
 import { runApiConnectorOffline } from "~/cli/api-connector/validate"
 import { runAppOffline } from "~/cli/app/verify"
+import { flushStdout } from "~/cli/flush-stdout"
 
 async function run(argv: string[]): Promise<number> {
   if (argv[0] === "api-connector") {
@@ -33,32 +34,6 @@ async function run(argv: string[]): Promise<number> {
   }
   const { main } = await import("~/cli/main")
   return main(argv)
-}
-
-/** How long the exit waits for stdout to drain before giving up (a reader that stopped reading). */
-export const STDOUT_FLUSH_TIMEOUT_MS = 120_000
-
-/**
- * Resolves true once every byte written to stdout so far has left the process. `process.exit` drops
- * whatever is still buffered: a large stdout through a pipe (an org transfer bundle read by a slower
- * consumer) arrived cut short, at a different place each run. Resolves false past `timeoutMs` (a
- * reader that stays open but stops reading), so the process exits instead of hanging.
- */
-export function flushStdout(
-  out: Pick<NodeJS.WriteStream, "end" | "once"> = process.stdout,
-  timeoutMs = STDOUT_FLUSH_TIMEOUT_MS,
-): Promise<boolean> {
-  // `end`'s callback runs once the stream drained (a `write("", cb)` callback does not wait in Bun).
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(false), timeoutMs)
-    timer.unref?.()
-    const done = (ok: boolean) => {
-      clearTimeout(timer)
-      resolve(ok)
-    }
-    out.once("error", () => done(false))
-    out.end(() => done(true))
-  })
 }
 
 if (import.meta.main) {
