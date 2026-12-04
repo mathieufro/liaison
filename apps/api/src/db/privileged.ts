@@ -66,15 +66,30 @@ export async function setPrivilegedContext(
   tx: Pick<RlsClient, "execute">,
   orgId: string | null,
   actor?: PrivilegedActor,
-  opts?: {
-    /**
-     * Switch the transaction to liaison_admin in the same statement
-     * (`set_config('role', ...)` is `SET LOCAL ROLE`): one round trip fewer on
-     * every privileged transaction, of which a nightly opens millions.
-     */
-    elevate?: boolean
-  },
 ): Promise<void> {
+  await tx.execute(drizzleSql`SELECT ${privilegedSettings(orgId, actor)}`)
+}
+
+/**
+ * The privileged pool's own elevation: `SET LOCAL ROLE liaison_admin` and the
+ * context of setPrivilegedContext in one statement (`set_config('role', ...,
+ * true)` is `SET LOCAL ROLE`, membership checked the same way): one round trip
+ * fewer on every privileged transaction. Module-private, like the pool it
+ * elevates on; callers elsewhere get setPrivilegedContext, which never
+ * switches the role.
+ */
+async function elevateWithPrivilegedContext(
+  tx: Pick<RlsClient, "execute">,
+  orgId: string | null,
+  actor?: PrivilegedActor,
+): Promise<void> {
+  await tx.execute(
+    drizzleSql`SELECT set_config('role', 'liaison_admin', true), ${privilegedSettings(orgId, actor)}`,
+  )
+}
+
+/** The `set_config` list both statements above run (see setPrivilegedContext). */
+function privilegedSettings(orgId: string | null, actor?: PrivilegedActor) {
   for (const v of [...(actor?.scopes ?? []), ...(actor?.roles ?? [])]) {
     // The checks split these values on ',' (withRlsContext refuses the same).
     if (v.includes(",")) throw new Error("Scope or role value contains invalid character ','")
@@ -83,15 +98,11 @@ export async function setPrivilegedContext(
   const scopes = actor ? (actor.scopes.length > 0 ? actor.scopes.join(",") : "__none__") : ""
   const dimensions = actor ? JSON.stringify(actor.dimensionGrants ?? {}) : ""
   const roles = actor?.roles?.length ? actor.roles.join(",") : ""
-  const role = opts?.elevate
-    ? drizzleSql`set_config('role', 'liaison_admin', true),`
-    : drizzleSql``
-  await tx.execute(drizzleSql`SELECT ${role}
-    set_config('app.current_org_id', ${orgId ?? ""}, true),
+  return drizzleSql`set_config('app.current_org_id', ${orgId ?? ""}, true),
     set_config('app.current_user_id', ${user}, true),
     set_config('app.current_scopes', ${scopes}, true),
     set_config('app.current_dimensions', ${dimensions}, true),
-    set_config('app.current_roles', ${roles}, true)`)
+    set_config('app.current_roles', ${roles}, true)`
 }
 
 /**
@@ -155,7 +166,7 @@ export async function withPrivilegedDb<T>(
         signalAcquired()
         jobsSlot?.acquired()
         try {
-          await setPrivilegedContext(tx, orgId, opts?.actor, { elevate: true })
+          await elevateWithPrivilegedContext(tx, orgId, opts?.actor)
           const branded = tx as unknown as PrivilegedDb
           attachQueueEvent(branded, orgId, queued)
           return await withinCommitScope(commitScope, () => fn(branded))
@@ -235,7 +246,7 @@ function runOnPrivilegedPool<T>(
     const marker = { held: true, reason, tx: branded }
     try {
       return await heldSlot.run(marker, async () => {
-        await setPrivilegedContext(tx, orgId, actor, { elevate: true })
+        await elevateWithPrivilegedContext(tx, orgId, actor)
         attachQueueEvent(branded, queueOrgId, queued)
         return await withinCommitScope(commitScope, () => fn(branded))
       })

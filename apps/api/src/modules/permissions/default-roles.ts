@@ -121,7 +121,9 @@ export async function seedDefaultRoles(
       .returning({ id: roles.id, name: roles.name })
     // One statement per role, not one per scope: every new org (each test world too) seeds these.
     if (spec.scopes.length > 0) {
-      await tx.insert(roleScopeGrants).values(spec.scopes.map((scope) => ({ roleId: row.id, scope })))
+      await tx
+        .insert(roleScopeGrants)
+        .values(spec.scopes.map((scope) => ({ roleId: row.id, scope })))
     }
     if (spec.isOwner) owner = row
   }

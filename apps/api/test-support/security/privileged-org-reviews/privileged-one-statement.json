@@ -1,0 +1,6 @@
+{
+  "reviewedOutsideRoutes": {
+    "apps/api/src/db/privileged.ts#elevateWithPrivilegedContext": "the privileged pool's own elevation (SET LOCAL ROLE liaison_admin through set_config('role'), with the actor context, in one statement). Module-private: only withPrivilegedDb's default pool and runOnPrivilegedPool (shared by withSystemDb and withSchemaAdmin) call it, with their own org id (null for withSystemDb and withSchemaAdmin), and every call site of those helpers is enumerated and classified here",
+    "apps/api/src/infra/boot-phase10.ts#applyFilesSelectPolicyOnce": "the files SELECT policy rebuild switches DOWN from liaison_admin to liaison_app (the cloned kernel.files table's owner) inside its own withSystemDb transaction to run CREATE POLICY; it carries no org and reads no org data"
+  }
+}
