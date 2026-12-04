@@ -286,7 +286,7 @@ async function stripeTaxOverride(
   const invoice = await currentStripeInvoice(stripeCtx, stripeInvoiceId)
   if (!invoice) {
     return err(
-      "stripe_unreachable",
+      "payment_source_unreachable",
       `Stripe could not be read for the invoice ${stripeInvoiceId}, so nothing was issued and no number was used: try again in a few minutes`,
     )
   }

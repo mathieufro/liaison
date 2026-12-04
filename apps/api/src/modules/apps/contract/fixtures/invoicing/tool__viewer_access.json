@@ -1,7 +1,7 @@
 {
   "entry": "tool:viewer_access",
   "params": {},
-  "recordedFrom": "a contract org with the Shopify development store, scripts/contract/record-invoicing.ts",
+  "recordedFrom": "a contract org with the Shopify development store, scripts/contract/record-invoicing.ts; the invoicing:settings:write check added by hand (viewerAccess reads it for settings_write)",
   "calls": [
     {
       "method": "hasScope",
@@ -16,6 +16,11 @@
     {
       "method": "hasScope",
       "args": ["invoicing:settings:read"],
+      "reply": true
+    },
+    {
+      "method": "hasScope",
+      "args": ["invoicing:settings:write"],
       "reply": true
     }
   ]

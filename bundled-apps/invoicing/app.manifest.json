@@ -3627,6 +3627,7 @@
           "limit": { "type": "integer" }
         }
       },
+      "returns": { "schema": { "items": "array" } },
       "readOnly": true
     },
     "stripe_product_rate_delete": {
