@@ -248,13 +248,13 @@ final class StubChatClient: ChatClient {
         let folder = AttachmentFiles.folder(server: StubServerStore.stubHost, userId: Self.me)
         let url = AttachmentFiles.localURL(in: folder, fileId: fileId, thumbnail: thumbnail, filename: name)
         if !FileManager.default.fileExists(atPath: url.path) {
-            let data: Data
-            if name.hasSuffix(".jpg") || name.hasSuffix(".png") {
-                data = StubChatFixtures.sampleImageData
-            } else {
-                data = Data(StubChatFixtures.sampleFileText.utf8)
-            }
-            try? data.write(to: url)
+            // Drawn and written off the main thread, as the live client's download arrives:
+            // the stand-in must not charge a scroll over its pictures with work the server does.
+            let picture = name.hasSuffix(".jpg") || name.hasSuffix(".png")
+            await Task.detached(priority: .userInitiated) {
+                let data = picture ? StubChatFixtures.sampleImageData : Data(StubChatFixtures.sampleFileText.utf8)
+                try? data.write(to: url)
+            }.value
         }
         return url
     }
@@ -454,13 +454,13 @@ enum StubChatFixtures {
         return out
     }()
 
-    static let sampleFileText = "Order confirmation\nKT-8 studio monitors x 24\nDelivery: Thursday\n"
+    nonisolated static let sampleFileText = "Order confirmation\nKT-8 studio monitors x 24\nDelivery: Thursday\n"
 
     /// The sample picture, drawn once.
-    static let sampleImageData = sampleImage()
+    nonisolated static let sampleImageData = sampleImage()
 
     /// A small picture drawn on the fly (a shelf in the brand's colours).
-    static func sampleImage() -> Data {
+    nonisolated static func sampleImage() -> Data {
         let renderer = UIGraphicsImageRenderer(size: CGSize(width: 480, height: 320))
         let image = renderer.image { context in
             UIColor(red: 0.93, green: 0.91, blue: 0.97, alpha: 1).setFill()

@@ -66,30 +66,23 @@ final class NativePerfUITests: XCTestCase {
         record("coldStartToHome", ["homeReadyMs": samples])
     }
 
-    /// The 500-message conversation flung for 10 s (toward older messages for 6 s, then
-    /// back), measured by the conversation screen's display-link probe (`hitch-probe`,
-    /// hitch ms per s, the idle ratio at rest first: the simulator misses vsyncs on its own),
-    /// then three flings under XCTest's scroll signposts (a device reports the hitch time
-    /// ratio there; a simulator reports durations only).
+    /// The 500-message conversation, paged in, flung for 10 s by the app itself
+    /// (`-LiaisonStubAutoFling`: the test touches nothing meanwhile, since every XCTest press
+    /// or query makes the app snapshot its accessibility tree on the main thread), measured by
+    /// the conversation screen's display-link probe (`hitch-probe`, the app's hitch ms per s;
+    /// the idle ratio at rest first), then three flings under XCTest's scroll signposts (a
+    /// device reports the hitch time ratio there; a simulator reports durations only).
     func testFiveHundredMessageFling() throws {
-        let app = app(["-LiaisonStubOpen", "liaison://thread/t-long", "-LiaisonStubHitchProbe"])
+        let app = app(["-LiaisonStubOpen", "liaison://thread/t-long", "-LiaisonStubHitchProbe", "-LiaisonStubAutoFling"])
         app.launch()
         let list = element(app, "thread-screen")
         guard list.waitForExistence(timeout: 10), element(app, "message-long-499").waitForExistence(timeout: 10) else {
             throw XCTSkip("this build has no conversation screen with the 500-message stand-in thread (t-long)")
         }
-        let probe = element(app, "hitch-probe")
-        XCTAssertTrue(probe.waitForExistence(timeout: 5), "the conversation screen's hitch probe")
-        func read() -> Double { Double((probe.value as? String) ?? probe.label) ?? -1 }
-        probe.tap()
-        sleep(5)
-        let idle = read()
-        probe.tap()
-        let start = Date()
-        while Date().timeIntervalSince(start) < 10 {
-            if Date().timeIntervalSince(start) < 6 { list.swipeDown(velocity: .fast) } else { list.swipeUp(velocity: .fast) }
-        }
-        let fling = read()
+        sleep(40)
+        XCTAssertTrue(element(app, "hitch-probe-done").waitForExistence(timeout: 60), "the conversation screen's hitch probe finished")
+        let fling = Double(element(app, "hitch-probe").label) ?? -1
+        let idle = Double(element(app, "hitch-probe-idle").label) ?? -1
         let options = XCTMeasureOptions()
         options.iterationCount = 3
         measure(metrics: [XCTOSSignpostMetric.scrollingAndDecelerationMetric], options: options) {
