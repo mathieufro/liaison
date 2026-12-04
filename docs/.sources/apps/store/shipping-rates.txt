@@ -37,3 +37,4 @@ the larger of Shopify's subtotal and the lines plus the hinted subtotal -> bundl
 an unreadable hint is logged -> bundled-apps/shopify/src/shipping/carrier.ts (carrierRatesHandler)
 shipping_rates_preview takes properties on lines -> bundled-apps/shopify/app.manifest.json (properties)
 one log line per rate request: country, lines, units, hints, rule per service, duration -> bundled-apps/shopify/src/shipping/carrier.ts (carrierCallSummary)
+an unknown public URL is refused before approval; the agent passes callback_base_url -> bundled-apps/shopify/src/shipping/tools.ts (carrier_service_register_preflight)

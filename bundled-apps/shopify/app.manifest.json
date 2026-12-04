@@ -282,7 +282,7 @@
       }
     ]
   },
-  "version": "0.4.43",
+  "version": "0.4.44",
   "network": {
     "imageHosts": ["cdn.shopify.com"],
     "linkHosts": ["admin.shopify.com"]
@@ -4779,6 +4779,7 @@
         "shopify:shipping:write"
       ],
       "handler": "carrier_service_register",
+      "preflight": "carrier_service_register_preflight",
       "summarizer": "summarizeCarrierServiceRegister",
       "gated": true,
       "approvalImpact": "external",

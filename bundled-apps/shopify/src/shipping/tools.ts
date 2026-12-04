@@ -416,6 +416,27 @@ function userErrorText(errors: UserError[] | undefined): string | null {
   return errors.map((e) => `${(e.field ?? []).join(".") || "input"}: ${e.message}`).join("; ")
 }
 
+const CALLBACK_BASE_UNKNOWN: ToolError = {
+  error: {
+    code: "callback_base_unknown",
+    message:
+      "Could not tell this server's public URL from the shop's webhook subscriptions; pass callback_base_url (e.g. https://liaison.example.com).",
+  },
+}
+
+/**
+ * Stage-time check of `carrier_service_register`: a call whose callback URL cannot be
+ * known is refused before it is sent for approval, so the agent passes callback_base_url
+ * instead of the approver meeting the refusal.
+ */
+export async function carrier_service_register_preflight(
+  params: Record<string, unknown>,
+  ctx: AppContext,
+): Promise<{ ok: true } | ToolError> {
+  const base = await resolveCallbackBase(ctx, str(params.callback_base_url) ?? undefined)
+  return base ? { ok: true } : CALLBACK_BASE_UNKNOWN
+}
+
 /**
  * Create (or re-point and reactivate) this org's carrier service at its
  * `carrier-rates` callback, then offer it in every zone of the grid's delivery
@@ -426,15 +447,7 @@ export async function carrier_service_register(
   ctx: AppContext,
 ): Promise<unknown> {
   const base = await resolveCallbackBase(ctx, str(params.callback_base_url) ?? undefined)
-  if (!base) {
-    return {
-      error: {
-        code: "callback_base_unknown",
-        message:
-          "Could not tell this server's public URL from the shop's webhook subscriptions; pass callback_base_url (e.g. https://liaison.example.com).",
-      },
-    }
-  }
+  if (!base) return CALLBACK_BASE_UNKNOWN
   const path = await ownCarrierPath(ctx)
   let client: ShopifyClient
   try {
