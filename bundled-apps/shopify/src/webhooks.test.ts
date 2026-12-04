@@ -20,6 +20,7 @@ import type { AppContext, StoreClient } from "@liaison/app-sdk"
 import { channelName, loadDeclaredEmits } from "./lib/emit.testutil"
 import { memStoreClient } from "./lib/mem-store.testutil"
 import { VARIANT_SWAPS_COLLECTION, writeSwapRecord } from "./lib/variant-swaps"
+import { MIRROR_CLAIMS_COLLECTION } from "./mutations/orders-mirror"
 import { FLAGGED_ORDERS_COLLECTION } from "./order-lines-check"
 import { rs_sale_get } from "./sales"
 import {
@@ -1465,7 +1466,14 @@ describe("orders/updated carries Liaison's own variant swap records, once", () =
 
 describe("a mirrored channel order carries its sales channel on the order events", () => {
   it("reads channel, external id and who ships from the mirror tags; nothing on other orders", async () => {
-    const { ctx, spy } = makeCtx()
+    // The mirror recorded this order in the app's own store (orders_mirror_external's claim).
+    const { store } = memStoreClient()
+    await store.set(MIRROR_CLAIMS_COLLECTION, "amazon:402-1", {
+      state: "done",
+      claimedAt: "2026-12-04T00:00:00Z",
+      orderId: `gid://shopify/Order/${FIXTURE_ORDER.id}`,
+    })
+    const { ctx, spy } = makeCtx(store)
     await ordersCreateHandler(
       {
         ...FIXTURE_ORDER,
@@ -1487,5 +1495,20 @@ describe("a mirrored channel order carries its sales channel on the order events
     })
     // A shop's own "channel:" tag without Liaison's mirror tag is not a mirrored order.
     expect(created[1]?.data).not.toHaveProperty("salesChannel")
+  })
+
+  it("mirror tags someone else wrote (staff, Flow, another app) make no channel order", async () => {
+    const { ctx, spy } = makeCtx()
+    await ordersCreateHandler(
+      {
+        ...FIXTURE_ORDER,
+        tags: "liaison-mirror, channel:amazon, external:402-9, fulfilled-by:marketplace",
+      },
+      ctx,
+      HDR("wh-channel-3"),
+    )
+    const created = spy.emits.filter((e) => e.action === "created")
+    // Not skipped by Invoicing, still shipped by Boxtal: the order is the shop's own.
+    expect(created[0]?.data).not.toHaveProperty("salesChannel")
   })
 })

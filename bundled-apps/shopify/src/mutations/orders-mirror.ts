@@ -22,6 +22,14 @@
 //   answers it. A claim left by a call that crashed is taken over after MIRROR_CLAIM_STALE_MS, and
 //   only after Shopify was searched by tag again and holds no such order.
 // - `orders_mirror_external_cancel`: cancels the mirrored order with restock, no refund, no email.
+//   It honours the claim: while a mirror is being created it records the cancellation on the claim
+//   and answers MIRROR_IN_PROGRESS (retryable), and the mirror cancels the order it then makes (or
+//   makes none); once the claim knows the order it cancels that order even when Shopify's search
+//   lags; with no mirror and no claim it leaves a tombstone, so a late mirror creates nothing.
+// - Money: line prices are in the channel's currency (presentment). In another currency than the
+//   shop's, each line needs its shop-currency price (`shopUnitPrice`) or the call an
+//   `exchangeRate`, else it is refused: Shopify records both. `taxesIncluded` and each line's
+//   `taxLines` are recorded as the channel reports them (EU marketplaces price VAT-inclusive).
 
 import { type AppContext, type StoreClient, ToolError } from "@liaison/app-sdk"
 import { loadCodeCatalog, resolveVariantInput, type ShopIo, shopIo } from "../canonical"
@@ -41,10 +49,14 @@ export const MIRROR_CLAIM_STALE_MS = 10 * 60 * 1000
 export type MirrorClaimStore = Pick<StoreClient, "get" | "set" | "delete">
 
 interface ClaimDoc {
-  state: "claimed" | "done"
+  /** `cancelled`: the channel cancelled the order before any mirror existed (a tombstone). */
+  state: "claimed" | "done" | "cancelled"
   claimedAt: string
   orderId?: string
   name?: string | null
+  /** The channel cancelled the order while its mirror was being created. */
+  cancelRequested?: boolean
+  cancelledAt?: string
 }
 
 const CHANNEL_RE = /^[a-z0-9][a-z0-9-]{0,39}$/
@@ -57,6 +69,11 @@ const FIND_QUERY = `
     orders(first: 10, query: $query) {
       nodes { id name cancelledAt tags sourceName sourceIdentifier }
     }
+  }`
+
+const SHOP_QUERY = `
+  query MirrorShop {
+    shop { currencyCode }
   }`
 
 const LOCATION_QUERY = `
@@ -200,12 +217,40 @@ export function mappedLocation(setting: unknown, channel: string): string | null
   return null
 }
 
+interface MirrorTaxLine {
+  title: string
+  /** A fraction: 0.2 for 20%. */
+  rate: number
+  /** The line's tax, in the line currency. */
+  amount: string
+}
+
 interface MirrorLineInput {
   sku?: string
   code?: string
   qty: number
   unitPrice: string
   currency: string
+  /** The unit price in the shop's currency, when the line is in another one. */
+  shopUnitPrice?: string
+  taxLines: MirrorTaxLine[]
+}
+
+function taxLinesOf(v: unknown, where: string): MirrorTaxLine[] {
+  if (v == null) return []
+  if (!Array.isArray(v) || v.length > 5)
+    throw refuse("BAD_PARAM", `${where}: taxLines holds 0-5 lines`)
+  return v.map((t, j) => {
+    const r = (typeof t === "object" && t !== null ? t : {}) as Record<string, unknown>
+    const at = `${where} tax ${j + 1}`
+    if (typeof r.title !== "string" || r.title.trim() === "")
+      throw refuse("BAD_PARAM", `${at}: title is required (e.g. "VAT")`)
+    if (typeof r.rate !== "number" || !(r.rate >= 0 && r.rate <= 1))
+      throw refuse("BAD_PARAM", `${at}: rate is a fraction between 0 and 1 (0.2 for 20%)`)
+    if (typeof r.amount !== "string" || !AMOUNT_RE.test(r.amount))
+      throw refuse("BAD_PARAM", `${at}: amount must be a decimal string such as '19.92'`)
+    return { title: r.title.trim(), rate: r.rate, amount: r.amount }
+  })
 }
 
 function linesOf(params: Record<string, unknown>): MirrorLineInput[] {
@@ -230,11 +275,19 @@ function linesOf(params: Record<string, unknown>): MirrorLineInput[] {
     if (typeof r.currency !== "string" || !/^[A-Z]{3}$/.test(r.currency)) {
       throw refuse("BAD_PARAM", `${where}: currency must be an ISO code such as EUR`)
     }
+    if (
+      r.shopUnitPrice != null &&
+      (typeof r.shopUnitPrice !== "string" || !AMOUNT_RE.test(r.shopUnitPrice))
+    ) {
+      throw refuse("BAD_PARAM", `${where}: shopUnitPrice must be a decimal string such as '101.20'`)
+    }
     return {
       ...(sku ? { sku } : { code }),
       qty: r.qty,
       unitPrice: r.unitPrice,
       currency: r.currency,
+      ...(typeof r.shopUnitPrice === "string" ? { shopUnitPrice: r.shopUnitPrice } : {}),
+      taxLines: taxLinesOf(r.taxLines, where),
     }
   })
 }
@@ -265,9 +318,67 @@ function addressOf(v: unknown): Record<string, string> | undefined {
   return Object.keys(out).length > 0 ? out : undefined
 }
 
+/** An amount in the line currency, in the shop currency at `rate`, to the cent. */
+function convert(amount: string, rate: number): string {
+  return (Math.round(Number(amount) * rate * 100) / 100).toFixed(2)
+}
+
+type MoneyBagInput =
+  | { shopMoney: { amount: string; currencyCode: string } }
+  | {
+      shopMoney: { amount: string; currencyCode: string }
+      presentmentMoney: { amount: string; currencyCode: string }
+    }
+
+/**
+ * The basis every amount of the order is recorded on: the shop's currency, plus the channel's
+ * (presentment) currency when it differs. Refused, with the fix, when a foreign-currency amount has
+ * no shop-currency price and no rate.
+ */
+function moneyBasis(
+  shopCurrency: string,
+  currency: string,
+  exchangeRate: number | null,
+): (amount: string, shopAmount: string | undefined, what: string) => MoneyBagInput {
+  return (amount, shopAmount, what) => {
+    if (currency === shopCurrency) return { shopMoney: { amount, currencyCode: currency } }
+    const shop = shopAmount ?? (exchangeRate !== null ? convert(amount, exchangeRate) : null)
+    if (shop === null) {
+      throw refuse(
+        "CURRENCY_RATE_NEEDED",
+        `${what} is in ${currency} but the shop keeps its books in ${shopCurrency}: give each line's shopUnitPrice (in ${shopCurrency}) or the call's exchangeRate (${shopCurrency} per 1 ${currency}, as the channel settled it). Nothing was created.`,
+      )
+    }
+    return {
+      shopMoney: { amount: shop, currencyCode: shopCurrency },
+      presentmentMoney: { amount, currencyCode: currency },
+    }
+  }
+}
+
+function exchangeRateOf(params: Record<string, unknown>): number | null {
+  const r = params.exchangeRate
+  if (r == null) return null
+  const n = typeof r === "string" ? Number(r) : r
+  if (typeof n !== "number" || !Number.isFinite(n) || n <= 0) {
+    throw refuse(
+      "BAD_PARAM",
+      "exchangeRate must be a positive number (shop currency per 1 unit of the order's)",
+    )
+  }
+  return n
+}
+
 function isVersionConflict(err: unknown): boolean {
   const e = err as { code?: unknown; status?: unknown } | null
   return e?.code === "version_conflict" || e?.status === 409
+}
+
+function cancelledOnChannel(channel: string, externalId: string): ToolError {
+  return refuse(
+    "CANCELLED_ON_CHANNEL",
+    `${channel} order ${externalId} was cancelled on ${channel} before it was mirrored: no Shopify order was made.`,
+  )
 }
 
 function inProgress(channel: string, externalId: string): ToolError {
@@ -289,6 +400,7 @@ async function takeClaim(
   now: () => number,
 ): Promise<{ version: number } | { done: ClaimDoc & { orderId: string } }> {
   const current = await claims.get<ClaimDoc>(MIRROR_CLAIMS_COLLECTION, id)
+  if (current?.data.state === "cancelled") throw cancelledOnChannel(channel, externalId)
   if (current?.data.state === "done" && current.data.orderId) {
     return { done: { ...current.data, orderId: current.data.orderId } }
   }
@@ -314,6 +426,8 @@ async function takeClaim(
 
 export interface MirrorResult {
   created: boolean
+  /** True when the channel cancelled the order while it was being mirrored: it was cancelled at once. */
+  cancelled?: boolean
   orderId: string
   name: string | null
   channel: string
@@ -339,6 +453,14 @@ export async function mirrorExternalOrder(
   const currencies = new Set(lines.map((l) => l.currency))
   if (currencies.size !== 1) throw refuse("BAD_PARAM", "every line must be in the same currency")
   const currency = lines[0]?.currency ?? ""
+  if (typeof params.taxesIncluded !== "boolean") {
+    throw refuse(
+      "BAD_PARAM",
+      "taxesIncluded is required: true when the channel's prices include tax (EU marketplaces), false when tax comes on top",
+    )
+  }
+  const taxesIncluded = params.taxesIncluded
+  const exchangeRate = exchangeRateOf(params)
 
   const existing = await findMirror(io, channel, externalOrderId)
   if (existing?.id) {
@@ -352,6 +474,7 @@ export async function mirrorExternalOrder(
   }
   const claimId = `${channel}:${externalOrderId}`
   const recorded = await claims.get<ClaimDoc>(MIRROR_CLAIMS_COLLECTION, claimId)
+  if (recorded?.data.state === "cancelled") throw cancelledOnChannel(channel, externalOrderId)
   if (recorded?.data.state === "done" && recorded.data.orderId) {
     // Shopify's search can lag behind a create: the claim already knows the order.
     return {
@@ -396,6 +519,36 @@ export async function mirrorExternalOrder(
     resolved.push({ line: l, variant: v })
   }
 
+  const shop = await io.query<{ shop?: { currencyCode?: string | null } | null }>(SHOP_QUERY, {})
+  const shopCurrency = shop.shop?.currencyCode
+  if (!shopCurrency) {
+    throw new ToolError("Shopify answered no shop currency: try again", {
+      code: "INCOMPLETE_READ",
+      retryable: true,
+    })
+  }
+  const bag = moneyBasis(shopCurrency, currency, exchangeRate)
+  const lineItems = resolved.map(({ line, variant }, i) => ({
+    variantId: variant.variantId,
+    quantity: line.qty,
+    priceSet: bag(line.unitPrice, line.shopUnitPrice, `line ${i + 1}`),
+    ...(line.taxLines.length > 0
+      ? {
+          taxLines: line.taxLines.map((t) => ({
+            title: t.title,
+            rate: t.rate,
+            priceSet: bag(
+              t.amount,
+              line.shopUnitPrice !== undefined && Number(line.unitPrice) > 0
+                ? convert(t.amount, Number(line.shopUnitPrice) / Number(line.unitPrice))
+                : undefined,
+              `line ${i + 1} tax`,
+            ),
+          })),
+        }
+      : {}),
+  }))
+
   const customer =
     typeof params.customer === "object" && params.customer !== null
       ? (params.customer as Record<string, unknown>)
@@ -403,15 +556,13 @@ export async function mirrorExternalOrder(
   const email = textOf(customer.email)
   const shippingAddress = addressOf(params.shippingAddress)
   const order: Record<string, unknown> = {
-    currency,
+    currency: shopCurrency,
+    ...(currency !== shopCurrency ? { presentmentCurrency: currency } : {}),
+    taxesIncluded,
     financialStatus: "PAID",
     tags: [...tagsFor(channel, externalOrderId), `${FULFILLED_BY_TAG_PREFIX}${fulfilledBy}`],
     note: `${channel} order ${externalOrderId}`,
-    lineItems: resolved.map(({ line, variant }) => ({
-      variantId: variant.variantId,
-      quantity: line.qty,
-      priceSet: { shopMoney: { amount: line.unitPrice, currencyCode: line.currency } },
-    })),
+    lineItems,
     ...(shippingAddress ? { shippingAddress } : {}),
     ...(email
       ? {
@@ -437,6 +588,18 @@ export async function mirrorExternalOrder(
       externalOrderId,
     }
   }
+  // A cancellation recorded between the claim and now: make nothing.
+  const fresh = await claims.get<ClaimDoc>(MIRROR_CLAIMS_COLLECTION, claimId)
+  if (fresh?.data.cancelRequested) {
+    await claims.set<ClaimDoc>(
+      MIRROR_CLAIMS_COLLECTION,
+      claimId,
+      { state: "cancelled", claimedAt: new Date(now()).toISOString() },
+      { ifVersion: fresh.version },
+    )
+    throw cancelledOnChannel(channel, externalOrderId)
+  }
+  const claimVersion = fresh?.version ?? claim.version
   onSent()
   const data = await io.query<{
     orderCreate?: {
@@ -457,7 +620,7 @@ export async function mirrorExternalOrder(
     // Shopify refused the create outright: nothing exists, so the claim goes and a corrected
     // call may claim again at once. (A call that dies without an answer keeps its claim: the
     // next call after MIRROR_CLAIM_STALE_MS re-checks Shopify by tag before it creates.)
-    await claims.delete(MIRROR_CLAIMS_COLLECTION, claimId, { ifVersion: claim.version })
+    await claims.delete(MIRROR_CLAIMS_COLLECTION, claimId, { ifVersion: claimVersion })
     assertOk("orderCreate", refused)
   }
   const made = data.orderCreate?.order
@@ -467,24 +630,41 @@ export async function mirrorExternalOrder(
       retryable: false,
     })
   }
+  const doneDoc: ClaimDoc = {
+    state: "done",
+    claimedAt: new Date(now()).toISOString(),
+    orderId: made.id,
+    name: made.name ?? null,
+  }
+  let cancelled = false
   try {
-    await claims.set<ClaimDoc>(
-      MIRROR_CLAIMS_COLLECTION,
-      claimId,
-      {
-        state: "done",
-        claimedAt: new Date(now()).toISOString(),
-        orderId: made.id,
-        name: made.name ?? null,
-      },
-      { ifVersion: claim.version },
-    )
-  } catch {
+    await claims.set<ClaimDoc>(MIRROR_CLAIMS_COLLECTION, claimId, doneDoc, {
+      ifVersion: claimVersion,
+    })
+  } catch (err) {
     // The order exists and carries its tags: a later call finds it by tag. Never fail a create
-    // that happened.
+    // that happened. A conflict is the channel's cancellation landing meanwhile: honour it.
+    const now2 = isVersionConflict(err)
+      ? await claims.get<ClaimDoc>(MIRROR_CLAIMS_COLLECTION, claimId)
+      : null
+    if (now2?.data.cancelRequested) {
+      await cancelOrder(io, made.id)
+      cancelled = true
+      try {
+        await claims.set<ClaimDoc>(
+          MIRROR_CLAIMS_COLLECTION,
+          claimId,
+          { ...doneDoc, cancelledAt: new Date(now()).toISOString() },
+          { ifVersion: now2.version },
+        )
+      } catch {
+        // The order is cancelled in Shopify; its tags find it.
+      }
+    }
   }
   return {
     created: true,
+    ...(cancelled ? { cancelled: true } : {}),
     orderId: made.id,
     name: made.name ?? null,
     channel,
@@ -505,33 +685,93 @@ export interface MirrorCancelResult {
   name: string | null
 }
 
-export async function cancelExternalOrder(
-  io: ShopIo,
-  params: Record<string, unknown>,
-  onSent: () => void,
-): Promise<MirrorCancelResult> {
-  const channel = channelOf(params)
-  const externalOrderId = externalIdOf(params)
-  const order = await findMirror(io, channel, externalOrderId)
-  if (!order?.id) {
-    throw refuse(
-      "NOT_MIRRORED",
-      `No Shopify order mirrors ${channel} order ${externalOrderId}: nothing to cancel.`,
-    )
-  }
-  if (order.cancelledAt) {
-    return { cancelled: false, alreadyCancelled: true, orderId: order.id, name: order.name ?? null }
-  }
-  onSent()
+async function cancelOrder(io: ShopIo, orderId: string): Promise<void> {
   const data = await io.query<{
     orderCancel?: { orderCancelUserErrors?: UserErr[] | null } | null
-  }>(CANCEL, { orderId: order.id })
+  }>(CANCEL, { orderId })
   assertOk("orderCancel", data.orderCancel?.orderCancelUserErrors)
   if (!data.orderCancel) {
     throw new ToolError("orderCancel answered nothing: check the order in Shopify", {
       code: "SHOPIFY_EMPTY_PAYLOAD",
       retryable: false,
     })
+  }
+}
+
+export async function cancelExternalOrder(
+  io: ShopIo,
+  params: Record<string, unknown>,
+  onSent: () => void,
+  claims: MirrorClaimStore,
+  now: () => number = Date.now,
+): Promise<MirrorCancelResult> {
+  const channel = channelOf(params)
+  const externalOrderId = externalIdOf(params)
+  const claimId = `${channel}:${externalOrderId}`
+  let order: OrderHit | null = await findMirror(io, channel, externalOrderId)
+  const claim = await claims.get<ClaimDoc>(MIRROR_CLAIMS_COLLECTION, claimId)
+  if (!order?.id && claim?.data.state === "done" && claim.data.orderId) {
+    // Shopify's search lags behind the create: the claim knows the order.
+    order = {
+      id: claim.data.orderId,
+      name: claim.data.name ?? null,
+      cancelledAt: claim.data.cancelledAt ?? null,
+    }
+  }
+  if (!order?.id) {
+    const fresh =
+      claim?.data.state === "claimed" &&
+      !(now() - Date.parse(claim.data.claimedAt) > MIRROR_CLAIM_STALE_MS)
+    try {
+      if (fresh && claim) {
+        // A mirror is being created right now: it reads this and cancels what it makes.
+        await claims.set<ClaimDoc>(
+          MIRROR_CLAIMS_COLLECTION,
+          claimId,
+          { ...claim.data, cancelRequested: true },
+          { ifVersion: claim.version },
+        )
+      } else if (claim?.data.state !== "cancelled") {
+        // Nothing was mirrored (or a dead call's claim, Shopify searched again above): a mirror
+        // arriving later makes nothing.
+        await claims.set<ClaimDoc>(
+          MIRROR_CLAIMS_COLLECTION,
+          claimId,
+          { state: "cancelled", claimedAt: new Date(now()).toISOString() },
+          { ifVersion: claim ? claim.version : 0 },
+        )
+      }
+    } catch (err) {
+      if (!isVersionConflict(err)) throw err
+      throw inProgress(channel, externalOrderId)
+    }
+    if (fresh) {
+      throw new ToolError(
+        `${channel} order ${externalOrderId} is being mirrored right now: its cancellation is recorded and the mirror will be cancelled as soon as it exists. Call again in a minute to confirm.`,
+        { code: "MIRROR_IN_PROGRESS", retryable: true },
+      )
+    }
+    throw refuse(
+      "NOT_MIRRORED",
+      `No Shopify order mirrors ${channel} order ${externalOrderId}: nothing to cancel. The cancellation is recorded, so a later mirror of it makes no order.`,
+    )
+  }
+  if (order.cancelledAt) {
+    return { cancelled: false, alreadyCancelled: true, orderId: order.id, name: order.name ?? null }
+  }
+  onSent()
+  await cancelOrder(io, order.id)
+  if (claim?.data.state === "done") {
+    try {
+      await claims.set<ClaimDoc>(
+        MIRROR_CLAIMS_COLLECTION,
+        claimId,
+        { ...claim.data, cancelledAt: new Date(now()).toISOString() },
+        { ifVersion: claim.version },
+      )
+    } catch {
+      // Shopify holds the cancellation; the claim note is a convenience for a lagging search.
+    }
   }
   return { cancelled: true, alreadyCancelled: false, orderId: order.id, name: order.name ?? null }
 }
@@ -556,5 +796,5 @@ export async function orders_mirror_external_cancel(
   params: Record<string, unknown>,
   ctx: AppContext,
 ): Promise<MirrorCancelResult> {
-  return cancelExternalOrder(await shopIo(ctx), params, () => markExternalEffect(ctx))
+  return cancelExternalOrder(await shopIo(ctx), params, () => markExternalEffect(ctx), ctx.store)
 }

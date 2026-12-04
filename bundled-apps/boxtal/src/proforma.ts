@@ -300,6 +300,9 @@ export interface EnsureChannelProformaInput {
   counterparty: ProformaCounterparty
   lines: ChannelSaleLine[]
   currency: string
+  /** Whether the lines' prices include tax, as the order says (Shopify's taxesIncluded). Absent:
+   *  the issuer profile's own setting. Gross prices are netted once, never taxed on top. */
+  prices_include_tax?: boolean
   shopify_order_id?: string | null
   shopify_order_number?: string | null
 }
@@ -356,6 +359,9 @@ export async function ensureChannelProforma(
     reason: `${wording} ${prepProformaToken(input.order_key)}`,
     declared_value_minor: proformaLines.reduce((s, l) => s + l.quantity * l.unit_price_minor, 0),
     currency: input.currency,
+    ...(typeof input.prices_include_tax === "boolean"
+      ? { prices_include_tax: input.prices_include_tax }
+      : {}),
     shopify_order_id: input.shopify_order_id ?? null,
     shopify_order_number: input.shopify_order_number ?? null,
   })
@@ -368,6 +374,7 @@ interface RowProformaRequest {
   reason: string
   declared_value_minor: number
   currency: string
+  prices_include_tax?: boolean
   shopify_order_id?: string | null
   shopify_order_number?: string | null
 }
@@ -404,6 +411,9 @@ async function issueRowProforma(
     reason: input.reason,
     declared_value_minor: input.declared_value_minor,
     currency: input.currency,
+    ...(typeof input.prices_include_tax === "boolean"
+      ? { prices_include_tax: input.prices_include_tax }
+      : {}),
     incoterm: "DAP",
     issuer_profile_id: issuerProfileId,
     shipment_ref: prepProformaShipmentRef(input.order_key),

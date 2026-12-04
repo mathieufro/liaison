@@ -1398,7 +1398,7 @@
       }
     },
     "orders_mirror_external": {
-      "description": "SALES CHANNEL CONTRACT: record an order taken on another sales channel (a marketplace app such as Amazon) as a Shopify order, so Shopify's stock (the one stock every channel drains) goes down. For marketplace apps, not for people. Each line names a product by `code` (product code) or `sku`, resolved to the canonical variant of its code (an ambiguous or unknown code is refused). The order is tagged channel:<channel> and external:<externalOrderId> and looked up first: mirroring the same order again returns the existing one (`created:false`). fulfilledBy `merchant`: the units are reserved at the shop's own locations and shipped as usual. fulfilledBy `marketplace`: the order is recorded as already fulfilled from the marketplace's own location (the app setting channelLocations maps a channel to a Shopify location id, e.g. 'amazon=gid://shopify/Location/123'), refused with the fix when none is mapped. Refused when the shop already receives that channel's orders through another connector (an order with that source name, or with that external id, not made by this tool), so stock is never drawn twice. No email goes to the customer.",
+      "description": "SALES CHANNEL CONTRACT: record an order taken on another sales channel (a marketplace app such as Amazon) as a Shopify order, so Shopify's stock (the one stock every channel drains) goes down. For marketplace apps, not for people. Each line names a product by `code` (product code) or `sku`, resolved to the canonical variant of its code (an ambiguous or unknown code is refused). The order is tagged channel:<channel> and external:<externalOrderId> and looked up first: mirroring the same order again returns the existing one (`created:false`). fulfilledBy `merchant`: the units are reserved at the shop's own locations and shipped as usual. fulfilledBy `marketplace`: the order is recorded as already fulfilled from the marketplace's own location (the app setting channelLocations maps a channel to a Shopify location id, e.g. 'amazon=gid://shopify/Location/123'), refused with the fix when none is mapped. Refused when the shop already receives that channel's orders through another connector (an order with that source name, or with that external id, not made by this tool), so stock is never drawn twice. Money: `unitPrice` and `currency` are what the buyer paid on the channel; in another currency than the shop's, give each line's `shopUnitPrice` (shop currency) or the call's `exchangeRate` (shop currency per 1 unit), else CURRENCY_RATE_NEEDED: Shopify records both amounts. `taxesIncluded` (required) says whether those prices include tax (EU marketplaces: true), and each line's `taxLines` carry the tax as the channel reports it. A channel cancellation that arrives while the order is being mirrored is honoured (orders_mirror_external_cancel). No email goes to the customer.",
       "searchKeywords": [
         "marketplace",
         "amazon",
@@ -1419,12 +1419,7 @@
       "params": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "channel",
-          "externalOrderId",
-          "lines",
-          "fulfilledBy"
-        ],
+        "required": ["channel", "externalOrderId", "lines", "fulfilledBy", "taxesIncluded"],
         "properties": {
           "channel": {
             "type": "string",
@@ -1469,7 +1464,26 @@
                 "currency": {
                   "type": "string",
                   "pattern": "^[A-Z]{3}$"
+                },
+              "shopUnitPrice": {
+                "type": "string",
+                "description": "The unit price in the shop's currency, when `currency` is another one (as the channel settled it)."
+              },
+              "taxLines": {
+                "type": "array",
+                "maxItems": 5,
+                "description": "The line's tax as the channel reports it, in `currency`.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["title", "rate", "amount"],
+                  "properties": {
+                    "title": { "type": "string", "description": "e.g. VAT" },
+                    "rate": { "type": "number", "minimum": 0, "maximum": 1, "description": "A fraction: 0.2 for 20%." },
+                    "amount": { "type": "string", "description": "The line's tax, a decimal string." }
+                  }
                 }
+              }
               }
             }
           },
@@ -1530,12 +1544,21 @@
               "merchant",
               "marketplace"
             ]
+          },
+          "taxesIncluded": {
+            "type": "boolean",
+            "description": "True when the line prices include tax (EU marketplaces), false when tax comes on top."
+          },
+          "exchangeRate": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Shop currency per 1 unit of the lines' currency, when they differ and a line has no shopUnitPrice."
           }
         }
       }
     },
     "orders_mirror_external_cancel": {
-      "description": "SALES CHANNEL CONTRACT: cancel the Shopify order that mirrors an order cancelled on another sales channel (orders_mirror_external), putting its units back in stock. Found by its channel:<channel> and external:<externalOrderId> tags; an order already cancelled answers `cancelled:false, alreadyCancelled:true`. Refused when no mirrored order exists. No refund is made in Shopify (the channel refunds its buyer) and no email goes to the customer.",
+      "description": "SALES CHANNEL CONTRACT: cancel the Shopify order that mirrors an order cancelled on another sales channel (orders_mirror_external), putting its units back in stock. Found by its channel:<channel> and external:<externalOrderId> tags; an order already cancelled answers `cancelled:false, alreadyCancelled:true`. While the order is still being mirrored it answers MIRROR_IN_PROGRESS (retryable) and the mirror is cancelled as soon as it exists; refused (NOT_MIRRORED) when no mirror exists, and then a later mirror of that order makes none. No refund is made in Shopify (the channel refunds its buyer) and no email goes to the customer.",
       "searchKeywords": [
         "marketplace",
         "amazon",

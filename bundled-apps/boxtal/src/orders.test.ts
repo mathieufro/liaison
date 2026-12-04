@@ -93,6 +93,8 @@ interface ScanCtxOpts {
   issuedProformas?: Array<Record<string, unknown>>
   /** The order detail's priced lines (orders_get `lineItems`), per order id. */
   detailLines?: Record<string, Array<Record<string, unknown>>>
+  /** orders_get `taxesIncluded` per order id (absent: Shopify did not say). */
+  detailTaxesIncluded?: Record<string, boolean>
   /** What invoicing answers to a proforma issue. */
   proformaIssue?: CrossAppEnvelope
 }
@@ -138,7 +140,15 @@ function makeCtx(opts: ScanCtxOpts = {}): {
       const lines = opts.detailLines?.[id]
       return {
         status: "completed",
-        result: found ? { ...hitFor(found), ...(lines ? { lineItems: lines } : {}) } : null,
+        result: found
+          ? {
+              ...hitFor(found),
+              ...(lines ? { lineItems: lines } : {}),
+              ...(opts.detailTaxesIncluded?.[id] !== undefined
+                ? { taxesIncluded: opts.detailTaxesIncluded[id] }
+                : {}),
+            }
+          : null,
       }
     }
     if (target === "invoicing:documents_for_orders") {
@@ -767,6 +777,31 @@ describe("channel orders on the worklist", () => {
     expect(calls.filter((c) => c.target === "invoicing:proforma_create_and_issue")).toHaveLength(
       before,
     )
+  })
+
+  it("a channel order priced VAT-inclusive is declared gross, never taxed on top", async () => {
+    const { ctx, calls } = makeCtx({
+      orders: [{ order_id: "7001", tags: MERCHANT_TAGS, email: "buyer@example.com" }],
+      detailLines: {
+        "7001": [
+          {
+            title: "Desk lamp",
+            quantity: 2,
+            variant: { id: "gid://shopify/ProductVariant/11", sku: "LAMP-1" },
+            discountedUnitPriceSet: { amount: "59.88", currencyCode: "EUR" },
+          },
+        ],
+      },
+      detailTaxesIncluded: { "7001": true },
+      proformaIssue: {
+        status: "completed",
+        result: { status: "completed", document_id: "pf-9", number: "PF-0009" },
+      },
+    })
+    await prepSync(ctx, { order_keys: [orderKeyForShopifyOrder("7001")] })
+    const issue = calls.find((c) => c.target === "invoicing:proforma_create_and_issue")
+    // Invoicing nets gross lines once (prices_include_tax), so the total is the sale's 119.76.
+    expect(issue?.args).toMatchObject({ prices_include_tax: true, declared_value_minor: 11976 })
   })
 
   it("prep_sync never issues a proforma for the shop's own orders", async () => {

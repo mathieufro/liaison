@@ -5342,6 +5342,10 @@
             ],
             "description": "The order's HUMAN name as the store and the customer both write it (e.g. \"#1149\"), NOT the numeric order id."
           },
+          "prices_include_tax": {
+            "type": "boolean",
+            "description": "Whether these lines' unit prices include tax, when the sale says so (a channel order's prices as the channel reports them). Overrides the issuer profile's prices_include_tax for this document only: gross prices are netted once, so no tax is added on top. Omit to follow the issuer profile."
+          },
           "shipment_ref": {
             "type": [
               "string",

@@ -1174,7 +1174,7 @@ interface ChannelOrderLine {
 async function channelSaleLines(
   ctx: BoxtalToolCtx,
   shopifyOrderId: string,
-): Promise<{ lines: ChannelSaleLine[]; currency: string } | null> {
+): Promise<{ lines: ChannelSaleLine[]; currency: string; pricesIncludeTax?: boolean } | null> {
   let env: Awaited<ReturnType<BoxtalToolCtx["executeTool"]>>
   try {
     env = await ctx.executeTool("shopify:orders_get", { id: toShopifyOrderGid(shopifyOrderId) })
@@ -1182,7 +1182,8 @@ async function channelSaleLines(
     return null
   }
   if (env.status !== "completed" || env.result == null) return null
-  const items = (env.result as { lineItems?: ChannelOrderLine[] }).lineItems ?? []
+  const order = env.result as { lineItems?: ChannelOrderLine[]; taxesIncluded?: boolean | null }
+  const items = order.lineItems ?? []
   let currency: string | null = null
   const lines: ChannelSaleLine[] = []
   for (const l of items) {
@@ -1201,7 +1202,11 @@ async function channelSaleLines(
       external_id: l.variant?.id ?? l.variant?.sku ?? null,
     })
   }
-  return currency ? { lines, currency } : null
+  if (!currency) return null
+  // The channel's prices as Shopify recorded them: VAT-inclusive (EU marketplaces) or net.
+  return typeof order.taxesIncluded === "boolean"
+    ? { lines, currency, pricesIncludeTax: order.taxesIncluded }
+    : { lines, currency }
 }
 
 /**
@@ -1238,6 +1243,7 @@ async function issueChannelProformas(
       counterparty: counterpartyFor(c),
       lines: sale.lines,
       currency: sale.currency,
+      ...(sale.pricesIncludeTax !== undefined ? { prices_include_tax: sale.pricesIncludeTax } : {}),
       ...(c.shopify_order_id ? { shopify_order_id: c.shopify_order_id } : {}),
       ...(c.order_name ? { shopify_order_number: c.order_name } : {}),
     })

@@ -7677,6 +7677,33 @@ describe("issuer prices_include_tax", () => {
     expect(String(line.unit_price_minor)).toBe("10000")
   })
 
+  test("a proforma whose sale says its prices include tax nets them once, under an issuer that does not", async () => {
+    // A channel order recorded VAT-inclusive: the proforma's total is the sale's, never 1.2x it.
+    const { ctx, db } = makeCtx({
+      seed: {
+        issuer_profiles: [
+          { ...seedIssuer(defaultIssuer, { invoice: null, po: null }), prices_include_tax: false },
+        ],
+      },
+      // proforma_create_and_issue is always gated: run it as the approved call.
+      approval: PRE_APPROVED,
+    })
+    const r = await proformaCreateAndIssue(ctx, {
+      counterparty: defaultCounterparty,
+      issuer_profile_id: "iss-1",
+      currency: "EUR",
+      reason: "SOLD ON AMAZON - INVOICED BY AMAZON",
+      declared_value_minor: 12_000n,
+      prices_include_tax: true,
+      items: typed120,
+    })
+    expect(r.status).toBe("completed")
+    const doc = issuedDocs(db).find((d) => d.type === "proforma")!
+    expect(String(doc.subtotal_minor)).toBe("10000")
+    expect(String(doc.tax_total_minor)).toBe("2000")
+    expect(String(doc.grand_total_minor)).toBe("12000")
+  })
+
   test("standalone quote with the setting OFF: 120.00 typed is net, VAT is added on top", async () => {
     const { ctx, db } = makeCtx()
     const r = await quoteCreateAndIssue(ctx, {

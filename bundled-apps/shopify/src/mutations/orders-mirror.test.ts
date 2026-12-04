@@ -4,6 +4,7 @@
 // that keeps the orders it holds (so a second mirror finds the first).
 import { describe, expect, it } from "bun:test"
 import type { StoreDocument } from "@liaison/app-sdk"
+import type { ShopIo } from "../canonical"
 import { ALL_VARIANTS, fakeShop, K1_DEMO, K1_LIVE } from "../canonical.testutil"
 import {
   cancelExternalOrder,
@@ -23,7 +24,10 @@ interface HeldOrder {
   cancelledAt: string | null
 }
 
-function shop(held: HeldOrder[] = [], opts: { locationActive?: boolean } = {}) {
+function shop(
+  held: HeldOrder[] = [],
+  opts: { locationActive?: boolean; shopCurrency?: string; onCreate?: () => Promise<void> } = {},
+) {
   const created: Array<Record<string, unknown>> = []
   const cancels: string[] = []
   let next = 500
@@ -44,6 +48,7 @@ function shop(held: HeldOrder[] = [], opts: { locationActive?: boolean } = {}) {
       })
       return { orders: { nodes } }
     }
+    if (op === "MirrorShop") return { shop: { currencyCode: opts.shopCurrency ?? "EUR" } }
     if (op === "MirrorLocation") {
       return v.id === "gid://shopify/Location/42"
         ? {
@@ -77,7 +82,16 @@ function shop(held: HeldOrder[] = [], opts: { locationActive?: boolean } = {}) {
     }
     return undefined
   })
-  return { io: fake.io, created, cancels, held }
+  const io: ShopIo = {
+    ...fake.io,
+    query: async <T>(q: string, v: Record<string, unknown>): Promise<T> => {
+      const out = await fake.io.query<T>(q, v)
+      // Something that happens while Shopify is still answering the create.
+      if (opts.onCreate && q.includes("MirrorCreate")) await opts.onCreate()
+      return out
+    },
+  }
+  return { io, created, cancels, held }
 }
 
 const BASE = {
@@ -85,6 +99,7 @@ const BASE = {
   externalOrderId: "402-1234567-7654321",
   lines: [{ code: "K1", qty: 2, unitPrice: "119.50", currency: "EUR" }],
   fulfilledBy: "merchant",
+  taxesIncluded: true,
 }
 const noop = () => {}
 
@@ -167,6 +182,8 @@ describe("orders_mirror_external", () => {
         priceSet: { shopMoney: { amount: "119.50", currencyCode: "EUR" } },
       },
     ])
+    expect(call.order).toMatchObject({ currency: "EUR", taxesIncluded: true })
+    expect(call.order).not.toHaveProperty("presentmentCurrency")
     expect(call.order).not.toHaveProperty("fulfillment")
     expect(call.options).toEqual({
       inventoryBehaviour: "DECREMENT_IGNORING_POLICY",
@@ -325,20 +342,148 @@ describe("orders_mirror_external", () => {
 describe("orders_mirror_external_cancel", () => {
   it("cancels the mirrored order with restock, and is idempotent", async () => {
     const t = shop()
-    const made = await mirror(t.io, BASE, null, noop)
-    const out = await cancelExternalOrder(t.io, BASE, noop)
+    const { store } = memStore()
+    const made = await mirror(t.io, BASE, null, noop, store)
+    const out = await cancelExternalOrder(t.io, BASE, noop, store)
     expect(out).toMatchObject({ cancelled: true, orderId: made.orderId })
     expect(t.cancels).toEqual([made.orderId])
-    const again = await cancelExternalOrder(t.io, BASE, noop)
+    const again = await cancelExternalOrder(t.io, BASE, noop, store)
     expect(again).toMatchObject({ cancelled: false, alreadyCancelled: true })
     expect(t.cancels).toHaveLength(1)
   })
 
-  it("refuses when no order mirrors it", async () => {
+  it("refuses when no order mirrors it, and a later mirror of it makes no order", async () => {
     const t = shop()
-    await expect(cancelExternalOrder(t.io, BASE, noop)).rejects.toMatchObject({
+    const { store } = memStore()
+    await expect(cancelExternalOrder(t.io, BASE, noop, store)).rejects.toMatchObject({
       code: "NOT_MIRRORED",
     })
+    await expect(mirror(t.io, BASE, null, noop, store)).rejects.toMatchObject({
+      code: "CANCELLED_ON_CHANNEL",
+    })
+    expect(t.created).toHaveLength(0)
+  })
+
+  it("under search lag, cancels the order the claim recorded", async () => {
+    const t = shop()
+    const { store } = memStore()
+    const made = await mirror(t.io, BASE, null, noop, store)
+    const searchable = [...t.held]
+    t.held.length = 0 // Shopify's search does not show the new order yet
+    const out = await cancelExternalOrder(t.io, BASE, noop, store)
+    expect(out).toMatchObject({ cancelled: true, orderId: made.orderId })
+    expect(t.cancels).toEqual([made.orderId])
+    t.held.push(...searchable)
+  })
+
+  it("a cancel while the mirror is being created is retryable and the order is cancelled once made", async () => {
+    const { store } = memStore()
+    let cancelErr: unknown = null
+    const t: ReturnType<typeof shop> = shop([], {
+      // The channel cancels while the create is in flight, before Shopify's search shows it.
+      onCreate: async () => {
+        const searchable = t.held.splice(0)
+        cancelErr = await cancelExternalOrder(t.io, BASE, noop, store).catch((e: unknown) => e)
+        t.held.push(...searchable)
+      },
+    })
+    const out = await mirror(t.io, BASE, null, noop, store)
+    expect(cancelErr).toMatchObject({ code: "MIRROR_IN_PROGRESS", retryable: true })
+    expect(out).toMatchObject({ created: true, cancelled: true })
+    expect(t.cancels).toEqual([out.orderId])
+    // The channel's retry confirms it.
+    const retry = await cancelExternalOrder(t.io, BASE, noop, store)
+    expect(retry).toMatchObject({ alreadyCancelled: true, orderId: out.orderId })
+  })
+
+  it("a cancel recorded right after the claim makes no order at all", async () => {
+    const base = memStore()
+    const t = shop()
+    const store: MirrorClaimStore = {
+      ...base.store,
+      async set<T>(c: string, id: string, data: T, opts?: { ifVersion?: number }) {
+        const doc = await base.store.set(c, id, data, opts)
+        if ((data as { state?: string }).state === "claimed") {
+          await cancelExternalOrder(t.io, BASE, noop, base.store).catch(() => undefined)
+        }
+        return doc
+      },
+    }
+    await expect(mirror(t.io, BASE, null, noop, store)).rejects.toMatchObject({
+      code: "CANCELLED_ON_CHANNEL",
+    })
+    expect(t.created).toHaveLength(0)
+  })
+})
+
+describe("orders_mirror_external money", () => {
+  const GBP = {
+    ...BASE,
+    lines: [
+      {
+        code: "K1",
+        qty: 1,
+        unitPrice: "120.00",
+        currency: "GBP",
+        taxLines: [{ title: "VAT", rate: 0.2, amount: "20.00" }],
+      },
+    ],
+  }
+
+  it("refuses a line in another currency than the shop's with no shop price and no rate", async () => {
+    const t = shop([], { shopCurrency: "EUR" })
+    await expect(mirror(t.io, GBP, null, noop)).rejects.toMatchObject({
+      code: "CURRENCY_RATE_NEEDED",
+    })
+    expect(t.created).toHaveLength(0)
+  })
+
+  it("records shop and presentment money at the channel's rate, with its tax as reported", async () => {
+    const t = shop([], { shopCurrency: "EUR" })
+    await mirror(t.io, { ...GBP, exchangeRate: 1.17 }, null, noop)
+    const order = (t.created[0] as { order: Record<string, unknown> }).order
+    expect(order).toMatchObject({
+      currency: "EUR",
+      presentmentCurrency: "GBP",
+      taxesIncluded: true,
+    })
+    expect(order.lineItems).toEqual([
+      {
+        variantId: K1_LIVE.id,
+        quantity: 1,
+        priceSet: {
+          shopMoney: { amount: "140.40", currencyCode: "EUR" },
+          presentmentMoney: { amount: "120.00", currencyCode: "GBP" },
+        },
+        taxLines: [
+          {
+            title: "VAT",
+            rate: 0.2,
+            priceSet: {
+              shopMoney: { amount: "23.40", currencyCode: "EUR" },
+              presentmentMoney: { amount: "20.00", currencyCode: "GBP" },
+            },
+          },
+        ],
+      },
+    ])
+  })
+
+  it("takes a line's own shop-currency price over the rate", async () => {
+    const t = shop([], { shopCurrency: "EUR" })
+    const lines = [{ ...GBP.lines[0], shopUnitPrice: "141.00" }]
+    await mirror(t.io, { ...GBP, lines }, null, noop)
+    const order = (t.created[0] as { order: { lineItems: Array<Record<string, unknown>> } }).order
+    expect(order.lineItems[0]?.priceSet).toEqual({
+      shopMoney: { amount: "141.00", currencyCode: "EUR" },
+      presentmentMoney: { amount: "120.00", currencyCode: "GBP" },
+    })
+  })
+
+  it("requires the channel to say whether its prices include tax", async () => {
+    const t = shop()
+    const { taxesIncluded: _omitted, ...noBasis } = BASE
+    await expect(mirror(t.io, noBasis, null, noop)).rejects.toMatchObject({ code: "BAD_PARAM" })
   })
 })
 
