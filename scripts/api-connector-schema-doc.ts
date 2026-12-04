@@ -87,6 +87,10 @@ export const FIELD_NOTES: Record<string, string> = {
     "The step's params: a literal, or exactly `{field}`, an output field of the previous step.",
   "operations[].approval":
     "A write only: what its approval card shows besides the request, so the person approving sees the record it writes to. Display only, never part of the request.",
+  "operations[].approval.title":
+    "The card's title, so it names who or what the write is about (also the step's title inside a sequence and the Home row): a template whose `{param}` placeholders name the write's declared params, each value clipped, an unset one read as (none). Default: the first sentence of the description.",
+  "operations[].approval.warning":
+    'A short line the card leads with: what the write does that a reviewer must not miss ("Moves the customer\'s subscriptions to another address: the old one loses them."). `{param}` placeholders as in `title`.',
   "operations[].approval.link":
     "An https URL template to the target record, `{param}` placeholders (after the host) naming the write's params, each value URL-encoded. Its host is the baseUrl host or one of `linkHosts`. Left off the card when a placeholder's param is unset.",
   "operations[].approval.linkLabel": "The link's label on the card (default: Open the record).",
@@ -99,6 +103,8 @@ export const FIELD_NOTES: Record<string, string> = {
     "The heading of the quoted items (default: Current content).",
   "operations[].approval.context.maxItems":
     "How many of the read's last items the card quotes (default 8).",
+  "operations[].approval.context.fields":
+    "The read's fields the card lists, one `field: value` line per field and item, each name one the read returns (its allow-listed `fields`). Values in an array of objects are joined (`subscriptions.planName: Starter, Pro`); an empty one reads (none); values stay quoted as outside text. Whole items fill the room the params leave. Without it, the card quotes each item's author, date and text fields.",
   "operations[].role": "Fills a role of the fixed registry (see Roles).",
   "operations[].pagination[type=cursor].cursorPointer":
     "JSON pointer to the next cursor in the response; empty or missing stops.",

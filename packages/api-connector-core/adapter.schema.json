@@ -651,6 +651,16 @@
           "approval": {
             "type": "object",
             "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 150
+              },
+              "warning": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
               "link": {
                 "type": "string",
                 "maxLength": 2048
@@ -698,6 +708,15 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 20
+                  },
+                  "fields": {
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 512
+                    }
                   }
                 },
                 "required": ["read"],

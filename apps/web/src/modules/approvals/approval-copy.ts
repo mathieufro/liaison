@@ -248,6 +248,8 @@ const TEMPLATES: Template[] = [
   T(/^Discount: ([\d.]+)% off$/, "discountPercentOff", "pct"),
   T(/^Discount: fixed amount (.+)$/, "discountFixedAmount", "amount"),
   T(/^Minimum purchase: none$/, "minimumNone"),
+  // api-connector handlers.ts fieldLine: a listed field of the record that holds nothing.
+  T(/^([A-Za-z_][\w.-]{0,200}): \(none\)$/, "fieldNone", "field"),
   T(/^Minimum purchase: at least (\d+) item\(s\)$/, "minimumItems", "n"),
   T(
     /^Minimum purchase: order subtotal of at least (.+) \(store currency\)$/,

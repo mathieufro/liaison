@@ -80,7 +80,9 @@ export function sequencingRecipe(outputs: Record<string, string> | undefined): s
     "token where the value goes. " +
     "3. That call joins this request and runs after this one once the person approves; its own " +
     "result gives new `outputs` for the step after it. " +
-    "4. Repeat until every step is proposed, then tell the user what waits for approval. " +
-    "Never pass the bare approvalRequestId, never edit a token, never invent one."
+    "4. A later step that needs none of its values but must run only after it (a reply announcing " +
+    'the result) takes run_after: "<one of the tokens above>" instead, its text free of tokens. ' +
+    "5. Repeat until every step is proposed, then tell the user what waits for approval. " +
+    "Never pass the bare approvalRequestId as a value, never edit a token, never invent one."
   )
 }
