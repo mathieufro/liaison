@@ -49,12 +49,14 @@ import { enqueueAppJob, registerJobWorker, registerScheduledJob } from "~/infra/
 import { env } from "~/lib/env"
 import { rootLogger } from "~/lib/logger"
 import { UUID_RE } from "~/lib/uuid"
+import { wasRefusedBeforeRun } from "~/modules/agent/scopes/scope-taint"
 import { loadRequesterContext } from "~/modules/approvals/event-data"
 import { cancelPendingApprovals } from "~/modules/approvals/withdraw-on-events"
 import { toolRegistry } from "~/modules/apps/app-registries"
 import { executeToolCore, type OnBehalfOf } from "~/modules/apps/execute-tool"
 import { awaitOrgApps } from "~/modules/apps/init"
 import { isAppActiveForOrgAsync } from "~/modules/apps/org-apps"
+import { SANDBOX_TENANT_BUSY_CODE } from "~/modules/apps/sandbox/worker-pool"
 import { writeAuditLog } from "~/modules/audit/service"
 import type { Column } from "~/modules/dashboards/tables/columns"
 import {
@@ -915,9 +917,14 @@ export function backoff(attempts: number): Date {
 
 // -- converging one item --------------------------------------------------------
 
-function itemKey(ruleId: string, rowId: string, itemRef: string, version: number, seq: number) {
-  const h = createHash("sha256").update(itemRef).digest("hex").slice(0, 12)
-  return `table-sync:${ruleId}:${rowId}:${h}:${version}.${seq}`
+/**
+ * The idempotency key of one send of an item entry. The entry's own id is in it: an entry deleted
+ * and created again (a baseline, a rule removed and added back) starts again at version 1, seq 1,
+ * and a key built only from versions would repeat a key the target still remembers (24 h at
+ * Shopify): the new receipt would be answered from the old one and never applied.
+ */
+export function itemKey(ruleId: string, entryId: string, version: number, seq: number): string {
+  return `table-sync:${ruleId}:${entryId}:${version}.${seq}`
 }
 
 async function converge(ctx: PassCtx, item: Entry): Promise<void> {
@@ -1027,7 +1034,7 @@ async function direct(
   dd: number,
 ): Promise<void> {
   const seq = item.sendSeq + 1
-  const key = itemKey(ctx.rule.id, ctx.row.rowId, item.itemRef, item.version, seq)
+  const key = itemKey(ctx.rule.id, item.id, item.version, seq)
   const behalf = onBehalfOf(ctx.actor, ctx.table.id, ctx.rule.id)
   const prep = await executeToolCore({
     toolName: `${ctx.target.app}:${ctx.target.prepareTool}`,
@@ -1224,6 +1231,31 @@ async function markUnknown(ctx: PassCtx, item: Entry, why: string): Promise<void
   )
 }
 
+/**
+ * The answers that say a send applied nothing (stock_receive v1 contract, and the kernel's own
+ * refusals before the tool ran). Every other failure after a stored request was sent (a lost
+ * answer, a transport or execution error, an unknown code) may have landed: the request stays
+ * `in_flight` and is resent byte for byte, never prepared again with a fresh key (A1).
+ */
+const NOTHING_APPLIED = new Set([
+  "QUANTITY_MOVED",
+  "SYNC_CHECK_FAILED",
+  "BAD_PARAM",
+  "UNTRACKED_ITEM",
+  "NOT_STOCKED_AT_LOCATION",
+  "LOCATION_REQUIRED",
+  "NO_LOCATION",
+  "NOT_FOUND",
+  "PRODUCT_HAS_VARIANTS",
+  "SHOPIFY_USER_ERROR",
+  SANDBOX_TENANT_BUSY_CODE,
+])
+
+/** PURE. Whether this failed call of `toolName` provably applied nothing. */
+export function appliedNothing(err: ToolFailure, toolName: string): boolean {
+  return NOTHING_APPLIED.has(err.code) || wasRefusedBeforeRun(err, toolName)
+}
+
 async function itemFailed(
   ctx: PassCtx,
   item: Entry,
@@ -1234,48 +1266,53 @@ async function itemFailed(
     await markUnknown(ctx, item, err.message)
     return
   }
-  if (how.replay && !err.retryable) {
-    // A resend refused for good: whether the first send landed is not knowable from here.
-    await markUnknown(ctx, item, err.message)
-    return
-  }
-  // Refused before anything ran (scope, preflight, a stale first send): nothing to resend.
-  const nothingSent =
-    !how.sent ||
-    err.code === "QUANTITY_MOVED" ||
-    err.code === "forbidden" ||
-    err.code === "SYNC_CHECK_FAILED" ||
-    !err.retryable
+  const refusedOutright = appliedNothing(err, ctx.target.tool)
+  // Nothing of THIS request can have landed: it was never sent, or this first send was refused
+  // before it ran. A replay refused outright says nothing about the first send: it stays stored.
+  const nothingSent = !how.sent || (!how.replay && refusedOutright)
   const attempts = item.attempts + 1
   const base = nothingSent ? { persistedRequest: null } : {}
-  if (err.code === "QUANTITY_MOVED" && attempts < MAX_SYNC_ATTEMPTS) {
+  if (err.code === "QUANTITY_MOVED" && nothingSent && attempts < MAX_SYNC_ATTEMPTS) {
     // The stock moved between the read and the send: prepare again at once (a new key).
     await patch(ctx.orgId, item.id, { ...base, state: "pending", attempts })
     return
   }
-  if (err.retryable && attempts < MAX_SYNC_ATTEMPTS) {
+  // A request that may have landed is always resent (the resend is how its outcome is learned),
+  // whatever the failure said about retrying.
+  const retry = err.retryable || !nothingSent
+  if (retry && attempts < MAX_SYNC_ATTEMPTS) {
     await patch(ctx.orgId, item.id, {
       ...base,
-      ...(nothingSent ? { state: "pending" as const } : {}),
+      state: nothingSent ? "pending" : "in_flight",
       attempts,
       note: `waiting for ${ctx.target.app}: ${err.message}`,
       nextAttemptAt: backoff(attempts),
     })
     return
   }
+  if (!nothingSent) {
+    // Resent MAX times and still no answer to read: only the app's history can tell now.
+    await patch(ctx.orgId, item.id, { attempts })
+    await markUnknown(
+      ctx,
+      item,
+      `no answer after ${attempts} attempts (${err.message}); it may or may not have been applied`,
+    )
+    return
+  }
   await patch(ctx.orgId, item.id, {
     ...base,
-    state: nothingSent ? "error" : "in_flight",
+    state: "error",
     attempts,
-    note: err.retryable
+    note: retry
       ? `${ctx.target.app} failed ${attempts} times: ${err.message}`
       : `not applied: ${err.message}`,
-    nextAttemptAt: nothingSent ? null : backoff(attempts),
+    nextAttemptAt: null,
   })
   await tellOwners(
     ctx,
     item,
-    err.retryable
+    retry
       ? `A row of a synced table could not reach ${ctx.target.app} after ${attempts} attempts: ${err.message}`
       : `A row of a synced table was not applied: ${err.message}`,
   )
@@ -1300,7 +1337,7 @@ async function propose(ctx: PassCtx, item: Entry, dq: number, dd: number): Promi
   }
   const requester = await loadRequesterContext(ctx.orgId, requesterId, "table-sync-requester")
   const seq = item.sendSeq + 1
-  const key = itemKey(ctx.rule.id, ctx.row.rowId, item.itemRef, item.version, seq)
+  const key = itemKey(ctx.rule.id, item.id, item.version, seq)
   const env = await executeToolCore({
     toolName: ctx.target.tool,
     orgId: ctx.orgId,

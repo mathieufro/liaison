@@ -160,7 +160,10 @@ function send(request: Request, replay: boolean) {
   shop.sends += 1
   if (shop.failing > 0) {
     shop.failing -= 1
-    throw new ToolError("the stock app answered 503", { code: "UPSTREAM_5XX", retryable: true })
+    // Sent, no answer to read: a plain error, as a target's transport failure reaches the kernel
+    // (not a ToolError: the kernel reports it as not retryable). It must still never read as
+    // "nothing sent".
+    throw new Error("the stock app answered 503")
   }
   // Canonical: a stored request comes back from jsonb with its keys reordered.
   const fp = JSON.stringify(
@@ -187,7 +190,7 @@ function send(request: Request, replay: boolean) {
   })
   if (shop.loseNextAnswer) {
     shop.loseNextAnswer = false
-    throw new ToolError("socket hang up", { code: "UPSTREAM_LOST", retryable: true })
+    throw new Error("socket hang up")
   }
   return { outcome: "applied" as const, request }
 }
@@ -629,6 +632,47 @@ describe("receiving (S3)", () => {
       appliedDefects: 2,
       state: "applied",
     })
+  })
+
+  it("a lost answer stays in flight and a later edit never prepares it again with a fresh key (A1)", async () => {
+    const t = await syncedTable()
+    let row = await add(ownerId, t.id, arrived(30, 0))
+    shop.loseNextAnswer = true
+    await sync(t.id, row.id)
+    expect((await item(row.id, I1))?.state).toBe("in_flight")
+    // Any later edit of the row runs the job again: the stored request is resent, never re-read.
+    row = await edit(ownerId, t.id, row, { batch: "B-7" })
+    await withPrivilegedDb(orgId, "sync-test-due", (tx) =>
+      tx
+        .update(dashboardTableSyncLedger)
+        .set({ nextAttemptAt: null })
+        .where(eq(dashboardTableSyncLedger.rowId, row.id)),
+    )
+    await sync(t.id, row.id)
+    expect(shop.effects).toHaveLength(1)
+    expect(level(I1).available).toBe(30)
+    expect(await item(row.id, I1)).toMatchObject({ appliedQty: 30, state: "applied" })
+  })
+
+  it("a ledger reset (rule off and on) never reuses a key the app remembers: the second receipt lands", async () => {
+    const t = await syncedTable()
+    let row = await add(ownerId, t.id, arrived(117, 0))
+    await sync(t.id, row.id)
+    row = await edit(ownerId, t.id, row, { status: "ordered" })
+    await sync(t.id, row.id)
+    expect(level(I1).available).toBe(0)
+    const owner = await asHeld(ownerId)
+    const off = await setSyncRules(owner, t.id, {
+      ifVersion: t.version,
+      rules: [{ ...RULE, enabled: false }],
+    })
+    await setSyncRules(owner, t.id, { ifVersion: off.version, rules: [RULE] })
+    // The same arrival again, within the app's key lifetime: the same delta from the same quantity.
+    row = await edit(ownerId, t.id, row, { status: "arrived" })
+    await sync(t.id, row.id)
+    expect(shop.effects).toHaveLength(3)
+    expect(level(I1).available).toBe(117)
+    expect(new Set(shop.effects.map((e) => e.key)).size).toBe(3)
   })
 
   it("a resend the app cannot vouch for is unknown, told to the owner, never sent again (A1)", async () => {
