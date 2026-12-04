@@ -355,6 +355,30 @@ describe("KnowledgeDocumentView: an editor", () => {
     expect(api.patch).not.toHaveBeenCalled()
   })
 
+  it("a save that lands while the drafts are still opening is the text the page opens on", async () => {
+    // A tab reloaded while someone types: their save reaches the store before this view
+    // has a saver (its drafts store is slow to answer), and no later change re-offers it.
+    let release: () => void = () => {}
+    const opened = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const forUser = drafts.forUser.bind(drafts)
+    drafts.forUser = async (userId) => {
+      await opened
+      return forUser(userId)
+    }
+    const api = makeApi()
+    renderView(api)
+    await waitFor(() => expect(api.get).toHaveBeenCalled())
+    await new Promise((r) => setTimeout(r, 50))
+    setKnowledgeStoreDocument(api.theyWrite("Their save while I opened."))
+    release()
+    const field = await bodyField()
+    await waitFor(() => expect(field.textContent).toContain("Their save while I opened."))
+    expect(field.textContent).not.toContain("First line.")
+    expect(api.patch).not.toHaveBeenCalled()
+  })
+
   it("page gone while typing: the text stays, the notice offers Copy (edge 3)", async () => {
     const api = makeApi()
     renderView(api)
