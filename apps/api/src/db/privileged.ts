@@ -66,6 +66,14 @@ export async function setPrivilegedContext(
   tx: Pick<RlsClient, "execute">,
   orgId: string | null,
   actor?: PrivilegedActor,
+  opts?: {
+    /**
+     * Switch the transaction to liaison_admin in the same statement
+     * (`set_config('role', ...)` is `SET LOCAL ROLE`): one round trip fewer on
+     * every privileged transaction, of which a nightly opens millions.
+     */
+    elevate?: boolean
+  },
 ): Promise<void> {
   for (const v of [...(actor?.scopes ?? []), ...(actor?.roles ?? [])]) {
     // The checks split these values on ',' (withRlsContext refuses the same).
@@ -75,7 +83,10 @@ export async function setPrivilegedContext(
   const scopes = actor ? (actor.scopes.length > 0 ? actor.scopes.join(",") : "__none__") : ""
   const dimensions = actor ? JSON.stringify(actor.dimensionGrants ?? {}) : ""
   const roles = actor?.roles?.length ? actor.roles.join(",") : ""
-  await tx.execute(drizzleSql`SELECT
+  const role = opts?.elevate
+    ? drizzleSql`set_config('role', 'liaison_admin', true),`
+    : drizzleSql``
+  await tx.execute(drizzleSql`SELECT ${role}
     set_config('app.current_org_id', ${orgId ?? ""}, true),
     set_config('app.current_user_id', ${user}, true),
     set_config('app.current_scopes', ${scopes}, true),
@@ -144,8 +155,7 @@ export async function withPrivilegedDb<T>(
         signalAcquired()
         jobsSlot?.acquired()
         try {
-          await tx.execute(drizzleSql.raw("SET LOCAL ROLE liaison_admin"))
-          await setPrivilegedContext(tx, orgId, opts?.actor)
+          await setPrivilegedContext(tx, orgId, opts?.actor, { elevate: true })
           const branded = tx as unknown as PrivilegedDb
           attachQueueEvent(branded, orgId, queued)
           return await withinCommitScope(commitScope, () => fn(branded))
@@ -225,8 +235,7 @@ function runOnPrivilegedPool<T>(
     const marker = { held: true, reason, tx: branded }
     try {
       return await heldSlot.run(marker, async () => {
-        await tx.execute(drizzleSql.raw("SET LOCAL ROLE liaison_admin"))
-        await setPrivilegedContext(tx, orgId, actor)
+        await setPrivilegedContext(tx, orgId, actor, { elevate: true })
         attachQueueEvent(branded, queueOrgId, queued)
         return await withinCommitScope(commitScope, () => fn(branded))
       })
