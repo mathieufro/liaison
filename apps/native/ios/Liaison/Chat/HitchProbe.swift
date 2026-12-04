@@ -107,8 +107,7 @@ private struct HitchAutoFling: ViewModifier {
         // then once up to the top and back, so every row has been laid out once. Not by
         // scrolling to that row: a driver parked at the top keeps it in the lazy stack, so it
         // never appears again and paging stopped after one page (2026-12-04: 90 s, 1 of 10
-        // pages; the fling then measured page loads, 50-130 ms frames). A finger leaves the
-        // top and comes back: `testScrollingUpPagesInTheWholeLongThread` covers that paging.
+        // pages; the fling then measured page loads, 50-130 ms frames, not the loaded list).
         HitchFlingReport.loaded = await loadAll()
         try? await Task.sleep(for: .milliseconds(500))
         let up = HitchFlingDriver(scroll, speed: 6000, upward: true, measured: false)
