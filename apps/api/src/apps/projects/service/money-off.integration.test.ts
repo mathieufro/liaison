@@ -32,11 +32,15 @@ import { awaitTimeFeatureSync } from "./time-feature"
 import { awaitTimeRowWrites } from "./time-rows"
 
 const REPO_ROOT = join(import.meta.dir, "..", "..", "..", "..", "..", "..")
+// As every seeded role that issues invoices (sales, fulfillment): the buyer's identity is
+// readable (contacts:read), never writable (no contacts:write); the issue still records the
+// buyer's derived identity and VIES confirmation (counterparty_identities internalWriteScope).
 const FINANCE = [
   "projects:*",
   "invoicing:documents:read",
   "invoicing:documents:write",
   "invoicing:settings:read",
+  "invoicing:contacts:read",
   "invoicing:approve",
 ]
 
