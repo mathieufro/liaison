@@ -71,6 +71,7 @@ export {
   normalizeTrackingInfo,
 } from "./mutations/fulfillments"
 export {
+  adjustKey,
   inventory_adjust,
   inventory_adjust_preflight,
   inventory_set_on_hand,
@@ -78,6 +79,19 @@ export {
   normalizeInventoryAdjustInput,
   normalizeInventorySetOnHandInput,
 } from "./mutations/inventory"
+export {
+  buildReceiveRequest,
+  inventory_receive,
+  inventory_receive_preflight,
+  inventory_receive_prepare,
+  type PreparedReceive,
+  parsePreparedReceive,
+  type ReceiveResult,
+  receiveItemRef,
+  receiveMutation,
+  SYNC_CHECK_TARGET,
+  type SyncCorrelation,
+} from "./mutations/inventory-receive"
 export {
   metafields_delete,
   metafields_set,

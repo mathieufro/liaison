@@ -282,7 +282,7 @@
       }
     ]
   },
-  "version": "0.4.44",
+  "version": "0.4.45",
   "network": {
     "imageHosts": ["cdn.shopify.com"],
     "linkHosts": ["admin.shopify.com"]
@@ -3135,10 +3135,157 @@
               "name",
               "changes"
             ]
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Optional. Your own key for this intended change (1-200 printable characters, no spaces): sending the same adjust again with the same key never applies it twice (Shopify keeps a key 24 hours). Leave it out for a one-off adjust."
           }
         },
         "required": [
           "input"
+        ]
+      }
+    },
+    "inventory_receive": {
+      "description": "RECORD A STOCK RECEIPT: units delivered by a supplier arrive at a location. Moves Shopify `available` up by the units received (reason 'received', with the receipt's URL as reference, visible in Shopify's inventory history); defective units among them go to `damaged` instead, so on hand grows by everything delivered and only the good units become sellable. Pass variantId (or inventoryItemId), delta (the change of units delivered, negative to reverse a receipt: available may then go below zero), defects (optional, the change of defective units), referenceDocumentUri (the receipt's URL) and idempotencyKey (your key for this receipt: sending it again never applies twice). locationId is needed only when the shop has several locations. An item whose quantity Shopify does not track, or that is not stocked at the location, is refused with the fix: tracking is never turned on for you. Table sync rules call it on their own (with a request prepared by inventory_receive_prepare). For any other kind of change use inventory_adjust; for a physical count use inventory_set_on_hand.",
+      "searchKeywords": [
+        "stock",
+        "réception",
+        "arrivage",
+        "livraison",
+        "reçu",
+        "inventaire",
+        "received"
+      ],
+      "requiredScopes": [
+        "shopify:inventory:write"
+      ],
+      "handler": "inventory_receive",
+      "preflight": "inventory_receive_preflight",
+      "summarizer": "summarizeInventoryReceive",
+      "gated": true,
+      "approvalImpact": "internal",
+      "trustBoundary": "user",
+      "payloadImmutable": true,
+      "syncTarget": {
+        "contract": "stock_receive",
+        "version": 1,
+        "prepareTool": "inventory_receive_prepare"
+      },
+      "params": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "description": "Variant gid (or give inventoryItemId)."
+          },
+          "inventoryItemId": {
+            "type": "string",
+            "description": "InventoryItem gid (or give variantId)."
+          },
+          "locationId": {
+            "type": "string",
+            "description": "Location gid; needed only when the shop has several locations."
+          },
+          "delta": {
+            "type": "integer",
+            "description": "Change of units delivered (+ received, - reversal)."
+          },
+          "defects": {
+            "type": "integer",
+            "description": "Change of defective units among them (they go to damaged, not available). Default 0."
+          },
+          "referenceDocumentUri": {
+            "type": "string",
+            "description": "URL of the receipt this comes from (shown in Shopify's inventory history)."
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Your key for this receipt (1-200 printable characters, no spaces)."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "received"
+            ]
+          },
+          "request": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "A request from inventory_receive_prepare, sent exactly as prepared (replaces the fields above)."
+          },
+          "replay": {
+            "type": "boolean",
+            "description": "True when this exact request may have been sent before (its answer was lost)."
+          },
+          "syncCorrelation": {
+            "type": "object",
+            "description": "Set by table sync rules: the ledger entry this call was made for. A call whose entry is no longer current does nothing (outcome 'stale').",
+            "properties": {
+              "ruleId": {
+                "type": "string"
+              },
+              "rowId": {
+                "type": "string"
+              },
+              "itemRef": {
+                "type": "string"
+              },
+              "ledgerVersion": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "ruleId",
+              "rowId",
+              "itemRef",
+              "ledgerVersion"
+            ]
+          }
+        }
+      }
+    },
+    "inventory_receive_prepare": {
+      "description": "Read only. Builds, without sending anything, the exact request inventory_receive would send now for a receipt (same params as inventory_receive): the item and location, the live available and damaged quantities it compares against, and the keys. A caller that must survive a crash stores it, then sends it with inventory_receive {request}, and after a lost answer sends the same stored request again with replay: true. Used by table sync rules; to record a receipt yourself just call inventory_receive.",
+      "searchKeywords": [
+        "stock",
+        "réception",
+        "received"
+      ],
+      "requiredScopes": [
+        "shopify:inventory:read"
+      ],
+      "handler": "inventory_receive_prepare",
+      "readOnly": true,
+      "params": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string"
+          },
+          "inventoryItemId": {
+            "type": "string"
+          },
+          "locationId": {
+            "type": "string"
+          },
+          "delta": {
+            "type": "integer"
+          },
+          "defects": {
+            "type": "integer"
+          },
+          "referenceDocumentUri": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "delta",
+          "referenceDocumentUri",
+          "idempotencyKey"
         ]
       }
     },
@@ -4835,6 +4982,10 @@
     {
       "target": "kernel:product_attributes_list",
       "reason": "read the org's product short codes by SKU (kernel product attributes, key short_code) for the orders list's cart summary (\"1×E2, 2×FS\"), whichever app maintains them, and the SKUs marked stock_exclude (demo or replacement units) that stock_by_code keeps out of its totals"
+    },
+    {
+      "target": "kernel:table_sync_check",
+      "reason": "before inventory_receive sends a receipt made by a table sync rule, ask the kernel whether the rule's ledger entry is still current, so a receipt superseded by a newer row change does nothing"
     },
     {
       "target": "kernel:product_codes_resolve",

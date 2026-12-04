@@ -3546,6 +3546,12 @@ async function registerSingleApp(
             }
             // The edit path a refused approval edit names (approvals/edit.ts).
             if (Array.isArray(tool.editWith)) entry.editWith = tool.editWith
+            // A pending approval of this tool takes no edit at all (approvals/edit.ts).
+            if (tool.payloadImmutable === true) entry.payloadImmutable = true
+            // A table sync rule may target this tool (manifest `syncTarget`).
+            if (tool.syncTarget !== null && typeof tool.syncTarget === "object") {
+              entry.syncTarget = tool.syncTarget
+            }
             // Webhook secrets the host writes into the answer (reveal-secrets.ts).
             if (Array.isArray(tool.revealsSecrets)) entry.revealsSecrets = tool.revealsSecrets
             if (Array.isArray(tool.referenceableOutputs)) {

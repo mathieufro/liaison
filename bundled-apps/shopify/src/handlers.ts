@@ -321,6 +321,14 @@ export const variants_update = gatedMutation(mutationHandlers.variants_update)
 export const variants_delete = gatedMutation(mutationHandlers.variants_delete)
 export const inventory_adjust = gatedMutation(mutationHandlers.inventory_adjust)
 export const inventory_set_on_hand = gatedMutation(mutationHandlers.inventory_set_on_hand)
+export const inventory_receive = gatedMutation(mutationHandlers.inventory_receive)
+export const inventory_receive_preflight = withShopifyConnectionEnvelope(
+  mutationHandlers.inventory_receive_preflight,
+)
+// Read only: the exact request inventory_receive would send now (stored by the caller first).
+export const inventory_receive_prepare = withShopifyConnectionEnvelope(
+  mutationHandlers.inventory_receive_prepare,
+)
 export const discounts_create = gatedMutation(mutationHandlers.discounts_create)
 export const discounts_bulk_create = gatedMutation(mutationHandlers.discounts_bulk_create)
 // The tool's `pollHandler`: asked by the kernel's poll job while the codes are still being added.

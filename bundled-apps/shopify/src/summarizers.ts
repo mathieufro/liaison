@@ -1418,6 +1418,36 @@ export function summarizeInventoryAdjust(params: unknown): Promise<ApprovalSumma
   })
 }
 
+/** inventory_receive: what the receipt moves, from a prepared request or the raw change. */
+export function summarizeInventoryReceive(params: unknown): Promise<ApprovalSummaryShape> {
+  const p = isRec(params) ? params : {}
+  const src = isRec(p.request) ? p.request : p
+  const delta = typeof src.delta === "number" ? src.delta : 0
+  const defects = typeof src.defects === "number" ? src.defects : 0
+  const item = str(src.inventoryItemId) ?? str(src.variantId)
+  const location = str(src.locationId)
+  const sign = (n: number): string => `${n > 0 ? "+" : ""}${n}`
+  const lines: string[] = [
+    `${sign(delta)} unit(s) received on ${item ? `item ${gidShort(item)}` : "(no item)"}${location ? ` at location ${gidShort(location)}` : " at the shop's only location"}`,
+  ]
+  if (defects !== 0) {
+    lines.push(
+      `Of which ${sign(defects)} defective: available ${sign(delta - defects)}, damaged ${sign(defects)}`,
+    )
+  }
+  if (delta < 0) lines.push("A reversal: available may go below zero.")
+  const ref = str(src.referenceDocumentUri)
+  if (ref) lines.push(`Reference: ${ref}`)
+  if (isRec(p.syncCorrelation))
+    lines.push("From a table sync rule: it does nothing if the row changed since.")
+  return Promise.resolve({
+    kind: "inventory_receive",
+    title: `Receive stock (${sign(delta)})`,
+    subtitle: "received",
+    lines,
+  })
+}
+
 export function summarizeInventorySetOnHand(params: unknown): Promise<ApprovalSummaryShape> {
   const p = unwrapInput(params)
   const reason = str(p.reason) ?? "(no reason given)"

@@ -152,11 +152,30 @@ export async function inventory_adjust_preflight(
   _ctx: AppContext,
 ): Promise<PreflightResult> {
   try {
-    normalizeInventoryAdjustInput(resolveMutationInput(params))
+    adjustKey(params.idempotencyKey, normalizeInventoryAdjustInput(resolveMutationInput(params)))
   } catch (err) {
     return preflightRefusal(err, "BAD_PARAM")
   }
   return { ok: true }
+}
+
+/**
+ * The @idempotent key of an adjust. A caller retrying the same intended change passes its own
+ * `idempotencyKey` (the default key hashes the input, which includes the live changeFromQuantity read
+ * on each call, so it is not stable across retries). With a caller key, a retry after the first send
+ * landed carries another changeFromQuantity under the same key and Shopify refuses it
+ * (IDEMPOTENCY_KEY_PARAMETER_MISMATCH) instead of applying it twice. Shopify keeps a key 24 hours.
+ */
+export function adjustKey(callerKey: unknown, input: Record<string, unknown>): string {
+  if (callerKey === undefined || callerKey === null)
+    return idempotencyKey("inventory-adjust", input)
+  if (typeof callerKey !== "string" || !/^[\x21-\x7e]{1,200}$/.test(callerKey)) {
+    throw makeMutationError(
+      "BAD_PARAM",
+      "idempotencyKey must be 1 to 200 printable characters without spaces.",
+    )
+  }
+  return `inventory-adjust:${callerKey}`
 }
 
 export async function inventory_adjust(
@@ -187,7 +206,7 @@ export async function inventory_adjust(
   )
   return runMutation(ctx, {
     query: INVENTORY_ADJUST,
-    variables: { input, key: idempotencyKey("inventory-adjust", input) },
+    variables: { input, key: adjustKey(params.idempotencyKey, input) },
     dataKey: "inventoryAdjustQuantities",
     eventEntity: "inventory",
     eventAction: "adjusted",

@@ -425,6 +425,11 @@ export const toolRegistry = createTypedRegistry<
      *  refuses every edit): what a person approves is the whole payload as staged, so a change
      *  means withdrawing the request and asking again (the app builder's publish). */
     payloadImmutable?: boolean
+    /** The tool may be the target of a table sync rule (manifest `syncTarget`):
+     *  the allowlist a rule's target is checked against. `prepareTool` is the read-only tool of
+     *  the same app that builds the request the target sends (see the Shopify app's
+     *  inventory_receive for the `stock_receive` v1 contract). */
+    syncTarget?: { contract: "stock_receive"; version: 1; prepareTool?: string }
     /** The tools of the same app that change what this tool's approval carries (manifest
      *  `editWith`): an edit refused on its approval names them (approvals/edit.ts). */
     editWith?: readonly string[]
