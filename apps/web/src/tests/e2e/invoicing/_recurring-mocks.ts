@@ -31,7 +31,11 @@ export function recurringMocks(): Record<string, unknown> {
           : "Team plan, {period}",
         49000,
       ),
-      bills_other_than_stripe: i === 1 ? "On-site training days" : null,
+      // Row 1's "also bills" was stated by a person (a statement backs it); row 2's is an agent's
+      // text from before statements, which the list shows with a note to restate it.
+      bills_other_than_stripe:
+        i === 1 ? "On-site training days" : i === 2 ? "Travel expenses" : null,
+      bills_other_statement_id: i === 1 ? "00000000-0000-4000-a000-000000000001" : null,
     })),
     {
       id: "00000000-0000-4000-8000-000000000009",
