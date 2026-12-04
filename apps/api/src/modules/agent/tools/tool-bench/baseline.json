@@ -3816,6 +3816,19 @@
     "Y17|failed card payments": "5t",
     "Y17|paiements échoués": "5tl",
     "Y18|chargebacks": "15tl",
-    "Y18|open disputes": "15t"
+    "Y18|open disputes": "15t",
+    "C200|livraison gratuite": "15tl",
+    "C200|règles de livraison": "15tl",
+    "C200|shipping rules": "5tl",
+    "C201|shipping policy": "5t",
+    "C201|shipping rules": "15tl",
+    "C202|prix livraison panier": "15tl",
+    "C202|shipping preview": "15tl",
+    "C202|simulate shipping rates": "15tl",
+    "C203|carrier service status": "15tl",
+    "C203|shipping carrier": "5tl",
+    "C204|carrier service": "15tl",
+    "C204|register carrier": "15tl",
+    "C204|service de transport": "15tl"
   }
 }

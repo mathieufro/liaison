@@ -1,0 +1,30 @@
+{
+  "entry": "webhook-verify:carrier-rates",
+  "params": {
+    "headers": {
+      "x-shopify-hmac-sha256": "A4gG2OaQ+fk0H5L6XabWU0NHzqMZCM8wtoRGCdb2OA0=",
+      "x-shopify-shop-domain": "contract-shop.myshopify.com"
+    },
+    "body": "{\"rate\":{\"origin\":{\"country\":\"US\",\"postal_code\":\"10001\",\"province\":\"NY\"},\"destination\":{\"country\":\"US\",\"postal_code\":\"94103\",\"province\":\"CA\"},\"items\":[{\"name\":\"Item\",\"sku\":\"SKU-1\",\"quantity\":2,\"grams\":500,\"price\":6000,\"requires_shipping\":true,\"product_id\":1,\"variant_id\":2}],\"currency\":\"USD\",\"locale\":\"en\",\"order_totals\":{\"subtotal_price\":12000,\"total_price\":12000,\"discount_amount\":0}}}",
+    "method": "POST",
+    "query": {}
+  },
+  "recordedFrom": "scripted from shopify.dev's documented answers, record-shipping",
+  "calls": [
+    {
+      "method": "config_has",
+      "args": ["shopifyWebhookSecret"],
+      "reply": true
+    },
+    {
+      "method": "crypto_verifyHmacForConfig",
+      "args": [
+        "shopifyWebhookSecret",
+        "{\"rate\":{\"origin\":{\"country\":\"US\",\"postal_code\":\"10001\",\"province\":\"NY\"},\"destination\":{\"country\":\"US\",\"postal_code\":\"94103\",\"province\":\"CA\"},\"items\":[{\"name\":\"Item\",\"sku\":\"SKU-1\",\"quantity\":2,\"grams\":500,\"price\":6000,\"requires_shipping\":true,\"product_id\":1,\"variant_id\":2}],\"currency\":\"USD\",\"locale\":\"en\",\"order_totals\":{\"subtotal_price\":12000,\"total_price\":12000,\"discount_amount\":0}}}",
+        "A4gG2OaQ+fk0H5L6XabWU0NHzqMZCM8wtoRGCdb2OA0=",
+        "base64"
+      ],
+      "reply": true
+    }
+  ]
+}

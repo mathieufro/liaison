@@ -4584,11 +4584,12 @@
       }
     },
     "shipping_rules_set": {
-      "description": "Replace the shipping rate policy used at checkout (gated). Check it first with shipping_rates_preview on a few carts, then save. The whole shipping policy (replaces the stored one). Amounts are major units in the shop's currency, weights in grams, countries ISO two-letter codes. grid: where prices come from, either {source:'shopify_profile', profileId?, services:[{methodName:'Standard', name?, code?, description?}]} (the rates named methodName in each zone of the delivery profile, the default profile when profileId is unset; they may be inactive) or {source:'config', currency:'EUR', services:[{name, code?, description?, zones:[{name, countries:[..], restOfWorld?, brackets:[{minGrams?, maxGrams?, minSubtotal?, maxSubtotal?, price}]}]}]}. rules: ordered list; per service the FIRST rule whose conditions all hold applies, later ones are not tried. A rule is {name (unique), services?:[service name or code; all when unset], when:{destination?:{countries?|restOfWorld?:true, excludeCountries?, provinces?, zipPrefixes?}, minItems?, maxItems?, countNonShipping?, minSubtotal?|maxSubtotal?:{shopCurrency?, perCurrency?:{USD:..}}, minWeightGrams?, maxWeightGrams?, anyLine?|noLine?|onlyLines?:{productIds?, variantIds?, skus?, tags?}, excludeCustomerTags?}, action:{type:'free'}|{type:'fixed',price}|{type:'cap',price}|{type:'percent_off',percent}|{type:'surcharge',amount}|{type:'hide'}, title?, description?, deliveryDays?:{min,max}}. restOfWorld means a country no rule names in destination.countries. Subtotal is the cart's merchandise before discounts. channels?: {<channel>:{grid?, rules?}} replaces the shared grid or rules for one sales channel (shopify for checkout). An invalid config is refused with every field at fault named (e.g. rules.1.action.price).",
+      "description": "Replace the shipping rate policy checkout uses (gated). Check a few carts with shipping_rates_preview first. config.grid is the price source (the shop's delivery profile or a grid in the config), config.rules the ordered rules (per service the first rule whose conditions all hold changes the rate: free, fixed, cap, percent off, surcharge or hide), config.channels optional per-channel overrides. The full shape is in the config parameter; an invalid config is refused naming every field at fault.",
       "searchKeywords": [
         "shipping",
         "livraison",
         "port",
+        "gratuite",
         "rates"
       ],
       "requiredScopes": [
@@ -4643,6 +4644,8 @@
       "searchKeywords": [
         "shipping",
         "livraison",
+        "prix",
+        "panier",
         "rates",
         "preview",
         "simulate"

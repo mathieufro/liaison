@@ -1,0 +1,5 @@
+{
+  "reviewedOrigins": {
+    "apps/api/src/modules/webhooks/sync-endpoint.ts#dispatchSyncWebhook": "a sync endpoint call already verified by the app's verifier on POST /:orgId/:appName/:endpointName (webhooks/routes.ts): the handler runs for the registration's own org, registration.orgId, found under [orgId, app, endpoint], as dispatchVerifiedWebhook does; the payload is the provider's body, which names no org the dispatch uses"
+  }
+}

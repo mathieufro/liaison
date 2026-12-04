@@ -12,6 +12,8 @@ import {
   syncEndpointCounts,
 } from "~/modules/webhooks/sync-endpoint"
 import { parseWebhookVerificationResult } from "~/modules/webhooks/verification"
+import { seedAppRow } from "~/seed/factories/org/platform-rows"
+import { seedOrgRow } from "~/seed/factories/org/rows"
 
 const TEST_ORG = "00000000-0000-0000-0000-000000000317"
 const APP = "sync-test-app"
@@ -53,21 +55,22 @@ async function clearRateWindow(): Promise<void> {
 }
 
 beforeAll(async () => {
-  await sql`INSERT INTO kernel.organizations (id, name, slug)
-    VALUES (${TEST_ORG}, 'Sync Endpoint Org', 'sync-endpoint-org')
-    ON CONFLICT (id) DO NOTHING`
+  await seedOrgRow(
+    { id: TEST_ORG, name: "Sync Endpoint Org", slug: "sync-endpoint-org" },
+    { onConflict: "skip" },
+  )
 })
 
 beforeEach(async () => {
   resetAppRegistries()
   SyncEndpointTestAccess.resetCounts()
   await clearRateWindow()
-  await sql`INSERT INTO kernel.organizations (id, name, slug)
-    VALUES (${TEST_ORG}, 'Sync Endpoint Org', 'sync-endpoint-org')
-    ON CONFLICT (id) DO NOTHING`
-  await sql`INSERT INTO kernel.apps (id, org_id, name, version, status)
-    VALUES (gen_random_uuid(), ${TEST_ORG}, ${APP}, '1.0.0', 'active')
-    ON CONFLICT (org_id, name) DO NOTHING`
+  await seedOrgRow(
+    { id: TEST_ORG, name: "Sync Endpoint Org", slug: "sync-endpoint-org" },
+    { onConflict: "skip" },
+  )
+  await sql`DELETE FROM kernel.apps WHERE org_id = ${TEST_ORG} AND name = ${APP}`
+  await seedAppRow({ orgId: TEST_ORG, name: APP, version: "1.0.0", status: "active" })
 })
 
 afterEach(async () => {

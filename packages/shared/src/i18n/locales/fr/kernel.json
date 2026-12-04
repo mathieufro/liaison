@@ -4219,7 +4219,9 @@
       "products_unpublish": "dépublier un produit",
       "customers_tag": "étiqueter un client",
       "metafields_set": "définir un champ personnalisé",
-      "metafields_delete": "supprimer un champ personnalisé"
+      "metafields_delete": "supprimer un champ personnalisé",
+      "shipping_rules_set": "définir les règles de livraison",
+      "carrier_service_register": "enregistrer le service de transport"
     },
     "stripe": {
       "refunds_create": "créer un remboursement",

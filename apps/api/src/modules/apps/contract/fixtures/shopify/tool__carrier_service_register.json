@@ -1,0 +1,64 @@
+{
+  "entry": "tool:carrier_service_register",
+  "params": {
+    "callback_base_url": "https://liaison.example.com"
+  },
+  "recordedFrom": "scripted from shopify.dev's documented answers, record-shipping",
+  "calls": [
+    {
+      "method": "db_findMany",
+      "args": ["install_metadata", "{\"limit\":1}"],
+      "reply": "[{\"id\":\"3b94fcd6-1bcf-453a-b16b-dd41fa2b4ba5\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-11-12 08:17:35.003397+00\",\"updated_at\":\"2026-11-12 08:17:35.003397+00\",\"shop_domain\":\"contract-shop.myshopify.com\",\"installed_at\":\"2026-11-12 08:17:35.003397+00\",\"granted_o_auth_scopes\":[\"read_all_orders\",\"read_customers\",\"read_discounts\",\"read_draft_orders\",\"read_fulfillments\",\"read_inventory\",\"read_locations\",\"read_markets\",\"read_merchant_managed_fulfillment_orders\",\"read_orders\",\"read_products\",\"read_publications\",\"read_reports\",\"read_returns\",\"write_customers\",\"write_discounts\",\"write_draft_orders\",\"write_fulfillments\",\"write_inventory\",\"write_merchant_managed_fulfillment_orders\",\"write_orders\",\"write_products\",\"write_publications\",\"write_returns\"],\"connection_id\":\"f0d27712-e466-4bfb-9050-7b0a744ddd9f\",\"api_version\":\"2026-04\",\"api_base_url\":null,\"connection_status\":\"connected\",\"inventory_location_allowlist\":null,\"unfulfilled_threshold_hours\":24,\"consecutive_scope_mirror_failures\":0}]"
+    },
+    {
+      "method": "connections_getAccounts",
+      "args": ["shop"],
+      "reply": "[{\"id\":\"f0d27712-e466-4bfb-9050-7b0a744ddd9f\",\"identifier\":\"contract-shop.myshopify.com\",\"displayName\":\"contract-shop.myshopify.com\",\"status\":\"active\"}]"
+    },
+    {
+      "method": "fetch",
+      "args": [
+        "https://contract-shop.myshopify.com/admin/api/2026-04/graphql.json",
+        "{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\\"query\\\":\\\"\\\\n  query ShippingCarrierServices {\\\\n    carrierServices(first: 50) {\\\\n      nodes { id name callbackUrl active supportsServiceDiscovery }\\\\n    }\\\\n  }\\\\n\\\",\\\"variables\\\":{}}\",\"auth\":{\"connection\":\"shop\",\"identifier\":\"contract-shop.myshopify.com\",\"scheme\":\"header:X-Shopify-Access-Token\"}}"
+      ],
+      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"carrierServices\\\":{\\\"nodes\\\":[{\\\"id\\\":\\\"gid://shopify/DeliveryCarrierService/1\\\",\\\"name\\\":\\\"Other carrier\\\",\\\"callbackUrl\\\":\\\"https://rates.example.com/x\\\",\\\"active\\\":true,\\\"supportsServiceDiscovery\\\":true}]}}}\"}"
+    },
+    {
+      "method": "fetch",
+      "args": [
+        "https://contract-shop.myshopify.com/admin/api/2026-04/graphql.json",
+        "{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\\"query\\\":\\\"\\\\n  mutation ShippingCarrierCreate($input: DeliveryCarrierServiceCreateInput!) {\\\\n    carrierServiceCreate(input: $input) {\\\\n      carrierService { id name callbackUrl active supportsServiceDiscovery }\\\\n      userErrors { field message }\\\\n    }\\\\n  }\\\\n\\\",\\\"variables\\\":{\\\"input\\\":{\\\"name\\\":\\\"Liaison shipping rates\\\",\\\"callbackUrl\\\":\\\"https://liaison.example.com/webhooks/00000000-0000-4000-8000-00000000c0de/shopify/carrier-rates\\\",\\\"active\\\":true,\\\"supportsServiceDiscovery\\\":true}}}\",\"auth\":{\"connection\":\"shop\",\"identifier\":\"contract-shop.myshopify.com\",\"scheme\":\"header:X-Shopify-Access-Token\"}}"
+      ],
+      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"carrierServiceCreate\\\":{\\\"carrierService\\\":{\\\"id\\\":\\\"gid://shopify/DeliveryCarrierService/2\\\",\\\"name\\\":\\\"Liaison shipping rates\\\",\\\"callbackUrl\\\":\\\"https://liaison.example.com/webhooks/00000000-0000-4000-8000-00000000c0de/shopify/carrier-rates\\\",\\\"active\\\":true,\\\"supportsServiceDiscovery\\\":true},\\\"userErrors\\\":[]}}}\"}"
+    },
+    {
+      "method": "store_get",
+      "args": ["shipping", "config"],
+      "reply": "null"
+    },
+    {
+      "method": "fetch",
+      "args": [
+        "https://contract-shop.myshopify.com/admin/api/2026-04/graphql.json",
+        "{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\\"query\\\":\\\"\\\\n  query ShippingDefaultProfile {\\\\n    deliveryProfiles(first: 25) { nodes { id name default } }\\\\n  }\\\\n\\\",\\\"variables\\\":{}}\",\"auth\":{\"connection\":\"shop\",\"identifier\":\"contract-shop.myshopify.com\",\"scheme\":\"header:X-Shopify-Access-Token\"}}"
+      ],
+      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"deliveryProfiles\\\":{\\\"nodes\\\":[{\\\"id\\\":\\\"gid://shopify/DeliveryProfile/1\\\",\\\"name\\\":\\\"General\\\",\\\"default\\\":true}]}}}\"}"
+    },
+    {
+      "method": "fetch",
+      "args": [
+        "https://contract-shop.myshopify.com/admin/api/2026-04/graphql.json",
+        "{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\\"query\\\":\\\"\\\\n  query ShippingProfileGrid($id: ID!) {\\\\n    shop { currencyCode }\\\\n    deliveryProfile(id: $id) {\\\\n      id\\\\n      name\\\\n      profileLocationGroups {\\\\n        locationGroup { id }\\\\n        locationGroupZones(first: 100) {\\\\n          nodes {\\\\n            zone { id name countries { code { countryCode restOfWorld } } }\\\\n            methodDefinitions(first: 100) {\\\\n              nodes {\\\\n                id\\\\n                name\\\\n                active\\\\n                rateProvider {\\\\n                  __typename\\\\n                  ... on DeliveryRateDefinition { price { amount currencyCode } }\\\\n                  ... on DeliveryParticipant { carrierService { id } }\\\\n                }\\\\n                methodConditions {\\\\n                  field\\\\n                  operator\\\\n                  conditionCriteria {\\\\n                    __typename\\\\n                    ... on Weight { unit value }\\\\n                    ... on MoneyV2 { amount currencyCode }\\\\n                  }\\\\n                }\\\\n              }\\\\n            }\\\\n          }\\\\n        }\\\\n      }\\\\n    }\\\\n  }\\\\n\\\",\\\"variables\\\":{\\\"id\\\":\\\"gid://shopify/DeliveryProfile/1\\\"}}\",\"auth\":{\"connection\":\"shop\",\"identifier\":\"contract-shop.myshopify.com\",\"scheme\":\"header:X-Shopify-Access-Token\"}}"
+      ],
+      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"shop\\\":{\\\"currencyCode\\\":\\\"USD\\\"},\\\"deliveryProfile\\\":{\\\"id\\\":\\\"gid://shopify/DeliveryProfile/1\\\",\\\"name\\\":\\\"General\\\",\\\"profileLocationGroups\\\":[{\\\"locationGroup\\\":{\\\"id\\\":\\\"gid://shopify/DeliveryLocationGroup/1\\\"},\\\"locationGroupZones\\\":{\\\"nodes\\\":[{\\\"zone\\\":{\\\"id\\\":\\\"gid://shopify/DeliveryZone/1\\\",\\\"name\\\":\\\"Domestic\\\",\\\"countries\\\":[{\\\"code\\\":{\\\"countryCode\\\":\\\"US\\\",\\\"restOfWorld\\\":false}}]},\\\"methodDefinitions\\\":{\\\"nodes\\\":[{\\\"id\\\":\\\"gid://shopify/DeliveryMethodDefinition/1\\\",\\\"name\\\":\\\"Standard\\\",\\\"active\\\":false,\\\"rateProvider\\\":{\\\"__typename\\\":\\\"DeliveryRateDefinition\\\",\\\"price\\\":{\\\"amount\\\":\\\"9.5\\\",\\\"currencyCode\\\":\\\"USD\\\"}},\\\"methodConditions\\\":[]}]}}]}}]}}}\"}"
+    },
+    {
+      "method": "fetch",
+      "args": [
+        "https://contract-shop.myshopify.com/admin/api/2026-04/graphql.json",
+        "{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\\"query\\\":\\\"\\\\n  mutation ShippingProfileAttachCarrier($id: ID!, $profile: DeliveryProfileInput!) {\\\\n    deliveryProfileUpdate(id: $id, profile: $profile) {\\\\n      profile { id }\\\\n      userErrors { field message }\\\\n    }\\\\n  }\\\\n\\\",\\\"variables\\\":{\\\"id\\\":\\\"gid://shopify/DeliveryProfile/1\\\",\\\"profile\\\":{\\\"locationGroupsToUpdate\\\":[{\\\"id\\\":\\\"gid://shopify/DeliveryLocationGroup/1\\\",\\\"zonesToUpdate\\\":[{\\\"id\\\":\\\"gid://shopify/DeliveryZone/1\\\",\\\"methodDefinitionsToCreate\\\":[{\\\"active\\\":true,\\\"participant\\\":{\\\"carrierServiceId\\\":\\\"gid://shopify/DeliveryCarrierService/2\\\",\\\"adaptToNewServices\\\":true}}]}]}]}}}\",\"auth\":{\"connection\":\"shop\",\"identifier\":\"contract-shop.myshopify.com\",\"scheme\":\"header:X-Shopify-Access-Token\"}}"
+      ],
+      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"deliveryProfileUpdate\\\":{\\\"profile\\\":{\\\"id\\\":\\\"gid://shopify/DeliveryProfile/1\\\"},\\\"userErrors\\\":[]}}}\"}"
+    }
+  ]
+}
