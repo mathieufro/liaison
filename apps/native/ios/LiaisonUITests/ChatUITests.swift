@@ -247,6 +247,10 @@ final class ChatUITests: XCTestCase {
         XCTAssertLessThan(fling, Self.simulatorHitchCeiling, report)
     }
 
+    func testHitchExperimentPause() throws {
+        _ = try flingTheLongThread(["-LiaisonStubFlingPause"])
+    }
+
     /// The fling test's mutation check: the same fling with every row that appears holding the
     /// main thread for 30 ms (`-LiaisonStubHitchStall`) must break the budget, so the probe
     /// counting only the app's own main-thread time still catches a list that stalls.

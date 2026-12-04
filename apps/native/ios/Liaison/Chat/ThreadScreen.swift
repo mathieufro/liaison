@@ -71,6 +71,9 @@ struct ThreadScreen: View {
     private var isReplies: Bool { model.rootId != nil }
 
     var body: some View {
+        #if DEBUG
+        let _ = HitchCount.bodies += 1
+        #endif
         messageList
             .overlay { placeholder }
             .overlay(alignment: .bottom) { newActivityPill }
@@ -149,9 +152,12 @@ struct ThreadScreen: View {
                 }
                 ForEach(model.timeline) { item in
                     switch item {
-                    case .day(let day): DaySeparator(day: day).id(item.id)
+                    case .day(let day): DaySeparator(day: day)
                     case .message(let message, let grouped):
-                        row(message, grouped: grouped, showsReplies: !isReplies).id(item.id)
+                        #if DEBUG
+                        let _ = HitchCount.rows += 1
+                        #endif
+                        row(message, grouped: grouped, showsReplies: !isReplies)
                             .hitchStall()
                             .onAppear { if item.id == model.timeline.last?.id { newestShown = true } }
                     }
@@ -168,10 +174,16 @@ struct ThreadScreen: View {
             Color.clear.frame(height: 4).id("bottom")
         }
         .scrollPosition($position)
+        #if DEBUG
+        .onChange(of: position) { _, _ in HitchCount.positions += 1 }
+        #endif
         .defaultScrollAnchor(.bottom)
         .scrollDismissesKeyboard(.interactively)
         .onScrollPhaseChange { _, phase in userScrolling = phase.isScrolling }
         .onScrollGeometryChange(for: ScrollGeometry.self) { $0 } action: { old, new in
+            #if DEBUG
+            HitchCount.geometry += 1
+            #endif
             func atBottom(_ g: ScrollGeometry) -> Bool {
                 g.contentOffset.y + g.containerSize.height >= g.contentSize.height - 80
             }
@@ -201,7 +213,10 @@ struct ThreadScreen: View {
         // overlays and the composer beneath it.
         .accessibilityIdentifier(isReplies ? "replies-screen" : "thread-screen")
         .hitchProbe()
-        .hitchAutoFling { [model] in !model.hasOlder }
+        .hitchAutoFling { [model] in
+            for _ in 0..<40 where model.hasOlder { await model.loadOlder() }
+            return !model.hasOlder
+        }
     }
 
     @ViewBuilder
