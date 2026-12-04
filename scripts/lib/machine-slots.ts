@@ -191,6 +191,8 @@ export const DEFAULT_LOG_EVERY_MS = 60_000
 export const DEFAULT_WAIT_SEC = 3600
 export const DEFAULT_SLOTS = 2
 export const DEFAULT_LIGHT_SLOTS = 2
+/** Memory one light job is budgeted: a whole-project tsgo typecheck peaks near 7.5 GB. */
+export const LIGHT_JOB_MB = 8192
 /** The macOS load gate, per core. */
 export const DARWIN_LOAD_PER_CORE = 1.5
 /** A head-of-queue waiter older than this takes a free slot over the load gate. */
@@ -428,10 +430,18 @@ export function slotCount(env: NodeJS.ProcessEnv = process.env): number {
   return Number.isInteger(n) && n >= 1 ? n : DEFAULT_SLOTS
 }
 
-/** The light lane's slots: LIAISON_LIGHT_SLOTS, default 2. */
-export function lightSlotCount(env: NodeJS.ProcessEnv = process.env): number {
+/**
+ * The light lane's slots: LIAISON_LIGHT_SLOTS, else DEFAULT_LIGHT_SLOTS capped by RAM (one per
+ * LIGHT_JOB_MB after 4 GB for the system, at least one). Light jobs are light on CPU, not memory:
+ * several whole-project tsgo runs at once can exhaust a 16 GB machine.
+ */
+export function lightSlotCount(
+  env: NodeJS.ProcessEnv = process.env,
+  totalMb: number = os.totalmem() / 1048576,
+): number {
   const n = Number(env.LIAISON_LIGHT_SLOTS)
-  return Number.isInteger(n) && n >= 1 ? n : DEFAULT_LIGHT_SLOTS
+  if (Number.isInteger(n) && n >= 1) return n
+  return Math.min(DEFAULT_LIGHT_SLOTS, Math.max(1, Math.floor((totalMb - 4096) / LIGHT_JOB_MB)))
 }
 
 export function laneSlotCount(lane: Lane, env: NodeJS.ProcessEnv = process.env): number {
