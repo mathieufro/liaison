@@ -40,6 +40,7 @@ import {
   dashboardTableChanges,
   dashboardTableSyncLedger,
   dashboardTables,
+  type StoredSyncActor,
   type SyncLedgerState,
   users,
 } from "~/db/schema/kernel"
@@ -87,15 +88,10 @@ const ROW_ENTRY = ""
 // Who a change was made by
 // ---------------------------------------------------------------------------
 
-export type SyncActorKind = "person" | "agent" | "routine" | "mcp" | "system" | "undo"
+export type SyncActorKind = StoredSyncActor["kind"]
 
 /** Who made the change a row entry's desired state comes from (stored on the entry). */
-export interface SyncActor {
-  kind: SyncActorKind
-  userId: string | null
-  agentId: string | null
-  changeId: string | null
-}
+export type SyncActor = StoredSyncActor
 
 const syncActorSchema = z.object({
   kind: z.enum(["person", "agent", "routine", "mcp", "system", "undo"]),
@@ -596,7 +592,7 @@ async function writeRowDesired(
     note: d.blocked ?? (state === "waiting_confirmation" ? BULK_NOTE : null),
     ...(changed
       ? {
-          actor: a.actor as unknown as Record<string, unknown>,
+          actor: a.actor,
           changeId: a.mark !== undefined ? a.mark : a.actor.changeId,
           changeSet: a.changeSet,
         }
@@ -1282,7 +1278,7 @@ async function direct(
         state: "in_flight",
         persistedRequest: request,
         sendSeq: seq,
-        actor: ctx.actor as unknown as Record<string, unknown>,
+        actor: ctx.actor,
         updatedAt: sql`now()`,
       })
       .where(
@@ -1468,8 +1464,19 @@ async function applied(
   })
 }
 
-async function markUnknown(ctx: PassCtx, item: Entry, why: string): Promise<void> {
+/**
+ * The item's last send may or may not have landed: nothing is sent for it again until a person
+ * who checked the app's history settles it (resolveUnknownSync). `sent` is what that send carried,
+ * kept so "it was applied" can be recorded (an approval's card holds no stored request).
+ */
+async function markUnknown(
+  ctx: PassCtx,
+  item: Entry,
+  why: string,
+  sent?: { delta: number; defects: number },
+): Promise<void> {
   await patch(ctx.orgId, item.id, {
+    ...(sent && !item.persistedRequest ? { persistedRequest: sent } : {}),
     state: "unknown",
     note: `check ${ctx.target.app}'s history for this row: ${why}`,
     nextAttemptAt: null,
@@ -1637,11 +1644,22 @@ async function propose(ctx: PassCtx, item: Entry, dq: number, dd: number): Promi
   // An org auto-approve policy ran it at once.
   const parsed = sendResultSchema.safeParse(env.data)
   if (!parsed.success) {
-    await markUnknown(ctx, item, `${ctx.target.tool} answered something unexpected`)
+    await markUnknown(ctx, item, `${ctx.target.tool} answered something unexpected`, {
+      delta: dq,
+      defects: dd,
+    })
     return
   }
   if (parsed.data.outcome === "stale") return
   await applied(ctx, { ...item, sendSeq: seq }, parsed.data.request, requesterId, { seq })
+}
+
+/** PURE. The change a sync card carries: its raw params, or its stored request's. */
+export function cardChange(payload: unknown): { delta: number; defects: number } | null {
+  const p = payload as { delta?: unknown; defects?: unknown; request?: unknown } | null
+  const src = (p?.request ?? p) as { delta?: unknown; defects?: unknown } | null
+  if (typeof src?.delta !== "number") return null
+  return { delta: src.delta, defects: typeof src.defects === "number" ? src.defects : 0 }
 }
 
 async function executionOf(orgId: string, approvalId: string) {
@@ -1671,13 +1689,16 @@ async function settleApproval(ctx: PassCtx, item: Entry): Promise<void> {
   if (!id) return
   const [a] = await withPrivilegedDb(ctx.orgId, "table-sync-approval", (tx) =>
     tx
-      .select({ status: approvalRequests.status })
+      .select({ status: approvalRequests.status, payload: approvalRequests.currentPayload })
       .from(approvalRequests)
       .where(and(eq(approvalRequests.id, id), eq(approvalRequests.orgId, ctx.orgId)))
       .limit(1),
   )
   const status = a?.status ?? "cancelled"
   if (status === "pending" || status === "approving" || status === "deferred") return
+  // What the card asked for (raw params, or a stored request): kept on an unknown outcome so a
+  // person can record "it was applied".
+  const asked = cardChange(a?.payload)
   if (status === "approved") {
     const row = await executionOf(ctx.orgId, id)
     const parsed = sendResultSchema.safeParse(row?.result)
@@ -1689,15 +1710,22 @@ async function settleApproval(ctx: PassCtx, item: Entry): Promise<void> {
       await applied(ctx, item, parsed.data.request, null, { approval: id })
       return
     }
+    // A succeeded run whose answer says "applied" without echoing its request: what the card
+    // asked for is what it applied.
+    const outcome = (row?.result as { outcome?: unknown } | null)?.outcome
+    if (row?.status === "succeeded" && outcome === "applied" && asked) {
+      await applied(ctx, item, { itemRef: item.itemRef, ...asked }, null, { approval: id })
+      return
+    }
     await patch(ctx.orgId, item.id, { approvalId: null })
-    await markUnknown(ctx, item, "the approved call's result could not be read")
+    await markUnknown(ctx, item, "the approved call's result could not be read", asked ?? undefined)
     return
   }
   if (status === "failed") {
     const row = await executionOf(ctx.orgId, id)
     await patch(ctx.orgId, item.id, { approvalId: null })
     if (row?.status === "started" || row?.status === "ambiguous") {
-      await markUnknown(ctx, item, "the approved call may or may not have run")
+      await markUnknown(ctx, item, "the approved call may or may not have run", asked ?? undefined)
       return
     }
     await patch(ctx.orgId, item.id, {

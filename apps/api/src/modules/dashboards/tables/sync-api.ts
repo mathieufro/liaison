@@ -7,7 +7,7 @@
 // rows' sync state (the `_sync` cell). The moving half is sync-ledger.ts.
 
 import { randomUUID } from "node:crypto"
-import { and, eq, inArray, sql } from "drizzle-orm"
+import { and, eq, inArray, ne, sql } from "drizzle-orm"
 import type { PrivilegedDb, RlsClient } from "~/db"
 import { withPrivilegedDb } from "~/db/privileged"
 import { type UserContext, withRlsContext } from "~/db/rls"
@@ -16,6 +16,7 @@ import { cancelPendingApprovals } from "~/modules/approvals/withdraw-on-events"
 import { toolRegistry } from "~/modules/apps/app-registries"
 import { executeToolCore } from "~/modules/apps/execute-tool"
 import { awaitOrgApps } from "~/modules/apps/init"
+import { writeAuditLog } from "~/modules/audit/service"
 import type { Column } from "~/modules/dashboards/tables/columns"
 import {
   loadTable,
@@ -400,9 +401,55 @@ export async function setSyncRules(
   const kicks: Array<{ ruleId: string; rowId: string }> = []
   const toCancel: string[] = []
   const targets = await targetsOf(viewer.orgId, checked.rules)
-  await withPrivilegedDb(viewer.orgId, "table-sync-rules-ledger", async (tx) => {
+  // ONE transaction: the table row is locked and its version checked again, the ledger follows,
+  // and the rules are saved, or none of it happens. A save that fails (a column edited from
+  // another tab meanwhile, a crash) never leaves a live rule on a ledger rebuilt for another one.
+  const saved = await withPrivilegedDb(viewer.orgId, "table-sync-rules-save", async (tx) => {
+    const [locked] = await tx
+      .select({ version: dashboardTables.version })
+      .from(dashboardTables)
+      .where(and(eq(dashboardTables.id, tableId), eq(dashboardTables.orgId, viewer.orgId)))
+      .for("update")
+    if (!locked || locked.version !== input.ifVersion) {
+      throw new TableError(
+        "version_conflict",
+        `the table changed since (version ${locked?.version ?? "gone"}, not ${input.ifVersion})`,
+      )
+    }
     const rows = await allRows(tx, viewer.orgId, tableId)
     const table = { ...checked.table, rules: checked.rules }
+    for (const id of checked.removed) {
+      // A receipt sent and not yet confirmed, or one a person must check, keeps its rule: removing
+      // it would forget what may have been applied (and the check has nowhere to land).
+      const open = await tx
+        .select({ rowId: dashboardTableSyncLedger.rowId })
+        .from(dashboardTableSyncLedger)
+        .where(
+          and(
+            eq(dashboardTableSyncLedger.orgId, viewer.orgId),
+            eq(dashboardTableSyncLedger.tableId, tableId),
+            eq(dashboardTableSyncLedger.ruleId, id),
+            inArray(dashboardTableSyncLedger.state, ["in_flight", "unknown"]),
+          ),
+        )
+        .limit(1)
+      if (open.length > 0) {
+        throw new TableError(
+          "conflict",
+          `rule '${id}' has a change sent and not yet confirmed, or one to check in the app's history: resolve it (or wait a minute), or turn the rule off instead`,
+        )
+      }
+      toCancel.push(...(await openCards(tx, viewer.orgId, tableId, id)))
+      await tx
+        .delete(dashboardTableSyncLedger)
+        .where(
+          and(
+            eq(dashboardTableSyncLedger.orgId, viewer.orgId),
+            eq(dashboardTableSyncLedger.tableId, tableId),
+            eq(dashboardTableSyncLedger.ruleId, id),
+          ),
+        )
+    }
     for (const id of rebase) {
       const rule = checked.rules.find((r) => r.id === id) as SyncRule
       const target = targets.get(id)
@@ -424,29 +471,10 @@ export async function setSyncRules(
         }
       }
     }
-    for (const id of checked.removed) {
-      toCancel.push(...(await openCards(tx, viewer.orgId, tableId, id)))
-      await tx
-        .delete(dashboardTableSyncLedger)
-        .where(
-          and(
-            eq(dashboardTableSyncLedger.orgId, viewer.orgId),
-            eq(dashboardTableSyncLedger.tableId, tableId),
-            eq(dashboardTableSyncLedger.ruleId, id),
-          ),
-        )
-    }
-  })
-  await cancelCards(
-    viewer.orgId,
-    toCancel,
-    "Cancelled: the table's sync rule was changed or removed",
-  )
-  const saved = await withRlsContext(viewer, async (t) => {
-    const [row] = await t
+    const [row] = await tx
       .update(dashboardTables)
       .set({
-        syncRules: checked.rules as unknown as Record<string, unknown>[],
+        syncRules: checked.rules,
         version: sql`${dashboardTables.version} + 1`,
         updatedBy: viewer.userId,
         updatedAt: sql`now()`,
@@ -456,6 +484,12 @@ export async function setSyncRules(
     if (!row) throw new TableError("version_conflict", "the table changed since")
     return row
   })
+  // After the commit (the cancel takes its own transaction): a card of a rule that changed.
+  await cancelCards(
+    viewer.orgId,
+    toCancel,
+    "Cancelled: the table's sync rule was changed or removed",
+  )
   for (const k of kicks) await kickSyncJob(viewer.orgId, k.ruleId, k.rowId)
   return { syncRules: checked.rules, version: saved.version }
 }
@@ -542,7 +576,7 @@ async function baselineRow(
     version: 1,
     state: d.blocked ? "blocked" : "baseline",
     note: d.blocked,
-    actor: actor as unknown as Record<string, unknown>,
+    actor,
   })
 }
 
@@ -575,7 +609,7 @@ async function desireRow(
     linkKey: d.blocked ? (existing?.linkKey ?? null) : (d.link?.key ?? existing?.linkKey ?? null),
     state: d.blocked ? ("blocked" as const) : ("pending" as const),
     note: d.blocked,
-    actor: actor as unknown as Record<string, unknown>,
+    actor,
     nextAttemptAt: d.blocked ? null : sql`now()`,
     updatedAt: sql`now()`,
   }
@@ -644,7 +678,7 @@ export async function applyWaitingSync(
       )
     await tx
       .update(dashboardTableSyncLedger)
-      .set({ actor: actor as unknown as Record<string, unknown>, nextAttemptAt: sql`now()` })
+      .set({ actor, nextAttemptAt: sql`now()` })
       .where(
         and(
           eq(dashboardTableSyncLedger.orgId, viewer.orgId),
@@ -658,6 +692,115 @@ export async function applyWaitingSync(
   if (!moved) throw new TableError("conflict", "nothing of this row waits for an Apply")
   await kickSyncJob(viewer.orgId, ruleId, rowId)
   return { queued: true }
+}
+
+/**
+ * A person settles a receipt whose outcome is `unknown` (A1): after checking the app's own history,
+ * the table's owner (or anyone holding the target's scopes) says whether it was applied. "applied"
+ * records what the stored request carried; "not_applied" forgets the request, and the row moves by
+ * the difference again with a fresh request. Audited with who said so.
+ */
+export async function resolveUnknownSync(
+  viewer: UserContext,
+  tableId: string,
+  input: { ruleId: string; rowId: string; itemRef?: string; outcome: "applied" | "not_applied" },
+): Promise<{ resolved: number }> {
+  const loaded = await withRlsContext(viewer, (t) => loadTable(t, viewer, tableId))
+  const rule = storedSyncRules(loaded.row.syncRules).find((r) => r.id === input.ruleId) ?? null
+  if (!rule) throw new TableError("not_found", "no such sync rule")
+  await awaitOrgApps(viewer.orgId)
+  const target = await syncTargetOf(viewer.orgId, rule.target.tool)
+  const isOwner = loaded.row.ownerUserId === viewer.userId
+  const holds = target ? holdsAll(viewer.scopes, target.requiredScopes) : false
+  if ((!isOwner && !holds) || !(await isActiveMember(viewer.orgId, viewer.userId))) {
+    throw new TableError(
+      "forbidden",
+      "only the table's owner, or someone holding the target's access, settles an unknown receipt",
+    )
+  }
+  const resolved = await withPrivilegedDb(viewer.orgId, "table-sync-resolve", async (tx) => {
+    const unknown = await tx
+      .select()
+      .from(dashboardTableSyncLedger)
+      .where(
+        and(
+          eq(dashboardTableSyncLedger.orgId, viewer.orgId),
+          eq(dashboardTableSyncLedger.tableId, tableId),
+          eq(dashboardTableSyncLedger.ruleId, input.ruleId),
+          eq(dashboardTableSyncLedger.rowId, input.rowId),
+          eq(dashboardTableSyncLedger.state, "unknown"),
+          // Items only: the row entry's state merely mirrors its items'.
+          ne(dashboardTableSyncLedger.itemRef, ROW_ENTRY),
+          ...(input.itemRef !== undefined
+            ? [eq(dashboardTableSyncLedger.itemRef, input.itemRef)]
+            : []),
+        ),
+      )
+      .for("update")
+    for (const e of unknown) {
+      const req = e.persistedRequest as { delta?: unknown; defects?: unknown } | null
+      const delta = typeof req?.delta === "number" ? req.delta : null
+      const defects = typeof req?.defects === "number" ? req.defects : 0
+      if (input.outcome === "applied" && delta === null) {
+        throw new TableError(
+          "conflict",
+          "what this receipt carried was not recorded: check the app's history and say it was not applied, then correct the stock in the app if it was",
+        )
+      }
+      await tx
+        .update(dashboardTableSyncLedger)
+        .set({
+          ...(input.outcome === "applied"
+            ? {
+                appliedQty: sql`${dashboardTableSyncLedger.appliedQty} + ${delta ?? 0}`,
+                appliedDefects: sql`${dashboardTableSyncLedger.appliedDefects} + ${defects}`,
+              }
+            : {}),
+          persistedRequest: null,
+          approvalId: null,
+          state: "pending",
+          attempts: 0,
+          note: null,
+          nextAttemptAt: null,
+          updatedAt: sql`now()`,
+        })
+        .where(eq(dashboardTableSyncLedger.id, e.id))
+      await writeAuditLog(tx, {
+        orgId: viewer.orgId,
+        actorId: viewer.userId,
+        actorType: "user",
+        app: "kernel",
+        entityType: "dashboard_table_row",
+        entityId: input.rowId,
+        action: "dashboard_table_sync:resolved",
+        metadata: {
+          tableId,
+          ruleId: input.ruleId,
+          itemRef: e.itemRef,
+          outcome: input.outcome,
+          delta: input.outcome === "applied" ? delta : 0,
+          defects: input.outcome === "applied" ? defects : 0,
+        },
+      })
+    }
+    if (unknown.length) {
+      await tx
+        .update(dashboardTableSyncLedger)
+        .set({ nextAttemptAt: sql`now()` })
+        .where(
+          and(
+            eq(dashboardTableSyncLedger.orgId, viewer.orgId),
+            eq(dashboardTableSyncLedger.ruleId, input.ruleId),
+            eq(dashboardTableSyncLedger.rowId, input.rowId),
+            eq(dashboardTableSyncLedger.itemRef, ROW_ENTRY),
+          ),
+        )
+    }
+    return unknown.length
+  })
+  if (resolved === 0) throw new TableError("conflict", "nothing of this row is unknown")
+  await kickSyncJob(viewer.orgId, input.ruleId, input.rowId)
+  return { resolved }
 }
 
 /**

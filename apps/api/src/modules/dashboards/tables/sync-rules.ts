@@ -14,6 +14,7 @@
 // under which param (`syncTarget.links`), and the tool resolves them itself.
 
 import { z } from "zod"
+import type { StoredSyncRule } from "~/db/schema/kernel"
 import { type Column, isRowLink, type LinkCell } from "~/modules/dashboards/tables/columns"
 
 export const MAX_SYNC_RULES = 5
@@ -21,30 +22,8 @@ export const SYNC_RULE_ID_RE = /^[a-z0-9][a-z0-9_-]{0,39}$/
 /** Rows one write call may move under a rule before it waits for the owner's confirmation. */
 export const BULK_CONFIRM_ROWS = 20
 
-export interface SyncRule {
-  id: string
-  /** Off = frozen: the ledger stays as it is and nothing is applied. */
-  enabled: boolean
-  when: { column: string; in: string[] }
-  qty: { column: string; minus?: string }
-  target: {
-    /** This table's link column naming the item. */
-    link: string
-    /** When `link` is a link to another table's rows: that table's link column naming the item. */
-    through?: string
-    /** `<app>:<tool>`, a tool declaring `syncTarget`. */
-    tool: string
-    /** The target's location id, when the app has several. */
-    location?: string
-  }
-  /** Who saved it last: the rule acts within what they may do (re-checked on every edit). */
-  authorId?: string
-  /** When it was last turned on (rows already in state then are its baseline). */
-  enabledAt?: string
-  /** Set when a column change made the rule's meaning unsure: nothing applies until the owner saves
-   *  it again (choosing how the ledger follows). */
-  suspended?: { reason: string; at: string }
-}
+/** A table's sync rule (stored as is in dashboard_tables.sync_rules). */
+export type SyncRule = StoredSyncRule
 
 const colKey = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/, "a column key of this table")
 

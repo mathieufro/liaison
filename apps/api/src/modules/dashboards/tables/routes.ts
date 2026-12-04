@@ -41,6 +41,7 @@ import {
   confirmSyncChangeSet,
   listSyncTargets,
   previewSyncRules,
+  resolveUnknownSync,
   setSyncRules,
 } from "~/modules/dashboards/tables/sync-api"
 
@@ -72,6 +73,12 @@ const syncPreviewBody = z.object({ rules: z.array(z.unknown()).max(5) })
 const syncApplyBody = z.object({
   ruleId: z.string().min(1).max(40),
   rowId: z.string().min(1).max(200),
+})
+const syncResolveBody = z.object({
+  ruleId: z.string().min(1).max(40),
+  rowId: z.string().min(1).max(200),
+  itemRef: z.string().min(1).max(500).optional(),
+  outcome: z.enum(["applied", "not_applied"]),
 })
 const syncConfirmBody = z.object({
   changeSet: z.string().uuid(),
@@ -231,6 +238,21 @@ tablesRoutes
       const b = c.req.valid("json")
       return applyWaitingSync(extractRlsContext(c), c.req.valid("param").id, b.ruleId, b.rowId)
     }),
+  )
+  // A receipt whose outcome is unknown: a person who checked the app's history settles it.
+  .post(
+    "/:id/sync/resolve",
+    zValidator("param", idParam),
+    zValidator("json", syncResolveBody),
+    (c) =>
+      run(c, () => {
+        personSession(c)
+        return resolveUnknownSync(
+          extractRlsContext(c),
+          c.req.valid("param").id,
+          c.req.valid("json"),
+        )
+      }),
   )
   // A change that moved many rows at once: the owner lets it apply, or skips it.
   .post(

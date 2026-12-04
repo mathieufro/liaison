@@ -22,6 +22,40 @@ import { users } from "./users"
  * policies follow this row's sharing. Shared as dashboards are: its owner, `orgAccess` and
  * kernel.resource_grants rows of type `kernel.dashboard_table`.
  */
+/** A table sync rule as stored (modules/dashboards/tables/sync-rules.ts reads and checks it). */
+export interface StoredSyncRule {
+  id: string
+  /** Off = frozen: the ledger stays as it is and nothing is applied. */
+  enabled: boolean
+  when: { column: string; in: string[] }
+  qty: { column: string; minus?: string }
+  target: {
+    /** This table's link column naming the item. */
+    link: string
+    /** When `link` is a link to another table's rows: that table's link column naming the item. */
+    through?: string
+    /** `<app>:<tool>`, a tool declaring `syncTarget`. */
+    tool: string
+    /** The target's location id, when the app has several. */
+    location?: string
+  }
+  /** Who saved it last: the rule acts within what they may do (re-checked on every edit). */
+  authorId?: string
+  /** When it was last turned on (rows already in state then are its baseline). */
+  enabledAt?: string
+  /** Set when a column change made the rule's meaning unsure: nothing applies until the owner saves
+   *  it again (choosing how the ledger follows). */
+  suspended?: { reason: string; at: string }
+}
+
+/** Who made the change a sync ledger row entry's state comes from (tables/sync-ledger.ts). */
+export interface StoredSyncActor {
+  kind: "person" | "agent" | "routine" | "mcp" | "system" | "undo"
+  userId: string | null
+  agentId: string | null
+  changeId: string | null
+}
+
 export const dashboardTables = kernel.table(
   "dashboard_tables",
   {
@@ -40,7 +74,7 @@ export const dashboardTables = kernel.table(
     /** A project's tasks as the rows (migration 0305, tables/backing.ts); null = a plain table. */
     backing: jsonb("backing").$type<Record<string, unknown> | null>(),
     /** Table sync rules (migration 0383, tables/sync-rules.ts); empty = none. */
-    syncRules: jsonb("sync_rules").$type<Record<string, unknown>[]>().notNull().default([]),
+    syncRules: jsonb("sync_rules").$type<StoredSyncRule[]>().notNull().default([]),
     agentWritesNeedApproval: boolean("agent_writes_need_approval").notNull().default(false),
     orgAccess: text("org_access").$type<DashboardOrgAccess>().notNull().default("none"),
     aclUserIds: jsonb("acl_user_ids").$type<string[]>().notNull().default([]),
@@ -185,7 +219,7 @@ export const dashboardTableSyncLedger = kernel.table(
     persistedRequest: jsonb("persisted_request").$type<Record<string, unknown> | null>(),
     approvalId: uuid("approval_id"),
     approvalVersion: integer("approval_version"),
-    actor: jsonb("actor").$type<Record<string, unknown> | null>(),
+    actor: jsonb("actor").$type<StoredSyncActor | null>(),
     changeId: uuid("change_id"),
     changeSet: uuid("change_set"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

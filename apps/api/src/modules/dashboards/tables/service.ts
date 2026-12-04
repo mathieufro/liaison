@@ -2273,27 +2273,26 @@ async function prepareUpdate(
   if (input.agentWritesNeedApproval !== undefined) {
     set.agentWritesNeedApproval = input.agentWritesNeedApproval
   }
+  let nextColumns: Column[] = []
   if (input.columns) {
     const next = applyColumnOps(
       loaded.columns,
       loaded.row.droppedColumns as unknown as Column[],
       input.columns,
     )
+    nextColumns = next.columns
     set.columns = next.columns as unknown as Record<string, unknown>[]
     set.droppedColumns = next.dropped as unknown as Record<string, unknown>[]
   }
   // A column change under a sync rule never reverses anything: the rule is suspended until its
   // owner saves it again (A7).
   const rules = storedSyncRules(loaded.row.syncRules)
-  const suspended = input.columns ? suspensions(rules, loaded.columns, next(set)) : []
+  const suspended = input.columns ? suspensions(rules, loaded.columns, nextColumns) : []
   if (suspended.length) {
     const at = new Date().toISOString()
     set.syncRules = rules.map((r) => {
       const hit = suspended.find((x) => x.ruleId === r.id)
-      return (hit ? { ...r, suspended: { reason: hit.reason, at } } : r) as unknown as Record<
-        string,
-        unknown
-      >
+      return hit ? { ...r, suspended: { reason: hit.reason, at } } : r
     })
   }
   const backing =
@@ -2315,10 +2314,6 @@ async function prepareUpdate(
     await checkTableLinks(t, viewer, id, ownColumns, loaded.columns)
   }
   return { loaded, set, backing, suspended }
-}
-
-function next(set: Partial<typeof dashboardTables.$inferInsert>): Column[] {
-  return (set.columns as unknown as Column[] | undefined) ?? []
 }
 
 /** Refuses a change that `updateTable` would refuse, without writing anything (checked before

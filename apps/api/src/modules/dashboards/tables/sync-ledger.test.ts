@@ -41,6 +41,7 @@ import {
   applyWaitingSync,
   confirmSyncChangeSet,
   previewSyncRules,
+  resolveUnknownSync,
   type SyncCell,
   setSyncRules,
 } from "~/modules/dashboards/tables/sync-api"
@@ -1092,6 +1093,102 @@ describe("execute-tool: a rule acting on behalf of a change (A3)", () => {
 })
 
 describe("rule lifecycle (D9, A7)", () => {
+  it("a save that loses the table's version on commit changes nothing: the ledger stays with its rule", async () => {
+    const t = await syncedTable()
+    const row = await add(ownerId, t.id, arrived(12, 0))
+    await sync(t.id, row.id)
+    const before = await entries(row.id)
+    expect(before.length).toBe(2)
+    const owner = await asHeld(ownerId)
+    // Another tab edits the table while the save runs: it holds the table row, then bumps its
+    // version and commits.
+    let saving: Promise<unknown> = Promise.resolve()
+    await sql.begin(async (other) => {
+      await other`SELECT 1 FROM kernel.dashboard_tables WHERE id = ${t.id} FOR UPDATE`
+      saving = setSyncRules(owner, t.id, { ifVersion: t.version, rules: [] }).then(
+        () => "saved",
+        (err: Error) => err.message,
+      )
+      await new Promise((r) => setTimeout(r, 750))
+      await other`UPDATE kernel.dashboard_tables SET version = version + 1 WHERE id = ${t.id}`
+    })
+    expect(String(await saving)).toContain("changed since")
+    expect((await entries(row.id)).length).toBe(2)
+    expect((await getTable(owner, t.id)).syncRules?.map((r) => r.id)).toEqual(["receive"])
+  })
+
+  it("a rule with a receipt sent and not confirmed cannot be removed (its ledger would be forgotten)", async () => {
+    const t = await syncedTable()
+    const row = await add(ownerId, t.id, arrived(5, 0))
+    shop.loseNextAnswer = true
+    await sync(t.id, row.id)
+    expect((await item(row.id, I1))?.state).toBe("in_flight")
+    await expect(
+      setSyncRules(await asHeld(ownerId), t.id, { ifVersion: t.version, rules: [] }),
+    ).rejects.toThrow("not yet confirmed")
+    expect((await item(row.id, I1))?.persistedRequest).toMatchObject({ delta: 5 })
+  })
+
+  it("an unknown receipt is settled by a person: applied records it; not applied sends it again", async () => {
+    const t = await syncedTable()
+    const unknownRow = async (qty: number) => {
+      const row = await add(ownerId, t.id, arrived(qty, 0))
+      shop.loseNextAnswer = true
+      await sync(t.id, row.id)
+      shop.keys.clear()
+      level(I1).available += 1
+      await withPrivilegedDb(orgId, "sync-test-due", (tx) =>
+        tx
+          .update(dashboardTableSyncLedger)
+          .set({ nextAttemptAt: null })
+          .where(eq(dashboardTableSyncLedger.rowId, row.id)),
+      )
+      await runSyncRow({ orgId, ruleId: "receive", rowId: row.id })
+      expect((await item(row.id, I1))?.state).toBe("unknown")
+      return row
+    }
+    // It landed (the owner saw it in the app's history): recorded, nothing sent.
+    const landed = await unknownRow(7)
+    const sends = shop.sends
+    await expect(
+      resolveUnknownSync(await asHeld(clerkId), t.id, {
+        ruleId: "receive",
+        rowId: landed.id,
+        outcome: "applied",
+      }),
+    ).rejects.toThrow("only the table's owner")
+    await resolveUnknownSync(await asHeld(ownerId), t.id, {
+      ruleId: "receive",
+      rowId: landed.id,
+      outcome: "applied",
+    })
+    await runSyncRow({ orgId, ruleId: "receive", rowId: landed.id })
+    expect(shop.sends).toBe(sends)
+    expect(await item(landed.id, I1)).toMatchObject({ appliedQty: 7, state: "applied" })
+    const audit = await withSystemDb("sync-test-audit", (db) =>
+      db
+        .select({ actorId: auditLog.actorId, metadata: auditLog.metadata })
+        .from(auditLog)
+        .where(
+          and(eq(auditLog.orgId, orgId), eq(auditLog.action, "dashboard_table_sync:resolved")),
+        ),
+    )
+    expect(audit.some((a) => a.actorId === ownerId)).toBe(true)
+    // It did not land: forgotten, and the row is received again with a fresh request.
+    const lost = await unknownRow(4)
+    shop.effects = []
+    // The first send of `lost` did land in this fake; say "not applied" after undoing it there.
+    level(I1).available -= 4
+    await resolveUnknownSync(await asHeld(ownerId), t.id, {
+      ruleId: "receive",
+      rowId: lost.id,
+      outcome: "not_applied",
+    })
+    await runSyncRow({ orgId, ruleId: "receive", rowId: lost.id })
+    expect(shop.effects).toHaveLength(1)
+    expect(await item(lost.id, I1)).toMatchObject({ appliedQty: 4, state: "applied" })
+  })
+
   it("enabling a rule on a table with a row already in state records a baseline, no call; later edits move the difference", async () => {
     const owner = await asHeld(ownerId)
     const t = await createTable(owner, { name: `Baseline ${++n}`, columns: COLUMNS })

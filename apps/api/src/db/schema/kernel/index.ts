@@ -151,6 +151,8 @@ export {
   dashboardTableChanges,
   dashboardTableSyncLedger,
   dashboardTables,
+  type StoredSyncActor,
+  type StoredSyncRule,
   SYNC_LEDGER_STATES,
   type SyncLedgerState,
 } from "./dashboard-tables"
