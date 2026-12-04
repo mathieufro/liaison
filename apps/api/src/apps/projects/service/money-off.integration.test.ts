@@ -308,7 +308,7 @@ describe("a project turned off", () => {
       UPDATE app_invoicing.documents
          SET counterparty_name = 'Maison Delorme', counterparty_country = 'DE',
              counterparty_address = 'Hauptstrasse 1, 10115 Berlin',
-             counterparty_email = 'billing@delorme.example', counterparty_vat_id = 'DE811907980',
+             counterparty_email = 'billing@delorme.example', counterparty_vat_id = 'DE298765432',
              billing_line1 = 'Hauptstrasse 1', billing_postcode = '10115', billing_city = 'Berlin',
              billing_country_code = 'DE'
        WHERE id = ${issued.documentId}::uuid`)
