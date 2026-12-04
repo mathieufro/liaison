@@ -293,13 +293,16 @@ async function measure(n: number): Promise<SizeResult> {
       orgs: n,
       api: {
         boots: apiBoots,
-        readyMs: median(apiBoots.map((b) => b.readyMs)),
+        // The fastest boot, as for rss: a busy machine only ever adds time to a boot, so the
+        // minimum is its own cost; a median moved with the load of the moment (5409 vs 4500 ms
+        // on a box at 95% CPU, 2026-12-04) and failed the 1.2x bound with nothing growing.
+        readyMs: Math.min(...apiBoots.map((b) => b.readyMs)),
         rssKb: Math.min(...apiBoots.map((b) => b.rssKb)),
         transactions: median(apiBoots.map((b) => b.transactions ?? Number.NaN)),
       },
       worker: {
         boots: workerBoots,
-        readyMs: median(workerBoots.map((b) => b.readyMs)),
+        readyMs: Math.min(...workerBoots.map((b) => b.readyMs)),
         rssKb: Math.min(...workerBoots.map((b) => b.rssKb)),
       },
       touch: { matchSerial, matchBurst, mismatchSerial, mismatchBurst },
@@ -334,8 +337,8 @@ describe("S19: boot flat in the org count, first touch bounded", () => {
         const r = await measure(n)
         results.set(n, r)
         console.log(
-          `boot-flat N=${n}: api ready ${Math.round(r.api.readyMs)} ms, rss ${Math.round(r.api.rssKb / MB)} MB, ` +
-            `tx ${r.api.transactions}; worker ready ${Math.round(r.worker.readyMs)} ms, rss ${Math.round(r.worker.rssKb / MB)} MB ` +
+          `boot-flat N=${n}: api ready ${Math.round(r.api.readyMs)} ms (fastest of ${r.api.boots.map((b) => Math.round(b.readyMs)).join("/")}), rss ${Math.round(r.api.rssKb / MB)} MB, ` +
+            `tx ${r.api.transactions}; worker ready ${Math.round(r.worker.readyMs)} ms (fastest of ${r.worker.boots.map((b) => Math.round(b.readyMs)).join("/")}), rss ${Math.round(r.worker.rssKb / MB)} MB ` +
             `(per boot: api ${r.api.boots.map((b) => Math.round(b.rssKb / MB)).join("/")}, ` +
             `worker ${r.worker.boots.map((b) => Math.round(b.rssKb / MB)).join("/")} MB); ` +
             `touch p95 match ${Math.round(r.touch.matchSerial.p95)}/${Math.round(r.touch.matchBurst.p95)} ms, ` +
