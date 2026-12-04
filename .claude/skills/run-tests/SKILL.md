@@ -65,7 +65,9 @@ L="bun run scripts/with-test-lock.ts --"
 $L bun test scripts/lint-copy-dashes.test.ts
 # no database needed (a pure test): the slot alone
 bun run scripts/with-test-lock.ts --slot-only -- bun test scripts/lib/foo.test.ts
-# types: tsgo on the packages your change touches (light lane), never a full tsc locally
+# types: tsgo on the projects your change touches (light lane), never a full tsc locally.
+# Scoped to the merge base with origin/main plus staged, unstaged and untracked files;
+# a package.json/lockfile/tsconfig change runs every project and says why.
 bun run typecheck:changed
 ```
 
