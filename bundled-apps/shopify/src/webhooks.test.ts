@@ -16,8 +16,11 @@
 //   • Downstream emit failure ⇒ 5xx, ledger row `failed`, the retry re-runs.
 //   • inventory_levels/update short-circuits when not in allowlist.
 import { describe, expect, it } from "bun:test"
-import type { AppContext } from "@liaison/app-sdk"
+import type { AppContext, StoreClient } from "@liaison/app-sdk"
 import { channelName, loadDeclaredEmits } from "./lib/emit.testutil"
+import { memStoreClient } from "./lib/mem-store.testutil"
+import { VARIANT_SWAPS_COLLECTION, writeSwapRecord } from "./lib/variant-swaps"
+import { FLAGGED_ORDERS_COLLECTION } from "./order-lines-check"
 import { rs_sale_get } from "./sales"
 import {
   appUninstalledHandler,
@@ -28,6 +31,7 @@ import {
   draftOrdersDeleteHandler,
   draftOrdersUpdateHandler,
   inventoryLevelsUpdateHandler,
+  LINE_CHECK_DELAY_MS,
   ordersCreateHandler,
   ordersUpdatedHandler,
   productsCreateHandler,
@@ -56,12 +60,12 @@ interface CtxSpy {
   channels: string[]
   resolveContactCalls: Array<{ email?: string; name?: string; externalId?: string }>
   failNextEmit: boolean
-  jobs: Array<{ name: string; payload: unknown }>
+  jobs: Array<{ name: string; payload: unknown; opts?: unknown }>
   // Concurrency knobs.
   uniqueInsert: boolean // when true, second insert with the same webhookId throws.
 }
 
-function makeCtx(): { ctx: AppContext; spy: CtxSpy } {
+function makeCtx(store: StoreClient = memStoreClient().store): { ctx: AppContext; spy: CtxSpy } {
   const spy: CtxSpy = {
     inserts: [],
     updates: [],
@@ -148,9 +152,10 @@ function makeCtx(): { ctx: AppContext; spy: CtxSpy } {
       spy.channels.push(channelName("shopify", e.entity, e.action))
       spy.emits.push(e)
     },
-    enqueueJob: async (name: string, payload: unknown) => {
-      spy.jobs.push({ name, payload })
+    enqueueJob: async (name: string, payload: unknown, opts?: unknown) => {
+      spy.jobs.push({ name, payload, opts })
     },
+    store,
     resolveContact: async (params: { email?: string; name?: string; externalId?: string }) => {
       spy.resolveContactCalls.push(params)
       return {}
@@ -1339,18 +1344,23 @@ describe("orders/create and orders/updated queue the order's canonical-variant c
     line_items: [{ ...FIXTURE_ORDER.line_items[0], fulfillable_quantity: 1 }],
   }
 
-  it("queues check-order-lines for an order with units left to ship", async () => {
+  it("queues one debounced check-order-lines per order with units left to ship", async () => {
     const { ctx, spy } = makeCtx()
     await ordersCreateHandler(open, ctx, HDR("wh-check-1"))
     await ordersUpdatedHandler(open, ctx, HDR("wh-check-2"))
-    expect(spy.jobs).toEqual([
-      { name: "check-order-lines", payload: { orderId: "1001" } },
-      { name: "check-order-lines", payload: { orderId: "1001" } },
-    ])
+    const job = {
+      name: "check-order-lines",
+      payload: { orderId: "1001" },
+      opts: { jobId: "check-order-lines:1001", delay: LINE_CHECK_DELAY_MS },
+    }
+    // The queue drops the second enqueue on the shared job id.
+    expect(spy.jobs).toEqual([job, job])
   })
 
-  it("does not queue it for a shipped or cancelled order", async () => {
-    const { ctx, spy } = makeCtx()
+  it("does not queue it for a shipped or cancelled order, and resolves a flagged one at once", async () => {
+    const { store, docs } = memStoreClient()
+    await store.set(FLAGGED_ORDERS_COLLECTION, "1001", { count: 1 })
+    const { ctx, spy } = makeCtx(store)
     const shipped = { ...open, line_items: [{ ...open.line_items[0], fulfillable_quantity: 0 }] }
     await ordersUpdatedHandler(shipped, ctx, HDR("wh-check-3"))
     await ordersUpdatedHandler(
@@ -1359,24 +1369,97 @@ describe("orders/create and orders/updated queue the order's canonical-variant c
       HDR("wh-check-4"),
     )
     expect(spy.jobs).toEqual([])
+    const resolved = spy.emits.filter((e) => e.action === "noncanonical_lines")
+    expect(resolved).toHaveLength(1)
+    expect(resolved[0]).toMatchObject({ entityId: "1001", data: { count: 0 } })
+    expect(docs.size).toBe(0)
+  })
+})
+
+describe("orders/updated carries Liaison's own variant swap records, once", () => {
+  const swap = {
+    lineItemId: "77",
+    from: "8001",
+    fromSku: "K1-OLD",
+    to: "8002",
+    toSku: "ACME-K1",
+    qty: 1,
+    keptOnOldLine: 0,
+  }
+  const before = {
+    ...FIXTURE_ORDER,
+    line_items: [
+      {
+        id: 77,
+        variant_id: 8001,
+        sku: "K1-OLD",
+        quantity: 1,
+        current_quantity: 1,
+        fulfillable_quantity: 1,
+      },
+    ],
+  }
+  const after = {
+    ...FIXTURE_ORDER,
+    line_items: [
+      {
+        id: 77,
+        variant_id: 8001,
+        sku: "K1-OLD",
+        quantity: 1,
+        current_quantity: 0,
+        fulfillable_quantity: 0,
+      },
+      {
+        id: 78,
+        variant_id: 8002,
+        sku: "ACME-K1",
+        quantity: 1,
+        current_quantity: 1,
+        fulfillable_quantity: 1,
+      },
+    ],
+  }
+  const swapsOf = (e: { data?: unknown } | undefined) =>
+    (e?.data as { variantSwaps?: unknown } | undefined)?.variantSwaps
+
+  it("hands a recorded swap out on the update that shows it landed, and never again", async () => {
+    const { store, docs } = memStoreClient()
+    await writeSwapRecord(store, "1001:77:9", "1001", swap)
+    const { ctx, spy } = makeCtx(store)
+    // An unrelated update before the commit (a tag): the swap has not landed.
+    await ordersUpdatedHandler(before, ctx, HDR("wh-swap-1"))
+    await ordersUpdatedHandler(after, ctx, HDR("wh-swap-2"))
+    await ordersUpdatedHandler(after, ctx, HDR("wh-swap-3"))
+    const updated = spy.emits.filter((e) => e.action === "updated")
+    expect(swapsOf(updated[0])).toBeUndefined()
+    expect(swapsOf(updated[1])).toEqual([swap])
+    expect(swapsOf(updated[2])).toBeUndefined()
+    expect(docs.get(`${VARIANT_SWAPS_COLLECTION}/1001:77:9`)?.data.state).toBe("delivered")
   })
 
-  it("carries Liaison's variant swaps from the order's attributes, and nothing on other orders", async () => {
+  it("a marker a buyer wrote in the cart attributes is not a swap", async () => {
     const { ctx, spy } = makeCtx()
-    const marker = JSON.stringify([
+    const forged = JSON.stringify([
       { from: "8001", fromSku: "K1-OLD", to: "8002", toSku: "ACME-K1", qty: 1 },
     ])
     await ordersUpdatedHandler(
-      { ...open, note_attributes: [{ name: "liaison_variant_swaps", value: marker }] },
+      { ...after, note_attributes: [{ name: "liaison_variant_swaps", value: forged }] },
       ctx,
-      HDR("wh-check-5"),
+      HDR("wh-swap-4"),
     )
-    await ordersUpdatedHandler(open, ctx, HDR("wh-check-6"))
+    expect(swapsOf(spy.emits.find((e) => e.action === "updated"))).toBeUndefined()
+  })
+
+  it("a failed emit leaves the record to the redelivery", async () => {
+    const { store } = memStoreClient()
+    await writeSwapRecord(store, "1001:77:9", "1001", swap)
+    const { ctx, spy } = makeCtx(store)
+    spy.failNextEmit = true
+    await ordersUpdatedHandler(after, ctx, HDR("wh-swap-5"))
+    await ordersUpdatedHandler(after, ctx, HDR("wh-swap-5"))
     const updated = spy.emits.filter((e) => e.action === "updated")
-    expect((updated[0]?.data as { variantSwaps?: unknown } | undefined)?.variantSwaps).toEqual([
-      { from: "8001", fromSku: "K1-OLD", to: "8002", toSku: "ACME-K1", qty: 1 },
-    ])
-    expect(updated[1]?.data).not.toHaveProperty("variantSwaps")
+    expect(swapsOf(updated[0])).toEqual([swap])
   })
 })
 

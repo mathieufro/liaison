@@ -29,8 +29,9 @@ import { emitEvent } from "./lib/emit"
 import { connectedShopDomains, ensureInstallMetadata } from "./lib/get-client"
 import { shopifyWebhookVerifier } from "./lib/hmac"
 import { loadInstallMetadata } from "./lib/install-metadata"
-import { parseSwapMarker, SWAP_MARKER_KEY } from "./mutations/order-edit-swap"
+import { landedSwaps, type VariantSwap } from "./lib/variant-swaps"
 import { FULFILLED_BY_TAG_PREFIX, MIRROR_TAG } from "./mutations/orders-mirror"
+import { clearNoncanonicalOrder } from "./order-lines-check"
 import { forgetSaleSnapshotsOf, recordSaleSnapshot } from "./sales"
 
 export { shopifyWebhookVerifier }
@@ -194,6 +195,8 @@ interface ShopifyOrderPayload {
     sku?: string | null
     title?: string
     quantity?: number
+    /** The quantity minus the units an edit or a refund removed. */
+    current_quantity?: number | null
     price?: string
     price_set?: ShopifyMoneyBag
     requires_shipping?: boolean
@@ -505,9 +508,6 @@ function normalizeOrder(p: ShopifyOrderPayload, headers: WebhookHeaders | undefi
     // The buyer's VAT / tax registration number, from a checkout attribute named for it. Null when
     // the buyer gave none (invoicing then prints no VAT id and never treats the sale as B2B).
     buyerTaxId: buyerTaxIdFromNoteAttributes(p.note_attributes),
-    // The same-price variant swaps Liaison made on the order (order_edit_swap_variant): Invoicing
-    // reads a line change they explain as no billable change. Present only on a swapped order.
-    ...(variantSwapsOf(p).length > 0 ? { variantSwaps: variantSwapsOf(p) } : {}),
     // An order another sales channel took, mirrored here (orders_mirror_external): Invoicing does
     // not invoice it unless the channel is turned on there, Boxtal ships only merchant ones.
     // Present only on a mirrored order.
@@ -523,6 +523,8 @@ function normalizeOrder(p: ShopifyOrderPayload, headers: WebhookHeaders | undefi
       id: li.id == null ? null : String(li.id),
       title: li.title ?? null,
       quantity: li.quantity ?? 1,
+      // Units still on the line after edits and refunds (absent on an older payload).
+      currentQuantity: li.current_quantity ?? null,
       priceSet: pickMoneyBag(li.price_set, li.price ?? "0", currency),
       // False for digital goods (license keys, downloads) — the seam consumers
       // use to separate software lines from physical goods.
@@ -609,6 +611,8 @@ async function runTopic<P>(
     entityId: string
     data: unknown
     metadata: Record<string, unknown>
+    /** Runs once the event is emitted (a failed emit leaves it undone for the redelivery). */
+    afterEmit?: () => Promise<void>
   } | null>,
 ): Promise<WebhookResult> {
   const webhookId = header(headers, "x-shopify-webhook-id")
@@ -646,6 +650,7 @@ async function runTopic<P>(
     // other order could drop the event for good.
     if (ev) {
       await emit(ctx, ev.entity, ev.action, ev.entityId, ev.data, ev.metadata)
+      await ev.afterEmit?.()
     }
     await recordOutcome(ctx, existing, delivery, "processed")
     return OK
@@ -666,12 +671,27 @@ async function runTopic<P>(
  * a corrected order resolves it. An order with nothing left to ship is not checked.
  */
 async function queueLineCheck(ctx: AppContext, p: ShopifyOrderPayload): Promise<void> {
-  if (p.cancelled_at) return
-  const open = (p.line_items ?? []).some(
-    (li) => li.variant_id != null && (li.fulfillable_quantity ?? 0) > 0,
+  const orderId = String(p.id)
+  const open =
+    !p.cancelled_at &&
+    (p.line_items ?? []).some((li) => li.variant_id != null && (li.fulfillable_quantity ?? 0) > 0)
+  if (!open) {
+    // Nothing left to ship on a catalog line (shipped, refunded or edited off): a flagged order's
+    // item resolves now, with no Shopify read.
+    await clearNoncanonicalOrder(ctx, orderId, p.name ?? null)
+    return
+  }
+  // One check per order for a burst of updates (tags, notes, an edit): the first enqueue waits
+  // LINE_CHECK_DELAY_MS and every update in that window is dropped on its job id.
+  await ctx.enqueueJob(
+    "check-order-lines",
+    { orderId },
+    { jobId: `check-order-lines:${orderId}`, delay: LINE_CHECK_DELAY_MS },
   )
-  if (open) await ctx.enqueueJob("check-order-lines", { orderId: String(p.id) })
 }
+
+/** How long the canonical-variant check of an order waits for the updates that follow. */
+export const LINE_CHECK_DELAY_MS = 30_000
 
 /** The sales channel a mirrored order came from (orders-mirror.ts tags), or null. */
 export function salesChannelOf(tags: string | string[] | null | undefined): {
@@ -692,12 +712,6 @@ export function salesChannelOf(tags: string | string[] | null | undefined): {
     externalOrderId: value("external:"),
     fulfilledBy: value(FULFILLED_BY_TAG_PREFIX) === "marketplace" ? "marketplace" : "merchant",
   }
-}
-
-/** The variant swaps Liaison made on the order (order_edit_swap_variant's marker), if any. */
-function variantSwapsOf(p: ShopifyOrderPayload) {
-  const marker = (p.note_attributes ?? []).find((a) => a.name === SWAP_MARKER_KEY)
-  return parseSwapMarker(marker?.value)
 }
 
 /** orders/create — emit shopify:order_created with the Phase-17 contract fields. */
@@ -753,11 +767,17 @@ export async function ordersUpdatedHandler(
     const p = payload as ShopifyOrderPayload
     const norm = normalizeOrder(p, headers)
     await queueLineCheck(ctx, p)
+    // The same-price variant swaps Liaison made on the order (order_edit_swap_variant), read from
+    // the app's own record and handed out once, on the update that shows them landed: Invoicing
+    // reads that line change as no billable change. Present only then.
+    const landed = await landedSwaps(ctx.store, norm.orderId, p.line_items ?? [])
+    const variantSwaps: VariantSwap[] = landed.swaps
     return {
       entity: "order",
       action: "updated",
       entityId: norm.orderId,
-      data: norm,
+      data: variantSwaps.length > 0 ? { ...norm, variantSwaps } : norm,
+      afterEmit: landed.markDelivered,
       metadata: {
         shopify_webhook_id: header(headers, "x-shopify-webhook-id"),
         market: p.market?.name ?? p.market?.id ?? "default",

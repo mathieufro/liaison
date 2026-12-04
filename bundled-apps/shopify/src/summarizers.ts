@@ -2021,7 +2021,9 @@ export function summarizeOrderEditSwapVariant(
   if (ctx && from && to) {
     lines.push(
       `${String(ctx.quantity)} unfulfilled unit(s) of ${str(from.sku) ?? gidShort(from.variantId)} (${str(from.productStatus) ?? "?"}) move to ${str(to.sku) ?? gidShort(to.variantId)} (${str(to.productTitle) ?? "?"})`,
-      `Unit price kept: ${String(ctx.unitPrice)} ${String(ctx.currency)} (new variant ${String(ctx.newVariantPrice)}, discount ${String(ctx.discountPerUnit)} per unit)`,
+      ctx.newVariantPrice === undefined
+        ? `Unit price kept: ${String(ctx.unitPrice)} ${String(ctx.currency)}`
+        : `Unit price kept: ${String(ctx.unitPrice)} ${String(ctx.currency)} (new variant ${String(ctx.newVariantPrice)}, discount ${String(ctx.discountPerUnit)} per unit)`,
       `Order total unchanged: ${String(ctx.orderTotal)} ${String(ctx.currency)}`,
     )
     if (typeof ctx.keptOnOldLine === "number" && ctx.keptOnOldLine > 0)
@@ -2031,7 +2033,9 @@ export function summarizeOrderEditSwapVariant(
       `Line ${gidShort(p.lineItemId)} moves to ${p.variantId ? gidShort(p.variantId) : "the canonical variant of its product code"}`,
     )
   }
-  lines.push("No stock is put back on the old variant; the customer is not notified")
+  lines.push(
+    "The old variant's unshipped units go back in stock (the new variant's are reserved); the customer is not notified",
+  )
   const name = ctx ? str(ctx.orderName) : null
   return Promise.resolve({
     kind: "order_edit_swap_variant",

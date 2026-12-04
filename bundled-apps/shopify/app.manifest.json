@@ -1301,7 +1301,7 @@
       }
     },
     "order_edit_swap_variant_preview": {
-      "description": "DRY RUN of order_edit_swap_variant: begins the same order edit in Shopify, stages it (the new variant for the line's unfulfilled units, a per-unit discount so the customer keeps paying the line's current unit price after all discounts, the old line down to its shipped units) and compares the edited total with the order's, then drops the edit: nothing changes on the order. Answers what the swap would do (from, to, quantity, unitPrice, newVariantPrice, discountPerUnit, orderTotal, totalAfter) or refuses exactly as the swap would (cancelled or closed order, nothing unfulfilled, a new variant cheaper than the kept price, a different total, Shopify's own refusal such as an order it cannot edit, quoted verbatim). Use it before proposing a swap.",
+      "description": "DRY RUN of order_edit_swap_variant (needs the same write access: it opens a real, never committed, order edit session in Shopify, one per call; not a read and never a dashboard source): begins the same order edit in Shopify, stages it (the new variant for the line's unfulfilled units, a per-unit discount so the customer keeps paying the line's current unit price after all discounts, the old line down to its shipped units) and compares the edited total with the order's, then drops the edit: nothing changes on the order. Answers what the swap would do (from, to, quantity, unitPrice, movedTotal, newVariantPrice, discountPerUnit, orderTotal, totalAfter) or refuses exactly as the swap would (cancelled or closed order, nothing unfulfilled, a new variant cheaper than the kept price, a different total, Shopify's own refusal such as an order it cannot edit, quoted verbatim). Use it before proposing a swap.",
       "searchKeywords": [
         "variante",
         "variant",
@@ -1314,11 +1314,10 @@
         "preview"
       ],
       "requiredScopes": [
-        "shopify:orders:read"
+        "shopify:orders:write"
       ],
       "handler": "order_edit_swap_variant_preview",
       "timeoutMs": 60000,
-      "readOnly": true,
       "deferLoading": true,
       "params": {
         "type": "object",
@@ -1344,7 +1343,7 @@
       }
     },
     "order_edit_swap_variant": {
-      "description": "SWAP AN ORDER LINE ONTO THE RIGHT VARIANT, same price: moves a line's UNFULFILLED units onto another variant (by default the canonical variant of the line's product code, the one stock is counted on) through a Shopify order edit, keeping the unit price the customer pays (the line's price after all its discounts) with a per-unit discount on the new line, so the order total does not change; the edit is checked before it is committed and refused otherwise. Shipped units stay on the old line. No stock goes back to the old variant (restock off) and the customer is not notified. Refused on a cancelled or closed order, when nothing is left to ship, when the new variant sells below the kept price (that would need a surcharge), when the edited total would differ, and when Shopify refuses the edit (quoted verbatim). Invoicing reads it as no billable change: no credit note, no reissue. Find the lines with orders_noncanonical_lines; check one with order_edit_swap_variant_preview first.",
+      "description": "SWAP AN ORDER LINE ONTO THE RIGHT VARIANT, same price: moves a line's UNFULFILLED units onto another variant (by default the canonical variant of the line's product code, the one stock is counted on) through a Shopify order edit, keeping the unit price the customer pays (the line's price after all its discounts) with a discount on the new line spread in whole cents (two lines of the new variant when it does not divide by the units), so the order total does not change; the edit is checked before it is committed and refused otherwise. Shipped units stay on the old line. The old line's unshipped units go back to the old variant's stock (restock), so the product code's stock counts them once, on the new variant; the customer is not notified. Refused on a cancelled or closed order, when nothing is left to ship, when the new variant sells below the kept price (that would need a surcharge), when the edited total would differ, and when Shopify refuses the edit (quoted verbatim). Invoicing reads it as no billable change: no credit note, no reissue. Find the lines with orders_noncanonical_lines; check one with order_edit_swap_variant_preview first.",
       "searchKeywords": [
         "variante",
         "variant",

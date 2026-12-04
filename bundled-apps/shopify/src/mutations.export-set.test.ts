@@ -83,7 +83,7 @@ const EXPECTED_EXPORTS: ReadonlyArray<string> = [
   "order_update_preflight",
   "orders_mirror_external",
   "orders_mirror_external_cancel",
-  "parseSwapMarker",
+  "planSwap",
   "previewSwap",
   "products_create",
   "products_delete",

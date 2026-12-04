@@ -103,9 +103,8 @@ export {
   order_edit_swap_variant,
   order_edit_swap_variant_preflight,
   order_edit_swap_variant_preview,
-  parseSwapMarker,
+  planSwap,
   previewSwap,
-  type SwapMarkerEntry,
   type SwapPreview,
 } from "./mutations/order-edit-swap"
 export {

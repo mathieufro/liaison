@@ -13,7 +13,8 @@ import {
   K1_LEGACY,
   K1_LIVE,
 } from "./canonical.testutil"
-import { checkOrderLines, readNoncanonicalPage } from "./order-lines-check"
+import { memStoreClient } from "./lib/mem-store.testutil"
+import { checkOrderLines, clearNoncanonicalOrder, readNoncanonicalPage } from "./order-lines-check"
 
 function line(id: number, v: FakeVariant, unfulfilled: number) {
   return {
@@ -40,12 +41,13 @@ function order(id: number, lines: ReturnType<typeof line>[], extra: Record<strin
   }
 }
 
-function emitter() {
+function emitter(store = memStoreClient().store) {
   const events: Array<{ entity: string; action: string; entityId?: string; data?: unknown }> = []
-  const ctx: Pick<AppContext, "emit"> = {
+  const ctx: Pick<AppContext, "emit" | "store"> = {
     emit: async (e) => {
       events.push(e)
     },
+    store,
   }
   return { ctx, events }
 }
@@ -79,15 +81,48 @@ describe("checkOrderLines (the job the order webhooks queue)", () => {
     expect(out.summary).toContain("should be ACME-K1")
   })
 
-  it("a clean order emits count 0 (resolves an open item), with no catalog scan", async () => {
-    const o = order(10, [line(1, K1_LIVE, 1)])
+  it("a clean order emits count 0 only when it was flagged (resolves the item), with no catalog scan", async () => {
+    const legacy = order(10, [line(1, K1_LEGACY, 1)])
+    const clean = order(10, [line(1, K1_LIVE, 1)])
+    let current = legacy
+    const { io, ops } = fakeShop(ALL_VARIANTS, (op) =>
+      op === "NoncanonicalOrder" ? { order: current } : undefined,
+    )
+    const { ctx, events } = emitter()
+    expect((await checkOrderLines(io, ctx, "10")).count).toBe(1)
+    current = clean
+    ops.length = 0
+    expect((await checkOrderLines(io, ctx, "gid://shopify/Order/10")).count).toBe(0)
+    expect(events[1]).toMatchObject({ entityId: "10", data: { count: 0 } })
+    expect(ops).toEqual(["NoncanonicalOrder"])
+    // Every later update of the clean order announces nothing.
+    await checkOrderLines(io, ctx, "10")
+    expect(events).toHaveLength(2)
+  })
+
+  it("an order never flagged emits nothing when it is clean", async () => {
+    const o = order(15, [line(1, K1_LIVE, 1)])
+    const { io } = fakeShop(ALL_VARIANTS, (op) =>
+      op === "NoncanonicalOrder" ? { order: o } : undefined,
+    )
+    const { ctx, events } = emitter()
+    expect((await checkOrderLines(io, ctx, "15")).count).toBe(0)
+    expect(events).toEqual([])
+  })
+
+  it("an update that leaves nothing to ship resolves a flagged order with no Shopify read", async () => {
+    const o = order(16, [line(1, K1_LEGACY, 1)])
     const { io, ops } = fakeShop(ALL_VARIANTS, (op) =>
       op === "NoncanonicalOrder" ? { order: o } : undefined,
     )
     const { ctx, events } = emitter()
-    expect((await checkOrderLines(io, ctx, "gid://shopify/Order/10")).count).toBe(0)
-    expect(events[0]).toMatchObject({ entityId: "10", data: { count: 0 } })
-    expect(ops).toEqual(["NoncanonicalOrder"])
+    await checkOrderLines(io, ctx, "16")
+    ops.length = 0
+    await clearNoncanonicalOrder(ctx, "16", "#16")
+    expect(events[1]).toMatchObject({ entityId: "16", data: { count: 0, name: "#16" } })
+    expect(ops).toEqual([])
+    await clearNoncanonicalOrder(ctx, "16", "#16")
+    expect(events).toHaveLength(2)
   })
 
   it("never flags a demo (stock_exclude) unit, a shipped legacy line or a cancelled order", async () => {

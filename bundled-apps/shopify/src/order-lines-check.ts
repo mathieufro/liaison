@@ -8,7 +8,9 @@
 // - `check-order-lines` (job, enqueued by the orders/create and orders/updated webhooks): checks
 //   one order and emits `order:noncanonical_lines`, which the attention translation turns into ONE
 //   item per order (deduped on the order id) naming each line, its canonical variant and the fix
-//   (`order_edit_swap_variant`); a later check with no such line (count 0) resolves it.
+//   (`order_edit_swap_variant`); a later check with no such line (count 0) resolves it. The webhooks
+//   debounce it per order (one job id, a short delay), and a clean order is announced only when it
+//   was flagged before (collection `noncanonical_orders`).
 //
 // Only unfulfilled units matter: a line whose units all shipped is history. A stock_exclude
 // variant (demo or replacement unit) is never flagged. Every failed read throws: the read tool
@@ -248,9 +250,28 @@ function summaryOf(lines: NoncanonicalLine[]): string {
 }
 
 /** Checks one order and emits the result (also when clean, which resolves an open item). */
+/** Orders whose last check flagged lines (app store), so only a change of state is announced. */
+export const FLAGGED_ORDERS_COLLECTION = "noncanonical_orders"
+
+type CheckCtx = Pick<AppContext, "emit" | "store">
+
+async function announce(ctx: CheckCtx, event: NoncanonicalEvent): Promise<void> {
+  await ctx.emit({
+    entity: "order",
+    action: "noncanonical_lines",
+    entityId: event.orderId,
+    data: event,
+  })
+}
+
+/**
+ * Checks one order. An order with flagged lines is announced (the attention item names them) and
+ * remembered; a clean order is announced (count 0, resolving the item) only when it was flagged
+ * before, so the routine updates of a clean order emit nothing.
+ */
 export async function checkOrderLines(
   io: ShopIo,
-  ctx: Pick<AppContext, "emit">,
+  ctx: CheckCtx,
   orderId: string,
 ): Promise<NoncanonicalEvent> {
   const gidValue = orderGid(orderId)
@@ -266,13 +287,39 @@ export async function checkOrderLines(
     summary: summaryOf(lines),
     lines,
   }
-  await ctx.emit({
-    entity: "order",
-    action: "noncanonical_lines",
-    entityId: event.orderId,
-    data: event,
-  })
+  if (event.count > 0) {
+    await announce(ctx, event)
+    await ctx.store.set(FLAGGED_ORDERS_COLLECTION, event.orderId, {
+      count: event.count,
+      checkedAt: new Date().toISOString(),
+    })
+  } else if (await ctx.store.get(FLAGGED_ORDERS_COLLECTION, event.orderId)) {
+    await announce(ctx, event)
+    await ctx.store.delete(FLAGGED_ORDERS_COLLECTION, event.orderId)
+  }
   return event
+}
+
+/**
+ * An order update that leaves no unit to ship on a catalog line (a refund or edit took the legacy
+ * units off, or it shipped): when the order was flagged, its item is resolved at once (count 0),
+ * with no Shopify read.
+ */
+export async function clearNoncanonicalOrder(
+  ctx: CheckCtx,
+  orderId: string,
+  name: string | null,
+): Promise<void> {
+  if (!(await ctx.store.get(FLAGGED_ORDERS_COLLECTION, orderId))) return
+  await announce(ctx, {
+    orderId,
+    orderGid: orderGid(orderId),
+    name,
+    count: 0,
+    summary: summaryOf([]),
+    lines: [],
+  })
+  await ctx.store.delete(FLAGGED_ORDERS_COLLECTION, orderId)
 }
 
 export async function checkOrderLinesJob(

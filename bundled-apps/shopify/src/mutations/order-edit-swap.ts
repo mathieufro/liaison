@@ -1,30 +1,35 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// `order_edit_swap_variant` (gated) and `order_edit_swap_variant_preview` (read only): move an
-// order line's UNFULFILLED units onto another variant of the same product (by default the
-// canonical variant of its product code, ../canonical.ts) at the price the customer pays, through
-// Shopify's order editing:
+// `order_edit_swap_variant` (gated) and `order_edit_swap_variant_preview`: move an order line's
+// UNFULFILLED units onto another variant of the same product (by default the canonical variant of
+// its product code, ../canonical.ts) at the price the customer pays, through Shopify's order editing:
 //
 //   orderEditBegin
-//   -> orderEditAddVariant(new variant, the unfulfilled quantity)
-//   -> orderEditAddLineItemDiscount (new variant's price - the kept unit price, per unit)
-//   -> orderEditSetQuantity(old line, its fulfilled quantity, restock: false)
+//   -> orderEditAddVariant(new variant) + orderEditAddLineItemDiscount, per part (below)
+//   -> orderEditSetQuantity(old line, its fulfilled quantity, restock: true)
 //   -> the calculated order's total must equal the order's current total
 //   -> orderEditCommit(notifyCustomer: false)
 //
-// The kept unit price is the old line's discounted unit price after ALL discounts (its own and the
-// order-level allocations). A new variant cheaper than that price would need a price increase: it
-// is refused. Any total difference (tax, rounding) is refused before the commit. An uncommitted
-// edit changes nothing: Shopify discards the calculated order.
+// The moved units keep what the customer pays for them after ALL discounts (the line's own and the
+// order-level allocations). When the whole line moves, that is the line's exact total (original
+// price x quantity - every allocation); otherwise the per-unit price after all discounts. The
+// discount on the new line is spread in whole cents: when it does not divide by the quantity the
+// new variant goes on two lines (the remainder cent on the second), so the moved total is exact.
+// A new variant cheaper than the kept price would need a price increase: it is refused. Any total
+// difference (tax, rounding) is refused before the commit. An uncommitted edit changes nothing.
 //
-// The preview runs the same steps up to the comparison and never commits (orderEditBegin and its
-// staged changes are invisible to the order and the customer), so it is a read: it is what the
-// approval card shows and what the stage-time preflight checks.
+// Restock: the old line's unfulfilled units go back to the old variant's stock. Its committed units
+// are released either way; without a restock its on_hand would drop too, while the new line commits
+// the same units on the new variant, so a product code (stock_by_code sums its variants) would
+// lose the units twice.
 //
-// Before the commit the edit writes a marker on the order (custom attribute
-// `liaison_variant_swaps`, the variants swapped and the quantity). Shopify's orders/updated webhook
-// for the commit carries it, so Invoicing reads the line change as a same-total variant swap and
-// neither reissues nor credits the invoice (see Invoicing's shopify-order-updated.ts).
+// The preview opens ONE edit session (begin + stage + compare, never committed): it calls
+// Shopify's order-editing mutations, so it is not a read: it needs shopify:orders:write and is
+// no dashboard source. The stage-time preflight only reads the order and the variants (no session).
+//
+// Before the commit the swap is recorded in the app's own store (../lib/variant-swaps.ts). The
+// orders/updated webhook that shows it landed carries it once, so Invoicing reads the line change
+// as a same-total variant swap and neither reissues nor credits the invoice.
 
 import { type AppContext, ToolError } from "@liaison/app-sdk"
 import {
@@ -38,21 +43,25 @@ import {
   type VariantFact,
 } from "../canonical"
 import { emitEvent } from "../lib/emit"
+import {
+  dropSwapRecord,
+  type SwapRecordStore,
+  swapRecordId,
+  writeSwapRecord,
+} from "../lib/variant-swaps"
 import { markExternalEffect, type PreflightResult, preflightRefusal } from "./shared"
-
-/** The order attribute that names the variant swaps Liaison made on an order. */
-export const SWAP_MARKER_KEY = "liaison_variant_swaps"
 
 const ORDER_QUERY = `
   query SwapOrder($id: ID!) {
     order(id: $id) {
       id name cancelledAt closed
       currentTotalPriceSet { presentmentMoney { amount currencyCode } }
-      customAttributes { key value }
       lineItems(first: 250) {
         nodes {
-          id name sku currentQuantity unfulfilledQuantity
+          id name sku quantity currentQuantity unfulfilledQuantity
           variant { id sku product { id title status } }
+          originalUnitPriceSet { presentmentMoney { amount currencyCode } }
+          discountAllocations { allocatedAmountSet { presentmentMoney { amount currencyCode } } }
           discountedUnitPriceAfterAllDiscountsSet { presentmentMoney { amount currencyCode } }
         }
         pageInfo { hasNextPage }
@@ -86,16 +95,8 @@ const ADD_DISCOUNT = `
 
 const SET_QUANTITY = `
   mutation SwapSetQuantity($id: ID!, $lineItemId: ID!, $quantity: Int!) {
-    orderEditSetQuantity(id: $id, lineItemId: $lineItemId, quantity: $quantity, restock: false) {
+    orderEditSetQuantity(id: $id, lineItemId: $lineItemId, quantity: $quantity, restock: true) {
       calculatedOrder { id totalPriceSet { presentmentMoney { amount currencyCode } } }
-      userErrors { field message }
-    }
-  }`
-
-const MARK = `
-  mutation SwapMarker($input: OrderInput!) {
-    orderUpdate(input: $input) {
-      order { id }
       userErrors { field message }
     }
   }`
@@ -123,6 +124,7 @@ interface OrderLine {
   id?: string | null
   name?: string | null
   sku?: string | null
+  quantity?: number | null
   currentQuantity?: number | null
   unfulfilledQuantity?: number | null
   variant?: {
@@ -130,6 +132,8 @@ interface OrderLine {
     sku?: string | null
     product?: { id?: string | null; title?: string | null; status?: string | null } | null
   } | null
+  originalUnitPriceSet?: MoneyBag | null
+  discountAllocations?: Array<{ allocatedAmountSet?: MoneyBag | null }> | null
   discountedUnitPriceAfterAllDiscountsSet?: MoneyBag | null
 }
 interface OrderNode {
@@ -138,7 +142,6 @@ interface OrderNode {
   cancelledAt?: string | null
   closed?: boolean | null
   currentTotalPriceSet?: MoneyBag | null
-  customAttributes?: Array<{ key?: string | null; value?: string | null }> | null
   lineItems?: {
     nodes?: OrderLine[] | null
     pageInfo?: { hasNextPage?: boolean | null } | null
@@ -179,13 +182,17 @@ function money(
   return { amount: n, currency: m.currencyCode }
 }
 
-/** Two amounts equal to the cent (Shopify's own rounding). */
-function sameAmount(a: number, b: number): boolean {
-  return Math.abs(a - b) < 0.005
+/** An amount in whole cents (Shopify's own rounding). */
+function cents(n: number): number {
+  return Math.round(n * 100)
 }
 
 function fixed(n: number): string {
   return (Math.round(n * 100) / 100).toFixed(2)
+}
+
+function fromCents(c: number): string {
+  return (c / 100).toFixed(2)
 }
 
 /** Throws Shopify's userErrors verbatim (no edit was made by a refused step). */
@@ -227,9 +234,34 @@ export interface SwapPlan {
   keptOnOldLine: number
   /** The unit price the customer pays on the old line, after all discounts. */
   unitPrice: number
+  /** What the customer pays for the moved units, in cents (see the file header). */
+  movedTotalCents: number
   currency: string
   orderTotal: number
-  attributes: Array<{ key: string; value: string }>
+}
+
+/**
+ * What the moved units cost the customer, in cents. The whole line moving: its exact total
+ * (original unit price x quantity - every discount allocated to it). Part of a line (some units
+ * shipped or removed): the per-unit price after all discounts, which Shopify rounds per unit.
+ */
+function movedTotalCents(line: OrderLine, moved: number, unitPrice: number): number {
+  const qty = line.quantity ?? 0
+  const allocations = line.discountAllocations
+  if (
+    qty === moved &&
+    (line.currentQuantity ?? 0) === moved &&
+    line.originalUnitPriceSet?.presentmentMoney?.amount != null &&
+    Array.isArray(allocations)
+  ) {
+    const original = cents(money(line.originalUnitPriceSet, "original unit price").amount) * qty
+    const discounted = allocations.reduce(
+      (sum, a) => sum + cents(money(a.allocatedAmountSet, "discount allocation").amount),
+      0,
+    )
+    return original - discounted
+  }
+  return cents(unitPrice) * moved
 }
 
 async function readPlan(io: ShopIo, p: SwapParams): Promise<SwapPlan> {
@@ -332,20 +364,34 @@ async function readPlan(io: ShopIo, p: SwapParams): Promise<SwapPlan> {
     quantity: unfulfilled,
     keptOnOldLine: current - unfulfilled,
     unitPrice: price.amount,
+    movedTotalCents: movedTotalCents(line, unfulfilled, price.amount),
     currency: total.currency,
     orderTotal: total.amount,
-    attributes: (order.customAttributes ?? []).flatMap((a) =>
-      typeof a.key === "string" ? [{ key: a.key, value: a.value ?? "" }] : [],
-    ),
   }
 }
 
-/** The staged (uncommitted) edit, checked: same total, same unit price. */
+/**
+ * The new variant's units and their per-unit discount in cents, so the discounts add up to
+ * `totalDiscount` exactly: one part when it divides by the quantity, else two (the second part's
+ * units carry one cent more).
+ */
+export function discountParts(
+  totalDiscount: number,
+  quantity: number,
+): Array<{ quantity: number; discountCents: number }> {
+  const base = Math.floor(totalDiscount / quantity)
+  const extra = totalDiscount - base * quantity
+  const parts = [{ quantity: quantity - extra, discountCents: base }]
+  if (extra > 0) parts.push({ quantity: extra, discountCents: base + 1 })
+  return parts.filter((p) => p.quantity > 0)
+}
+
+/** The staged (uncommitted) edit, checked: same moved total, same order total. */
 export interface StagedSwap {
   calculatedOrderId: string
   newVariantPrice: number
-  discountPerUnit: number
-  stagedUnitPrice: number
+  /** The new lines staged (one, or two when the discount does not divide by the quantity). */
+  parts: Array<{ quantity: number; discountCents: number; unitCents: number }>
   stagedTotal: number
 }
 
@@ -375,49 +421,84 @@ async function stage(io: ShopIo, plan: SwapPlan): Promise<StagedSwap> {
     )
   }
 
-  const added = await io.query<{
-    orderEditAddVariant?: {
-      calculatedLineItem?: { id?: string | null; originalUnitPriceSet?: MoneyBag | null } | null
-      userErrors?: UserErr[] | null
-    } | null
-  }>(ADD_VARIANT, { id: calc.id, variantId: plan.to.variantId, quantity: plan.quantity })
-  assertOk("orderEditAddVariant", added.orderEditAddVariant?.userErrors)
-  const newLine = added.orderEditAddVariant?.calculatedLineItem
-  if (!newLine?.id) throw refuse("SHOPIFY_EMPTY_PAYLOAD", "orderEditAddVariant answered no line")
-  const listPrice = money(newLine.originalUnitPriceSet, "price for the new variant").amount
-
-  if (listPrice < plan.unitPrice && !sameAmount(listPrice, plan.unitPrice)) {
-    throw refuse(
-      "PRICE_INCREASE_NEEDED",
-      `${describeVariant(plan.to)} sells at ${fixed(listPrice)} ${plan.currency}, below the ${fixed(plan.unitPrice)} the customer pays per unit: keeping the price would need a surcharge. Nothing was changed.`,
-    )
-  }
-  const discountPerUnit = sameAmount(listPrice, plan.unitPrice) ? 0 : listPrice - plan.unitPrice
-  let stagedUnitPrice = listPrice
-  if (discountPerUnit > 0) {
-    const disc = await io.query<{
-      orderEditAddLineItemDiscount?: {
-        calculatedLineItem?: { discountedUnitPriceSet?: MoneyBag | null } | null
+  const addVariant = async (quantity: number) => {
+    const added = await io.query<{
+      orderEditAddVariant?: {
+        calculatedLineItem?: { id?: string | null; originalUnitPriceSet?: MoneyBag | null } | null
         userErrors?: UserErr[] | null
       } | null
-    }>(ADD_DISCOUNT, {
-      id: calc.id,
-      lineItemId: newLine.id,
-      discount: {
-        description: "Price kept from the replaced line",
-        fixedValue: { amount: fixed(discountPerUnit), currencyCode: plan.currency },
-      },
-    })
-    assertOk("orderEditAddLineItemDiscount", disc.orderEditAddLineItemDiscount?.userErrors)
-    stagedUnitPrice = money(
-      disc.orderEditAddLineItemDiscount?.calculatedLineItem?.discountedUnitPriceSet,
-      "discounted price for the new line",
-    ).amount
+    }>(ADD_VARIANT, { id: calc.id, variantId: plan.to.variantId, quantity })
+    assertOk("orderEditAddVariant", added.orderEditAddVariant?.userErrors)
+    const line = added.orderEditAddVariant?.calculatedLineItem
+    if (!line?.id) throw refuse("SHOPIFY_EMPTY_PAYLOAD", "orderEditAddVariant answered no line")
+    return {
+      id: line.id,
+      listCents: cents(money(line.originalUnitPriceSet, "price for the new variant").amount),
+    }
   }
-  if (!sameAmount(stagedUnitPrice, plan.unitPrice)) {
+
+  // How the units split does not depend on the new variant's price: list x qty divides by qty, so
+  // the remainder cents are those of the moved total. The first added line tells the price.
+  const extraUnits = (plan.quantity - (plan.movedTotalCents % plan.quantity)) % plan.quantity
+  const first = await addVariant(plan.quantity - extraUnits)
+  const listCents = first.listCents
+  const totalDiscount = listCents * plan.quantity - plan.movedTotalCents
+  if (totalDiscount < 0) {
+    throw refuse(
+      "PRICE_INCREASE_NEEDED",
+      `${describeVariant(plan.to)} sells at ${fromCents(listCents)} ${plan.currency}, below the ${fixed(plan.unitPrice)} the customer pays per unit: keeping the price would need a surcharge. Nothing was changed.`,
+    )
+  }
+  const wanted = discountParts(totalDiscount, plan.quantity)
+  const staged: StagedSwap["parts"] = []
+  for (const [i, part] of wanted.entries()) {
+    let lineId = first.id
+    if (i > 0) {
+      const more = await addVariant(part.quantity)
+      if (more.listCents !== listCents) {
+        throw refuse(
+          "PRICE_MATCH_FAILED",
+          `Shopify priced ${describeVariant(plan.to)} differently on two lines. Nothing was changed.`,
+        )
+      }
+      lineId = more.id
+    }
+    let unitCents = listCents
+    if (part.discountCents > 0) {
+      const disc = await io.query<{
+        orderEditAddLineItemDiscount?: {
+          calculatedLineItem?: { discountedUnitPriceSet?: MoneyBag | null } | null
+          userErrors?: UserErr[] | null
+        } | null
+      }>(ADD_DISCOUNT, {
+        id: calc.id,
+        lineItemId: lineId,
+        discount: {
+          description: "Price kept from the replaced line",
+          fixedValue: { amount: fromCents(part.discountCents), currencyCode: plan.currency },
+        },
+      })
+      assertOk("orderEditAddLineItemDiscount", disc.orderEditAddLineItemDiscount?.userErrors)
+      unitCents = cents(
+        money(
+          disc.orderEditAddLineItemDiscount?.calculatedLineItem?.discountedUnitPriceSet,
+          "discounted price for the new line",
+        ).amount,
+      )
+    }
+    if (unitCents !== listCents - part.discountCents) {
+      throw refuse(
+        "PRICE_MATCH_FAILED",
+        `the new line would cost ${fromCents(unitCents)} ${plan.currency} per unit, not ${fromCents(listCents - part.discountCents)}. Nothing was changed.`,
+      )
+    }
+    staged.push({ ...part, unitCents })
+  }
+  const stagedMoved = staged.reduce((n, p) => n + p.unitCents * p.quantity, 0)
+  if (stagedMoved !== plan.movedTotalCents) {
     throw refuse(
       "PRICE_MATCH_FAILED",
-      `the new line would cost ${fixed(stagedUnitPrice)} ${plan.currency} per unit, not the ${fixed(plan.unitPrice)} the customer pays. Nothing was changed.`,
+      `the moved units would cost ${fromCents(stagedMoved)} ${plan.currency}, not the ${fromCents(plan.movedTotalCents)} the customer pays. Nothing was changed.`,
     )
   }
 
@@ -432,7 +513,7 @@ async function stage(io: ShopIo, plan: SwapPlan): Promise<StagedSwap> {
     set.orderEditSetQuantity?.calculatedOrder?.totalPriceSet,
     "edited order total",
   ).amount
-  if (!sameAmount(stagedTotal, plan.orderTotal)) {
+  if (cents(stagedTotal) !== cents(plan.orderTotal)) {
     throw refuse(
       "TOTAL_MISMATCH",
       `the edited order would total ${fixed(stagedTotal)} ${plan.currency} instead of ${fixed(plan.orderTotal)} (tax or rounding differs between the variants). Nothing was changed.`,
@@ -440,9 +521,8 @@ async function stage(io: ShopIo, plan: SwapPlan): Promise<StagedSwap> {
   }
   return {
     calculatedOrderId: calc.id,
-    newVariantPrice: listPrice,
-    discountPerUnit,
-    stagedUnitPrice,
+    newVariantPrice: listCents / 100,
+    parts: staged,
     stagedTotal,
   }
 }
@@ -456,14 +536,17 @@ export interface SwapPreview {
   quantity: number
   keptOnOldLine: number
   unitPrice: string
-  newVariantPrice: string
-  discountPerUnit: string
+  /** What the customer pays for the moved units, unchanged by the swap. */
+  movedTotal: string
   currency: string
   orderTotal: string
-  totalAfter: string
+  /** Set once an edit was staged (the preview and the swap); absent on the plan alone. */
+  newVariantPrice?: string
+  discountPerUnit?: string
+  totalAfter?: string
 }
 
-function previewOf(plan: SwapPlan, staged: StagedSwap): SwapPreview {
+function planOf(plan: SwapPlan): SwapPreview {
   return {
     orderId: plan.orderId,
     orderName: plan.orderName,
@@ -473,15 +556,29 @@ function previewOf(plan: SwapPlan, staged: StagedSwap): SwapPreview {
     quantity: plan.quantity,
     keptOnOldLine: plan.keptOnOldLine,
     unitPrice: fixed(plan.unitPrice),
-    newVariantPrice: fixed(staged.newVariantPrice),
-    discountPerUnit: fixed(staged.discountPerUnit),
+    movedTotal: fromCents(plan.movedTotalCents),
     currency: plan.currency,
     orderTotal: fixed(plan.orderTotal),
+  }
+}
+
+function previewOf(plan: SwapPlan, staged: StagedSwap): SwapPreview {
+  const discount = staged.parts.reduce((n, p) => n + p.discountCents * p.quantity, 0)
+  return {
+    ...planOf(plan),
+    newVariantPrice: fixed(staged.newVariantPrice),
+    // Exact when it divides by the quantity; otherwise the units differ by one cent.
+    discountPerUnit: fixed(discount / plan.quantity / 100),
     totalAfter: fixed(staged.stagedTotal),
   }
 }
 
-/** Begin, stage, compare; never commits. */
+/** Reads the order and the variants only: no edit session. */
+export async function planSwap(io: ShopIo, params: Record<string, unknown>): Promise<SwapPreview> {
+  return planOf(await readPlan(io, parseSwapParams(params)))
+}
+
+/** Begin, stage, compare in ONE edit session; never commits. */
 export async function previewSwap(
   io: ShopIo,
   params: Record<string, unknown>,
@@ -490,71 +587,30 @@ export async function previewSwap(
   return previewOf(plan, await stage(io, plan))
 }
 
-/** One entry of the swap marker. Variant ids are numeric, as Shopify's webhooks carry them. */
-export interface SwapMarkerEntry {
-  from: string
-  fromSku: string | null
-  to: string
-  toSku: string | null
-  qty: number
-}
-
-/** Parses the marker attribute value; anything unreadable is no marker. */
-export function parseSwapMarker(value: string | null | undefined): SwapMarkerEntry[] {
-  if (!value) return []
-  try {
-    const parsed: unknown = JSON.parse(value)
-    if (!Array.isArray(parsed)) return []
-    return parsed.flatMap((e) => {
-      if (typeof e !== "object" || e === null) return []
-      const r = e as Record<string, unknown>
-      if (typeof r.from !== "string" || typeof r.to !== "string" || typeof r.qty !== "number")
-        return []
-      return [
-        {
-          from: r.from,
-          fromSku: typeof r.fromSku === "string" ? r.fromSku : null,
-          to: r.to,
-          toSku: typeof r.toSku === "string" ? r.toSku : null,
-          qty: r.qty,
-        },
-      ]
-    })
-  } catch {
-    return []
-  }
-}
-
-/** Stage, mark, commit. `onSent` is told before every call that changes the order. */
+/** Stage, record, commit. `onSent` is told before the call that changes the order. */
 export async function commitSwap(
   io: ShopIo,
   params: Record<string, unknown>,
   onSent: () => void,
+  records: SwapRecordStore,
 ): Promise<SwapPreview & { committed: true }> {
   const plan = await readPlan(io, parseSwapParams(params))
   const staged = await stage(io, plan)
-  const prior = plan.attributes.find((a) => a.key === SWAP_MARKER_KEY)
-  const entries = [
-    ...parseSwapMarker(prior?.value),
-    {
-      from: numericId(plan.from.variantId),
-      fromSku: plan.from.sku,
-      to: numericId(plan.to.variantId),
-      toSku: plan.to.sku,
-      qty: plan.quantity,
-    },
-  ]
-  const customAttributes = [
-    ...plan.attributes.filter((a) => a.key !== SWAP_MARKER_KEY),
-    { key: SWAP_MARKER_KEY, value: JSON.stringify(entries) },
-  ]
-  onSent()
-  const marked = await io.query<{ orderUpdate?: { userErrors?: UserErr[] | null } | null }>(MARK, {
-    input: { id: plan.orderId, customAttributes },
+  const orderNumeric = numericId(plan.orderId)
+  const lineNumeric = numericId(plan.lineItemId)
+  const recordId = swapRecordId(orderNumeric, lineNumeric, numericId(staged.calculatedOrderId))
+  await writeSwapRecord(records, recordId, orderNumeric, {
+    lineItemId: lineNumeric,
+    from: numericId(plan.from.variantId),
+    fromSku: plan.from.sku,
+    to: numericId(plan.to.variantId),
+    toSku: plan.to.sku,
+    qty: plan.quantity,
+    keptOnOldLine: plan.keptOnOldLine,
   })
-  assertOk("orderUpdate (swap marker)", marked.orderUpdate?.userErrors)
-  // A transport failure leaves the commit's outcome unknown: the marker stays (it is what tells
-  // Invoicing a landed swap is one). Only a commit Shopify refused takes it back off.
+  onSent()
+  // A transport failure leaves the commit's outcome unknown: the record stays (it is what tells
+  // Invoicing a landed swap is one). Only a commit Shopify refused takes it back.
   const committed = await io.query<{
     orderEditCommit?: {
       order?: { id?: string | null } | null
@@ -567,9 +623,9 @@ export async function commitSwap(
   const refused = committed.orderEditCommit?.userErrors ?? []
   if (refused.length > 0) {
     try {
-      await io.query(MARK, { input: { id: plan.orderId, customAttributes: plan.attributes } })
+      await dropSwapRecord(records, recordId)
     } catch {
-      // keep Shopify's refusal as the error; a marker whose swap line never appeared is ignored
+      // keep Shopify's refusal as the error; a record whose swap never lands is never handed out
     }
     assertOk("orderEditCommit", refused)
   }
@@ -591,13 +647,13 @@ export async function order_edit_swap_variant_preview(
   return previewSwap(await shopIo(ctx), params)
 }
 
-/** Stage-time check: the preview must succeed, or nothing is parked for a human. */
+/** Stage-time check: the plan must hold (order, line, target, price), or nothing is parked. */
 export async function order_edit_swap_variant_preflight(
   params: Record<string, unknown>,
   ctx: AppContext,
 ): Promise<PreflightResult> {
   try {
-    await previewSwap(await shopIo(ctx), params)
+    await planSwap(await shopIo(ctx), params)
   } catch (err) {
     return preflightRefusal(err, "BAD_PARAM")
   }
@@ -608,7 +664,7 @@ export async function order_edit_swap_variant(
   params: Record<string, unknown>,
   ctx: AppContext,
 ): Promise<SwapPreview & { committed: true }> {
-  const out = await commitSwap(await shopIo(ctx), params, () => markExternalEffect(ctx))
+  const out = await commitSwap(await shopIo(ctx), params, () => markExternalEffect(ctx), ctx.store)
   await emitEvent(ctx, {
     entity: "order",
     action: "edited",

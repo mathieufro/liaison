@@ -349,7 +349,13 @@ function orderUpdate(opts: {
   orderId: string
   total: string
   currency?: string
-  lines?: Array<{ sku: string; quantity: number; price: string }>
+  lines?: Array<{
+    sku: string
+    quantity: number
+    price: string
+    id?: string
+    currentQuantity?: number
+  }>
   changed_fields?: string[]
 }): Record<string, unknown> {
   const currency = opts.currency ?? "EUR"
@@ -358,6 +364,8 @@ function orderUpdate(opts: {
     changed_fields: opts.changed_fields ?? [],
     totalPrice: { amount: opts.total, currencyCode: currency },
     lineItems: (opts.lines ?? [{ sku: "SKU-1", quantity: 1, price: opts.total }]).map((l) => ({
+      ...(l.id ? { id: l.id } : {}),
+      ...(l.currentQuantity !== undefined ? { currentQuantity: l.currentQuantity } : {}),
       quantity: l.quantity,
       priceSet: { amount: l.price, currencyCode: currency },
       variant: { sku: l.sku },
@@ -585,10 +593,28 @@ describe("observeShopifyOrderUpdated (E4)", () => {
 
   // ── same-price variant swap (the Shopify app's order_edit_swap_variant) ────────
 
-  const SWAP = [{ from: "2", fromSku: "K1-OLD", to: "1", toSku: "ACME-K1", qty: 2 }]
+  // As the Shopify app hands it out: from its own record, on the update that shows it landed.
+  const SWAP = [
+    {
+      lineItemId: "77",
+      from: "2",
+      fromSku: "K1-OLD",
+      to: "1",
+      toSku: "ACME-K1",
+      qty: 2,
+      keptOnOldLine: 0,
+    },
+  ]
   const BEFORE = [
-    { sku: "K1-OLD", quantity: 2, price: "699.00" },
-    { sku: "CASE-1", quantity: 1, price: "50.00" },
+    { id: "77", sku: "K1-OLD", quantity: 2, currentQuantity: 2, price: "699.00" },
+    { id: "78", sku: "CASE-1", quantity: 1, currentQuantity: 1, price: "50.00" },
+  ]
+  // The old line keeps its ordered quantity with none left on it; the new line appears at its list
+  // price (its discount is an allocation); the total is unchanged.
+  const AFTER = [
+    { id: "77", sku: "K1-OLD", quantity: 2, currentQuantity: 0, price: "699.00" },
+    BEFORE[1] as (typeof BEFORE)[number],
+    { id: "79", sku: "ACME-K1", quantity: 2, currentQuantity: 2, price: "779.00" },
   ]
 
   test("a same-total variant swap is no billable change: no attention, no reissue, logged", async () => {
@@ -605,7 +631,7 @@ describe("observeShopifyOrderUpdated (E4)", () => {
         ...orderUpdate({
           orderId: "ord-swap",
           total: "1289.00",
-          lines: [...BEFORE, { sku: "ACME-K1", quantity: 2, price: "779.00" }],
+          lines: AFTER,
         }),
         variantSwaps: SWAP,
       },
@@ -622,7 +648,7 @@ describe("observeShopifyOrderUpdated (E4)", () => {
         ...orderUpdate({
           orderId: "ord-swap",
           total: "1289.00",
-          lines: [...BEFORE, { sku: "ACME-K1", quantity: 2, price: "779.00" }],
+          lines: AFTER,
         }),
         variantSwaps: SWAP,
       },
@@ -643,7 +669,7 @@ describe("observeShopifyOrderUpdated (E4)", () => {
         ...orderUpdate({
           orderId: "ord-swap2",
           total: "1299.00",
-          lines: [...BEFORE, { sku: "ACME-K1", quantity: 2, price: "779.00" }],
+          lines: AFTER,
         }),
         variantSwaps: SWAP,
       },
@@ -666,8 +692,59 @@ describe("observeShopifyOrderUpdated (E4)", () => {
           orderId: "ord-swap3",
           total: "1289.00",
           lines: [
-            { sku: "K1-OLD", quantity: 2, price: "699.00" },
-            { sku: "CASE-1", quantity: 2, price: "25.00" },
+            { id: "77", sku: "K1-OLD", quantity: 2, currentQuantity: 2, price: "699.00" },
+            { id: "78", sku: "CASE-1", quantity: 2, currentQuantity: 2, price: "25.00" },
+          ],
+        }),
+        variantSwaps: SWAP,
+      },
+      ctx,
+    )
+    expect(attentions).toHaveLength(1)
+  })
+
+  test("a swap the order does not show (the old line still holds its units) alerts", async () => {
+    const { ctx, db, attentions } = makeUpdatedCtxWithReissue()
+    seedDocument(db, { id: "doc-1", shopify_order_id: "ord-swap4", number: "INV-2026-0303" })
+    await observeShopifyOrderUpdated(
+      orderUpdate({ orderId: "ord-swap4", total: "1289.00", lines: BEFORE }),
+      ctx,
+    )
+    // A new variant line at the same total, the old units still there: not what was recorded.
+    await observeShopifyOrderUpdated(
+      {
+        ...orderUpdate({
+          orderId: "ord-swap4",
+          total: "1289.00",
+          lines: [
+            ...BEFORE,
+            { id: "79", sku: "ACME-K1", quantity: 2, currentQuantity: 2, price: "779.00" },
+          ],
+        }),
+        variantSwaps: SWAP,
+      },
+      ctx,
+    )
+    expect(attentions).toHaveLength(1)
+  })
+
+  test("a swap already in the baseline does not hide a later change to the swapped lines", async () => {
+    const { ctx, db, attentions } = makeUpdatedCtxWithReissue()
+    seedDocument(db, { id: "doc-1", shopify_order_id: "ord-swap5", number: "INV-2026-0304" })
+    await observeShopifyOrderUpdated(
+      orderUpdate({ orderId: "ord-swap5", total: "1289.00", lines: AFTER }),
+      ctx,
+    )
+    // The same swap handed out again with a later same-total change on the new line.
+    await observeShopifyOrderUpdated(
+      {
+        ...orderUpdate({
+          orderId: "ord-swap5",
+          total: "1289.00",
+          lines: [
+            AFTER[0] as (typeof AFTER)[number],
+            AFTER[1] as (typeof AFTER)[number],
+            { id: "79", sku: "ACME-K1", quantity: 1, currentQuantity: 1, price: "1558.00" },
           ],
         }),
         variantSwaps: SWAP,
