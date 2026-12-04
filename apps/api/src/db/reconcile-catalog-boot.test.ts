@@ -10,10 +10,12 @@ import { afterAll, describe, expect, it } from "bun:test"
 import { sql } from "~/db/connection"
 import { applyCatalogDerivations } from "~/db/reconcile-catalog-boot"
 import { filesSelectPolicyRebuildStats, rebuildFilesSelectPolicy } from "~/infra/boot-phase10"
+import { getJobQueue } from "~/infra/jobs/jobs"
 import { effectiveIndexName, getMeili } from "~/infra/search/client"
 import { resetAppRegistries } from "~/modules/apps/app-registries"
 import { catalogFileParents, currentCatalog } from "~/modules/apps/catalog-derivations"
 import type { AppDescriptor } from "~/modules/apps/runtime"
+import { REBUILD_JOB } from "~/modules/search/reindex"
 
 const FIXTURE_APP = "fxcatalogbump"
 
@@ -61,9 +63,39 @@ async function tableExists(schemaRef: string, tableName: string): Promise<boolea
   return row?.present === true
 }
 
+/**
+ * The boot pass finds the test index's shape drifted and enqueues the full search rebuild
+ * (`search-reindex-full`, retried for minutes when it finds the lock held). A test process
+ * hosts the job workers, so the rebuild left behind ran during the next files of a batch and
+ * held RLS transactions in their tests (rls-session.test.ts read pool-diag's inFlight at 1
+ * between two runs, 2026-12-04 nightly). The file waits for a running rebuild and removes
+ * the job, whatever its state, before it ends.
+ */
+async function settleSearchRebuild(): Promise<void> {
+  const queue = getJobQueue("kernel", REBUILD_JOB)
+  const deadline = Date.now() + 60_000
+  while (Date.now() < deadline) {
+    const job = await queue.getJob(REBUILD_JOB)
+    if (!job) return
+    if (!(await job.isActive())) {
+      // A worker may take it between the read and the remove: then wait for it again.
+      const removed = await job.remove().then(
+        () => true,
+        () => false,
+      )
+      if (removed) return
+    }
+    await Bun.sleep(100)
+  }
+  throw new Error(
+    "the search rebuild this file's boot passes enqueued was still running after 60 s",
+  )
+}
+
 afterAll(async () => {
   await rebuildFilesSelectPolicy()
-})
+  await settleSearchRebuild()
+}, 90_000)
 
 describe("the setup step's catalog derivations", () => {
   it("applies a new catalog app's file parent", async () => {
