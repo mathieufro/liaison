@@ -11,6 +11,9 @@
 // - Cached per reader like a dashboard source (cache.ts: their user id and permission hash), for
 //   LOOKUP_TTL_SEC; only the join pairs are kept. A failed read is kept FAILED_BLOCK_TTL_SEC. A
 //   read the cache could not keep counts toward the viewer's run budget, as a dashboard's does.
+// - A read is whole or failed: the tool's cursor is followed up to the dashboard bound
+//   (MAX_SOURCE_PAGES pages, MAX_SOURCE_ROWS rows); a read cut short of the end (a cursor left, a
+//   list the tool says it cut) fails with a note (partialReadNote), never "no match" past the cut.
 // - A failed, forbidden or rate-limited read leaves that column's cells empty and says why in a
 //   column note; the rows are always returned. A formula reading the column is then empty too,
 //   with a note (formula.ts failedFormulas): a failed read never reads as "nothing found".
@@ -156,6 +159,22 @@ export function lookupMisses(
 /** Notes on single cells of a read, by row id then column key. */
 export type CellNotes = Record<string, Record<string, string>>
 
+/**
+ * Why a lookup read is no read at all: its tool answered only part of its rows (more pages than
+ * the dashboard bound reads, a list the tool says it cut, more than MAX_SOURCE_ROWS). Every key
+ * past the part read would show "no match" and an `ifempty` would fall through to another figure,
+ * so the column fails as a whole, with this note; null when the rows are all of them.
+ */
+export function partialReadNote(
+  tool: string,
+  read: { rows: readonly unknown[] | null; totalRows: number; partial?: string },
+): string | null {
+  const returned = read.rows?.length ?? 0
+  const why = read.partial ?? (read.totalRows > returned ? `${read.totalRows} rows matched` : null)
+  if (!why) return null
+  return `${tool} answered only part of its rows (${why}, ${returned} read): narrow its params so one read holds them all`
+}
+
 /** The tool source a lookup reads (as a dashboard block's). */
 export function lookupSource(def: LookupDef): ToolSource {
   return {
@@ -244,7 +263,12 @@ async function readLookup(
           ok: false,
           note: `${source.tool} answered no list of rows: name where they are with source.rowsPath`,
         }
-      } else read = { ok: true, pairs: lookupPairs(def, outcome.read.rows) }
+      } else {
+        const partial = partialReadNote(source.tool, outcome.read)
+        read = partial
+          ? { ok: false, note: partial }
+          : { ok: true, pairs: lookupPairs(def, outcome.read.rows) }
+      }
       if (shared.aborted) return read
       if (!read.ok) {
         await writeCachedBlock(

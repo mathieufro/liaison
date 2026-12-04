@@ -18,6 +18,7 @@ import {
   lookupMisses,
   lookupPairs,
   lookupValue,
+  partialReadNote,
 } from "~/modules/dashboards/tables/lookup"
 
 const STOCK: LookupDef = {
@@ -203,5 +204,25 @@ describe("the join", () => {
     expect(lookupValue("twelve", "number")).toBeNull()
     expect(lookupValue(true, "text")).toBe("true")
     expect(lookupValue({ a: 1 }, "text")).toBeNull()
+  })
+})
+
+describe("a lookup read cut short", () => {
+  const rows = [{ id: "P-1" }, { id: "P-2" }]
+  it("is whole when the tool answered all its rows", () => {
+    expect(partialReadNote("shop:products_search", { rows, totalRows: 2 })).toBeNull()
+  })
+
+  it("fails as a whole when pages were left, the tool cut its list, or rows passed the bound", () => {
+    const paged = partialReadNote("shop:products_search", {
+      rows,
+      totalRows: 2,
+      partial: "more than 10 pages",
+    })
+    expect(paged).toContain("shop:products_search answered only part of its rows")
+    expect(paged).toContain("more than 10 pages")
+    expect(partialReadNote("shop:products_search", { rows, totalRows: 2001 })).toContain(
+      "2001 rows matched",
+    )
   })
 })

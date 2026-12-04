@@ -147,6 +147,16 @@ function nextCursorOf(result: unknown): string | null {
   return typeof c === "string" && c !== "" ? c : null
 }
 
+/**
+ * Whether a tool's page says it holds only part of what matched, without a cursor to read the
+ * rest: `truncated`, `hasMore` or `has_more` set to true (a capped list, a page with no way on).
+ */
+export function pageSaysPartial(result: unknown): boolean {
+  if (!result || typeof result !== "object" || Array.isArray(result)) return false
+  const r = result as Record<string, unknown>
+  return r.truncated === true || r.hasMore === true || r.has_more === true
+}
+
 async function readToolSource(source: ToolSource, ctx: BlockRunContext, runId: string) {
   const viewer = ctx.viewer
   const check = await checkToolSource(viewer.orgId, source.tool, viewer)
@@ -158,6 +168,9 @@ async function readToolSource(source: ToolSource, ctx: BlockRunContext, runId: s
   const rows: Record<string, unknown>[] = []
   let cursor: string | null = null
   const seen = new Set<string>()
+  // Why the rows read are only part of what the tool holds (null: all of them): a cursor left
+  // when the page or row bound ran out, a cursor answered twice, a page that says it was cut.
+  let partial: string | null = null
   for (let page = 0; page < MAX_SOURCE_PAGES; page++) {
     // A viewer who left (tab closed, request timed out) stops the paging at the next page.
     if (ctx.signal?.aborted) return { outcome: cancelled() }
@@ -203,14 +216,28 @@ async function readToolSource(source: ToolSource, ctx: BlockRunContext, runId: s
     // A later page without a row list ends the paging and keeps the rows already read.
     if (!pageRows) {
       if (page === 0) return { result }
+      partial = `page ${page + 1} held no list of rows`
       break
     }
     rows.push(...pageRows)
     cursor = nextCursorOf(result)
-    if (!cursor || seen.has(cursor) || rows.length >= MAX_SOURCE_ROWS) break
+    if (pageSaysPartial(result) && !cursor) {
+      partial = "it says its list was cut"
+      break
+    }
+    if (!cursor) break
+    if (seen.has(cursor)) {
+      partial = "it answered the same page twice"
+      break
+    }
+    if (rows.length >= MAX_SOURCE_ROWS) {
+      partial = `more than ${MAX_SOURCE_ROWS} rows`
+      break
+    }
+    if (page === MAX_SOURCE_PAGES - 1) partial = `more than ${MAX_SOURCE_PAGES} pages`
     seen.add(cursor)
   }
-  return { result: rows, paged: true }
+  return { result: rows, paged: true, partial }
 }
 
 async function readStoreSource(source: StoreSource, ctx: BlockRunContext) {
@@ -420,6 +447,11 @@ export interface SourceRows {
   /** Rows the source returned, before the cut. */
   totalRows: number
   /**
+   * Why the rows are only part of what the source holds (more pages than read, a list the tool
+   * says it cut, rows past MAX_SOURCE_ROWS); absent when they are all of it.
+   */
+  partial?: string
+  /**
    * The fields the source's rows carried before the cache kept only what the dashboard reads
    * (names only): what a person can add a filter on.
    */
@@ -435,6 +467,16 @@ export interface SourceRows {
 export type SourceOutcome =
   | { ok: true; read: SourceRows }
   | { ok: false; error: BlockErrorCode; message: string }
+
+/** Why a read's rows are only part of the source's, as SourceRows says it; nothing when whole. */
+function partialOf(read: object, returned: number): { partial?: string } {
+  if ("partial" in read && typeof read.partial === "string") return { partial: read.partial }
+  const total = "totalRows" in read && typeof read.totalRows === "number" ? read.totalRows : 0
+  if (returned > MAX_SOURCE_ROWS || total > MAX_SOURCE_ROWS) {
+    return { partial: `more than ${MAX_SOURCE_ROWS} rows` }
+  }
+  return {}
+}
 
 /**
  * Reads one source (its tokens resolved) as the viewer: one run, one audit row. The rows are
@@ -488,6 +530,7 @@ export async function runSource(
                 ? { columnNotes: read.columnNotes }
                 : {}),
               ...("cellNotes" in read && read.cellNotes ? { cellNotes: read.cellNotes } : {}),
+              ...partialOf(read, rows.length),
             }
           : { rows: null, object, totalRows: 0 },
       }

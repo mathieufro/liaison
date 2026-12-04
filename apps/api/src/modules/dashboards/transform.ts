@@ -969,7 +969,6 @@ export function sortedTableRows(rows: Row[], map: BlockMap): Row[] {
   )
 }
 
-/** A row reduced to its columns' values. */
 /**
  * A dashboard table source's notes for the columns a table block shows: a column whose read
  * failed (its field's top-level key) and the cells with no match, row by row (by the row's id).
@@ -1004,6 +1003,7 @@ function tableNotes(
   }
 }
 
+/** A row reduced to its columns' values. */
 export function projectRow(r: Row, columns: { field: string }[]): Record<string, Scalar> {
   const o: Record<string, Scalar> = {}
   for (const c of columns) o[c.field] = toScalar(readPath(r, c.field))
