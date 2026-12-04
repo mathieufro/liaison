@@ -2,4 +2,4 @@
 # arithmetic merge, the rank order, a loud error when the codes cannot be read (pure).
 src/products-summary.test.ts
 # The upgrade step copying the app's stored code rules into the kernel, once (pure).
-src/product-code-rules-migration.test.ts
+src/product-code-rules.test.ts

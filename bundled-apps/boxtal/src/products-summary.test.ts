@@ -135,11 +135,11 @@ describe("display rank", () => {
     loadProductCodeBook(fakeProductCodesKernel({ codes, ranks }), summaryTokens(summary))
 
   it("orders identical orders the same way whatever the invoice-line order", async () => {
-    const ranks = { ET2: 1, MP: 2, SOUND: 1000 }
-    const a = "1xMP, 1xBSkin, 1xHC, 1xET2, 1xSOUND"
-    const b = "1xSOUND, 1xHC, 1xET2, 1xBSkin, 1xMP"
+    const ranks = { K7: 1, MP: 2, SOUND: 1000 }
+    const a = "1xMP, 1xBSkin, 1xHC, 1xK7, 1xSOUND"
+    const b = "1xSOUND, 1xHC, 1xK7, 1xBSkin, 1xMP"
     const ordered = orderProductsSummary(a, await rankedBook(a, ranks))
-    expect(ordered).toBe("1xET2, 1xMP, 1xBSkin, 1xHC, 1xSOUND")
+    expect(ordered).toBe("1xK7, 1xMP, 1xBSkin, 1xHC, 1xSOUND")
     expect(orderProductsSummary(b, await rankedBook(b, ranks))).toBe(ordered)
   })
 
@@ -165,8 +165,8 @@ describe("display rank", () => {
   })
 
   it("changes nothing for an org with no rank, and leaves a non-list verbatim", async () => {
-    expect(orderProductsSummary("1xMP, 1xBSkin, 1xET2")).toBe("1xMP, 1xBSkin, 1xET2")
-    const book = await rankedBook("1xET2", { ET2: 1 })
+    expect(orderProductsSummary("1xMP, 1xBSkin, 1xK7")).toBe("1xMP, 1xBSkin, 1xK7")
+    const book = await rankedBook("1xK7", { K7: 1 })
     expect(orderProductsSummary("-", book)).toBe("-")
     expect(orderProductsSummary("2 parcels", book)).toBe("2 parcels")
   })

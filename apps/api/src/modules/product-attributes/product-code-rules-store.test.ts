@@ -9,11 +9,14 @@ import { extractRows, sql } from "~/db"
 import { withSystemDb } from "~/db/privileged"
 import { type UserContext, withRlsContext } from "~/db/rls"
 import { organizations, users } from "~/db/schema/kernel"
+import { registerKernelAgentTools } from "~/modules/agent/tools/kernel-tools"
 import {
   handleProductCodeRulesGet,
   handleProductCodeRulesSet,
   handleProductCodesResolve,
+  summarizeProductCodeRulesSet,
 } from "~/modules/agent/tools/product-attribute-tools"
+import { toolRegistry } from "~/modules/apps/app-registries"
 import {
   getProductCodeRules,
   resolveProductCodes,
@@ -61,6 +64,20 @@ describe("kernel.product_code_rules", () => {
     await sql`DELETE FROM kernel.product_attributes WHERE org_id IN (${ORG_A}, ${ORG_B})`
     await sql`DELETE FROM kernel.users WHERE org_id IN (${ORG_A}, ${ORG_B})`
     await sql`DELETE FROM kernel.organizations WHERE id IN (${ORG_A}, ${ORG_B})`
+  })
+
+  it("gates the rules write like the per-SKU attribute write, with a card naming each change", async () => {
+    await registerKernelAgentTools(ORG_A)
+    const set = toolRegistry.get([ORG_A, "kernel", "product_code_rules_set"])
+    const upsert = toolRegistry.get([ORG_A, "kernel", "product_attributes_upsert"])
+    expect(upsert?.gated).toBe(true)
+    expect(set?.gated).toBe(true)
+    expect(set?.requiredScopes).toEqual(["kernel:products:write"])
+    const card = await summarizeProductCodeRulesSet({
+      aliases: [{ sku: "K1-HARDCOVER", code: "HC" }],
+      strip_suffixes: [],
+    })
+    expect(card.lines).toEqual(["Strip suffixes: cleared", "Aliases: K1-HARDCOVER -> HC"])
   })
 
   it("reads the empty, unconfigured rules before anything is set", async () => {

@@ -232,6 +232,7 @@ import {
   handleProductCodeRulesSet,
   handleProductCodesResolve,
   summarizeProductAttributesUpsert,
+  summarizeProductCodeRulesSet,
 } from "~/modules/agent/tools/product-attribute-tools"
 import {
   handleListLockedCapabilities,
@@ -2547,10 +2548,12 @@ When NOT to use: to browse a conversation (kernel__memory_search finds the right
     name: "product_code_rules_set",
     deferLoading: true,
     description:
-      "Set the organisation's PRODUCT CODE rules (see product_code_rules_get). Each field you pass REPLACES the stored one; an omitted field is kept; an empty list clears it. Matching is case-insensitive: one suffix, then one prefix, is stripped, then the result (or its last `-`/`_` word) is looked up in `aliases`; codes are 1 to 12 characters, ranks are integers. A malformed entry is refused with the entry named, nothing is written. Read product_code_rules_get first and send the full list you want.",
+      "Set the organisation's PRODUCT CODE rules (see product_code_rules_get). Each field you pass REPLACES the stored one; an omitted field is kept; an empty list clears it. Matching is case-insensitive: one suffix, then one prefix, is stripped, then the result (or its last `-`/`_` word) is looked up in `aliases`; codes are 1 to 12 characters, ranks are integers. A malformed entry is refused with the entry named, nothing is written. Read product_code_rules_get first and send the full list you want. GATED: a person approves the change before it is saved, unless the organisation's auto-approve policy covers this tool, so report a pending result as waiting for approval, never as done.",
     searchKeywords: ["code", "sku", "produit", "alias"],
     requiredScopes: ["kernel:products:write"],
     trustBoundary: "user",
+    gated: true,
+    approvalImpact: "internal",
     params: z.object({
       strip_prefixes: z.array(productCodeText).max(100).optional(),
       strip_suffixes: z.array(productCodeText).max(100).optional(),
@@ -2567,6 +2570,12 @@ When NOT to use: to browse a conversation (kernel__memory_search finds the right
     writesToTable: PRODUCT_CODE_RULES_TABLE,
     sinkReadScope: "kernel:products:read",
   })
+  registerApprovalSummarizer(
+    orgId,
+    "kernel",
+    "product_code_rules_set",
+    summarizeProductCodeRulesSet,
+  )
 
   // --- Documents and templates (modules/documents, guide prompts/kernel/documents.md) ---
   //

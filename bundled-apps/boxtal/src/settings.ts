@@ -8,7 +8,6 @@
 
 import { type PostalParty, partyFromConfig, validateParty } from "./address"
 import { CARRIER_BRANDS, resolveCarrierBrand } from "./carriers"
-import type { CrossAppEnvelope } from "./ctx"
 import {
   NEUTRAL_PACKAGING_POLICY,
   normalizePackagingPolicy,
@@ -328,100 +327,6 @@ export async function settingsFormSet(
     })
   }
   return settingsFormGet(ctx)
-}
-
-// — product codes —
-//
-// The org's product-code rules live in the kernel (`kernel:product_code_rules_get` / `_set`), the
-// one copy every app and dashboard resolves codes with. These two tools keep their names and
-// shapes and forward there; the stored value an older version kept in `app_config`
-// (`product_code_aliases`) is copied over once by the `migrate-product-code-rules` job.
-
-export interface ProductCodesInput {
-  strip_prefixes?: string[]
-  strip_suffixes?: string[]
-  aliases?: Array<{ sku: string; code: string }>
-  ranks?: Array<{ code: string; rank: number }>
-}
-
-export interface ProductCodesView {
-  strip_prefixes: string[]
-  strip_suffixes: string[]
-  aliases: Array<{ sku: string; code: string }>
-  ranks: Array<{ code: string; rank: number }>
-}
-
-/** The kernel's rules, as this app's settings tools answer them, plus whether any were stored. */
-export interface KernelProductCodeRules extends ProductCodesView {
-  configured: boolean
-}
-
-export interface ProductCodesCtx {
-  executeTool: (target: string, args: string | Record<string, unknown>) => Promise<CrossAppEnvelope>
-}
-
-const isStringList = (v: unknown): v is string[] =>
-  Array.isArray(v) && v.every((x) => typeof x === "string")
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v)
-const isAliasList = (v: unknown): v is Array<{ sku: string; code: string }> =>
-  Array.isArray(v) &&
-  v.every((a) => isRecord(a) && typeof a.sku === "string" && typeof a.code === "string")
-const isRankList = (v: unknown): v is Array<{ code: string; rank: number }> =>
-  Array.isArray(v) &&
-  v.every((r) => isRecord(r) && typeof r.code === "string" && typeof r.rank === "number")
-
-function kernelRules(target: string, env: CrossAppEnvelope): KernelProductCodeRules {
-  if (env.status === "error") throw new Error(env.error.message)
-  if (env.status === "pending_approval") {
-    throw new Error(`${target} was parked for approval (${env.approval_id}) instead of running`)
-  }
-  const r = env.result
-  if (
-    !isRecord(r) ||
-    !isStringList(r.strip_prefixes) ||
-    !isStringList(r.strip_suffixes) ||
-    !isAliasList(r.aliases) ||
-    !isRankList(r.ranks)
-  ) {
-    throw new Error(`${target} answered an unexpected shape`)
-  }
-  return {
-    strip_prefixes: r.strip_prefixes,
-    strip_suffixes: r.strip_suffixes,
-    aliases: r.aliases.map(({ sku, code }) => ({ sku, code })),
-    ranks: r.ranks.map(({ code, rank }) => ({ code, rank })),
-    configured: r.configured === true,
-  }
-}
-
-const view = ({ configured: _c, ...rest }: KernelProductCodeRules): ProductCodesView => rest
-
-/** The kernel's rules, `configured` included (false: the org never set any). */
-export async function loadKernelProductCodeRules(
-  ctx: ProductCodesCtx,
-): Promise<KernelProductCodeRules> {
-  const target = "kernel:product_code_rules_get"
-  return kernelRules(target, await ctx.executeTool(target, {}))
-}
-
-export async function settingsProductCodesGet(ctx: ProductCodesCtx): Promise<ProductCodesView> {
-  return view(await loadKernelProductCodeRules(ctx))
-}
-
-/** Persist the org's product-code rules. Each field present in `input` REPLACES the stored one;
- *  an omitted field is kept. An empty list clears that part. A malformed entry is refused by the
- *  kernel with the offending entry named, never silently dropped. */
-export async function settingsProductCodesSet(
-  ctx: ProductCodesCtx,
-  input: ProductCodesInput,
-): Promise<ProductCodesView> {
-  const target = "kernel:product_code_rules_set"
-  const args: Record<string, unknown> = {}
-  for (const key of ["strip_prefixes", "strip_suffixes", "aliases", "ranks"] as const) {
-    if (input[key] !== undefined) args[key] = input[key]
-  }
-  return view(kernelRules(target, await ctx.executeTool(target, args)))
 }
 
 // — packaging policy —

@@ -125,9 +125,9 @@ describe("codeFromRules (parity with the shipping app's former resolver)", () =>
 
 describe("resolveProductCodesWith", () => {
   it("lets a SKU's own short_code attribute win over every rule", () => {
-    const attrs = new Map([["ACME-K1-BLACK-B2B", "ET2"]])
+    const attrs = new Map([["ACME-K1-BLACK-B2B", "K7"]])
     expect(resolveProductCodesWith(["ACME-K1-BLACK-B2B", "K1-BLACK"], ORG, attrs)).toEqual([
-      { sku: "ACME-K1-BLACK-B2B", code: "ET2", source: "attribute", rank: null },
+      { sku: "ACME-K1-BLACK-B2B", code: "K7", source: "attribute", rank: null },
       { sku: "K1-BLACK", code: "K1", source: "alias", rank: null },
     ])
   })
@@ -160,13 +160,13 @@ describe("productCodeRulesFromValue", () => {
         strip_prefixes: ["ACME-", 3, ""],
         strip_suffixes: "nope",
         aliases: { "k1-black": "K1", bad: 7, EMPTY: "", LONG: "THIRTEEN-CHAR" },
-        ranks: { et2: 1, mp: 2.5, X: "3", SOUND: 1000 },
+        ranks: { k7: 1, mp: 2.5, X: "3", SOUND: 1000 },
       }),
     ).toEqual({
       strip_prefixes: ["ACME-"],
       strip_suffixes: [],
       aliases: { "K1-BLACK": "K1" },
-      ranks: { ET2: 1, SOUND: 1000 },
+      ranks: { K7: 1, SOUND: 1000 },
     })
   })
 
@@ -188,17 +188,17 @@ describe("applyProductCodeRulesInput", () => {
       aliases: [{ sku: "PLATE", code: "MP" }],
       ranks: [
         { code: "sound", rank: 1000 },
-        { code: "ET2", rank: 1 },
+        { code: "K7", rank: 1 },
       ],
     })
     expect(next).toEqual({
       strip_prefixes: ["ACME-"],
       strip_suffixes: ["-B2B"],
       aliases: { PLATE: "MP" },
-      ranks: { SOUND: 1000, ET2: 1 },
+      ranks: { SOUND: 1000, K7: 1 },
     })
     expect(productCodeRulesView(next).ranks).toEqual([
-      { code: "ET2", rank: 1 },
+      { code: "K7", rank: 1 },
       { code: "SOUND", rank: 1000 },
     ])
     expect(applyProductCodeRulesInput(next, { ranks: [] }).ranks).toEqual({})
@@ -216,11 +216,11 @@ describe("applyProductCodeRulesInput", () => {
     expect(() =>
       applyProductCodeRulesInput(EMPTY_PRODUCT_CODE_RULES, {
         ranks: [
-          { code: "ET2", rank: 1.5 },
+          { code: "K7", rank: 1.5 },
           { code: "", rank: 1 },
         ],
       }),
-    ).toThrow(/Invalid rank\(s\).*"ET2"/)
+    ).toThrow(/Invalid rank\(s\).*"K7"/)
     expect(() =>
       applyProductCodeRulesInput(EMPTY_PRODUCT_CODE_RULES, { strip_prefixes: [" "] }),
     ).toThrow(/strip_prefixes must be a list of non-empty strings/)

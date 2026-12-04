@@ -30,6 +30,10 @@ export function fakeProductCodesKernel(
     rules?: FakeRules | null
     /** Answer every call with this error envelope instead. */
     failWith?: { code: string; message: string }
+    /** Answer a set call with this error envelope (reads still answer). */
+    failSetWith?: { code: string; message: string }
+    /** Park a set call for approval with this id, as the kernel does for an agent's write. */
+    parkSetAs?: string
   } = {},
 ): FakeProductCodesKernel {
   const codes = opts.codes ?? {}
@@ -62,6 +66,8 @@ export function fakeProductCodesKernel(
         }
       }
       if (target === "kernel:product_code_rules_set") {
+        if (opts.failSetWith) return { status: "error", error: opts.failSetWith }
+        if (opts.parkSetAs) return { status: "pending_approval", approval_id: opts.parkSetAs }
         const current: FakeRules = fake.rules ?? {
           strip_prefixes: [],
           strip_suffixes: [],

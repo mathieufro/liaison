@@ -3,6 +3,7 @@ import { describe, expect, it } from "bun:test"
 import { fakeProductCodesKernel } from "./__fixtures__/kernel-product-codes"
 import { HOUSE_PACKAGING_POLICY } from "./__fixtures__/packaging-policy"
 import { NEUTRAL_PACKAGING_POLICY } from "./packaging-policy"
+import { settingsProductCodesGet, settingsProductCodesSet } from "./product-code-rules"
 import {
   loadCarrierAllowlist,
   loadExcludePickupPointServices,
@@ -16,8 +17,6 @@ import {
   settingsLabelFormatSet,
   settingsPackagingPolicyGet,
   settingsPackagingPolicySet,
-  settingsProductCodesGet,
-  settingsProductCodesSet,
   settingsSenderAddressGet,
   settingsSenderAddressSet,
   settingsSenderFormGet,
@@ -214,10 +213,27 @@ describe("label format (ticket-10201)", () => {
 describe("settingsProductCodes", () => {
   // The rules are the kernel's (kernel:product_code_rules_get / _set): these tools keep their names
   // and shapes and forward there. The kernel's own validation and storage are tested in apps/api
-  // (product-code-rules-store.test.ts).
+  // (product-code-rules-store.test.ts). The old stored value's merge: product-code-rules.test.ts.
+  function codesCtx(
+    kernel = fakeProductCodesKernel(),
+    opts: { scopes?: string[]; seed?: Record<string, Array<Record<string, unknown>>> } = {},
+  ) {
+    const db = createMockDb({ seed: opts.seed ?? {} })
+    const scopes = opts.scopes ?? ["boxtal:catalog:write", "kernel:products:write"]
+    return {
+      db,
+      kernel,
+      ctx: {
+        db,
+        executeTool: kernel.executeTool,
+        hasScope: async (scope: string) => scopes.includes(scope),
+      },
+    }
+  }
+
   it("reads the empty default when the kernel holds no rules", async () => {
-    const kernel = fakeProductCodesKernel()
-    expect(await settingsProductCodesGet(kernel)).toEqual({
+    const { kernel, ctx } = codesCtx()
+    expect(await settingsProductCodesGet(ctx)).toEqual({
       strip_prefixes: [],
       strip_suffixes: [],
       aliases: [],
@@ -227,34 +243,50 @@ describe("settingsProductCodes", () => {
   })
 
   it("round-trips through the kernel, sending only the fields given", async () => {
-    const kernel = fakeProductCodesKernel()
-    await settingsProductCodesSet(kernel, {
+    const { kernel, ctx } = codesCtx()
+    await settingsProductCodesSet(ctx, {
       strip_prefixes: ["ACME-"],
       strip_suffixes: ["-B2B"],
       aliases: [{ sku: "K1-HARDCOVER", code: "HC" }],
     })
-    const after = await settingsProductCodesSet(kernel, {
+    const after = await settingsProductCodesSet(ctx, {
       aliases: [{ sku: "PLATE", code: "MP" }],
-      ranks: [{ code: "ET2", rank: 1 }],
+      ranks: [{ code: "K1", rank: 1 }],
     })
     const expected = {
       strip_prefixes: ["ACME-"],
       strip_suffixes: ["-B2B"],
       aliases: [{ sku: "PLATE", code: "MP" }],
-      ranks: [{ code: "ET2", rank: 1 }],
+      ranks: [{ code: "K1", rank: 1 }],
     }
     expect(after).toEqual(expected)
-    expect(await settingsProductCodesGet(kernel)).toEqual(expected)
+    expect(await settingsProductCodesGet(ctx)).toEqual(expected)
     expect(kernel.calls[1]).toEqual({
       target: "kernel:product_code_rules_set",
-      args: { aliases: [{ sku: "PLATE", code: "MP" }], ranks: [{ code: "ET2", rank: 1 }] },
+      args: { aliases: [{ sku: "PLATE", code: "MP" }], ranks: [{ code: "K1", rank: 1 }] },
+    })
+  })
+
+  it("refuses a caller without kernel:products:write, whatever Boxtal scope they hold", async () => {
+    const { kernel, ctx } = codesCtx(fakeProductCodesKernel(), { scopes: ["boxtal:catalog:write"] })
+    await expect(
+      settingsProductCodesSet(ctx, { aliases: [{ sku: "PLATE", code: "MP" }] }),
+    ).rejects.toThrow(/kernel:products:write/)
+    expect(kernel.calls).toEqual([])
+  })
+
+  it("says an agent's write waits for approval instead of claiming it done", async () => {
+    const { ctx } = codesCtx(fakeProductCodesKernel({ parkSetAs: "appr-1" }))
+    expect(await settingsProductCodesSet(ctx, { ranks: [{ code: "K1", rank: 1 }] })).toMatchObject({
+      status: "pending_approval",
+      approval_id: "appr-1",
     })
   })
 
   it("surfaces the kernel's refusal of a malformed alias, entry named", async () => {
-    const kernel = fakeProductCodesKernel()
+    const { kernel, ctx } = codesCtx()
     await expect(
-      settingsProductCodesSet(kernel, { aliases: [{ sku: "K2", code: "WAY-TOO-LONG-CODE" }] }),
+      settingsProductCodesSet(ctx, { aliases: [{ sku: "K2", code: "WAY-TOO-LONG-CODE" }] }),
     ).rejects.toThrow(/Invalid alias\(es\).*"K2"/)
     expect(kernel.rules).toBeNull()
   })

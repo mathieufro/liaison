@@ -188,7 +188,7 @@ export function sortByProductRank<T extends { code: string }>(
 }
 
 /**
- * Reorder a `products` summary string ("1xMP, 1xBSkin, 1xET2") by the org's display rank, keeping
+ * Reorder a `products` summary string ("1xMP, 1xBSkin, 1xK7") by the org's display rank, keeping
  * each entry's text as it is. Every queue's products column goes through this at read time, so a
  * stored summary follows a rank set after it was written. A string that is not a quantity list
  * ("-", "2 parcels"), or an org with no rank, comes back unchanged.

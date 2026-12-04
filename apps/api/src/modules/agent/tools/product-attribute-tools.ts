@@ -7,8 +7,9 @@
 //
 // And the product-code tools (modules/product-attributes/product-codes.ts): `product_codes_resolve`
 // (read only, a dashboard source: SKU -> short code), `product_code_rules_get` (read only) and
-// `product_code_rules_set` (the org's strip/alias/rank rules; a shipping app's settings tools
-// forward to these two).
+// `product_code_rules_set` (the org's strip/alias/rank rules; gated like the per-SKU upsert, since
+// one alias overrides many SKUs' codes, stock totals and order checks; a shipping app's settings
+// tools forward to these two).
 
 import type { ApprovalSummary } from "@liaison/shared"
 import type { RlsClient } from "~/db"
@@ -96,5 +97,27 @@ export async function summarizeProductAttributesUpsert(params: unknown): Promise
     kind: "product_attributes_upsert",
     title: `Update ${items.length} product attribute${items.length === 1 ? "" : "s"}`,
     lines: shown,
+  }
+}
+
+/** Approval card: each part of the org's code rules the call replaces, at most 20 lines. */
+export async function summarizeProductCodeRulesSet(params: unknown): Promise<ApprovalSummary> {
+  const p = (params ?? {}) as ProductCodeRulesInput
+  const lines: string[] = []
+  const list = (label: string, items: string[] | undefined) => {
+    if (items === undefined) return
+    lines.push(items.length ? `${label}: ${items.slice(0, 20).join(", ")}` : `${label}: cleared`)
+  }
+  list("Strip prefixes", p.strip_prefixes)
+  list("Strip suffixes", p.strip_suffixes)
+  list(
+    "Aliases",
+    Array.isArray(p.aliases) ? p.aliases.map((a) => `${a.sku} -> ${a.code}`) : undefined,
+  )
+  list("Ranks", Array.isArray(p.ranks) ? p.ranks.map((r) => `${r.code} = ${r.rank}`) : undefined)
+  return {
+    kind: "product_code_rules_set",
+    title: "Change the organisation's product-code rules",
+    lines: lines.slice(0, 20),
   }
 }
