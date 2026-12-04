@@ -45,6 +45,13 @@ async function inboxCount(): Promise<number> {
   return row?.n ?? 0
 }
 
+/** Empty this org's per-minute windows. keys() answers full names; del() adds the client's prefix again. */
+async function clearRateWindow(): Promise<void> {
+  const prefix = redis.options.keyPrefix ?? ""
+  const keys = await redis.keys(`${prefix}*webhook:sync:${TEST_ORG}:*`)
+  if (keys.length > 0) await redis.del(...keys.map((k) => k.slice(prefix.length)))
+}
+
 beforeAll(async () => {
   await sql`INSERT INTO kernel.organizations (id, name, slug)
     VALUES (${TEST_ORG}, 'Sync Endpoint Org', 'sync-endpoint-org')
@@ -54,6 +61,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   resetAppRegistries()
   SyncEndpointTestAccess.resetCounts()
+  await clearRateWindow()
   await sql`INSERT INTO kernel.organizations (id, name, slug)
     VALUES (${TEST_ORG}, 'Sync Endpoint Org', 'sync-endpoint-org')
     ON CONFLICT (id) DO NOTHING`
@@ -67,8 +75,7 @@ afterEach(async () => {
   resetAppRegistries()
   await sql`DELETE FROM kernel.webhook_inbox WHERE org_id = ${TEST_ORG} AND app_name = ${APP}`
   await sql`DELETE FROM kernel.apps WHERE org_id = ${TEST_ORG} AND name = ${APP}`
-  const keys = await redis.keys(`*webhook:sync:${TEST_ORG}:*`)
-  if (keys.length > 0) await redis.del(...keys)
+  await clearRateWindow()
 })
 
 afterAll(async () => {

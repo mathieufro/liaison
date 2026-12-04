@@ -4570,8 +4570,7 @@
       "searchKeywords": [
         "shipping",
         "livraison",
-        "frais de port",
-        "free shipping",
+        "port",
         "rates"
       ],
       "requiredScopes": [
@@ -4589,8 +4588,7 @@
       "searchKeywords": [
         "shipping",
         "livraison",
-        "frais de port",
-        "free shipping",
+        "port",
         "rates"
       ],
       "requiredScopes": [
@@ -4645,7 +4643,6 @@
       "searchKeywords": [
         "shipping",
         "livraison",
-        "frais de port",
         "rates",
         "preview",
         "simulate"
@@ -4747,7 +4744,7 @@
       "description": "Whether Shopify asks Liaison for shipping rates: this organization's carrier service (callback, active), the other carrier services on the store, whether the shipping policy is set, the grid it reads, and which delivery-profile zones offer the carrier service.",
       "searchKeywords": [
         "shipping",
-        "carrier service",
+        "carrier",
         "livraison",
         "transporteur"
       ],
@@ -4766,7 +4763,7 @@
       "description": "Register (or re-point and reactivate) this organization's carrier service on the Shopify store, so checkout asks Liaison for its shipping rates, and offer it in every zone of the grid's delivery profile (gated). Needs carrier-calculated shipping on the store (Advanced plan or higher, or the feature added to the plan). Set the policy with shipping_rules_set first: without it the endpoint answers an error and Shopify shows its backup rates.",
       "searchKeywords": [
         "shipping",
-        "carrier service",
+        "carrier",
         "livraison",
         "transporteur"
       ],
