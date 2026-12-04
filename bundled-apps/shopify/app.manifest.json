@@ -282,7 +282,7 @@
       }
     ]
   },
-  "version": "0.4.41",
+  "version": "0.4.42",
   "network": {
     "imageHosts": ["cdn.shopify.com"],
     "linkHosts": ["admin.shopify.com"]
@@ -329,6 +329,8 @@
     "shopify:metafields:write",
     "shopify:admin:identity-map",
     "shopify:admin:scope-seed",
+    "shopify:shipping:read",
+    "shopify:shipping:write",
     "shopify:internal"
   ],
   "secrets": {},
@@ -363,7 +365,9 @@
         "read_reports",
         "read_publications",
         "write_publications",
-        "write_online_store_navigation"
+        "write_online_store_navigation",
+        "read_shipping",
+        "write_shipping"
       ],
       "optionalScopes": [
         "read_users"
@@ -1167,6 +1171,12 @@
       "handler": "appUninstalledHandler",
       "verify": "shopifyWebhookVerifier",
       "bodyLimitBytes": 5242880
+    },
+    "carrier-rates": {
+      "handler": "carrierRatesHandler",
+      "verify": "shopifyCarrierVerifier",
+      "mode": "sync",
+      "bodyLimitBytes": 1048576
     }
   },
   "webhookHealth": { "probe": "probe-webhook-upstream" },
@@ -4553,6 +4563,239 @@
           "namespace",
           "key"
         ]
+      }
+    },
+    "shipping_rules_get": {
+      "description": "Read the organization's shipping rate policy: the price grid source and the ordered rules that make rates free, fixed, capped, discounted, surcharged or hidden at checkout.",
+      "searchKeywords": [
+        "shipping",
+        "livraison",
+        "port",
+        "rates"
+      ],
+      "requiredScopes": [
+        "shopify:shipping:read"
+      ],
+      "handler": "shipping_rules_get",
+      "readOnly": true,
+      "params": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    "shipping_rules_set": {
+      "description": "Replace the shipping rate policy checkout uses (gated). Check a few carts with shipping_rates_preview first. config.grid is the price source (the shop's delivery profile or a grid in the config), config.rules the ordered rules (per service the first rule whose conditions all hold changes the rate: free, fixed, cap, percent off, surcharge or hide), config.channels optional per-channel overrides. The full shape is in the config parameter; an invalid config is refused naming every field at fault.",
+      "searchKeywords": [
+        "shipping",
+        "livraison",
+        "port",
+        "gratuite",
+        "rates"
+      ],
+      "requiredScopes": [
+        "shopify:shipping:write"
+      ],
+      "handler": "shipping_rules_set",
+      "preflight": "shipping_rules_set_preflight",
+      "summarizer": "summarizeShippingRulesSet",
+      "gated": true,
+      "approvalImpact": "external",
+      "trustBoundary": "user",
+      "params": {
+        "type": "object",
+        "properties": {
+          "config": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The whole shipping policy (replaces the stored one). Amounts are major units in the shop's currency, weights in grams, countries ISO two-letter codes. grid: where prices come from, either {source:'shopify_profile', profileId?, services:[{methodName:'Standard', name?, code?, description?}]} (the rates named methodName in each zone of the delivery profile, the default profile when profileId is unset; they may be inactive) or {source:'config', currency:'EUR', services:[{name, code?, description?, zones:[{name, countries:[..], restOfWorld?, brackets:[{minGrams?, maxGrams?, minSubtotal?, maxSubtotal?, price}]}]}]}. rules: ordered list; per service the FIRST rule whose conditions all hold applies, later ones are not tried. A rule is {name (unique), services?:[service name or code; all when unset], when:{destination?:{countries?|restOfWorld?:true, excludeCountries?, provinces?, zipPrefixes?}, minItems?, maxItems?, countNonShipping?, minSubtotal?|maxSubtotal?:{shopCurrency?, perCurrency?:{USD:..}}, minWeightGrams?, maxWeightGrams?, anyLine?|noLine?|onlyLines?:{productIds?, variantIds?, skus?, tags?}, excludeCustomerTags?}, action:{type:'free'}|{type:'fixed',price}|{type:'cap',price}|{type:'percent_off',percent}|{type:'surcharge',amount}|{type:'hide'}, title?, description?, deliveryDays?:{min,max}}. restOfWorld means a country no rule names in destination.countries. Subtotal is the cart's merchandise before discounts. channels?: {<channel>:{grid?, rules?}} replaces the shared grid or rules for one sales channel (shopify for checkout). An invalid config is refused with every field at fault named (e.g. rules.1.action.price).",
+            "properties": {
+              "grid": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "The price grid source (see config)."
+              },
+              "rules": {
+                "type": "array",
+                "description": "The ordered rules (see config).",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "One rule (see config)."
+                }
+              },
+              "channels": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "Per sales channel overrides (see config)."
+              }
+            },
+            "required": [
+              "grid"
+            ]
+          }
+        },
+        "required": [
+          "config"
+        ]
+      }
+    },
+    "shipping_rates_preview": {
+      "description": "Compute the shipping rates a cart would get at checkout, exactly as the carrier endpoint answers Shopify, with the grid price, the zone and the rule that fired (or why each rule did not) for every service. Read-only: test the policy without a checkout. The buyer's currency is read from Shopify for the variants given, or set it with presentment_currency and presentment_rate.",
+      "searchKeywords": [
+        "shipping",
+        "livraison",
+        "prix",
+        "panier",
+        "rates",
+        "preview",
+        "simulate"
+      ],
+      "requiredScopes": [
+        "shopify:shipping:read"
+      ],
+      "handler": "shipping_rates_preview",
+      "readOnly": true,
+      "timeoutMs": 20000,
+      "params": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "description": "Destination country, ISO two letters (FR, US)."
+          },
+          "province": {
+            "type": "string",
+            "description": "Destination province or state code."
+          },
+          "zip": {
+            "type": "string",
+            "description": "Destination postal code."
+          },
+          "lines": {
+            "type": "array",
+            "description": "The cart lines.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "product_id": {
+                  "type": "string",
+                  "description": "Shopify product id (numeric or gid)."
+                },
+                "variant_id": {
+                  "type": "string",
+                  "description": "Shopify variant id (numeric or gid); needed to read the buyer's currency from Shopify."
+                },
+                "sku": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "default": 1
+                },
+                "grams": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Unit weight in grams."
+                },
+                "price": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Unit price in the shop's currency, major units (19.99)."
+                },
+                "requires_shipping": {
+                  "type": "boolean",
+                  "default": true,
+                  "description": "false for a digital or service line."
+                }
+              },
+              "required": [
+                "price"
+              ]
+            }
+          },
+          "subtotal": {
+            "type": "number",
+            "description": "The cart's merchandise subtotal in shop currency when it includes lines not listed; default the lines' sum."
+          },
+          "customer_tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "presentment_currency": {
+            "type": "string",
+            "description": "The buyer's currency (USD), with presentment_rate."
+          },
+          "presentment_rate": {
+            "type": "number",
+            "description": "Units of the buyer's currency per unit of the shop's."
+          },
+          "channel": {
+            "type": "string",
+            "description": "Sales channel whose override applies (default shopify)."
+          }
+        },
+        "required": [
+          "country",
+          "lines"
+        ]
+      }
+    },
+    "carrier_service_status": {
+      "description": "Whether Shopify asks Liaison for shipping rates: this organization's carrier service (callback, active), the other carrier services on the store, whether the shipping policy is set, the grid it reads, and which delivery-profile zones offer the carrier service.",
+      "searchKeywords": [
+        "shipping",
+        "carrier",
+        "livraison",
+        "transporteur"
+      ],
+      "requiredScopes": [
+        "shopify:shipping:read"
+      ],
+      "handler": "carrier_service_status",
+      "readOnly": true,
+      "timeoutMs": 20000,
+      "params": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    "carrier_service_register": {
+      "description": "Register (or re-point and reactivate) this organization's carrier service on the Shopify store, so checkout asks Liaison for its shipping rates, and offer it in every zone of the grid's delivery profile (gated). Needs carrier-calculated shipping on the store (Advanced plan or higher, or the feature added to the plan). Set the policy with shipping_rules_set first: without it the endpoint answers an error and Shopify shows its backup rates.",
+      "searchKeywords": [
+        "shipping",
+        "carrier",
+        "livraison",
+        "transporteur"
+      ],
+      "requiredScopes": [
+        "shopify:shipping:write"
+      ],
+      "handler": "carrier_service_register",
+      "summarizer": "summarizeCarrierServiceRegister",
+      "gated": true,
+      "approvalImpact": "external",
+      "trustBoundary": "user",
+      "timeoutMs": 60000,
+      "params": {
+        "type": "object",
+        "properties": {
+          "callback_base_url": {
+            "type": "string",
+            "description": "This server's public URL (https://liaison.example.com); read from the store's webhook subscriptions when omitted."
+          },
+          "name": {
+            "type": "string",
+            "description": "Carrier service name shown to the merchant (default Liaison shipping rates)."
+          },
+          "attach_to_profile": {
+            "type": "boolean",
+            "default": true,
+            "description": "Offer the carrier service in every zone of the delivery profile that lacks it."
+          }
+        }
       }
     }
   },

@@ -62,6 +62,11 @@ import { recordWebhookAccepted, recordWebhookRejected } from "~/modules/webhooks
 import { deliveryBudget, executeManifestWebhook } from "~/modules/webhooks/manifest-execution"
 import { setUpOrgForInboundWebhook } from "~/modules/webhooks/org-setup"
 import {
+  assertSyncEndpointRate,
+  dispatchSyncWebhook,
+  syncEndpointUnavailable,
+} from "~/modules/webhooks/sync-endpoint"
+import {
   normalizeReplayTtlSeconds,
   parseWebhookVerificationResult,
   resolveHandlerScopes,
@@ -245,15 +250,25 @@ webhookRoutes.post("/:orgId/:appName/:endpointName", async (c) => {
   }
   // An org's custom app: a per-minute budget before any sandbox work.
   await assertCustomAppWebhookRate(webhookOrgId, appName)
+  // A sync endpoint (sync-endpoint.ts) answers a caller that is waiting: an org
+  // that cannot serve it gets a 503 so the caller falls back, not the inbox's 200 drop.
+  const sync = webhookHandlers.get(handlerKey)?.mode === "sync"
+  const endpointCtx = { orgId: webhookOrgId, appName, endpointName }
   const dropped = await dropIfAppOff(c, webhookOrgId, appName, endpointName)
-  if (dropped) return dropped
+  if (dropped) {
+    if (!sync || dropped.status !== 200) return dropped
+    const { dropped: code } = (await dropped.json()) as { dropped: string }
+    return syncEndpointUnavailable(c, code, endpointCtx)
+  }
   const suspended = await dropIfOrgSuspended(c, webhookOrgId, appName, endpointName)
-  if (suspended) return suspended
+  if (suspended)
+    return sync ? syncEndpointUnavailable(c, ORG_SUSPENDED_CODE, endpointCtx) : suspended
 
   const registration = webhookHandlers.get(handlerKey)
   if (!registration) {
     throw new HTTPException(404, { message: "Unknown webhook endpoint" })
   }
+  if (sync) await assertSyncEndpointRate(webhookOrgId, appName, endpointName)
 
   // Body size check (spec: configurable max body size, default 1MB; per-endpoint override allowed)
   const bodyLimit = registration.bodyLimitBytes ?? MAX_WEBHOOK_BODY_SIZE
@@ -357,7 +372,7 @@ webhookRoutes.post("/:orgId/:appName/:endpointName", async (c) => {
 
   const payloadHash = createHash("sha256").update(rawBody).digest("hex")
   const sourceIp = getClientIp(c)
-  const outcome = parseWebhookVerificationResult(verificationResult)
+  const outcome = parseWebhookVerificationResult(verificationResult, { requireReplayKey: !sync })
 
   if (!outcome) {
     // Surface the verifier's own failure reason (e.g. missing_secret /
@@ -409,6 +424,16 @@ webhookRoutes.post("/:orgId/:appName/:endpointName", async (c) => {
     return new Response(JSON.stringify({ error: { message: "Webhook rejected" } }), {
       status: outcome.status,
       headers: { "content-type": "application/json", ...headers },
+    })
+  }
+
+  if (sync) {
+    return dispatchSyncWebhook(c, {
+      appName,
+      endpointName,
+      registration,
+      rawBody,
+      requestedScopes: outcome.scopes,
     })
   }
 

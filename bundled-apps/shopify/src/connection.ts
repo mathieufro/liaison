@@ -402,6 +402,34 @@ export async function subscribeShopifyTopics(
 }
 
 /**
+ * This instance's public base URL as the shop knows it: `explicit` when given, else
+ * read from one of this org's own webhook subscriptions
+ * (`${base}/webhooks/${orgId}/shopify/<endpoint>`). Null when neither says it.
+ */
+export async function resolveCallbackBase(
+  ctx: AppContext,
+  explicit: string | undefined,
+): Promise<string | null> {
+  if (typeof explicit === "string" && explicit.length > 0) return explicit.replace(/\/$/, "")
+  try {
+    const client = await getShopifyClient(ctx)
+    // Only this org's own subscriptions say where this instance lives: a store
+    // can also hold other orgs' or other instances' callbacks.
+    const marker = `/webhooks/${await runOrgId(ctx)}/shopify/`
+    for (const sub of await listWebhookSubscriptions(client)) {
+      const url = sub.endpoint?.callbackUrl
+      const idx = url ? url.indexOf(marker) : -1
+      if (url && idx >= 0) return url.slice(0, idx)
+    }
+  } catch (err) {
+    ctx.logger?.warn?.("could not derive the callback base from existing subscriptions", {
+      err: String(err),
+    })
+  }
+  return null
+}
+
+/**
  * `webhooks_repair` tool (manifest.tools.webhooks_repair.handler) — re-run
  * `subscribeShopifyTopics` for the ALREADY-connected shop, without going
  * through OAuth again. `onConnectionEstablished` only fires on a fresh
@@ -439,33 +467,7 @@ export async function webhooksRepairHandler(
     }
   }
 
-  let kernelPublicBaseUrl: string | null =
-    typeof params.callback_base_url === "string" && params.callback_base_url.length > 0
-      ? params.callback_base_url.replace(/\/$/, "")
-      : null
-
-  if (!kernelPublicBaseUrl) {
-    try {
-      const client = await getShopifyClient(ctx)
-      // Only this org's own subscriptions say where this instance lives: a store
-      // can also hold other orgs' or other instances' callbacks.
-      const marker = `/webhooks/${await runOrgId(ctx)}/shopify/`
-      for (const sub of await listWebhookSubscriptions(client)) {
-        const url = sub.endpoint?.callbackUrl
-        const idx = url ? url.indexOf(marker) : -1
-        if (url && idx >= 0) {
-          kernelPublicBaseUrl = url.slice(0, idx)
-          break
-        }
-      }
-    } catch (err) {
-      ctx.logger?.warn?.(
-        "webhooksRepairHandler: could not derive callback base from existing subscriptions",
-        { err: String(err) },
-      )
-    }
-  }
-
+  const kernelPublicBaseUrl = await resolveCallbackBase(ctx, params.callback_base_url)
   if (!kernelPublicBaseUrl) {
     return {
       status: "error",

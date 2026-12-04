@@ -1,0 +1,6 @@
+{
+  "key": {
+    "kernel.approvalActions.shopify.shipping_rules_set": "définir les règles de livraison",
+    "kernel.approvalActions.shopify.carrier_service_register": "enregistrer le service de transport"
+  }
+}

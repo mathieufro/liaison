@@ -956,6 +956,13 @@ export const webhookHandlers = createTypedRegistry<
      * unchanged.
      */
     requiresUserActor?: boolean
+    /**
+     * `sync`: a request/response endpoint (a provider waiting for the answer, such as a
+     * shipping-rate callback): verified, run inline under a short budget, answered with the
+     * handler's own JSON body; no inbox row, replay claim, retry or day-cap hold
+     * (modules/webhooks/sync-endpoint.ts). Unset: an ordinary inbox delivery.
+     */
+    mode?: "sync"
   }
 >({ orgScoped: true })
 

@@ -4216,5 +4216,45 @@
     "say": "oublie le taux réduit retenu pour ce produit Stripe",
     "typed": ["oublier taux réduit", "supprimer taux TVA produit", "forget product rate"],
     "any": ["invoicing__stripe_product_rate_delete"]
+  },
+  {
+    "id": "C200",
+    "set": "seed",
+    "lang": "fr",
+    "say": "offre la livraison à partir de deux articles en Europe",
+    "typed": ["règles de livraison", "livraison gratuite", "shipping rules"],
+    "any": ["shopify__shipping_rules_set"]
+  },
+  {
+    "id": "C201",
+    "set": "seed",
+    "lang": "en",
+    "say": "what are our shipping rules at checkout",
+    "typed": ["shipping rules", "shipping policy"],
+    "any": ["shopify__shipping_rules_get"]
+  },
+  {
+    "id": "C202",
+    "set": "seed",
+    "lang": "fr",
+    "say": "combien paierait un client américain pour la livraison de ce panier",
+    "typed": ["prix livraison panier", "simulate shipping rates", "shipping preview"],
+    "any": ["shopify__shipping_rates_preview"]
+  },
+  {
+    "id": "C203",
+    "set": "seed",
+    "lang": "en",
+    "say": "is shopify asking liaison for shipping rates",
+    "typed": ["carrier service status", "shipping carrier"],
+    "any": ["shopify__carrier_service_status"]
+  },
+  {
+    "id": "C204",
+    "set": "seed",
+    "lang": "fr",
+    "say": "branche nos tarifs de livraison sur le checkout shopify",
+    "typed": ["carrier service", "service de transport", "register carrier"],
+    "any": ["shopify__carrier_service_register"]
   }
 ]

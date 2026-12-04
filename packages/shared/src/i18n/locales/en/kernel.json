@@ -4223,7 +4223,9 @@
       "products_unpublish": "unpublish product",
       "customers_tag": "tag customer",
       "metafields_set": "set metafield",
-      "metafields_delete": "delete metafield"
+      "metafields_delete": "delete metafield",
+      "shipping_rules_set": "set shipping rules",
+      "carrier_service_register": "register carrier service"
     },
     "stripe": {
       "refunds_create": "create refund",

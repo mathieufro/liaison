@@ -1,0 +1,8 @@
+an entry with "mode": "sync" -> apps/api/src/modules/apps/manifest-schema.ts (mode)
+verify runs first; accept may leave out replayKey -> apps/api/src/modules/webhooks/verification.ts (parseWebhookVerificationResult)
+handler runs at once, its JSON body goes back unwrapped with its 2xx status -> apps/api/src/modules/webhooks/sync-endpoint.ts (dispatchSyncWebhook)
+no inbox row, replay key, retry or day-cap hold -> apps/api/src/modules/webhooks/routes.ts (dispatchSyncWebhook)
+4 s budget, timeoutMs up to 8 s -> apps/api/src/modules/webhooks/sync-endpoint.ts (syncBudgetMs)
+a throw or another status answers a 4xx/5xx with its reason, logged -> apps/api/src/modules/webhooks/sync-endpoint.ts (dispatchSyncWebhook)
+app Off, org suspended or deleting: 503 -> apps/api/src/modules/webhooks/sync-endpoint.ts (syncEndpointUnavailable)
+1200 calls a minute per org and endpoint, then 429 -> apps/api/src/modules/webhooks/sync-endpoint.ts (SYNC_ENDPOINT_PER_MINUTE)

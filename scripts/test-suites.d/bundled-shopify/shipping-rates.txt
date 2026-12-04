@@ -1,0 +1,4 @@
+# The shipping rate engine, its Shopify adapter and tools (pure, mock store and client).
+src/shipping/engine.test.ts
+src/shipping/carrier.test.ts
+src/shipping/tools.test.ts

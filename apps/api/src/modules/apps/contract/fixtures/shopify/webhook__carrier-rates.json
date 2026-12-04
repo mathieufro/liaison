@@ -1,0 +1,49 @@
+{
+  "entry": "webhook:carrier-rates",
+  "params": {
+    "rate": {
+      "origin": {
+        "country": "US",
+        "postal_code": "10001",
+        "province": "NY"
+      },
+      "destination": {
+        "country": "US",
+        "postal_code": "94103",
+        "province": "CA"
+      },
+      "items": [
+        {
+          "name": "Item",
+          "sku": "SKU-1",
+          "quantity": 2,
+          "grams": 500,
+          "price": 6000,
+          "requires_shipping": true,
+          "product_id": 1,
+          "variant_id": 2
+        }
+      ],
+      "currency": "USD",
+      "locale": "en",
+      "order_totals": {
+        "subtotal_price": 12000,
+        "total_price": 12000,
+        "discount_amount": 0
+      }
+    }
+  },
+  "extraArgs": [
+    {
+      "x-shopify-shop-domain": "contract-shop.myshopify.com"
+    }
+  ],
+  "recordedFrom": "scripted from shopify.dev's documented answers, record-shipping",
+  "calls": [
+    {
+      "method": "store_get",
+      "args": ["shipping", "config"],
+      "reply": "{\"id\":\"config\",\"data\":{\"grid\":{\"source\":\"config\",\"currency\":\"USD\",\"services\":[{\"name\":\"Standard\",\"zones\":[{\"name\":\"Home\",\"countries\":[\"US\"],\"brackets\":[{\"maxGrams\":2000,\"price\":9.5},{\"minGrams\":2000,\"price\":19}]},{\"name\":\"World\",\"restOfWorld\":true,\"brackets\":[{\"price\":35}]}]}]},\"rules\":[{\"name\":\"home-free-over-100\",\"when\":{\"destination\":{\"countries\":[\"US\"]},\"minItems\":2,\"minSubtotal\":{\"shopCurrency\":100}},\"action\":{\"type\":\"free\"},\"title\":\"Free shipping\"}]},\"version\":1,\"updatedAt\":\"2026-11-12T08:17:35.003Z\"}"
+    }
+  ]
+}

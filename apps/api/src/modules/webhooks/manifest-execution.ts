@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import type { ManifestHandlerRef } from "~/modules/apps/app-registries"
-import { resolveToolTimeoutMs } from "~/modules/apps/run-limits"
+import { type RunLane, resolveToolTimeoutMs } from "~/modules/apps/run-limits"
 import { type AppBridge, runApp } from "~/modules/apps/sandbox/run-app"
 
 /**
@@ -52,6 +52,8 @@ interface ExecuteManifestWebhookOptions {
   extraArgs?: unknown[]
   /** `webhook` (the delivery, default) or `webhook-verify`, for the run timing record. */
   entryKind?: "webhook" | "webhook-verify"
+  /** The sandbox lane; `background` unless a caller waits on the answer (a sync endpoint). */
+  priority?: RunLane
 }
 
 export async function executeManifestWebhook({
@@ -66,6 +68,7 @@ export async function executeManifestWebhook({
   timeoutMs,
   entryKind,
   workersBridge,
+  priority,
 }: ExecuteManifestWebhookOptions): Promise<unknown> {
   return runApp({
     appName,
@@ -84,7 +87,7 @@ export async function executeManifestWebhook({
     // work; they must not starve foreground (user/agent) tool calls under load
     // (worker-pool reserves capacity for interactive execs).
     // (worker pool only).
-    priority: "background",
+    priority: priority ?? "background",
     appId: appName,
   })
 }

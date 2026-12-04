@@ -217,6 +217,15 @@ const LISTED = new Map<string, string>([
   ["shopify:inventory_levels_list", `stock counts: ${NONE}`],
   ["shopify:inventory_value", `a stock value: ${NONE}`],
   ["shopify:repeat_rate", `an aggregate rate: ${NONE}`],
+  ["shopify:shipping_rules_get", `the shipping policy the org set: ${NONE}`],
+  [
+    "shopify:shipping_rates_preview",
+    `rates computed from the org's policy and grid for the cart given: ${NONE}`,
+  ],
+  [
+    "shopify:carrier_service_status",
+    `the store's carrier services, the org's policy and its shipping zones: ${NONE}`,
+  ],
   ["shopify:fulfillments_get", `carrier and tracking numbers: ${NONE}`],
   [
     "shopify:fulfillment_orders_get",
