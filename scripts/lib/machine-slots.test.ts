@@ -63,6 +63,8 @@ function freshEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
     LIAISON_SLOT_MAX_LOAD: "off",
     LIAISON_SLOT_MIN_IDLE: "off",
     LIAISON_SLOT_MIN_FREE_MB: "off",
+    // The default light count follows the machine's RAM: pin it.
+    LIAISON_LIGHT_SLOTS: "2",
     LIAISON_SLOT_MAX_SWAP_MB: "off",
     LIAISON_SLOT_STARVE_SEC: "off",
     ...extra,
@@ -791,10 +793,13 @@ describe("light lane", () => {
     expect(isLightCommand(["bash", "scripts/build-bundled-app.sh", "mail"])).toBe(false)
   })
 
-  it("reads LIAISON_LIGHT_SLOTS, 2 by default", () => {
-    expect(lightSlotCount({})).toBe(2)
-    expect(lightSlotCount({ LIAISON_LIGHT_SLOTS: "3" })).toBe(3)
-    expect(lightSlotCount({ LIAISON_LIGHT_SLOTS: "0" })).toBe(2)
+  it("reads LIAISON_LIGHT_SLOTS, by default 2 capped by RAM", () => {
+    expect(lightSlotCount({}, 65536)).toBe(2)
+    expect(lightSlotCount({ LIAISON_LIGHT_SLOTS: "3" }, 16384)).toBe(3)
+    expect(lightSlotCount({ LIAISON_LIGHT_SLOTS: "0" }, 65536)).toBe(2)
+    // The default is capped by RAM: a whole-project tsgo peaks near 7.5 GB.
+    expect(lightSlotCount({}, 16384)).toBe(1)
+    expect(lightSlotCount({}, 8192)).toBe(1)
   })
 
   it("a light job starts while both heavy slots are held and heavy waiters queue", async () => {
