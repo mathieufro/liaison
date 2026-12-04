@@ -8,4 +8,4 @@ canonical variant: the one ACTIVE or UNLISTED product variant, none when several
 stock_exclude SKUs counted apart -> bundled-apps/shopify/src/stock-by-code.ts:37
 unmapped: no SKU or no code rule -> bundled-apps/shopify/src/stock-by-code.ts:267
 a failed lookup fails the whole read -> bundled-apps/shopify/src/stock-by-code.ts:455
-reads up to 5,000 variants -> bundled-apps/shopify/src/stock-by-code.ts:33
+reads up to 1,000 variants, a larger shop refused at once -> bundled-apps/shopify/src/stock-by-code.ts (STOCK_BY_CODE_MAX_VARIANTS)
