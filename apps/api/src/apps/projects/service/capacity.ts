@@ -6,6 +6,7 @@
 // People come in name order and nothing ranks them: there is no sort and no score.
 import {
   addCalendarDays,
+  type EasterRule,
   expandDaysOff,
   isoWeekdayOf,
   isoWeekOf,
@@ -179,11 +180,17 @@ export async function getCapacity(args: {
   )
   const counted = leafTimeboxed(rows).filter((r) => r.assignee_id !== null)
 
-  const dayOffRows = extractRows<{ starts_on: string; ends_on: string; yearly: boolean }>(
+  const dayOffRows = extractRows<{
+    starts_on: string
+    ends_on: string
+    yearly: boolean
+    rule: EasterRule | null
+  }>(
     await tx.execute(drizzleSql`
-      SELECT starts_on::text AS starts_on, ends_on::text AS ends_on, recurs_yearly AS yearly
+      SELECT starts_on::text AS starts_on, ends_on::text AS ends_on, recurs_yearly AS yearly,
+             recurs_rule AS rule
         FROM ${projectsRel("days_off")} WHERE org_id = ${orgId}::uuid`),
-  ).map((r) => ({ startsOn: r.starts_on, endsOn: r.ends_on, yearly: r.yearly }))
+  ).map((r) => ({ startsOn: r.starts_on, endsOn: r.ends_on, yearly: r.yearly, rule: r.rule }))
 
   const assignees = [...new Set(counted.map((r) => r.assignee_id as string))]
   const people = new Map(

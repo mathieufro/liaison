@@ -139,7 +139,7 @@
       }
     ]
   },
-  "version": "1.47.5",
+  "version": "1.48.0",
   "description": "Projects + tasks (Phase 8)",
   "license": "FSL-1.1-ALv2",
   "listing": {
@@ -5468,7 +5468,7 @@
       }
     },
     "days_off_set": {
-      "description": "Record a company day off for everyone: one day (on), a range (from, to) or an ISO week, with an optional label and yearly. One person's days go through kernel set_away instead. Always state the exact dates recorded, with weekdays.",
+      "description": "Record a company day off for everyone: one day (on), a range (from, to), an ISO week, or a yearly day that moves with Easter (rule), with an optional label and yearly. One person's days go through kernel set_away instead. Always state the exact dates recorded, with weekdays.",
       "searchKeywords": [
         "holiday",
         "holidays",
@@ -5521,13 +5521,23 @@
           "yearly": {
             "type": "boolean",
             "description": "Repeats on the same dates every year (not with week)."
+          },
+          "rule": {
+            "type": "string",
+            "enum": [
+              "good_friday",
+              "easter_monday",
+              "ascension",
+              "whit_monday"
+            ],
+            "description": "A yearly day whose date moves with Easter, computed each year; replaces on, from, to and week."
           }
         },
         "additionalProperties": false
       }
     },
     "days_off_list": {
-      "description": "The company days off, each with its dates, label, yearly and fromCalendar (a day read from the shared calendar, shown without its title). Company rows only.",
+      "description": "The company days off, each with its dates, label, yearly, rule (an Easter-relative yearly day, dated at its next occurrence) and fromCalendar (a day read from the shared calendar, shown without its title). Company rows only.",
       "searchKeywords": [
         "holidays",
         "fériés",

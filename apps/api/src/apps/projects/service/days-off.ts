@@ -3,7 +3,14 @@
 // at once (no job). Company rows only: one person's days are away days in the kernel record,
 // set through `kernel:set_away`, and carry no label or reason. Every date form is resolved here,
 // in the org's zone, never by the model, and every answer states the dates with weekdays.
-import { dayLabel, expandDaysOff, resolveDayForm } from "@liaison/shared"
+import {
+  type EasterRule,
+  dayLabel,
+  expandDaysOff,
+  isEasterRule,
+  nextEasterRuleDay,
+  resolveDayForm,
+} from "@liaison/shared"
 import { and, eq } from "drizzle-orm"
 import type { RlsClient } from "~/db"
 import { daysOff } from "~/db/schema/app_projects"
@@ -25,6 +32,8 @@ export interface DaysOffInput {
   weekYear?: number
   label?: string | null
   yearly?: boolean
+  /** A yearly day that moves with Easter, computed per year; given instead of a date form. */
+  rule?: EasterRule
 }
 
 export interface DayOffView {
@@ -33,6 +42,8 @@ export interface DayOffView {
   to: string
   days: string[]
   yearly: boolean
+  /** An Easter-relative yearly day: `from`/`to` are its next occurrence. Null for dated rows. */
+  rule: EasterRule | null
   label: string | null
   fromCalendar: boolean
   /** "calendar" on a day read from the shared calendar (the settings list marks it); else null. */
@@ -45,13 +56,22 @@ function said(from: string, to: string): string[] {
   return out
 }
 
-function view(row: typeof daysOff.$inferSelect): DayOffView {
+/** The day a rule row next falls on, on or after `today` and never before its first day. */
+function ruleDay(row: typeof daysOff.$inferSelect, today: string | undefined): string {
+  if (!row.recursRule || !today || today <= row.startsOn) return row.startsOn
+  return nextEasterRuleDay(row.recursRule, today)
+}
+
+function view(row: typeof daysOff.$inferSelect, today?: string): DayOffView {
+  const from = row.recursRule ? ruleDay(row, today) : row.startsOn
+  const to = row.recursRule ? from : row.endsOn
   return {
     id: row.id,
-    from: row.startsOn,
-    to: row.endsOn,
-    days: said(row.startsOn, row.endsOn),
+    from,
+    to,
+    days: said(from, to),
     yearly: row.recursYearly,
+    rule: row.recursRule ?? null,
     // A day read from the shared calendar keeps its event title out of what is read back: that
     // title may come from someone outside the org, and this read carries no outside text.
     label: row.sourceEventId === null ? row.label : null,
@@ -93,6 +113,7 @@ export async function setDaysOff(args: {
 }> {
   const { tx, orgId, input } = args
   requireSettingsAdmin(args.scopes)
+  if (input.rule !== undefined) return setRuleDayOff(args)
   const yearly = input.yearly === true
   const form = resolveDayForm(
     {
@@ -124,6 +145,13 @@ export async function setDaysOff(args: {
     eq(daysOff.recursYearly, yearly),
   )
   const [existing] = await tx.select().from(daysOff).where(key).limit(1)
+  if (existing?.recursRule) {
+    throw new ProjectsServiceError(
+      409,
+      "bad_dates",
+      `${form.days[0]} is already the next ${RULE_NAMES[existing.recursRule]}, a yearly day off that moves with Easter. Nothing was recorded.`,
+    )
+  }
   let id: string
   let created = false
   if (existing) {
@@ -162,11 +190,96 @@ export async function setDaysOff(args: {
   }
 }
 
+const RULE_NAMES: Record<EasterRule, string> = {
+  good_friday: "Good Friday",
+  easter_monday: "Easter Monday",
+  ascension: "Ascension Day",
+  whit_monday: "Whit Monday",
+}
+
+type SetDaysOffArgs = Parameters<typeof setDaysOff>[0]
+
+/** One yearly row for an Easter-relative day: it counts from its next occurrence on. */
+async function setRuleDayOff(args: SetDaysOffArgs): ReturnType<typeof setDaysOff> {
+  const { tx, orgId, input } = args
+  const rule = input.rule
+  if (!isEasterRule(rule)) {
+    throw new ProjectsServiceError(
+      422,
+      "bad_dates",
+      "rule is one of good_friday, easter_monday, ascension, whit_monday. Nothing was recorded.",
+    )
+  }
+  if (
+    input.on !== undefined ||
+    input.from !== undefined ||
+    input.to !== undefined ||
+    input.week !== undefined ||
+    input.yearly === false
+  ) {
+    throw new ProjectsServiceError(
+      422,
+      "bad_dates",
+      "rule is the whole date form: give it without on, from, to or week. Nothing was recorded.",
+    )
+  }
+  const day = nextEasterRuleDay(rule, await today(tx, orgId, args.now))
+  const label = input.label?.trim() ? input.label.trim().slice(0, LABEL_MAX) : RULE_NAMES[rule]
+  const rows = await tx.select().from(daysOff).where(eq(daysOff.orgId, orgId))
+  const same = rows.find((r) => r.recursRule === rule)
+  const clash = rows.find(
+    (r) => r.recursRule !== rule && r.startsOn === day && r.endsOn === day && r.recursYearly,
+  )
+  if (clash) {
+    throw new ProjectsServiceError(
+      409,
+      "bad_dates",
+      `A yearly day off already sits on ${dayLabel(day)}. Nothing was recorded.`,
+    )
+  }
+  let id: string
+  let created = false
+  if (same) {
+    id = same.id
+    if (label !== same.label) {
+      await tx.update(daysOff).set({ label, updatedAt: new Date() }).where(eq(daysOff.id, id))
+    }
+  } else {
+    const [row] = await tx
+      .insert(daysOff)
+      .values({
+        orgId,
+        startsOn: day,
+        endsOn: day,
+        recursYearly: true,
+        recursRule: rule,
+        label,
+        createdBy: args.actorId,
+        createdVia: args.via,
+      })
+      .returning({ id: daysOff.id })
+    if (!row) throw new ProjectsServiceError(500, "write_failed", "The day off was not saved.")
+    id = row.id
+    created = true
+  }
+  if (created) scheduleCapacityLines(orgId)
+  const first = same ? ruleDay(same, day) : day
+  const label1 = dayLabel(first)
+  return {
+    id,
+    resolved: { from: first, to: first, days: [label1] },
+    yearly: true,
+    created,
+    message: `${created ? "Recorded" : "Already recorded"} as a company day off every year on ${RULE_NAMES[rule]}, its date computed each year: next ${label1}. Capacity counts it from now; no task moved and nobody was asked anything.`,
+  }
+}
+
 export async function listDaysOff(args: {
   tx: Tx
   orgId: string
   from?: string
   to?: string
+  now?: Date
 }): Promise<{ rows: DayOffView[] }> {
   const rows = await args.tx
     .select()
@@ -180,14 +293,15 @@ export async function listDaysOff(args: {
       ? rows.filter((r) =>
           r.recursYearly
             ? expandDaysOff(
-                [{ startsOn: r.startsOn, endsOn: r.endsOn, yearly: true }],
+                [{ startsOn: r.startsOn, endsOn: r.endsOn, yearly: true, rule: r.recursRule }],
                 from ?? r.startsOn,
                 to ?? `${Number((from ?? r.startsOn).slice(0, 4)) + 1}-12-31`,
               ).length > 0
             : (!to || r.startsOn <= to) && (!from || r.endsOn >= from),
         )
       : rows
-  return { rows: kept.map(view) }
+  const day = await today(args.tx, args.orgId, args.now)
+  return { rows: kept.map((r) => view(r, day)) }
 }
 
 export async function removeDaysOff(args: {
@@ -215,8 +329,11 @@ export async function removeDaysOff(args: {
     const on = input.on as string
     rows = (await tx.select().from(daysOff).where(eq(daysOff.orgId, orgId))).filter(
       (r) =>
-        expandDaysOff([{ startsOn: r.startsOn, endsOn: r.endsOn, yearly: r.recursYearly }], on, on)
-          .length > 0,
+        expandDaysOff(
+          [{ startsOn: r.startsOn, endsOn: r.endsOn, yearly: r.recursYearly, rule: r.recursRule }],
+          on,
+          on,
+        ).length > 0,
     )
   }
   const typed = rows.filter((r) => r.sourceEventId === null)
@@ -233,8 +350,8 @@ export async function removeDaysOff(args: {
   }
   if (rows.length === 0) parts.push("No company day off matched. Nothing was removed.")
   return {
-    removed: typed.map(view),
-    fromCalendar: imported.map(view),
+    removed: typed.map((r) => view(r)),
+    fromCalendar: imported.map((r) => view(r)),
     message: parts.join(" "),
   }
 }

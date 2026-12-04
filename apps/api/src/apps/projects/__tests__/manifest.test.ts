@@ -157,7 +157,8 @@ describe("projects.manifest", () => {
     // 1.47.3: a task comment takes `mention` (person ids), so the people it is for are told.
     // 1.47.4: deals_followup_candidates says every reason a deal is held (blockers, why).
     // 1.47.5: task_time_correct declares a preflight: a caller it would refuse gets no card.
-    expect(projectsManifest.version).toBe("1.47.5")
+    // 1.48.0: days_off_set takes rule, a yearly day off that moves with Easter.
+    expect(projectsManifest.version).toBe("1.48.0")
   })
 
   it("puts deals and client reports behind admin switches, off until turned on", () => {

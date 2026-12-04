@@ -191,6 +191,10 @@ export const daysOff = appProjects.table(
     startsOn: date("starts_on").notNull(),
     endsOn: date("ends_on").notNull(),
     recursYearly: boolean("recurs_yearly").notNull().default(false),
+    /** An Easter-relative yearly day (0382): the day is computed per year from this rule. */
+    recursRule: text("recurs_rule", {
+      enum: ["good_friday", "easter_monday", "ascension", "whit_monday"],
+    }),
     label: text("label"),
     sourceEventId: uuid("source_event_id"),
     createdBy: uuid("created_by"),
@@ -202,6 +206,10 @@ export const daysOff = appProjects.table(
     uniqueIndex("days_off_span_uidx").on(t.orgId, t.startsOn, t.endsOn, t.recursYearly),
     check("days_off_order", sql`ends_on >= starts_on`),
     check("days_off_yearly_span", sql`NOT recurs_yearly OR ends_on - starts_on <= 31`),
+    check(
+      "days_off_rule_check",
+      sql`recurs_rule IS NULL OR (recurs_rule IN ('good_friday', 'easter_monday', 'ascension', 'whit_monday') AND recurs_yearly AND starts_on = ends_on)`,
+    ),
   ],
 )
 
