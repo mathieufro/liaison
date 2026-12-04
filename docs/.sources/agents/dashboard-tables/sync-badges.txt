@@ -1,0 +1,9 @@
+Badge per synced row, state and reason on hover or tap -> apps/web/src/modules/dashboards/blocks/table-sync.tsx (SyncBadge)
+Dashboard table block shows the badge in a Sync column, read-only readers included -> apps/web/src/modules/dashboards/blocks/TableBlock.tsx (syncColumn); apps/api/src/modules/dashboards/execute.ts (readTableSource)
+Apply only for holders of the target's access -> apps/web/src/modules/dashboards/blocks/table-sync.tsx (BlockSyncCell, createHeldTools)
+More than 20 rows at once waits for the owner -> apps/api/src/modules/dashboards/tables/sync-ledger.ts (waiting_confirmation)
+Banner lists every row of the change, not the page -> apps/api/src/modules/dashboards/tables/sync-held.ts (listHeldSyncChanges); apps/web/src/modules/dashboards/blocks/table-sync.tsx (SyncBulkConfirm)
+To check: app history, row link, owner answers applied / not applied with a confirm, others read the explanation -> apps/web/src/modules/dashboards/blocks/table-sync.tsx (SyncBadge); packages/shared/src/i18n/locales/en/kernel.json (dashboards.tables.sync.checkHistory, resolveOwnerOnly)
+Not applied: applied again -> apps/api/src/modules/dashboards/tables/sync-api.ts (resolveUnknownSync)
+GET /:id/sync/held -> apps/api/src/modules/dashboards/tables/routes.ts
+POST /:id/sync/resolve, owner or target-scope holder -> apps/api/src/modules/dashboards/tables/routes.ts; apps/api/src/modules/dashboards/tables/sync-api.ts (resolveUnknownSync)

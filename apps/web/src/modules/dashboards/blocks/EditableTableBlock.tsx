@@ -1325,6 +1325,7 @@ export const EditableTableBlock: Component<EditableTableBlockProps> = (props) =>
                                     const tool = ruleOf(cell.ruleId)?.target.tool
                                     return tool !== undefined && heldTargets().has(tool)
                                   })()}
+                                  isOwner={table()?.myRole === "owner"}
                                   testid={`${tid()}-sync-${row.id}-${cell.ruleId}`}
                                   api={api}
                                   onApplied={() => void reloadRows().catch(() => {})}

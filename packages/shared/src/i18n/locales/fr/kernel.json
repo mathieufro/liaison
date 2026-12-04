@@ -7674,7 +7674,18 @@
         "editorHint": "Modifier ceci ajuste le stock dans {{app}}.",
         "rowNotHere": "La ligne visée par ce lien n'est plus dans ce tableau.",
         "rowFocused": "La ligne visée par ce lien",
-        "choose": "Choisir"
+        "choose": "Choisir",
+        "column": "Synchro",
+        "checkHistory": "Vérifiez l'historique de {{app}} pour cette ligne : chaque changement qu'il a fait porte ce lien.",
+        "resolveApplied": "Il a été appliqué",
+        "resolveNotApplied": "Il n'a pas été appliqué",
+        "resolveConfirmApplied": "Enregistrer que {{app}} a pris le changement ? Rien n'est renvoyé.",
+        "resolveConfirmNotApplied": "Enregistrer que {{app}} ne l'a pas pris ? La ligne est appliquée de nouveau.",
+        "resolveConfirm": "Confirmer",
+        "resolveCancel": "Annuler",
+        "resolved": "Enregistré.",
+        "resolveFailed": "Non enregistré : {{reason}}",
+        "resolveOwnerOnly": "Le propriétaire du tableau le vérifie et enregistre la réponse."
       }
     }
   },

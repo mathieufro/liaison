@@ -60102,6 +60102,93 @@
                           ],
                           "type": "object"
                         },
+                        "sync": {
+                          "properties": {
+                            "isOwner": {
+                              "type": "boolean"
+                            },
+                            "rowIds": {
+                              "items": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "type": "array"
+                            },
+                            "rows": {
+                              "items": {
+                                "anyOf": [
+                                  {
+                                    "items": {
+                                      "properties": {
+                                        "applied": {
+                                          "type": "number"
+                                        },
+                                        "appliedDefects": {
+                                          "type": "number"
+                                        },
+                                        "desired": {
+                                          "type": "number"
+                                        },
+                                        "desiredDefects": {
+                                          "type": "number"
+                                        },
+                                        "note": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        },
+                                        "ruleId": {
+                                          "type": "string"
+                                        },
+                                        "state": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "ruleId",
+                                        "state",
+                                        "applied",
+                                        "appliedDefects",
+                                        "desired",
+                                        "desiredDefects",
+                                        "note"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "type": "array"
+                            },
+                            "tableId": {
+                              "type": "string"
+                            },
+                            "tools": {
+                              "additionalProperties": {
+                                "type": "string"
+                              },
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "tableId",
+                            "isOwner",
+                            "tools",
+                            "rows",
+                            "rowIds"
+                          ],
+                          "type": "object"
+                        },
                         "target": {
                           "type": "number"
                         },

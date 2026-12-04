@@ -74,8 +74,10 @@ import {
   loadTable,
   readAllRows,
   rowsOf,
+  SYNC_CELL,
   TableError,
 } from "~/modules/dashboards/tables/service"
+import { storedSyncRules } from "~/modules/dashboards/tables/sync-rules"
 import {
   type BlockData,
   extractRows,
@@ -314,7 +316,34 @@ async function readTableSource(source: TableSource, ctx: BlockRunContext) {
             ).map((u) => [u.id, u.name]),
           )
         : new Map<string, string>()
-      return { rows, columns, names, truncated, linkNotes }
+      // The read-only `_sync` cell (a sync rule's state for each row), read as the viewer like the
+      // grid reads it: a table block shows each row's stock state and, to a viewer holding the
+      // target's access, the Apply a waiting row offers.
+      const rules = storedSyncRules(loaded.row.syncRules)
+      // Loaded on use, as the grid's read does (service.ts listRows): sync-api reaches the tool
+      // runner, which this module must not pull in at load.
+      const readSyncCells =
+        rules.length && rows.length
+          ? (await import("~/modules/dashboards/tables/sync-api")).readSyncCells
+          : null
+      const syncByRow = readSyncCells
+        ? await readSyncCells(
+            tx,
+            viewer.orgId,
+            source.table,
+            rows.map((r) => r.id),
+            rules,
+            { userId: viewer.userId, scopes: viewer.scopes, ownerUserId: loaded.row.ownerUserId },
+          )
+        : null
+      const syncTable: SourceSyncTable | null = syncByRow
+        ? {
+            tableId: source.table,
+            isOwner: loaded.row.ownerUserId === viewer.userId,
+            tools: Object.fromEntries(rules.map((r) => [r.id, r.target.tool])),
+          }
+        : null
+      return { rows, columns, names, truncated, linkNotes, syncByRow, syncTable }
     })
     // A lookup column runs its app's tool as the viewer, after the table's own transaction; the
     // formula columns are computed after it.
@@ -342,7 +371,14 @@ async function readTableSource(source: TableSource, ctx: BlockRunContext) {
           out[col.key] = v.join(", ")
         } else out[col.key] = v
       }
-      return { ...out, id: r.id, updated_at: r.updatedAt, updated_by: r.updatedBy.label }
+      const sync = read.syncByRow?.get(r.id)
+      return {
+        ...out,
+        id: r.id,
+        updated_at: r.updatedAt,
+        updated_by: r.updatedBy.label,
+        ...(sync ? { [SYNC_CELL]: sync } : {}),
+      }
     })
     return {
       result: flat,
@@ -350,6 +386,7 @@ async function readTableSource(source: TableSource, ctx: BlockRunContext) {
       fieldLabels: Object.fromEntries(columns.map((c) => [c.key, c.label])),
       ...(Object.keys(columnNotes).length ? { columnNotes } : {}),
       ...(Object.keys(computed.cellNotes).length ? { cellNotes: computed.cellNotes } : {}),
+      ...(read.syncTable ? { syncTable: read.syncTable } : {}),
     }
   } catch (err) {
     if (err instanceof TableError) {
@@ -462,6 +499,15 @@ export interface SourceRows {
   columnNotes?: Record<string, string>
   /** A dashboard table's notes by row id, then column key: why one cell is empty ("no match"). */
   cellNotes?: Record<string, Record<string, string>>
+  /** A dashboard table with sync rules: what its rows' `_sync` cells belong to. */
+  syncTable?: SourceSyncTable
+}
+
+/** The table a source's `_sync` cells come from, the reader's standing, each rule's target tool. */
+export interface SourceSyncTable {
+  tableId: string
+  isOwner: boolean
+  tools: Record<string, string>
 }
 
 export type SourceOutcome =
@@ -530,6 +576,7 @@ export async function runSource(
                 ? { columnNotes: read.columnNotes }
                 : {}),
               ...("cellNotes" in read && read.cellNotes ? { cellNotes: read.cellNotes } : {}),
+              ...("syncTable" in read && read.syncTable ? { syncTable: read.syncTable } : {}),
               ...partialOf(read, rows.length),
             }
           : { rows: null, object, totalRows: 0 },
@@ -581,6 +628,7 @@ export function mapBlock(
         ...(read.fieldLabels ? { fieldLabels: read.fieldLabels } : {}),
         ...(read.columnNotes ? { columnNotes: read.columnNotes } : {}),
         ...(read.cellNotes ? { cellNotes: read.cellNotes } : {}),
+        ...(read.syncTable ? { syncTable: read.syncTable } : {}),
         ...(opts.where ? { where: opts.where } : {}),
         ...(opts.linkApp ? { linkApp: opts.linkApp } : {}),
         ...(opts.timeZone ? { timeZone: opts.timeZone } : {}),

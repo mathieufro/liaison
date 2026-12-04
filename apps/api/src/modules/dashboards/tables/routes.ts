@@ -254,6 +254,13 @@ tablesRoutes
         )
       }),
   )
+  // Every row of each change waiting for the owner (the banner lists the whole change).
+  .get("/:id/sync/held", zValidator("param", idParam), (c) =>
+    run(c, async () => {
+      const { listHeldSyncChanges } = await import("~/modules/dashboards/tables/sync-held")
+      return listHeldSyncChanges(extractRlsContext(c), c.req.valid("param").id)
+    }),
+  )
   // A change that moved many rows at once: the owner lets it apply, or skips it.
   .post(
     "/:id/sync/confirm",

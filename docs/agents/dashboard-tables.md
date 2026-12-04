@@ -192,6 +192,14 @@ A block reads a table with the source `{ kind: "table", table: "<table id>", whe
 
 A table block with `map.editable: true` lets people edit the rows in place. `map.staleAfterDays` marks rows not changed for that many days. A block never shows rows older than the last change: its kept figures are read again after any row, column or sharing change.
 
+## See what a sync rule did
+
+When a table has a sync rule (stock received in the shop when a delivery is marked arrived, for example), each row it follows shows a small badge with its state: how much was applied, or what it waits for. Hover or tap it for the reason. A dashboard's table block on that table shows the same badge in a **Sync** column, also to people who can only read it. A row waiting for someone with access to the app offers **Apply** to the people who hold that access.
+
+A change that moves more than 20 rows at once waits for the table's owner. One banner above the grid lists every row of that change, not only the rows of the page on screen, with what each would move; the owner applies it or skips it.
+
+When Liaison cannot tell whether the app took a change, the badge reads **To check**. It says where to look: the app's history for that row, where every change carries the row's link. The table's owner then answers **It was applied** or **It was not applied** and confirms. Not applied: the row is applied again. Other readers see the explanation only.
+
 ## React to a change
 
 A [routine](routines.md) triggered by `kernel:dashboard_table_row:created`, `:updated` or `:deleted` can filter on one table, a column, and the value it changes to: `{ tableId, column: "status", to: "arrived" }` fires once when a row's status becomes "arrived", not on its other edits. Its owner must be able to read the table. A routine never wakes on its own change. The event itself carries ids and the changed column keys only; the routine reads the values with its owner's access.
@@ -218,6 +226,8 @@ Signed-in requests, with your own access, under `/api/dashboards/tables`:
 | `GET /:id/changes` | The history, newest first: `?rowId=`, `?limit=`, `?cursor=`. Each change says whether it can be undone. |
 | `POST /:id/changes/:changeId/undo` | Undo one change. |
 | `GET /:id/sharing`, `PUT /:id/sharing` | Who sees it, as for a dashboard. |
+| `GET /:id/sync/held` | Every change waiting for the owner, with all its rows: `{ sets: [{ changeSet, count, rows: [{ rowId, ruleId, applied, desired, cells }] }] }`. |
+| `POST /:id/sync/resolve` | Settle a change whose outcome is unknown, after checking the app's history: `{ ruleId, rowId, outcome: "applied" \| "not_applied" }`. The owner, or someone holding the app's access. |
 | `GET /link-search` | Records to link: `?app=&entityType=&q=`, or the rows of a table with `?table=<id>`, answers `{ items: [{ id, label, app, entityType }] }`. |
 
 A refusal answers `{ error: { code, message, details? } }` with `code` one of `invalid_cell` (422, `details.column`), `version_conflict` (409, `details.current` is the row now), `not_found` (404), `forbidden` (403), `limit` (422), `invalid_request` (400) or `conflict` (409, a table of that name exists). A table holds at most 100,000 rows of at most 256 KB each.

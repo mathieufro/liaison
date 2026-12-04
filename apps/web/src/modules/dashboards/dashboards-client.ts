@@ -240,6 +240,21 @@ export interface TableData {
   notes?: Record<string, string>
   /** Why single cells are empty ("no match for <value>"), row by row then by field. */
   cellNotes?: Array<Record<string, string> | null>
+  /** A dashboard table with sync rules: each row's sync state, index by index. */
+  sync?: TableBlockSync
+}
+
+/** The sync side of a table block read from a dashboard table with sync rules. */
+export interface TableBlockSync {
+  tableId: string
+  /** The viewer owns the table. */
+  isOwner: boolean
+  /** Each rule's target tool, by rule id. */
+  tools: Record<string, string>
+  /** Each row's sync cells; null: no rule follows that row. */
+  rows: Array<TableSyncCell[] | null>
+  /** Each row's id in the table, index by index. */
+  rowIds: Array<string | null>
 }
 
 /** How a chart is drawn (absent keys: the default). */
@@ -1930,6 +1945,59 @@ export async function applyRowSync(
   rowId: string,
 ): Promise<void> {
   await api.post<unknown>(`${tablesPath(id)}/sync/apply`, { ruleId, rowId }, QUIET)
+}
+
+/** A receipt whose outcome is unknown, settled by a person who checked the app's history. */
+export async function resolveRowSync(
+  api: Pick<TablesApi, "post">,
+  id: string,
+  ruleId: string,
+  rowId: string,
+  outcome: "applied" | "not_applied",
+): Promise<void> {
+  await api.post<unknown>(`${tablesPath(id)}/sync/resolve`, { ruleId, rowId, outcome }, QUIET)
+}
+
+/** One row a held change would move. */
+export interface HeldSyncRow {
+  rowId: string
+  ruleId: string
+  applied: number
+  appliedDefects: number
+  desired: number
+  desiredDefects: number
+  cells: TableCells
+}
+
+/** A change that moved many rows at once and waits for the owner: every row it holds. */
+export interface HeldSyncSet {
+  changeSet: string
+  count: number
+  rows: HeldSyncRow[]
+}
+
+const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0)
+
+/** Every change of the table waiting for its owner, with all its rows (not only a page's). */
+export async function listHeldSync(
+  api: Pick<TablesApi, "get">,
+  id: string,
+): Promise<HeldSyncSet[]> {
+  const body = await api.get<unknown>(`${tablesPath(id)}/sync/held`, QUIET)
+  const sets = isRecord(body) && Array.isArray(body.sets) ? body.sets : []
+  return sets.filter(isRecord).map((s) => ({
+    changeSet: String(s.changeSet ?? ""),
+    count: num(s.count),
+    rows: (Array.isArray(s.rows) ? s.rows : []).filter(isRecord).map((r) => ({
+      rowId: String(r.rowId ?? ""),
+      ruleId: String(r.ruleId ?? ""),
+      applied: num(r.applied),
+      appliedDefects: num(r.appliedDefects),
+      desired: num(r.desired),
+      desiredDefects: num(r.desiredDefects),
+      cells: isRecord(r.cells) ? r.cells : {},
+    })),
+  }))
 }
 
 /** The owner's answer to a change that moved many rows at once. */

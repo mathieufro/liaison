@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { CardTable, type CardTableColumn } from "@liaison/app-ui/card-table"
-import { type Component, For, type JSX, Show } from "solid-js"
+import { type Component, For, type JSX, Show, useContext } from "solid-js"
 import { useI18n } from "~/modules/i18n/i18n-context"
+import { ApiContext } from "~/modules/shell/ApiContext"
 import type { DashboardColumn, TableData } from "../dashboards-client"
 import { formatValue } from "./format"
 import { CellNoteBadge, ColumnNoteBadge } from "./table-notes"
+import { BlockSyncCell, createHeldTools } from "./table-sync"
 
 export interface TableBlockProps {
   /** The org's time zone: timestamps read in it. */
@@ -81,8 +83,30 @@ export const TableBlock: Component<TableBlockProps> = (props) => {
   const i18n = useI18n()
   const locale = () => props.locale ?? i18n.locale()
   const rows = (): KeyedRow[] => props.data.rows.map((row, i) => ({ key: String(i), row }))
-  const columns = () =>
-    tableColumns(
+  const client = useContext(ApiContext)
+  // A dashboard table with sync rules: each row's stock state, as the grid shows it (T5d).
+  const heldTools = createHeldTools(props.data.sync ? (client ?? null) : null)
+  const syncColumn = (): Array<CardTableColumn<KeyedRow>> => {
+    const sync = props.data.sync
+    if (!sync) return []
+    return [
+      {
+        key: "_sync",
+        header: i18n.t("kernel.dashboards.tables.sync.column"),
+        cell: (r: KeyedRow) => (
+          <BlockSyncCell
+            sync={sync}
+            index={Number(r.key)}
+            heldTools={heldTools()}
+            testid={`block-table-sync-${r.key}`}
+          />
+        ),
+        role: "meta",
+      },
+    ]
+  }
+  const columns = () => [
+    ...tableColumns(
       props.data.columns,
       (value, c) =>
         formatValue(value, {
@@ -109,7 +133,9 @@ export const TableBlock: Component<TableBlockProps> = (props) => {
         }
         return undefined
       },
-    )
+    ),
+    ...syncColumn(),
+  ]
   // The columns whose read failed, named once above the table (each empty cell says so too).
   const failed = () => props.data.columns.filter((c) => props.data.notes?.[c.field])
   return (

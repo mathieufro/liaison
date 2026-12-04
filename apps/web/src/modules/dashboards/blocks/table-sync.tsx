@@ -6,16 +6,32 @@
 // A row waiting for someone holding the target's access offers that person "Apply" (it runs as
 // them). A change that moved many rows at once waits for the table's owner: one banner above the
 // grid lists what would move and lets the owner apply it or skip it.
-import { type Component, createSignal, For, Show } from "solid-js"
+import {
+  type Component,
+  createEffect,
+  createSignal,
+  For,
+  on,
+  onMount,
+  Show,
+  useContext,
+} from "solid-js"
 import { appLabel } from "~/lib/app-label"
 import { appDisplayNames } from "~/lib/capability-copy"
 import { cn } from "~/lib/cn"
 import { type Translate, useI18n } from "~/modules/i18n/i18n-context"
+import { ApiContext } from "~/modules/shell/ApiContext"
 import { Button } from "~/ui/Button"
 import {
   applyRowSync,
   confirmSyncChange,
+  type HeldSyncSet,
+  listHeldSync,
+  listSyncTargets,
+  resolveRowSync,
   syncCellsOf,
+  type TableBlockSync,
+  type TableCells,
   type TableRow,
   type TableSyncCell,
   type TableSyncRule,
@@ -38,8 +54,13 @@ const KNOWN_STATES = new Set([
   "blocked",
 ])
 
+/** What a badge reads of a rule: its target tool. */
+export interface SyncRuleTarget {
+  target: { tool: string }
+}
+
 /** The app a rule's target belongs to, as the reader says it. */
-export function syncAppName(rule: Pick<TableSyncRule, "target"> | undefined, t: Translate): string {
+export function syncAppName(rule: SyncRuleTarget | undefined, t: Translate): string {
   const app = rule?.target.tool.split(":")[0] ?? ""
   return appLabel(app, t, appDisplayNames()[app])
 }
@@ -60,9 +81,11 @@ export interface SyncBadgeProps {
   tableId: string
   rowId: string
   cell: TableSyncCell
-  rule: TableSyncRule | undefined
+  rule: SyncRuleTarget | undefined
   /** The reader holds the target's access: a row waiting for it offers Apply. */
   canApply: boolean
+  /** The reader owns the table: a receipt to check offers "It was applied" / "It was not". */
+  isOwner?: boolean
   testid: string
   api: Pick<TablesApi, "post">
   /** After an Apply was accepted (the grid reads its rows again). */
@@ -75,7 +98,12 @@ export const SyncBadge: Component<SyncBadgeProps> = (p) => {
   const [open, setOpen] = createSignal(false)
   const [busy, setBusy] = createSignal(false)
   const [said, setSaid] = createSignal<string | null>(null)
+  /** The answer the owner picked for an unknown receipt, waiting for its confirm. */
+  const [answer, setAnswer] = createSignal<"applied" | "not_applied" | null>(null)
   const app = () => syncAppName(p.rule, i18n.t)
+  /** The link the app's history names this row by (the reference every receipt carries). */
+  const reference = () =>
+    `${typeof window === "undefined" ? "" : window.location.origin}/tables/${p.tableId}?row=${encodeURIComponent(p.rowId)}`
   const known = () => KNOWN_STATES.has(p.cell.state)
   const label = () => {
     const s = p.cell.state
@@ -122,6 +150,22 @@ export const SyncBadge: Component<SyncBadgeProps> = (p) => {
     }
   }
 
+  async function resolve(outcome: "applied" | "not_applied"): Promise<void> {
+    setBusy(true)
+    setSaid(null)
+    try {
+      await resolveRowSync(p.api, p.tableId, p.cell.ruleId, p.rowId, outcome)
+      setAnswer(null)
+      setSaid(i18n.t("kernel.dashboards.tables.sync.resolved"))
+      p.onApplied?.()
+    } catch (err) {
+      const e = tableErrorFrom(err)
+      setSaid(i18n.t("kernel.dashboards.tables.sync.resolveFailed", { reason: e.message ?? "" }))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <span class="flex flex-col items-start gap-1">
       <span class="flex items-center gap-1.5">
@@ -154,6 +198,88 @@ export const SyncBadge: Component<SyncBadgeProps> = (p) => {
           </Button>
         </Show>
       </span>
+      <Show when={p.cell.state === "unknown"}>
+        <span
+          data-testid={`${p.testid}-check`}
+          class="flex max-w-[18rem] flex-col gap-1 whitespace-normal text-[11.5px] text-text-tertiary"
+        >
+          <span>{i18n.t("kernel.dashboards.tables.sync.checkHistory", { app: app() })}</span>
+          <a
+            data-testid={`${p.testid}-check-ref`}
+            href={reference()}
+            class="truncate underline decoration-border underline-offset-2 hover:text-text-secondary"
+          >
+            {reference()}
+          </a>
+          <Show
+            when={p.isOwner}
+            fallback={
+              <span data-testid={`${p.testid}-check-owner`}>
+                {i18n.t("kernel.dashboards.tables.sync.resolveOwnerOnly")}
+              </span>
+            }
+          >
+            <Show
+              when={answer()}
+              fallback={
+                <span class="flex flex-wrap gap-1.5">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    data-testid={`${p.testid}-was-applied`}
+                    disabled={busy()}
+                    onClick={() => setAnswer("applied")}
+                  >
+                    {i18n.t("kernel.dashboards.tables.sync.resolveApplied")}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    data-testid={`${p.testid}-was-not-applied`}
+                    disabled={busy()}
+                    onClick={() => setAnswer("not_applied")}
+                  >
+                    {i18n.t("kernel.dashboards.tables.sync.resolveNotApplied")}
+                  </Button>
+                </span>
+              }
+            >
+              {(picked) => (
+                <span data-testid={`${p.testid}-resolve-confirm`} class="flex flex-col gap-1">
+                  <span>
+                    {picked() === "applied"
+                      ? i18n.t("kernel.dashboards.tables.sync.resolveConfirmApplied", {
+                          app: app(),
+                        })
+                      : i18n.t("kernel.dashboards.tables.sync.resolveConfirmNotApplied", {
+                          app: app(),
+                        })}
+                  </span>
+                  <span class="flex gap-1.5">
+                    <Button
+                      size="sm"
+                      data-testid={`${p.testid}-resolve-yes`}
+                      disabled={busy()}
+                      onClick={() => void resolve(picked())}
+                    >
+                      {i18n.t("kernel.dashboards.tables.sync.resolveConfirm")}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      data-testid={`${p.testid}-resolve-cancel`}
+                      disabled={busy()}
+                      onClick={() => setAnswer(null)}
+                    >
+                      {i18n.t("kernel.dashboards.tables.sync.resolveCancel")}
+                    </Button>
+                  </span>
+                </span>
+              )}
+            </Show>
+          </Show>
+        </span>
+      </Show>
       <Show when={open()}>
         <span
           data-testid={`${p.testid}-hint`}
@@ -174,34 +300,83 @@ export const SyncBadge: Component<SyncBadgeProps> = (p) => {
 
 export interface SyncBulkConfirmProps {
   tableId: string
+  /** The grid's current page: shows its held rows until the whole list is read. */
   rows: TableRow[]
   isOwner: boolean
   /** A row's name as the grid says it. */
-  rowName: (row: TableRow) => string
+  rowName: (row: { id: string; cells: TableCells }) => string
   testid: string
-  api: Pick<TablesApi, "post">
+  api: Pick<TablesApi, "get" | "post">
   onDone?: () => void
 }
 
+interface HeldItem {
+  rowId: string
+  cells: TableCells
+  applied: number
+  appliedDefects: number
+  desired: number
+  desiredDefects: number
+}
+
+/** Rows listed in a banner; the rest are counted. */
+const BANNER_ROWS = 12
+
 /**
  * Rows held by a change that moved many at once (A7), one banner per change: what each would
- * move, and for the owner "Apply them" or "Skip". Others read that it waits for the owner.
+ * move, and for the owner "Apply them" or "Skip". Others read that it waits for the owner. The
+ * banner covers every row of the change (read from the server), not only the grid's page.
  */
 export const SyncBulkConfirm: Component<SyncBulkConfirmProps> = (p) => {
   const i18n = useI18n()
   const [busy, setBusy] = createSignal(false)
   const [error, setError] = createSignal<string | null>(null)
-  const held = () => {
-    const sets = new Map<string, Array<{ row: TableRow; cell: TableSyncCell }>>()
+  /** The whole held changes as the server lists them; null until read (or when unreadable). */
+  const [server, setServer] = createSignal<HeldSyncSet[] | null>(null)
+  let seq = 0
+  async function readHeld(): Promise<void> {
+    const mine = ++seq
+    try {
+      const sets = await listHeldSync(p.api, p.tableId)
+      if (mine === seq) setServer(sets)
+    } catch {
+      // Unreadable: the page's own held rows stay shown.
+      if (mine === seq) setServer(null)
+    }
+  }
+  // Read again whenever the grid's rows are read again (a write, a reload, another page).
+  createEffect(
+    on(
+      () => [p.tableId, p.rows] as const,
+      () => void readHeld(),
+    ),
+  )
+
+  /** The page's own held rows, by change: what shows before (or without) the server's list. */
+  const fromPage = (): Array<{ changeSet: string; count: number; items: HeldItem[] }> => {
+    const sets = new Map<string, HeldItem[]>()
     for (const row of p.rows) {
       for (const cell of syncCellsOf(row.cells)) {
         if (cell.state !== "waiting_confirmation" || !cell.changeSet) continue
         const list = sets.get(cell.changeSet) ?? []
-        list.push({ row, cell })
+        list.push({ rowId: row.id, cells: row.cells, ...cell })
         sets.set(cell.changeSet, list)
       }
     }
-    return [...sets.entries()].map(([changeSet, items]) => ({ changeSet, items }))
+    return [...sets.entries()].map(([changeSet, items]) => ({
+      changeSet,
+      count: items.length,
+      items,
+    }))
+  }
+  const held = () => {
+    const all = server()
+    if (!all) return fromPage()
+    return all.map((s) => ({
+      changeSet: s.changeSet,
+      count: s.count,
+      items: s.rows.map((r) => ({ ...r })),
+    }))
   }
   const amount = (qty: number, defects: number) => (defects > 0 ? `${qty} (−${defects})` : `${qty}`)
 
@@ -210,6 +385,7 @@ export const SyncBulkConfirm: Component<SyncBulkConfirmProps> = (p) => {
     setError(null)
     try {
       await confirmSyncChange(p.api, p.tableId, changeSet, decision)
+      await readHeld()
       p.onDone?.()
     } catch (err) {
       setError(
@@ -232,27 +408,27 @@ export const SyncBulkConfirm: Component<SyncBulkConfirmProps> = (p) => {
         >
           <p class="text-text-secondary">
             {p.isOwner
-              ? set.items.length === 1
+              ? set.count === 1
                 ? i18n.t("kernel.dashboards.tables.sync.bulkTitleOne")
-                : i18n.t("kernel.dashboards.tables.sync.bulkTitle", { count: set.items.length })
-              : i18n.t("kernel.dashboards.tables.sync.bulkWaiting", { count: set.items.length })}
+                : i18n.t("kernel.dashboards.tables.sync.bulkTitle", { count: set.count })
+              : i18n.t("kernel.dashboards.tables.sync.bulkWaiting", { count: set.count })}
           </p>
           <ul class="flex flex-col text-[12px] text-text-tertiary">
-            <For each={set.items.slice(0, 12)}>
+            <For each={set.items.slice(0, BANNER_ROWS)}>
               {(it) => (
-                <li data-testid={`${p.testid}-bulk-row-${it.row.id}`}>
+                <li data-testid={`${p.testid}-bulk-row-${it.rowId}`}>
                   {i18n.t("kernel.dashboards.tables.sync.bulkRow", {
-                    row: p.rowName(it.row),
-                    from: amount(it.cell.applied, it.cell.appliedDefects),
-                    to: amount(it.cell.desired, it.cell.desiredDefects),
+                    row: p.rowName({ id: it.rowId, cells: it.cells }),
+                    from: amount(it.applied, it.appliedDefects),
+                    to: amount(it.desired, it.desiredDefects),
                   })}
                 </li>
               )}
             </For>
-            <Show when={set.items.length > 12}>
-              <li>
+            <Show when={set.count > BANNER_ROWS}>
+              <li data-testid={`${p.testid}-bulk-more-${set.changeSet}`}>
                 {i18n.t("kernel.dashboards.tables.sync.previewMore", {
-                  count: set.items.length - 12,
+                  count: set.count - BANNER_ROWS,
                 })}
               </li>
             </Show>
@@ -289,5 +465,79 @@ export const SyncBulkConfirm: Component<SyncBulkConfirmProps> = (p) => {
         </section>
       )}
     </For>
+  )
+}
+
+/** The tools whose access the viewer holds, read once for a read-only table block. */
+export function createHeldTools(api: Pick<TablesApi, "get"> | null): () => Set<string> {
+  const [held, setHeld] = createSignal<Set<string>>(new Set())
+  onMount(() => {
+    if (!api) return
+    void listSyncTargets(api)
+      .then((ts) => setHeld(new Set(ts.filter((x) => x.holdsScopes).map((x) => x.tool))))
+      .catch(() => {})
+  })
+  return held
+}
+
+export interface BlockSyncCellProps {
+  sync: TableBlockSync
+  /** The row's index in the block. */
+  index: number
+  heldTools: Set<string>
+  testid: string
+}
+
+/**
+ * A row's sync state in a dashboard's read-only table block (an org-wide reader of a logistics
+ * dashboard): the same badge as the grid. Apply shows only to a viewer holding the target's
+ * access, and the "it was applied / not applied" answer only to the table's owner.
+ */
+export const BlockSyncCell: Component<BlockSyncCellProps> = (p) => {
+  const client = useContext(ApiContext)
+  const cells = () => p.sync.rows[p.index] ?? []
+  const rowId = () => p.sync.rowIds[p.index] ?? ""
+  return (
+    <span class="flex flex-col items-start gap-1">
+      <For each={cells()}>
+        {(cell) => {
+          const tool = () => p.sync.tools[cell.ruleId]
+          const rule = () => {
+            const t = tool()
+            return t ? { target: { tool: t } } : undefined
+          }
+          return (
+            <Show
+              when={client}
+              fallback={
+                <span
+                  data-testid={`${p.testid}-${cell.ruleId}`}
+                  data-state={cell.state}
+                  class="text-[11px] text-text-tertiary"
+                >
+                  {cell.state}
+                </span>
+              }
+            >
+              {(api) => (
+                <SyncBadge
+                  tableId={p.sync.tableId}
+                  rowId={rowId()}
+                  cell={cell}
+                  rule={rule()}
+                  canApply={(() => {
+                    const t = tool()
+                    return t !== undefined && p.heldTools.has(t)
+                  })()}
+                  isOwner={p.sync.isOwner}
+                  testid={`${p.testid}-${cell.ruleId}`}
+                  api={api()}
+                />
+              )}
+            </Show>
+          )
+        }}
+      </For>
+    </span>
   )
 }

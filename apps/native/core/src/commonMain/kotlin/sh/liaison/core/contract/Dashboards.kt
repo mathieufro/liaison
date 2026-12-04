@@ -618,6 +618,7 @@ data class GetDashboardBlockDataData(
     val rows: List<Map<String, JsonElement>>? = null,
     val series: List<GetDashboardBlockDataDataSeriesItem>? = null,
     val sparkline: GetDashboardBlockDataDataSparkline? = null,
+    val sync: GetDashboardBlockDataDataSync? = null,
     val target: Double? = null,
     val value: Double? = null,
     val window: GetDashboardBlockDataDataWindow? = null,
@@ -757,6 +758,26 @@ data class GetDashboardBlockDataDataSeriesItem(
 data class GetDashboardBlockDataDataSparkline(
     val labels: List<String>,
     val values: List<Double>,
+)
+
+@Serializable
+data class GetDashboardBlockDataDataSync(
+    val isOwner: Boolean,
+    val rowIds: List<String?>,
+    val rows: List<List<GetDashboardBlockDataDataSyncRowsItemItem>?>,
+    val tableId: String,
+    val tools: Map<String, String>,
+)
+
+@Serializable
+data class GetDashboardBlockDataDataSyncRowsItemItem(
+    val applied: Double,
+    val appliedDefects: Double,
+    val desired: Double,
+    val desiredDefects: Double,
+    val note: String? = null,
+    val ruleId: String,
+    val state: String,
 )
 
 @OptIn(ExperimentalSerializationApi::class)

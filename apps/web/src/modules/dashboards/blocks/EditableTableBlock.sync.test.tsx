@@ -67,6 +67,8 @@ function mount(opts: {
   table?: TableInfo
   holds?: boolean
   focusRowId?: string
+  /** What GET /sync/held answers (every held row of the table); unset: the route fails. */
+  held?: unknown
 }) {
   const table = opts.table ?? TABLE
   const get = vi.fn(async (path: string) => {
@@ -85,6 +87,7 @@ function mount(opts: {
         ],
       }
     }
+    if (path === "/dashboards/tables/t1/sync/held" && opts.held !== undefined) return opts.held
     if (path.startsWith("/dashboards/tables/t1/rows?")) {
       const cursor = new URLSearchParams(path.split("?")[1]).get("cursor")
       const i = cursor ? Number(cursor.slice(1)) : 0
@@ -231,6 +234,116 @@ describe("a change that moved many rows at once", () => {
     const banner = await screen.findByTestId("table-block-sync-bulk-cs1")
     expect(banner.textContent).toContain("wait for the table owner's confirmation")
     expect(screen.queryByTestId("table-block-sync-bulk-apply")).toBeNull()
+  })
+})
+
+describe("a held change past the grid's page (T5d)", () => {
+  const heldRow = (i: number) => ({
+    rowId: `r${i}`,
+    ruleId: "receive",
+    applied: 0,
+    appliedDefects: 0,
+    desired: 10 + i,
+    desiredDefects: 0,
+    cells: { batch: `B${i}` },
+  })
+
+  it("lists the whole change from the server, naming rows not on this page", async () => {
+    mount({
+      table: { ...TABLE, myRole: "owner" },
+      pages: [
+        {
+          rows: [
+            row(
+              "r1",
+              "B1",
+              sync({ state: "waiting_confirmation", changeSet: "cs1", applied: 0, desired: 11 }),
+            ),
+          ],
+          nextCursor: "p1",
+        },
+      ],
+      held: {
+        sets: [
+          {
+            changeSet: "cs1",
+            count: 30,
+            rows: Array.from({ length: 30 }, (_, i) => heldRow(i + 1)),
+          },
+        ],
+      },
+    })
+    await waitFor(() =>
+      expect(screen.getByTestId("table-block-sync-bulk-cs1").textContent).toContain(
+        "30 rows changed at once",
+      ),
+    )
+    // A row the grid's page does not hold is named from its own cells.
+    expect(screen.getByTestId("table-block-sync-bulk-row-r7").textContent).toBe("B7: 0 → 17")
+    expect(screen.getByTestId("table-block-sync-bulk-more-cs1").textContent).toBe("and 18 more")
+  })
+
+  it("shows a change whose rows are all on other pages", async () => {
+    mount({
+      table: { ...TABLE, myRole: "owner" },
+      pages: [{ rows: [row("r1", "B1", sync({ applied: 5 }))], nextCursor: "p1" }],
+      held: { sets: [{ changeSet: "cs2", count: 1, rows: [heldRow(40)] }] },
+    })
+    expect((await screen.findByTestId("table-block-sync-bulk-row-r40")).textContent).toBe(
+      "B40: 0 → 50",
+    )
+  })
+})
+
+describe("a receipt to check (unknown)", () => {
+  it("tells the owner where to check, and records their answer after a confirm", async () => {
+    const { post } = mount({
+      table: { ...TABLE, myRole: "owner" },
+      pages: [{ rows: [row("r1", "B1", sync({ state: "unknown" }))], nextCursor: null }],
+    })
+    expect((await screen.findByTestId("table-block-sync-r1-receive-check")).textContent).toContain(
+      "Check Shopify's history for this row",
+    )
+    expect(
+      screen.getByTestId("table-block-sync-r1-receive-check-ref").getAttribute("href"),
+    ).toContain("/tables/t1?row=r1")
+    fireEvent.click(screen.getByTestId("table-block-sync-r1-receive-was-not-applied"))
+    expect(screen.getByTestId("table-block-sync-r1-receive-resolve-confirm").textContent).toContain(
+      "did not take it",
+    )
+    expect(post).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId("table-block-sync-r1-receive-resolve-yes"))
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        "/dashboards/tables/t1/sync/resolve",
+        { ruleId: "receive", rowId: "r1", outcome: "not_applied" },
+        { suppressGlobalError: true },
+      ),
+    )
+    expect((await screen.findByTestId("table-block-sync-r1-receive-said")).textContent).toBe(
+      "Recorded.",
+    )
+  })
+
+  it("lets the owner take back the answer before confirming", async () => {
+    const { post } = mount({
+      table: { ...TABLE, myRole: "owner" },
+      pages: [{ rows: [row("r1", "B1", sync({ state: "unknown" }))], nextCursor: null }],
+    })
+    fireEvent.click(await screen.findByTestId("table-block-sync-r1-receive-was-applied"))
+    fireEvent.click(screen.getByTestId("table-block-sync-r1-receive-resolve-cancel"))
+    expect(screen.queryByTestId("table-block-sync-r1-receive-resolve-confirm")).toBeNull()
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it("gives anyone else the explanation only", async () => {
+    mount({
+      pages: [{ rows: [row("r1", "B1", sync({ state: "unknown" }))], nextCursor: null }],
+    })
+    expect((await screen.findByTestId("table-block-sync-r1-receive-check-owner")).textContent).toBe(
+      "The table's owner checks it and records the answer.",
+    )
+    expect(screen.queryByTestId("table-block-sync-r1-receive-was-applied")).toBeNull()
   })
 })
 

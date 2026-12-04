@@ -7677,7 +7677,18 @@
         "editorHint": "Changing this adjusts stock in {{app}}.",
         "rowNotHere": "The linked row is not in this table any more.",
         "rowFocused": "The row this link points to",
-        "choose": "Choose"
+        "choose": "Choose",
+        "column": "Sync",
+        "checkHistory": "Check {{app}}'s history for this row: each change it made carries this link.",
+        "resolveApplied": "It was applied",
+        "resolveNotApplied": "It was not applied",
+        "resolveConfirmApplied": "Record that {{app}} took the change? Nothing is sent again.",
+        "resolveConfirmNotApplied": "Record that {{app}} did not take it? The row is applied again.",
+        "resolveConfirm": "Confirm",
+        "resolveCancel": "Cancel",
+        "resolved": "Recorded.",
+        "resolveFailed": "Not recorded: {{reason}}",
+        "resolveOwnerOnly": "The table's owner checks it and records the answer."
       }
     }
   },

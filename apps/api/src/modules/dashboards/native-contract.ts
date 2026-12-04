@@ -299,6 +299,30 @@ export const blockDataSchema = z.object({
   notes: z.record(z.string(), z.string()).optional(),
   /** Why single cells are empty ("no match for <value>"), row by row then by field. */
   cellNotes: z.array(z.record(z.string(), z.string()).nullable()).optional(),
+  /** Each row's sync state (a dashboard table with sync rules), index by index. */
+  sync: z
+    .object({
+      tableId: z.string(),
+      isOwner: z.boolean(),
+      tools: z.record(z.string(), z.string()),
+      rows: z.array(
+        z
+          .array(
+            z.object({
+              ruleId: z.string(),
+              state: z.string(),
+              applied: z.number(),
+              appliedDefects: z.number(),
+              desired: z.number(),
+              desiredDefects: z.number(),
+              note: z.string().nullable(),
+            }),
+          )
+          .nullable(),
+      ),
+      rowIds: z.array(z.string().nullable()),
+    })
+    .optional(),
   // charts
   labels: z.array(z.string()).optional(),
   series: series.optional(),
