@@ -16,6 +16,7 @@
 // names no contact yet creates one, linked to the customer.
 import type { CrossAppEnvelope } from "@liaison/app-sdk"
 import { isConsumerMailDomain } from "./consumer-domains"
+import { keepLink, type LinkRecordDb, restoreKeptLink } from "./link-record"
 
 export type MatchMethod = "email" | "contact_company" | "external_id"
 
@@ -89,13 +90,7 @@ export async function matchCustomer(
 type Obj = Record<string, unknown>
 
 export interface MatchRunCtx {
-  db: {
-    findMany(
-      entity: string,
-      opts?: { where?: Record<string, unknown>; limit?: number },
-    ): Promise<unknown[]>
-    update(entity: string, id: string, data: Record<string, unknown>): Promise<void>
-  }
+  db: LinkRecordDb
   resolveContact(params: { email?: string; name?: string; externalId?: string }): Promise<unknown>
   executeTool?(tool: string, params: Record<string, unknown>): Promise<CrossAppEnvelope>
 }
@@ -147,7 +142,10 @@ export async function runCustomerMatch(
       limit: 1,
     })) as Obj[]
   )[0]
-  if (!row || row.deleted_at != null || row.match_method === "person") return null
+  if (!row || row.deleted_at != null) return null
+  // A customer back in the mirror after a reconnect takes the link it had (link-record.ts).
+  if (await restoreKeptLink(ctx.db, row)) return null
+  if (row.match_method === "person") return null
   const name = typeof row.name === "string" && row.name ? row.name : undefined
   const email = typeof row.email === "string" ? row.email.trim() : ""
   if (email.includes("@")) {
@@ -175,11 +173,13 @@ export async function runCustomerMatch(
     row.match_method === result.method
   )
     return result
-  await ctx.db.update("stripe_customers", String(row.id), {
+  const link = {
     contact_id: result.contactId,
     company_id: companyId,
     match_method: result.method,
     match_by: null,
-  })
+  }
+  await ctx.db.update("stripe_customers", String(row.id), link)
+  await keepLink(ctx.db, stripeId, link)
   return result
 }

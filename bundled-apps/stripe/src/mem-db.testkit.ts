@@ -46,6 +46,11 @@ export class MemDb {
     const from = opts?.offset ?? 0
     return structuredClone(out.slice(from, from + (opts?.limit ?? out.length)))
   }
+  async insert(entity: string, data: Record<string, unknown>): Promise<{ id: string }> {
+    const id = `row-${++this.seq}`
+    this.rows(entity).push({ ...structuredClone(data), id } as Row)
+    return { id }
+  }
   async update(entity: string, id: string, data: Record<string, unknown>): Promise<void> {
     this.writes.push({ entity, id, data: structuredClone(data) })
     const r = this.rows(entity).find((x) => x.id === id)

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
 // A company merge and a contact merge, under the real liaison_rls role, carry
-// the Stripe customers and the recurring invoice schedules that named the
+// the Stripe customers (and the links kept for them apart from the mirror) and
+// the recurring invoice schedules that named the
 // merged record, in the merge's own transaction: nothing waits for an event
 // a restart could lose, and an app turned off during the merge still has its
 // rows moved (its tables stay).
@@ -119,6 +120,14 @@ async function linked(
     stripe_updated: "2026-11-01T00:00:00.000Z",
     created_at_stripe: "2026-01-01T00:00:00.000Z",
   })
+  // The link kept apart from the mirror, put back after a reconnect: it moves with the merge too.
+  await insert("app_stripe.customer_links", {
+    org_id: ORG_ID,
+    stripe_id: customer,
+    company_id: companyId,
+    contact_id: contactId,
+    match_method: "email",
+  })
   await insert("app_invoicing.recurring_schedules", {
     id: schedule,
     org_id: ORG_ID,
@@ -137,6 +146,8 @@ async function names(link: { customer: string; schedule: string }) {
     SELECT
       (SELECT company_id::text FROM app_stripe.stripe_customers WHERE stripe_id = ${link.customer}) AS customer_company,
       (SELECT contact_id::text FROM app_stripe.stripe_customers WHERE stripe_id = ${link.customer}) AS customer_contact,
+      (SELECT company_id::text FROM app_stripe.customer_links WHERE stripe_id = ${link.customer}) AS kept_company,
+      (SELECT contact_id::text FROM app_stripe.customer_links WHERE stripe_id = ${link.customer}) AS kept_contact,
       (SELECT company_id::text FROM app_invoicing.recurring_schedules WHERE id = ${link.schedule}) AS schedule_company,
       (SELECT contact_id::text FROM app_invoicing.recurring_schedules WHERE id = ${link.schedule}) AS schedule_contact`
   return row
@@ -189,6 +200,7 @@ afterAll(async () => {
   await sql`DELETE FROM app_invoicing.recurring_schedules WHERE org_id = ${ORG_ID}`
   await sql`DELETE FROM app_invoicing.issuer_profiles WHERE org_id = ${ORG_ID}`
   await sql`DELETE FROM app_stripe.stripe_customers WHERE org_id = ${ORG_ID}`
+  await sql`DELETE FROM app_stripe.customer_links WHERE org_id = ${ORG_ID}`
   await sql`DELETE FROM kernel.organizations WHERE id = ${ORG_ID}`.catch(() => undefined)
   resetEventBus()
   resetAppRegistries()
@@ -207,6 +219,7 @@ describe("merges carry Stripe customers and recurring schedules", () => {
     )
     expect(await names(byCompany)).toMatchObject({
       customer_company: target,
+      kept_company: target,
       schedule_company: target,
     })
 
@@ -222,7 +235,11 @@ describe("merges carry Stripe customers and recurring schedules", () => {
         targetId: keep,
       }),
     )
-    expect(await names(byContact)).toMatchObject({ customer_contact: keep, schedule_contact: keep })
+    expect(await names(byContact)).toMatchObject({
+      customer_contact: keep,
+      kept_contact: keep,
+      schedule_contact: keep,
+    })
 
     // Both apps off while a company and a contact are merged: their rows still move.
     const offSource = await company("Verrerie Claire")
@@ -256,6 +273,8 @@ describe("merges carry Stripe customers and recurring schedules", () => {
     expect(await names(off)).toEqual({
       customer_company: offTarget,
       customer_contact: offKeep,
+      kept_company: offTarget,
+      kept_contact: offKeep,
       schedule_company: offTarget,
       schedule_contact: offKeep,
     })

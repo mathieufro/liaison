@@ -1,0 +1,4 @@
+customer links are kept through a disconnect (not in the purge) -> bundled-apps/stripe/src/sync/maintenance.ts (PURGE_ORDER) ; bundled-apps/stripe/src/link-record.ts (keepLink)
+links by a person or by the match are kept -> bundled-apps/stripe/src/tools/link.ts (customerLink) ; bundled-apps/stripe/src/match.ts (runCustomerMatch)
+the import after a reconnect puts each link back, with who made it -> bundled-apps/stripe/src/sync/backfill.ts (restoreKeptLinkOf) ; bundled-apps/stripe/src/link-record.ts (restoreKeptLink)
+a link a person removed stays removed -> bundled-apps/stripe/src/link-record.ts (restoreKeptLink)
