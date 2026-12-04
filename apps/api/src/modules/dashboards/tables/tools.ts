@@ -23,6 +23,7 @@ import {
   toolRegistry,
 } from "~/modules/apps/app-registries"
 import { registerApprovalSummarizer } from "~/modules/apps/approval-summarizers"
+import type { ToolOrigin } from "~/modules/apps/execute-tool"
 import { backingProvider, backingSchema, parseBacking } from "~/modules/dashboards/tables/backing"
 import {
   type Column,
@@ -58,6 +59,7 @@ import {
   WRITE_SCOPE,
   writeRows,
 } from "~/modules/dashboards/tables/service"
+import { isLedgerCurrent } from "~/modules/dashboards/tables/sync-ledger"
 import { viewerOf } from "~/modules/dashboards/tools"
 import { ownerOnlyText } from "~/modules/permissions/refusal"
 
@@ -73,6 +75,8 @@ interface HandlerCtx {
   dimensionGrants?: Record<string, string[]>
   /** Set on an approved re-entry: the approval the change is recorded under. */
   approvalRequestId?: string
+  /** Where the call came from (execute-tool.ts sets it on every kernel handler's ctx). */
+  origin?: ToolOrigin
 }
 
 type Handler = (params: unknown, ctx: any) => Promise<unknown>
@@ -607,6 +611,30 @@ export function backingHint(orgId: string): string {
 // ── Registration ────────────────────────────────────────────────────────────
 
 export function registerTableTools(orgId: string): void {
+  // The read a sync target makes before sending a change a table sync rule asked for
+  // (contract `stock_receive` v1, sync-ledger.ts): is that ledger entry still at this version?
+  // Read for the org whoever the caller acts as, and answers one boolean, nothing of the row.
+  toolRegistry.set([orgId, "kernel", "table_sync_check"], {
+    appName: "kernel",
+    name: "table_sync_check",
+    readOnly: true,
+    deferLoading: true,
+    description:
+      "For apps only: whether a table sync rule's ledger entry (ruleId, rowId, itemRef) is still at ledgerVersion. A sync target calls it right before sending a change; a stale entry means the row changed since and the change must do nothing.",
+    searchKeywords: ["table", "sync"],
+    requiredScopes: [READ_SCOPE],
+    params: z.object({
+      ruleId: z.string().min(1).max(40),
+      rowId: z.string().min(1).max(200),
+      itemRef: z.string().min(1).max(500),
+      ledgerVersion: z.number().int().min(0),
+    }),
+    handler: (async (params: unknown, ctx: HandlerCtx) => {
+      const p = params as { ruleId: string; rowId: string; itemRef: string; ledgerVersion: number }
+      return { current: await isLedgerCurrent(ctx.orgId, p) }
+    }) as Handler,
+  })
+
   toolRegistry.set([orgId, "kernel", "tables_list"], {
     appName: "kernel",
     name: "tables_list",
@@ -735,7 +763,12 @@ export function registerTableTools(orgId: string): void {
         const p = params as { tableId: string; ops: RowOp[] }
         const rows = await writeRows(await viewerOf(ctx), p.tableId, p.ops, {
           tx: ctx.db,
-          ...(ctx.approvalRequestId ? { via: { approvalId: ctx.approvalRequestId } } : {}),
+          via: {
+            ...(ctx.approvalRequestId ? { approvalId: ctx.approvalRequestId } : {}),
+            // Who the write is for a table sync rule (tables/sync-ledger.ts): an MCP client's
+            // or a job's write is never a person's own, whatever token it holds.
+            ...(ctx.origin ? { origin: ctx.origin } : {}),
+          },
         })
         return {
           rows: rows.map((r) =>

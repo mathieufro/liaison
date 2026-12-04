@@ -404,6 +404,24 @@ export const tableInfoSchema = z.object({
   ),
   droppedKeys: z.array(z.string()),
   agentWritesNeedApproval: z.boolean(),
+  /** Its sync rules (a row's state applied to an app's records, tables/sync-rules.ts). */
+  syncRules: z.array(
+    z.object({
+      id: z.string(),
+      enabled: z.boolean(),
+      when: z.object({ column: z.string(), in: z.array(z.string()) }),
+      qty: z.object({ column: z.string(), minus: z.string().optional() }),
+      target: z.object({
+        link: z.string(),
+        through: z.string().optional(),
+        tool: z.string(),
+        location: z.string().optional(),
+      }),
+      authorId: z.string().optional(),
+      enabledAt: z.string().optional(),
+      suspended: z.object({ reason: z.string(), at: z.string() }).optional(),
+    }),
+  ),
   orgAccess,
   myRole: z.enum(["viewer", "editor", "owner"]),
   rowCount: z.number().int(),

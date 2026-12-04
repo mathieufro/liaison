@@ -188,6 +188,11 @@ const EXCLUDED: ReadonlyArray<{ tool: string; reason: Reason; why: string }> = [
   },
   // ── Kernel reads ──
   {
+    tool: "kernel:table_sync_check",
+    reason: "contract-only op",
+    why: "a sync target's check that a table sync rule's ledger entry is still current (one boolean per entry key); the table's rows and their _sync cell are the source",
+  },
+  {
     tool: "kernel:contacts_identity",
     reason: "contract-only op",
     why: "an app's internal identity check (id, email, company id) other apps call; kernel contacts_search is the source",

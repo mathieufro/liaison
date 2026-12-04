@@ -2668,6 +2668,13 @@
       "when": 1900003452021,
       "tag": "0382_product_code_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 381,
+      "version": "7",
+      "when": 1900003452022,
+      "tag": "0383_table_sync_rules",
+      "breakpoints": true
     }
   ]
 }

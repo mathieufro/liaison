@@ -49237,6 +49237,101 @@
                                 "minimum": -9007199254740991,
                                 "type": "integer"
                               },
+                              "syncRules": {
+                                "items": {
+                                  "properties": {
+                                    "authorId": {
+                                      "type": "string"
+                                    },
+                                    "enabled": {
+                                      "type": "boolean"
+                                    },
+                                    "enabledAt": {
+                                      "type": "string"
+                                    },
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "qty": {
+                                      "properties": {
+                                        "column": {
+                                          "type": "string"
+                                        },
+                                        "minus": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "column"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "suspended": {
+                                      "properties": {
+                                        "at": {
+                                          "type": "string"
+                                        },
+                                        "reason": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "reason",
+                                        "at"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "target": {
+                                      "properties": {
+                                        "link": {
+                                          "type": "string"
+                                        },
+                                        "location": {
+                                          "type": "string"
+                                        },
+                                        "through": {
+                                          "type": "string"
+                                        },
+                                        "tool": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "link",
+                                        "tool"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "when": {
+                                      "properties": {
+                                        "column": {
+                                          "type": "string"
+                                        },
+                                        "in": {
+                                          "items": {
+                                            "type": "string"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": [
+                                        "column",
+                                        "in"
+                                      ],
+                                      "type": "object"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "enabled",
+                                    "when",
+                                    "qty",
+                                    "target"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
                               "updatedAt": {
                                 "format": "date-time",
                                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
@@ -49254,6 +49349,7 @@
                               "columns",
                               "droppedKeys",
                               "agentWritesNeedApproval",
+                              "syncRules",
                               "orgAccess",
                               "myRole",
                               "rowCount",
@@ -49715,6 +49811,101 @@
                           "minimum": -9007199254740991,
                           "type": "integer"
                         },
+                        "syncRules": {
+                          "items": {
+                            "properties": {
+                              "authorId": {
+                                "type": "string"
+                              },
+                              "enabled": {
+                                "type": "boolean"
+                              },
+                              "enabledAt": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "qty": {
+                                "properties": {
+                                  "column": {
+                                    "type": "string"
+                                  },
+                                  "minus": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "column"
+                                ],
+                                "type": "object"
+                              },
+                              "suspended": {
+                                "properties": {
+                                  "at": {
+                                    "type": "string"
+                                  },
+                                  "reason": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "reason",
+                                  "at"
+                                ],
+                                "type": "object"
+                              },
+                              "target": {
+                                "properties": {
+                                  "link": {
+                                    "type": "string"
+                                  },
+                                  "location": {
+                                    "type": "string"
+                                  },
+                                  "through": {
+                                    "type": "string"
+                                  },
+                                  "tool": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "link",
+                                  "tool"
+                                ],
+                                "type": "object"
+                              },
+                              "when": {
+                                "properties": {
+                                  "column": {
+                                    "type": "string"
+                                  },
+                                  "in": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  }
+                                },
+                                "required": [
+                                  "column",
+                                  "in"
+                                ],
+                                "type": "object"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "enabled",
+                              "when",
+                              "qty",
+                              "target"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "updatedAt": {
                           "format": "date-time",
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
@@ -49732,6 +49923,7 @@
                         "columns",
                         "droppedKeys",
                         "agentWritesNeedApproval",
+                        "syncRules",
                         "orgAccess",
                         "myRole",
                         "rowCount",
@@ -50490,6 +50682,101 @@
                           "minimum": -9007199254740991,
                           "type": "integer"
                         },
+                        "syncRules": {
+                          "items": {
+                            "properties": {
+                              "authorId": {
+                                "type": "string"
+                              },
+                              "enabled": {
+                                "type": "boolean"
+                              },
+                              "enabledAt": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "qty": {
+                                "properties": {
+                                  "column": {
+                                    "type": "string"
+                                  },
+                                  "minus": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "column"
+                                ],
+                                "type": "object"
+                              },
+                              "suspended": {
+                                "properties": {
+                                  "at": {
+                                    "type": "string"
+                                  },
+                                  "reason": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "reason",
+                                  "at"
+                                ],
+                                "type": "object"
+                              },
+                              "target": {
+                                "properties": {
+                                  "link": {
+                                    "type": "string"
+                                  },
+                                  "location": {
+                                    "type": "string"
+                                  },
+                                  "through": {
+                                    "type": "string"
+                                  },
+                                  "tool": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "link",
+                                  "tool"
+                                ],
+                                "type": "object"
+                              },
+                              "when": {
+                                "properties": {
+                                  "column": {
+                                    "type": "string"
+                                  },
+                                  "in": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  }
+                                },
+                                "required": [
+                                  "column",
+                                  "in"
+                                ],
+                                "type": "object"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "enabled",
+                              "when",
+                              "qty",
+                              "target"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "updatedAt": {
                           "format": "date-time",
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
@@ -50507,6 +50794,7 @@
                         "columns",
                         "droppedKeys",
                         "agentWritesNeedApproval",
+                        "syncRules",
                         "orgAccess",
                         "myRole",
                         "rowCount",
@@ -51300,6 +51588,101 @@
                           "minimum": -9007199254740991,
                           "type": "integer"
                         },
+                        "syncRules": {
+                          "items": {
+                            "properties": {
+                              "authorId": {
+                                "type": "string"
+                              },
+                              "enabled": {
+                                "type": "boolean"
+                              },
+                              "enabledAt": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "qty": {
+                                "properties": {
+                                  "column": {
+                                    "type": "string"
+                                  },
+                                  "minus": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "column"
+                                ],
+                                "type": "object"
+                              },
+                              "suspended": {
+                                "properties": {
+                                  "at": {
+                                    "type": "string"
+                                  },
+                                  "reason": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "reason",
+                                  "at"
+                                ],
+                                "type": "object"
+                              },
+                              "target": {
+                                "properties": {
+                                  "link": {
+                                    "type": "string"
+                                  },
+                                  "location": {
+                                    "type": "string"
+                                  },
+                                  "through": {
+                                    "type": "string"
+                                  },
+                                  "tool": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "link",
+                                  "tool"
+                                ],
+                                "type": "object"
+                              },
+                              "when": {
+                                "properties": {
+                                  "column": {
+                                    "type": "string"
+                                  },
+                                  "in": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  }
+                                },
+                                "required": [
+                                  "column",
+                                  "in"
+                                ],
+                                "type": "object"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "enabled",
+                              "when",
+                              "qty",
+                              "target"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "updatedAt": {
                           "format": "date-time",
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
@@ -51317,6 +51700,7 @@
                         "columns",
                         "droppedKeys",
                         "agentWritesNeedApproval",
+                        "syncRules",
                         "orgAccess",
                         "myRole",
                         "rowCount",

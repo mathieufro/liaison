@@ -36,11 +36,32 @@ import {
   updateTable,
   writeRows,
 } from "~/modules/dashboards/tables/service"
+import {
+  applyWaitingSync,
+  confirmSyncChangeSet,
+  previewSyncRules,
+  setSyncRules,
+} from "~/modules/dashboards/tables/sync-api"
 
 export const tablesRoutes = new Hono<AppEnv>()
 
 const idParam = z.object({ id: z.string().uuid() })
 const changeParam = z.object({ id: z.string().uuid(), changeId: z.string().uuid() })
+// Sync rules (sync-api.ts): each rule is checked by the service, so the body takes it as sent.
+const syncRulesBody = z.object({
+  ifVersion: z.number().int().min(1),
+  rules: z.array(z.unknown()).max(5),
+  modes: z.record(z.string(), z.enum(["rebaseline", "apply_difference"])).optional(),
+})
+const syncPreviewBody = z.object({ rules: z.array(z.unknown()).max(5) })
+const syncApplyBody = z.object({
+  ruleId: z.string().min(1).max(40),
+  rowId: z.string().min(1).max(200),
+})
+const syncConfirmBody = z.object({
+  changeSet: z.string().uuid(),
+  decision: z.enum(["apply", "skip"]),
+})
 
 const limitParam = z
   .string()
@@ -156,6 +177,46 @@ tablesRoutes
       const p = c.req.valid("param")
       return undoChange(extractRlsContext(c), p.id, p.changeId)
     }),
+  )
+  // The owner's sync rules: saved (baseline on enable; an edit names its mode), and previewed.
+  .put("/:id/sync-rules", zValidator("param", idParam), zValidator("json", syncRulesBody), (c) =>
+    run(c, () => setSyncRules(extractRlsContext(c), c.req.valid("param").id, c.req.valid("json"))),
+  )
+  .post(
+    "/:id/sync-rules/preview",
+    zValidator("param", idParam),
+    zValidator("json", syncPreviewBody),
+    (c) =>
+      run(c, async () => ({
+        rules: await previewSyncRules(
+          extractRlsContext(c),
+          c.req.valid("param").id,
+          c.req.valid("json").rules,
+        ),
+      })),
+  )
+  // A row waiting for someone holding the target's scopes: applied as the caller.
+  .post("/:id/sync/apply", zValidator("param", idParam), zValidator("json", syncApplyBody), (c) =>
+    run(c, () => {
+      const b = c.req.valid("json")
+      return applyWaitingSync(extractRlsContext(c), c.req.valid("param").id, b.ruleId, b.rowId)
+    }),
+  )
+  // A change that moved many rows at once: the owner lets it apply, or skips it.
+  .post(
+    "/:id/sync/confirm",
+    zValidator("param", idParam),
+    zValidator("json", syncConfirmBody),
+    (c) =>
+      run(c, () => {
+        const b = c.req.valid("json")
+        return confirmSyncChangeSet(
+          extractRlsContext(c),
+          c.req.valid("param").id,
+          b.changeSet,
+          b.decision,
+        )
+      }),
   )
   .get("/:id/sharing", zValidator("param", idParam), (c) =>
     run(c, () => getTableSharing(extractRlsContext(c), c.req.valid("param").id)),

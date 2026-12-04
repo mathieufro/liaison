@@ -40,6 +40,7 @@ import { schemaRef } from "~/db/schema-ref"
 import { quoteIdent } from "~/lib/sql-utils"
 import { routineDisplayName } from "~/modules/agent/routines/routine-label"
 import { currentRunContext } from "~/modules/agent/runtime/run-context"
+import type { ToolOrigin } from "~/modules/apps/execute-tool"
 import { MAX_OPS_PER_WRITE } from "~/modules/dashboards/native-contract"
 import { checkToolSource } from "~/modules/dashboards/sources"
 import {
@@ -80,6 +81,7 @@ import {
 import { applyComputedColumns, needsMonth, orgMonth } from "~/modules/dashboards/tables/computed"
 import { isMonthsFormula } from "~/modules/dashboards/tables/formula"
 import type { CellNotes } from "~/modules/dashboards/tables/lookup"
+import { type SyncRule, storedSyncRules, suspensions } from "~/modules/dashboards/tables/sync-rules"
 import {
   type ContainsQuery,
   DataStoreError,
@@ -118,6 +120,8 @@ export const KEPT_CHANGES_PER_ROW = 200
 /** Days a change is kept: infra/jobs/kernel-jobs.ts runDashboardTableChangesRetention. */
 /** What a person sees for a linked record they cannot open. */
 export const HIDDEN_LINK_LABEL = "Linked record"
+/** The read-only system cell a row read carries when the table has sync rules (never written). */
+export const SYNC_CELL = "_sync"
 
 export type TableErrorCode =
   | "invalid_cell"
@@ -175,6 +179,8 @@ export interface TableInfo {
   rowCount: number
   version: number
   updatedAt: string
+  /** Its sync rules (tables/sync-rules.ts): what a row's state applies to an app's records. */
+  syncRules: SyncRule[]
   /** A backed table (tables/backing.ts): its project, the read-through keys (also in
    *  `columns`, first) and the table's own column keys. */
   backing?: TableBacking & {
@@ -228,6 +234,9 @@ export interface WriteVia {
   agentId?: string | null
   routineId?: string | null
   approvalId?: string | null
+  /** Where the call came from (a tool call's origin); absent = a person's own REST write. A
+   *  table sync rule decides from it who it acts for (tables/sync-ledger.ts). */
+  origin?: ToolOrigin
 }
 
 const iso = (d: Date | string) => (d instanceof Date ? d.toISOString() : String(d))
@@ -404,6 +413,7 @@ function toInfo(
       : {}),
     droppedKeys: (r.droppedColumns as unknown as Column[]).map((c) => c.key),
     agentWritesNeedApproval: r.agentWritesNeedApproval,
+    syncRules: storedSyncRules(r.syncRules),
     orgAccess: r.orgAccess,
     myRole: myRole(viewer, loaded),
     rowCount: count,
@@ -571,6 +581,9 @@ interface Writer {
   approvalId: string | null
   /** An agent's handle or a routine's name (never a person's name, which is read at view time). */
   label: string | null
+  origin: ToolOrigin | null
+  /** One id for every change of this write call: a bulk change is one set. */
+  changeSet: string
 }
 
 /** The writer: the run's agent or routine when the call comes from one, else the person. */
@@ -579,8 +592,18 @@ async function writerOf(viewer: UserContext, via: WriteVia = {}): Promise<Writer
   const agentId = via.agentId ?? run?.agentId ?? null
   const routineId = via.routineId ?? run?.routineId ?? null
   const approvalId = via.approvalId ?? null
+  const origin = via.origin ?? null
+  const changeSet = randomUUID()
   if (!agentId && !routineId) {
-    return { type: "user", agentId: null, routineId: null, approvalId, label: null }
+    return {
+      type: "user",
+      agentId: null,
+      routineId: null,
+      approvalId,
+      label: null,
+      origin,
+      changeSet,
+    }
   }
   const label = await withPrivilegedDb(viewer.orgId, "dashboard-table-writer-label", async (tx) => {
     if (routineId && UUID.test(routineId)) {
@@ -608,6 +631,8 @@ async function writerOf(viewer: UserContext, via: WriteVia = {}): Promise<Writer
     routineId: routineId && UUID.test(routineId) ? routineId : null,
     approvalId: approvalId && UUID.test(approvalId) ? approvalId : null,
     label,
+    origin,
+    changeSet,
   }
 }
 
@@ -875,6 +900,23 @@ export async function listRows(
     const listed = await listRowsIn(t, viewer, loaded, id, opts)
     const { applyTableLinks } = await import("~/modules/dashboards/tables/rollup")
     const linked = await applyTableLinks(t, viewer, id, columns, listed.rows)
+    // The read-only `_sync` system cell: each sync rule's state for the row, read with the row
+    // under the reader's own RLS (tables/sync-api.ts).
+    const rules = storedSyncRules(loaded.row.syncRules)
+    if (rules.length && linked.rows.length) {
+      const { readSyncCells } = await import("~/modules/dashboards/tables/sync-api")
+      const sync = await readSyncCells(
+        t,
+        viewer.orgId,
+        id,
+        linked.rows.map((r) => r.id),
+        rules,
+      )
+      for (const r of linked.rows) {
+        const cell = sync.get(r.id)
+        if (cell) r.cells = { ...r.cells, [SYNC_CELL]: cell }
+      }
+    }
     return { columns, ...listed, rows: linked.rows, linkNotes: linked.notes }
   })
   const { columns, linkNotes, ...rest } = page
@@ -1125,6 +1167,8 @@ async function recordChange(
       routineId: writer.routineId,
       approvalId: writer.approvalId,
       actorLabel: writer.label,
+      origin: writer.origin,
+      changeSet: writer.changeSet,
       at: sql`clock_timestamp()`,
     })
     .returning({ id: dashboardTableChanges.id })
@@ -2238,6 +2282,20 @@ async function prepareUpdate(
     set.columns = next.columns as unknown as Record<string, unknown>[]
     set.droppedColumns = next.dropped as unknown as Record<string, unknown>[]
   }
+  // A column change under a sync rule never reverses anything: the rule is suspended until its
+  // owner saves it again (A7).
+  const rules = storedSyncRules(loaded.row.syncRules)
+  const suspended = input.columns ? suspensions(rules, loaded.columns, next(set)) : []
+  if (suspended.length) {
+    const at = new Date().toISOString()
+    set.syncRules = rules.map((r) => {
+      const hit = suspended.find((x) => x.ruleId === r.id)
+      return (hit ? { ...r, suspended: { reason: hit.reason, at } } : r) as unknown as Record<
+        string,
+        unknown
+      >
+    })
+  }
   const backing =
     input.backing !== undefined
       ? parseBackingInput(input.backing)
@@ -2256,7 +2314,11 @@ async function prepareUpdate(
     const { checkTableLinks } = await import("~/modules/dashboards/tables/rollup")
     await checkTableLinks(t, viewer, id, ownColumns, loaded.columns)
   }
-  return { loaded, set, backing }
+  return { loaded, set, backing, suspended }
+}
+
+function next(set: Partial<typeof dashboardTables.$inferInsert>): Column[] {
+  return (set.columns as unknown as Column[] | undefined) ?? []
 }
 
 /** Refuses a change that `updateTable` would refuse, without writing anything (checked before
@@ -2277,7 +2339,7 @@ export async function updateTable(
 ): Promise<TableInfo> {
   return inTx(viewer, tx, (outer) =>
     inSavepoint(outer, async (t) => {
-      const { loaded, set, backing } = await prepareUpdate(t, viewer, id, input)
+      const { loaded, set, backing, suspended } = await prepareUpdate(t, viewer, id, input)
       let saved: DashboardTableRow
       try {
         saved = await t.transaction(async (sp) => {
@@ -2301,6 +2363,24 @@ export async function updateTable(
         translateWriteError(err, set.name)
       }
       await queueTableEvent(t, viewer, "updated", saved, await tableAudience(viewer.orgId, saved))
+      for (const sus of suspended) {
+        await t.queueEvent({
+          app: "kernel",
+          entity: "dashboard_table_sync",
+          action: "attention",
+          entityId: id,
+          orgId: viewer.orgId,
+          actorId: viewer.userId,
+          actorType: "user",
+          timestamp: new Date().toISOString(),
+          data: {
+            summary: `A sync rule of the table "${saved.name}" is suspended: ${sus.reason}. Nothing is applied until its owner saves it again.`,
+            ownerIds: saved.ownerUserId ? [saved.ownerUserId] : [],
+            tableId: id,
+            ruleId: sus.ruleId,
+          },
+        })
+      }
       // Re-pointed to another parent: the old records' overlay cells go.
       const before = parseBacking(loaded.row.backing)
       if (before && backing && before.parentId !== backing.parentId) {

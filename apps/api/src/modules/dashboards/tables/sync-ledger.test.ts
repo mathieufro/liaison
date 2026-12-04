@@ -1,0 +1,1007 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+//
+// Table sync rules against the real database, through the real consumer and job (spec S2-S4,
+// D3, D9, amendments A1-A9). The target is a fake stock app honouring the `stock_receive` v1
+// contract the way the Shopify app does: a prepare tool building an exact request (with the live
+// quantity it compares against), a gated receive tool that re-checks the ledger correlation,
+// dedupes on its idempotency key (same key + same request = the first answer, applied once), and
+// refuses a resend whose compare-and-set no longer holds as OUTCOME_UNKNOWN.
+
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "bun:test"
+import { ToolError } from "@liaison/app-sdk"
+import { and, desc, sql as dsql, eq } from "drizzle-orm"
+import { sql } from "~/db"
+import { withPrivilegedDb, withSystemDb } from "~/db/privileged"
+import { type UserContext, withRlsContext } from "~/db/rls"
+import {
+  approvalRequests,
+  auditLog,
+  dashboardTableSyncLedger,
+  pendingEvents,
+} from "~/db/schema/kernel"
+import type { AppEvent } from "~/infra/events/event-bus"
+import { registerJobWorker } from "~/infra/jobs/jobs"
+import { decideApproval } from "~/modules/approvals/decide"
+import { approvalPayloadHash } from "~/modules/approvals/payload-hash"
+import { toolRegistry } from "~/modules/apps/app-registries"
+import { executeToolCore } from "~/modules/apps/execute-tool"
+import { awaitOrgApps } from "~/modules/apps/init"
+import {
+  createTable,
+  getTable,
+  listRows,
+  setTableSharing,
+  updateTable,
+  writeRows,
+} from "~/modules/dashboards/tables/service"
+import {
+  applyWaitingSync,
+  confirmSyncChangeSet,
+  previewSyncRules,
+  type SyncCell,
+  setSyncRules,
+} from "~/modules/dashboards/tables/sync-api"
+import {
+  classifyChange,
+  isLedgerCurrent,
+  onApprovalUpdated,
+  recordRowDesired,
+  runSyncRow,
+  SYNC_RUN_JOB,
+} from "~/modules/dashboards/tables/sync-ledger"
+import { loadEffectivePermissions } from "~/modules/permissions/permissions"
+import * as minimal from "~/seed/tiers/minimal"
+import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
+
+// ---------------------------------------------------------------------------
+// The fake stock app
+// ---------------------------------------------------------------------------
+
+const LOC = "loc-1"
+const SCOPE = "stockapp:inventory:write"
+
+interface Request {
+  v: 1
+  itemRef: string
+  delta: number
+  defects: number
+  idempotencyKey: string
+  referenceDocumentUri: string
+  parts: Array<{
+    name: "available" | "damaged"
+    delta: number
+    changeFromQuantity: number
+    key: string
+  }>
+}
+
+interface Shop {
+  /** product id -> its items (one = resolvable). */
+  products: Record<string, string[]>
+  levels: Record<string, { available: number; damaged: number }>
+  keys: Map<string, string>
+  sends: number
+  effects: Array<{ itemRef: string; available: number; damaged: number; key: string }>
+  /** Next send: apply, then lose the answer (a crash after the app ran it). */
+  loseNextAnswer: boolean
+  /** Sends that fail with a retryable upstream error. */
+  failing: number
+  locations: string[]
+}
+
+let shop: Shop
+let orgId = ""
+
+function freshShop(): Shop {
+  return {
+    products: { P1: ["item-1"], P2: ["item-2"], MULTI: ["item-3", "item-4"] },
+    levels: {},
+    keys: new Map(),
+    sends: 0,
+    effects: [],
+    loseNextAnswer: false,
+    failing: 0,
+    locations: [LOC],
+  }
+}
+
+const level = (ref: string) => {
+  shop.levels[ref] ??= { available: 0, damaged: 0 }
+  return shop.levels[ref]
+}
+
+function itemOf(params: Record<string, unknown>): string {
+  if (typeof params.itemRef === "string") return params.itemRef
+  const items = shop.products[String(params.productId)]
+  if (!items) throw new ToolError("no such product", { code: "NOT_FOUND" })
+  if (items.length !== 1) {
+    throw new ToolError("the product has several variants: link the variant", {
+      code: "PRODUCT_HAS_VARIANTS",
+    })
+  }
+  return `${items[0]}@${LOC}`
+}
+
+function build(params: Record<string, unknown>): Request {
+  const itemRef = itemOf(params)
+  const l = level(itemRef)
+  const delta = Number(params.delta)
+  const defects = Number(params.defects ?? 0)
+  const key = String(params.idempotencyKey)
+  const parts: Request["parts"] = []
+  if (delta - defects !== 0) {
+    parts.push({
+      name: "available",
+      delta: delta - defects,
+      changeFromQuantity: l.available,
+      key: `${key}:available`,
+    })
+  }
+  if (defects !== 0) {
+    parts.push({
+      name: "damaged",
+      delta: defects,
+      changeFromQuantity: l.damaged,
+      key: `${key}:damaged`,
+    })
+  }
+  return {
+    v: 1,
+    itemRef,
+    delta,
+    defects,
+    idempotencyKey: key,
+    referenceDocumentUri: String(params.referenceDocumentUri),
+    parts,
+  }
+}
+
+function send(request: Request, replay: boolean) {
+  shop.sends += 1
+  if (shop.failing > 0) {
+    shop.failing -= 1
+    throw new ToolError("the stock app answered 503", { code: "UPSTREAM_5XX", retryable: true })
+  }
+  // Canonical: a stored request comes back from jsonb with its keys reordered.
+  const fp = JSON.stringify(
+    request.parts.map((p) => [p.name, p.delta, p.changeFromQuantity, p.key]),
+  )
+  const seen = shop.keys.get(request.idempotencyKey)
+  if (seen !== undefined) {
+    if (seen === fp) return { outcome: "applied" as const, request }
+    throw new ToolError("key reused with other parameters", { code: "OUTCOME_UNKNOWN" })
+  }
+  const l = level(request.itemRef)
+  const stale = request.parts.some((p) => l[p.name] !== p.changeFromQuantity)
+  if (stale) {
+    if (replay) throw new ToolError("replay stale", { code: "OUTCOME_UNKNOWN" })
+    throw new ToolError("the stock moved", { code: "QUANTITY_MOVED", retryable: true })
+  }
+  for (const p of request.parts) l[p.name] += p.delta
+  shop.keys.set(request.idempotencyKey, fp)
+  shop.effects.push({
+    itemRef: request.itemRef,
+    available: request.delta - request.defects,
+    damaged: request.defects,
+    key: request.idempotencyKey,
+  })
+  if (shop.loseNextAnswer) {
+    shop.loseNextAnswer = false
+    throw new ToolError("socket hang up", { code: "UPSTREAM_LOST", retryable: true })
+  }
+  return { outcome: "applied" as const, request }
+}
+
+async function receive(params: Record<string, unknown>) {
+  const c = params.syncCorrelation as
+    | { ruleId: string; rowId: string; itemRef: string; ledgerVersion: number }
+    | undefined
+  if (c && !(await isLedgerCurrent(orgId, c))) return { outcome: "stale", syncCorrelation: c }
+  if (params.request) return send(params.request as Request, params.replay === true)
+  return send(build(params), false)
+}
+
+type ToolEntry = Parameters<typeof toolRegistry.set>[1]
+
+function registerFakeApp(): void {
+  const base = { appName: "stockapp", deferLoading: true, searchKeywords: [] as string[] }
+  toolRegistry.set([orgId, "stockapp", "receive"], {
+    ...base,
+    name: "receive",
+    description: "Receive stock (fake)",
+    requiredScopes: [SCOPE],
+    gated: true,
+    approvalImpact: "internal",
+    payloadImmutable: true,
+    syncTarget: {
+      contract: "stock_receive",
+      version: 1,
+      prepareTool: "receive_prepare",
+      checkTool: "receive_check",
+      links: { product: "productId" },
+    },
+    handler: async (params: unknown) => receive(params as Record<string, unknown>),
+  } satisfies ToolEntry)
+  toolRegistry.set([orgId, "stockapp", "receive_prepare"], {
+    ...base,
+    name: "receive_prepare",
+    description: "Prepare a receipt (fake)",
+    requiredScopes: [SCOPE],
+    readOnly: true,
+    handler: async (params: unknown) => ({ request: build(params as Record<string, unknown>) }),
+  } satisfies ToolEntry)
+  toolRegistry.set([orgId, "stockapp", "receive_check"], {
+    ...base,
+    name: "receive_check",
+    description: "Check a receipt's location (fake)",
+    requiredScopes: [SCOPE],
+    readOnly: true,
+    handler: async (params: unknown) => {
+      const p = params as { locationId?: string }
+      if (p.locationId) return { ok: true, locationId: p.locationId }
+      if (shop.locations.length > 1) {
+        throw new ToolError("several locations: name one", { code: "LOCATION_REQUIRED" })
+      }
+      return { ok: true, locationId: shop.locations[0] }
+    },
+  } satisfies ToolEntry)
+  // A write tool without the contract: never a rule's target.
+  toolRegistry.set([orgId, "stockapp", "adjust"], {
+    ...base,
+    name: "adjust",
+    description: "Adjust (fake)",
+    requiredScopes: [SCOPE],
+    gated: true,
+    handler: async () => ({}),
+  } satisfies ToolEntry)
+}
+
+// ---------------------------------------------------------------------------
+// People, table, driving the consumer and the job
+// ---------------------------------------------------------------------------
+
+let adminId = ""
+let ownerId = ""
+let clerkId = ""
+let otherOrgUser = ""
+let otherOrgId = ""
+
+async function asHeld(userId: string, org = orgId): Promise<UserContext> {
+  const perms = await withSystemDb("sync-perms", (tx) => loadEffectivePermissions(tx, userId, org))
+  return {
+    actorType: "user",
+    userId,
+    orgId: org,
+    scopes: perms.scopes,
+    dimensionGrants: perms.dimensionGrants ?? {},
+    roles: perms.roles,
+  }
+}
+
+const COLUMNS = [
+  { key: "batch", label: "Batch", type: "text" },
+  { key: "status", label: "Status", type: "choice", choices: ["ordered", "arrived"] },
+  { key: "delivered", label: "Delivered", type: "number" },
+  { key: "defects", label: "Defects", type: "number" },
+  {
+    key: "product",
+    label: "Product",
+    type: "link",
+    linkTo: { app: "stockapp", entityType: "product" },
+  },
+]
+
+const RULE = {
+  id: "receive",
+  when: { column: "status", in: ["arrived"] },
+  qty: { column: "delivered", minus: "defects" },
+  target: { link: "product", tool: "stockapp:receive" },
+}
+
+const product = (id: string) => ({ app: "stockapp", entityType: "product", id, label: id })
+
+let n = 0
+async function syncedTable(rules: unknown[] = [RULE]): Promise<{ id: string; version: number }> {
+  n += 1
+  const owner = await asHeld(ownerId)
+  const t = await createTable(owner, { name: `Arrivals ${n}`, columns: COLUMNS })
+  await setTableSharing(owner, t.id, {
+    orgAccess: "none",
+    users: [{ userId: clerkId, role: "editor" }],
+    roles: [],
+  })
+  const current = await getTable(owner, t.id)
+  const saved = await setSyncRules(owner, t.id, { ifVersion: current.version, rules })
+  return { id: t.id, version: saved.version }
+}
+
+async function lastRowEvent(tableId: string, rowId: string): Promise<AppEvent> {
+  const [row] = await withSystemDb("sync-test-events", (db) =>
+    db
+      .select({ payload: pendingEvents.payload })
+      .from(pendingEvents)
+      .where(
+        and(
+          eq(pendingEvents.orgId, orgId),
+          dsql`${pendingEvents.payload}->>'entity' = 'dashboard_table_row'`,
+          dsql`${pendingEvents.payload}->'data'->>'tableId' = ${tableId}`,
+          dsql`${pendingEvents.payload}->'data'->>'rowId' = ${rowId}`,
+        ),
+      )
+      .orderBy(desc(pendingEvents.seq))
+      .limit(1),
+  )
+  return { ...(row?.payload as AppEvent), orgId }
+}
+
+/** The outbox delivers the row's last event to the consumer, then the job runs. */
+async function sync(tableId: string, rowId: string, ruleId = "receive"): Promise<void> {
+  await recordRowDesired(await lastRowEvent(tableId, rowId))
+  await runSyncRow({ orgId, ruleId, rowId })
+}
+
+async function entries(rowId: string) {
+  return withPrivilegedDb(orgId, "sync-test-ledger", (tx) =>
+    tx
+      .select()
+      .from(dashboardTableSyncLedger)
+      .where(
+        and(eq(dashboardTableSyncLedger.orgId, orgId), eq(dashboardTableSyncLedger.rowId, rowId)),
+      ),
+  )
+}
+
+async function rowEntry(rowId: string) {
+  return (await entries(rowId)).find((e) => e.itemRef === "")
+}
+
+async function item(rowId: string, ref: string) {
+  return (await entries(rowId)).find((e) => e.itemRef === ref)
+}
+
+async function add(
+  who: string,
+  tableId: string,
+  cells: Record<string, unknown>,
+  via?: Parameters<typeof writeRows>[3],
+): Promise<{ id: string; version: number }> {
+  const [r] = await writeRows(await asHeld(who), tableId, [{ op: "add", cells }], via)
+  if (!r || "deleted" in r) throw new Error("no row")
+  return { id: r.id, version: r.version }
+}
+
+async function edit(
+  who: string,
+  tableId: string,
+  row: { id: string; version: number },
+  cells: Record<string, unknown>,
+  via?: Parameters<typeof writeRows>[3],
+): Promise<{ id: string; version: number }> {
+  const [r] = await writeRows(
+    await asHeld(who),
+    tableId,
+    [{ op: "update", id: row.id, ifVersion: row.version, cells }],
+    via,
+  )
+  if (!r || "deleted" in r) throw new Error("no row")
+  return { id: r.id, version: r.version }
+}
+
+async function decide(approvalId: string, decision: "approve" | "deny") {
+  const [row] = await withPrivilegedDb(orgId, "sync-test-approval", (tx) =>
+    tx
+      .select({ toolName: approvalRequests.toolName, payload: approvalRequests.currentPayload })
+      .from(approvalRequests)
+      .where(eq(approvalRequests.id, approvalId)),
+  )
+  return decideApproval({
+    orgId,
+    requestId: approvalId,
+    actor: await asHeld(adminId),
+    decision,
+    payloadHash: approvalPayloadHash(row?.toolName as string, row?.payload),
+  })
+}
+
+async function approvalStatus(id: string): Promise<string> {
+  const [row] = await withPrivilegedDb(orgId, "sync-test-approval-status", (tx) =>
+    tx
+      .select({ status: approvalRequests.status })
+      .from(approvalRequests)
+      .where(eq(approvalRequests.id, id)),
+  )
+  return row?.status ?? "none"
+}
+
+async function attentionEvents(): Promise<Array<Record<string, unknown>>> {
+  const rows = await withSystemDb("sync-test-attention", (db) =>
+    db
+      .select({ payload: pendingEvents.payload })
+      .from(pendingEvents)
+      .where(
+        and(
+          eq(pendingEvents.orgId, orgId),
+          dsql`${pendingEvents.payload}->>'entity' = 'dashboard_table_sync'`,
+        ),
+      ),
+  )
+  return rows.map((r) => (r.payload as { data: Record<string, unknown> }).data)
+}
+
+const I1 = `item-1@${LOC}`
+const I2 = `item-2@${LOC}`
+const arrived = (delivered: number, defects: number, p = "P1") => ({
+  status: "arrived",
+  delivered,
+  defects,
+  product: product(p),
+})
+
+beforeAll(async () => {
+  await acquireTestLock()
+  const org = await minimal.secondOrg({ name: "Table Sync Org" })
+  orgId = org.orgId
+  adminId = org.adminUserId
+  ownerId = (await minimal.person(orgId, { name: "Sync Owner" })).id
+  clerkId = (await minimal.person(orgId, { name: "Sync Clerk" })).id
+  for (const scope of [SCOPE]) {
+    await sql`INSERT INTO kernel.user_scope_grants (user_id, org_id, scope)
+      VALUES (${ownerId}, ${orgId}, ${scope}) ON CONFLICT DO NOTHING`
+  }
+  const other = await minimal.secondOrg({ name: "Table Sync Other Org" })
+  otherOrgId = other.orgId
+  otherOrgUser = other.adminUserId
+  await awaitOrgApps(orgId)
+  // The job runs here, called by each test (the queue's kick is a no-op in this process).
+  registerJobWorker("kernel", SYNC_RUN_JOB, async () => {})
+  shop = freshShop()
+  registerFakeApp()
+})
+
+beforeEach(() => {
+  shop = freshShop()
+})
+
+afterAll(async () => {
+  await releaseTestLock()
+})
+
+// ---------------------------------------------------------------------------
+
+describe("a rule is checked when saved (S2, A8, E11)", () => {
+  it("a target without the sync contract, an author without its scope, several locations: refused", async () => {
+    const owner = await asHeld(ownerId)
+    const t = await createTable(owner, { name: `Checked ${++n}`, columns: COLUMNS })
+    const save = (rules: unknown[], who = owner) =>
+      setSyncRules(who, t.id, { ifVersion: t.version, rules })
+    await expect(
+      save([{ ...RULE, target: { link: "product", tool: "stockapp:adjust" } }]),
+    ).rejects.toThrow("cannot be a sync target")
+    await expect(save([{ ...RULE, qty: { column: "batch" } }])).rejects.toThrow("number column")
+    shop.locations = [LOC, "loc-2"]
+    await expect(save([RULE])).rejects.toThrow("several locations")
+    await expect(
+      save([{ ...RULE, target: { ...RULE.target, location: "loc-2" } }]),
+    ).resolves.toMatchObject({ syncRules: [{ id: "receive" }] })
+  })
+
+  it("only the owner, holding the target's scope, saves rules", async () => {
+    const owner = await asHeld(ownerId)
+    const t = await createTable(owner, { name: `Owned ${++n}`, columns: COLUMNS })
+    await setTableSharing(owner, t.id, {
+      orgAccess: "none",
+      users: [{ userId: clerkId, role: "editor" }],
+      roles: [],
+    })
+    const current = await getTable(owner, t.id)
+    await expect(
+      setSyncRules(await asHeld(clerkId), t.id, { ifVersion: current.version, rules: [RULE] }),
+    ).rejects.toThrow("only the table's owner")
+  })
+})
+
+describe("receiving (S3)", () => {
+  it("a row entering the state receives delivered minus defects once; an edit moves the difference; leaving reverses (E7, E2, E3)", async () => {
+    const t = await syncedTable()
+    let row = await add(ownerId, t.id, arrived(120, 3))
+    await sync(t.id, row.id)
+    expect(level(I1)).toEqual({ available: 117, damaged: 3 })
+    expect(await item(row.id, I1)).toMatchObject({
+      appliedQty: 120,
+      appliedDefects: 3,
+      state: "applied",
+    })
+    expect((await rowEntry(row.id))?.state).toBe("applied")
+
+    row = await edit(ownerId, t.id, row, { delivered: 125 })
+    await sync(t.id, row.id)
+    expect(level(I1)).toEqual({ available: 122, damaged: 3 })
+    expect(shop.effects.at(-1)).toMatchObject({ available: 5, damaged: 0 })
+
+    row = await edit(ownerId, t.id, row, { status: "ordered" })
+    await sync(t.id, row.id)
+    expect(level(I1)).toEqual({ available: 0, damaged: 0 })
+    expect(await item(row.id, I1)).toMatchObject({
+      appliedQty: 0,
+      appliedDefects: 0,
+      state: "applied",
+    })
+
+    // Audited as the person, through the rule.
+    const audits = await withPrivilegedDb(orgId, "sync-test-audit", (tx) =>
+      tx
+        .select({ actorId: auditLog.actorId, action: auditLog.action })
+        .from(auditLog)
+        .where(and(eq(auditLog.orgId, orgId), eq(auditLog.entityId, row.id))),
+    )
+    expect(audits.filter((a) => a.action === "dashboard_table_sync:applied")).toHaveLength(3)
+    expect(
+      audits.every((a) => a.action !== "dashboard_table_sync:applied" || a.actorId === ownerId),
+    ).toBe(true)
+  })
+
+  it("a deleted row reverses what it received (E4)", async () => {
+    const t = await syncedTable()
+    const row = await add(ownerId, t.id, arrived(10, 0))
+    await sync(t.id, row.id)
+    await writeRows(await asHeld(ownerId), t.id, [
+      { op: "delete", id: row.id, ifVersion: row.version },
+    ])
+    await sync(t.id, row.id)
+    expect(level(I1).available).toBe(0)
+    expect(shop.effects.map((e) => e.available)).toEqual([10, -10])
+  })
+
+  it("a link changed after the receipt moves the units from the old item to the new one (E5, A6)", async () => {
+    const t = await syncedTable()
+    let row = await add(ownerId, t.id, arrived(8, 0))
+    await sync(t.id, row.id)
+    row = await edit(ownerId, t.id, row, { product: product("P2") })
+    await sync(t.id, row.id)
+    expect(level(I1).available).toBe(0)
+    expect(level(I2).available).toBe(8)
+    expect(await item(row.id, I1)).toMatchObject({ appliedQty: 0 })
+    expect(await item(row.id, I2)).toMatchObject({ appliedQty: 8 })
+  })
+
+  it("an empty quantity, an empty link or a product with several variants applies nothing and says why (E1, E6)", async () => {
+    const t = await syncedTable()
+    const noQty = await add(ownerId, t.id, { status: "arrived", product: product("P1") })
+    await sync(t.id, noQty.id)
+    expect(await rowEntry(noQty.id)).toMatchObject({
+      state: "blocked",
+      note: "not applied: Delivered is empty",
+    })
+    const noLink = await add(ownerId, t.id, { status: "arrived", delivered: 3 })
+    await sync(t.id, noLink.id)
+    expect((await rowEntry(noLink.id))?.note).toBe("not applied: Product is empty")
+    const multi = await add(ownerId, t.id, arrived(3, 0, "MULTI"))
+    await sync(t.id, multi.id)
+    expect((await rowEntry(multi.id))?.note).toContain("several variants")
+    expect(shop.sends).toBe(0)
+    // The row's sync state is read with the row (S4).
+    const page = await listRows(await asHeld(ownerId), t.id)
+    const cell = page.rows.find((r) => r.id === noQty.id)?.cells._sync as SyncCell[]
+    expect(cell[0]).toMatchObject({ ruleId: "receive", state: "blocked", applied: 0 })
+  })
+
+  it("the same event twice, or two edits before the job runs, end on the right total (E8)", async () => {
+    const t = await syncedTable()
+    let row = await add(ownerId, t.id, arrived(10, 0))
+    const ev = await lastRowEvent(t.id, row.id)
+    await recordRowDesired(ev)
+    await recordRowDesired(ev)
+    await runSyncRow({ orgId, ruleId: "receive", rowId: row.id })
+    await runSyncRow({ orgId, ruleId: "receive", rowId: row.id })
+    expect(level(I1).available).toBe(10)
+    row = await edit(ownerId, t.id, row, { delivered: 12 })
+    const first = await lastRowEvent(t.id, row.id)
+    row = await edit(ownerId, t.id, row, { delivered: 15 })
+    // Out of order: the later event first, then the earlier one; both read the current row.
+    await recordRowDesired(await lastRowEvent(t.id, row.id))
+    await recordRowDesired(first)
+    await runSyncRow({ orgId, ruleId: "receive", rowId: row.id })
+    expect(level(I1).available).toBe(15)
+    expect(shop.effects).toHaveLength(2)
+  })
+
+  it("a crash after the app applied it resends the stored request: applied once (A1)", async () => {
+    const t = await syncedTable()
+    const row = await add(ownerId, t.id, arrived(20, 2))
+    shop.loseNextAnswer = true
+    await sync(t.id, row.id)
+    const inFlight = await item(row.id, I1)
+    expect(inFlight?.state).toBe("in_flight")
+    expect(inFlight?.persistedRequest).toMatchObject({ delta: 20, defects: 2 })
+    expect(inFlight?.appliedQty).toBe(0)
+    // The retry: a later run resends the same request with the same key.
+    await withPrivilegedDb(orgId, "sync-test-due", (tx) =>
+      tx
+        .update(dashboardTableSyncLedger)
+        .set({ nextAttemptAt: null })
+        .where(eq(dashboardTableSyncLedger.rowId, row.id)),
+    )
+    await runSyncRow({ orgId, ruleId: "receive", rowId: row.id })
+    expect(shop.effects).toHaveLength(1)
+    expect(level(I1)).toEqual({ available: 18, damaged: 2 })
+    expect(await item(row.id, I1)).toMatchObject({
+      appliedQty: 20,
+      appliedDefects: 2,
+      state: "applied",
+    })
+  })
+
+  it("a resend the app cannot vouch for is unknown, told to the owner, never sent again (A1)", async () => {
+    const t = await syncedTable()
+    const row = await add(ownerId, t.id, arrived(5, 0))
+    shop.loseNextAnswer = true
+    await sync(t.id, row.id)
+    // Meanwhile the stock moved and the app forgot the key (past its lifetime).
+    level(I1).available += 1
+    shop.keys.clear()
+    await withPrivilegedDb(orgId, "sync-test-due", (tx) =>
+      tx
+        .update(dashboardTableSyncLedger)
+        .set({ nextAttemptAt: null })
+        .where(eq(dashboardTableSyncLedger.rowId, row.id)),
+    )
+    await runSyncRow({ orgId, ruleId: "receive", rowId: row.id })
+    expect(await item(row.id, I1)).toMatchObject({ state: "unknown", appliedQty: 0 })
+    expect((await attentionEvents()).some((d) => d.rowId === row.id)).toBe(true)
+    const sends = shop.sends
+    await runSyncRow({ orgId, ruleId: "receive", rowId: row.id })
+    expect(shop.sends).toBe(sends)
+  })
+
+  it("an app failing keeps the ledger, retries with backoff, and tells the owner after 5 attempts (E9)", async () => {
+    const t = await syncedTable()
+    const row = await add(ownerId, t.id, arrived(4, 0))
+    shop.failing = 99
+    await sync(t.id, row.id)
+    const first = await item(row.id, I1)
+    expect(first).toMatchObject({ appliedQty: 0, attempts: 1 })
+    expect(first?.note).toContain("waiting for stockapp")
+    expect(first?.nextAttemptAt?.getTime()).toBeGreaterThan(Date.now())
+    for (let i = 0; i < 4; i++) {
+      await withPrivilegedDb(orgId, "sync-test-due", (tx) =>
+        tx
+          .update(dashboardTableSyncLedger)
+          .set({ nextAttemptAt: null })
+          .where(eq(dashboardTableSyncLedger.rowId, row.id)),
+      )
+      await runSyncRow({ orgId, ruleId: "receive", rowId: row.id })
+    }
+    const last = await item(row.id, I1)
+    expect(last?.attempts).toBe(5)
+    expect(last?.appliedQty).toBe(0)
+    expect((await attentionEvents()).some((d) => d.rowId === row.id)).toBe(true)
+  })
+})
+
+describe("who the rule acts for (D3, A3)", () => {
+  it("classifies a change: a person's own write, an agent, a routine, an MCP client, a job, an undo", () => {
+    const base = {
+      id: "c1",
+      op: "update",
+      actorType: "user",
+      actorId: "u1",
+      agentId: null,
+      routineId: null,
+      approvalId: null,
+      origin: null,
+    }
+    expect(classifyChange(base).kind).toBe("person")
+    expect(classifyChange({ ...base, origin: "human-ui" }).kind).toBe("person")
+    expect(classifyChange({ ...base, origin: "in-app-agent" }).kind).toBe("agent")
+    expect(classifyChange({ ...base, actorType: "agent", agentId: "a1" }).kind).toBe("agent")
+    expect(classifyChange({ ...base, routineId: "r1" }).kind).toBe("routine")
+    expect(classifyChange({ ...base, origin: "mcp" }).kind).toBe("mcp")
+    expect(classifyChange({ ...base, origin: "system" }).kind).toBe("system")
+    expect(classifyChange({ ...base, op: "undo" }).kind).toBe("undo")
+    expect(classifyChange(null).kind).toBe("system")
+  })
+
+  it("a person without the scope: nothing runs, the row waits; someone holding it applies it as themselves", async () => {
+    const t = await syncedTable()
+    const row = await add(clerkId, t.id, arrived(6, 0))
+    await sync(t.id, row.id)
+    expect(shop.sends).toBe(0)
+    expect(await item(row.id, I1)).toMatchObject({ state: "waiting_scope" })
+    await expect(applyWaitingSync(await asHeld(clerkId), t.id, "receive", row.id)).rejects.toThrow(
+      SCOPE,
+    )
+    await applyWaitingSync(await asHeld(ownerId), t.id, "receive", row.id)
+    await runSyncRow({ orgId, ruleId: "receive", rowId: row.id })
+    expect(level(I1).available).toBe(6)
+  })
+
+  it("a deactivated person holds no scope: their change waits", async () => {
+    const holder = (await minimal.person(orgId, { name: "Sync Leaver" })).id
+    await sql`INSERT INTO kernel.user_scope_grants (user_id, org_id, scope) VALUES (${holder}, ${orgId}, ${SCOPE})`
+    const t = await syncedTable()
+    await setTableSharing(await asHeld(ownerId), t.id, {
+      orgAccess: "none",
+      users: [{ userId: holder, role: "editor" }],
+      roles: [],
+    })
+    const row = await add(holder, t.id, arrived(2, 0))
+    await sql`UPDATE kernel.users SET status = 'deactivated' WHERE id = ${holder}`
+    await sync(t.id, row.id)
+    expect(shop.sends).toBe(0)
+    expect((await item(row.id, I1))?.state).toBe("waiting_scope")
+  })
+
+  for (const [label, via] of [
+    ["an agent", { via: { origin: "in-app-agent" as const } }],
+    ["an MCP client", { via: { origin: "mcp" as const } }],
+    ["a routine", { via: { routineId: "00000000-0000-4000-8000-00000000a001" } }],
+  ] as const) {
+    it(`${label}'s change parks one card; approved, the ledger moves by what it applied`, async () => {
+      const t = await syncedTable()
+      const row = await add(ownerId, t.id, arrived(9, 1), via)
+      await sync(t.id, row.id)
+      expect(shop.sends).toBe(0)
+      const parked = await item(row.id, I1)
+      expect(parked?.state).toBe("waiting_approval")
+      expect(parked?.approvalId).toBeString()
+      await decide(parked?.approvalId as string, "approve")
+      await onApprovalUpdated({
+        app: "kernel",
+        entity: "approval_request",
+        action: "update",
+        entityId: parked?.approvalId as string,
+        orgId,
+      } as AppEvent)
+      await runSyncRow({ orgId, ruleId: "receive", rowId: row.id })
+      expect(level(I1)).toEqual({ available: 8, damaged: 1 })
+      expect(await item(row.id, I1)).toMatchObject({
+        appliedQty: 9,
+        appliedDefects: 1,
+        state: "applied",
+        approvalId: null,
+      })
+    })
+  }
+
+  it("an undo is not a person's own change: it parks a card", async () => {
+    const t = await syncedTable()
+    const row = await add(ownerId, t.id, arrived(3, 0))
+    await sync(t.id, row.id)
+    const { undoChange, listChanges } = await import("~/modules/dashboards/tables/service")
+    const changes = await listChanges(await asHeld(ownerId), t.id, { rowId: row.id })
+    await undoChange(await asHeld(ownerId), t.id, changes.changes[0]?.id as string)
+    await sync(t.id, row.id)
+    expect((await item(row.id, I1))?.state).toBe("waiting_approval")
+    expect(level(I1).available).toBe(3)
+  })
+
+  it("denied: the ledger stays, the row says refused; a newer change proposes again (E10)", async () => {
+    const t = await syncedTable()
+    let row = await add(ownerId, t.id, arrived(4, 0), { via: { origin: "in-app-agent" } })
+    await sync(t.id, row.id)
+    const id = (await item(row.id, I1))?.approvalId as string
+    await decide(id, "deny")
+    await runSyncRow({ orgId, ruleId: "receive", rowId: row.id })
+    expect(await item(row.id, I1)).toMatchObject({
+      state: "refused",
+      appliedQty: 0,
+      note: "refused",
+    })
+    row = await edit(ownerId, t.id, row, { delivered: 5 }, { via: { origin: "in-app-agent" } })
+    await sync(t.id, row.id)
+    expect((await item(row.id, I1))?.state).toBe("waiting_approval")
+  })
+
+  it("a newer change cancels the open card first: one card per item, and the total stays right (A2)", async () => {
+    const t = await syncedTable()
+    let row = await add(ownerId, t.id, arrived(10, 0), { via: { origin: "in-app-agent" } })
+    await sync(t.id, row.id)
+    const first = (await item(row.id, I1))?.approvalId as string
+    row = await edit(ownerId, t.id, row, { delivered: 14 }, { via: { origin: "in-app-agent" } })
+    await sync(t.id, row.id)
+    const second = (await item(row.id, I1))?.approvalId as string
+    expect(second).not.toBe(first)
+    expect(await approvalStatus(first)).toBe("cancelled")
+    await decide(second, "approve")
+    await runSyncRow({ orgId, ruleId: "receive", rowId: row.id })
+    expect(level(I1).available).toBe(14)
+  })
+
+  it("a card approved after its row changed again is a no-op; the job applies the new difference (A2)", async () => {
+    const t = await syncedTable()
+    let row = await add(ownerId, t.id, arrived(10, 0), { via: { origin: "in-app-agent" } })
+    await sync(t.id, row.id)
+    const card = (await item(row.id, I1))?.approvalId as string
+    // The owner's own edit arrives; its consumer step bumps the item before the card is decided.
+    row = await edit(ownerId, t.id, row, { delivered: 11 })
+    await recordRowDesired(await lastRowEvent(t.id, row.id))
+    // Mark the item's version as moved, as the job's target step does, while the card is open.
+    await withPrivilegedDb(orgId, "sync-test-bump", (tx) =>
+      tx
+        .update(dashboardTableSyncLedger)
+        .set({ version: dsql`${dashboardTableSyncLedger.version} + 1` })
+        .where(
+          and(eq(dashboardTableSyncLedger.rowId, row.id), eq(dashboardTableSyncLedger.itemRef, I1)),
+        ),
+    )
+    await decide(card, "approve").catch(() => undefined)
+    expect(shop.effects).toHaveLength(0)
+    await runSyncRow({ orgId, ruleId: "receive", rowId: row.id })
+    expect(level(I1).available).toBe(11)
+  })
+})
+
+describe("execute-tool: a rule acting on behalf of a change (A3)", () => {
+  const params = {
+    productId: "P1",
+    delta: 1,
+    defects: 0,
+    referenceDocumentUri: "https://example.test/row",
+  }
+  it("a person's own change runs on their scopes, never parked; lent to someone else, it parks", async () => {
+    const owner = await asHeld(ownerId)
+    const ran = await executeToolCore({
+      toolName: "stockapp:receive",
+      orgId,
+      actor: owner,
+      params: { ...params, idempotencyKey: `obo-1-${Date.now()}` },
+      origin: "system",
+      onBehalfOf: { actorType: "user", actorId: ownerId, changeId: null, via: "test" },
+      callChain: [],
+    })
+    expect("data" in ran).toBe(true)
+    const clerk = await asHeld(clerkId)
+    const refused = await executeToolCore({
+      toolName: "stockapp:receive",
+      orgId,
+      actor: clerk,
+      params: { ...params, idempotencyKey: `obo-2-${Date.now()}` },
+      origin: "system",
+      onBehalfOf: { actorType: "user", actorId: clerkId, changeId: null, via: "test" },
+      callChain: [],
+    })
+    expect("error" in refused).toBe(true)
+    // The owner's change lent to the clerk's context, or an agent's change: the gate holds.
+    const lent = await executeToolCore({
+      toolName: "stockapp:receive",
+      orgId,
+      actor: owner,
+      params: { ...params, idempotencyKey: `obo-3-${Date.now()}` },
+      origin: "system",
+      onBehalfOf: { actorType: "user", actorId: clerkId, changeId: null, via: "test" },
+      callChain: [],
+    })
+    expect("blocked" in lent).toBe(true)
+    const agent = await executeToolCore({
+      toolName: "stockapp:receive",
+      orgId,
+      actor: owner,
+      params: { ...params, idempotencyKey: `obo-4-${Date.now()}` },
+      origin: "system",
+      onBehalfOf: { actorType: "agent", actorId: ownerId, changeId: null, via: "test" },
+      callChain: [],
+    })
+    expect("blocked" in agent).toBe(true)
+    expect(shop.effects).toHaveLength(1)
+  })
+})
+
+describe("rule lifecycle (D9, A7)", () => {
+  it("enabling a rule on a table with a row already in state records a baseline, no call; later edits move the difference", async () => {
+    const owner = await asHeld(ownerId)
+    const t = await createTable(owner, { name: `Baseline ${++n}`, columns: COLUMNS })
+    let row = await add(ownerId, t.id, arrived(50, 0))
+    const current = await getTable(owner, t.id)
+    const saved = await setSyncRules(owner, t.id, { ifVersion: current.version, rules: [RULE] })
+    expect(saved.syncRules[0]?.enabledAt).toBeString()
+    expect(await rowEntry(row.id)).toMatchObject({ state: "baseline", appliedQty: 50 })
+    expect(shop.sends).toBe(0)
+    row = await edit(ownerId, t.id, row, { delivered: 52 })
+    await sync(t.id, row.id)
+    expect(shop.effects.map((e) => e.available)).toEqual([2])
+    expect(await item(row.id, I1)).toMatchObject({ appliedQty: 52 })
+  })
+
+  it("renaming the state's choice suspends the rule: nothing reverses, the owner is told", async () => {
+    const t = await syncedTable()
+    const row = await add(ownerId, t.id, arrived(7, 0))
+    await sync(t.id, row.id)
+    const owner = await asHeld(ownerId)
+    await updateTable(owner, t.id, {
+      ifVersion: t.version,
+      columns: { setChoices: [{ key: "status", choices: ["ordered", "received"] }] },
+    })
+    await sync(t.id, row.id)
+    expect(level(I1).available).toBe(7)
+    expect(shop.effects).toHaveLength(1)
+    const page = await listRows(owner, t.id)
+    const cell = page.rows.find((r) => r.id === row.id)?.cells._sync as SyncCell[]
+    expect(cell[0]?.state).toBe("suspended")
+    expect(
+      (await attentionEvents()).some((d) => d.tableId === t.id && d.ruleId === "receive"),
+    ).toBe(true)
+  })
+
+  it("an edit of a rule's meaning needs a mode; the preview lists what applying the difference moves", async () => {
+    const t = await syncedTable()
+    const row = await add(ownerId, t.id, arrived(10, 2))
+    await sync(t.id, row.id)
+    const owner = await asHeld(ownerId)
+    const noDefects = { ...RULE, qty: { column: "delivered" } }
+    await expect(
+      setSyncRules(owner, t.id, { ifVersion: t.version, rules: [noDefects] }),
+    ).rejects.toThrow("choose")
+    const preview = await previewSyncRules(owner, t.id, [noDefects])
+    expect(preview[0]).toMatchObject({ change: "edit" })
+    expect(preview[0]?.rows).toEqual([
+      expect.objectContaining({
+        rowId: row.id,
+        applied: expect.objectContaining({ qty: 10, defects: 2 }),
+        desired: expect.objectContaining({ qty: 10, defects: 0 }),
+      }),
+    ])
+    await setSyncRules(owner, t.id, {
+      ifVersion: t.version,
+      rules: [noDefects],
+      modes: { receive: "apply_difference" },
+    })
+    await runSyncRow({ orgId, ruleId: "receive", rowId: row.id })
+    expect(level(I1)).toEqual({ available: 10, damaged: 0 })
+  })
+
+  it("a change moving more than 20 rows waits for the owner; confirmed, each row moves", async () => {
+    const t = await syncedTable()
+    const ops = Array.from({ length: 21 }, () => ({ op: "add" as const, cells: arrived(1, 0) }))
+    const rows = await writeRows(await asHeld(ownerId), t.id, ops)
+    for (const r of rows) await recordRowDesired(await lastRowEvent(t.id, r.id))
+    const first = await rowEntry(rows[0]?.id as string)
+    expect(first?.state).toBe("waiting_confirmation")
+    await runSyncRow({ orgId, ruleId: "receive", rowId: rows[0]?.id as string })
+    expect(shop.sends).toBe(0)
+    const confirmed = await confirmSyncChangeSet(
+      await asHeld(ownerId),
+      t.id,
+      first?.changeSet as string,
+      "apply",
+    )
+    expect(confirmed.rows).toBe(21)
+    for (const r of rows) await runSyncRow({ orgId, ruleId: "receive", rowId: r.id })
+    expect(level(I1).available).toBe(21)
+  })
+})
+
+describe("isolation (A9)", () => {
+  it("another org reads none of the ledger, and its check never answers current", async () => {
+    const t = await syncedTable()
+    const row = await add(ownerId, t.id, arrived(3, 0))
+    await sync(t.id, row.id)
+    const outsider = await asHeld(otherOrgUser, otherOrgId)
+    const seen = await withRlsContext(outsider, (tx) =>
+      tx.select().from(dashboardTableSyncLedger).where(eq(dashboardTableSyncLedger.rowId, row.id)),
+    )
+    expect(seen).toHaveLength(0)
+    const entry = await item(row.id, I1)
+    expect(
+      await isLedgerCurrent(otherOrgId, {
+        ruleId: "receive",
+        rowId: row.id,
+        itemRef: I1,
+        ledgerVersion: entry?.version as number,
+      }),
+    ).toBe(false)
+    expect(
+      await isLedgerCurrent(orgId, {
+        ruleId: "receive",
+        rowId: row.id,
+        itemRef: I1,
+        ledgerVersion: entry?.version as number,
+      }),
+    ).toBe(true)
+    // A member the table is not shared with reads no sync state either.
+    const stranger = (await minimal.person(orgId, { name: "Sync Stranger" })).id
+    const strangerSees = await withRlsContext(await asHeld(stranger), (tx) =>
+      tx.select().from(dashboardTableSyncLedger).where(eq(dashboardTableSyncLedger.rowId, row.id)),
+    )
+    expect(strangerSees).toHaveLength(0)
+  })
+})

@@ -147,8 +147,12 @@ export {
   type DashboardTableChangeOp,
   type DashboardTableChangeRow,
   type DashboardTableRow,
+  type DashboardTableSyncLedgerRow,
   dashboardTableChanges,
+  dashboardTableSyncLedger,
   dashboardTables,
+  SYNC_LEDGER_STATES,
+  type SyncLedgerState,
 } from "./dashboard-tables"
 export {
   type DashboardOrgAccess,

@@ -184,6 +184,10 @@ export const KERNEL_JOBS: Readonly<Record<string, KernelJobSpec>> = {
   "task-time-anonymise": { queueClass: "cron", priority: YIELD },
   "attention-events-retention": { queueClass: "cron", priority: YIELD },
   "dashboard-table-changes-retention": { queueClass: "cron", priority: YIELD },
+  // Table sync rules (dashboards/tables/sync-ledger.ts): one rule and row's calls to its app, and
+  // the minute sweep of rows whose retry is due.
+  "table-sync-run": { queueClass: "cron" },
+  "table-sync-sweep": { queueClass: "cron", priority: YIELD },
   "app-logs-retention": { queueClass: "cron", priority: YIELD },
   "suppression-links-prune": { queueClass: "cron", priority: YIELD },
   "prospect-retention": { queueClass: "cron", priority: YIELD },

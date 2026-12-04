@@ -1085,6 +1085,7 @@ data class ListDashboardTablesDataTablesItem(
     val name: String,
     val orgAccess: ListCompaniesDataItemOrgAccess,
     val rowCount: Long,
+    val syncRules: List<ListDashboardTablesDataTablesItemSyncRulesItem>,
     val updatedAt: String,
     val version: Long,
 )
@@ -1243,6 +1244,44 @@ object ListDashboardTablesDataTablesItemMyRoleSerializer : EnumFallbackSerialize
     ListDashboardTablesDataTablesItemMyRole.entries.toTypedArray(),
     { it.wire },
     ListDashboardTablesDataTablesItemMyRole.UNKNOWN,
+)
+
+@Serializable
+data class ListDashboardTablesDataTablesItemSyncRulesItem(
+    val authorId: String? = null,
+    val enabled: Boolean,
+    val enabledAt: String? = null,
+    val id: String,
+    val qty: ListDashboardTablesDataTablesItemSyncRulesItemQty,
+    val suspended: ListDashboardTablesDataTablesItemSyncRulesItemSuspended? = null,
+    val target: ListDashboardTablesDataTablesItemSyncRulesItemTarget,
+    val `when`: ListDashboardTablesDataTablesItemSyncRulesItemWhen,
+)
+
+@Serializable
+data class ListDashboardTablesDataTablesItemSyncRulesItemQty(
+    val column: String,
+    val minus: String? = null,
+)
+
+@Serializable
+data class ListDashboardTablesDataTablesItemSyncRulesItemSuspended(
+    val at: String,
+    val reason: String,
+)
+
+@Serializable
+data class ListDashboardTablesDataTablesItemSyncRulesItemTarget(
+    val link: String,
+    val location: String? = null,
+    val through: String? = null,
+    val tool: String,
+)
+
+@Serializable
+data class ListDashboardTablesDataTablesItemSyncRulesItemWhen(
+    val column: String,
+    val `in`: List<String>,
 )
 
 typealias ListDashboardTablesResponse = Envelope<ListDashboardTablesData>
