@@ -4,7 +4,7 @@
 // through the draft tools; every change is checked server-side, names who made it and what changed,
 // moves the card's hash, and after the decision waits for a second card. An edit never touches an
 // issued invoice or a taken number.
-import { afterAll, afterEach, beforeAll, describe, expect, it, setSystemTime } from "bun:test"
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, setSystemTime } from "bun:test"
 import { randomUUID } from "node:crypto"
 import { sql } from "~/db"
 import { ObjectStorageTestAccess } from "~/infra/storage/object-storage"
@@ -101,6 +101,16 @@ const LINES = (price: number) => [
 describe("editing a month-end run on the real kernel", () => {
   beforeAll(async () => {
     await acquireTestLock()
+    await initSandboxPool()
+    await initWorkerPool()
+    await registerInvoiceTemplate()
+  }, 120_000)
+
+  // Each test gets a workspace of its own. The draft and issue jobs work on every schedule of the
+  // org, so in one shared workspace each test also drafted and issued every earlier test's
+  // schedules: the 22nd test's December draft made 17 cards for the 21 tests before it, and the
+  // file's last tests slowed past their timeout on a loaded machine.
+  beforeEach(async () => {
     const org = await createTestOrg()
     world.org = org.id
     const admin = await minimal.person(world.org, { role: "admin" })
@@ -112,10 +122,7 @@ describe("editing a month-end run on the real kernel", () => {
       dimensionGrants: {},
     }
     world.agentId = randomUUID()
-    await initSandboxPool()
-    await initWorkerPool()
     await registerInvoicing()
-    await registerInvoiceTemplate()
   }, 120_000)
 
   afterEach(() => {
