@@ -1,0 +1,8 @@
+{
+  "entry": "preflight:carrier_service_register",
+  "params": {
+    "callback_base_url": "https://liaison.example.com"
+  },
+  "recordedFrom": "scripted from shopify.dev's documented answers, record-shipping",
+  "calls": []
+}

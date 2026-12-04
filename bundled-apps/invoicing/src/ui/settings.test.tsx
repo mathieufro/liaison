@@ -64,6 +64,7 @@ describe("InvoicingIssuerProfiles (Phase 17 F6)", () => {
       "issuers",
       "shop-mappings",
       "tax-regimes",
+      "stripe-product-rates",
       "hs-codes",
       "einvoicing",
     ])
@@ -74,10 +75,19 @@ describe("InvoicingIssuerProfiles (Phase 17 F6)", () => {
       "InvoicingWebsiteAccess",
       "EinvoicingRegistration",
     ])
-    // Read-only lists: a list tool and nothing else.
+    // Read-only lists: a list tool and nothing else, except the remembered Stripe product
+    // rates, whose rows a settings writer removes (the next invoice of that product is
+    // reviewed again).
     for (const list of blocks.filter((b) => b.block === "list")) {
-      expect(Object.keys(list.ops as object)).toEqual(["list"])
-      expect(m.tools[(list.ops as { list: string }).list]?.readOnly).toBe(true)
+      const ops = list.ops as { list: string; archive?: string }
+      expect(m.tools[ops.list]?.readOnly).toBe(true)
+      if (ops.list === "stripe_product_rates_list") {
+        expect(Object.keys(ops)).toEqual(["list", "archive"])
+        expect(ops.archive).toBe("stripe_product_rate_delete")
+        expect(m.tools.stripe_product_rate_delete?.readOnly).toBeUndefined()
+      } else {
+        expect(Object.keys(ops)).toEqual(["list"])
+      }
     }
     const fields = blocks.filter((b) => b.block === "field")
     expect(fields.map((f) => [f.key, f.type])).toEqual([
