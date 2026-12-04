@@ -15,14 +15,33 @@
 // - Refused when the shop already receives that channel's orders through another connector: an
 //   order whose source name is the channel, or an order carrying the external id that this tool
 //   did not make. Two connectors would draw the stock twice.
+// - Race-proof by construction: before the create, the call takes a claim document in the app's
+//   own store (collection `channel_mirrors`, id `<channel>:<externalOrderId>`, written with
+//   ifVersion 0, so exactly one caller wins). A second concurrent call finds the claim and is told
+//   to retry (MIRROR_IN_PROGRESS); once the order exists the claim records it and every later call
+//   answers it. A claim left by a call that crashed is taken over after MIRROR_CLAIM_STALE_MS, and
+//   only after Shopify was searched by tag again and holds no such order.
 // - `orders_mirror_external_cancel`: cancels the mirrored order with restock, no refund, no email.
 
-import { type AppContext, ToolError } from "@liaison/app-sdk"
+import { type AppContext, type StoreClient, ToolError } from "@liaison/app-sdk"
 import { loadCodeCatalog, resolveVariantInput, type ShopIo, shopIo } from "../canonical"
 import { markExternalEffect } from "./shared"
 
 export const MIRROR_TAG = "liaison-mirror"
 export const CHANNEL_LOCATIONS_CONFIG_KEY = "channelLocations"
+export const MIRROR_CLAIMS_COLLECTION = "channel_mirrors"
+/** A claim older than this, with no order behind it in Shopify, belongs to a call that died. */
+export const MIRROR_CLAIM_STALE_MS = 10 * 60 * 1000
+
+/** The part of ctx.store the claim uses. */
+export type MirrorClaimStore = Pick<StoreClient, "get" | "set" | "delete">
+
+interface ClaimDoc {
+  state: "claimed" | "done"
+  claimedAt: string
+  orderId?: string
+  name?: string | null
+}
 
 const CHANNEL_RE = /^[a-z0-9][a-z0-9-]{0,39}$/
 // Kept to characters that are safe inside a Shopify search term and a tag.
@@ -242,6 +261,53 @@ function addressOf(v: unknown): Record<string, string> | undefined {
   return Object.keys(out).length > 0 ? out : undefined
 }
 
+function isVersionConflict(err: unknown): boolean {
+  const e = err as { code?: unknown; status?: unknown } | null
+  return e?.code === "version_conflict" || e?.status === 409
+}
+
+function inProgress(channel: string, externalId: string): ToolError {
+  return new ToolError(
+    `${channel} order ${externalId} is being mirrored by another call right now: try again in a minute (it will answer the order that call made).`,
+    { code: "MIRROR_IN_PROGRESS", retryable: true },
+  )
+}
+
+/**
+ * Takes the claim for (channel, externalId), or answers the order an earlier call recorded.
+ * Called only after Shopify was searched by tag and holds no mirror of this order.
+ */
+async function takeClaim(
+  claims: MirrorClaimStore,
+  id: string,
+  channel: string,
+  externalId: string,
+  now: () => number,
+): Promise<{ version: number } | { done: ClaimDoc & { orderId: string } }> {
+  const current = await claims.get<ClaimDoc>(MIRROR_CLAIMS_COLLECTION, id)
+  if (current?.data.state === "done" && current.data.orderId) {
+    return { done: { ...current.data, orderId: current.data.orderId } }
+  }
+  if (current) {
+    const age = now() - Date.parse(current.data.claimedAt)
+    if (!(age > MIRROR_CLAIM_STALE_MS)) throw inProgress(channel, externalId)
+  }
+  const doc: ClaimDoc = { state: "claimed", claimedAt: new Date(now()).toISOString() }
+  try {
+    const written = await claims.set<ClaimDoc>(MIRROR_CLAIMS_COLLECTION, id, doc, {
+      ifVersion: current ? current.version : 0,
+    })
+    return { version: written.version }
+  } catch (err) {
+    if (!isVersionConflict(err)) throw err
+    const winner = await claims.get<ClaimDoc>(MIRROR_CLAIMS_COLLECTION, id)
+    if (winner?.data.state === "done" && winner.data.orderId) {
+      return { done: { ...winner.data, orderId: winner.data.orderId } }
+    }
+    throw inProgress(channel, externalId)
+  }
+}
+
 export interface MirrorResult {
   created: boolean
   orderId: string
@@ -256,6 +322,8 @@ export async function mirrorExternalOrder(
   params: Record<string, unknown>,
   channelLocations: unknown,
   onSent: () => void,
+  claims: MirrorClaimStore,
+  now: () => number = Date.now,
 ): Promise<MirrorResult> {
   const channel = channelOf(params)
   const externalOrderId = externalIdOf(params)
@@ -274,6 +342,18 @@ export async function mirrorExternalOrder(
       created: false,
       orderId: existing.id,
       name: existing.name ?? null,
+      channel,
+      externalOrderId,
+    }
+  }
+  const claimId = `${channel}:${externalOrderId}`
+  const recorded = await claims.get<ClaimDoc>(MIRROR_CLAIMS_COLLECTION, claimId)
+  if (recorded?.data.state === "done" && recorded.data.orderId) {
+    // Shopify's search can lag behind a create: the claim already knows the order.
+    return {
+      created: false,
+      orderId: recorded.data.orderId,
+      name: recorded.data.name ?? null,
       channel,
       externalOrderId,
     }
@@ -343,6 +423,16 @@ export async function mirrorExternalOrder(
       : {}),
     ...(locationId ? { fulfillment: { locationId, notifyCustomer: false } } : {}),
   }
+  const claim = await takeClaim(claims, claimId, channel, externalOrderId, now)
+  if ("done" in claim) {
+    return {
+      created: false,
+      orderId: claim.done.orderId,
+      name: claim.done.name ?? null,
+      channel,
+      externalOrderId,
+    }
+  }
   onSent()
   const data = await io.query<{
     orderCreate?: {
@@ -358,13 +448,36 @@ export async function mirrorExternalOrder(
       sendFulfillmentReceipt: false,
     },
   })
-  assertOk("orderCreate", data.orderCreate?.userErrors)
+  const refused = data.orderCreate?.userErrors
+  if (refused && refused.length > 0) {
+    // Shopify refused the create outright: nothing exists, so the claim goes and a corrected
+    // call may claim again at once. (A call that dies without an answer keeps its claim: the
+    // next call after MIRROR_CLAIM_STALE_MS re-checks Shopify by tag before it creates.)
+    await claims.delete(MIRROR_CLAIMS_COLLECTION, claimId, { ifVersion: claim.version })
+    assertOk("orderCreate", refused)
+  }
   const made = data.orderCreate?.order
   if (!made?.id) {
     throw new ToolError("orderCreate answered no order: look the order up before mirroring again", {
       code: "SHOPIFY_EMPTY_PAYLOAD",
       retryable: false,
     })
+  }
+  try {
+    await claims.set<ClaimDoc>(
+      MIRROR_CLAIMS_COLLECTION,
+      claimId,
+      {
+        state: "done",
+        claimedAt: new Date(now()).toISOString(),
+        orderId: made.id,
+        name: made.name ?? null,
+      },
+      { ifVersion: claim.version },
+    )
+  } catch {
+    // The order exists and carries its tags: a later call finds it by tag. Never fail a create
+    // that happened.
   }
   return {
     created: true,
@@ -426,7 +539,13 @@ export async function orders_mirror_external(
   ctx: AppContext,
 ): Promise<MirrorResult> {
   const setting = await ctx.config.get(CHANNEL_LOCATIONS_CONFIG_KEY)
-  return mirrorExternalOrder(await shopIo(ctx), params, setting, () => markExternalEffect(ctx))
+  return mirrorExternalOrder(
+    await shopIo(ctx),
+    params,
+    setting,
+    () => markExternalEffect(ctx),
+    ctx.store,
+  )
 }
 
 export async function orders_mirror_external_cancel(

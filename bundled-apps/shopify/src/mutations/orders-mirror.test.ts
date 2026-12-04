@@ -3,8 +3,16 @@
 // The sales channel contract: orders_mirror_external / _cancel through a faked Shopify boundary
 // that keeps the orders it holds (so a second mirror finds the first).
 import { describe, expect, it } from "bun:test"
+import type { StoreDocument } from "@liaison/app-sdk"
 import { ALL_VARIANTS, fakeShop, K1_DEMO, K1_LIVE } from "../canonical.testutil"
-import { cancelExternalOrder, mappedLocation, mirrorExternalOrder } from "./orders-mirror"
+import {
+  cancelExternalOrder,
+  MIRROR_CLAIM_STALE_MS,
+  MIRROR_CLAIMS_COLLECTION,
+  type MirrorClaimStore,
+  mappedLocation,
+  mirrorExternalOrder,
+} from "./orders-mirror"
 
 interface HeldOrder {
   id: string
@@ -80,11 +88,60 @@ const BASE = {
 }
 const noop = () => {}
 
+/**
+ * The app store's claim semantics (data-store/service.ts): ifVersion 0 = must not exist yet,
+ * otherwise the version last read; a mismatch rejects with version_conflict. Every call yields
+ * first, so two concurrent mirrors interleave at each await like two real runs.
+ */
+function memStore() {
+  const docs = new Map<string, StoreDocument<Record<string, unknown>>>()
+  const tick = () => new Promise<void>((r) => setTimeout(r, 0))
+  const conflict = () => Object.assign(new Error("version_conflict"), { code: "version_conflict" })
+  const key = (c: string, id: string) => `${c}/${id}`
+  const store: MirrorClaimStore = {
+    async get<T>(c: string, id: string) {
+      await tick()
+      return (docs.get(key(c, id)) ?? null) as StoreDocument<T> | null
+    },
+    async set<T>(c: string, id: string, data: T, opts?: { ifVersion?: number }) {
+      await tick()
+      const cur = docs.get(key(c, id))
+      if (opts?.ifVersion !== undefined && (cur?.version ?? 0) !== opts.ifVersion) throw conflict()
+      const doc = {
+        id,
+        data: data as Record<string, unknown>,
+        version: (cur?.version ?? 0) + 1,
+        updatedAt: "2026-12-04T00:00:00Z",
+      }
+      docs.set(key(c, id), doc)
+      return doc as StoreDocument<T>
+    },
+    async delete(c: string, id: string, opts?: { ifVersion?: number }) {
+      await tick()
+      const cur = docs.get(key(c, id))
+      if (opts?.ifVersion !== undefined && (cur?.version ?? 0) !== opts.ifVersion) throw conflict()
+      return { deleted: docs.delete(key(c, id)) }
+    },
+  }
+  return { store, docs }
+}
+
+function mirror(
+  io: Parameters<typeof mirrorExternalOrder>[0],
+  params: Record<string, unknown>,
+  locations: unknown,
+  onSent: () => void,
+  claims: MirrorClaimStore = memStore().store,
+  now?: () => number,
+) {
+  return mirrorExternalOrder(io, params, locations, onSent, claims, now)
+}
+
 describe("orders_mirror_external", () => {
   it("creates the order on the canonical variant, tagged, paid, stock decremented, no email", async () => {
     const t = shop()
     let sent = 0
-    const out = await mirrorExternalOrder(t.io, BASE, null, () => {
+    const out = await mirror(t.io, BASE, null, () => {
       sent++
     })
     expect(out).toMatchObject({
@@ -120,15 +177,15 @@ describe("orders_mirror_external", () => {
 
   it("is idempotent: the same channel order mirrored again answers the first one", async () => {
     const t = shop()
-    const first = await mirrorExternalOrder(t.io, BASE, null, noop)
-    const again = await mirrorExternalOrder(t.io, BASE, null, noop)
+    const first = await mirror(t.io, BASE, null, noop)
+    const again = await mirror(t.io, BASE, null, noop)
     expect(again).toMatchObject({ created: false, orderId: first.orderId })
     expect(t.created).toHaveLength(1)
   })
 
   it("a SKU resolves to its code's canonical variant; a demo SKU is sold as itself", async () => {
     const t = shop()
-    await mirrorExternalOrder(
+    await mirror(
       t.io,
       {
         ...BASE,
@@ -148,7 +205,7 @@ describe("orders_mirror_external", () => {
   it("refuses an ambiguous or unknown code before creating anything", async () => {
     const t = shop()
     await expect(
-      mirrorExternalOrder(
+      mirror(
         t.io,
         { ...BASE, lines: [{ code: "HC", qty: 1, unitPrice: "1.00", currency: "EUR" }] },
         null,
@@ -156,7 +213,7 @@ describe("orders_mirror_external", () => {
       ),
     ).rejects.toMatchObject({ code: "AMBIGUOUS_CODE" })
     await expect(
-      mirrorExternalOrder(
+      mirror(
         t.io,
         { ...BASE, lines: [{ code: "ZZ", qty: 1, unitPrice: "1.00", currency: "EUR" }] },
         null,
@@ -168,7 +225,7 @@ describe("orders_mirror_external", () => {
 
   it("a marketplace-fulfilled order is taken from the channel's mapped location", async () => {
     const t = shop()
-    await mirrorExternalOrder(
+    await mirror(
       t.io,
       { ...BASE, fulfilledBy: "marketplace" },
       "amazon=gid://shopify/Location/42",
@@ -183,17 +240,14 @@ describe("orders_mirror_external", () => {
 
   it("refuses a marketplace-fulfilled order when the channel has no (active) location, with the fix", async () => {
     const t = shop()
-    const err = await mirrorExternalOrder(
-      t.io,
-      { ...BASE, fulfilledBy: "marketplace" },
-      "ebay=7",
-      noop,
-    ).catch((e: unknown) => e)
+    const err = await mirror(t.io, { ...BASE, fulfilledBy: "marketplace" }, "ebay=7", noop).catch(
+      (e: unknown) => e,
+    )
     expect(err).toMatchObject({ code: "NO_CHANNEL_LOCATION" })
     expect((err as Error).message).toContain("channelLocations")
     const inactive = shop([], { locationActive: false })
     await expect(
-      mirrorExternalOrder(inactive.io, { ...BASE, fulfilledBy: "marketplace" }, "amazon=42", noop),
+      mirror(inactive.io, { ...BASE, fulfilledBy: "marketplace" }, "amazon=42", noop),
     ).rejects.toMatchObject({ code: "NO_CHANNEL_LOCATION" })
     expect(t.created).toHaveLength(0)
   })
@@ -209,7 +263,7 @@ describe("orders_mirror_external", () => {
         cancelledAt: null,
       },
     ])
-    await expect(mirrorExternalOrder(bySource.io, BASE, null, noop)).rejects.toMatchObject({
+    await expect(mirror(bySource.io, BASE, null, noop)).rejects.toMatchObject({
       code: "CHANNEL_ALREADY_CONNECTED",
     })
     const byId = shop([
@@ -222,7 +276,7 @@ describe("orders_mirror_external", () => {
         cancelledAt: null,
       },
     ])
-    await expect(mirrorExternalOrder(byId.io, BASE, null, noop)).rejects.toMatchObject({
+    await expect(mirror(byId.io, BASE, null, noop)).rejects.toMatchObject({
       code: "CHANNEL_ALREADY_CONNECTED",
     })
     expect(bySource.created).toHaveLength(0)
@@ -231,16 +285,16 @@ describe("orders_mirror_external", () => {
 
   it("refuses malformed input", async () => {
     const t = shop()
+    await expect(mirror(t.io, { ...BASE, channel: "Amazon EU" }, null, noop)).rejects.toMatchObject(
+      {
+        code: "BAD_PARAM",
+      },
+    )
     await expect(
-      mirrorExternalOrder(t.io, { ...BASE, channel: "Amazon EU" }, null, noop),
-    ).rejects.toMatchObject({
-      code: "BAD_PARAM",
-    })
-    await expect(
-      mirrorExternalOrder(t.io, { ...BASE, externalOrderId: 'x" OR tag:"y' }, null, noop),
+      mirror(t.io, { ...BASE, externalOrderId: 'x" OR tag:"y' }, null, noop),
     ).rejects.toMatchObject({ code: "BAD_PARAM" })
     await expect(
-      mirrorExternalOrder(
+      mirror(
         t.io,
         {
           ...BASE,
@@ -251,7 +305,7 @@ describe("orders_mirror_external", () => {
       ),
     ).rejects.toMatchObject({ code: "BAD_PARAM" })
     await expect(
-      mirrorExternalOrder(
+      mirror(
         t.io,
         {
           ...BASE,
@@ -270,7 +324,7 @@ describe("orders_mirror_external", () => {
 describe("orders_mirror_external_cancel", () => {
   it("cancels the mirrored order with restock, and is idempotent", async () => {
     const t = shop()
-    const made = await mirrorExternalOrder(t.io, BASE, null, noop)
+    const made = await mirror(t.io, BASE, null, noop)
     const out = await cancelExternalOrder(t.io, BASE, noop)
     expect(out).toMatchObject({ cancelled: true, orderId: made.orderId })
     expect(t.cancels).toEqual([made.orderId])
@@ -295,5 +349,121 @@ describe("mappedLocation", () => {
     expect(mappedLocation("Amazon = 42", "amazon")).toBe("gid://shopify/Location/42")
     expect(mappedLocation("amazon=warehouse", "amazon")).toBeNull()
     expect(mappedLocation(null, "amazon")).toBeNull()
+  })
+})
+
+describe("orders_mirror_external concurrency", () => {
+  it("two concurrent calls for the same channel order create exactly one Shopify order", async () => {
+    const t = shop()
+    const { store } = memStore()
+    const results = await Promise.allSettled([
+      mirror(t.io, BASE, null, noop, store),
+      mirror(t.io, BASE, null, noop, store),
+    ])
+    expect(t.created).toHaveLength(1)
+    const made = results.filter((r) => r.status === "fulfilled")
+    expect(made.length).toBeGreaterThan(0)
+    const ids = new Set(
+      made.map((r) => (r as PromiseFulfilledResult<{ orderId: string }>).value.orderId),
+    )
+    expect(ids.size).toBe(1)
+    for (const r of results) {
+      if (r.status === "rejected") {
+        expect(r.reason).toMatchObject({ code: "MIRROR_IN_PROGRESS", retryable: true })
+      }
+    }
+    // The caller's retry answers the order the winner made, without a second create.
+    const retry = await mirror(t.io, BASE, null, noop, store)
+    expect(retry).toMatchObject({
+      created: false,
+      orderId: [...ids][0],
+    })
+    expect(t.created).toHaveLength(1)
+  })
+
+  it("ten concurrent calls still create one order", async () => {
+    const t = shop()
+    const { store } = memStore()
+    await Promise.allSettled(
+      Array.from({ length: 10 }, () => mirror(t.io, BASE, null, noop, store)),
+    )
+    expect(t.created).toHaveLength(1)
+  })
+
+  it("the recorded claim answers the order even when Shopify's search does not show it yet", async () => {
+    const t = shop()
+    const { store } = memStore()
+    const first = await mirror(t.io, BASE, null, noop, store)
+    t.held.length = 0 // search lags behind the create
+    const again = await mirror(t.io, BASE, null, noop, store)
+    expect(again).toMatchObject({ created: false, orderId: first.orderId })
+    expect(t.created).toHaveLength(1)
+  })
+
+  it("a fresh claim of a call that is still running refuses with a retry; a stale one is taken over after Shopify is re-checked", async () => {
+    const t = shop()
+    const { store, docs } = memStore()
+    const t0 = Date.parse("2026-12-04T10:00:00Z")
+    docs.set(`${MIRROR_CLAIMS_COLLECTION}/amazon:${BASE.externalOrderId}`, {
+      id: `amazon:${BASE.externalOrderId}`,
+      data: { state: "claimed", claimedAt: new Date(t0).toISOString() },
+      version: 1,
+      updatedAt: "2026-12-04T10:00:00Z",
+    })
+    await expect(mirror(t.io, BASE, null, noop, store, () => t0 + 60_000)).rejects.toMatchObject({
+      code: "MIRROR_IN_PROGRESS",
+    })
+    expect(t.created).toHaveLength(0)
+    const later = () => t0 + MIRROR_CLAIM_STALE_MS + 1
+    const out = await mirror(t.io, BASE, null, noop, store, later)
+    expect(out.created).toBe(true)
+    expect(t.created).toHaveLength(1)
+  })
+
+  it("a crashed call whose order did land is recovered by tag, never created twice", async () => {
+    const t = shop([
+      {
+        id: "gid://shopify/Order/77",
+        name: "#77",
+        tags: ["liaison-mirror", "channel:amazon", `external:${BASE.externalOrderId}`],
+        sourceName: null,
+        sourceIdentifier: null,
+        cancelledAt: null,
+      },
+    ])
+    const { store, docs } = memStore()
+    docs.set(`${MIRROR_CLAIMS_COLLECTION}/amazon:${BASE.externalOrderId}`, {
+      id: `amazon:${BASE.externalOrderId}`,
+      data: { state: "claimed", claimedAt: "2026-12-01T00:00:00Z" },
+      version: 1,
+      updatedAt: "2026-12-01T00:00:00Z",
+    })
+    const out = await mirror(t.io, BASE, null, noop, store)
+    expect(out).toMatchObject({ created: false, orderId: "gid://shopify/Order/77" })
+    expect(t.created).toHaveLength(0)
+  })
+
+  it("a create Shopify refuses releases the claim so a corrected call can mirror at once", async () => {
+    const { store, docs } = memStore()
+    let refuse = true
+    const t = shop()
+    const io = {
+      ...t.io,
+      query: async <T>(q: string, v: Record<string, unknown>): Promise<T> => {
+        if (refuse && q.includes("MirrorCreate")) {
+          refuse = false
+          return {
+            orderCreate: { order: null, userErrors: [{ field: ["order"], message: "bad" }] },
+          } as T
+        }
+        return t.io.query<T>(q, v)
+      },
+    }
+    await expect(mirror(io, BASE, null, noop, store)).rejects.toMatchObject({
+      code: "SHOPIFY_USER_ERROR",
+    })
+    expect(docs.size).toBe(0)
+    const out = await mirror(io, BASE, null, noop, store)
+    expect(out.created).toBe(true)
   })
 })
