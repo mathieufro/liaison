@@ -155,7 +155,8 @@ const NEGATED = /\b(?:not|never|won't|can't|cannot|pas|jamais|ne|n')\b/
  * announcement was no longer the last sentence, so a turn that stopped there got no nudge.
  * ("etc." is left out: it ends sentences as often as not.)
  */
-const SENTENCE_BREAK = /(?<=[.!?…;:])(?<!\b(?:e\.g|i\.e|cf|vs|approx|ex)\.)(?<!\bp\.(?=\s+ex\.))\s+|\n+/
+const SENTENCE_BREAK =
+  /(?<=[.!?…;:])(?<!\b(?:e\.g|i\.e|cf|vs|approx|ex)\.)(?<!\bp\.(?=\s+ex\.))\s+|\n+/
 
 function sentences(text: string): string[] {
   return text
