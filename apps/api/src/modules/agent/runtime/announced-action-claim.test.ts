@@ -56,6 +56,11 @@ const ANNOUNCEMENTS: Array<[string, string]> = [
   ["fr", "Je regarde ça."],
   ["fr", "Un instant, je vérifie."],
   ["fr", "Parfait, je lance la recherche."],
+  // An abbreviation inside the final sentence does not end it, and reading is a step.
+  ["en", "Let me read one past episode to match the established wording style, e.g. thread-28."],
+  ["en", "Let me read the earlier thread first, i.e. the one from last week."],
+  ["en", "I'll read the contract before drafting."],
+  ["fr", "Je vais relire le contrat, p. ex. la clause 4."],
 ]
 
 const NOT_ANNOUNCEMENTS: Array<[string, string]> = [
@@ -125,6 +130,8 @@ const NOT_ANNOUNCEMENTS: Array<[string, string]> = [
   ["fr", "Si vous voulez, je regarde."],
   ["fr", "Je ne vérifie pas les commandes annulées."],
   ["fr", "Je vous laisse vérifier."],
+  // An abbreviation does not glue a finished answer to a plan it mentions.
+  ["en", "I drafted the note, e.g. the Thursday visit. It is waiting for your approval."],
   // A finished answer that mentions its plan.
   [
     "en",
