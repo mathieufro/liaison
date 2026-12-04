@@ -28,6 +28,7 @@ import * as mutationHandlers from "./mutations"
 import * as readHandlers from "./reads"
 import * as repeatRateHandlers from "./repeat-rate"
 import * as shippingTools from "./shipping/tools"
+import * as stockByCodeHandlers from "./stock-by-code"
 
 // — home tool (manifest.tools.home_load.handler) — backs the kernel-mounted
 //   Shopify Home tab. Returns connection + attention bundle + recent orders.
@@ -65,6 +66,10 @@ export const analytics_query = withShopifyConnectionEnvelope(analyticsHandlers.a
 // — inventory_value (manifest.tools.inventory_value.handler) — BL-169 #2: total retail
 //   value of on-hand stock across the catalog (server-side iteration in one call)
 export const inventory_value = withShopifyConnectionEnvelope(inventoryValueHandlers.inventory_value)
+
+// — stock_by_code (manifest.tools.stock_by_code.handler) — physical stock per product code:
+//   on_hand / committed / available summed over every variant whose SKU resolves to the code
+export const stock_by_code = withShopifyConnectionEnvelope(stockByCodeHandlers.stock_by_code)
 
 // — repeat_rate (manifest.tools.repeat_rate.handler) — BL-169 #1: base-wide repeat-
 //   purchase rate (share of customers with >1 order), server-side in one call

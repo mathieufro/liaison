@@ -1,0 +1,11 @@
+stock_by_code tool, read only, in the read table -> bundled-apps/shopify/app.manifest.json:1923
+sums every variant whose SKU resolves to the code through the kernel code rules -> bundled-apps/shopify/src/stock-by-code.ts:483
+archived products included, all locations -> bundled-apps/shopify/src/stock-by-code.ts:536
+on_hand, committed, available summed per code -> bundled-apps/shopify/src/stock-by-code.ts:290
+available is Shopify's available quantity (on hand minus committed and unavailable states) -> bundled-apps/shopify/src/stock-by-code.ts:3
+stock per location, a marketplace stock is its own location -> bundled-apps/shopify/src/stock-by-code.ts:299
+canonical variant: the one ACTIVE or UNLISTED product variant, none when several -> bundled-apps/shopify/src/stock-by-code.ts:185
+stock_exclude SKUs counted apart -> bundled-apps/shopify/src/stock-by-code.ts:37
+unmapped: no SKU or no code rule -> bundled-apps/shopify/src/stock-by-code.ts:267
+a failed lookup fails the whole read -> bundled-apps/shopify/src/stock-by-code.ts:455
+reads up to 5,000 variants -> bundled-apps/shopify/src/stock-by-code.ts:33

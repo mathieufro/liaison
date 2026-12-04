@@ -282,7 +282,7 @@
       }
     ]
   },
-  "version": "0.4.43",
+  "version": "0.4.44",
   "network": {
     "imageHosts": ["cdn.shopify.com"],
     "linkHosts": ["admin.shopify.com"]
@@ -1914,6 +1914,30 @@
       "searchKeywords": ["stock", "valeur", "valorisation"],
       "requiredScopes": ["shopify:inventory:read"],
       "handler": "inventory_value",
+      "params": {
+        "type": "object",
+        "properties": {}
+      },
+      "readOnly": true
+    },
+    "stock_by_code": {
+      "description": "PHYSICAL STOCK PER PRODUCT CODE: how many units of each physical product the shop has, can sell, and has promised. Use it for 'how many units of X do we have', 'how many can we still sell', 'what is our stock per product', or as a dashboard source (rowsPath `rows`, match on `code`, read `on_hand`, `committed` or `available`). One product code is one physical thing on a shelf: the read pages EVERY variant of the shop, archived products included, resolves each SKU to its code with the organisation's product-code rules (kernel product_codes_resolve, the same codes every app shows) and adds the quantities up over every location. Each row: `code`, `on_hand` (units physically in stock), `committed` (units promised to open, unfulfilled orders), `available` (units still sellable: on_hand minus committed, and minus any units Shopify holds as damaged, reserved, safety stock or quality control), `excluded` (the same three for SKUs marked with the product attribute stock_exclude = true, demo or replacement units, never in the totals), `locations` (the totals per Shopify location, by location id and name: a marketplace-held stock such as Amazon FBA, kept as its own Shopify location, shows up as its own entry, and the totals include it), `variants` (each variant's sku, product, product status and quantities, also per location), `canonical_variant` (the one variant of an ACTIVE or UNLISTED product that sells the code; null when there is none or several, and `ambiguous` then lists the candidates) and `rank` (display order). `unmapped` lists the variants it could not place under a code, with their quantities: no SKU, or a SKU no code rule or short_code attribute names (fix the rules with product_code_rules_set, never guess). Untracked items are listed and add nothing. All or nothing: if Shopify or the code lookup fails, the call fails; it never answers partial totals. Read only. For one inventory item's levels per location use inventory_levels_list; for stock VALUE use inventory_value.",
+      "searchKeywords": [
+        "stock",
+        "inventaire",
+        "disponible",
+        "quantité",
+        "produit",
+        "code",
+        "combien",
+        "available",
+        "dispo"
+      ],
+      "requiredScopes": [
+        "shopify:inventory:read"
+      ],
+      "handler": "stock_by_code",
+      "timeoutMs": 60000,
       "params": {
         "type": "object",
         "properties": {}
@@ -4810,7 +4834,11 @@
     },
     {
       "target": "kernel:product_attributes_list",
-      "reason": "read the org's product short codes by SKU (kernel product attributes, key short_code) for the orders list's cart summary (\"1×E2, 2×FS\"), whichever app maintains them"
+      "reason": "read the org's product short codes by SKU (kernel product attributes, key short_code) for the orders list's cart summary (\"1×E2, 2×FS\"), whichever app maintains them, and the SKUs marked stock_exclude (demo or replacement units) that stock_by_code keeps out of its totals"
+    },
+    {
+      "target": "kernel:product_codes_resolve",
+      "reason": "resolve each variant SKU to the org's product code so stock_by_code can add stock up per physical product"
     }
   ],
   "dependencies": {
