@@ -1,0 +1,3 @@
+refs.sales_channel on a Sale (a mirrored channel order) -> packages/app-sdk/src/contracts/revenue-stream.ts (Sale.refs.sales_channel)
+Shopify sets it from the mirror tags -> bundled-apps/shopify/src/lib/sale.ts (saleFromOrder); bundled-apps/shopify/src/webhooks.ts (salesChannelOf)
+Not invoiced unless invoiceChannels lists the channel -> bundled-apps/invoicing/src/handlers/shopify-order-paid.ts (issueOrderFlow, invoicesChannel); bundled-apps/invoicing/app.manifest.json (configKeys invoiceChannels)

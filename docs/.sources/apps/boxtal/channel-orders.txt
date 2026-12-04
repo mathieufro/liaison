@@ -1,0 +1,4 @@
+Channel order with no invoice: the next sync issues a proforma at the price paid -> bundled-apps/boxtal/src/prep.ts (issueChannelProformas, channelSaleLines)
+Wording SOLD ON <CHANNEL> - INVOICED BY <CHANNEL> -> bundled-apps/boxtal/src/proforma.ts (channelWording, ensureChannelProforma)
+The row ships on it -> bundled-apps/boxtal/src/orders.ts (buildCandidate, rule 5)
+Marketplace-shipped orders never reach the worklist -> bundled-apps/boxtal/src/orders.ts (isWorklistOrder)
