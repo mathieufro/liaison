@@ -21,3 +21,4 @@ failure after the grid gives the grid price -> bundled-apps/shopify/src/shipping
 no rules or no grid: error, Shopify backup rates -> bundled-apps/shopify/src/shipping/carrier.ts (carrierRatesHandler)
 profile read at most every 5 minutes, last copy kept -> bundled-apps/shopify/src/shipping/grid-source.ts (loadGrid)
 shopify:shipping:read / shopify:shipping:write scopes -> bundled-apps/shopify/app.manifest.json (shopify:shipping:read)
+an unknown public URL is refused before approval; the agent passes callback_base_url -> bundled-apps/shopify/src/shipping/tools.ts (carrier_service_register_preflight)

@@ -159,7 +159,7 @@ The store needs carrier-calculated shipping: the Advanced plan or higher, or the
 1. Keep your prices in Shopify. In a shipping profile, give each service (for example Standard and Express) one rate per zone and per weight or price range, all with the service's name. They can be inactive, so that checkout shows only Liaison's rates.
 2. Ask an agent to set the rules (`shipping_rules_set`, waits for approval). For example: free shipping in Europe from 2 items and 100 in shop currency; a single small accessory capped at 5.00; free shipping elsewhere from 150 USD or 20000 JPY unless the cart holds a bulky item.
 3. Check them on a few carts with `shipping_rates_preview`: it gives each service's rate, the grid price, the zone and which rule fired, or why each rule did not.
-4. Ask the agent to register the carrier service (`carrier_service_register`, waits for approval). Shopify then asks `<your server>/webhooks/<organization id>/shopify/carrier-rates` for the rates of every checkout. `carrier_service_status` shows whether it is registered and in which zones it is offered.
+4. Ask the agent to register the carrier service (`carrier_service_register`, waits for approval). Shopify then asks `<your server>/webhooks/<organization id>/shopify/carrier-rates` for the rates of every checkout. `carrier_service_status` shows whether it is registered and in which zones it is offered. When the server's public URL cannot be read from the store's webhook subscriptions, the agent asks you for it before it asks for approval.
 
 ### How rates are computed
 
