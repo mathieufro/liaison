@@ -30,6 +30,7 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import type { Hono } from "hono"
 import ts from "typescript"
+import { elevatesRole } from "./role-switch"
 
 // ─── Row model ──────────────────────────────────────────────────────────────
 
@@ -301,7 +302,6 @@ const PRIVILEGED_FNS = new Set([
 ])
 /** Where a privileged helper takes its org id: withPrivilegedReusing(tx, orgId, reason, fn). */
 const ORG_ARG_INDEX: Record<string, number> = { withPrivilegedReusing: 1 }
-const ROLE_SWITCH = /SET\s+(LOCAL\s+|SESSION\s+)?ROLE\s+"?liaison_(admin|schema_admin)\b/i
 
 const JOB_NAMES =
   /^(job|jobs|event|evt|ev|payload|msg|message|data|delivery|task|tick|outbox|envelope)$/i
@@ -535,10 +535,14 @@ export function enumeratePrivilegedSites(
       } else if (
         ts.isStringLiteral(n) ||
         ts.isNoSubstitutionTemplateLiteral(n) ||
-        ts.isTemplateHead(n)
+        ts.isTemplateHead(n) ||
+        ts.isTemplateMiddle(n) ||
+        ts.isTemplateTail(n)
       ) {
+        // Any role switch to a role a request may not drop to, in any form and any
+        // part of a template (role-switch.ts): SET ROLE, SET role TO, set_config('role').
         const t = n.text
-        if (!ROLE_SWITCH.test(t)) return
+        if (!elevatesRole(t)) return
         const fn = enclosingFunctionName(n, sf)
         rows.push({
           kind: "priv",
