@@ -8,7 +8,7 @@
 // refuses a resend whose compare-and-set no longer holds as OUTCOME_UNKNOWN.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "bun:test"
-import { ToolError } from "@liaison/app-sdk"
+import { type AppContext, ToolError } from "@liaison/app-sdk"
 import { and, desc, sql as dsql, eq } from "drizzle-orm"
 import { Hono } from "hono"
 import type { AppEnv } from "~/app"
@@ -16,6 +16,7 @@ import { sql } from "~/db"
 import { withPrivilegedDb, withSystemDb } from "~/db/privileged"
 import { type UserContext, withRlsContext } from "~/db/rls"
 import {
+  approvalPolicies,
   approvalRequests,
   auditLog,
   dashboardTableSyncLedger,
@@ -24,6 +25,11 @@ import {
 import type { AppEvent } from "~/infra/events/event-bus"
 import { registerJobWorker } from "~/infra/jobs/jobs"
 import { decideApproval } from "~/modules/approvals/decide"
+import {
+  recordFailedNoEffect,
+  recordStarted,
+  recordSucceeded,
+} from "~/modules/approvals/handler-protocol"
 import { approvalPayloadHash } from "~/modules/approvals/payload-hash"
 import { toolRegistry } from "~/modules/apps/app-registries"
 import { executeToolCore } from "~/modules/apps/execute-tool"
@@ -58,6 +64,21 @@ import {
 import { loadEffectivePermissions } from "~/modules/permissions/permissions"
 import * as minimal from "~/seed/tiers/minimal"
 import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
+import {
+  ITEM,
+  LOC_A,
+  newShop,
+  PRODUCT,
+  type ShopFake,
+  shopContextParts,
+} from "../../../../../../bundled-apps/shopify/src/lib/receive-fake.testutil"
+import {
+  inventory_receive,
+  inventory_receive_check,
+  inventory_receive_preflight,
+  inventory_receive_prepare,
+} from "../../../../../../bundled-apps/shopify/src/mutations/inventory-receive"
+import { withApprovalProtocol } from "../../../../../../bundled-apps/shopify/src/mutations/shared"
 
 // ---------------------------------------------------------------------------
 // The fake stock app
@@ -1392,5 +1413,276 @@ describe("isolation (A9)", () => {
       tx.select().from(dashboardTableSyncLedger).where(eq(dashboardTableSyncLedger.rowId, row.id)),
     )
     expect(strangerSees).toHaveLength(0)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// The real Shopify tool behind a rule (A1, A2, #12): the app's own handlers, through the real
+// executeToolCore and approval path, with only the GraphQL boundary faked. Its results reach the
+// ledger in the exact shape the app returns them (JSON round-tripped, as the sandbox does).
+// ---------------------------------------------------------------------------
+
+const REAL = "shopreal"
+let realShop: ShopFake = newShop()
+
+function realCtx(kctx: Record<string, unknown> | undefined): AppContext {
+  const approvalRequestId =
+    typeof kctx?.approvalRequestId === "string" ? kctx.approvalRequestId : undefined
+  const protocol = approvalRequestId
+    ? {
+        orgId,
+        approvalRequestId,
+        approvalDeciderId: String(kctx?.approverUserId ?? adminId),
+        toolName: `${REAL}:inventory_receive`,
+      }
+    : null
+  const record =
+    (fn: typeof recordStarted) =>
+    async (name: string): Promise<void> => {
+      if (protocol)
+        await withPrivilegedDb(orgId, "sync-test-protocol", (tx) => fn(tx, protocol, name))
+    }
+  const ctx = {
+    userId: String(kctx?.userId ?? ownerId),
+    orgId,
+    ...shopContextParts(realShop),
+    emit: async () => undefined,
+    logger: { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} },
+    // The kernel's own check (kernel:table_sync_check answers with isLedgerCurrent).
+    executeTool: async (_target: string, args: Record<string, unknown>) => ({
+      status: "completed",
+      result: {
+        current: await isLedgerCurrent(orgId, {
+          ruleId: String(args.ruleId),
+          rowId: String(args.rowId),
+          itemRef: String(args.itemRef),
+          ledgerVersion: Number(args.ledgerVersion),
+        }),
+      },
+    }),
+    ...(protocol
+      ? {
+          approval: protocol,
+          approval_recordStarted: record(recordStarted),
+          approval_recordSucceeded: record(recordSucceeded),
+          approval_recordFailedNoEffect: async (name: string, errJson: string) => {
+            await withPrivilegedDb(orgId, "sync-test-protocol", (tx) =>
+              recordFailedNoEffect(tx, protocol, name, JSON.parse(errJson)),
+            )
+          },
+        }
+      : {}),
+  }
+  return ctx as unknown as AppContext
+}
+
+type RealHandler = (params: Record<string, unknown>, ctx: AppContext) => Promise<unknown>
+
+/** The app's handlers as its handler bundle exports them: a gated mutation keeps the approval
+ *  protocol (bundled-apps/shopify/src/handlers.ts gatedMutation). */
+const shopifyHandlers = {
+  inventory_receive: withApprovalProtocol(inventory_receive as RealHandler),
+  inventory_receive_preflight,
+  inventory_receive_prepare,
+  inventory_receive_check,
+}
+
+/** The app's handler as the sandbox runs it: its result crosses as JSON. */
+function real(handler: RealHandler) {
+  return async (params: unknown, kctx?: unknown) =>
+    JSON.parse(
+      JSON.stringify(
+        await handler(params as Record<string, unknown>, realCtx(kctx as Record<string, unknown>)),
+      ),
+    )
+}
+
+function registerRealShopify(): void {
+  const base = { appName: REAL, deferLoading: true, searchKeywords: [] as string[] }
+  toolRegistry.set([orgId, REAL, "inventory_receive"], {
+    ...base,
+    name: "inventory_receive",
+    description: "Receive stock (the Shopify app's handler)",
+    requiredScopes: [SCOPE],
+    gated: true,
+    approvalImpact: "internal",
+    payloadImmutable: true,
+    syncTarget: {
+      contract: "stock_receive",
+      version: 1,
+      prepareTool: "inventory_receive_prepare",
+      checkTool: "inventory_receive_check",
+      links: { product: "productId" },
+    },
+    preflight: real(shopifyHandlers.inventory_receive_preflight as RealHandler),
+    handler: real(shopifyHandlers.inventory_receive as RealHandler),
+  } satisfies ToolEntry)
+  toolRegistry.set([orgId, REAL, "inventory_receive_prepare"], {
+    ...base,
+    name: "inventory_receive_prepare",
+    description: "Prepare a receipt (the Shopify app's handler)",
+    requiredScopes: [SCOPE],
+    readOnly: true,
+    handler: real(shopifyHandlers.inventory_receive_prepare as RealHandler),
+  } satisfies ToolEntry)
+  toolRegistry.set([orgId, REAL, "inventory_receive_check"], {
+    ...base,
+    name: "inventory_receive_check",
+    description: "Check a receipt's location (the Shopify app's handler)",
+    requiredScopes: [SCOPE],
+    readOnly: true,
+    handler: real(shopifyHandlers.inventory_receive_check as RealHandler),
+  } satisfies ToolEntry)
+}
+
+describe("a kernel refusal before the tool ran is never a possible effect (#9)", () => {
+  it("a two-approver policy nobody can meet refuses the first send: nothing in flight, nothing unknown", async () => {
+    const t = await syncedTable()
+    const [policy] = await withPrivilegedDb(orgId, "sync-test-policy", (tx) =>
+      tx
+        .insert(approvalPolicies)
+        .values({ orgId, toolName: "stockapp:receive", minApprovers: 5, requireApproval: true })
+        .returning({ id: approvalPolicies.id }),
+    )
+    try {
+      const row = await add(ownerId, t.id, arrived(3, 0))
+      await sync(t.id, row.id)
+      const it = await item(row.id, I1)
+      expect(it?.persistedRequest).toBeNull()
+      expect(it?.state).not.toBe("in_flight")
+      expect(it?.state).not.toBe("unknown")
+      expect(shop.sends).toBe(0)
+    } finally {
+      await withPrivilegedDb(orgId, "sync-test-policy-off", (tx) =>
+        tx.delete(approvalPolicies).where(eq(approvalPolicies.id, policy?.id as string)),
+      )
+    }
+  })
+})
+
+describe("the real Shopify tool behind a rule (faked GraphQL boundary only)", () => {
+  const REAL_RULE = {
+    id: "receive",
+    when: { column: "status", in: ["arrived"] },
+    qty: { column: "delivered", minus: "defects" },
+    target: { link: "product", tool: `${REAL}:inventory_receive` },
+  }
+  const realProduct = { app: REAL, entityType: "product", id: PRODUCT, label: "Kit" }
+  const REAL_ITEM = `${ITEM}@${LOC_A}`
+  const realLevel = () => realShop.levels[REAL_ITEM] as { available: number; damaged: number }
+
+  async function realTable() {
+    const owner = await asHeld(ownerId)
+    const t = await createTable(owner, {
+      name: `Real arrivals ${++n}`,
+      columns: COLUMNS.map((c) =>
+        c.key === "product" ? { ...c, linkTo: { app: REAL, entityType: "product" } } : c,
+      ),
+    })
+    const saved = await setSyncRules(owner, t.id, { ifVersion: t.version, rules: [REAL_RULE] })
+    return { id: t.id, version: saved.version }
+  }
+
+  beforeEach(() => {
+    realShop = newShop()
+    registerRealShopify()
+  })
+
+  it("an agent's change: the approved card's real result settles the ledger by what it applied", async () => {
+    const t = await realTable()
+    const row = await add(
+      ownerId,
+      t.id,
+      { status: "arrived", delivered: 9, defects: 1, product: realProduct },
+      AGENT,
+    )
+    await sync(t.id, row.id)
+    const parked = await item(row.id, REAL_ITEM)
+    expect(parked?.state).toBe("waiting_approval")
+    expect(realShop.mutations).toHaveLength(0)
+    await decide(parked?.approvalId as string, "approve")
+    await onApprovalUpdated({
+      app: "kernel",
+      entity: "approval_request",
+      action: "update",
+      entityId: parked?.approvalId as string,
+      orgId,
+    } as AppEvent)
+    await runSyncRow({ orgId, ruleId: "receive", rowId: row.id })
+    expect(realLevel()).toMatchObject({ available: 18, damaged: 1 })
+    expect(await item(row.id, REAL_ITEM)).toMatchObject({
+      appliedQty: 9,
+      appliedDefects: 1,
+      state: "applied",
+      approvalId: null,
+    })
+  })
+
+  it("a person's own change goes straight through; a lost answer is resent, applied once", async () => {
+    const t = await realTable()
+    const row = await add(ownerId, t.id, {
+      status: "arrived",
+      delivered: 5,
+      defects: 0,
+      product: realProduct,
+    })
+    realShop.loseNextAnswer = true
+    await sync(t.id, row.id)
+    expect((await item(row.id, REAL_ITEM))?.state).toBe("in_flight")
+    await withPrivilegedDb(orgId, "sync-test-due", (tx) =>
+      tx
+        .update(dashboardTableSyncLedger)
+        .set({ nextAttemptAt: null })
+        .where(eq(dashboardTableSyncLedger.rowId, row.id)),
+    )
+    await runSyncRow({ orgId, ruleId: "receive", rowId: row.id })
+    expect(realShop.effects).toBe(1)
+    expect(realLevel().available).toBe(15)
+    expect(await item(row.id, REAL_ITEM)).toMatchObject({ appliedQty: 5, state: "applied" })
+  })
+
+  it("under a two-approver policy, a person's own receipt is parked as a card that reads the stock when it runs", async () => {
+    const t = await realTable()
+    // Two people besides the requester may approve it: the org's admin and the clerk.
+    await sql`INSERT INTO kernel.user_scope_grants (user_id, org_id, scope)
+      VALUES (${clerkId}, ${orgId}, ${`${REAL}:approve`}) ON CONFLICT DO NOTHING`
+    const [policy] = await withPrivilegedDb(orgId, "sync-test-policy", (tx) =>
+      tx
+        .insert(approvalPolicies)
+        .values({
+          orgId,
+          toolName: `${REAL}:inventory_receive`,
+          minApprovers: 2,
+          requireApproval: true,
+        })
+        .returning({ id: approvalPolicies.id }),
+    )
+    try {
+      const row = await add(ownerId, t.id, {
+        status: "arrived",
+        delivered: 6,
+        defects: 0,
+        product: realProduct,
+      })
+      await sync(t.id, row.id)
+      const parked = await item(row.id, REAL_ITEM)
+      expect(parked).toMatchObject({ state: "waiting_approval", persistedRequest: null })
+      const [card] = await withPrivilegedDb(orgId, "sync-test-card", (tx) =>
+        tx
+          .select({ payload: approvalRequests.currentPayload })
+          .from(approvalRequests)
+          .where(eq(approvalRequests.id, parked?.approvalId as string)),
+      )
+      // Raw params, no stored request with a compare-and-set read at park time.
+      expect(card?.payload).toMatchObject({ delta: 6, defects: 0 })
+      expect((card?.payload as { request?: unknown } | undefined)?.request).toBeUndefined()
+      expect(realShop.mutations).toHaveLength(0)
+    } finally {
+      await withPrivilegedDb(orgId, "sync-test-policy-off", (tx) =>
+        tx.delete(approvalPolicies).where(eq(approvalPolicies.id, policy?.id as string)),
+      )
+      await sql`DELETE FROM kernel.user_scope_grants
+        WHERE user_id = ${clerkId} AND org_id = ${orgId} AND scope = ${`${REAL}:approve`}`
+    }
   })
 })

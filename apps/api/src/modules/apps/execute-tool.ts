@@ -6618,8 +6618,13 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
       } catch (err) {
         if (!(err instanceof ApproversUnavailableError)) throw err
         if (idemKey) await invalidateIdempotency(opts.orgId, opts.toolName, idemKey)
+        // Refused at stage time, before the handler: nothing ran (a caller keeping a request it
+        // may have sent, a table sync rule, reads it as such).
         return {
-          error: { code: err.code, message: err.message, retryable: false, status: err.status },
+          error: markRefusedBeforeRun(
+            { code: err.code, message: err.message, retryable: false, status: err.status },
+            opts.toolName,
+          ),
         }
       }
     }

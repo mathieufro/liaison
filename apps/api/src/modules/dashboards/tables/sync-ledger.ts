@@ -1424,8 +1424,29 @@ async function recordSend(
   how: { replay: boolean; person: UserContext },
 ): Promise<void> {
   if ("blocked" in env) {
-    // An org two-approver policy parked a person's own change: the card carries it now.
     const id = env.blocked.approvalRequestId ?? null
+    if (!how.replay && id) {
+      // An org two-approver policy parked a person's own first send. That card holds the request
+      // prepared now, its compare-and-set read now: approved later, it would only ever answer
+      // QUANTITY_MOVED. Nothing was sent, so it is withdrawn and the change proposed as raw
+      // params instead, read when the approved call runs (as an agent's change is).
+      const cancelled = await cancelPendingApprovals(ctx.orgId, [id], {
+        reason: "Replaced by a card that reads the stock when it runs",
+        actor: { actorId: null, actorType: "system" },
+      })
+      if (cancelled.includes(id)) {
+        await patch(ctx.orgId, item.id, { persistedRequest: null, approvalId: null })
+        await propose(
+          ctx,
+          { ...item, persistedRequest: null, approvalId: null },
+          item.desiredQty - item.appliedQty,
+          item.desiredDefects - item.appliedDefects,
+        )
+        return
+      }
+    }
+    // A replay parked (its request may have landed: the same request, same key, is what must be
+    // approved), or a card already being decided: the card carries it now.
     await patch(ctx.orgId, item.id, {
       state: "waiting_approval",
       approvalId: id,
