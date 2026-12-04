@@ -41,14 +41,13 @@ extension XCUIApplication {
 }
 
 extension XCUIElement {
-    /// Puts the caret in a text field with a touch at its centre, as a finger does, and waits for
-    /// the field to hold the keyboard focus. On iPad, XCUITest's element tap (`tap()`) on the
-    /// thread composer's field in the Threads split never gives it the focus (measured
-    /// 2026-12-03: 0 of 9 element taps, at 0 to 5 s after it appeared, any delay; 10 of 10
-    /// coordinate taps at the same points, the software keyboard up), so `typeText` failed with
-    /// "no keyboard focus" while a person's tap works. iPhone takes either.
-    func focusByTouch(file: StaticString = #filePath, line: UInt = #line) {
-        coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    /// Taps a text field (XCUITest's element tap, at its hit point) and waits for the field to
+    /// hold the keyboard focus, so `typeText` finds it. The thread composer's text view is only
+    /// the middle line of its pill and ignored a touch near its edges, where XCUITest's hit point
+    /// falls on iPad (P8-F42: 0 of 9 element taps took the focus); the composer's focus target
+    /// now gives the field the focus from anywhere on its part of the pill.
+    func takeFocus(file: StaticString = #filePath, line: UInt = #line) {
+        tap()
         let focused = NSPredicate(format: "hasKeyboardFocus == true")
         let wait = XCTNSPredicateExpectation(predicate: focused, object: self)
         XCTAssertEqual(XCTWaiter().wait(for: [wait], timeout: 5), .completed, "the field takes the keyboard focus", file: file, line: line)

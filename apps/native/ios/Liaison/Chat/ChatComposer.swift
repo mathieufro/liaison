@@ -116,13 +116,26 @@ struct ChatComposer: View {
                 .padding(.vertical, 11)
                 .accessibilityLabel(Text(placeholder))
                 .accessibilityIdentifier("composer.field")
+                .padding(.leading, 16)
+                .overlay { if !focus.wrappedValue { focusTarget } }
             // At accessibility sizes it moves to the button row, so the field keeps its width.
             if !typeSize.isAccessibilitySize { emojiButton }
         }
-            .padding(.leading, 16)
             .padding(.trailing, 4)
             .frame(maxWidth: .infinity, minHeight: control, alignment: .leading)
             .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: min(control / 2, 28), style: .continuous))
+    }
+
+    /// The text view is only the pill's middle line (22 pt of a 44 pt pill), and it ignores a
+    /// touch near its edges: until the field has the focus, a touch anywhere on the field's part
+    /// of the pill (its margins included) gives it, as does VoiceOver's activation, which touches
+    /// the field's centre. Once focused it steps aside, so the caret and selection are the text
+    /// view's own.
+    private var focusTarget: some View {
+        Color.clear
+            .contentShape(Rectangle())
+            .onTapGesture { focus.wrappedValue = true }
+            .accessibilityHidden(true)
     }
 
     /// With an assist, the field reports its selection (the wand's region, the take's caret).
@@ -183,8 +196,12 @@ struct ChatComposer: View {
                 .font(.body.weight(.regular))
                 .foregroundStyle(.secondary)
                 .frame(width: control, height: control)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        // The whole control is the target, not the glyph (a 17 pt hit region otherwise).
+        .frame(width: control, height: control)
+        .contentShape(Rectangle())
         .accessibilityLabel(Text("kernel.composeEmoji"))
         .accessibilityIdentifier("composer.emoji")
     }
