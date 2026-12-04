@@ -698,17 +698,24 @@ export function registerTableTools(orgId: string): void {
     readOnly: true,
     deferLoading: true,
     description:
-      "For apps only: whether a table sync rule's ledger entry (ruleId, rowId, itemRef) is still at ledgerVersion. A sync target calls it right before sending a change; a stale entry means the row changed since and the change must do nothing.",
+      "For apps only: whether a table sync rule's ledger entry (entryId, ruleId, rowId, itemRef) is still at ledgerVersion. A sync target calls it right before sending a change; a stale entry means the row or the rule changed since and the change must do nothing.",
     searchKeywords: ["table", "sync"],
     requiredScopes: [READ_SCOPE],
     params: z.object({
+      entryId: z.string().uuid(),
       ruleId: z.string().min(1).max(40),
       rowId: z.string().min(1).max(200),
       itemRef: z.string().min(1).max(500),
       ledgerVersion: z.number().int().min(0),
     }),
     handler: (async (params: unknown, ctx: HandlerCtx) => {
-      const p = params as { ruleId: string; rowId: string; itemRef: string; ledgerVersion: number }
+      const p = params as {
+        entryId: string
+        ruleId: string
+        rowId: string
+        itemRef: string
+        ledgerVersion: number
+      }
       if (!ctx.callerApp) {
         return asToolError(
           new TableError("forbidden", "table_sync_check answers only the app a sync rule targets"),

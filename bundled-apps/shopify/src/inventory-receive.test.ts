@@ -380,6 +380,7 @@ describe("inventory_receive", () => {
     const { ctx, checks } = makeCtx(shop, { ledgerCurrent: false })
     const { request } = await inventory_receive_prepare(receipt(), ctx)
     const syncCorrelation = {
+      entryId: "00000000-0000-4000-8000-0000000000e1",
       ruleId: "rule1",
       rowId: "row1",
       itemRef: request.itemRef,
@@ -391,10 +392,32 @@ describe("inventory_receive", () => {
     expect(shop.mutations).toHaveLength(0)
   })
 
+  it("a correlation without its ledger entry id is refused: a re-created entry must never pass for the old one", async () => {
+    const shop = newShop()
+    const { ctx, checks } = makeCtx(shop, { ledgerCurrent: true })
+    const err = await errorOf(
+      inventory_receive(
+        receipt({
+          syncCorrelation: {
+            ruleId: "rule1",
+            rowId: "row1",
+            itemRef: `${ITEM}@${LOC_A}`,
+            ledgerVersion: 1,
+          },
+        }),
+        ctx,
+      ),
+    )
+    expect(err.code).toBe("BAD_PARAM")
+    expect(checks).toHaveLength(0)
+    expect(shop.mutations).toHaveLength(0)
+  })
+
   it("a sync call whose ledger entry is current is sent", async () => {
     const shop = newShop()
     const { ctx, checks } = makeCtx(shop, { ledgerCurrent: true })
     const syncCorrelation = {
+      entryId: "00000000-0000-4000-8000-0000000000e1",
       ruleId: "rule1",
       rowId: "row1",
       itemRef: `${ITEM}@${LOC_A}`,
@@ -413,7 +436,13 @@ describe("inventory_receive", () => {
       inventory_receive(
         {
           request,
-          syncCorrelation: { ruleId: "r", rowId: "w", itemRef: "other@loc", ledgerVersion: 1 },
+          syncCorrelation: {
+            entryId: "00000000-0000-4000-8000-0000000000e1",
+            ruleId: "r",
+            rowId: "w",
+            itemRef: "other@loc",
+            ledgerVersion: 1,
+          },
         },
         ctx,
       ),

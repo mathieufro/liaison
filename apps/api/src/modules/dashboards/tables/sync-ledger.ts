@@ -1321,6 +1321,7 @@ function targetParams(ctx: PassCtx, item: Entry, dq: number, dd: number, key: st
 
 function correlation(ctx: PassCtx, item: Entry) {
   return {
+    entryId: item.id,
     ruleId: ctx.rule.id,
     rowId: ctx.row.rowId,
     itemRef: item.itemRef,
@@ -2017,27 +2018,43 @@ export async function suspendRulesThrough(
 // ---------------------------------------------------------------------------
 
 /**
- * Whether a ledger entry is still at `ledgerVersion`. With `callerApp` (the kernel tool's answer to
- * an app), only about an entry of a rule targeting that app's own tool: anything else is "not
- * current" (a stale check makes the target do nothing, so a refusal is the safe answer).
+ * Whether a ledger entry is still the one a card was made for: the same entry (its id, a new one
+ * after the rule is removed, rebaselined or skipped, since those delete and re-create it) at
+ * `ledgerVersion`. With `callerApp` (the kernel tool's answer to an app), only about an entry of a
+ * rule targeting that app's own tool: anything else is "not current" (a stale check makes the
+ * target do nothing, so a refusal is the safe answer).
+ *
+ * The entry is read FOR SHARE: a rule save or skip that is removing or rebaselining it holds it
+ * FOR UPDATE (sync-api.ts `openCards`), so the check waits for that commit and then answers
+ * stale. A save that comes after a card started running refuses instead (the card is
+ * `approving`), so an approved card never lands on a forgotten or rebaselined entry.
  */
 export async function isLedgerCurrent(
   orgId: string,
-  c: { ruleId: string; rowId: string; itemRef: string; ledgerVersion: number },
+  c: { entryId: string; ruleId: string; rowId: string; itemRef: string; ledgerVersion: number },
   callerApp?: string,
 ): Promise<boolean> {
-  const [e] = await withPrivilegedDb(orgId, "table-sync-check", (tx) =>
-    tx
+  const e = await withPrivilegedDb(orgId, "table-sync-check", async (tx) => {
+    // The entry alone is locked (a FOR SHARE over the join would lock the table row too).
+    const [entry] = await tx
       .select({
+        id: dashboardTableSyncLedger.id,
         version: dashboardTableSyncLedger.version,
-        rules: dashboardTables.syncRules,
+        tableId: dashboardTableSyncLedger.tableId,
       })
       .from(dashboardTableSyncLedger)
-      .innerJoin(dashboardTables, eq(dashboardTables.id, dashboardTableSyncLedger.tableId))
       .where(entryKey(orgId, c.ruleId, c.rowId, c.itemRef))
-      .limit(1),
-  )
-  if (!e || e.version !== c.ledgerVersion) return false
+      .limit(1)
+      .for("share")
+    if (!entry) return null
+    const [table] = await tx
+      .select({ rules: dashboardTables.syncRules })
+      .from(dashboardTables)
+      .where(and(eq(dashboardTables.id, entry.tableId), eq(dashboardTables.orgId, orgId)))
+      .limit(1)
+    return table ? { ...entry, rules: table.rules } : null
+  })
+  if (!e || e.id !== c.entryId || e.version !== c.ledgerVersion) return false
   if (callerApp === undefined) return true
   const rule = storedSyncRules(e.rules).find((r) => r.id === c.ruleId)
   return rule !== undefined && splitTool(rule.target.tool).app === callerApp

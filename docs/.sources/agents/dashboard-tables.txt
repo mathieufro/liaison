@@ -108,3 +108,5 @@ Rollup cannot filter or sort -> apps/api/src/modules/dashboards/tables/service.t
 Rollup by month gets the months window -> apps/api/src/modules/dashboards/tables/service.ts:373
 Grid: rollup read-only, by month one column per month, empty month empty, Not available -> apps/web/src/modules/dashboards/blocks/EditableTableBlock.tsx:518 ; apps/web/src/modules/dashboards/blocks/EditableTableBlock.tsx:672 ; apps/web/src/modules/dashboards/blocks/EditableTableBlock.tsx:1053
 A block reads a rollup as its number or month map -> apps/api/src/modules/dashboards/execute.ts:266
+A change approved before its rule was removed or changed does nothing when it runs (ledger entry id + version, read FOR SHARE) -> apps/api/src/modules/dashboards/tables/sync-ledger.ts:2032
+Removing or changing a rule while one of its approved changes is being applied is refused -> apps/api/src/modules/dashboards/tables/sync-api.ts:510

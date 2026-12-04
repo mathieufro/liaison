@@ -11,7 +11,12 @@ import { and, eq, inArray, ne, sql } from "drizzle-orm"
 import type { PrivilegedDb, RlsClient } from "~/db"
 import { withPrivilegedDb } from "~/db/privileged"
 import { type UserContext, withRlsContext } from "~/db/rls"
-import { appDocuments, dashboardTableSyncLedger, dashboardTables } from "~/db/schema/kernel"
+import {
+  appDocuments,
+  approvalRequests,
+  dashboardTableSyncLedger,
+  dashboardTables,
+} from "~/db/schema/kernel"
 import { cancelPendingApprovals } from "~/modules/approvals/withdraw-on-events"
 import { toolRegistry } from "~/modules/apps/app-registries"
 import { executeToolCore } from "~/modules/apps/execute-tool"
@@ -420,6 +425,8 @@ export async function setSyncRules(
     const rows = await allRows(tx, viewer.orgId, tableId)
     const table = { ...checked.table, rules: checked.rules }
     for (const id of checked.removed) {
+      // Locked first (openCards), so no send or card starts on these entries meanwhile.
+      toCancel.push(...(await openCards(tx, viewer.orgId, tableId, id)))
       // A receipt sent and not yet confirmed, or one a person must check, keeps its rule: removing
       // it would forget what may have been applied (and the check has nowhere to land).
       const open = await tx
@@ -440,7 +447,6 @@ export async function setSyncRules(
           `rule '${id}' has a change sent and not yet confirmed, or one to check in the app's history: resolve it (or wait a minute), or turn the rule off instead`,
         )
       }
-      toCancel.push(...(await openCards(tx, viewer.orgId, tableId, id)))
       await tx
         .delete(dashboardTableSyncLedger)
         .where(
@@ -496,7 +502,11 @@ export async function setSyncRules(
 }
 
 /** The open cards of a table's rule (of one row, when given): cancelled AFTER the caller's
- *  transaction (the cancel takes its own privileged one). */
+ *  transaction (the cancel takes its own privileged one). The rule's entries are locked FOR UPDATE
+ *  first, for the rest of the caller's transaction: a card that starts running from now on checks
+ *  its entry (isLedgerCurrent, FOR SHARE), waits for this commit and finds it gone or re-created
+ *  (stale, a no-op). A card already running (`approving`) cannot be stopped: the save is refused
+ *  until it has landed and the ledger has recorded it. */
 async function openCards(
   tx: PrivilegedDb,
   orgId: string,
@@ -515,7 +525,27 @@ async function openCards(
         ...(rowId !== undefined ? [eq(dashboardTableSyncLedger.rowId, rowId)] : []),
       ),
     )
-  return open.map((o) => o.approvalId).filter((x): x is string => typeof x === "string")
+    .for("update")
+  const ids = open.map((o) => o.approvalId).filter((x): x is string => typeof x === "string")
+  if (ids.length === 0) return ids
+  const running = await tx
+    .select({ id: approvalRequests.id })
+    .from(approvalRequests)
+    .where(
+      and(
+        eq(approvalRequests.orgId, orgId),
+        inArray(approvalRequests.id, ids),
+        eq(approvalRequests.status, "approving"),
+      ),
+    )
+    .limit(1)
+  if (running.length > 0) {
+    throw new TableError(
+      "conflict",
+      `an approved stock change of rule '${ruleId}' is being applied right now: try again in a minute`,
+    )
+  }
+  return ids
 }
 
 async function cancelCards(orgId: string, ids: string[], reason: string): Promise<void> {

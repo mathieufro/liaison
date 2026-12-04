@@ -51,10 +51,13 @@ import {
 
 /** The kernel tool a call with `syncCorrelation` asks before sending. Contract (implemented by the
  *  kernel's table sync rules): params `SyncCorrelation`, answer `{ current: boolean }`, read only.
- *  `current` is true only when the ledger entry (ruleId, rowId, itemRef) still has `ledgerVersion`. */
+ *  `current` is true only when the ledger entry (ruleId, rowId, itemRef) is still `entryId` (the
+ *  same entry, not one re-created by a removed or rebaselined rule) at `ledgerVersion`. */
 export const SYNC_CHECK_TARGET = "kernel:table_sync_check"
 
 export interface SyncCorrelation {
+  /** The ledger entry's own id: a new one once the rule is removed, rebaselined or skipped. */
+  entryId: string
   ruleId: string
   rowId: string
   /** `receiveItemRef(inventoryItemId, locationId)`: the item and location the ledger entry moves. */
@@ -228,6 +231,7 @@ export function parseSyncCorrelation(v: unknown): SyncCorrelation | undefined {
   if (v === undefined || v === null) return undefined
   if (
     !isRec(v) ||
+    !nonEmpty(v.entryId) ||
     !nonEmpty(v.ruleId) ||
     !nonEmpty(v.rowId) ||
     !nonEmpty(v.itemRef) ||
@@ -235,10 +239,16 @@ export function parseSyncCorrelation(v: unknown): SyncCorrelation | undefined {
   ) {
     throw fail(
       "BAD_PARAM",
-      "syncCorrelation must be {ruleId, rowId, itemRef, ledgerVersion (integer)}.",
+      "syncCorrelation must be {entryId, ruleId, rowId, itemRef, ledgerVersion (integer)}.",
     )
   }
-  return { ruleId: v.ruleId, rowId: v.rowId, itemRef: v.itemRef, ledgerVersion: v.ledgerVersion }
+  return {
+    entryId: v.entryId,
+    ruleId: v.ruleId,
+    rowId: v.rowId,
+    itemRef: v.itemRef,
+    ledgerVersion: v.ledgerVersion,
+  }
 }
 
 /** PURE. A stored request, checked field by field and rebuilt in canonical form. */

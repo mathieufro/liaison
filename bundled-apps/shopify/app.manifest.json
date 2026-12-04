@@ -3615,8 +3615,11 @@
           },
           "syncCorrelation": {
             "type": "object",
-            "description": "Set by table sync rules: the ledger entry this call was made for. A call whose entry is no longer current does nothing (outcome 'stale').",
+            "description": "Set by table sync rules: the ledger entry this call was made for. A call whose entry is no longer current (the row changed, or the rule was removed or rebaselined) does nothing (outcome 'stale').",
             "properties": {
+              "entryId": {
+                "type": "string"
+              },
               "ruleId": {
                 "type": "string"
               },
@@ -3631,6 +3634,7 @@
               }
             },
             "required": [
+              "entryId",
               "ruleId",
               "rowId",
               "itemRef",

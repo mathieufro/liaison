@@ -224,7 +224,7 @@ function send(request: Request, replay: boolean) {
 
 async function receive(params: Record<string, unknown>) {
   const c = params.syncCorrelation as
-    | { ruleId: string; rowId: string; itemRef: string; ledgerVersion: number }
+    | { entryId: string; ruleId: string; rowId: string; itemRef: string; ledgerVersion: number }
     | undefined
   // As the kernel tool answers the target app (kernel:table_sync_check).
   if (c && !(await isLedgerCurrent(orgId, c, "stockapp"))) {
@@ -1179,6 +1179,89 @@ describe("rule lifecycle (D9, A7)", () => {
     expect((await item(row.id, I1))?.persistedRequest).toMatchObject({ delta: 5 })
   })
 
+  it("a card already being applied blocks removing or skipping its rule: the save waits for it (L12)", async () => {
+    const t = await syncedTable()
+    const row = await add(ownerId, t.id, arrived(6, 0), AGENT)
+    await sync(t.id, row.id)
+    const card = (await item(row.id, I1))?.approvalId as string
+    expect(card).toBeString()
+    // Approved, and its call is running (the approval claim committed before the tool runs).
+    await sql`UPDATE kernel.approval_requests SET status = 'approving' WHERE id = ${card}`
+    await expect(
+      setSyncRules(await asHeld(ownerId), t.id, { ifVersion: t.version, rules: [] }),
+    ).rejects.toThrow("being applied right now")
+    expect((await item(row.id, I1))?.approvalId).toBe(card)
+    expect((await getTable(await asHeld(ownerId), t.id)).syncRules?.map((r) => r.id)).toEqual([
+      "receive",
+    ])
+  })
+
+  it("a card made before its rule was removed and enabled again is a no-op, even at the same ledger version (L12)", async () => {
+    const owner = await asHeld(ownerId)
+    const t = await syncedTable()
+    let row = await add(ownerId, t.id, arrived(9, 0), AGENT)
+    await sync(t.id, row.id)
+    const parked = await item(row.id, I1)
+    const [card] = await withPrivilegedDb(orgId, "sync-test-card", (tx) =>
+      tx
+        .select({ payload: approvalRequests.currentPayload })
+        .from(approvalRequests)
+        .where(eq(approvalRequests.id, parked?.approvalId as string)),
+    )
+    const params = card?.payload as Record<string, unknown>
+    expect(params.syncCorrelation).toMatchObject({
+      entryId: parked?.id,
+      ledgerVersion: parked?.version,
+    })
+    // The rule is removed, then enabled again: the row is baselined, a person's edit moves 1.
+    const off = await setSyncRules(owner, t.id, { ifVersion: t.version, rules: [] })
+    expect(await approvalStatus(parked?.approvalId as string)).toBe("cancelled")
+    await setSyncRules(owner, t.id, { ifVersion: off.version, rules: [RULE] })
+    row = await edit(ownerId, t.id, row, { delivered: 10 })
+    await sync(t.id, row.id)
+    expect(shop.effects.map((e) => e.available)).toEqual([1])
+    const reborn = await item(row.id, I1)
+    expect(reborn?.id).not.toBe(parked?.id)
+    // The new entry happens to reach the old card's version: the old card still finds it stale.
+    await withPrivilegedDb(orgId, "sync-test-version", (tx) =>
+      tx
+        .update(dashboardTableSyncLedger)
+        .set({ version: parked?.version as number })
+        .where(eq(dashboardTableSyncLedger.id, reborn?.id as string)),
+    )
+    expect(await receive(params)).toMatchObject({ outcome: "stale" })
+    expect(shop.effects.map((e) => e.available)).toEqual([1])
+  })
+
+  it("a card's check waits for a save removing its entry, then answers stale (L12)", async () => {
+    const t = await syncedTable()
+    const row = await add(ownerId, t.id, arrived(4, 0), AGENT)
+    await sync(t.id, row.id)
+    const entry = await item(row.id, I1)
+    const c = {
+      entryId: entry?.id as string,
+      ruleId: "receive",
+      rowId: row.id,
+      itemRef: I1,
+      ledgerVersion: entry?.version as number,
+    }
+    expect(await isLedgerCurrent(orgId, c)).toBe(true)
+    let answer: Promise<boolean> = Promise.resolve(true)
+    let settledEarly = false
+    await sql.begin(async (save) => {
+      // As a rule save does: the entry is locked, then removed, then the save commits.
+      await save`SELECT 1 FROM kernel.dashboard_table_sync_ledger WHERE id = ${c.entryId} FOR UPDATE`
+      answer = isLedgerCurrent(orgId, c)
+      void answer.then(() => {
+        settledEarly = true
+      })
+      await new Promise((r) => setTimeout(r, 500))
+      expect(settledEarly).toBe(false)
+      await save`DELETE FROM kernel.dashboard_table_sync_ledger WHERE id = ${c.entryId}`
+    })
+    expect(await answer).toBe(false)
+  })
+
   it("an unknown receipt is settled by a person: applied records it; not applied sends it again", async () => {
     const t = await syncedTable()
     const unknownRow = async (qty: number) => {
@@ -1440,6 +1523,7 @@ describe("isolation (A9)", () => {
     const entry = await item(row.id, I1)
     expect(
       await isLedgerCurrent(otherOrgId, {
+        entryId: entry?.id as string,
         ruleId: "receive",
         rowId: row.id,
         itemRef: I1,
@@ -1448,6 +1532,7 @@ describe("isolation (A9)", () => {
     ).toBe(false)
     expect(
       await isLedgerCurrent(orgId, {
+        entryId: entry?.id as string,
         ruleId: "receive",
         rowId: row.id,
         itemRef: I1,
@@ -1457,7 +1542,13 @@ describe("isolation (A9)", () => {
     // The kernel tool answers only the app the rule targets: a person or another app gets
     // nothing (it would be a yes/no oracle on tables they may not read).
     const check = toolRegistry.get([orgId, "kernel", "table_sync_check"])
-    const args = { ruleId: "receive", rowId: row.id, itemRef: I1, ledgerVersion: entry?.version }
+    const args = {
+      entryId: entry?.id,
+      ruleId: "receive",
+      rowId: row.id,
+      itemRef: I1,
+      ledgerVersion: entry?.version,
+    }
     const checkHandler = check?.handler as
       | ((p: unknown, c: unknown) => Promise<unknown>)
       | undefined
@@ -1519,6 +1610,7 @@ function realCtx(kctx: Record<string, unknown> | undefined): AppContext {
         current: await isLedgerCurrent(
           orgId,
           {
+            entryId: String(args.entryId),
             ruleId: String(args.ruleId),
             rowId: String(args.rowId),
             itemRef: String(args.itemRef),
