@@ -289,7 +289,12 @@ export type { OrgClass } from "./organizations"
 export { kernel, ORG_CLASSES, organizations } from "./organizations"
 export { passwordResets } from "./password-resets"
 export { pendingEvents } from "./pending-events"
-export { type ProductAttributeRow, productAttributes } from "./product-attributes"
+export {
+  type ProductAttributeRow,
+  type ProductCodeRulesRow,
+  productAttributes,
+  productCodeRules,
+} from "./product-attributes"
 export type { NewPushToken, PushToken } from "./push-tokens"
 export {
   isNativePushApp,

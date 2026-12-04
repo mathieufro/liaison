@@ -3,8 +3,8 @@
 // PRODUCTS COLUMN RESOLUTION: the pure half of the prep grid's narrowest useful cell.
 //
 // The sku to short-code mapping is org data and is applied server-side (`prep_list` builds a
-// document-less row's products from the order's line items through the org's
-// `product_code_aliases`), so the list this cell receives already carries the org's short codes.
+// document-less row's products from the order's line items through the kernel's product-code
+// resolver), so the list this cell receives already carries the org's short codes.
 // What the cell still does is merge: a Shopify order can carry one product on several line items,
 // and an operator packing that box needs `3x`, not two numbers to add up in their head. The
 // renderer keeps the summary it received on the cell's `title`.
@@ -12,9 +12,9 @@
 // No dash punctuation in anything this returns: `formatProductCode` uses the "3xK1" form the
 // column has always used.
 
-export { type ProductCode, resolveProductCodes, shortProductCode } from "../product-codes"
+export { mergeProductCodes, type ProductCode } from "../products-summary"
 
-import type { ProductCode } from "../product-codes"
+import type { ProductCode } from "../products-summary"
 
 /** Longest code the grid's chip renders in full. Past it the code is elided and the cell's
  *  `title` (the verbatim original summary) is the full reading. */

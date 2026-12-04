@@ -169,6 +169,7 @@ export const productProfileMergeHandler = async (params: MergeInput, ctx: Ctx) =
 export const productProfileDeleteHandler = (params: { profile_id: string }, ctx: Ctx) =>
   deleteProfile(ctx, params)
 export { syncProductCodesJobHandler } from "./product-attributes"
+export { migrateProductCodeRulesJobHandler } from "./product-code-rules-migration"
 export { migrateShippingProfilesJobHandler } from "./profiles"
 
 // — quote + draft tools —

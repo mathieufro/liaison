@@ -451,6 +451,7 @@ export const KERNEL_RESET_RULES: Record<string, KernelResetRule> = {
   contact_addresses: "clear",
   contact_group_members: "clear",
   product_attributes: "clear",
+  product_code_rules: "clear",
   // A visitor's document templates (0255) go; their files go with the files rule.
   document_templates: "clear",
   // A visitor's needed-template rules (0256) go with them.

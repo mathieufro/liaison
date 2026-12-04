@@ -198,6 +198,7 @@ const EXPECTED_CLOSURE: Record<string, string> = {
   "kernel.portal_people": "direct",
   "kernel.portal_shares": "direct",
   "kernel.product_attributes": "direct",
+  "kernel.product_code_rules": "direct",
   "kernel.push_tokens": "direct",
   "kernel.reply_thread_followers": "direct",
   "kernel.resource_grants": "direct",

@@ -81,6 +81,8 @@ export const USER_FK_DISPOSITION: Record<string, ReferenceDisposition> = {
   "kernel.app_logs.actor_user_id": repoint,
   // Who last set a product attribute: history.
   "kernel.product_attributes.updated_by": repoint,
+  // Who last set the product-code rules: history.
+  "kernel.product_code_rules.updated_by": repoint,
   // Who marked a sender address or domain as trusted: history.
   "kernel.trusted_senders.created_by": repoint,
   // Who asked a node job (A17) and who allowed an agent onto a node: history.

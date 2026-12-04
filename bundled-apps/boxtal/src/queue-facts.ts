@@ -20,7 +20,7 @@
 // Every field is nullable and every consumer renders a dash for null: rows bought before this
 // existed carry no snapshot, and that is a permanent, normal state, not an error to repair.
 import type { PrepCategory } from "./customs"
-import { orderProductsSummary, type ProductCodeConfig } from "./product-codes"
+import { orderProductsSummary, type ProductCodeBook, summaryTokens } from "./products-summary"
 import type { Parcel } from "./resolver"
 
 /** One carton, as measured at buy time (cm, kg) — mirrors `Parcel`, stored verbatim. */
@@ -161,7 +161,7 @@ export function buildQueueFacts(
  */
 /** `productCodes` orders the products column by the org's display rank (display only: the snapshot
  *  itself is never rewritten). Omitted keeps the stored order. */
-export function readQueueFacts(raw: unknown, productCodes?: ProductCodeConfig): QueueFacts {
+export function readQueueFacts(raw: unknown, productCodes?: ProductCodeBook): QueueFacts {
   let value = raw
   if (typeof value === "string") {
     try {
@@ -206,4 +206,9 @@ export function readQueueFacts(raw: unknown, productCodes?: ProductCodeConfig): 
 /** "30x20x10, 22x22x12" — the carton sizes, for the one cell that shows them. Empty when unknown. */
 export function formatParcelDims(parcels: QueueParcel[]): string {
   return parcels.map((p) => `${p.length}x${p.width}x${p.height}`).join(", ")
+}
+
+/** The product tokens of the snapshots' products summaries: what a list asks the kernel to code. */
+export function queueFactsTokens(raws: readonly unknown[]): string[] {
+  return raws.flatMap((raw) => summaryTokens(readQueueFacts(raw).products ?? ""))
 }

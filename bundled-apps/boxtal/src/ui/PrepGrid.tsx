@@ -97,7 +97,7 @@ import {
   rowIsInteractive,
   toggleRowKey,
 } from "./prep-view-state"
-import { productChipLabel, resolveProductCodes, shortProductCode } from "./product-codes"
+import { mergeProductCodes, productChipLabel } from "./product-codes"
 import { type ReadyRow, ReadyRowView, ReadySelectionBar, type ReadyWorklist } from "./ReadyRows"
 import {
   type ApprovalRow,
@@ -2258,7 +2258,7 @@ export const PrepGrid: Component<{
                 shows instead of offering `EMB-ET2-BLACK-B2B` next to a row that says
                 `ET2`. */}
             <For each={productChips()}>
-              {(p) => <option value={p}>{productLabel(shortProductCode(p))}</option>}
+              {(p) => <option value={p}>{productLabel(p.trim())}</option>}
             </For>
           </select>
         </div>
@@ -2491,7 +2491,7 @@ export const PrepGrid: Component<{
                           : phoneExpanded()
                             ? "block md:table-cell"
                             : "hidden md:table-cell"
-                      const productCodes = createMemo(() => resolveProductCodes(row.products))
+                      const productCodes = createMemo(() => mergeProductCodes(row.products))
                       const [addressOpen, setAddressOpen] = createSignal(false)
                       return (
                         <>
@@ -2614,9 +2614,9 @@ export const PrepGrid: Component<{
                                 document that summary is the raw Shopify sku: a real prod row read
                                 nine wrapped lines of `2xEMB-ET2-BLACK-B2B, ...` and stood three
                                 times as tall as its neighbours, with the SAME product listed
-                                twice as two entries. `resolveProductCodes` (product-codes.ts,
-                                pure + tested) strips the B2B wrapper onto the same short codes the
-                                retail rows use and merges duplicates, so that row now reads
+                                twice as two entries. The server codes every sku through the
+                                kernel's product-code rules (the same short codes the retail rows
+                                use) and `mergeProductCodes` (products-summary.ts) merges duplicates, so that row now reads
                                 `3xET2 FS HC MP 2xPS DS 2xUSBC` on two lines.
                                 The quantity is dropped when it is 1 -- a column of "1x" prefixes
                                 is noise -- and shown quieter than the code, which is the value.

@@ -88,6 +88,8 @@ export const KERNEL_DASHBOARD_SOURCES: ReadonlySet<string> = new Set([
   "document_rules_match",
   "document_record_types_list",
   "product_attributes_list",
+  "product_codes_resolve",
+  "product_code_rules_get",
   "data_collections_list",
   "dashboards_list",
   "dashboards_get",

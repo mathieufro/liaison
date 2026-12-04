@@ -61,11 +61,12 @@ import {
 } from "./prep-meta"
 import { pickSelectedOffer } from "./prep-selection"
 import {
-  EMPTY_PRODUCT_CODE_CONFIG,
+  IDENTITY_CODE_BOOK,
+  loadProductCodeBook,
   orderProductsSummary,
-  type ProductCodeConfig,
-  shortProductCode,
-} from "./product-codes"
+  type ProductCodeBook,
+  summaryTokens,
+} from "./products-summary"
 import {
   ensureNominalProforma,
   type NominalCategory,
@@ -80,7 +81,6 @@ import {
 } from "./queues"
 import { businessDaysBetween } from "./quote-batch"
 import type { Parcel } from "./resolver"
-import { loadProductCodeConfig } from "./settings"
 import { quote, shipmentDraftCreate } from "./shipment"
 
 export type {
@@ -429,18 +429,20 @@ function toRecipientView(r: PrepRecipient | null | undefined): PrepRecipientView
   return { ...r, complete: isRecipientComplete(r), missing_fields: missingRecipientFields(r) }
 }
 
-/** The products summary for a row that has NO document yet: the order's own line items. */
-/** A document-less row's products, read off the order's line items. Each sku goes through the
- *  org's product-code mapping (empty by default: the sku as it is), so a wholesale variant with no
- *  shipping profile reads under the same short code as its retail twin. */
+/** The token a document-less row's order line is coded by: its sku, else its title. */
+function orderLineToken(l: OrderCandidate["line_items"][number]): string {
+  return l.sku ?? l.title ?? "item"
+}
+
+/** A document-less row's products, read off the order's line items. Each sku reads as the code
+ *  the kernel resolves it to (the org's product-code rules; none: the sku as it is), so a
+ *  wholesale variant with no shipping profile reads under the same short code as its retail twin. */
 function productsFromOrderLines(
   items: OrderCandidate["line_items"],
-  productCodes: ProductCodeConfig,
+  productCodes: ProductCodeBook,
 ): string {
   if (items.length === 0) return "-"
-  return items
-    .map((l) => `${l.quantity || 1}x${shortProductCode(l.sku ?? l.title ?? "item", productCodes)}`)
-    .join(", ")
+  return items.map((l) => `${l.quantity || 1}x${productCodes.codeOf(orderLineToken(l))}`).join(", ")
 }
 
 function invoiceView(c: OrderCandidate, invoicingAvailable: boolean): PrepInvoiceView {
@@ -489,8 +491,8 @@ export function buildRow(args: {
   shipment: PrepShipmentView | null
   coverage: ShipmentCoverage | undefined
   invoicingAvailable: boolean
-  /** The org's sku to short-code mapping; omitted means the empty default. */
-  productCodes?: ProductCodeConfig
+  /** The kernel's codes for the list's tokens; omitted means every token reads as itself. */
+  productCodes?: ProductCodeBook
 }): PrepRow {
   const {
     candidate: c,
@@ -566,8 +568,8 @@ export function buildRow(args: {
     // Ordered by the org's display rank (none set: the order the lines came in).
     products: orderProductsSummary(
       cached?.products ??
-        productsFromOrderLines(c.line_items, args.productCodes ?? EMPTY_PRODUCT_CODE_CONFIG),
-      args.productCodes ?? EMPTY_PRODUCT_CODE_CONFIG,
+        productsFromOrderLines(c.line_items, args.productCodes ?? IDENTITY_CODE_BOOK),
+      args.productCodes ?? IDENTITY_CODE_BOOK,
     ),
     grand_total_minor: cached?.grand_total_minor ?? c.order_total_minor,
     currency: cached?.currency ?? c.currency,
@@ -657,24 +659,16 @@ export async function prepList(
     ctx,
     scoped ? { order_keys: input.order_keys, bestEffortWrites: true } : { bestEffortWrites: true },
   )
-  const [
-    { candidates, coverage },
-    cache,
-    quoteByRef,
-    stateByRef,
-    shipmentsByAnchor,
-    lastSyncAt,
-    productCodes,
-  ] = await Promise.all([
-    // A scoped read returns the rows it was asked for, excluded or not: the caller named them.
-    worklistCandidates(ctx, { includeExcluded: input.include_excluded || scoped, scan }),
-    loadDraftCache(ctx),
-    loadByDocumentRef<PrepQuoteRow>(ctx, "prep_quote"),
-    loadByDocumentRef<PrepStateRow>(ctx, "prep_state"),
-    liveShipmentsByAnchor(ctx),
-    getLastSyncAt(ctx),
-    loadProductCodeConfig(ctx),
-  ])
+  const [{ candidates, coverage }, cache, quoteByRef, stateByRef, shipmentsByAnchor, lastSyncAt] =
+    await Promise.all([
+      // A scoped read returns the rows it was asked for, excluded or not: the caller named them.
+      worklistCandidates(ctx, { includeExcluded: input.include_excluded || scoped, scan }),
+      loadDraftCache(ctx),
+      loadByDocumentRef<PrepQuoteRow>(ctx, "prep_quote"),
+      loadByDocumentRef<PrepStateRow>(ctx, "prep_state"),
+      liveShipmentsByAnchor(ctx),
+      getLastSyncAt(ctx),
+    ])
 
   if (scoped) {
     // The point of the scoped read: refresh exactly these anchors, nothing else.
@@ -688,6 +682,17 @@ export async function prepList(
       for (const [ref, row] of fresh) cache.set(ref, row)
     }
   }
+
+  // Every product token the rows will show, coded by the kernel in one call.
+  const productCodes = await loadProductCodeBook(
+    ctx,
+    candidates.flatMap((c) => {
+      const cachedProducts = c.anchor_ref ? cache.get(c.anchor_ref)?.products : undefined
+      return cachedProducts != null
+        ? summaryTokens(cachedProducts)
+        : c.line_items.map(orderLineToken)
+    }),
+  )
 
   const rows = candidates.map((c) =>
     buildRow({

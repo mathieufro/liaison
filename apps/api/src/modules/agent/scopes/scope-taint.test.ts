@@ -379,6 +379,8 @@ describe("writesToTable annotations on kernel tools", () => {
       contacts_address_verify: "kernel.contact_addresses",
       // Product attributes by SKU, read by holders of kernel:products:read.
       product_attributes_upsert: "kernel.product_attributes",
+      // Product-code rules, read by holders of kernel:products:read.
+      product_code_rules_set: "kernel.product_code_rules",
       // Document templates, read by every member who reads files (kernel:files:read); the
       // preview is the caller's own staged file; a print lands on the record and carries
       // only ids (contentParams []).
@@ -671,6 +673,9 @@ describe("writesToTable annotations on kernel tools", () => {
         "portal_access_log",
         // Product attributes by SKU, read under the caller's RLS; writes nothing.
         "product_attributes_list",
+        // Product codes and their rules, read under the caller's RLS; write nothing.
+        "product_code_rules_get",
+        "product_codes_resolve",
         "roles_list",
         // Reads the tool registry and the scope catalog, never an org record (f783b90c9).
         "routine_tool_scopes",

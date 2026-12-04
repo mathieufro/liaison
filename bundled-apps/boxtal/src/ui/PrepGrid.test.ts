@@ -1216,9 +1216,7 @@ describe("no standalone Packages column", () => {
     expect(cell).toContain("productChipLabel(entry.code)")
     // "-" and "2 parcels" are not quantity lists: they print as they are.
     expect(cell).toContain("fallback={row.products}")
-    expect(src).toContain(
-      "const productCodes = createMemo(() => resolveProductCodes(row.products))",
-    )
+    expect(src).toContain("const productCodes = createMemo(() => mergeProductCodes(row.products))")
   })
 
   // The affordance the owner asked for on the collapsed offer selector: "need some kind of down

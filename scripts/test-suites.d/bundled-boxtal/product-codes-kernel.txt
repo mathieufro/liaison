@@ -1,0 +1,5 @@
+# The PRODUCTS column once the code rules live in the kernel: one kernel call per list, the
+# arithmetic merge, the rank order, a loud error when the codes cannot be read (pure).
+src/products-summary.test.ts
+# The upgrade step copying the app's stored code rules into the kernel, once (pure).
+src/product-code-rules-migration.test.ts

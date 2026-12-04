@@ -623,6 +623,10 @@ export const IMPORT_COVERAGE: Readonly<Record<string, CoverageEntry>> = {
     exempt: "config",
     reason: "per-SKU product configuration (short codes), set in the apps or by an agent",
   },
+  "kernel.product_code_rules": {
+    exempt: "config",
+    reason: "per-org product-code rules (strip, alias, rank), set in the apps or by an agent",
+  },
   "kernel.push_tokens": { exempt: "system", reason: "per-user and per-device state" },
   "kernel.reply_thread_followers": {
     exempt: "derived",

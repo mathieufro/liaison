@@ -226,7 +226,7 @@
       }
     ]
   },
-  "version": "0.24.25",
+  "version": "0.25.0",
   "iconName": "box",
   "description": "Boxtal shipping integration: carrier quotes, tracking, shipments, customs documents",
   "listing": {
@@ -867,6 +867,12 @@
       "runsFor": {"rows": {"entity": "shipping_profile", "where": {"migrated_profile_id": null}}},
       "schedule": "41 * * * *",
       "timeoutMs": 120000
+    },
+    "migrate-product-code-rules": {
+      "handler": "migrateProductCodeRulesJobHandler",
+      "runsFor": {"rows": {"entity": "app_config", "where": {"key": "product_code_aliases"}}},
+      "schedule": "*/5 * * * *",
+      "timeoutMs": 60000
     },
     "sync-product-codes": {
       "handler": "syncProductCodesJobHandler",
@@ -3334,7 +3340,7 @@
       }
     },
     "settings_product_codes_get": {
-      "description": "Read the org's PRODUCT CODE mapping: how raw skus on order line items read as short operator codes in the To-prepare products column (e.g. a wholesale variant `ACME-K1-HARDCOVER-B2B` reading as `HC`, like its retail twin). Returns `strip_prefixes` (house prefixes removed from the front of an sku), `strip_suffixes` (channel suffixes removed from the end) and `aliases` ({sku, code}: a normalized sku, or its trailing product word, and the short code it reads as) and `ranks` ({code, rank}: the display order of the products column in every queue; lower shows first, codes without a rank count as 100, ties alphabetical). All empty by default, in which case skus are shown as they are, in invoice-line order. A product with a shipping profile already reads under its profile's short_code; this mapping is for line items without one.",
+      "description": "Read the org's PRODUCT CODE mapping: how raw skus on order line items read as short operator codes in the To-prepare products column (e.g. a wholesale variant `ACME-K1-HARDCOVER-B2B` reading as `HC`, like its retail twin). Returns `strip_prefixes` (house prefixes removed from the front of an sku), `strip_suffixes` (channel suffixes removed from the end) and `aliases` ({sku, code}: a normalized sku, or its trailing product word, and the short code it reads as) and `ranks` ({code, rank}: the display order of the products column in every queue; lower shows first, codes without a rank count as 100, ties alphabetical). All empty by default, in which case skus are shown as they are, in invoice-line order. A product with a shipping profile already reads under its profile's short_code; this mapping is for line items without one. These are the organisation's product-code rules kept by Liaison itself (the same as kernel product_code_rules_get), so every app and dashboard reads the same codes; a sku's own short_code product attribute wins over them.",
       "requiredScopes": ["boxtal:catalog:read"],
       "handler": "settingsProductCodesGetHandler",
       "params": {
@@ -3345,7 +3351,7 @@
       "readOnly": true
     },
     "settings_product_codes_set": {
-      "description": "Set the org's PRODUCT CODE mapping used by the To-prepare products column for line items with no shipping profile. Each field you pass REPLACES the stored one; an omitted field is kept; an empty list clears it. Matching is case-insensitive: one suffix, then one prefix, is stripped, then the result (or its last `-`/`_` word) is looked up in `aliases`. An sku that matches no alias is shown in its stripped form, never dropped. `ranks` sets the ORDER of the products column in every queue, so identical orders read the same: rank: lower shows first; codes without a rank count as 100, ties alphabetical. With no rank set at all the column keeps the invoice-line order. Read settings_product_codes_get first and send the full list you want.",
+      "description": "Set the org's PRODUCT CODE mapping used by the To-prepare products column for line items with no shipping profile. Each field you pass REPLACES the stored one; an omitted field is kept; an empty list clears it. Matching is case-insensitive: one suffix, then one prefix, is stripped, then the result (or its last `-`/`_` word) is looked up in `aliases`. An sku that matches no alias is shown in its stripped form, never dropped. `ranks` sets the ORDER of the products column in every queue, so identical orders read the same: rank: lower shows first; codes without a rank count as 100, ties alphabetical. With no rank set at all the column keeps the invoice-line order. Read settings_product_codes_get first and send the full list you want. These are the organisation's product-code rules kept by Liaison itself (the same as kernel product_code_rules_set): a change applies to every app and dashboard that shows product codes.",
       "requiredScopes": ["boxtal:catalog:write"],
       "handler": "settingsProductCodesSetHandler",
       "writesToTable": "app_boxtal.app_config",
@@ -3888,6 +3894,18 @@
     {
       "target": "invoicing:settings_issuer_profile_list",
       "reason": "resolve the issuer profile the nominal repair/sample proforma is issued under (without it the issue fails issuer_not_found)"
+    },
+    {
+      "target": "kernel:product_codes_resolve",
+      "reason": "read the short product code of every sku a worklist shows (the products column, units to ship per code), from the organisation's one set of product-code rules and per-sku codes, so every app and dashboard shows the same code"
+    },
+    {
+      "target": "kernel:product_code_rules_get",
+      "reason": "settings_product_codes_get reads the organisation's product-code rules, which the kernel keeps; the upgrade step reads whether rules were set there already"
+    },
+    {
+      "target": "kernel:product_code_rules_set",
+      "reason": "settings_product_codes_set writes the organisation's product-code rules into the kernel; the upgrade step copies the rules an older version of this app kept in its own config there once"
     },
     {
       "target": "kernel:product_attributes_list",

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { describe, expect, it } from "bun:test"
+import { fakeProductCodesKernel } from "./__fixtures__/kernel-product-codes"
 import { makeOrderScanStub, type OrderScanStubOptions } from "./__fixtures__/order-scan"
 import type { BoxtalToolCtx, CrossAppEnvelope } from "./ctx"
 import type { Offer } from "./lib/boxtal-v1-client"
@@ -51,8 +52,11 @@ function makeCtx(opts: {
   docs?: Record<string, unknown> | Array<{ id: string; [k: string]: unknown }>
   /** Order-scan fixture knobs (extra document-less orders, refunded orders, failures). */
   scan?: OrderScanStubOptions
+  /** The kernel's product-code answers (none: every sku reads as itself, no rank). */
+  productCodes?: Parameters<typeof fakeProductCodesKernel>[0]
 }): BoxtalToolCtx {
   const db = createMockDb({ seed: opts.seed ?? {} })
+  const kernelCodes = fakeProductCodesKernel(opts.productCodes)
   // The worklist is ORDER-driven now: one synthetic open order per invoice fixture, joined back to
   // it through documents_for_orders, so a test still expresses itself as "these invoices exist".
   const scanStub = makeOrderScanStub(opts.invoices ?? [], opts.scan ?? {})
@@ -62,6 +66,7 @@ function makeCtx(opts: {
   ): Promise<CrossAppEnvelope> => {
     const scanned = scanStub(target, args)
     if (scanned) return scanned
+    if (target.startsWith("kernel:product_code")) return kernelCodes.executeTool(target, args ?? {})
     if (target === "invoicing:documents_search") {
       // Fixture invoices stand in for Shopify-generated goods invoices (the only
       // kind the worklist covers); a test can override channel to assert exclusion.
@@ -250,16 +255,8 @@ describe("readyList", () => {
       },
     ]
     const ranked = makeCtx({
-      seed: {
-        shipment,
-        app_config: [
-          {
-            id: "pc",
-            key: "product_code_aliases",
-            value: { aliases: {}, ranks: { ET2: 1, MP: 2, SOUND: 1000 } },
-          },
-        ],
-      },
+      seed: { shipment },
+      productCodes: { ranks: { ET2: 1, MP: 2, SOUND: 1000 } },
     })
     const { rows } = await readyList(ranked)
     expect(rows.map((r) => r.products)).toEqual([

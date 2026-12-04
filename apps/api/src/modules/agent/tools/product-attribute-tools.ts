@@ -4,9 +4,20 @@
 // `product_attributes_list` (read only) and `product_attributes_upsert` (gated,
 // auto-approvable). Bundled apps reach them through a `cross_app_calls` entry
 // (`kernel:product_attributes_list` / `kernel:product_attributes_upsert`).
+//
+// And the product-code tools (modules/product-attributes/product-codes.ts): `product_codes_resolve`
+// (read only, a dashboard source: SKU -> short code), `product_code_rules_get` (read only) and
+// `product_code_rules_set` (the org's strip/alias/rank rules; a shipping app's settings tools
+// forward to these two).
 
 import type { ApprovalSummary } from "@liaison/shared"
 import type { RlsClient } from "~/db"
+import {
+  getProductCodeRules,
+  resolveProductCodes,
+  setProductCodeRules,
+} from "~/modules/product-attributes/product-code-rules-store"
+import type { ProductCodeRulesInput } from "~/modules/product-attributes/product-codes"
 import {
   listProductAttributes,
   normalizeAttributeWrites,
@@ -41,6 +52,27 @@ export async function handleProductAttributesUpsert(
     userId: ctx.userId,
     items: params.items,
   })
+}
+
+export async function handleProductCodesResolve(
+  params: { skus: string[] },
+  ctx: ProductAttributeToolContext,
+) {
+  return { rows: await resolveProductCodes(ctx.db, { orgId: ctx.orgId, skus: params.skus }) }
+}
+
+export async function handleProductCodeRulesGet(
+  _params: Record<string, never>,
+  ctx: ProductAttributeToolContext,
+) {
+  return getProductCodeRules(ctx.db, ctx.orgId)
+}
+
+export async function handleProductCodeRulesSet(
+  params: ProductCodeRulesInput,
+  ctx: ProductAttributeToolContext,
+) {
+  return setProductCodeRules(ctx.db, { orgId: ctx.orgId, userId: ctx.userId, input: params })
 }
 
 /** Approval card: every attribute the call sets or removes, at most 20 lines. */

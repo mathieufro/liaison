@@ -228,6 +228,9 @@ import {
 import {
   handleProductAttributesList,
   handleProductAttributesUpsert,
+  handleProductCodeRulesGet,
+  handleProductCodeRulesSet,
+  handleProductCodesResolve,
   summarizeProductAttributesUpsert,
 } from "~/modules/agent/tools/product-attribute-tools"
 import {
@@ -2503,6 +2506,67 @@ When NOT to use: to browse a conversation (kernel__memory_search finds the right
     "product_attributes_upsert",
     summarizeProductAttributesUpsert,
   )
+
+  // --- Product codes (modules/product-attributes/product-codes.ts): SKU -> short code ---
+
+  const PRODUCT_CODE_RULES_TABLE = "kernel.product_code_rules"
+  const productCodeText = z.string().min(1).max(255)
+
+  toolRegistry.set([orgId, "kernel", "product_codes_resolve"], {
+    appName: "kernel",
+    name: "product_codes_resolve",
+    readOnly: true,
+    deferLoading: true,
+    description:
+      'Resolve product SKUs to their short product codes, the code one physical product goes by ("ACME-K1-HARDCOVER-B2B" -> "HC"), the same code every app and dashboard shows. Returns `rows`: one { sku, code, source, rank } per distinct SKU asked. `source` says where the code came from: `attribute` (the SKU\'s own short_code product attribute, which always wins), `alias` (the organisation\'s code rules), `rule` (a house prefix or channel suffix stripped) or `raw` (the SKU as it is: no rule applies, never a guess). `rank` is the code\'s display order (lower first), null when the organisation declares no order. Use it as a dashboard source (rowsPath `rows`, match on `sku`, read `code`). The rules themselves: product_code_rules_get.',
+    searchKeywords: ["code", "sku", "produit", "référence", "short"],
+    requiredScopes: ["kernel:products:read"],
+    params: z.object({
+      skus: z.array(productCodeText).min(1).max(500).describe("The SKUs to resolve (exact)."),
+    }),
+    handler: handleProductCodesResolve as (params: unknown, ctx: any) => Promise<unknown>,
+    readsFromTable: PRODUCT_CODE_RULES_TABLE,
+  })
+
+  toolRegistry.set([orgId, "kernel", "product_code_rules_get"], {
+    appName: "kernel",
+    name: "product_code_rules_get",
+    readOnly: true,
+    deferLoading: true,
+    description:
+      "Read the organisation's PRODUCT CODE rules: how a raw SKU reads as a short product code. Returns `strip_prefixes` (house prefixes removed from the front of a SKU), `strip_suffixes` (channel suffixes removed from the end), `aliases` ({ sku, code }: a stripped SKU, or its trailing product word, and the code it reads as), `ranks` ({ code, rank }: display order, lower first, unranked codes count as 100) and `configured` (false: the organisation never set rules, SKUs read as they are). A SKU's own short_code product attribute wins over these rules.",
+    searchKeywords: ["code", "sku", "produit", "alias"],
+    requiredScopes: ["kernel:products:read"],
+    params: z.object({}),
+    handler: handleProductCodeRulesGet as (params: unknown, ctx: any) => Promise<unknown>,
+    readsFromTable: PRODUCT_CODE_RULES_TABLE,
+  })
+
+  toolRegistry.set([orgId, "kernel", "product_code_rules_set"], {
+    appName: "kernel",
+    name: "product_code_rules_set",
+    deferLoading: true,
+    description:
+      "Set the organisation's PRODUCT CODE rules (see product_code_rules_get). Each field you pass REPLACES the stored one; an omitted field is kept; an empty list clears it. Matching is case-insensitive: one suffix, then one prefix, is stripped, then the result (or its last `-`/`_` word) is looked up in `aliases`; codes are 1 to 12 characters, ranks are integers. A malformed entry is refused with the entry named, nothing is written. Read product_code_rules_get first and send the full list you want.",
+    searchKeywords: ["code", "sku", "produit", "alias"],
+    requiredScopes: ["kernel:products:write"],
+    trustBoundary: "user",
+    params: z.object({
+      strip_prefixes: z.array(productCodeText).max(100).optional(),
+      strip_suffixes: z.array(productCodeText).max(100).optional(),
+      aliases: z
+        .array(z.object({ sku: productCodeText, code: z.string().max(255) }))
+        .max(2000)
+        .optional(),
+      ranks: z
+        .array(z.object({ code: z.string().max(255), rank: z.number() }))
+        .max(2000)
+        .optional(),
+    }),
+    handler: handleProductCodeRulesSet as (params: unknown, ctx: any) => Promise<unknown>,
+    writesToTable: PRODUCT_CODE_RULES_TABLE,
+    sinkReadScope: "kernel:products:read",
+  })
 
   // --- Documents and templates (modules/documents, guide prompts/kernel/documents.md) ---
   //

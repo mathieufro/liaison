@@ -23,6 +23,7 @@
 // external_refs.shopify_order_id set) — not duplicated here.
 
 import { describe, expect, it } from "bun:test"
+import { fakeProductCodesKernel } from "./__fixtures__/kernel-product-codes"
 import {
   CHAIN_PRODUCT_EXTERNAL_ID,
   CHAIN_SHOPIFY_ORDER_ID,
@@ -229,9 +230,13 @@ function makeChainCtx(
         },
       },
     )(target, args)
+  const kernelCodes = fakeProductCodesKernel()
   const executeTool = async (target: string, args: unknown): Promise<CrossAppEnvelope> => {
     const scanned = scanStub(target, args as Record<string, unknown>)
     if (scanned) return scanned
+    if (target.startsWith("kernel:product_code")) {
+      return kernelCodes.executeTool(target, args as Record<string, unknown>)
+    }
     if (target === "invoicing:documents_search") {
       return { status: "completed", result: [{ channel: "shopify", ...invoice }] }
     }

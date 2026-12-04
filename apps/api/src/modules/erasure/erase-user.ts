@@ -734,6 +734,10 @@ export const KERNEL_USER_COLUMN_DISPOSITION: Record<string, KernelColumnDisposit
     kind: "retain",
     reason: "RETAIN: org-owned product data; who last set an attribute survives.",
   },
+  "product_code_rules.updated_by": {
+    kind: "retain",
+    reason: "RETAIN: org-owned product-code rules; who last set them survives.",
+  },
   // ── thread/message content: org-shared collaboration history (retained) ─────
   // Conversation history is shared org content (others' threads reference it);
   // the user-display side (name/email) is already tombstoned on kernel.users and
