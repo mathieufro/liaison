@@ -329,6 +329,10 @@ export const inventory_receive_preflight = withShopifyConnectionEnvelope(
 export const inventory_receive_prepare = withShopifyConnectionEnvelope(
   mutationHandlers.inventory_receive_prepare,
 )
+// Read only: whether a receipt finds its location (asked when a table sync rule is saved).
+export const inventory_receive_check = withShopifyConnectionEnvelope(
+  mutationHandlers.inventory_receive_check,
+)
 export const discounts_create = gatedMutation(mutationHandlers.discounts_create)
 export const discounts_bulk_create = gatedMutation(mutationHandlers.discounts_bulk_create)
 // The tool's `pollHandler`: asked by the kernel's poll job while the codes are still being added.

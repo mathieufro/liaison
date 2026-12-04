@@ -1424,8 +1424,15 @@ export function summarizeInventoryReceive(params: unknown): Promise<ApprovalSumm
   const src = isRec(p.request) ? p.request : p
   const delta = typeof src.delta === "number" ? src.delta : 0
   const defects = typeof src.defects === "number" ? src.defects : 0
-  const item = str(src.inventoryItemId) ?? str(src.variantId)
-  const location = str(src.locationId)
+  // A table sync rule names the item as `<inventoryItemId>@<locationId>` (itemRef).
+  const ref = str(src.itemRef)
+  const at = ref ? ref.lastIndexOf("@") : -1
+  const item =
+    str(src.inventoryItemId) ??
+    str(src.variantId) ??
+    (ref && at > 0 ? ref.slice(0, at) : undefined) ??
+    str(src.productId)
+  const location = str(src.locationId) ?? (ref && at > 0 ? ref.slice(at + 1) : undefined)
   const sign = (n: number): string => `${n > 0 ? "+" : ""}${n}`
   const lines: string[] = [
     `${sign(delta)} unit(s) received on ${item ? `item ${gidShort(item)}` : "(no item)"}${location ? ` at location ${gidShort(location)}` : " at the shop's only location"}`,
@@ -1436,8 +1443,8 @@ export function summarizeInventoryReceive(params: unknown): Promise<ApprovalSumm
     )
   }
   if (delta < 0) lines.push("A reversal: available may go below zero.")
-  const ref = str(src.referenceDocumentUri)
-  if (ref) lines.push(`Reference: ${ref}`)
+  const reference = str(src.referenceDocumentUri)
+  if (reference) lines.push(`Reference: ${reference}`)
   if (isRec(p.syncCorrelation))
     lines.push("From a table sync rule: it does nothing if the row changed since.")
   return Promise.resolve({

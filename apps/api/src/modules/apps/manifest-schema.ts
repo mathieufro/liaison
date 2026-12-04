@@ -845,14 +845,23 @@ const toolSchema = {
     payloadImmutable: { type: "boolean" },
     // The tool may be the target of a table sync rule, under the named contract: the allowlist a
     // rule's target is checked against (only on a gated tool; the rule's author must hold its scopes).
-    // `prepareTool` names the read-only tool of the same app that builds the request it sends.
-    // app-registries.ts `syncTarget`.
+    // `prepareTool` names the read-only tool of the same app that builds the request it sends,
+    // `checkTool` the read-only tool a rule's target settings (its location) are checked with when
+    // the rule is saved, `links` the entity types of the app a rule's link may name, each with the
+    // param the tool takes its id in. app-registries.ts `syncTarget`.
     syncTarget: {
       type: "object",
       properties: {
         contract: { type: "string", enum: ["stock_receive"] },
         version: { type: "integer", enum: [1] },
         prepareTool: { type: "string", pattern: "^[a-z][a-z0-9_]*$" },
+        checkTool: { type: "string", pattern: "^[a-z][a-z0-9_]*$" },
+        links: {
+          type: "object",
+          maxProperties: 8,
+          propertyNames: { pattern: "^[a-z][a-zA-Z0-9_]{0,62}$" },
+          additionalProperties: { type: "string", pattern: "^[a-zA-Z][a-zA-Z0-9_]{0,62}$" },
+        },
       },
       required: ["contract", "version"],
       additionalProperties: false,

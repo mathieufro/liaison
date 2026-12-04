@@ -15,6 +15,7 @@ import { createEnforcingEmit } from "./lib/emit.testutil"
 import { inventory_adjust } from "./mutations/inventory"
 import {
   inventory_receive,
+  inventory_receive_check,
   inventory_receive_preflight,
   inventory_receive_prepare,
   type PreparedReceive,
@@ -25,6 +26,7 @@ import {
 
 const ITEM = "gid://shopify/InventoryItem/7"
 const VARIANT = "gid://shopify/ProductVariant/70"
+const PRODUCT = "gid://shopify/Product/700"
 const LOC_A = "gid://shopify/Location/1"
 const LOC_B = "gid://shopify/Location/2"
 const ROW_URL = "https://liaison.example/tables/t1/rows/r1"
@@ -57,6 +59,8 @@ interface ShopFake {
   /** Keys answered as still in progress. */
   busyKeys: Set<string>
   groupSeq: number
+  /** Variants of PRODUCT (a product link resolves only when it has exactly one). */
+  productVariants: number
 }
 
 function newShop(over: Partial<ShopFake> = {}): ShopFake {
@@ -71,6 +75,7 @@ function newShop(over: Partial<ShopFake> = {}): ShopFake {
     loseNextAnswer: false,
     busyKeys: new Set(),
     groupSeq: 0,
+    productVariants: 1,
     ...over,
   }
 }
@@ -133,6 +138,23 @@ function adjust(shop: ShopFake, input: Record<string, unknown>, key: string): Ad
 }
 
 function respond(shop: ShopFake, query: string, variables: Record<string, unknown>): unknown {
+  if (query.includes("ReceiveProductItem")) {
+    if (variables.id !== PRODUCT) return { data: { product: null } }
+    const nodes = Array.from({ length: shop.productVariants }, (_, i) => ({
+      id: i === 0 ? VARIANT : `${VARIANT}${i}`,
+      inventoryItem: { id: i === 0 ? ITEM : `${ITEM}${i}` },
+    }))
+    return { data: { product: { id: PRODUCT, title: "Kit", variants: { nodes } } } }
+  }
+  if (query.includes("query ReceiveLocations")) {
+    return {
+      data: {
+        locations: {
+          nodes: shop.locations.slice(0, 2).map((id) => ({ id, name: `Store ${id.slice(-1)}` })),
+        },
+      },
+    }
+  }
   if (query.includes("ReceiveVariantItem")) {
     return { data: { productVariant: { id: VARIANT, inventoryItem: { id: ITEM } } } }
   }
@@ -370,6 +392,67 @@ describe("inventory_receive_prepare", () => {
     const err = await errorOf(inventory_receive(receipt({ locationId: LOC_B }), ctx))
     expect(err.code).toBe("NOT_STOCKED_AT_LOCATION")
     expect(shop.mutations).toHaveLength(0)
+  })
+})
+
+describe("the item a receipt names (table sync rules)", () => {
+  it("a product with exactly one variant resolves to that variant's item", async () => {
+    const shop = newShop()
+    const { ctx } = makeCtx(shop)
+    const { request } = await inventory_receive_prepare(
+      receipt({ variantId: undefined, productId: PRODUCT }),
+      ctx,
+    )
+    expect(request.itemRef).toBe(`${ITEM}@${LOC_A}`)
+  })
+
+  it("a product with several variants is refused with the fix, nothing sent", async () => {
+    const shop = newShop({ productVariants: 2 })
+    const { ctx } = makeCtx(shop)
+    const err = await errorOf(
+      inventory_receive(receipt({ variantId: undefined, productId: PRODUCT }), ctx),
+    )
+    expect(err.code).toBe("PRODUCT_HAS_VARIANTS")
+    expect(err.message).toContain("variant")
+    expect(shop.mutations).toHaveLength(0)
+  })
+
+  it("an itemRef names the item and its location: no location lookup, a reversal hits the same item", async () => {
+    const shop = newShop({ locations: [LOC_A, LOC_B] })
+    shop.levels[`${ITEM}@${LOC_B}`] = { available: 4, damaged: 0, on_hand: 4 }
+    const { ctx } = makeCtx(shop)
+    const r = await inventory_receive(
+      receipt({ variantId: undefined, itemRef: `${ITEM}@${LOC_B}`, delta: -2, defects: 0 }),
+      ctx,
+    )
+    expect(r.outcome).toBe("applied")
+    expect(level(shop, LOC_B).available).toBe(2)
+    expect(level(shop).available).toBe(10)
+  })
+
+  it("two item names, or an itemRef whose location differs from locationId, are refused", async () => {
+    const { ctx } = makeCtx(newShop())
+    expect(
+      (await errorOf(inventory_receive_prepare(receipt({ productId: PRODUCT }), ctx))).code,
+    ).toBe("BAD_PARAM")
+    const mismatch = await errorOf(
+      inventory_receive_prepare(
+        receipt({ variantId: undefined, itemRef: `${ITEM}@${LOC_A}`, locationId: LOC_B }),
+        ctx,
+      ),
+    )
+    expect(mismatch.code).toBe("BAD_PARAM")
+  })
+
+  it("inventory_receive_check: one location is it; several need one named", async () => {
+    const one = makeCtx(newShop()).ctx
+    expect(await inventory_receive_check({}, one)).toEqual({ ok: true, locationId: LOC_A })
+    const two = makeCtx(newShop({ locations: [LOC_A, LOC_B] })).ctx
+    expect((await errorOf(inventory_receive_check({}, two))).code).toBe("LOCATION_REQUIRED")
+    expect(await inventory_receive_check({ locationId: LOC_B }, two)).toEqual({
+      ok: true,
+      locationId: LOC_B,
+    })
   })
 })
 
@@ -633,8 +716,11 @@ describe("inventory_receive manifest contract", () => {
       contract: "stock_receive",
       version: 1,
       prepareTool: "inventory_receive_prepare",
+      checkTool: "inventory_receive_check",
+      links: { product: "productId" },
     })
     expect(manifest.tools.inventory_receive_prepare?.readOnly).toBe(true)
+    expect(manifest.tools.inventory_receive_check?.readOnly).toBe(true)
     expect(manifest.cross_app_calls.map((c) => c.target)).toContain(SYNC_CHECK_TARGET)
   })
 })

@@ -82,9 +82,11 @@ export {
 export {
   buildReceiveRequest,
   inventory_receive,
+  inventory_receive_check,
   inventory_receive_preflight,
   inventory_receive_prepare,
   type PreparedReceive,
+  parseItemRef,
   parsePreparedReceive,
   type ReceiveResult,
   receiveItemRef,

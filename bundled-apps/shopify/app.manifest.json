@@ -282,7 +282,7 @@
       }
     ]
   },
-  "version": "0.4.46",
+  "version": "0.4.47",
   "network": {
     "imageHosts": ["cdn.shopify.com"],
     "linkHosts": ["admin.shopify.com"]
@@ -3147,7 +3147,7 @@
       }
     },
     "inventory_receive": {
-      "description": "RECORD A STOCK RECEIPT: units delivered by a supplier arrive at a location. Moves Shopify `available` up by the units received (reason 'received', with the receipt's URL as reference, visible in Shopify's inventory history); defective units among them go to `damaged` instead, so on hand grows by everything delivered and only the good units become sellable. Pass variantId (or inventoryItemId), delta (the change of units delivered, negative to reverse a receipt: available may then go below zero), defects (optional, the change of defective units), referenceDocumentUri (the receipt's URL) and idempotencyKey (your key for this receipt: sending it again never applies twice). locationId is needed only when the shop has several locations. An item whose quantity Shopify does not track, or that is not stocked at the location, is refused with the fix: tracking is never turned on for you. Table sync rules call it on their own (with a request prepared by inventory_receive_prepare). For any other kind of change use inventory_adjust; for a physical count use inventory_set_on_hand.",
+      "description": "RECORD A STOCK RECEIPT: units delivered by a supplier arrive at a location. Moves Shopify `available` up by the units received (reason 'received', with the receipt's URL as reference, visible in Shopify's inventory history); defective units among them go to `damaged` instead, so on hand grows by everything delivered and only the good units become sellable. Pass variantId (or productId for a product with one variant, or inventoryItemId), delta (the change of units delivered, negative to reverse a receipt: available may then go below zero), defects (optional, the change of defective units), referenceDocumentUri (the receipt's URL) and idempotencyKey (your key for this receipt: sending it again never applies twice). locationId is needed only when the shop has several locations. An item whose quantity Shopify does not track, or that is not stocked at the location, is refused with the fix: tracking is never turned on for you. Table sync rules call it on their own (with a request prepared by inventory_receive_prepare). For any other kind of change use inventory_adjust; for a physical count use inventory_set_on_hand.",
       "searchKeywords": [
         "stock",
         "réception",
@@ -3170,14 +3170,26 @@
       "syncTarget": {
         "contract": "stock_receive",
         "version": 1,
-        "prepareTool": "inventory_receive_prepare"
+        "prepareTool": "inventory_receive_prepare",
+        "checkTool": "inventory_receive_check",
+        "links": {
+          "product": "productId"
+        }
       },
       "params": {
         "type": "object",
         "properties": {
           "variantId": {
             "type": "string",
-            "description": "Variant gid (or give inventoryItemId)."
+            "description": "Variant gid (or give productId, inventoryItemId or itemRef)."
+          },
+          "productId": {
+            "type": "string",
+            "description": "Product gid of a product with exactly one variant (a product with several is refused: give its variant)."
+          },
+          "itemRef": {
+            "type": "string",
+            "description": "<inventoryItemId>@<locationId>, as a prepared request names its item (set by table sync rules)."
           },
           "inventoryItemId": {
             "type": "string",
@@ -3263,6 +3275,12 @@
           "variantId": {
             "type": "string"
           },
+          "productId": {
+            "type": "string"
+          },
+          "itemRef": {
+            "type": "string"
+          },
           "inventoryItemId": {
             "type": "string"
           },
@@ -3287,6 +3305,29 @@
           "referenceDocumentUri",
           "idempotencyKey"
         ]
+      }
+    },
+    "inventory_receive_check": {
+      "description": "Read only. Says whether a stock receipt would find its location: with locationId it is taken as given; without, the shop must have exactly one location (several: refused LOCATION_REQUIRED, naming them). Table sync rules ask it when a rule is saved; you rarely need it.",
+      "searchKeywords": [
+        "stock",
+        "réception",
+        "location",
+        "received"
+      ],
+      "requiredScopes": [
+        "shopify:inventory:read"
+      ],
+      "handler": "inventory_receive_check",
+      "readOnly": true,
+      "params": {
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "type": "string",
+            "description": "Location gid the receipts go to (optional)."
+          }
+        }
       }
     },
     "inventory_set_on_hand": {

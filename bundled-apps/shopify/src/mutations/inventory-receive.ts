@@ -288,18 +288,57 @@ export function parsePreparedReceive(v: unknown): PreparedReceive {
 
 interface RawReceive {
   variantId?: string
+  /** A product with exactly one variant (a table row's product link). */
+  productId?: string
   inventoryItemId?: string
   locationId?: string
   change: ReceiveChange
 }
 
+/** PURE. `receiveItemRef` read back: the item and location, or null when malformed. */
+export function parseItemRef(v: string): { inventoryItemId: string; locationId: string } | null {
+  const at = v.lastIndexOf("@")
+  if (at <= 0 || at === v.length - 1) return null
+  return { inventoryItemId: v.slice(0, at), locationId: v.slice(at + 1) }
+}
+
+/** PURE. The item the raw params name: an itemRef (item and location), a variant, a product or an
+ *  inventory item; exactly one of them. */
+function rawItem(
+  params: Record<string, unknown>,
+): Pick<RawReceive, "variantId" | "productId" | "inventoryItemId" | "locationId"> {
+  const given = (["itemRef", "variantId", "productId", "inventoryItemId"] as const).filter((k) =>
+    nonEmpty(params[k]),
+  )
+  if (given.length === 0) {
+    throw fail(
+      "BAD_PARAM",
+      "inventory_receive needs a variantId, a productId (a product with one variant), an inventoryItemId or an itemRef.",
+    )
+  }
+  if (given.length > 1) {
+    throw fail("BAD_PARAM", `inventory_receive takes one of ${given.join(", ")}, not several.`)
+  }
+  const locationId = nonEmpty(params.locationId) ? params.locationId : undefined
+  if (nonEmpty(params.itemRef)) {
+    const ref = parseItemRef(params.itemRef)
+    if (!ref) throw fail("BAD_PARAM", "itemRef must be <inventoryItemId>@<locationId>.")
+    if (locationId && locationId !== ref.locationId) {
+      throw fail("BAD_PARAM", "locationId is not the itemRef's location.")
+    }
+    return { inventoryItemId: ref.inventoryItemId, locationId: ref.locationId }
+  }
+  return {
+    ...(nonEmpty(params.variantId) ? { variantId: params.variantId } : {}),
+    ...(nonEmpty(params.productId) ? { productId: params.productId } : {}),
+    ...(nonEmpty(params.inventoryItemId) ? { inventoryItemId: params.inventoryItemId } : {}),
+    ...(locationId ? { locationId } : {}),
+  }
+}
+
 /** PURE. The raw receive params (no prepared request). */
 export function parseRawReceive(params: Record<string, unknown>): RawReceive {
-  const variantId = nonEmpty(params.variantId) ? params.variantId : undefined
-  const inventoryItemId = nonEmpty(params.inventoryItemId) ? params.inventoryItemId : undefined
-  if (!variantId && !inventoryItemId) {
-    throw fail("BAD_PARAM", "inventory_receive needs a variantId or an inventoryItemId.")
-  }
+  const item = rawItem(params)
   if (!isInt(params.delta)) {
     throw fail("BAD_PARAM", "delta must be an integer: the change of units delivered (+ or -).")
   }
@@ -318,9 +357,7 @@ export function parseRawReceive(params: Record<string, unknown>): RawReceive {
     )
   }
   return {
-    variantId,
-    inventoryItemId,
-    locationId: nonEmpty(params.locationId) ? params.locationId : undefined,
+    ...item,
     change: {
       delta: params.delta,
       defects,
@@ -335,6 +372,16 @@ export function parseRawReceive(params: Record<string, unknown>): RawReceive {
 const VARIANT_ITEM = `
   query ReceiveVariantItem($id: ID!) {
     productVariant(id: $id) { id inventoryItem { id } }
+  }
+`
+const PRODUCT_ITEM = `
+  query ReceiveProductItem($id: ID!) {
+    product(id: $id) { id title variants(first: 2) { nodes { id inventoryItem { id } } } }
+  }
+`
+const LOCATIONS = `
+  query ReceiveLocations {
+    locations(first: 2) { nodes { id name } }
   }
 `
 const ITEM_AND_LOCATIONS = `
@@ -354,9 +401,35 @@ const ITEM_LEVEL = `
 /** READ ONLY. Resolve the item and location a raw receive targets and read its live quantities. */
 export async function resolveReceiveTarget(
   client: ShopClient,
-  raw: Pick<RawReceive, "variantId" | "inventoryItemId" | "locationId">,
+  raw: Pick<RawReceive, "variantId" | "productId" | "inventoryItemId" | "locationId">,
 ): Promise<ReceiveTarget> {
   let inventoryItemId = raw.inventoryItemId
+  if (!inventoryItemId && raw.productId) {
+    const data = await client.query<{
+      product: {
+        id: string
+        title: string
+        variants: { nodes: Array<{ id: string; inventoryItem: { id: string } | null }> } | null
+      } | null
+    }>(PRODUCT_ITEM, { id: raw.productId })
+    if (!data.product) {
+      throw fail("NOT_FOUND", `inventory_receive: no product ${raw.productId} in this shop.`)
+    }
+    const variants = data.product.variants?.nodes ?? []
+    if (variants.length !== 1) {
+      throw fail(
+        "PRODUCT_HAS_VARIANTS",
+        `inventory_receive: the product "${data.product.title}" has ${variants.length === 0 ? "no variant" : "several variants"}, so it does not say which one was received. Fix: link the variant's own record (or receive with variantId).`,
+      )
+    }
+    inventoryItemId = variants[0]?.inventoryItem?.id
+    if (!inventoryItemId) {
+      throw fail(
+        "NOT_FOUND",
+        `inventory_receive: the product ${raw.productId} has no inventory item.`,
+      )
+    }
+  }
   if (!inventoryItemId && raw.variantId) {
     const data = await client.query<{
       productVariant: { id: string; inventoryItem: { id: string } | null } | null
@@ -562,6 +635,33 @@ export async function inventory_receive_prepare(
   const client = await getShopifyClient(ctx)
   const target = await resolveReceiveTarget(client, raw)
   return { request: buildReceiveRequest(target, raw.change) }
+}
+
+/**
+ * `inventory_receive_check` (read only): would a receipt with this `locationId` (or none) find its
+ * location? A table sync rule asks it when it is saved, so a shop with several locations refuses a
+ * rule naming none at once, instead of every later receipt failing.
+ */
+export async function inventory_receive_check(
+  params: Record<string, unknown>,
+  ctx: AppContext,
+): Promise<{ ok: true; locationId: string }> {
+  if (nonEmpty(params.locationId)) return { ok: true, locationId: params.locationId }
+  const client = await getShopifyClient(ctx)
+  const data = await client.query<{
+    locations: { nodes: Array<{ id: string; name: string }> } | null
+  }>(LOCATIONS, {})
+  const locations = data.locations?.nodes ?? []
+  if (locations.length === 0) {
+    throw fail("NO_LOCATION", "inventory_receive: the shop has no active location.")
+  }
+  if (locations.length > 1) {
+    throw fail(
+      "LOCATION_REQUIRED",
+      `inventory_receive: the shop has several locations (${locations.map((l) => l.name).join(", ")}, ...); say which one receives the goods (locations_list gives the ids).`,
+    )
+  }
+  return { ok: true, locationId: (locations[0] as { id: string }).id }
 }
 
 /**
