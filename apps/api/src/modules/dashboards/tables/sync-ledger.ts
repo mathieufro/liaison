@@ -63,12 +63,14 @@ import type { Column } from "~/modules/dashboards/tables/columns"
 import {
   BULK_CONFIRM_ROWS,
   desiredOf,
+  entityLinkProblems,
   isLive,
   type RowDesired,
   type SyncRule,
   type SyncTargetInfo,
   splitTool,
   storedSyncRules,
+  throughSuspensions,
 } from "~/modules/dashboards/tables/sync-rules"
 import { hasScope } from "~/modules/permissions/permissions"
 
@@ -269,18 +271,33 @@ export async function rowDesired(
   cells: Record<string, unknown> | null,
 ): Promise<RowDesired> {
   let through: { cells: Record<string, unknown> | null; label: string } | null = null
+  let throughRow: string | null = null
   if (rule.target.through && cells) {
     const linkCol = table.columns.find((c) => c.key === rule.target.link)
     const other = linkCol?.linkTo?.table
     const v = cells[rule.target.link] as { id?: unknown } | null | undefined
     if (other && UUID_RE.test(other) && typeof v?.id === "string") {
+      // The linked table's column is read as it is NOW: removed or no longer an item link, the
+      // row asks for nothing new (its applied amounts stay), whatever was saved with the rule.
+      const linked = await tableForSync(tx, table.orgId, other)
+      const col = linked?.columns.find((c) => c.key === rule.target.through)
+      if (!col || entityLinkProblems("target.through", col, target).length > 0) {
+        return {
+          inState: desiredOf(rule, table.columns, cells, target, null).inState,
+          link: null,
+          qty: 0,
+          defects: 0,
+          blocked: `not applied: the linked table's column '${rule.target.through}' was removed or changed; the table's owner saves the rule again`,
+        }
+      }
+      throughRow = v.id
       through = {
         cells: await storedCells(tx, table.orgId, other, v.id),
         label: rule.target.through,
       }
     }
   }
-  return desiredOf(rule, table.columns, cells, target, through)
+  return { ...desiredOf(rule, table.columns, cells, target, through), throughRow }
 }
 
 export function rowUrl(tableId: string, rowId: string): string {
@@ -375,6 +392,7 @@ export async function recordRowDesired(event: AppEvent): Promise<void> {
         mark: who.mark,
         changeSet: who.holdSet,
         holdForConfirmation: who.holdSet !== null,
+        ownerUserId: table.ownerUserId,
       })
       if (moved) kicked.push(rule.id)
     }
@@ -407,8 +425,7 @@ const STRICTNESS: SyncActorKind[] = ["undo", "system", "mcp", "routine", "agent"
 function burstSet(tableId: string, change: ChangeRow): string {
   const bucket = Math.floor(new Date(change.at).getTime() / BURST_WINDOW_MS)
   const writer = [change.actorId, change.agentId, change.routineId, change.origin].join("/")
-  const h = createHash("sha256").update(`${tableId}|${writer}|${bucket}`).digest("hex")
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`
+  return uuidOf(`${tableId}|${writer}|${bucket}`)
 }
 
 const BURST_WINDOW_MS = 5 * 60_000
@@ -553,6 +570,8 @@ async function writeRowDesired(
     mark?: string | null
     changeSet: string | null
     holdForConfirmation: boolean
+    /** The table's owner, told when a linked row now names another item. */
+    ownerUserId?: string | null
   },
 ): Promise<boolean> {
   const [existing] = await tx
@@ -577,24 +596,49 @@ async function writeRowDesired(
     existing.desiredQty !== qty ||
     existing.desiredDefects !== defects ||
     (existing.linkKey ?? null) !== linkKey
+  const throughRow = d.blocked ? (existing?.throughKey ?? null) : (d.throughRow ?? null)
+  // A10: the row still links the same row of the other table, but that row now names another
+  // item (its own link was changed there). Never a silent move under this row's next editor: the
+  // table's owner confirms moving the units (apply) or keeps them where they are (skip).
+  const throughMoved =
+    !d.blocked &&
+    !!existing &&
+    existing.throughKey !== null &&
+    existing.throughKey === throughRow &&
+    existing.linkKey !== null &&
+    linkKey !== null &&
+    existing.linkKey !== linkKey &&
+    (existing.desiredQty !== 0 || existing.desiredDefects !== 0)
+  const hold = changed && (a.holdForConfirmation || throughMoved)
   const state: SyncLedgerState = d.blocked
     ? "blocked"
-    : changed && a.holdForConfirmation
+    : hold
       ? "waiting_confirmation"
       : changed || existing?.state === "blocked"
         ? "pending"
         : (existing?.state ?? "pending")
+  const holdSet =
+    throughMoved && !a.holdForConfirmation
+      ? uuidOf(`through|${a.tableId}|${a.ruleId}|${a.rowId}|${linkKey}`)
+      : a.changeSet
   const values = {
     desiredQty: qty,
     desiredDefects: defects,
     linkKey,
+    throughKey: throughRow,
     state,
-    note: d.blocked ?? (state === "waiting_confirmation" ? BULK_NOTE : null),
+    note:
+      d.blocked ??
+      (state === "waiting_confirmation"
+        ? throughMoved && !a.holdForConfirmation
+          ? THROUGH_NOTE
+          : BULK_NOTE
+        : null),
     ...(changed
       ? {
           actor: a.actor,
           changeId: a.mark !== undefined ? a.mark : a.actor.changeId,
-          changeSet: a.changeSet,
+          changeSet: holdSet,
         }
       : {}),
     ...(state === "pending" ? { nextAttemptAt: sql`now()` } : {}),
@@ -619,7 +663,36 @@ async function writeRowDesired(
       })
       .where(eq(dashboardTableSyncLedger.id, existing.id))
   }
+  if (throughMoved && changed && existing?.state !== "waiting_confirmation" && a.ownerUserId) {
+    await tx.queueEvent({
+      app: "kernel",
+      entity: "dashboard_table_sync",
+      action: "attention",
+      entityId: existing?.id ?? a.rowId,
+      orgId: a.orgId,
+      actorId: null,
+      actorType: "system",
+      timestamp: new Date().toISOString(),
+      data: {
+        summary: `A row of a synced table links a row of another table that now names another item (it named ${existing?.linkKey}). Nothing moved: confirm moving its units, or skip.`,
+        ownerIds: [a.ownerUserId],
+        tableId: a.tableId,
+        ruleId: a.ruleId,
+        rowId: a.rowId,
+        rowUrl: rowUrl(a.tableId, a.rowId),
+      },
+    })
+  }
   return state === "pending"
+}
+
+const THROUGH_NOTE =
+  "waiting: the linked row now names another item; the table's owner confirms moving the units or skips"
+
+/** PURE. A stable uuid-shaped id derived from `seed`. */
+function uuidOf(seed: string): string {
+  const h = createHash("sha256").update(seed).digest("hex")
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`
 }
 
 const BULK_NOTE = "waiting: this change moved many rows at once; the table's owner confirms it"
@@ -1783,6 +1856,78 @@ async function tellOwners(ctx: PassCtx, entry: Entry, summary: string): Promise<
   } catch (err) {
     log.error({ err, orgId: ctx.orgId, entry: entry.id }, "table sync attention not queued")
   }
+}
+
+// ---------------------------------------------------------------------------
+// A linked table's column change suspends the rules that go through it (A7, A10)
+// ---------------------------------------------------------------------------
+
+/**
+ * After `tableId`'s columns changed: the live rules of other tables whose link goes through it
+ * and whose `through` column was removed, retyped or re-pointed are suspended, and their owners
+ * told. (The job also re-reads the column on every row, so a missed suspension still moves
+ * nothing.) Returns how many rules were suspended.
+ */
+export async function suspendRulesThrough(
+  orgId: string,
+  tableId: string,
+  before: Column[],
+  after: Column[],
+): Promise<number> {
+  return withPrivilegedDb(orgId, "table-sync-through-suspend", async (tx) => {
+    const ids = await tx
+      .select({ id: dashboardTables.id })
+      .from(dashboardTables)
+      .where(
+        and(
+          eq(dashboardTables.orgId, orgId),
+          sql`jsonb_array_length(${dashboardTables.syncRules}) > 0`,
+          sql`${dashboardTables.id} <> ${tableId}`,
+        ),
+      )
+      .for("update")
+    const others: TableForSync[] = []
+    for (const { id } of ids) {
+      const t = await tableForSync(tx, orgId, id)
+      if (t) others.push(t)
+    }
+    const hits = throughSuspensions(tableId, others, before, after)
+    const at = new Date().toISOString()
+    for (const other of others) {
+      const mine = hits.filter((h) => h.tableId === other.id)
+      if (mine.length === 0) continue
+      await tx
+        .update(dashboardTables)
+        .set({
+          syncRules: other.rules.map((r) => {
+            const hit = mine.find((h) => h.ruleId === r.id)
+            return hit ? { ...r, suspended: { reason: hit.reason, at } } : r
+          }),
+          version: sql`${dashboardTables.version} + 1`,
+          updatedAt: sql`now()`,
+        })
+        .where(eq(dashboardTables.id, other.id))
+      for (const hit of mine) {
+        await tx.queueEvent({
+          app: "kernel",
+          entity: "dashboard_table_sync",
+          action: "attention",
+          entityId: other.id,
+          orgId,
+          actorId: null,
+          actorType: "system",
+          timestamp: at,
+          data: {
+            summary: `A sync rule of a table is suspended: ${hit.reason}. Nothing is applied until its owner saves it again.`,
+            ownerIds: other.ownerUserId ? [other.ownerUserId] : [],
+            tableId: other.id,
+            ruleId: hit.ruleId,
+          },
+        })
+      }
+    }
+    return hits.length
+  })
 }
 
 // ---------------------------------------------------------------------------

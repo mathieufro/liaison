@@ -2313,7 +2313,7 @@ async function prepareUpdate(
     const { checkTableLinks } = await import("~/modules/dashboards/tables/rollup")
     await checkTableLinks(t, viewer, id, ownColumns, loaded.columns)
   }
-  return { loaded, set, backing, suspended }
+  return { loaded, set, backing, suspended, nextColumns }
 }
 
 /** Refuses a change that `updateTable` would refuse, without writing anything (checked before
@@ -2334,7 +2334,12 @@ export async function updateTable(
 ): Promise<TableInfo> {
   return inTx(viewer, tx, (outer) =>
     inSavepoint(outer, async (t) => {
-      const { loaded, set, backing, suspended } = await prepareUpdate(t, viewer, id, input)
+      const { loaded, set, backing, suspended, nextColumns } = await prepareUpdate(
+        t,
+        viewer,
+        id,
+        input,
+      )
       let saved: DashboardTableRow
       try {
         saved = await t.transaction(async (sp) => {
@@ -2375,6 +2380,11 @@ export async function updateTable(
             ruleId: sus.ruleId,
           },
         })
+      }
+      // Another table's rule going through this one: its `through` column may be gone (A10).
+      if (input.columns) {
+        const { suspendRulesThrough } = await import("~/modules/dashboards/tables/sync-ledger")
+        await suspendRulesThrough(viewer.orgId, id, loaded.columns, nextColumns)
       }
       // Re-pointed to another parent: the old records' overlay cells go.
       const before = parseBacking(loaded.row.backing)

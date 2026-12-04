@@ -188,6 +188,8 @@ export interface RowDesired {
   /** Why nothing can be applied though the row is in state (an empty quantity or link): applied
    *  amounts then stay as they are and the row shows this. */
   blocked: string | null
+  /** When the rule's link goes through another table: the linked row the item was read from. */
+  throughRow?: string | null
 }
 
 const label = (columns: Column[], key: string) => columns.find((c) => c.key === key)?.label ?? key
@@ -268,6 +270,39 @@ export function desiredOf(
  * PURE. Why a column change suspends each live rule it touches (A7): a rule column dropped or
  * retyped, a state value no longer a choice, the link pointing elsewhere. Rules not listed are fine.
  */
+/**
+ * PURE. The rules of OTHER tables whose link goes through `tableId` and whose `through` column of
+ * it was removed, retyped or re-pointed by this column change: suspended like a rule whose own
+ * column changed (a later row edit must never move stock from one item to another unasked).
+ */
+export function throughSuspensions(
+  tableId: string,
+  others: Array<{ id: string; columns: Column[]; rules: SyncRule[] }>,
+  before: Column[],
+  after: Column[],
+): Array<{ tableId: string; ruleId: string; reason: string }> {
+  const out: Array<{ tableId: string; ruleId: string; reason: string }> = []
+  for (const other of others) {
+    for (const rule of other.rules) {
+      if (!isLive(rule) || !rule.target.through) continue
+      const link = other.columns.find((c) => c.key === rule.target.link)
+      if (link?.linkTo?.table !== tableId) continue
+      const key = rule.target.through
+      const was = before.find((c) => c.key === key)
+      const now = after.find((c) => c.key === key)
+      const reason = !now
+        ? `the column '${was?.label ?? key}' of the linked table was removed`
+        : was &&
+            (was.type !== now.type ||
+              JSON.stringify(was.linkTo ?? null) !== JSON.stringify(now.linkTo ?? null))
+          ? `the column '${now.label}' of the linked table changed`
+          : null
+      if (reason) out.push({ tableId: other.id, ruleId: rule.id, reason })
+    }
+  }
+  return out
+}
+
 export function suspensions(
   rules: SyncRule[],
   before: Column[],

@@ -1204,6 +1204,93 @@ describe("rule lifecycle (D9, A7)", () => {
     expect(await item(row.id, I1)).toMatchObject({ appliedQty: 52 })
   })
 
+  it("a linked row naming another item later never moves stock on an unrelated edit: the owner confirms (A10)", async () => {
+    const owner = await asHeld(ownerId)
+    const stock = await createTable(owner, {
+      name: `Stock ${++n}`,
+      columns: [
+        { key: "name", label: "Name", type: "text" },
+        {
+          key: "item",
+          label: "Item",
+          type: "link",
+          linkTo: { app: "stockapp", entityType: "product" },
+        },
+      ],
+    })
+    const [s1] = await writeRows(
+      owner,
+      stock.id,
+      [{ op: "add", cells: { name: "Kit", item: product("P1") } }],
+      PERSON,
+    )
+    const arrivals = await createTable(owner, {
+      name: `Arrivals through ${n}`,
+      columns: [
+        { key: "batch", label: "Batch", type: "text" },
+        { key: "status", label: "Status", type: "choice", choices: ["ordered", "arrived"] },
+        { key: "delivered", label: "Delivered", type: "number" },
+        {
+          key: "stock_row",
+          label: "Stock row",
+          type: "link",
+          linkTo: { app: "kernel", entityType: "table_row", table: stock.id },
+        },
+      ],
+    })
+    const rule = {
+      id: "receive",
+      when: { column: "status", in: ["arrived"] },
+      qty: { column: "delivered" },
+      target: { link: "stock_row", through: "item", tool: "stockapp:receive" },
+    }
+    const saved = await setSyncRules(owner, arrivals.id, {
+      ifVersion: arrivals.version,
+      rules: [rule],
+    })
+    const stockRow = { app: "kernel", entityType: "table_row", id: s1?.id as string, label: "Kit" }
+    let row = await add(ownerId, arrivals.id, {
+      status: "arrived",
+      delivered: 10,
+      stock_row: stockRow,
+    })
+    await sync(arrivals.id, row.id)
+    expect(level(I1).available).toBe(10)
+    // The stock row is re-pointed to another product in its own table: nothing is emitted here.
+    await writeRows(
+      owner,
+      stock.id,
+      [
+        {
+          op: "update",
+          id: s1?.id as string,
+          ifVersion: (s1 as { version: number }).version,
+          cells: { item: product("P2") },
+        },
+      ],
+      PERSON,
+    )
+    // Months later, a typo fix on the arrival row: no stock moves.
+    row = await edit(ownerId, arrivals.id, row, { batch: "B-12" })
+    await sync(arrivals.id, row.id)
+    expect(shop.effects).toHaveLength(1)
+    const held = await rowEntry(row.id)
+    expect(held).toMatchObject({ state: "waiting_confirmation" })
+    expect(held?.note).toContain("linked row now names another item")
+    expect((await attentionEvents()).some((d) => d.rowId === row.id)).toBe(true)
+    // The owner confirms: the units move from the old item to the new one.
+    await confirmSyncChangeSet(owner, arrivals.id, held?.changeSet as string, "apply")
+    await runSyncRow({ orgId, ruleId: "receive", rowId: row.id })
+    expect(level(I1).available).toBe(0)
+    expect(level(I2).available).toBe(10)
+    // The linked table's `item` column dropped: the rule going through it is suspended.
+    const stockNow = await getTable(owner, stock.id)
+    await updateTable(owner, stock.id, { ifVersion: stockNow.version, columns: { drop: ["item"] } })
+    const after = await getTable(owner, arrivals.id)
+    expect(after.syncRules?.[0]?.suspended?.reason).toContain("linked table")
+    expect(saved.version).toBeGreaterThan(0)
+  })
+
   it("renaming the state's choice suspends the rule: nothing reverses, the owner is told", async () => {
     const t = await syncedTable()
     const row = await add(ownerId, t.id, arrived(7, 0))
