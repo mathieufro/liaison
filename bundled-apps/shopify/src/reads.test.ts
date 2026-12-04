@@ -8,6 +8,7 @@ import { describe, expect, it } from "bun:test"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import type { AppContext } from "@liaison/app-sdk"
+import { lineItemsFromHit } from "../../boxtal/src/orders"
 import { home_load } from "./handlers/home"
 import {
   customers_get,
@@ -4043,5 +4044,68 @@ describe("orders_get / fulfillments_get carry the B2B verdict the fulfilment car
     })
     expect((out.attributes as Record<string, unknown>).shippingEmailPolicy).toBe("caller")
     expect((JSON.parse(calls[0]!.body) as { query: string }).query).toContain("PurchasingCompany")
+  })
+})
+
+// Contract: Boxtal's scoped prep reads (fetchOrderDetail, prefill) and its channel proforma read
+// `shopify:orders_get` and count each line's units with lineItemsFromHit. Fed the REAL handler's
+// output (not a hand-built shape), a variant swap's emptied line must count nothing.
+describe("orders_get -> Boxtal lineItemsFromHit (cross-app contract)", () => {
+  const swapped = {
+    id: "gid://shopify/Order/3599",
+    name: "#3599",
+    displayFinancialStatus: "PAID",
+    displayFulfillmentStatus: "UNFULFILLED",
+    currentTotalPriceSet: { presentmentMoney: { amount: "239.00", currencyCode: "EUR" } },
+    lineItems: {
+      edges: [
+        {
+          node: {
+            id: "gid://shopify/LineItem/77",
+            title: "K1 keyboard (old listing)",
+            quantity: 2,
+            currentQuantity: 0,
+            unfulfilledQuantity: 0,
+            sku: "K1-OLD",
+            variant: { id: "gid://shopify/ProductVariant/2", title: null, sku: "K1-OLD" },
+          },
+        },
+        {
+          node: {
+            id: "gid://shopify/LineItem/78",
+            title: "K1 keyboard",
+            quantity: 2,
+            currentQuantity: 2,
+            unfulfilledQuantity: 2,
+            sku: "ACME-K1",
+            variant: { id: "gid://shopify/ProductVariant/1", title: null, sku: "ACME-K1" },
+          },
+        },
+      ],
+    },
+  }
+
+  it("carries currentQuantity and unfulfilledQuantity on each line", async () => {
+    const { ctx } = makeCtx({ fetchResponses: [{ data: { order: swapped } }] })
+    const out = await orders_get({ id: "gid://shopify/Order/3599" }, ctx)
+    expect(out.lineItems.map((l) => [l.currentQuantity, l.unfulfilledQuantity])).toEqual([
+      [0, 0],
+      [2, 2],
+    ])
+  })
+
+  it("a swapped order packs the new line once, not the emptied old line too", async () => {
+    const { ctx } = makeCtx({ fetchResponses: [{ data: { order: swapped } }] })
+    const out = await orders_get({ id: "gid://shopify/Order/3599" }, ctx)
+    // fetchOrderDetail hands the envelope's result to Boxtal as its hit, unchanged.
+    const hit: Parameters<typeof lineItemsFromHit>[0] = out
+    expect(lineItemsFromHit(hit)).toEqual([
+      {
+        title: "K1 keyboard",
+        sku: "ACME-K1",
+        quantity: 2,
+        variant_id: "gid://shopify/ProductVariant/1",
+      },
+    ])
   })
 })

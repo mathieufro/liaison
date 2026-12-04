@@ -528,7 +528,12 @@ export interface OrderDetail extends NormalizedHit {
   lineItems: Array<{
     id: string
     title?: string
+    /** As first ordered. */
     quantity?: number
+    /** Units still on the line after edits and refunds; null when Shopify did not say. */
+    currentQuantity: number | null
+    /** Units still to ship; null when Shopify did not say. */
+    unfulfilledQuantity: number | null
     variant: { id: string | null; title: string | null; sku: string | null } | null
     /** LIST unit price (before any discount) — what the storefront displayed. */
     priceSet?: { amount: string; currencyCode: string }
@@ -888,6 +893,10 @@ export async function orders_get(
       id: n.id,
       title: n.title,
       quantity: n.quantity,
+      // Units still on the line (an edit or a refund lowers it; `quantity` stays as ordered) and
+      // units left to ship: what a packer or a customs declaration counts.
+      currentQuantity: typeof n.currentQuantity === "number" ? n.currentQuantity : null,
+      unfulfilledQuantity: typeof n.unfulfilledQuantity === "number" ? n.unfulfilledQuantity : null,
       variant: n.variant
         ? { id: n.variant.id ?? null, title: n.variant.title ?? null, sku: n.variant.sku ?? null }
         : null,
