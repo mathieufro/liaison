@@ -672,6 +672,10 @@ Instead:
 - Verify a webhook with `ctx.config.has(key)` and
   `crypto_verifyHmacForConfig(key, data, signature, "base64" | "hex")`
   ([webhooks](app-webhooks.md)); sign with `crypto_hmacSha256Base64ForConfig`.
+- Answer a provider that waits for the reply (a shop asking for shipping rates)
+  with a webhook entry declared `"mode": "sync"`: it runs at once and its JSON
+  body goes back as is, never stored or retried
+  ([Synchronous endpoints](app-webhooks.md#synchronous-endpoints)).
 - Hand an operator a platform-minted webhook secret (to paste into the sender)
   from a tool: list the key in the tool's `"revealsSecrets"` and answer
   `configSecretReveal(key)` from `@liaison/app-sdk` where the value goes; the host

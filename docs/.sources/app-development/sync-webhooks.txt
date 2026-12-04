@@ -1,0 +1,1 @@
+a webhook entry "mode": "sync" answers inline, never stored or retried -> apps/api/src/modules/webhooks/sync-endpoint.ts (dispatchSyncWebhook)
