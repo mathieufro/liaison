@@ -47,8 +47,9 @@ contacts_group_remove tool: scope and approval flag -> apps/api/src/modules/agen
 contacts_addresses_list tool: scope and read only -> apps/api/src/modules/agent/tools/kernel-tools.ts:1913
 contacts_address_upsert tool: scope, gated, always unverified -> apps/api/src/modules/agent/tools/kernel-tools.ts:1929
 contacts_address_verify tool: scope, gated, noAutoApprove -> apps/api/src/modules/agent/tools/kernel-tools.ts:1960-1970
-product_attributes_list tool: scope and approval flag -> apps/api/src/modules/agent/tools/kernel-tools.ts:2131
-product_attributes_upsert tool: scope and approval flag -> apps/api/src/modules/agent/tools/kernel-tools.ts:2152
+product_attributes_list tool: scope and approval flag -> apps/api/src/modules/agent/tools/kernel-tools.ts:2455
+product_attributes_upsert tool: scope and approval flag -> apps/api/src/modules/agent/tools/kernel-tools.ts:2477
+product_codes_resolve, product_code_rules_get, product_code_rules_set: scope and approval flag -> apps/api/src/modules/agent/tools/kernel-tools.ts:2516 ; apps/api/src/modules/agent/tools/kernel-tools.ts:2532 ; apps/api/src/modules/agent/tools/kernel-tools.ts:2546
 document_rules_list tool: scope and approval flag -> apps/api/src/modules/agent/tools/kernel-tools.ts:2227
 document_rules_match tool: scope and read only -> apps/api/src/modules/agent/tools/kernel-tools.ts:2243
 document_rules_upsert tool: scope and approval flag -> apps/api/src/modules/agent/tools/kernel-tools.ts:2269
