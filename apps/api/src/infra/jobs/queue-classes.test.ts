@@ -101,6 +101,14 @@ describe("kernel queue classes: the table", () => {
   // A burst of replays (the minute sweep wakes every due row; at UTC midnight
   // every delivery held at a day cap comes due at once) must not hold the
   // lane the minute sweeps and expiries run in.
+  it("runs table sync rule runs on their own lane, never in the cron slots; their minute sweep stays a cron", () => {
+    expect(resolveJobQueue("kernel", "table-sync-run").queueName).toBe("kernel-sync")
+    expect(KERNEL_QUEUE_CLASSES.cron.queueName).not.toBe("kernel-sync")
+    expect(resolveJobQueue("kernel", "table-sync-sweep").queueName).toBe("kernel-cron")
+    expect(budgetedKernelClasses()).not.toContain("sync")
+    expect(KERNEL_QUEUE_CLASSES.sync.concurrency).toBeGreaterThanOrEqual(1)
+  })
+
   it("runs the webhook inbox's replays, sweep and retention on their own queue, not the cron lane", () => {
     for (const name of ["webhook-inbox-replay", "webhook-inbox-sweep", "webhook-inbox-retention"]) {
       expect(resolveJobQueue("kernel", name).queueName).toBe("kernel-webhook")

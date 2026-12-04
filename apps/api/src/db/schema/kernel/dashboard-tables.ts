@@ -166,6 +166,9 @@ export const dashboardTableSyncLedger = kernel.table(
     linkKey: text("link_key"),
     /** Row entry only: the link a baseline's amounts stand on until its item is resolved. */
     appliedLink: text("applied_link"),
+    /** Row entry of a rule whose link goes through another table: the linked row the link was
+     *  resolved through (its id). The same linked row now naming another item is not a move. */
+    throughKey: text("through_key"),
     appliedQty: integer("applied_qty").notNull().default(0),
     appliedDefects: integer("applied_defects").notNull().default(0),
     desiredQty: integer("desired_qty").notNull().default(0),
@@ -177,6 +180,8 @@ export const dashboardTableSyncLedger = kernel.table(
     attempts: integer("attempts").notNull().default(0),
     nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }),
     leaseUntil: timestamp("lease_until", { withTimezone: true }),
+    /** The run holding the lease (a fencing token): only it releases or renews the lease. */
+    leaseToken: uuid("lease_token"),
     persistedRequest: jsonb("persisted_request").$type<Record<string, unknown> | null>(),
     approvalId: uuid("approval_id"),
     approvalVersion: integer("approval_version"),

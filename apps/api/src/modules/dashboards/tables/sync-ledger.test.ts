@@ -51,6 +51,8 @@ import {
   recordRowDesired,
   runSyncRow,
   SYNC_RUN_JOB,
+  syncJobOptions,
+  TableSyncTestAccess,
 } from "~/modules/dashboards/tables/sync-ledger"
 import { loadEffectivePermissions } from "~/modules/permissions/permissions"
 import * as minimal from "~/seed/tiers/minimal"
@@ -683,6 +685,61 @@ describe("receiving (S3)", () => {
     expect(shop.effects).toHaveLength(3)
     expect(level(I1).available).toBe(117)
     expect(new Set(shop.effects.map((e) => e.key)).size).toBe(3)
+  })
+
+  it("two runs that both learn a resend landed record it once (applied is idempotent per send)", async () => {
+    const t = await syncedTable()
+    const row = await add(ownerId, t.id, arrived(8, 0))
+    shop.loseNextAnswer = true
+    await sync(t.id, row.id)
+    await withPrivilegedDb(orgId, "sync-test-due", (tx) =>
+      tx
+        .update(dashboardTableSyncLedger)
+        .set({ nextAttemptAt: null })
+        .where(eq(dashboardTableSyncLedger.rowId, row.id)),
+    )
+    // A run past its lease and the run that took the row over replay the same request at once.
+    await Promise.all([
+      TableSyncTestAccess.syncPass(orgId, "receive", row.id),
+      TableSyncTestAccess.syncPass(orgId, "receive", row.id),
+    ])
+    expect(shop.effects).toHaveLength(1)
+    expect(await item(row.id, I1)).toMatchObject({ appliedQty: 8, state: "applied" })
+  })
+
+  it("a run that lost its lease stops before calling the app; it never releases another run's lease", async () => {
+    const t = await syncedTable()
+    const row = await add(ownerId, t.id, arrived(3, 0))
+    await recordRowDesired(await lastRowEvent(t.id, row.id))
+    const entry = await rowEntry(row.id)
+    // Another run holds the row now (token "theirs"); this run's token is stale.
+    const theirs = "00000000-0000-4000-8000-0000000000aa"
+    await withPrivilegedDb(orgId, "sync-test-lease", (tx) =>
+      tx
+        .update(dashboardTableSyncLedger)
+        .set({ leaseToken: theirs, leaseUntil: new Date(Date.now() + 60_000) })
+        .where(eq(dashboardTableSyncLedger.id, entry?.id as string)),
+    )
+    const mine = {
+      orgId,
+      entryId: entry?.id as string,
+      token: "00000000-0000-4000-8000-0000000000bb",
+    }
+    expect(await TableSyncTestAccess.renewLease(mine)).toBe(false)
+    await TableSyncTestAccess.syncPass(orgId, "receive", row.id, mine)
+    expect(shop.sends).toBe(0)
+    // Its lease is still theirs; a new run waits for it.
+    expect((await rowEntry(row.id))?.leaseToken).toBe(theirs)
+    await runSyncRow({ orgId, ruleId: "receive", rowId: row.id })
+    expect(shop.sends).toBe(0)
+  })
+
+  it("every kick is its own job: a kept finished job of the row never swallows the next kick", () => {
+    const a = syncJobOptions(orgId, "receive", "row-1")
+    const b = syncJobOptions(orgId, "receive", "row-1")
+    expect(a.jobId).not.toBe(b.jobId)
+    expect(a.jobId.startsWith(b.jobId.slice(0, 35))).toBe(true)
+    expect(a.removeOnComplete).toBe(true)
   })
 
   it("a resend the app cannot vouch for is unknown, told to the owner, never sent again (A1)", async () => {

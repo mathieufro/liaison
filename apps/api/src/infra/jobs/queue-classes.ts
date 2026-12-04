@@ -18,6 +18,11 @@
 //   bulk   background volume (search indexing, reindex, backfills, purges)
 //   webhook  the webhook inbox: replays of stored deliveries, their sweep and
 //          retention (a burst of replays must not hold the cron lane)
+//   sync   table sync rule runs (modules/dashboards/tables/sync-ledger.ts): each
+//          run calls an app's tools (stock receipts at Shopify) and may sleep on
+//          the app's throttle; a bulk confirmation queues hundreds at once. Its
+//          own lane so they never hold the cron slots; outside THE SLOT BUDGET
+//          (session-mode job, short privileged transactions around each call)
 //   calls  call chunk transcription (modules/calls/chunks.ts): a live call's
 //          speech to text, which the call card's summary waits on; network
 //          bound (an upstream speech-to-text request per chunk), so it holds
@@ -45,7 +50,7 @@
 // each job by its name, and `legacy-kernel-queue.ts` moves its schedulers and
 // delayed jobs to their class queues at boot.
 
-export type KernelQueueClass = "cron" | "agent" | "media" | "bulk" | "webhook" | "calls"
+export type KernelQueueClass = "cron" | "agent" | "media" | "bulk" | "webhook" | "sync" | "calls"
 
 export interface QueueClassSpec {
   /** Physical BullMQ queue name. Not `app-` prefixed, so it can never collide with an app's queue. */
@@ -90,6 +95,18 @@ export const KERNEL_QUEUE_CLASSES: Readonly<Record<KernelQueueClass, QueueClassS
     concurrency: 1,
     alertAfterSec: 600,
     shedAtSoftMemory: false,
+  },
+  // sync: table sync rule runs. A run holds no connection across an app call (a session-mode
+  // job: short privileged transactions around each call, the sandboxed tool on its session
+  // bridge), so like calls it sits outside THE SLOT BUDGET. Two slots: rows of one rule
+  // converge in parallel, and a burst (a bulk confirmation, an apply-the-difference over a
+  // whole table) waits behind itself only, never ahead of the cron sweeps.
+  sync: {
+    queueName: "kernel-sync",
+    concurrency: 2,
+    alertAfterSec: 600,
+    shedAtSoftMemory: false,
+    outsideSlotBudget: true,
   },
   // calls: one call chunk (~30 s of one speaker) to text per job (S11). Its
   // own lane so a burst of uploads' media work cannot hold a live call's
@@ -186,7 +203,9 @@ export const KERNEL_JOBS: Readonly<Record<string, KernelJobSpec>> = {
   "dashboard-table-changes-retention": { queueClass: "cron", priority: YIELD },
   // Table sync rules (dashboards/tables/sync-ledger.ts): one rule and row's calls to its app, and
   // the minute sweep of rows whose retry is due.
-  "table-sync-run": { queueClass: "cron" },
+  // A row's sync run (app calls, throttle sleeps): its own lane. The minute sweep that kicks the
+  // due ones is a short cron.
+  "table-sync-run": { queueClass: "sync" },
   "table-sync-sweep": { queueClass: "cron", priority: YIELD },
   "app-logs-retention": { queueClass: "cron", priority: YIELD },
   "suppression-links-prune": { queueClass: "cron", priority: YIELD },

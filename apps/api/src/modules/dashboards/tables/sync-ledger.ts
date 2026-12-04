@@ -637,20 +637,34 @@ function entryKey(orgId: string, ruleId: string, rowId: string, itemRef: string)
   )
 }
 
+/**
+ * Queues a run of one rule and row. Every kick is its own job (a unique id): a fixed id per row
+ * would be ignored by the queue while a finished or failed job of that row is still kept, and the
+ * row would wait for that job to age out. Two runs of one row never overlap: the lease decides,
+ * and a kick that finds it held is picked up again by the minute sweep (its entry stays due).
+ */
 export async function kickSyncJob(orgId: string, ruleId: string, rowId: string): Promise<void> {
   try {
     await enqueueAppJob(
       "kernel",
       SYNC_RUN_JOB,
       { orgId, ruleId, rowId },
-      {
-        jobId: `table-sync-${createHash("sha256").update(`${orgId}/${ruleId}/${rowId}`).digest("hex").slice(0, 32)}`,
-        attempts: 1,
-      },
+      syncJobOptions(orgId, ruleId, rowId),
     )
   } catch (err) {
     // The sweep picks the row up within a minute (its entry is due).
     log.warn({ err, orgId, ruleId, rowId }, "table sync job not enqueued; the sweep will run it")
+  }
+}
+
+/** PURE. The options of one kick: a job id of its own, and nothing kept once it ran. */
+export function syncJobOptions(orgId: string, ruleId: string, rowId: string) {
+  const row = createHash("sha256").update(`${orgId}/${ruleId}/${rowId}`).digest("hex").slice(0, 24)
+  return {
+    jobId: `table-sync-${row}-${randomUUID()}`,
+    attempts: 1,
+    removeOnComplete: true,
+    removeOnFail: 100,
   }
 }
 
@@ -664,13 +678,21 @@ export interface SyncJob {
   rowId: string
 }
 
-/** Runs the sync of one rule and row under its lease; a held lease means another run has it. */
+/**
+ * Runs the sync of one rule and row under its lease; a held lease means another run has it. The
+ * lease carries a token: the run renews it before every call to the app and stops when it lost it
+ * (it ran past the lease and another run took the row), and it releases only its own.
+ */
 export async function runSyncRow(job: SyncJob): Promise<void> {
   const { orgId, ruleId, rowId } = job
+  const token = randomUUID()
   const leased = await withPrivilegedDb(orgId, "table-sync-lease", (tx) =>
     tx
       .update(dashboardTableSyncLedger)
-      .set({ leaseUntil: sql`now() + ${`${LEASE_MS} milliseconds`}::interval` })
+      .set({
+        leaseUntil: sql`now() + ${`${LEASE_MS} milliseconds`}::interval`,
+        leaseToken: token,
+      })
       .where(
         and(
           entryKey(orgId, ruleId, rowId, ROW_ENTRY),
@@ -684,19 +706,49 @@ export async function runSyncRow(job: SyncJob): Promise<void> {
   )
   const lease = leased[0]
   if (!lease) return
+  const held: Lease = { orgId, entryId: lease.id, token }
   try {
     await awaitOrgApps(orgId)
     for (let pass = 0; pass < 4; pass++) {
-      if (await syncPass(orgId, ruleId, rowId)) break
+      if (!(await renewLease(held))) break
+      if (await syncPass(orgId, ruleId, rowId, held)) break
     }
   } finally {
     await withPrivilegedDb(orgId, "table-sync-release", (tx) =>
       tx
         .update(dashboardTableSyncLedger)
-        .set({ leaseUntil: null })
-        .where(eq(dashboardTableSyncLedger.id, lease.id)),
+        .set({ leaseUntil: null, leaseToken: null })
+        .where(
+          and(
+            eq(dashboardTableSyncLedger.id, lease.id),
+            eq(dashboardTableSyncLedger.leaseToken, token),
+          ),
+        ),
     )
   }
+}
+
+interface Lease {
+  orgId: string
+  entryId: string
+  token: string
+}
+
+/** Extends the run's lease; false when another run holds the row now (this one must stop). */
+export async function renewLease(lease: Lease): Promise<boolean> {
+  const renewed = await withPrivilegedDb(lease.orgId, "table-sync-renew", (tx) =>
+    tx
+      .update(dashboardTableSyncLedger)
+      .set({ leaseUntil: sql`now() + ${`${LEASE_MS} milliseconds`}::interval` })
+      .where(
+        and(
+          eq(dashboardTableSyncLedger.id, lease.entryId),
+          eq(dashboardTableSyncLedger.leaseToken, lease.token),
+        ),
+      )
+      .returning({ id: dashboardTableSyncLedger.id }),
+  )
+  return renewed.length > 0
 }
 
 type Entry = DashboardTableSyncLedgerRow
@@ -730,7 +782,12 @@ async function patch(
 }
 
 /** One pass over the row; true when the row entry did not move meanwhile (nothing left to do). */
-async function syncPass(orgId: string, ruleId: string, rowId: string): Promise<boolean> {
+async function syncPass(
+  orgId: string,
+  ruleId: string,
+  rowId: string,
+  lease?: Lease,
+): Promise<boolean> {
   const all = await entriesOf(orgId, ruleId, rowId)
   const row = all.find((e) => e.itemRef === ROW_ENTRY)
   if (!row) return true
@@ -794,8 +851,11 @@ async function syncPass(orgId: string, ruleId: string, rowId: string): Promise<b
   }
   items = (await entriesOf(orgId, ruleId, rowId)).filter((e) => e.itemRef !== ROW_ENTRY)
 
-  // 4. Converge each item on its own.
-  for (const item of items) await converge(ctx, item)
+  // 4. Converge each item on its own; a run that lost its lease stops before calling the app.
+  for (const item of items) {
+    if (lease && !(await renewLease(lease))) return true
+    await converge(ctx, item)
+  }
 
   // 5. The row entry's due time: the earliest retry of its items.
   const after = await entriesOf(orgId, ruleId, rowId)
@@ -1229,6 +1289,9 @@ async function direct(
         and(
           eq(dashboardTableSyncLedger.id, item.id),
           eq(dashboardTableSyncLedger.version, item.version),
+          // One send per seq: a run that lost the race to another never sends its own.
+          eq(dashboardTableSyncLedger.sendSeq, item.sendSeq),
+          isNull(dashboardTableSyncLedger.persistedRequest),
         ),
       )
       .returning({ id: dashboardTableSyncLedger.id }),
@@ -1317,11 +1380,45 @@ async function recordSend(
     await patch(ctx.orgId, item.id, { state: "pending", persistedRequest: null })
     return
   }
-  await applied(ctx, item, parsed.data.request, how.person.userId)
+  await applied(ctx, item, parsed.data.request, how.person.userId, {
+    send: storedKey(item.persistedRequest),
+  })
 }
 
-async function applied(ctx: PassCtx, item: Entry, request: PreparedRequest, by: string | null) {
-  await withPrivilegedDb(ctx.orgId, "table-sync-applied", async (tx) => {
+/**
+ * What makes one recorded result the result of THIS send: the stored request's key (a send or a
+ * replay), the card (an approval), or the send seq claimed (an auto-approved proposal). Two runs
+ * that both learn a send landed (a replay answered from the key twice) record it once.
+ */
+type AppliedBy =
+  | { send: string; approval?: undefined; seq?: undefined }
+  | { approval: string; send?: undefined; seq?: undefined }
+  | { seq: number; send?: undefined; approval?: undefined }
+
+function storedKey(request: unknown): string {
+  const key = (request as { idempotencyKey?: unknown } | null)?.idempotencyKey
+  return typeof key === "string" ? key : ""
+}
+
+function appliedGuard(by: AppliedBy) {
+  if (by.send !== undefined) {
+    return sql`${dashboardTableSyncLedger.persistedRequest}->>'idempotencyKey' = ${by.send}`
+  }
+  if (by.approval !== undefined) return eq(dashboardTableSyncLedger.approvalId, by.approval)
+  return and(
+    eq(dashboardTableSyncLedger.sendSeq, by.seq as number),
+    isNull(dashboardTableSyncLedger.persistedRequest),
+  )
+}
+
+async function applied(
+  ctx: PassCtx,
+  item: Entry,
+  request: PreparedRequest,
+  by: string | null,
+  once: AppliedBy,
+): Promise<boolean> {
+  return withPrivilegedDb(ctx.orgId, "table-sync-applied", async (tx) => {
     const [after] = await tx
       .update(dashboardTableSyncLedger)
       .set({
@@ -1334,16 +1431,19 @@ async function applied(ctx: PassCtx, item: Entry, request: PreparedRequest, by: 
         note: null,
         updatedAt: sql`now()`,
       })
-      .where(eq(dashboardTableSyncLedger.id, item.id))
+      .where(and(eq(dashboardTableSyncLedger.id, item.id), appliedGuard(once)))
       .returning()
-    if (after) {
-      const done =
-        after.appliedQty === after.desiredQty && after.appliedDefects === after.desiredDefects
-      await tx
-        .update(dashboardTableSyncLedger)
-        .set({ state: done ? "applied" : "pending" })
-        .where(eq(dashboardTableSyncLedger.id, item.id))
+    if (!after) {
+      // Another run recorded this very send already: nothing to add.
+      log.info({ orgId: ctx.orgId, entry: item.id }, "table sync result already recorded")
+      return false
     }
+    const done =
+      after.appliedQty === after.desiredQty && after.appliedDefects === after.desiredDefects
+    await tx
+      .update(dashboardTableSyncLedger)
+      .set({ state: done ? "applied" : "pending" })
+      .where(eq(dashboardTableSyncLedger.id, item.id))
     // Audited as the person, through the rule (A3).
     await writeAuditLog(tx, {
       orgId: ctx.orgId,
@@ -1364,6 +1464,7 @@ async function applied(ctx: PassCtx, item: Entry, request: PreparedRequest, by: 
         actorKind: ctx.actor.kind,
       },
     })
+    return true
   })
 }
 
@@ -1487,6 +1588,21 @@ async function propose(ctx: PassCtx, item: Entry, dq: number, dd: number): Promi
   const requester = await loadRequesterContext(ctx.orgId, requesterId, "table-sync-requester")
   const seq = item.sendSeq + 1
   const key = itemKey(ctx.rule.id, item.id, item.version, seq)
+  // Claim the seq first: two runs never propose (or auto-run) the same change twice.
+  const claimed = await withPrivilegedDb(ctx.orgId, "table-sync-claim", (tx) =>
+    tx
+      .update(dashboardTableSyncLedger)
+      .set({ sendSeq: seq, updatedAt: sql`now()` })
+      .where(
+        and(
+          eq(dashboardTableSyncLedger.id, item.id),
+          eq(dashboardTableSyncLedger.sendSeq, item.sendSeq),
+          eq(dashboardTableSyncLedger.version, item.version),
+        ),
+      )
+      .returning({ id: dashboardTableSyncLedger.id }),
+  )
+  if (claimed.length === 0) return
   const env = await executeToolCore({
     toolName: ctx.target.tool,
     orgId: ctx.orgId,
@@ -1515,7 +1631,6 @@ async function propose(ctx: PassCtx, item: Entry, dq: number, dd: number): Promi
     return
   }
   if ("error" in env) {
-    await patch(ctx.orgId, item.id, { sendSeq: seq })
     await itemFailed(ctx, { ...item, sendSeq: seq }, env.error, { sent: false })
     return
   }
@@ -1526,7 +1641,7 @@ async function propose(ctx: PassCtx, item: Entry, dq: number, dd: number): Promi
     return
   }
   if (parsed.data.outcome === "stale") return
-  await applied(ctx, { ...item, sendSeq: seq }, parsed.data.request, requesterId)
+  await applied(ctx, { ...item, sendSeq: seq }, parsed.data.request, requesterId, { seq })
 }
 
 async function executionOf(orgId: string, approvalId: string) {
@@ -1571,7 +1686,7 @@ async function settleApproval(ctx: PassCtx, item: Entry): Promise<void> {
         await patch(ctx.orgId, item.id, { approvalId: null, state: "pending", note: null })
         return
       }
-      await applied(ctx, item, parsed.data.request, null)
+      await applied(ctx, item, parsed.data.request, null, { approval: id })
       return
     }
     await patch(ctx.orgId, item.id, { approvalId: null })
@@ -1747,4 +1862,4 @@ export function registerTableSyncConsumers(): void {
   })
 }
 
-export const TableSyncTestAccess = { syncPass, ROW_ENTRY }
+export const TableSyncTestAccess = { syncPass, ROW_ENTRY, renewLease }
