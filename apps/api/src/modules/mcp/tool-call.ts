@@ -49,6 +49,7 @@ import { appCrossAppCallsRegistry, toolRegistry } from "~/modules/apps/app-regis
 import { executeTool, validateParamsForTool } from "~/modules/apps/execute-tool"
 import { isAppOffForOrg, isFeatureOffForTool, primeOrgApps } from "~/modules/apps/org-apps"
 import { featureOffAnswer } from "~/modules/apps/org-features"
+import { takeRunAfter } from "~/modules/apps/run-after"
 import { isToolAllowedByAgentPolicy, loadAgentToolPolicy } from "~/modules/mcp/agent-tool-policy"
 import { selectAppGuideToSurface } from "~/modules/mcp/app-guide-surfacing"
 import { getApprovalStatus } from "~/modules/mcp/approval-status"
@@ -803,7 +804,8 @@ export async function handleToolCall(
   // so a non-gated sequenced step (e.g. boxtal import_label_document mid-chain)
   // would otherwise reach execute-tool with threadId=undefined and error
   // "threadId required". Provision the connection thread for @ref calls too.
-  const hasRefTokens = findRefTokens(args).length > 0
+  // So does one that waits for an earlier step (`run_after`).
+  const hasRefTokens = findRefTokens(args).length > 0 || takeRunAfter(args) !== null
   // A tool that is NOT itself gated can still reach a gated tool in ANOTHER app
   // through a declared cross_app_calls target, and that nested call needs a
   // threadId to park its approval. Without this, the nested call is refused with

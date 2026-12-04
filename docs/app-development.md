@@ -394,6 +394,18 @@ step runs. A citing call made through `kernel__call_tool` (a tool loaded outside
 the agent's tool list) is staged as the tool it names, so that tool runs when
 the request is approved.
 
+**Waiting for a parked call without a value.** Any call may carry the reserved
+argument `run_after`: the `approvalRequestId` of an earlier gated call the same
+agent made in the same conversation (or a token from that call's `outputs`), or
+a list of them from one request. The call is staged as a step that depends on
+that call, under the same rules as one citing a token, and runs only after it,
+once the person approves the request; if the earlier step fails, it never runs.
+Use it for a step that needs no value but must come second, such as a reply
+announcing what a write did. `run_after` is taken off the params before the
+tool's schema, handler, summarizer or stored payload see them, so no tool may
+declare a param of that name. A gated call whose tool declares no outputs gets
+a `hint` saying how to wait for it.
+
 **Patterns in params and settings.** A `pattern` in a tool's params, a settings
 field's `validation.pattern` and a connection's template variable or authorize
 parameter pattern run on the server. The install refuses a pattern longer than

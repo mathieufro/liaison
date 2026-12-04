@@ -185,10 +185,16 @@ link rendered from the params, and the read to run. Before the card is
 written, the kernel runs that read through `connector_read` with the stored
 credentials (the manifest's `summarizerContext`, only when the write declares
 a context read): the read's own allow-listed fields, its usual request
-timeout and page budget. The card is titled with the first sentence of the
-operation's description and lists the `METHOD host/path` line, the read's
-last `maxItems` items as quotes of outside text (author, date and text fields
-when the item has them, else its first text-like fields), then every param,
+timeout and page budget. The card is titled with the adapter's
+`approval.title` filled from the params (each value clipped, an unset one
+read as "(none)"), else the first sentence of the operation's description;
+it leads with `approval.warning` (filled the same way) when declared, then
+lists the `METHOD host/path` line, the read's last `maxItems` items as quotes
+of outside text (with `context.fields`, one `field: value` line per listed
+field and item, the values of an array of objects joined and an empty one
+read as "(none)", as many whole items as the room the params leave in the
+card's line budget; without it, author, date and text fields when the item
+has them, else its first text-like fields), then every param,
 a long text one (a reply, a post) in full up to 8000 characters with its line
 breaks, and the link. A context read that fails never blocks the write: the
 approval is staged and the card says the preview could not be loaded. A
@@ -854,6 +860,8 @@ Generated from the JSON Schema by `scripts/api-connector-schema-doc.ts`
 | `operations[].chain[].params` | object | yes | keys match `^[A-Za-z_][A-Za-z0-9_]{0,63}$` | The step's params: a literal, or exactly `{field}`, an output field of the previous step. |
 | `operations[].chain[].params.<key>` | string \| number \| boolean | no | string: length ≤ 2000 |  |
 | `operations[].approval` | object | no |  | A write only: what its approval card shows besides the request, so the person approving sees the record it writes to. Display only, never part of the request. |
+| `operations[].approval.title` | string | no | length 1..150 | The card's title, so it names who or what the write is about (also the step's title inside a sequence and the Home row): a template whose `{param}` placeholders name the write's declared params, each value clipped, an unset one read as (none). Default: the first sentence of the description. |
+| `operations[].approval.warning` | string | no | length 1..200 | A short line the card leads with: what the write does that a reviewer must not miss ("Moves the customer's subscriptions to another address: the old one loses them."). `{param}` placeholders as in `title`. |
 | `operations[].approval.link` | string | no | length ≤ 2048 | An https URL template to the target record, `{param}` placeholders (after the host) naming the write's params, each value URL-encoded. Its host is the baseUrl host or one of `linkHosts`. Left off the card when a placeholder's param is unset. |
 | `operations[].approval.linkLabel` | string | no | length 1..60 | The link's label on the card (default: Open the record). |
 | `operations[].approval.context` | object | no |  | A read of this adapter run at staging with the stored credentials, its last items quoted on the card as the record's current content (author, date and text fields when present). A failed read never blocks the write: the card says the preview could not be loaded. |
@@ -862,6 +870,8 @@ Generated from the JSON Schema by `scripts/api-connector-schema-doc.ts`
 | `operations[].approval.context.params.<key>` | string \| number \| boolean | no | string: length ≤ 2000 |  |
 | `operations[].approval.context.label` | string | no | length 1..80 | The heading of the quoted items (default: Current content). |
 | `operations[].approval.context.maxItems` | integer | no | value 1..20 | How many of the read's last items the card quotes (default 8). |
+| `operations[].approval.context.fields` | array | no | items 1..10 | The read's fields the card lists, one `field: value` line per field and item, each name one the read returns (its allow-listed `fields`). Values in an array of objects are joined (`subscriptions.planName: Starter, Pro`); an empty one reads (none); values stay quoted as outside text. Whole items fill the room the params leave. Without it, the card quotes each item's author, date and text fields. |
+| `operations[].approval.context.fields[]` | string | yes | length ≤ 512 |  |
 <!-- api-connector-schema:end -->
 
 ---

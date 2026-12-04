@@ -88,9 +88,11 @@ import {
   refNotFoundMessage,
   refSpanMessage,
   refUnknownOutputMessage,
+  runAfterHint,
   sequencingHint,
 } from "~/modules/apps/ref-messages"
 import { revealDeclaredSecrets } from "~/modules/apps/reveal-secrets"
+import { RUN_AFTER_ARG, takeRunAfter } from "~/modules/apps/run-after"
 import { resolveToolTimeoutMs } from "~/modules/apps/run-limits"
 import { withAppDimensionAliases } from "~/modules/apps/runtime-helpers"
 import { loadBundle } from "~/modules/apps/sandbox/bundle-loader"
@@ -504,12 +506,13 @@ async function gatedAgentNotesFor(
 }
 
 /** Agent-facing outputs token map + self-teaching hint for a gated block.
- *  Returns {} when the tool declares no referenceableOutputs. */
+ *  A tool that declares no referenceableOutputs gets only the hint to wait for it (`run_after`). */
 function buildSequencingOutputs(
   tool: Pick<NonNullable<ReturnType<typeof toolRegistry.get>>, "referenceableOutputs">,
   approvalRequestId: string,
 ): { outputs?: Record<string, string>; hint?: string } {
-  if (!tool.referenceableOutputs || tool.referenceableOutputs.length === 0) return {}
+  if (!tool.referenceableOutputs || tool.referenceableOutputs.length === 0)
+    return { hint: runAfterHint(approvalRequestId) }
   return {
     outputs: Object.fromEntries(
       tool.referenceableOutputs.map((k) => [k, buildRefToken(approvalRequestId, k)]),
@@ -583,6 +586,12 @@ export interface ExecuteToolCoreOptions extends ExecuteToolParams {
   // origin now fails to compile instead of silently reading as a human click.
   origin: ToolOrigin
   callChain?: string[]
+  /**
+   * The earlier parked calls this one must run after, from the reserved
+   * `run_after` argument (already stripped from `params`): set by
+   * `executeToolCore` itself, never by a caller.
+   */
+  sequenceAfter?: FoundRef[]
   /**
    * The sandbox execution this call was dispatched FROM, as a per-execution id
    * (the sandbox bridge's `ctx.executeTool` passes the token of the execution
@@ -1010,6 +1019,8 @@ export function personRefusalError(
 export async function computeSkipGate(a: {
   gated: boolean
   isDirectHumanCall: boolean
+  /** The call names earlier parked calls it runs after (`run_after`): it defers like an @ref step. */
+  sequenceAfter?: boolean
   /** A person's own call: whether they hold every one of the tool's OWN
    *  `requiredScopes` (checkToolScopes). This, not the approve scope, decides
    *  whether their call runs. Read only when `isDirectHumanCall`. */
@@ -1127,7 +1138,7 @@ export async function computeSkipGate(a: {
   // BEFORE the non-gated skip AND the human-approver bypass so an @ref step is
   // never executed inline. (Also keeps the pre-existing invariant that an @ref
   // step can never be auto-approved by a loosen policy.)
-  const mustSequence = findRefTokens(a.validatedParams).length > 0
+  const mustSequence = findRefTokens(a.validatedParams).length > 0 || a.sequenceAfter === true
   const base = {
     effectiveGated: composed.gated,
     mustSequence,
@@ -2360,6 +2371,8 @@ async function resolveBundleForRefs(
     // failure. Closes the "dumb model gets a token that won't resolve" hole.
     const rowById = new Map(rows.map((r) => [r.id, r]))
     for (const ref of refs) {
+      // A `run_after` step cites no value: there is no key to check.
+      if (ref.outputKey === "") continue
       const row = rowById.get(ref.approvalId)
       if (!row) continue // unreachable — rows.length === ids.length asserted above
       const [refApp, refName] = row.tool_name.split(":")
@@ -2598,6 +2611,7 @@ export async function validateRefSources(
     // `referenceableOutputs` — pre-empt late cascade failures from typo'd keys.
     const rowById = new Map(rows.map((r) => [r.id, r]))
     for (const ref of refs) {
+      if (ref.outputKey === "") continue // a `run_after` step: no value, no key
       const row = rowById.get(ref.approvalId)
       if (!row) continue
       const [refApp, refName] = row.tool_name.split(":")
@@ -4397,10 +4411,52 @@ function callToolRefTarget(
       `No tool named "${name}" is available to you, so nothing was staged. Call the tool by its exact name, with its arguments in "arguments".`,
     )
   }
-  return { toolName, params: args ?? {} }
+  // A `run_after` given beside `name` belongs to the call it names.
+  const outerAfter = (params as Record<string, unknown> | null)?.[RUN_AFTER_ARG]
+  const innerParams = args ?? {}
+  if (
+    outerAfter !== undefined &&
+    innerParams !== null &&
+    typeof innerParams === "object" &&
+    !Array.isArray(innerParams) &&
+    !Object.hasOwn(innerParams, RUN_AFTER_ARG)
+  ) {
+    return { toolName, params: { ...innerParams, [RUN_AFTER_ARG]: outerAfter } }
+  }
+  return { toolName, params: innerParams }
+}
+
+/** True when a `kernel:call_tool` call carries `run_after`, beside `name` or in `arguments`. */
+function callToolRunsAfter(params: unknown): boolean {
+  const p = params as Record<string, unknown> | null
+  if (!p || typeof p !== "object") return false
+  const args = p.arguments as Record<string, unknown> | null
+  return (
+    Object.hasOwn(p, RUN_AFTER_ARG) ||
+    (args !== null && typeof args === "object" && Object.hasOwn(args, RUN_AFTER_ARG))
+  )
 }
 
 export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<ExecuteToolEnvelope> {
+  // `run_after` is the platform's, not the tool's: taken off the params before anything reads
+  // them (schema, handler, summarizer, payload), kept only to place the call after those steps.
+  if (opts.sequenceAfter === undefined && opts.toolName !== CALL_TOOL_CANONICAL) {
+    const taken = takeRunAfter(opts.params)
+    if (taken !== null) {
+      if ("error" in taken) {
+        return {
+          error: markRefusedBeforeRun(
+            { code: "invalid_ref", message: `invalid_ref: ${taken.error}`, retryable: true },
+            opts.toolName,
+          ),
+        }
+      }
+      return executeToolCore({ ...opts, params: taken.params, sequenceAfter: taken.refs })
+    }
+  }
+  const afterRefs = opts.sequenceAfter ?? []
+  /** The earlier steps this call depends on: the @ref tokens in `value`, and its `run_after`. */
+  const callRefs = (value: unknown): FoundRef[] => [...findRefTokens(value), ...afterRefs]
   const callChain = opts.callChain ?? []
   // A non-empty INCOMING chain means this dispatch was made from inside another
   // app's handler, which is still holding its sandbox worker while it awaits
@@ -4423,10 +4479,19 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
   // that tool's step, under its own gate, summary and scopes. `kernel:call_tool`
   // runs nothing itself, so staged as the step it approved "successfully" while
   // the write it stood for never ran.
-  if (opts.toolName === CALL_TOOL_CANONICAL && findRefTokens(opts.params).length > 0) {
+  // So is one that sequences it with `run_after` (beside `name` or in `arguments`).
+  if (
+    opts.toolName === CALL_TOOL_CANONICAL &&
+    (findRefTokens(opts.params).length > 0 || callToolRunsAfter(opts.params))
+  ) {
     const inner = callToolRefTarget(opts.orgId, opts.params)
     if ("error" in inner) return { error: inner.error }
-    return executeToolCore({ ...opts, toolName: inner.toolName, params: inner.params })
+    return executeToolCore({
+      ...opts,
+      toolName: inner.toolName,
+      params: inner.params,
+      sequenceAfter: undefined,
+    })
   }
 
   const colonIdx = opts.toolName.indexOf(":")
@@ -4936,7 +5001,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
           (await sequencedStepWithinHeadAudience({
             orgId: opts.orgId,
             requesterUserId,
-            approvalIds: findRefTokens(opts.params).map((r) => r.approvalId),
+            approvalIds: callRefs(opts.params).map((r) => r.approvalId),
             taintScopes: knownTaint,
           }))
         if (!withinHead) {
@@ -4946,7 +5011,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
           const widened = await widenSequencedStepHeads({
             orgId: opts.orgId,
             requesterUserId,
-            approvalIds: findRefTokens(opts.params).map((r) => r.approvalId),
+            approvalIds: callRefs(opts.params).map((r) => r.approvalId),
             taintScopes: knownTaint,
           })
           if (!widened.ok) {
@@ -4975,7 +5040,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
         // or decide it. The requester and the members of the conversation its card surfaces in
         // are still judged (rule 6c): the card shows the draft to them before anyone decides.
         const draftReadScope = sharedSurfaceDraftReadScope(opts.toolName)
-        if (findRefTokens(opts.params).length > 0) {
+        if (callRefs(opts.params).length > 0) {
           const judged = await judgeSequencedStep()
           if (judged.park) taintForcedApprovalScopes = [...new Set(knownTaint)].sort()
           else {
@@ -5021,7 +5086,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
         taintForcedApprovalScopes === null &&
         !allowedBySinkReaders &&
         taintTool.gated !== true &&
-        findRefTokens(opts.params).length > 0
+        callRefs(opts.params).length > 0
       ) {
         const judged = await judgeSequencedStep()
         if (judged.park) taintForcedApprovalScopes = [...new Set(knownTaint)].sort()
@@ -5993,7 +6058,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
     !hostGated &&
     !paramGated &&
     !taintEscalated &&
-    findRefTokens(validatedParams).length === 0 &&
+    callRefs(validatedParams).length === 0 &&
     !currentRunContext()?.routineId &&
     !(await evaluateApprovalPolicy({
       orgId: opts.orgId,
@@ -6220,7 +6285,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
       }),
     }
   }
-  if (taintForcedApprovalScopes !== null && findRefTokens(validatedParams).length === 0) {
+  if (taintForcedApprovalScopes !== null && callRefs(validatedParams).length === 0) {
     const refusal = await noTaintDeciderRefusal(restrictedAsReadScopes(taintForcedApprovalScopes))
     if (refusal) return refusal
   }
@@ -6323,6 +6388,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
     // A write the scope taint parks (rule 8) is gated for this call, whatever its declaration.
     gated: (tool.gated ?? false) || hostGated || paramGated || taintForcedApprovalScopes !== null,
     isDirectHumanCall,
+    sequenceAfter: afterRefs.length > 0,
     personHoldsToolScopes: scopeCheck.authorized,
     requesterCanApprove: callerCanApprove,
     orgId: opts.orgId,
@@ -6479,7 +6545,8 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
         : baseSummary
     // Scan the validated params for @ref tokens. If present, this gated call is a
     // sequenced step depending on a prior approval — link it into a bundle.
-    const refs = findRefTokens(validatedParams)
+    // ...or names it in `run_after` (a step that needs no value, only the order).
+    const refs = callRefs(validatedParams)
     // A sequenced step's summarizer saw the literal tokens (its params carry
     // `@ref:<uuid>:<key>` placeholders), so the card would show raw token noise
     // ("Stage return label for draft @ref:0b12…") to the human deciding the

@@ -2804,6 +2804,7 @@
       "discountPercentOff": "Remise : {{pct}} %",
       "discountFixedAmount": "Remise : montant fixe de {{amount}}",
       "minimumNone": "Achat minimum : aucun",
+      "fieldNone": "{{field}} : (aucun)",
       "minimumItems": "Achat minimum : au moins {{n}} article(s)",
       "minimumSubtotal": "Achat minimum : sous-total d'au moins {{amount}} (devise de la boutique)",
       "availableAll": "Pour : tous les clients",

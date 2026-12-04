@@ -2807,6 +2807,7 @@
       "discountPercentOff": "Discount: {{pct}}% off",
       "discountFixedAmount": "Discount: fixed amount {{amount}}",
       "minimumNone": "Minimum purchase: none",
+      "fieldNone": "{{field}}: (none)",
       "minimumItems": "Minimum purchase: at least {{n}} item(s)",
       "minimumSubtotal": "Minimum purchase: order subtotal of at least {{amount}} (store currency)",
       "availableAll": "Available to: all customers",

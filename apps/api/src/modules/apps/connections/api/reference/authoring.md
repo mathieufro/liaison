@@ -345,6 +345,17 @@ The save checks these too, each with the path of the offending value:
   read is a read of this adapter, its params covering its required ones; at
   staging its last `maxItems` items are quoted on the approval card, above the
   full text of the draft. A failed context read never blocks the write.
+  A write that moves, grants or removes something a person must not approve
+  blind (a customer's subscriptions moved from one email to another) also
+  names who and what: `"title": "Move subscriptions from {fromEmail} to
+  {toEmail}"` (the card's title, `{param}` placeholders of the write's
+  declared params), `"warning": "Moves every subscription of {fromEmail}: that
+  address loses them."` (the card's first line), and `"context": {"read":
+  "get_customer", "params": {"email": "{fromEmail}"}, "fields": ["email",
+  "subscriptions.planName"]}`: one `field: value` line per listed field, the
+  values of an array of objects joined (`subscriptions.planName: Starter,
+  Pro`). Each listed field is one the read returns; a placeholder naming no
+  declared param is refused at save.
 - **Param formats** (`format` on a string param: `email`, `date` as `YYYY-MM-DD`,
   `date-time` as RFC 3339 with an offset, `uri`, `uuid`) are enforced on every call,
   before any request (`invalid_params`).
@@ -483,6 +494,8 @@ marks the fields of one variant of a union.
 | `operations[].chain[].params` | object | yes | keys match `^[A-Za-z_][A-Za-z0-9_]{0,63}$` | The step's params: a literal, or exactly `{field}`, an output field of the previous step. |
 | `operations[].chain[].params.<key>` | string \| number \| boolean | no | string: length ≤ 2000 |  |
 | `operations[].approval` | object | no |  | A write only: what its approval card shows besides the request, so the person approving sees the record it writes to. Display only, never part of the request. |
+| `operations[].approval.title` | string | no | length 1..150 | The card's title, so it names who or what the write is about (also the step's title inside a sequence and the Home row): a template whose `{param}` placeholders name the write's declared params, each value clipped, an unset one read as (none). Default: the first sentence of the description. |
+| `operations[].approval.warning` | string | no | length 1..200 | A short line the card leads with: what the write does that a reviewer must not miss ("Moves the customer's subscriptions to another address: the old one loses them."). `{param}` placeholders as in `title`. |
 | `operations[].approval.link` | string | no | length ≤ 2048 | An https URL template to the target record, `{param}` placeholders (after the host) naming the write's params, each value URL-encoded. Its host is the baseUrl host or one of `linkHosts`. Left off the card when a placeholder's param is unset. |
 | `operations[].approval.linkLabel` | string | no | length 1..60 | The link's label on the card (default: Open the record). |
 | `operations[].approval.context` | object | no |  | A read of this adapter run at staging with the stored credentials, its last items quoted on the card as the record's current content (author, date and text fields when present). A failed read never blocks the write: the card says the preview could not be loaded. |
@@ -491,6 +504,8 @@ marks the fields of one variant of a union.
 | `operations[].approval.context.params.<key>` | string \| number \| boolean | no | string: length ≤ 2000 |  |
 | `operations[].approval.context.label` | string | no | length 1..80 | The heading of the quoted items (default: Current content). |
 | `operations[].approval.context.maxItems` | integer | no | value 1..20 | How many of the read's last items the card quotes (default 8). |
+| `operations[].approval.context.fields` | array | no | items 1..10 | The read's fields the card lists, one `field: value` line per field and item, each name one the read returns (its allow-listed `fields`). Values in an array of objects are joined (`subscriptions.planName: Starter, Pro`); an empty one reads (none); values stay quoted as outside text. Whole items fill the room the params leave. Without it, the card quotes each item's author, date and text fields. |
+| `operations[].approval.context.fields[]` | string | yes | length ≤ 512 |  |
 <!-- api-connector-schema:end -->
 
 ## Example: a WooCommerce shop [woocommerce]
