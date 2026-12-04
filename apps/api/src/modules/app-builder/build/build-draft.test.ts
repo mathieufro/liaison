@@ -125,10 +125,20 @@ describe("buildDraft: a valid draft", () => {
   }, 60_000)
 
   test("leaves no temp dir behind", async () => {
-    const before = readdirSync(tmpdir()).filter((n) => n.startsWith("liaison-draft-")).length
-    await build(draft())
-    const after = readdirSync(tmpdir()).filter((n) => n.startsWith("liaison-draft-")).length
-    expect(after).toBeLessThanOrEqual(before)
+    // A temp root of this test's own: the shared one also holds the drafts that builds in
+    // other test processes have in flight, so a count there races with them.
+    const root = mkdtempSync(join(tmpdir(), "build-draft-test-"))
+    const saved = process.env.TMPDIR
+    process.env.TMPDIR = root
+    try {
+      const r = await build(draft())
+      expect(r.ok).toBe(true)
+      expect(readdirSync(root).filter((n) => n.startsWith("liaison-draft-"))).toEqual([])
+    } finally {
+      if (saved === undefined) delete process.env.TMPDIR
+      else process.env.TMPDIR = saved
+      rmSync(root, { recursive: true, force: true })
+    }
   }, 30_000)
 })
 
