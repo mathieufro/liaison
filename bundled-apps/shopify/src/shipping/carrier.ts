@@ -11,6 +11,9 @@
 //   per unit; `currency` is the shop's base currency, never the buyer's;
 // - `order_totals` covers the cart's merchandise, which can include lines absent
 //   from `items` (lines that need no shipping, or another origin's lines);
+// - `items` lists only the lines that need shipping; each carries its line item
+//   `properties` (an object, or null), which is how a storefront describes the
+//   lines Shopify leaves out (see `readCartHints`);
 // - each rate needs service_name, service_code, total_price (subunits, as a
 //   string), description and currency; an empty list means "cannot quote", a 4xx
 //   or 5xx makes Shopify show its backup rates; there is no retry.
@@ -21,13 +24,23 @@ import type { AppContext } from "@liaison/app-sdk"
 import { getShopifyClient } from "../lib/get-client"
 import type { ShopifyClient } from "../lib/shopify-client"
 import {
+  cartHintNames,
   configForChannel,
+  countsNonShipping,
+  type Grid,
   parseShippingConfig,
   type ShippingConfig,
   type ShippingRule,
   usesPresentmentCurrency,
 } from "./config"
-import { type Cart, type CartLine, gridOnlyQuote, type Quote, quote } from "./engine"
+import {
+  type Cart,
+  type CartLine,
+  gridOnlyQuote,
+  type Presentment,
+  type Quote,
+  quote,
+} from "./engine"
 import { loadGrid, SHIPPING_COLLECTION, type ShippingStoreCtx } from "./grid-source"
 
 export const CONFIG_DOC = "config"
@@ -44,6 +57,8 @@ export interface CarrierItem {
   requires_shipping: boolean
   product_id?: number | string | null
   variant_id?: number | string | null
+  /** Line item properties, values as strings. */
+  properties?: Record<string, string> | null
 }
 
 export interface CarrierRequest {
@@ -67,6 +82,24 @@ export interface CarrierRate {
 const isRec = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v)
 
+/** Line item properties as `{ name: value }`: Shopify sends an object; a `[{name, value}]` list is read too. */
+export function readProperties(raw: unknown): Record<string, string> | null {
+  const out: Record<string, string> = {}
+  const put = (name: unknown, value: unknown) => {
+    if (typeof name !== "string") return
+    if (typeof value === "string") out[name] = value
+    else if (typeof value === "number" && Number.isFinite(value)) out[name] = String(value)
+  }
+  if (Array.isArray(raw)) {
+    for (const p of raw) if (isRec(p)) put(p.name, p.value)
+  } else if (isRec(raw)) {
+    for (const [name, value] of Object.entries(raw)) put(name, value)
+  } else {
+    return null
+  }
+  return Object.keys(out).length > 0 ? out : null
+}
+
 /** The rate request, or the reason it is not one. */
 export function parseCarrierRequest(payload: unknown): CarrierRequest | string {
   const rate = isRec(payload) ? payload.rate : undefined
@@ -84,6 +117,7 @@ export function parseCarrierRequest(payload: unknown): CarrierRequest | string {
     if (![quantity, grams, price].every(Number.isFinite)) {
       return `rate.items[${i}] has a quantity, grams or price that is not a number`
     }
+    const properties = readProperties(it.properties)
     items.push({
       sku: typeof it.sku === "string" ? it.sku : null,
       quantity,
@@ -98,6 +132,7 @@ export function parseCarrierRequest(payload: unknown): CarrierRequest | string {
         typeof it.variant_id === "number" || typeof it.variant_id === "string"
           ? it.variant_id
           : null,
+      ...(properties ? { properties } : {}),
     })
   }
   const totals = isRec(rate.order_totals) ? rate.order_totals : undefined
@@ -125,10 +160,56 @@ export function parseCarrierRequest(payload: unknown): CarrierRequest | string {
   }
 }
 
-/** What Shopify does not send but a rule may need: product tags, the buyer's currency. */
+/** What Shopify does not send but a rule may need: product tags, the buyer's currency, the non-shipping lines. */
 export interface CartEnrichment {
   tagsByProduct?: Record<string, string[]>
-  presentment?: { currency: string; perShopUnit: number }
+  presentment?: Presentment
+  /** What the enrichment could not read (a line with no price for the destination). */
+  problems?: string[]
+  nonShipping?: { items: number; subtotal: number }
+}
+
+export interface CartHintsRead {
+  /** The units and subtotal (buyer's currency) of the non-shipping lines; null when no line carries them. */
+  hint: { items: number; subtotal: number } | null
+  /** Values that could not be read (counted as 0), for one log line per call. */
+  problems: string[]
+}
+
+const INTEGER = /^\d+$/
+const DECIMAL = /^\d+(\.\d+)?$/
+
+/**
+ * The storefront's description of the cart's lines that need no shipping, which Shopify leaves
+ * out of its rate request: line item properties on the shipped lines (names from the config,
+ * `_nonshipping_items` and `_nonshipping_subtotal` by default), every line carrying the same
+ * values. The largest value across lines counts; an absent or unreadable one counts as 0.
+ */
+export function readCartHints(
+  req: CarrierRequest,
+  names: { nonShippingItems: string; nonShippingSubtotal: string },
+): CartHintsRead {
+  let items: number | null = null
+  let subtotal: number | null = null
+  const problems: string[] = []
+  for (const [i, it] of req.items.entries()) {
+    const props = it.properties
+    if (!props) continue
+    const rawItems = props[names.nonShippingItems]
+    if (rawItems !== undefined) {
+      const v = rawItems.trim()
+      if (INTEGER.test(v)) items = Math.max(items ?? 0, Number(v))
+      else problems.push(`items[${i}] ${names.nonShippingItems} is not a whole number`)
+    }
+    const rawSubtotal = props[names.nonShippingSubtotal]
+    if (rawSubtotal !== undefined) {
+      const v = rawSubtotal.trim()
+      if (DECIMAL.test(v)) subtotal = Math.max(subtotal ?? 0, Number(v))
+      else problems.push(`items[${i}] ${names.nonShippingSubtotal} is not an amount like 79.00`)
+    }
+  }
+  if (items === null && subtotal === null) return { hint: null, problems }
+  return { hint: { items: items ?? 0, subtotal: subtotal ?? 0 }, problems }
 }
 
 /** A Shopify subunit amount (1999) in major units (19.99). */
@@ -160,6 +241,7 @@ export function cartFromCarrierRequest(req: CarrierRequest, extra: CartEnrichmen
     ...(subtotal !== undefined ? { subtotal: major(subtotal) } : {}),
     ...(extra.presentment ? { presentment: extra.presentment } : {}),
     ...(req.customer?.tags ? { customerTags: req.customer.tags } : {}),
+    ...(extra.nonShipping ? { nonShipping: extra.nonShipping } : {}),
   }
 }
 
@@ -185,10 +267,19 @@ export function toCarrierRates(q: Quote, now: Date = new Date()): CarrierRate[] 
   }))
 }
 
-/** What the rules read that Shopify's request lacks: the buyer's currency, product tags. */
-export function enrichmentNeeds(rules: ShippingRule[]): { prices: boolean; tags: boolean } {
+/**
+ * What the rules read that Shopify's request lacks: the buyer's currency (for a per-currency
+ * bound, or to convert a hinted non-shipping subtotal a `countNonShipping` rule compares), product tags.
+ */
+export function enrichmentNeeds(
+  rules: ShippingRule[],
+  hintedSubtotal = false,
+): { prices: boolean; tags: boolean } {
+  const convertsHint =
+    hintedSubtotal &&
+    rules.some((r) => r.when.countNonShipping && (r.when.minSubtotal || r.when.maxSubtotal))
   return {
-    prices: usesPresentmentCurrency(rules),
+    prices: usesPresentmentCurrency(rules) || convertsHint,
     tags: rules.some((r) =>
       [r.when.anyLine, r.when.noLine, r.when.onlyLines].some((m) => m?.tags && m.tags.length > 0),
     ),
@@ -203,7 +294,6 @@ const ENRICH_QUERY = `
     variants: nodes(ids: $variantIds) @include(if: $withPrices) {
       ... on ProductVariant {
         id
-        price
         contextualPricing(context: { country: $country }) { price { amount currencyCode } }
       }
     }
@@ -216,7 +306,6 @@ const ENRICH_QUERY = `
 interface EnrichData {
   variants?: Array<{
     id?: string
-    price?: string
     contextualPricing?: { price?: { amount?: string; currencyCode?: string } }
   } | null>
   products?: Array<{ id?: string; tags?: string[] } | null>
@@ -225,9 +314,12 @@ interface EnrichData {
 const tail = (gid: string): string => gid.slice(gid.lastIndexOf("/") + 1)
 
 /**
- * Read what the rules need and Shopify's request lacks, in one Admin API call:
- * product tags, and the buyer's currency with its rate to the shop's (the ratio of
- * the destination's prices to the shop's prices of the cart's variants).
+ * Read what the rules need and Shopify's request lacks, in one Admin API call: product tags,
+ * and the buyer's currency with the cart's subtotal at the destination's prices (the market's
+ * price list, `contextualPricing`). Shopify sends its prices converted to the shop's currency at
+ * an exchange rate, which a price list does not follow: the buyer's subtotal is never derived
+ * from them. Their ratio only gives the rate to convert a buyer-currency amount (a hinted
+ * non-shipping subtotal) to shop currency.
  */
 export async function enrichCart(
   client: ShopifyClient,
@@ -258,24 +350,39 @@ export async function enrichCart(
     }
   }
   if (withPrices) {
-    const qty = new Map<string, number>()
-    for (const i of req.items) {
-      if (i.variant_id != null)
-        qty.set(String(i.variant_id), (qty.get(String(i.variant_id)) ?? 0) + i.quantity)
-    }
-    let shop = 0
-    let local = 0
-    let currency: string | null = null
+    const prices = new Map<string, { amount: number; currency: string }>()
     for (const v of data.variants ?? []) {
       const amount = Number(v?.contextualPricing?.price?.amount)
       const code = v?.contextualPricing?.price?.currencyCode
-      const q = v?.id ? qty.get(tail(v.id)) : undefined
-      if (!v?.id || !code || q === undefined || !Number.isFinite(amount)) continue
-      currency ??= code
-      shop += Number(v.price) * q
-      local += amount * q
+      if (v?.id && code && Number.isFinite(amount))
+        prices.set(tail(v.id), { amount, currency: code })
     }
-    if (currency && shop > 0) out.presentment = { currency, perShopUnit: local / shop }
+    let sent = 0
+    let local = 0
+    let currency: string | null = null
+    const unpriced: string[] = []
+    for (const [i, item] of req.items.entries()) {
+      const price = item.variant_id != null ? prices.get(String(item.variant_id)) : undefined
+      if (!price || (currency !== null && price.currency !== currency)) {
+        unpriced.push(item.variant_id != null ? `variant ${item.variant_id}` : `items[${i}]`)
+        continue
+      }
+      currency ??= price.currency
+      local += price.amount * item.quantity
+      sent += major(item.price) * item.quantity
+    }
+    if (currency) {
+      out.presentment = {
+        currency,
+        subtotal: unpriced.length === 0 ? Math.round(local * 100) / 100 : null,
+        perShopUnit: sent > 0 ? local / sent : 0,
+      }
+    }
+    if (unpriced.length > 0) {
+      out.problems = [
+        `no ${currency ?? "buyer-currency"} price for ${req.destination.country} on ${unpriced.join(", ")}: per-currency bounds do not hold (grid price)`,
+      ]
+    }
   }
   return out
 }
@@ -284,6 +391,8 @@ export interface ShopifyQuote {
   quote: Quote
   /** What could not be read and why; the quote then ran without it. */
   warnings: string[]
+  /** The storefront's non-shipping hints as read (null when no rule counts non-shipping lines). */
+  hints: CartHintsRead | null
 }
 
 /** A config, or why there is none. */
@@ -320,19 +429,68 @@ export async function quoteCarrierRequest(
   if (grid.currency !== req.currency) {
     throw new Error(`the grid is in ${grid.currency} and the shop in ${req.currency}`)
   }
+  return quoteRequest(grid, rules, config, req, client)
+}
+
+/**
+ * The one quoting path of the checkout and of `shipping_rates_preview`: read the non-shipping
+ * hints, read from Shopify what the rules need and `given` does not hold, quote. A failure after
+ * the grid is known gives the grid price.
+ */
+export async function quoteRequest(
+  grid: Grid,
+  rules: ShippingRule[],
+  config: ShippingConfig,
+  req: CarrierRequest,
+  client: () => Promise<ShopifyClient>,
+  given: CartEnrichment = {},
+): Promise<ShopifyQuote> {
   const warnings: string[] = []
-  let extra: CartEnrichment = {}
+  const hints = countsNonShipping(rules) ? readCartHints(req, cartHintNames(config)) : null
+  const nonShipping = hints?.hint ?? undefined
+  let extra: CartEnrichment = { ...given, ...(nonShipping ? { nonShipping } : {}) }
   try {
-    const needs = enrichmentNeeds(rules)
-    if (needs.prices || needs.tags) extra = await enrichCart(await client(), req, needs)
+    const needs = enrichmentNeeds(rules, (nonShipping?.subtotal ?? 0) > 0)
+    const missing = { prices: needs.prices && !given.presentment, tags: needs.tags }
+    if (missing.prices || missing.tags) {
+      extra = { ...extra, ...(await enrichCart(await client(), req, missing)) }
+    }
   } catch (err) {
     warnings.push(`product tags and the buyer's currency could not be read: ${String(err)}`)
   }
+  warnings.push(...(extra.problems ?? []))
   try {
-    return { quote: quote(grid, rules, cartFromCarrierRequest(req, extra)), warnings }
+    return { quote: quote(grid, rules, cartFromCarrierRequest(req, extra)), warnings, hints }
   } catch (err) {
     warnings.push(`the rules failed, the grid price applies: ${String(err)}`)
-    return { quote: gridOnlyQuote(grid, cartFromCarrierRequest(req)), warnings }
+    return { quote: gridOnlyQuote(grid, cartFromCarrierRequest(req)), warnings, hints }
+  }
+}
+
+/**
+ * One log line per rate request, without personal data: the destination country, the lines and
+ * units, the non-shipping hints read, what each service came out as (the rule that fired, "grid"
+ * for the grid price, "hidden" or "no_grid_rate") and how long the answer took.
+ */
+export function carrierCallSummary(
+  req: CarrierRequest,
+  result: ShopifyQuote,
+  durationMs: number,
+): Record<string, unknown> {
+  const services: Record<string, string> = {}
+  for (const e of result.quote.explanation) {
+    services[e.serviceCode] = e.outcome === "rate" ? (e.rule ?? "grid") : e.outcome
+  }
+  return {
+    country: req.destination.country,
+    lines: req.items.length,
+    units: req.items.reduce((n, i) => n + i.quantity, 0),
+    hints: result.hints?.hint ?? null,
+    hintsCounted: result.quote.nonShippingHints,
+    services,
+    rates: result.quote.rates.length,
+    degraded: result.warnings.length > 0,
+    durationMs,
   }
 }
 
@@ -354,6 +512,16 @@ export async function carrierRatesHandler(
   payload: unknown,
   ctx: AppContext,
 ): Promise<{ status: number; body: unknown }> {
+  return carrierRates(payload, ctx, lazyClient(ctx))
+}
+
+/** `carrierRatesHandler` with its Shopify client given. */
+export async function carrierRates(
+  payload: unknown,
+  ctx: ShippingStoreCtx,
+  client: () => Promise<ShopifyClient>,
+): Promise<{ status: number; body: unknown }> {
+  const started = Date.now()
   const req = parseCarrierRequest(payload)
   if (typeof req === "string") return { status: 400, body: req }
   const loaded = await loadShippingConfig(ctx)
@@ -363,7 +531,7 @@ export async function carrierRatesHandler(
   }
   let result: ShopifyQuote
   try {
-    result = await quoteCarrierRequest(ctx, loaded.config, req, lazyClient(ctx))
+    result = await quoteCarrierRequest(ctx, loaded.config, req, client)
   } catch (err) {
     ctx.logger.error("carrier rates: no grid", {
       err: String(err),
@@ -372,5 +540,11 @@ export async function carrierRatesHandler(
     return { status: 503, body: `no shipping grid: ${String(err)}` }
   }
   for (const w of result.warnings) ctx.logger.error("carrier rates: degraded quote", { warning: w })
+  if (result.hints && result.hints.problems.length > 0) {
+    ctx.logger.warn("carrier rates: unreadable non-shipping hints, counted as 0", {
+      problems: result.hints.problems,
+    })
+  }
+  ctx.logger.info("carrier rates: quoted", carrierCallSummary(req, result, Date.now() - started))
   return { status: 200, body: { rates: toCarrierRates(result.quote) } }
 }

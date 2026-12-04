@@ -23,6 +23,20 @@ import {
   serviceCode,
 } from "./config"
 
+/**
+ * The buyer's currency, as the channel can tell it. A channel may send its prices converted to
+ * the shop's currency at an exchange rate, while a market prices in the buyer's currency from its
+ * own price list: a per-currency bound compares `subtotal` (the market's prices), never a
+ * conversion of the sent prices.
+ */
+export interface Presentment {
+  currency: string
+  /** The listed lines at the buyer's prices for the destination; null when a line has none. */
+  subtotal: number | null
+  /** Buyer-currency units per shop-currency unit, as the channel converted the sent prices. */
+  perShopUnit: number
+}
+
 export interface CartLine {
   productId?: string
   variantId?: string
@@ -42,8 +56,14 @@ export interface Cart {
   /** The cart's merchandise subtotal in shop currency, when the channel knows lines it did not send; else the lines' sum. */
   subtotal?: number
   /** The buyer's currency and its units per shop-currency unit; absent when the channel cannot tell. */
-  presentment?: { currency: string; perShopUnit: number }
+  presentment?: Presentment
   customerTags?: string[]
+  /**
+   * Lines that need no shipping and the channel left out of `lines`, as the storefront described
+   * them (see `cartHints`): their units, and their subtotal in the buyer's currency (major units).
+   * Read only by `countNonShipping` rules; ignored when `lines` holds a non-shipping line itself.
+   */
+  nonShipping?: { items: number; subtotal: number }
 }
 
 export interface QuotedRate {
@@ -81,6 +101,11 @@ export interface Quote {
   explanation: ServiceExplanation[]
   /** What the engine could not know about this cart (e.g. the buyer's currency). */
   notes: string[]
+  /**
+   * The non-shipping lines the `countNonShipping` rules counted from the cart's hints: units, and
+   * subtotal in shop currency (null when it could not be converted). Null when none were used.
+   */
+  nonShippingHints: { items: number; subtotal: number | null } | null
 }
 
 /** The facts every condition reads, computed once per cart. */
@@ -90,6 +115,11 @@ interface CartFacts {
   shippingItems: number
   allItems: number
   subtotal: number
+  /** The items and subtotal a `countNonShipping` rule reads: with the hinted non-shipping lines. */
+  allItemsWithHints: number
+  subtotalWithHints: number
+  /** The hinted non-shipping subtotal as the storefront wrote it, in the buyer's currency. */
+  hintBuyerSubtotal: number
   /** Every country some rule names in `destination.countries` (what `restOfWorld` excludes). */
   namedCountries: Set<string>
 }
@@ -121,7 +151,45 @@ function lineMatches(line: CartLine, m: LineMatch): boolean {
   return false
 }
 
-function facts(cart: Cart, rules: ShippingRule[]): CartFacts {
+/**
+ * The hinted non-shipping lines to count, in shop currency, or null when there are none to use:
+ * the cart lists a non-shipping line itself (the hints would count it twice), or no rule counts
+ * them. The subtotal is the buyer's currency: without its rate it is left out (never a discount
+ * by guess) and a note says so.
+ */
+function usableHints(cart: Cart, rules: ShippingRule[], notes: string[]): UsedHints | null {
+  const hint = cart.nonShipping
+  if (!hint || (hint.items <= 0 && hint.subtotal <= 0)) return null
+  if (!rules.some((r) => r.when.countNonShipping)) return null
+  if (cart.lines.some((l) => !l.requiresShipping)) {
+    notes.push(
+      "The cart lists its non-shipping lines: the storefront's non-shipping hints are ignored.",
+    )
+    return null
+  }
+  if (hint.subtotal <= 0) return { items: hint.items, subtotal: 0, buyerSubtotal: 0 }
+  const p = cart.presentment
+  if (!p || !(p.perShopUnit > 0)) {
+    notes.push(
+      "The buyer's currency is unknown: the hinted non-shipping subtotal is not counted (their items are).",
+    )
+    return { items: hint.items, subtotal: null, buyerSubtotal: 0 }
+  }
+  return {
+    items: hint.items,
+    subtotal: round2(hint.subtotal / p.perShopUnit),
+    buyerSubtotal: hint.subtotal,
+  }
+}
+
+/** The hints counted: units, subtotal in shop currency (null: no rate), and as written (buyer's currency). */
+interface UsedHints {
+  items: number
+  subtotal: number | null
+  buyerSubtotal: number
+}
+
+function facts(cart: Cart, rules: ShippingRule[], hints: UsedHints | null): CartFacts {
   let shippingGrams = 0
   let shippingItems = 0
   let allItems = 0
@@ -136,12 +204,19 @@ function facts(cart: Cart, rules: ShippingRule[]): CartFacts {
   }
   const namedCountries = new Set<string>()
   for (const r of rules) for (const c of r.when.destination?.countries ?? []) namedCountries.add(c)
+  const subtotal = round2(cart.subtotal ?? linesTotal)
+  // The channel's own subtotal may already cover the lines it did not list (Shopify's
+  // order_totals does): the larger of the two, so a hinted line never counts twice.
+  const hinted = hints?.subtotal ? round2(linesTotal + hints.subtotal) : 0
   return {
     cart,
     shippingGrams,
     shippingItems,
     allItems,
-    subtotal: round2(cart.subtotal ?? linesTotal),
+    subtotal,
+    allItemsWithHints: allItems + (hints?.items ?? 0),
+    subtotalWithHints: Math.max(subtotal, hinted),
+    hintBuyerSubtotal: hints?.buyerSubtotal ?? 0,
     namedCountries,
   }
 }
@@ -149,23 +224,31 @@ function facts(cart: Cart, rules: ShippingRule[]): CartFacts {
 type MoneyBound = NonNullable<RuleConditions["minSubtotal"]>
 
 /**
- * The cart subtotal to compare with a money bound, and the bound: in the buyer's
- * currency when the bound lists it and the channel told it, else in shop currency.
- * Null when neither applies (the condition then fails: never a discount by guess).
+ * The cart subtotal to compare with a money bound, and the bound: in the buyer's currency when
+ * the bound lists it and the channel told it (the market's prices of the lines, plus the hinted
+ * non-shipping subtotal as written, for a `countNonShipping` rule), else in shop currency.
+ * A string when the bound cannot be checked (the condition then fails: never a discount by guess).
  */
 function boundValue(
   bound: MoneyBound,
   f: CartFacts,
-): { value: number; limit: number; currency: string } | null {
+  subtotal: number,
+  countNonShipping: boolean,
+): { value: number; limit: number; currency: string } | string {
   const p = f.cart.presentment
   const perCurrency = p ? bound.perCurrency?.[p.currency] : undefined
   if (p && perCurrency !== undefined) {
-    return { value: round2(f.subtotal * p.perShopUnit), limit: perCurrency, currency: p.currency }
+    if (p.subtotal === null) {
+      return `the cart's ${p.currency} prices for the destination are not all known`
+    }
+    const value = round2(p.subtotal + (countNonShipping ? f.hintBuyerSubtotal : 0))
+    return { value, limit: perCurrency, currency: p.currency }
   }
   if (bound.shopCurrency !== undefined) {
-    return { value: f.subtotal, limit: bound.shopCurrency, currency: "shop currency" }
+    return { value: subtotal, limit: bound.shopCurrency, currency: "shop currency" }
   }
-  return null
+  const currency = f.cart.presentment?.currency ?? "unknown"
+  return `no bound for the buyer's currency (${currency}) and no shop-currency bound`
 }
 
 /** Null when every condition holds; else a sentence naming the first that does not. */
@@ -191,7 +274,8 @@ function failedCondition(when: RuleConditions, f: CartFacts): string | null {
       if (!hit) return `postal code ${dest.zip ?? "(none)"} matches no listed prefix`
     }
   }
-  const items = when.countNonShipping ? f.allItems : f.shippingItems
+  const items = when.countNonShipping ? f.allItemsWithHints : f.shippingItems
+  const subtotal = when.countNonShipping ? f.subtotalWithHints : f.subtotal
   if (when.minItems !== undefined && items < when.minItems) {
     return `${items} item(s), fewer than ${when.minItems}`
   }
@@ -203,11 +287,8 @@ function failedCondition(when: RuleConditions, f: CartFacts): string | null {
     ["maxSubtotal", when.maxSubtotal, false],
   ] as const) {
     if (!bound) continue
-    const v = boundValue(bound, f)
-    if (!v) {
-      const currency = f.cart.presentment?.currency ?? "unknown"
-      return `${key}: no bound for the buyer's currency (${currency}) and no shop-currency bound`
-    }
+    const v = boundValue(bound, f, subtotal, when.countNonShipping === true)
+    if (typeof v === "string") return `${key}: ${v}`
     if (isMin ? v.value < v.limit : v.value > v.limit) {
       return `subtotal ${v.value} ${v.currency} is ${isMin ? "below" : "above"} ${v.limit}`
     }
@@ -290,14 +371,19 @@ function applyAction(action: RuleAction, grid: number): number | null {
 }
 
 export function quote(grid: Grid, rules: ShippingRule[], cart: Cart): Quote {
-  const f = facts(cart, rules)
   const notes: string[] = []
-  if (
-    !cart.presentment &&
-    rules.some((r) => r.when.minSubtotal?.perCurrency || r.when.maxSubtotal?.perCurrency)
-  ) {
+  const hints = usableHints(cart, rules, notes)
+  const f = facts(cart, rules, hints)
+  const perCurrency = rules.some(
+    (r) => r.when.minSubtotal?.perCurrency || r.when.maxSubtotal?.perCurrency,
+  )
+  if (perCurrency && !cart.presentment) {
     notes.push(
       "The buyer's currency is unknown: per-currency bounds use the shop-currency bound only.",
+    )
+  } else if (perCurrency && cart.presentment?.subtotal === null) {
+    notes.push(
+      `A line has no ${cart.presentment.currency} price for the destination: per-currency bounds in ${cart.presentment.currency} do not hold.`,
     )
   }
   const rates: QuotedRate[] = []
@@ -344,7 +430,13 @@ export function quote(grid: Grid, rules: ShippingRule[], cart: Cart): Quote {
       ...(fired?.deliveryDays ? { deliveryDays: fired.deliveryDays } : {}),
     })
   }
-  return { currency: grid.currency, rates, explanation, notes }
+  return {
+    currency: grid.currency,
+    rates,
+    explanation,
+    notes,
+    nonShippingHints: hints ? { items: hints.items, subtotal: hints.subtotal } : null,
+  }
 }
 
 /** The grid alone, no rule: what the channel answers when the rules cannot be read or run. */

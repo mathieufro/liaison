@@ -3,14 +3,17 @@ import { describe, expect, it } from "bun:test"
 import { ShopifyClient } from "../lib/shopify-client"
 import {
   type CarrierRequest,
+  carrierCallSummary,
+  carrierRates,
   cartFromCarrierRequest,
   enrichCart,
   loadShippingConfig,
   parseCarrierRequest,
   quoteCarrierRequest,
+  readCartHints,
   toCarrierRates,
 } from "./carrier"
-import { parseShippingConfig, type ShippingConfig } from "./config"
+import { DEFAULT_CART_HINTS, parseShippingConfig, type ShippingConfig } from "./config"
 import { quote } from "./engine"
 import {
   GRID_CACHE_MAX_AGE_MS,
@@ -19,6 +22,7 @@ import {
   type ProfileGridData,
 } from "./grid-source"
 import { fakeShippingCtx as fakeCtx } from "./store.testutil"
+import { previewRates } from "./tools"
 
 /** A Shopify client whose Admin API answers come from `answer` (or a status to fail with). */
 function fakeClient(answer: (query: string, vars: Record<string, unknown>) => unknown | number) {
@@ -424,5 +428,256 @@ describe("the delivery-profile grid", () => {
   it("has no grid to give when Shopify fails and nothing is cached", async () => {
     const { client } = fakeClient(() => 503)
     await expect(loadGrid(fakeCtx().ctx, PROFILE_SOURCE, async () => client)).rejects.toThrow()
+  })
+})
+
+// A device ships; its licence does not, so Shopify leaves it out: the storefront writes the
+// licence's units and subtotal on the device's line as private properties.
+describe("non-shipping hints in a rate request", () => {
+  const device = (properties: unknown, extra: Record<string, unknown> = {}) => ({
+    sku: "DEVICE-1",
+    quantity: 1,
+    grams: 1500,
+    price: 6000,
+    requires_shipping: true,
+    product_id: 1,
+    variant_id: 11,
+    properties,
+    ...extra,
+  })
+  const request = (items: unknown[]): CarrierRequest => {
+    const req = parseCarrierRequest({
+      rate: { destination: { country: "CA" }, items, currency: "USD" },
+    })
+    if (typeof req === "string") throw new Error(req)
+    return req
+  }
+  const HINTED = { _nonshipping_items: "1", _nonshipping_subtotal: "79.00" }
+  const FREE_FROM_TWO = {
+    ...CONFIG_GRID,
+    rules: [
+      {
+        name: "two-and-100",
+        when: { minItems: 2, countNonShipping: true, minSubtotal: { shopCurrency: 100 } },
+        action: { type: "free" },
+      },
+    ],
+  }
+  const sameCurrency = () =>
+    fakeClient(() => ({
+      variants: [
+        {
+          id: "gid://shopify/ProductVariant/11",
+          price: "60.00",
+          contextualPricing: { price: { amount: "60.00", currencyCode: "USD" } },
+        },
+      ],
+    }))
+
+  it("keeps line item properties, an object or a name/value list", () => {
+    expect(request([device(HINTED)]).items[0]?.properties).toEqual(HINTED)
+    const listed = request([device([{ name: "_nonshipping_items", value: 2 }])])
+    expect(listed.items[0]?.properties).toEqual({ _nonshipping_items: "2" })
+    expect(request([device(null)]).items[0]?.properties).toBeUndefined()
+  })
+
+  it("reads the hints, the largest across lines, under the default or configured names", () => {
+    const req = request([device(HINTED), device({ _nonshipping_items: "2" }, { sku: "CASE" })])
+    expect(readCartHints(req, DEFAULT_CART_HINTS)).toEqual({
+      hint: { items: 2, subtotal: 79 },
+      problems: [],
+    })
+    const named = request([device({ licences: "3", licence_total: "12.5" })])
+    expect(
+      readCartHints(named, { nonShippingItems: "licences", nonShippingSubtotal: "licence_total" }),
+    ).toEqual({ hint: { items: 3, subtotal: 12.5 }, problems: [] })
+    expect(readCartHints(request([device(null)]), DEFAULT_CART_HINTS)).toEqual({
+      hint: null,
+      problems: [],
+    })
+  })
+
+  it("counts an unreadable hint as 0 and names it", () => {
+    const req = request([device({ _nonshipping_items: "one", _nonshipping_subtotal: "79,00" })])
+    const read = readCartHints(req, DEFAULT_CART_HINTS)
+    expect(read.hint).toBeNull()
+    expect(read.problems).toEqual([
+      "items[0] _nonshipping_items is not a whole number",
+      "items[0] _nonshipping_subtotal is not an amount like 79.00",
+    ])
+  })
+
+  it("makes device + licence free, converting the licence subtotal with the buyer's currency", async () => {
+    const { ctx } = fakeCtx()
+    const { client, calls } = sameCurrency()
+    const cfg = config(FREE_FROM_TWO)
+    const paid = await quoteCarrierRequest(ctx, cfg, request([device(null)]), async () => client)
+    expect(paid.quote.rates[0]).toMatchObject({ price: 12.95, rule: null })
+    expect(calls).toHaveLength(0)
+    const free = await quoteCarrierRequest(ctx, cfg, request([device(HINTED)]), async () => client)
+    expect(free.quote.rates[0]).toMatchObject({ price: 0, rule: "two-and-100" })
+    expect(free.quote.nonShippingHints).toEqual({ items: 1, subtotal: 79 })
+    expect(calls).toHaveLength(1)
+    const summary = carrierCallSummary(request([device(HINTED)]), free, 12)
+    expect(summary).toEqual({
+      country: "CA",
+      lines: 1,
+      units: 1,
+      hints: { items: 1, subtotal: 79 },
+      hintsCounted: { items: 1, subtotal: 79 },
+      services: { standard: "two-and-100" },
+      rates: 1,
+      degraded: false,
+      durationMs: 12,
+    })
+  })
+
+  it("reads no hint when no rule counts non-shipping lines", async () => {
+    const { ctx } = fakeCtx()
+    const { client, calls } = sameCurrency()
+    const plain = { ...CONFIG_GRID, rules: [] }
+    const out = await quoteCarrierRequest(
+      ctx,
+      config(plain),
+      request([device(HINTED)]),
+      async () => client,
+    )
+    expect(out.hints).toBeNull()
+    expect(out.quote.nonShippingHints).toBeNull()
+    expect(calls).toHaveLength(0)
+  })
+})
+
+// A shop in EUR selling to US and GB markets with their own price lists. Shopify sends the
+// cart's prices converted to EUR at the exchange rate (1.17 USD, 0.86 GBP), which the price
+// lists do not follow: per-currency bounds must read the lists.
+describe("per-currency bounds at checkout and in the preview", () => {
+  const MARKETS = {
+    grid: {
+      source: "config",
+      currency: "EUR",
+      services: [
+        {
+          name: "Standard",
+          zones: [{ name: "Abroad", countries: ["US", "GB"], brackets: [{ price: 40 }] }],
+        },
+      ],
+    },
+    rules: [
+      {
+        name: "us-free",
+        when: { minSubtotal: { perCurrency: { USD: 1080 } } },
+        action: { type: "free" },
+      },
+      {
+        name: "gb-free",
+        when: { minSubtotal: { perCurrency: { GBP: 100 } } },
+        action: { type: "free" },
+      },
+    ],
+  }
+  // Device 999 USD and accessory 89 USD in the US list; sent at 1.17: 853.85 and 76.07 EUR.
+  const usItems = [
+    {
+      sku: "DEVICE",
+      quantity: 1,
+      grams: 1500,
+      price: 85385,
+      requires_shipping: true,
+      product_id: 1,
+      variant_id: 11,
+    },
+    {
+      sku: "ACCESSORY",
+      quantity: 1,
+      grams: 100,
+      price: 7607,
+      requires_shipping: true,
+      product_id: 2,
+      variant_id: 12,
+    },
+  ]
+  const usPrices = (accessory: string | null) =>
+    fakeClient(() => ({
+      variants: [
+        {
+          id: "gid://shopify/ProductVariant/11",
+          contextualPricing: { price: { amount: "999.00", currencyCode: "USD" } },
+        },
+        accessory === null
+          ? { id: "gid://shopify/ProductVariant/12", contextualPricing: null }
+          : {
+              id: "gid://shopify/ProductVariant/12",
+              contextualPricing: { price: { amount: accessory, currencyCode: "USD" } },
+            },
+      ],
+    }))
+  const payload = (country: string, items: unknown[]) => ({
+    rate: { destination: { country }, items, currency: "EUR" },
+  })
+  const ratesOf = async (country: string, items: unknown[], client: ShopifyClient) => {
+    const { ctx } = fakeCtx({ config: MARKETS })
+    const out = await carrierRates(payload(country, items), ctx, async () => client)
+    expect(out.status).toBe(200)
+    return (out.body as { rates: Array<{ total_price: string }> }).rates
+  }
+
+  it("a 1088 USD cart is free although its sent prices convert below the bound", async () => {
+    expect(await ratesOf("US", usItems, usPrices("89.00").client)).toMatchObject([
+      { total_price: "0" },
+    ])
+    expect(await ratesOf("US", usItems, usPrices("80.00").client)).toMatchObject([
+      { total_price: "4000" },
+    ])
+  })
+
+  it("a 108 GBP cart is free: 125.58 EUR sent, the list's 108 compared", async () => {
+    const { client } = fakeClient(() => ({
+      variants: [
+        {
+          id: "gid://shopify/ProductVariant/21",
+          contextualPricing: { price: { amount: "108.00", currencyCode: "GBP" } },
+        },
+      ],
+    }))
+    const item = {
+      quantity: 1,
+      grams: 500,
+      price: 12558,
+      requires_shipping: true,
+      product_id: 3,
+      variant_id: 21,
+    }
+    expect(await ratesOf("GB", [item], client)).toMatchObject([{ total_price: "0" }])
+  })
+
+  it("a line without a price for the destination gives the grid price and a logged warning", async () => {
+    const { ctx, logged } = fakeCtx({ config: MARKETS })
+    const { client } = usPrices(null)
+    const out = await carrierRates(payload("US", usItems), ctx, async () => client)
+    expect(out.body).toMatchObject({ rates: [{ total_price: "4000" }] })
+    expect(logged).toContain("carrier rates: degraded quote")
+  })
+
+  it("the preview answers what checkout answers, on the same cart", async () => {
+    for (const accessory of ["89.00", "80.00", null]) {
+      const { client } = usPrices(accessory)
+      const live = await ratesOf("US", usItems, client)
+      const preview = (await previewRates(
+        fakeCtx({ config: MARKETS }).ctx,
+        {
+          country: "US",
+          lines: usItems.map((i) => ({
+            variant_id: String(i.variant_id),
+            product_id: String(i.product_id),
+            quantity: i.quantity,
+            grams: i.grams,
+            price: i.price / 100,
+          })),
+        },
+        async () => client,
+      )) as { carrierResponse: { rates: unknown[] } }
+      expect(preview.carrierResponse.rates).toEqual(live)
+    }
   })
 })
