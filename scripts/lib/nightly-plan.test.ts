@@ -52,7 +52,7 @@ describe("the nightly suites", () => {
 
   it("queue the longest measured first, an unmeasured suite at the default", () => {
     const q = nightlyQueue(nightlySuites(FULL), 4)
-    expect(q).toEqual(["playwright", "unit", "integration", "web-unit", "shared", "root"])
+    expect(q).toEqual(["playwright", "unit", "integration", "web-unit", "root", "shared"])
   })
 
   it("refuse an unknown name", () => {

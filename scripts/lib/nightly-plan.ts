@@ -52,29 +52,32 @@ export interface SuiteCost {
 export const DEFAULT_COST: SuiteCost = { mb: 900, seconds: 60 }
 
 /**
- * Measured peaks and wall clocks (a nightly on a 16 vCPU / 32 GB Linux box, four
- * suites side by side, 2026-12-03 on 2c704eec49; split suites summed over their
- * shards, playwright three shards of two workers). The unit entry's memory is its
- * shards' (suiteCost); the unit run peaked at 7.4 GB on eight.
+ * Measured peaks and wall clocks. Memory: a nightly on a 16 vCPU / 32 GB Linux box,
+ * four suites side by side, 2026-12-03 on 2c704eec49 (the unit entry's memory is its
+ * shards', suiteCost; the unit run peaked at 7.4 GB on eight). Seconds: each suite's
+ * wall clock beside the others on the nightly's ccx43 (16 vCPU), 2026-12-04 on
+ * 3168ef0dd6, split suites summed over their shards. The queue starts the longest
+ * first, so these are what it orders by: a suite measured alone (web-unit 615 s,
+ * demo-seed 915 s) ran 2-3x that beside seven others and started last, the run's tail.
  */
 export const SUITE_COSTS: Readonly<Record<string, SuiteCost>> = {
-  unit: { mb: 0, seconds: 1175 },
-  playwright: { mb: 6000, seconds: 3380 },
-  "demo-seed": { mb: 2000, seconds: 915 },
-  cell: { mb: 1700, seconds: 1375 },
-  "web-unit": { mb: 2500, seconds: 615 },
-  integration: { mb: 2400, seconds: 800 },
-  "e2e-parallel": { mb: 2500, seconds: 300 },
-  security: { mb: 1300, seconds: 250 },
-  "integration-extra": { mb: 1500, seconds: 1490 },
-  relations: { mb: 900, seconds: 250 },
+  unit: { mb: 0, seconds: 1744 },
+  playwright: { mb: 6000, seconds: 4751 },
+  "demo-seed": { mb: 2000, seconds: 1450 },
+  cell: { mb: 1700, seconds: 2384 },
+  "web-unit": { mb: 2500, seconds: 960 },
+  integration: { mb: 2400, seconds: 1404 },
+  "e2e-parallel": { mb: 2500, seconds: 400 },
+  security: { mb: 1300, seconds: 347 },
+  "integration-extra": { mb: 1500, seconds: 3317 },
+  relations: { mb: 900, seconds: 357 },
   desktop: { mb: 3400, seconds: 130 },
-  "worker-env": { mb: 1000, seconds: 90 },
-  "api-guards": { mb: 2300, seconds: 60 },
-  guards: { mb: 900, seconds: 50 },
-  root: { mb: 1000, seconds: 56 },
-  "integration-mocked": { mb: 600, seconds: 36 },
-  "desktop-ui": { mb: 1000, seconds: 22 },
+  "worker-env": { mb: 1000, seconds: 107 },
+  "api-guards": { mb: 2300, seconds: 61 },
+  guards: { mb: 900, seconds: 42 },
+  root: { mb: 1000, seconds: 120 },
+  "integration-mocked": { mb: 600, seconds: 29 },
+  "desktop-ui": { mb: 1000, seconds: 11 },
 }
 
 export function suiteCost(suite: string, unitShardCount: number): SuiteCost {
