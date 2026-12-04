@@ -13,6 +13,7 @@ import { describe, expect, it } from "bun:test"
 import type { BoxtalToolCtx, CrossAppEnvelope } from "./ctx"
 import {
   customerShippingFromHit,
+  lineItemsFromHit,
   lookupOrderForPrefill,
   OPEN_ORDER_FULFILLMENT_VALUES,
   OPEN_ORDERS_QUERY,
@@ -575,5 +576,46 @@ describe("customerShippingFromHit: what the customer paid for shipping", () => {
       customerShippingFromHit({ currency: "EUR", attributes: { shippingAmount: null } }),
     ).toEqual(unknown)
     expect(customerShippingFromHit(undefined)).toEqual(unknown)
+  })
+})
+
+describe("line items count the units still on the order", () => {
+  it("after a variant swap the emptied legacy line is dropped and the new line counts once", () => {
+    // An order edit moved 2 units of K1-OLD onto ACME-K1: the old line keeps quantity 2 (what was
+    // first ordered) but currentQuantity 0.
+    const lines = lineItemsFromHit({
+      lineItems: [
+        {
+          title: "K1 keyboard",
+          quantity: 2,
+          currentQuantity: 0,
+          variant: { id: "v2", sku: "K1-OLD" },
+        },
+        {
+          title: "K1 keyboard",
+          quantity: 2,
+          currentQuantity: 2,
+          variant: { id: "v1", sku: "ACME-K1" },
+        },
+      ],
+    })
+    expect(lines).toEqual([{ title: "K1 keyboard", sku: "ACME-K1", quantity: 2, variant_id: "v1" }])
+  })
+
+  it("a partly shipped swapped line keeps its shipped units; the search summary reads the same", () => {
+    const lines = lineItemsFromHit({
+      attributes: {
+        lineItems: [
+          { sku: "K1-OLD", title: "K1 keyboard", quantity: 3, currentQuantity: 1 },
+          { sku: "ACME-K1", title: "K1 keyboard", quantity: 2, currentQuantity: 2 },
+          { sku: "CASE-1", title: "Case", quantity: 1 },
+        ],
+      },
+    })
+    expect(lines.map((l) => [l.sku, l.quantity])).toEqual([
+      ["K1-OLD", 1],
+      ["ACME-K1", 2],
+      ["CASE-1", 1],
+    ])
   })
 })

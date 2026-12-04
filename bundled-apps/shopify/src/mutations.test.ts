@@ -13,6 +13,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import type { AppContext } from "@liaison/app-sdk"
 import * as handlers from "./handlers"
+import { neutralCanonicalFactsReply } from "./lib/canonical.testutil"
 import {
   channelName,
   createEnforcingEmit,
@@ -2275,6 +2276,8 @@ function makeCtx(opts: {
       },
     },
     fetch: async (url: string, init?: { body?: string }) => {
+      const canonicalProbe = neutralCanonicalFactsReply(init?.body)
+      if (canonicalProbe) return { status: 200, headers: {}, body: canonicalProbe }
       calls.push({ url, body: init?.body ?? "" })
       const next = responses.shift()
       return { status: 200, headers: {}, body: JSON.stringify(next ?? {}) }

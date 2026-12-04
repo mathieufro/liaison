@@ -2000,3 +2000,51 @@ export function summarizeCarrierServiceRegister(params: unknown): Promise<Approv
     lines,
   })
 }
+
+// ─── Order edit: same-price variant swap ─────────────────────────────────────
+
+/**
+ * `order_edit_swap_variant`: the line, the variant it moves to, the units and the price kept. The
+ * numbers come from the preview (`summarizerContext`: order_edit_swap_variant_preview, a dry run of
+ * the same edit), so the approver reads what the commit will do; without it, the ids alone.
+ */
+export function summarizeOrderEditSwapVariant(
+  params: unknown,
+  _ctx?: unknown,
+  meta?: SummarizerMeta,
+): Promise<ApprovalSummaryShape> {
+  const p = isRec(params) ? params : {}
+  const ctx = isRec(meta?.context) ? meta.context : null
+  const from = ctx && isRec(ctx.from) ? ctx.from : null
+  const to = ctx && isRec(ctx.to) ? ctx.to : null
+  const lines: string[] = []
+  if (ctx && from && to) {
+    lines.push(
+      `${String(ctx.quantity)} unfulfilled unit(s) of ${str(from.sku) ?? gidShort(from.variantId)} (${str(from.productStatus) ?? "?"}) move to ${str(to.sku) ?? gidShort(to.variantId)} (${str(to.productTitle) ?? "?"})`,
+      `Unit price kept: ${String(ctx.unitPrice)} ${String(ctx.currency)} (new variant ${String(ctx.newVariantPrice)}, discount ${String(ctx.discountPerUnit)} per unit)`,
+      `Order total unchanged: ${String(ctx.orderTotal)} ${String(ctx.currency)}`,
+    )
+    if (typeof ctx.keptOnOldLine === "number" && ctx.keptOnOldLine > 0)
+      lines.push(`${ctx.keptOnOldLine} unit(s) already shipped stay on the old line`)
+  } else {
+    lines.push(
+      `Line ${gidShort(p.lineItemId)} moves to ${p.variantId ? gidShort(p.variantId) : "the canonical variant of its product code"}`,
+    )
+  }
+  lines.push("No stock is put back on the old variant; the customer is not notified")
+  const name = ctx ? str(ctx.orderName) : null
+  return Promise.resolve({
+    kind: "order_edit_swap_variant",
+    title: `Swap a line's variant on ${name ? `order ${name}` : `order ${gidShort(p.orderId)}`}`,
+    subtitle: "Same price, same total",
+    lines,
+    links: adminLink(
+      meta,
+      "Open order in Shopify",
+      "orders",
+      numericId(p.orderId),
+      "Open orders in Shopify",
+      "orders",
+    ),
+  })
+}

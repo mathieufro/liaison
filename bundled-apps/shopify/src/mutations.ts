@@ -99,6 +99,16 @@ export {
   metafields_set,
 } from "./mutations/metafields"
 export {
+  commitSwap,
+  order_edit_swap_variant,
+  order_edit_swap_variant_preflight,
+  order_edit_swap_variant_preview,
+  parseSwapMarker,
+  previewSwap,
+  type SwapMarkerEntry,
+  type SwapPreview,
+} from "./mutations/order-edit-swap"
+export {
   type OrderNoteSetConflict,
   type OrderNoteSetOk,
   order_cancel,
@@ -107,6 +117,13 @@ export {
   order_update,
   order_update_preflight,
 } from "./mutations/orders"
+export {
+  cancelExternalOrder,
+  mappedLocation,
+  mirrorExternalOrder,
+  orders_mirror_external,
+  orders_mirror_external_cancel,
+} from "./mutations/orders-mirror"
 export {
   products_merge,
   products_merge_preflight,

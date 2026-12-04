@@ -29,6 +29,7 @@ import { emitEvent } from "./lib/emit"
 import { connectedShopDomains, ensureInstallMetadata } from "./lib/get-client"
 import { shopifyWebhookVerifier } from "./lib/hmac"
 import { loadInstallMetadata } from "./lib/install-metadata"
+import { parseSwapMarker, SWAP_MARKER_KEY } from "./mutations/order-edit-swap"
 import { forgetSaleSnapshotsOf, recordSaleSnapshot } from "./sales"
 
 export { shopifyWebhookVerifier }
@@ -193,6 +194,8 @@ interface ShopifyOrderPayload {
     price?: string
     price_set?: ShopifyMoneyBag
     requires_shipping?: boolean
+    /** Units still to fulfil on the line. */
+    fulfillable_quantity?: number | null
     tax_lines?: ShopifyTaxLinePayload[]
     discount_allocations?: Array<{ amount?: string; amount_set?: ShopifyMoneyBag }>
   }>
@@ -232,6 +235,7 @@ interface ShopifyOrderPayload {
   // carry it — that gap would be invisible until a real PO-bearing order
   // webhook is captured and inspected.
   po_number?: string | null
+  cancelled_at?: string | null
 }
 
 interface ShopifyCustomerPayload {
@@ -498,6 +502,9 @@ function normalizeOrder(p: ShopifyOrderPayload, headers: WebhookHeaders | undefi
     // The buyer's VAT / tax registration number, from a checkout attribute named for it. Null when
     // the buyer gave none (invoicing then prints no VAT id and never treats the sale as B2B).
     buyerTaxId: buyerTaxIdFromNoteAttributes(p.note_attributes),
+    // The same-price variant swaps Liaison made on the order (order_edit_swap_variant): Invoicing
+    // reads a line change they explain as no billable change. Present only on a swapped order.
+    ...(variantSwapsOf(p).length > 0 ? { variantSwaps: variantSwapsOf(p) } : {}),
     note: p.note ?? null,
     totalPrice: pickMoneyBag(p.total_price_set, p.total_price ?? "0", currency),
     // Whether the line/shipping prices above already CONTAIN tax (EU-style
@@ -646,6 +653,25 @@ async function runTopic<P>(
   }
 }
 
+/**
+ * Queue the canonical-variant check of an order (order-lines-check.ts) when it still has units to
+ * ship on a catalog line: an order on a legacy variant raises one attention item, and the check of
+ * a corrected order resolves it. An order with nothing left to ship is not checked.
+ */
+async function queueLineCheck(ctx: AppContext, p: ShopifyOrderPayload): Promise<void> {
+  if (p.cancelled_at) return
+  const open = (p.line_items ?? []).some(
+    (li) => li.variant_id != null && (li.fulfillable_quantity ?? 0) > 0,
+  )
+  if (open) await ctx.enqueueJob("check-order-lines", { orderId: String(p.id) })
+}
+
+/** The variant swaps Liaison made on the order (order_edit_swap_variant's marker), if any. */
+function variantSwapsOf(p: ShopifyOrderPayload) {
+  const marker = (p.note_attributes ?? []).find((a) => a.name === SWAP_MARKER_KEY)
+  return parseSwapMarker(marker?.value)
+}
+
 /** orders/create — emit shopify:order_created with the Phase-17 contract fields. */
 export async function ordersCreateHandler(
   payload: unknown,
@@ -665,6 +691,7 @@ export async function ordersCreateHandler(
     }
     // The order as a revenue-stream@1 sale: keep what the webhook delivered (the sale reads it
     // back, `rs_sale_get`) and announce it. The consumer reads the sale before acting.
+    await queueLineCheck(ctx, p)
     const receivedAt = await recordSaleSnapshot(ctx, norm)
     await emit(
       ctx,
@@ -697,6 +724,7 @@ export async function ordersUpdatedHandler(
   return runTopic(ctx, "orders/updated", payload, headers, async () => {
     const p = payload as ShopifyOrderPayload
     const norm = normalizeOrder(p, headers)
+    await queueLineCheck(ctx, p)
     return {
       entity: "order",
       action: "updated",

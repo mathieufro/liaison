@@ -345,6 +345,7 @@
         "write_orders",
         "read_draft_orders",
         "write_draft_orders",
+        "write_order_edits",
         "read_customers",
         "write_customers",
         "read_products",
@@ -665,6 +666,46 @@
     ],
     "translations": [
       {
+        "event": "order:noncanonical_lines",
+        "kind": "shopify:order.noncanonical_lines",
+        "urgency": 50,
+        "resolveWhen": {
+          "field": "count",
+          "equals": 0
+        },
+        "summary": "Order {{data.name}} sells a variant that is not its product's: {{data.summary}}. Swap it with order_edit_swap_variant.",
+        "recipients": {
+          "kind": "scope_holders",
+          "scope": "shopify:orders:write"
+        }
+      },
+      {
+        "event": "order:fulfilled",
+        "kind": "shopify:order.noncanonical_lines",
+        "urgency": 0,
+        "resolveWhen": {
+          "always": true
+        },
+        "summary": "Order {{data.name}} fulfilled",
+        "recipients": {
+          "kind": "scope_holders",
+          "scope": "shopify:orders:write"
+        }
+      },
+      {
+        "event": "order:cancelled",
+        "kind": "shopify:order.noncanonical_lines",
+        "urgency": 0,
+        "resolveWhen": {
+          "always": true
+        },
+        "summary": "Order {{data.name}} cancelled",
+        "recipients": {
+          "kind": "scope_holders",
+          "scope": "shopify:orders:write"
+        }
+      },
+      {
         "event": "order:created",
         "kind": "shopify:order.created",
         "urgency": 40,
@@ -839,7 +880,8 @@
       "app:uninstalled",
       "connection:updated",
       "order:invoice_changed",
-      "sale:paid"
+      "sale:paid",
+      "order:noncanonical_lines"
     ],
     "subscribes": {
       "kernel/connected_account:create": "onConnectionEstablished",
@@ -867,6 +909,11 @@
       "key": "b2bSkuSuffixes",
       "type": "string",
       "label": "B2B sku suffixes"
+    },
+    {
+      "key": "channelLocations",
+      "type": "string",
+      "label": "Marketplace locations"
     }
   ],
   "settings": {
@@ -1208,10 +1255,324 @@
       "handler": "probeWebhookUpstreamJob",
       "runsFor": {"connection": "shop"},
       "schedule": "*/15 * * * *"
+    },
+    "check-order-lines": {
+      "handler": "checkOrderLinesJob",
+      "onDemand": true
     }
   },
   "outsideTextFields": ["customer", "email", "note", "shipping_address", "billing_address", "po_number", "reason", "value"],
   "tools": {
+    "orders_noncanonical_lines": {
+      "description": "OPEN ORDERS SELLING THE WRONG VARIANT: the open, not fully shipped orders with a line whose variant is not the one that sells its product code (a legacy or archived variant of a code that has a canonical variant, see stock_by_code). Such a line draws stock from an item nobody restocks. Each order lists its lines: sku, product status, unfulfilledQuantity, code, the canonical variant to sell instead (or `candidates` when the code is ambiguous) and `fix`, the order_edit_swap_variant call that moves the line's unfulfilled units onto the canonical variant at the same price. Demo units (SKUs marked stock_exclude) are never listed. Pages over the open orders, newest first: `first` (1-50, default 25) and `after` (the previous page's pageInfo.endCursor); `scanned` is how many open orders this page read. A failed read fails the call, never a partial list.",
+      "searchKeywords": [
+        "variante",
+        "variant",
+        "canonique",
+        "canonical",
+        "commande",
+        "order",
+        "stock",
+        "legacy",
+        "archived"
+      ],
+      "requiredScopes": [
+        "shopify:orders:read"
+      ],
+      "handler": "orders_noncanonical_lines",
+      "timeoutMs": 60000,
+      "readOnly": true,
+      "deferLoading": true,
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "first": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Orders per page (default 25)."
+          },
+          "after": {
+            "type": "string",
+            "description": "pageInfo.endCursor of the previous page."
+          }
+        }
+      }
+    },
+    "order_edit_swap_variant_preview": {
+      "description": "DRY RUN of order_edit_swap_variant: begins the same order edit in Shopify, stages it (the new variant for the line's unfulfilled units, a per-unit discount so the customer keeps paying the line's current unit price after all discounts, the old line down to its shipped units) and compares the edited total with the order's, then drops the edit: nothing changes on the order. Answers what the swap would do (from, to, quantity, unitPrice, newVariantPrice, discountPerUnit, orderTotal, totalAfter) or refuses exactly as the swap would (cancelled or closed order, nothing unfulfilled, a new variant cheaper than the kept price, a different total, Shopify's own refusal such as an order it cannot edit, quoted verbatim). Use it before proposing a swap.",
+      "searchKeywords": [
+        "variante",
+        "variant",
+        "swap",
+        "échanger",
+        "remplacer",
+        "commande",
+        "order",
+        "edit",
+        "preview"
+      ],
+      "requiredScopes": [
+        "shopify:orders:read"
+      ],
+      "handler": "order_edit_swap_variant_preview",
+      "timeoutMs": 60000,
+      "readOnly": true,
+      "deferLoading": true,
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "orderId",
+          "lineItemId"
+        ],
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "description": "Order gid (gid://shopify/Order/<n>) or its number id."
+          },
+          "lineItemId": {
+            "type": "string",
+            "description": "The line's gid (gid://shopify/LineItem/<n>), from orders_get or orders_noncanonical_lines."
+          },
+          "variantId": {
+            "type": "string",
+            "description": "The variant to move the units to. Default: the canonical variant of the line's product code."
+          }
+        }
+      }
+    },
+    "order_edit_swap_variant": {
+      "description": "SWAP AN ORDER LINE ONTO THE RIGHT VARIANT, same price: moves a line's UNFULFILLED units onto another variant (by default the canonical variant of the line's product code, the one stock is counted on) through a Shopify order edit, keeping the unit price the customer pays (the line's price after all its discounts) with a per-unit discount on the new line, so the order total does not change; the edit is checked before it is committed and refused otherwise. Shipped units stay on the old line. No stock goes back to the old variant (restock off) and the customer is not notified. Refused on a cancelled or closed order, when nothing is left to ship, when the new variant sells below the kept price (that would need a surcharge), when the edited total would differ, and when Shopify refuses the edit (quoted verbatim). Invoicing reads it as no billable change: no credit note, no reissue. Find the lines with orders_noncanonical_lines; check one with order_edit_swap_variant_preview first.",
+      "searchKeywords": [
+        "variante",
+        "variant",
+        "swap",
+        "échanger",
+        "remplacer",
+        "commande",
+        "order",
+        "edit",
+        "canonical"
+      ],
+      "requiredScopes": [
+        "shopify:orders:write"
+      ],
+      "handler": "order_edit_swap_variant",
+      "preflight": "order_edit_swap_variant_preflight",
+      "summarizer": "summarizeOrderEditSwapVariant",
+      "summarizerContext": {
+        "tool": "order_edit_swap_variant_preview",
+        "params": {
+          "orderId": "orderId",
+          "lineItemId": "lineItemId",
+          "variantId": "variantId"
+        }
+      },
+      "gated": true,
+      "approvalImpact": "external",
+      "trustBoundary": "user",
+      "timeoutMs": 60000,
+      "deferLoading": true,
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "orderId",
+          "lineItemId"
+        ],
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "description": "Order gid (gid://shopify/Order/<n>) or its number id."
+          },
+          "lineItemId": {
+            "type": "string",
+            "description": "The line's gid (gid://shopify/LineItem/<n>), from orders_get or orders_noncanonical_lines."
+          },
+          "variantId": {
+            "type": "string",
+            "description": "The variant to move the units to. Default: the canonical variant of the line's product code."
+          }
+        }
+      }
+    },
+    "orders_mirror_external": {
+      "description": "SALES CHANNEL CONTRACT: record an order taken on another sales channel (a marketplace app such as Amazon) as a Shopify order, so Shopify's stock (the one stock every channel drains) goes down. For marketplace apps, not for people. Each line names a product by `code` (product code) or `sku`, resolved to the canonical variant of its code (an ambiguous or unknown code is refused). The order is tagged channel:<channel> and external:<externalOrderId> and looked up first: mirroring the same order again returns the existing one (`created:false`). fulfilledBy `merchant`: the units are reserved at the shop's own locations and shipped as usual. fulfilledBy `marketplace`: the order is recorded as already fulfilled from the marketplace's own location (the app setting channelLocations maps a channel to a Shopify location id, e.g. 'amazon=gid://shopify/Location/123'), refused with the fix when none is mapped. Refused when the shop already receives that channel's orders through another connector (an order with that source name, or with that external id, not made by this tool), so stock is never drawn twice. No email goes to the customer.",
+      "searchKeywords": [
+        "marketplace",
+        "amazon",
+        "channel",
+        "canal",
+        "commande",
+        "order",
+        "mirror",
+        "stock"
+      ],
+      "requiredScopes": [
+        "shopify:orders:write"
+      ],
+      "handler": "orders_mirror_external",
+      "timeoutMs": 60000,
+      "deferLoading": true,
+      "agentVisible": false,
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "channel",
+          "externalOrderId",
+          "lines",
+          "fulfilledBy"
+        ],
+        "properties": {
+          "channel": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "description": "The sales channel's name, lower case (e.g. amazon)."
+          },
+          "externalOrderId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "The order's id on the channel."
+          },
+          "lines": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "qty",
+                "unitPrice",
+                "currency"
+              ],
+              "properties": {
+                "sku": {
+                  "type": "string",
+                  "description": "The SKU the channel sold."
+                },
+                "code": {
+                  "type": "string",
+                  "description": "The product code (instead of sku)."
+                },
+                "qty": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "unitPrice": {
+                  "type": "string",
+                  "description": "Unit price paid, a decimal string ('119.00')."
+                },
+                "currency": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                }
+              }
+            }
+          },
+          "customer": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "email": {
+                "type": "string"
+              },
+              "firstName": {
+                "type": "string"
+              },
+              "lastName": {
+                "type": "string"
+              }
+            }
+          },
+          "shippingAddress": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "firstName": {
+                "type": "string"
+              },
+              "lastName": {
+                "type": "string"
+              },
+              "company": {
+                "type": "string"
+              },
+              "address1": {
+                "type": "string"
+              },
+              "address2": {
+                "type": "string"
+              },
+              "city": {
+                "type": "string"
+              },
+              "zip": {
+                "type": "string"
+              },
+              "provinceCode": {
+                "type": "string"
+              },
+              "countryCode": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string"
+              }
+            }
+          },
+          "fulfilledBy": {
+            "type": "string",
+            "enum": [
+              "merchant",
+              "marketplace"
+            ]
+          }
+        }
+      }
+    },
+    "orders_mirror_external_cancel": {
+      "description": "SALES CHANNEL CONTRACT: cancel the Shopify order that mirrors an order cancelled on another sales channel (orders_mirror_external), putting its units back in stock. Found by its channel:<channel> and external:<externalOrderId> tags; an order already cancelled answers `cancelled:false, alreadyCancelled:true`. Refused when no mirrored order exists. No refund is made in Shopify (the channel refunds its buyer) and no email goes to the customer.",
+      "searchKeywords": [
+        "marketplace",
+        "amazon",
+        "channel",
+        "annuler",
+        "cancel",
+        "order",
+        "mirror"
+      ],
+      "requiredScopes": [
+        "shopify:orders:write"
+      ],
+      "handler": "orders_mirror_external_cancel",
+      "timeoutMs": 60000,
+      "deferLoading": true,
+      "agentVisible": false,
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "channel",
+          "externalOrderId"
+        ],
+        "properties": {
+          "channel": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+          },
+          "externalOrderId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        }
+      }
+    },
     "rs_sale_get": {
       "description": "revenue-stream@1 sale_get: the sale of one order, as the order's webhook delivered it (contract op, not agent visible).",
       "requiredScopes": ["shopify:internal"],
@@ -2384,7 +2745,7 @@
                   "properties": {
                     "variantId": {
                       "type": "string",
-                      "description": "ProductVariant gid."
+                      "description": "ProductVariant gid. It must be the variant that sells its product code (the canonical one, see stock_by_code): a line on a legacy or archived variant of a code that has a canonical variant is refused, naming the one to use. Demo units (stock_exclude) are accepted. Instead of variantId a line may give `code` (a product code) or `sku` alone: it resolves to the code's canonical variant (an ambiguous code is refused with its candidates)."
                     },
                     "quantity": {
                       "type": "integer"
@@ -5030,7 +5391,7 @@
     },
     {
       "target": "kernel:product_codes_resolve",
-      "reason": "resolve each variant SKU to the org's product code so stock_by_code can add stock up per physical product"
+      "reason": "resolve each variant SKU to the org's product code so stock_by_code can add stock up per physical product, and so order lines (draft orders, the order check, a mirrored marketplace order, a variant swap) sell the canonical variant of each code"
     }
   ],
   "dependencies": {

@@ -25,6 +25,7 @@ import {
   verifyPurchasingCompany,
   withPriceExceptionAttribute,
 } from "./draft-order-b2b"
+import { resolveCanonicalLineInputs } from "./draft-order-canonical"
 import { gidFrom, isRec, makeMutationError, type ShopClient } from "./shared"
 
 // The authoritative DraftOrderInput / DraftOrderLineItemInput field sets (Shopify Admin API
@@ -630,6 +631,10 @@ export async function normalizeDraftOrderInput(
   if (Array.isArray(input.lineItems) && input.lineItems.length > 0) {
     client ??= await getShopifyClient(ctx)
     const c = client
+    // Lines sell the canonical variant of their product code (draft-order-canonical.ts): `code` and
+    // SKU-only lines resolve to it first; the normalised lines are checked below.
+    const rawLineItems: unknown[] = input.lineItems.map((li) => (isRec(li) ? { ...li } : li))
+    const checkCanonical = await resolveCanonicalLineInputs(rawLineItems, ctx)
     let currency: string | undefined
     const presentment =
       typeof input.presentmentCurrencyCode === "string" &&
@@ -639,11 +644,12 @@ export async function normalizeDraftOrderInput(
     const getCurrency = async (): Promise<string> =>
       (currency ??= presentment ?? (await shopCurrencyCode(c)))
     const normalisedLines = await Promise.all(
-      input.lineItems.map((li, i) =>
+      rawLineItems.map((li, i) =>
         normaliseDraftOrderLine(li, c, getCurrency, { b2b: b2b.b2b, exception: lineExceptions[i] }),
       ),
     )
     input.lineItems = normalisedLines
+    await checkCanonical(normalisedLines)
     // B2B: a catalog-priced line (a variant, no exception) must have a FIXED price in a catalog that
     // applies to the company location; otherwise Shopify falls back to an adjusted retail price.
     const locationId = verified?.location.id ?? b2b.existingCompany?.locationId ?? null

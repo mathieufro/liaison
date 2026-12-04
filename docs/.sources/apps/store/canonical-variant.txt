@@ -1,0 +1,15 @@
+canonical variant definition shared with stock_by_code -> bundled-apps/shopify/src/canonical.ts:10
+draft line on a non-canonical variant refused naming the one to use -> bundled-apps/shopify/src/canonical.ts:335
+code or sku-only line resolves to the canonical variant, ambiguous refused with the list -> bundled-apps/shopify/src/canonical.ts:357
+draft lines checked in the create and update normalisation -> bundled-apps/shopify/src/mutations/draft-order-input.ts:637
+stock_exclude (demo, replacement) units pass -> bundled-apps/shopify/src/canonical.ts:301
+orders/create and orders/updated queue the check -> bundled-apps/shopify/src/webhooks.ts:661
+one attention item per order, resolved at count 0, fulfilled or cancelled -> bundled-apps/shopify/app.manifest.json:670
+orders_noncanonical_lines read, paged, fails loud -> bundled-apps/shopify/src/order-lines-check.ts:182
+swap moves only unfulfilled units, keeps the discounted unit price, total checked before commit -> bundled-apps/shopify/src/mutations/order-edit-swap.ts:8
+refuses cancelled, closed, nothing to ship, price increase, Shopify refusal verbatim -> bundled-apps/shopify/src/mutations/order-edit-swap.ts:241
+restock off, no customer notification -> bundled-apps/shopify/src/mutations/order-edit-swap.ts:89
+preview never commits; the approval card uses it -> bundled-apps/shopify/app.manifest.json:1366
+invoicing reads the swap marker as no billable change -> bundled-apps/invoicing/src/handlers/shopify-order-updated.ts:123
+Boxtal counts the units still on a line -> bundled-apps/boxtal/src/orders.ts:331
+needs write_order_edits -> bundled-apps/shopify/app.manifest.json:348

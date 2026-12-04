@@ -361,7 +361,7 @@ function incomplete(message: string): ToolError {
   return new ToolError(message, { code: "INCOMPLETE_READ", retryable: true })
 }
 
-type CrossAppEnvelope =
+export type CrossAppEnvelope =
   | { status: "completed"; result: unknown }
   | { status: "pending_approval"; approval_id: string }
   | { status: "error"; error: { code: string; message: string; retryable?: boolean } }
@@ -480,7 +480,7 @@ async function readAllVariants(io: StockByCodeIo): Promise<StockVariantInput[]> 
 // ── Kernel reads ────────────────────────────────────────────────────────────
 
 /** `AppContext` does not declare `executeTool`: the host adds it for apps with cross_app_calls. */
-type CrossAppCtx = AppContext & {
+export type CrossAppCtx = AppContext & {
   executeTool: (target: string, args: Record<string, unknown>) => Promise<CrossAppEnvelope>
 }
 
@@ -494,28 +494,29 @@ async function kernelCall(
   io: StockByCodeIo,
   target: string,
   args: Record<string, unknown>,
+  label: string,
 ): Promise<unknown> {
   let env: CrossAppEnvelope
   try {
     env = await io.executeTool(target, args)
   } catch (err) {
     const why = err instanceof Error ? err.message : String(err)
-    throw new ToolError(`Stock by code could not be read: ${target} failed (${why})`, {
+    throw new ToolError(`${label} could not be read: ${target} failed (${why})`, {
       code: "KERNEL_READ_FAILED",
       retryable: true,
     })
   }
   if (env.status !== "completed") {
     throw new ToolError(
-      `Stock by code could not be read: ${target} did not answer (${envelopeProblem(env)})`,
+      `${label} could not be read: ${target} did not answer (${envelopeProblem(env)})`,
       { code: "KERNEL_READ_FAILED", retryable: true },
     )
   }
   return env.result
 }
 
-function malformed(target: string): ToolError {
-  return new ToolError(`Stock by code could not be read: ${target} answered an unexpected shape`, {
+function malformed(target: string, label: string): ToolError {
+  return new ToolError(`${label} could not be read: ${target} answered an unexpected shape`, {
     code: "KERNEL_READ_FAILED",
     retryable: true,
   })
@@ -523,13 +524,23 @@ function malformed(target: string): ToolError {
 
 const SOURCES = new Set<CodeAnswer["source"]>(["attribute", "alias", "rule", "raw"])
 
-async function resolveCodes(io: StockByCodeIo, skus: string[]): Promise<Map<string, CodeAnswer>> {
+/**
+ * The kernel's code for each SKU (trimmed SKU -> answer), in batches. `label` names the read in
+ * its errors ("Stock by code", "Canonical variant check"). Any failure throws: never a guess.
+ */
+export async function resolveCodes(
+  io: StockByCodeIo,
+  skus: string[],
+  label = "Stock by code",
+): Promise<Map<string, CodeAnswer>> {
   const target = "kernel:product_codes_resolve"
   const out = new Map<string, CodeAnswer>()
   for (let i = 0; i < skus.length; i += KERNEL_BATCH) {
     const batch = skus.slice(i, i + KERNEL_BATCH)
-    const result = (await kernelCall(io, target, { skus: batch })) as { rows?: unknown } | null
-    if (!result || !Array.isArray(result.rows)) throw malformed(target)
+    const result = (await kernelCall(io, target, { skus: batch }, label)) as {
+      rows?: unknown
+    } | null
+    if (!result || !Array.isArray(result.rows)) throw malformed(target, label)
     for (const raw of result.rows as Array<Record<string, unknown>>) {
       const source = raw.source as CodeAnswer["source"]
       if (
@@ -538,7 +549,7 @@ async function resolveCodes(io: StockByCodeIo, skus: string[]): Promise<Map<stri
         raw.code.trim() === "" ||
         !SOURCES.has(source)
       ) {
-        throw malformed(target)
+        throw malformed(target, label)
       }
       out.set(raw.sku.trim(), {
         code: raw.code,
@@ -546,24 +557,34 @@ async function resolveCodes(io: StockByCodeIo, skus: string[]): Promise<Map<stri
         rank: typeof raw.rank === "number" ? raw.rank : null,
       })
     }
-    for (const sku of batch) if (!out.has(sku)) throw malformed(target)
+    for (const sku of batch) if (!out.has(sku)) throw malformed(target, label)
   }
   return out
 }
 
-async function excludedSkusOf(io: StockByCodeIo, skus: string[]): Promise<Set<string>> {
+/** The SKUs marked `stock_exclude = "true"` (demo or replacement units) among `skus`. */
+export async function excludedSkusOf(
+  io: StockByCodeIo,
+  skus: string[],
+  label = "Stock by code",
+): Promise<Set<string>> {
   const target = "kernel:product_attributes_list"
   const out = new Set<string>()
   for (let i = 0; i < skus.length; i += KERNEL_BATCH) {
     const batch = skus.slice(i, i + KERNEL_BATCH)
-    const result = (await kernelCall(io, target, {
-      skus: batch,
-      keys: [EXCLUDE_KEY],
-      limit: 2000,
-    })) as { attributes?: unknown; truncated?: unknown } | null
-    if (!result || !Array.isArray(result.attributes)) throw malformed(target)
+    const result = (await kernelCall(
+      io,
+      target,
+      {
+        skus: batch,
+        keys: [EXCLUDE_KEY],
+        limit: 2000,
+      },
+      label,
+    )) as { attributes?: unknown; truncated?: unknown } | null
+    if (!result || !Array.isArray(result.attributes)) throw malformed(target, label)
     if (result.truncated === true) {
-      throw new ToolError(`Stock by code could not be read: ${target} cut its answer short`, {
+      throw new ToolError(`${label} could not be read: ${target} cut its answer short`, {
         code: "KERNEL_READ_FAILED",
         retryable: false,
       })

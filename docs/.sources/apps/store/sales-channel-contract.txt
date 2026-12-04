@@ -1,0 +1,10 @@
+channel SKUs through kernel product_codes_resolve; stock_by_code per code and location -> bundled-apps/shopify/src/stock-by-code.ts:531
+orders_mirror_external params -> bundled-apps/shopify/app.manifest.json:1401
+lines to the canonical variant per code, ambiguous or unknown refused -> bundled-apps/shopify/src/mutations/orders-mirror.ts:306
+tags liaison-mirror, channel:, external:, looked up first (idempotent) -> bundled-apps/shopify/src/mutations/orders-mirror.ts:106
+paid, no receipt, stock taken ignoring policy -> bundled-apps/shopify/src/mutations/orders-mirror.ts:356
+marketplace-fulfilled from the mapped location, refused with the fix -> bundled-apps/shopify/src/mutations/orders-mirror.ts:288
+channelLocations app setting, channel=location -> bundled-apps/shopify/src/mutations/orders-mirror.ts:169
+cancel restocks, no refund, no email, idempotent -> bundled-apps/shopify/src/mutations/orders-mirror.ts:54
+refused when another connector brings the channel's orders -> bundled-apps/shopify/src/mutations/orders-mirror.ts:139
+for apps, shopify:orders:write, not agent visible -> bundled-apps/shopify/app.manifest.json:1416

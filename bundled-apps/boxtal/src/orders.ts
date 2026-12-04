@@ -256,6 +256,8 @@ interface ShopifyOrderHit {
     id?: string
     title?: string
     quantity?: number
+    /** Units still on the order (orders_get): an edit that moved units off the line lowers it. */
+    currentQuantity?: number | null
     variant?: { id?: string | null; sku?: string | null } | null
   }> | null
 }
@@ -320,22 +322,37 @@ function recipientFromHit(hit: ShopifyOrderHit): PrepRecipient | null {
   }
 }
 
-function lineItemsFromHit(hit: ShopifyOrderHit): OrderLineItemFact[] {
+/**
+ * The units a line still holds: Shopify's `currentQuantity` when the read carries it (an order
+ * edit or a refund that removed units lowers it, while `quantity` stays what was first ordered),
+ * else `quantity`. A line an edit emptied (e.g. a variant swap moved its units to another line)
+ * holds nothing and is dropped, so its units are not packed twice.
+ */
+function unitsOnLine(l: { quantity?: number | null; currentQuantity?: number | null }): number {
+  const n = typeof l.currentQuantity === "number" ? l.currentQuantity : l.quantity
+  return Number(n ?? 0) || 0
+}
+
+export function lineItemsFromHit(hit: ShopifyOrderHit): OrderLineItemFact[] {
   if (Array.isArray(hit.lineItems)) {
-    return hit.lineItems.map((l) => ({
-      title: l.title ?? null,
-      sku: l.variant?.sku ?? null,
-      quantity: Number(l.quantity ?? 0) || 0,
-      variant_id: l.variant?.id ?? null,
-    }))
+    return hit.lineItems
+      .map((l) => ({
+        title: l.title ?? null,
+        sku: l.variant?.sku ?? null,
+        quantity: unitsOnLine(l),
+        variant_id: l.variant?.id ?? null,
+      }))
+      .filter((l) => l.quantity > 0)
   }
   const summary = hit.attributes?.lineItems
   if (!Array.isArray(summary)) return []
-  return summary.map((l) => ({
-    title: l.title ?? null,
-    sku: l.sku ?? null,
-    quantity: Number(l.quantity ?? 0) || 0,
-  }))
+  return summary
+    .map((l) => ({
+      title: l.title ?? null,
+      sku: l.sku ?? null,
+      quantity: unitsOnLine(l),
+    }))
+    .filter((l) => l.quantity > 0)
 }
 
 function totalMinorFromHit(hit: ShopifyOrderHit): number | null {

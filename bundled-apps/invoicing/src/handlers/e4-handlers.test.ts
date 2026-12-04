@@ -583,6 +583,100 @@ describe("observeShopifyOrderUpdated (E4)", () => {
     })
   })
 
+  // ── same-price variant swap (the Shopify app's order_edit_swap_variant) ────────
+
+  const SWAP = [{ from: "2", fromSku: "K1-OLD", to: "1", toSku: "ACME-K1", qty: 2 }]
+  const BEFORE = [
+    { sku: "K1-OLD", quantity: 2, price: "699.00" },
+    { sku: "CASE-1", quantity: 1, price: "50.00" },
+  ]
+
+  test("a same-total variant swap is no billable change: no attention, no reissue, logged", async () => {
+    const { ctx, db, attentions, executeToolCalls } = makeUpdatedCtxWithReissue()
+    seedDocument(db, { id: "doc-1", shopify_order_id: "ord-swap", number: "INV-2026-0300" })
+    await observeShopifyOrderUpdated(
+      orderUpdate({ orderId: "ord-swap", total: "1289.00", lines: BEFORE }),
+      ctx,
+    )
+    // The webhook after the edit: the old line keeps its ordered quantity, the new line appears
+    // at its list price (its discount is an allocation), the total is unchanged.
+    await observeShopifyOrderUpdated(
+      {
+        ...orderUpdate({
+          orderId: "ord-swap",
+          total: "1289.00",
+          lines: [...BEFORE, { sku: "ACME-K1", quantity: 2, price: "779.00" }],
+        }),
+        variantSwaps: SWAP,
+      },
+      ctx,
+    )
+    expect(attentions).toHaveLength(0)
+    expect(executeToolCalls).toHaveLength(0)
+    const doc = db.__all("documents").find((d) => d.id === "doc-1")!
+    const log = doc.lifecycle_log as Array<Record<string, unknown>>
+    expect(log.some((e) => e.event === "variant_swap_observed")).toBe(true)
+    // The baseline moved, so a later identical webhook stays quiet too.
+    await observeShopifyOrderUpdated(
+      {
+        ...orderUpdate({
+          orderId: "ord-swap",
+          total: "1289.00",
+          lines: [...BEFORE, { sku: "ACME-K1", quantity: 2, price: "779.00" }],
+        }),
+        variantSwaps: SWAP,
+      },
+      ctx,
+    )
+    expect(attentions).toHaveLength(0)
+  })
+
+  test("a swap that comes with a different total still alerts and stages the reissue", async () => {
+    const { ctx, db, attentions, executeToolCalls } = makeUpdatedCtxWithReissue()
+    seedDocument(db, { id: "doc-1", shopify_order_id: "ord-swap2", number: "INV-2026-0301" })
+    await observeShopifyOrderUpdated(
+      orderUpdate({ orderId: "ord-swap2", total: "1289.00", lines: BEFORE }),
+      ctx,
+    )
+    await observeShopifyOrderUpdated(
+      {
+        ...orderUpdate({
+          orderId: "ord-swap2",
+          total: "1299.00",
+          lines: [...BEFORE, { sku: "ACME-K1", quantity: 2, price: "779.00" }],
+        }),
+        variantSwaps: SWAP,
+      },
+      ctx,
+    )
+    expect(attentions).toHaveLength(1)
+    expect(executeToolCalls).toHaveLength(1)
+  })
+
+  test("a swap marker does not hide a change to another line", async () => {
+    const { ctx, db, attentions } = makeUpdatedCtxWithReissue()
+    seedDocument(db, { id: "doc-1", shopify_order_id: "ord-swap3", number: "INV-2026-0302" })
+    await observeShopifyOrderUpdated(
+      orderUpdate({ orderId: "ord-swap3", total: "1289.00", lines: BEFORE }),
+      ctx,
+    )
+    await observeShopifyOrderUpdated(
+      {
+        ...orderUpdate({
+          orderId: "ord-swap3",
+          total: "1289.00",
+          lines: [
+            { sku: "K1-OLD", quantity: 2, price: "699.00" },
+            { sku: "CASE-1", quantity: 2, price: "25.00" },
+          ],
+        }),
+        variantSwaps: SWAP,
+      },
+      ctx,
+    )
+    expect(attentions).toHaveLength(1)
+  })
+
   // ── order_reissue_apply staging ─────────────────────────────────────────
 
   test("an order edit that changes the amounts stages order_reissue_apply once, issues nothing itself", async () => {

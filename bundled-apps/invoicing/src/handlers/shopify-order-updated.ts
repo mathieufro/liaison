@@ -38,6 +38,8 @@ export interface OrderUpdatedPayload {
   shop_id: string
   updated_at?: string
   changed_fields?: string[]
+  /** Same-price variant swaps the Shopify app made on the order (see withoutSwappedLines). */
+  variantSwaps?: VariantSwapLike[]
 }
 
 export interface OrderUpdatedDoc {
@@ -100,6 +102,35 @@ function billingSignature(order: OrderBillingLike): string | null {
     .sort()
     .join("|")
   return `${total}||${lines}||${shipping}`
+}
+
+/** A same-price variant swap the Shopify app made on the order (its `order_edit_swap_variant`):
+ *  the replaced and the new variant (numeric ids, as the webhook carries them) and their SKUs. */
+interface VariantSwapLike {
+  from?: string | null
+  fromSku?: string | null
+  to?: string | null
+  toSku?: string | null
+}
+
+/**
+ * The signature without the lines of the swapped variants (old and new). A same-price variant
+ * swap moves units from one variant of a product to another at the price already billed: the
+ * order total does not move, every other line stays, and only those two lines change (the new one
+ * appears; the old one's units go). When the two signatures agree with those lines left out, the
+ * change is that swap and nothing else: the issued document still bills what was sold.
+ */
+function withoutSwappedLines(sig: string, swaps: VariantSwapLike[]): string {
+  const keys = new Set<string>()
+  for (const w of swaps) {
+    for (const k of [w.from, w.fromSku, w.to, w.toSku]) if (typeof k === "string" && k) keys.add(k)
+  }
+  const [total = "", lines = "", shipping = ""] = sig.split("||")
+  const kept = lines
+    .split("|")
+    .filter((token) => token !== "" && !keys.has(token.slice(0, token.lastIndexOf("#"))))
+    .join("|")
+  return `${total}||${kept}||${shipping}`
 }
 
 function storedSignature(refs: Record<string, unknown> | undefined): string | null {
@@ -233,6 +264,7 @@ export async function observeShopifyOrderUpdated(
     orderId?: string
     id?: string
     changed_fields?: string[]
+    variantSwaps?: VariantSwapLike[]
   } & OrderBillingLike
   const orderId = String(event.entityId ?? src.orderId ?? src.id ?? "")
   const changedFields = src.changed_fields ?? event.changed_fields ?? []
@@ -250,8 +282,9 @@ export async function observeShopifyOrderUpdated(
   // `ctx.emit` queues the event (transactional outbox) and the kernel's
   // attention translator turns it into an attention item for holders of
   // `invoicing:documents:write` (manifest rule `detail:order_edited`).
+  const swaps = Array.isArray(src.variantSwaps) ? src.variantSwaps : []
   for (const doc of docs) {
-    const log = [
+    const log: Array<Record<string, unknown>> = [
       ...doc.lifecycle_log,
       {
         event: "downstream_change_observed",
@@ -271,10 +304,25 @@ export async function observeShopifyOrderUpdated(
         // First time we can assess this order: record the baseline silently.
         nextRefs = { ...doc.external_refs, downstream_order_sig: currentSig }
       } else if (priorSig !== currentSig) {
-        // Genuine billable change -> alert once and advance the baseline so
-        // subsequent identical webhooks don't re-raise the same item.
         nextRefs = { ...doc.external_refs, downstream_order_sig: currentSig }
-        raiseAttention = true
+        if (
+          swaps.length > 0 &&
+          withoutSwappedLines(priorSig, swaps) === withoutSwappedLines(currentSig, swaps)
+        ) {
+          // A same-price variant swap (same total, the same other lines): the invoice still bills
+          // what was sold. Advance the baseline silently; no credit note, no reissue.
+          log.push({
+            event: "variant_swap_observed",
+            actor,
+            ts: new Date().toISOString(),
+            shopify_order_id: orderId,
+            swaps,
+          })
+        } else {
+          // Genuine billable change -> alert once and advance the baseline so
+          // subsequent identical webhooks don't re-raise the same item.
+          raiseAttention = true
+        }
       }
       // priorSig === currentSig -> routine update, nothing to persist or alert.
     }

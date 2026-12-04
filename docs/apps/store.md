@@ -78,6 +78,8 @@ Order searches also take an order-total window (`total_min`, `total_max`, in the
 
 `stock_by_code` answers "how many units of a product do we have, and how many can we still sell". It adds up every variant whose SKU reads as the same product code (the organization's product code rules, the same codes every app shows), archived products included, over every location: `on_hand` (units on the shelf), `committed` (units promised to open orders) and `available` (Shopify's sellable units: on hand minus committed, and minus units held as damaged, reserved, safety stock or quality control). Each code also lists its stock per location (a marketplace stock such as Amazon FBA, kept as a Shopify location of its own, is one of them), its variants, and its canonical variant: the one variant of an active or unlisted product, or none when several qualify (they are listed). SKUs marked with the product attribute `stock_exclude` (demo or replacement units) are counted apart, never in the totals. A variant with no SKU, or whose SKU no code rule names, is listed under `unmapped` rather than guessed into a code. If Shopify or the code lookup fails, the read fails: it never answers partial totals. It reads up to 5,000 variants, and is a dashboard source (rows `rows`, matched on `code`).
 
+Orders sell each product through its canonical variant, the one stock is counted on. A draft order line on a variant whose product code has another canonical variant (a legacy or archived listing) is refused, naming the variant to use; a line may instead name its product by `code` or by `sku` alone, and it becomes the canonical variant (a code sold by several active products is refused with the list). Demo and replacement units (`stock_exclude`) are sold as themselves. Orders made elsewhere (the storefront, the Shopify admin, a marketplace connector) are checked when they arrive or change: an order with such a line raises one attention item, naming each line, the variant it should sell and the fix, and the item clears once the order is corrected, shipped or cancelled. `orders_noncanonical_lines` lists the open orders with such lines. `order_edit_swap_variant` (approval) fixes one: it moves the line's units that have not shipped onto the canonical variant (or a variant you name) through a Shopify order edit, at the unit price the customer pays, so the order total does not change. It checks the edited total before committing and refuses a cancelled or closed order, a line with nothing left to ship, a variant that sells below the price kept, or an order Shopify cannot edit (its message is quoted). Shipped units stay on the old line, no stock goes back to the old variant and the customer gets no email. `order_edit_swap_variant_preview` runs the same edit without committing it, and the approval card shows its figures. Invoicing reads such a swap as no billable change (no credit note, no reissue), and Boxtal packs the new line once. The swap needs the `write_order_edits` permission: a store connected before shows **Permissions update required** until it is reconnected.
+
 If **Permissions update required** appears in the settings, the connection was approved before the app asked for a newer permission, and Shopify limits what the tools can see (for example order history older than 60 days). Shopify grants only the scopes of your Shopify app's configuration, so **Reconnect** alone cannot add it: first add the missing scopes to the configuration (download the current `shopify.app.toml` from the setup guide, or add them to `[access_scopes] scopes`) and run `shopify app deploy` (in the Dev Dashboard: add them to the **Scopes** and click **Release**), then click **Reconnect** and approve. A store connected before the app asked for the locations permission (`read_locations`) is one: until it reconnects, `locations_list` and the stock-per-location reads are refused.
 
 ## Browse the store
@@ -182,6 +184,17 @@ Shopify sends prices in the shop's currency and does not say the buyer's. When a
 
 If anything fails after the grid is known (Shopify does not answer, a rule cannot be read), checkout gets the grid price, never a rule's. With no rules set, or no grid, Liaison answers an error and Shopify shows its backup rates. Liaison reads the shipping profile again at most every 5 minutes and keeps the last copy for when Shopify does not answer.
 
+## Sales channel contract
+
+Shopify holds the one stock every sales channel draws from. An app that sells on another channel (a marketplace such as Amazon) follows this contract so a sale there lowers the same stock:
+
+1. It reads its products by code: each SKU goes through `kernel:product_codes_resolve`, and `stock_by_code` gives what can be sold per code (per location too), the figure the app pushes to its listings.
+2. It records each order it receives with `orders_mirror_external` (`channel`, `externalOrderId`, `lines` of `code` or `sku` with `qty`, `unitPrice` and `currency`, optional `customer` and `shippingAddress`, and `fulfilledBy`). Each line becomes the canonical variant of its code; an ambiguous or unknown code is refused. The Shopify order is tagged `liaison-mirror`, `channel:<channel>` and `external:<externalOrderId>`, and is looked up by those tags first: sending the same order again returns the order already made. It is recorded as paid, sends the customer nothing, and takes the stock even when the shop shows none (the sale already happened).
+3. An order the merchant ships (`fulfilledBy: "merchant"`) is an open order like any other. An order the marketplace ships from its own stock (`"marketplace"`) is recorded as already fulfilled from the marketplace's location: create that location in Shopify and set the Shopify app setting `channelLocations` to `<channel>=<location id>` (several separated by commas, for example `amazon=gid://shopify/Location/123`). Without it such an order is refused with that fix.
+4. When the channel cancels an order, `orders_mirror_external_cancel` (`channel`, `externalOrderId`) cancels the Shopify order and puts its units back in stock, with no refund in Shopify and no email. Cancelling twice answers that it is already cancelled.
+
+Both tools are for apps (they need `shopify:orders:write`) and are not offered to agents. A mirror is refused when the shop already receives that channel's orders through another connector (an order whose source is the channel, or one carrying the external id that the tool did not make): two connectors would take the stock twice.
+
 ## Scopes
 
 | Scope | What it allows |
@@ -225,12 +238,14 @@ Read tools never wait. Every tool marked "Always" files an approval and changes 
 | `products_search`, `products_get`, `products_publication_targets`, `variants_search`, `variants_get`, `variants_brief`, `variants_market_price` | Read products, their sales channels, variants and market prices | No |
 | `inventory_levels_list`, `inventory_value`, `locations_list` | Stock per location and stock value | No |
 | `stock_by_code` | Stock per product code: on hand, committed and available over every variant and location | No |
+| `orders_noncanonical_lines`, `order_edit_swap_variant_preview` | Open orders selling a variant that is not their product's canonical one; what a swap would do | No |
 | `markets_list`, `markets_get` | Read markets | No |
 | `analytics_query` | Sales totals and store sessions over a period, by SKU, product or market, optionally per day, week or month | No |
 | `discounts_search`, `discounts_get`, `metafields_list` | Read discount codes, automatic discounts and metafields | No |
 | `order_note_set` | Set an order's internal staff note | No |
 | `webhooks_repair` | Re-register the store webhooks | No |
 | `order_update`, `order_cancel` | Change tags or note, cancel an order | Always |
+| `order_edit_swap_variant` | Move a line's unshipped units onto the canonical variant at the same price | Always |
 | `refunds_create` | Refund an order | Always |
 | `draft_orders_create`, `draft_orders_update`, `draft_orders_delete`, `draft_orders_send`, `draft_orders_complete` | Draft orders (quotes) | Always |
 | `fulfillments_create`, `fulfillments_cancel`, `fulfillments_update_tracking` | Fulfillments | Always |

@@ -56,6 +56,7 @@ interface CtxSpy {
   channels: string[]
   resolveContactCalls: Array<{ email?: string; name?: string; externalId?: string }>
   failNextEmit: boolean
+  jobs: Array<{ name: string; payload: unknown }>
   // Concurrency knobs.
   uniqueInsert: boolean // when true, second insert with the same webhookId throws.
 }
@@ -69,6 +70,7 @@ function makeCtx(): { ctx: AppContext; spy: CtxSpy } {
     channels: [],
     resolveContactCalls: [],
     failNextEmit: false,
+    jobs: [],
     uniqueInsert: true,
   }
   let nextId = 1000
@@ -146,7 +148,9 @@ function makeCtx(): { ctx: AppContext; spy: CtxSpy } {
       spy.channels.push(channelName("shopify", e.entity, e.action))
       spy.emits.push(e)
     },
-    enqueueJob: async () => undefined,
+    enqueueJob: async (name: string, payload: unknown) => {
+      spy.jobs.push({ name, payload })
+    },
     resolveContact: async (params: { email?: string; name?: string; externalId?: string }) => {
       spy.resolveContactCalls.push(params)
       return {}
@@ -1324,5 +1328,54 @@ describe("webhooks — orders/create as a revenue-stream@1 sale", () => {
     expect(spy.rows.get("sale_snapshots") ?? []).toHaveLength(1)
     await customersDeleteHandler({ id: FIXTURE_CUSTOMER.id }, ctx, HDR("wh-s4"))
     expect(spy.rows.get("sale_snapshots") ?? []).toHaveLength(0)
+  })
+})
+
+// ─── Canonical-variant check of an order (order-lines-check.ts) ─────────────────
+
+describe("orders/create and orders/updated queue the order's canonical-variant check", () => {
+  const open = {
+    ...FIXTURE_ORDER,
+    line_items: [{ ...FIXTURE_ORDER.line_items[0], fulfillable_quantity: 1 }],
+  }
+
+  it("queues check-order-lines for an order with units left to ship", async () => {
+    const { ctx, spy } = makeCtx()
+    await ordersCreateHandler(open, ctx, HDR("wh-check-1"))
+    await ordersUpdatedHandler(open, ctx, HDR("wh-check-2"))
+    expect(spy.jobs).toEqual([
+      { name: "check-order-lines", payload: { orderId: "1001" } },
+      { name: "check-order-lines", payload: { orderId: "1001" } },
+    ])
+  })
+
+  it("does not queue it for a shipped or cancelled order", async () => {
+    const { ctx, spy } = makeCtx()
+    const shipped = { ...open, line_items: [{ ...open.line_items[0], fulfillable_quantity: 0 }] }
+    await ordersUpdatedHandler(shipped, ctx, HDR("wh-check-3"))
+    await ordersUpdatedHandler(
+      { ...open, cancelled_at: "2026-12-01T00:00:00Z" },
+      ctx,
+      HDR("wh-check-4"),
+    )
+    expect(spy.jobs).toEqual([])
+  })
+
+  it("carries Liaison's variant swaps from the order's attributes, and nothing on other orders", async () => {
+    const { ctx, spy } = makeCtx()
+    const marker = JSON.stringify([
+      { from: "8001", fromSku: "K1-OLD", to: "8002", toSku: "ACME-K1", qty: 1 },
+    ])
+    await ordersUpdatedHandler(
+      { ...open, note_attributes: [{ name: "liaison_variant_swaps", value: marker }] },
+      ctx,
+      HDR("wh-check-5"),
+    )
+    await ordersUpdatedHandler(open, ctx, HDR("wh-check-6"))
+    const updated = spy.emits.filter((e) => e.action === "updated")
+    expect((updated[0]?.data as { variantSwaps?: unknown }).variantSwaps).toEqual([
+      { from: "8001", fromSku: "K1-OLD", to: "8002", toSku: "ACME-K1", qty: 1 },
+    ])
+    expect(updated[1]?.data).not.toHaveProperty("variantSwaps")
   })
 })
