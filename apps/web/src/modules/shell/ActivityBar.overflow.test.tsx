@@ -376,6 +376,32 @@ describe("ActivityBar overflow", () => {
     expect(track().getAttribute("data-columns")).toBe("1")
   })
 
+  it("a move inside the rail after a drop keeps the watch: the next move outside still folds it", () => {
+    vi.useFakeTimers()
+    registerApps()
+    renderRail()
+    setColumnHeight(FIVE_SLOTS)
+    fireEvent.click(screen.getByTestId("activity-bar-more"))
+    const rail = screen.getByTestId("activity-bar")
+    const matches = rail.matches.bind(rail)
+    Object.defineProperty(rail, "matches", {
+      value: (selector: string) => selector === ":hover" || matches(selector),
+    })
+    fireEvent.dragStart(screen.getByTestId("activity-hotel"))
+    fireEvent.dragOver(screen.getByTestId("activity-bravo"))
+    fireEvent.drop(screen.getByTestId("activity-bravo"))
+    fireEvent.dragEnd(screen.getByTestId("activity-hotel"))
+    // The browser moves the pointer over the reordered rail without the
+    // person moving it (a layout under a still pointer): the rail stays open.
+    fireEvent.pointerMove(screen.getByTestId("activity-hotel"), { pointerType: "mouse" })
+    vi.advanceTimersByTime(RAIL_FOLD_DELAY_MS * 2)
+    expect(track().getAttribute("data-columns")).toBe("2")
+    // Still no pointerleave: the move out is a plain move elsewhere.
+    fireEvent.pointerMove(document.body, { pointerType: "mouse" })
+    vi.advanceTimersByTime(RAIL_FOLD_DELAY_MS * 2)
+    expect(track().getAttribute("data-columns")).toBe("1")
+  })
+
   it("reorders across columns and persists the order", () => {
     registerApps()
     renderRail()
