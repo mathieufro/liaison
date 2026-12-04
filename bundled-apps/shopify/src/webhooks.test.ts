@@ -1497,6 +1497,31 @@ describe("a mirrored channel order carries its sales channel on the order events
     expect(created[1]?.data).not.toHaveProperty("salesChannel")
   })
 
+  it("the kept sale (sale_get, Invoicing's stream reads) names the channel only when the mirror's record names the order", async () => {
+    const tags = "liaison-mirror, channel:amazon, external:402-7, fulfilled-by:merchant"
+    // Tags alone: the shop's own sale, invoiced as any other.
+    const bare = makeCtx()
+    await ordersCreateHandler({ ...FIXTURE_ORDER, tags }, bare.ctx, HDR("wh-channel-sale-1"))
+    const own = await rs_sale_get({ external_id: String(FIXTURE_ORDER.id) }, bare.ctx)
+    expect(own).toMatchObject({ found: true })
+    expect(own.found && own.sale.refs).not.toHaveProperty("sales_channel")
+    // The mirror's claim names it: the sale carries its channel, so Invoicing skips it.
+    const { store } = memStoreClient()
+    await store.set(MIRROR_CLAIMS_COLLECTION, "amazon:402-7", {
+      state: "done",
+      claimedAt: "2026-12-04T00:00:00Z",
+      orderId: `gid://shopify/Order/${FIXTURE_ORDER.id}`,
+    })
+    const mirrored = makeCtx(store)
+    await ordersCreateHandler({ ...FIXTURE_ORDER, tags }, mirrored.ctx, HDR("wh-channel-sale-2"))
+    expect(
+      await rs_sale_get({ external_id: String(FIXTURE_ORDER.id) }, mirrored.ctx),
+    ).toMatchObject({
+      found: true,
+      sale: { refs: { sales_channel: "amazon" } },
+    })
+  })
+
   it("mirror tags someone else wrote (staff, Flow, another app) make no channel order", async () => {
     const { ctx, spy } = makeCtx()
     await ordersCreateHandler(

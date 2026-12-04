@@ -102,6 +102,34 @@ async function seeded(): Promise<MockDb> {
 }
 
 describe("revenue stream catch-up", () => {
+  test("the shop's stream, where mirrored channel orders live, is never previewed: no sale is read or listed as invoiceable", async () => {
+    // Whether a shop order is a mirrored channel order is the Shopify app's call, from the mirror's
+    // own record (webhooks.ts normalizedOrder): only the shop's order events carry it, and the
+    // shop's missed orders are caught up by those events, never by this preview.
+    const db = stripeDb("liaison")
+    await db.insert("revenue_streams", { ...STREAM, id: "stream-shop", provider_app: "shopify" })
+    const mirrored = sale(9, "2026-11-20T10:00:00.000Z", {
+      refs: { order_name: "#9", account: "shop.example", sales_channel: "amazon" },
+    })
+    let reads = 0
+    const ctx: CatchUpCtx = {
+      ...ctxOf(db, [mirrored], false),
+      contracts: {
+        async call<T>() {
+          reads += 1
+          return {
+            status: "completed" as const,
+            result: { sales: [mirrored], next: null } as T,
+            provider: "shopify",
+          }
+        },
+      },
+    }
+    const out = await revenueStreamCatchUpPreview(ctx, { ...WINDOW, streamId: "stream-shop" })
+    expect(out).toMatchObject({ status: "error", error: { code: "shop_catch_up_elsewhere" } })
+    expect(reads).toBe(0)
+  })
+
   test("the preview lists every sale oldest first, with blockers and refunds, and writes nothing", async () => {
     const db = await seeded()
     const sales = [

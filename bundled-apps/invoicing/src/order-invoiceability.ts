@@ -17,6 +17,9 @@
 // overseas department such as Réunion, Monaco, a VAT number of another country), which parks the
 // order until a person records the territory treatment (`counterparty_territory_set`): the order
 // is not refused, the answer says it will wait so the wait is never a surprise.
+// Never asked about a mirrored channel order: those are made by orders_mirror_external, not from a
+// draft, and whether an order is one is decided from the mirror's own record (the Shopify app's
+// order events carry `salesChannel` only then), so no tag a draft carries makes it skip invoicing.
 // Not covered: the issuer's own configuration (tax regime, time zone), Shopify's per-line tax
 // reproduction, and the rest of the buyer's e-invoicing identity (registry lookups); those are
 // settings or post-order facts, not something the order's author can fix on the draft.
