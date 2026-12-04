@@ -1,13 +1,20 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
-import { describe, expect, it } from "bun:test"
+import { afterAll, describe, expect, it } from "bun:test"
+import { spawnSync } from "node:child_process"
+import { mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { suitesFor } from "../.claude/test-map"
 import {
   bundledApps,
   classify,
   docsRelevant,
+  localChangedFiles,
   nativeContractSources,
   nativeJobsFor,
+  parseNameStatus,
   projects,
+  resolveBase,
 } from "./ci-scope"
 
 const m = (path: string) => ({ status: "M", path })
@@ -213,5 +220,124 @@ describe("ci-scope projects", () => {
     expect(apps).toContain("bundled-apps/shopify")
     const workspace = new Set(projects().map((p) => p.dir))
     expect(apps.filter((dir) => workspace.has(dir))).toEqual([])
+  })
+})
+
+describe("ci-scope resolveBase", () => {
+  it("keeps --all, --base and a pull request's base as before", () => {
+    expect(resolveBase(["typecheck", "--all", "--local-changes"], {})).toEqual({ kind: "full" })
+    expect(resolveBase(["typecheck", "--local-changes", "--base", "origin/x"], {})).toEqual({
+      kind: "commits",
+      base: "origin/x",
+    })
+    const pr = {
+      GITHUB_ACTIONS: "true",
+      GITHUB_EVENT_NAME: "pull_request",
+      GITHUB_BASE_REF: "main",
+    }
+    expect(resolveBase(["typecheck", "--local-changes"], pr)).toEqual({
+      kind: "commits",
+      base: "origin/main",
+    })
+  })
+
+  it("ignores --local-changes in CI outside a pull request, so a push to main checks everything", () => {
+    const push = { GITHUB_ACTIONS: "true", GITHUB_EVENT_NAME: "push" }
+    expect(resolveBase(["typecheck", "--local-changes"], push)).toEqual({ kind: "full" })
+  })
+
+  it("scopes a local run to the working tree against origin/main", () => {
+    expect(resolveBase(["typecheck", "--local-changes"], {})).toEqual({
+      kind: "local",
+      base: "origin/main",
+    })
+    expect(resolveBase(["typecheck"], {})).toEqual({ kind: "full" })
+  })
+
+  it("parses name-status lines", () => {
+    expect(parseNameStatus("M\ta.ts\nD\tb.ts\n")).toEqual([
+      { status: "M", path: "a.ts" },
+      { status: "D", path: "b.ts" },
+    ])
+  })
+})
+
+describe("ci-scope localChangedFiles", () => {
+  const dirs: string[] = []
+  afterAll(() => {
+    for (const d of dirs) rmSync(d, { recursive: true, force: true })
+  })
+  /** A temp repo with one commit on `main` and a `topic` branch checked out. */
+  function repo() {
+    const dir = mkdtempSync(join(tmpdir(), "ci-scope-local-"))
+    dirs.push(dir)
+    const git = (...args: string[]) => {
+      const r = spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], {
+        cwd: dir,
+        encoding: "utf8",
+      })
+      if (r.status !== 0) throw new Error(r.stderr)
+      return r.stdout.trim()
+    }
+    const write = (path: string, text: string) => {
+      mkdirSync(join(dir, path, ".."), { recursive: true })
+      writeFileSync(join(dir, path), text)
+    }
+    git("init", "-q", "-b", "main")
+    write(".gitignore", "ignored/\n")
+    for (const f of ["base.ts", "staged.ts", "unstaged.ts", "gone.ts", "upstream.ts"])
+      write(f, "1\n")
+    git("add", ".")
+    git("commit", "-q", "-m", "base")
+    git("switch", "-q", "-c", "topic")
+    return { dir, git, write }
+  }
+
+  it("counts commits since the merge base, staged, unstaged and untracked files, not ignored ones", () => {
+    const { dir, git, write } = repo()
+    write("committed.ts", "1\n")
+    git("add", "committed.ts")
+    git("commit", "-q", "-m", "topic")
+    // The base moves on after the branch: its change is not the branch's.
+    git("switch", "-q", "main")
+    write("upstream.ts", "2\n")
+    git("commit", "-q", "-am", "upstream")
+    git("switch", "-q", "topic")
+    write("staged.ts", "2\n")
+    git("add", "staged.ts")
+    write("unstaged.ts", "2\n")
+    unlinkSync(join(dir, "gone.ts"))
+    write("src/new.ts", "1\n")
+    write("ignored/build.js", "1\n")
+
+    const { mergeBase, changed } = localChangedFiles("main", dir)
+    expect(mergeBase).toBe(git("rev-parse", "HEAD~1"))
+    expect(Object.fromEntries(changed.map((c) => [c.path, c.status]))).toEqual({
+      "committed.ts": "A",
+      "gone.ts": "D",
+      "src/new.ts": "A",
+      "staged.ts": "M",
+      "unstaged.ts": "M",
+    })
+    const s = classify(changed, "main + working tree")
+    expect(s.full).toBe(false)
+    expect(s.typescriptAll).toBe(true)
+  })
+
+  it("finds nothing to check on a clean tree at the merge base", () => {
+    const { dir } = repo()
+    const { changed } = localChangedFiles("main", dir)
+    expect(changed).toEqual([])
+    const s = classify(changed, "main + working tree")
+    expect(s.full || s.typescript || s.typescriptAll).toBe(false)
+  })
+
+  it("still runs everything when a package.json changed, and says so", () => {
+    const { dir, write } = repo()
+    write("src/a.ts", "1\n")
+    write("package.json", "{}\n")
+    const s = classify(localChangedFiles("main", dir).changed, "main + working tree")
+    expect(s.full).toBe(true)
+    expect(s.reason).toBe("package.json changed")
   })
 })

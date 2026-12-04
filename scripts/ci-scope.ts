@@ -1,12 +1,17 @@
 #!/usr/bin/env bun
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// `bun run scripts/ci-scope.ts scope|biome|typecheck|typecheck-apps [--base <ref>] [--all] [--tool tsgo|tsc]`
+// `bun run scripts/ci-scope.ts scope|biome|typecheck|typecheck-apps [--base <ref>] [--local-changes] [--all] [--tool tsgo|tsc]`
 //
-// What a pull request has to check, and the checks themselves run on that
-// scope. A pull request (GITHUB_BASE_REF set, or --base given) is scoped to the
-// files it changes against the merge base; anything else (a push to main, a
-// local run without --base, --all) checks everything.
+// What a change has to check, and the checks themselves run on that scope.
+//   - A pull request (GITHUB_BASE_REF set, or --base given) is scoped to the
+//     files it commits since its merge base with the base.
+//   - --local-changes (what `bun run typecheck:changed` passes) scopes a local
+//     run to the working tree against its merge base with origin/main: the
+//     commits since, staged and unstaged edits, and untracked files that are not
+//     ignored. Under GitHub Actions it is ignored, so a push to main still checks
+//     everything; an explicit --base wins over it.
+//   - Anything else (a push to main, --all, a bare local run) checks everything.
 //
 //   scope      prints the scope; under Actions, writes `docs=true|false` to
 //              $GITHUB_OUTPUT so the docs step can be skipped.
@@ -100,7 +105,13 @@ export function docsRelevant(file: string): boolean {
 
 export function classify(changed: Change[], base?: string): Scope {
   const empty = { changed, biomeFiles: [], typescript: false, typescriptAll: false }
-  if (!base) return { ...empty, full: true, reason: "not a pull request", docs: true }
+  if (!base)
+    return {
+      ...empty,
+      full: true,
+      reason: "no base: not a pull request, no --local-changes",
+      docs: true,
+    }
   const trigger = changed.find((c) => FULL_RUN_GLOBS.some((g) => match(g, c.path)))
   if (trigger) {
     return { ...empty, base, full: true, reason: `${trigger.path} changed`, docs: true }
@@ -207,16 +218,15 @@ export function nativeJobsFor(
   return { jvm, ios, iosCalls }
 }
 
-function git(args: string[]): string {
-  const r = spawnSync("git", args, { cwd: ROOT, encoding: "utf8" })
+function git(args: string[], cwd: string = ROOT): string {
+  const r = spawnSync("git", args, { cwd, encoding: "utf8" })
   if (r.status !== 0) throw new Error(`git ${args.join(" ")} failed: ${r.stderr.trim()}`)
   return r.stdout
 }
 
-export function changedFiles(base: string): Change[] {
-  // Three dots: against the merge base, so commits on the base branch since the
-  // PR branched are not counted. No rename detection: a rename is a delete and an add.
-  return git(["diff", "--name-status", "--no-renames", `${base}...HEAD`])
+/** Parses `git diff --name-status --no-renames` output. */
+export function parseNameStatus(text: string): Change[] {
+  return text
     .split("\n")
     .filter(Boolean)
     .map((line) => {
@@ -225,18 +235,57 @@ export function changedFiles(base: string): Change[] {
     })
 }
 
-function resolveBase(argv: string[], env = process.env): string | undefined {
-  if (argv.includes("--all")) return undefined
+export function changedFiles(base: string, cwd: string = ROOT): Change[] {
+  // Three dots: against the merge base, so commits on the base branch since the
+  // PR branched are not counted. No rename detection: a rename is a delete and an add.
+  return parseNameStatus(git(["diff", "--name-status", "--no-renames", `${base}...HEAD`], cwd))
+}
+
+/** The ref a local run compares with: its merge base with this ref. */
+export const LOCAL_BASE = "origin/main"
+
+/**
+ * What a local working tree changes against its merge base with `base`: the
+ * commits since, staged and unstaged edits (one diff of the working tree against
+ * the merge base covers all three), and untracked files Git does not ignore.
+ */
+export function localChangedFiles(
+  base: string = LOCAL_BASE,
+  cwd: string = ROOT,
+): { mergeBase: string; changed: Change[] } {
+  const mergeBase = git(["merge-base", base, "HEAD"], cwd).trim()
+  const tracked = parseNameStatus(git(["diff", "--name-status", "--no-renames", mergeBase], cwd))
+  const seen = new Set(tracked.map((c) => c.path))
+  const untracked = git(["ls-files", "--others", "--exclude-standard"], cwd)
+    .split("\n")
+    .filter((p) => p && !seen.has(p))
+    .map((path) => ({ status: "A", path }))
+  return { mergeBase, changed: [...tracked, ...untracked] }
+}
+
+export type BaseChoice =
+  | { kind: "full" }
+  | { kind: "commits"; base: string }
+  | { kind: "local"; base: string }
+
+export function resolveBase(argv: string[], env: NodeJS.ProcessEnv = process.env): BaseChoice {
+  if (argv.includes("--all")) return { kind: "full" }
   const at = argv.indexOf("--base")
-  if (at !== -1 && argv[at + 1]) return argv[at + 1]
-  return env.GITHUB_EVENT_NAME === "pull_request" && env.GITHUB_BASE_REF
-    ? `origin/${env.GITHUB_BASE_REF}`
-    : undefined
+  if (at !== -1 && argv[at + 1]) return { kind: "commits", base: argv[at + 1] }
+  if (env.GITHUB_EVENT_NAME === "pull_request" && env.GITHUB_BASE_REF)
+    return { kind: "commits", base: `origin/${env.GITHUB_BASE_REF}` }
+  // In CI, a run that is not a pull request (a push to main) checks everything.
+  if (env.GITHUB_ACTIONS === "true") return { kind: "full" }
+  if (argv.includes("--local-changes")) return { kind: "local", base: LOCAL_BASE }
+  return { kind: "full" }
 }
 
 export function computeScope(argv: string[]): Scope {
-  const base = resolveBase(argv)
-  return classify(base ? changedFiles(base) : [], base)
+  const choice = resolveBase(argv)
+  if (choice.kind === "full") return classify([], undefined)
+  if (choice.kind === "commits") return classify(changedFiles(choice.base), choice.base)
+  const { mergeBase, changed } = localChangedFiles(choice.base)
+  return classify(changed, `${choice.base} (merge base ${mergeBase.slice(0, 10)}) + working tree`)
 }
 
 // ── TypeScript projects ───────────────────────────────────────────────────
@@ -332,6 +381,13 @@ function describe(scope: Scope): string {
   return `${scope.reason} vs ${scope.base}`
 }
 
+/** Why a scoped typecheck still checks every project, if it does. */
+function everyProjectReason(scope: Scope): string | undefined {
+  if (scope.full) return undefined
+  const deleted = scope.changed.find((c) => c.status === "D" && TS_LIKE.test(c.path))
+  return deleted ? `${deleted.path} deleted: resolution may now pick another file` : undefined
+}
+
 async function main(argv: string[]): Promise<number> {
   const [command] = argv
   const scope = computeScope(argv)
@@ -365,9 +421,15 @@ async function main(argv: string[]): Promise<number> {
     const tool = (at !== -1 ? argv[at + 1] : "tsgo") as "tsc" | "tsgo"
     if (tool !== "tsc" && tool !== "tsgo")
       throw new Error(`--tool must be tsc or tsgo, not ${tool}`)
+    if (!scope.full && !scope.typescript && !scope.typescriptAll) {
+      console.log(`typecheck (${tool}): no TypeScript-like file changed (${describe(scope)})`)
+      return 0
+    }
     const all = projects()
     const selected = selectProjects(scope, all)
     const skipped = all.filter((p) => !selected.includes(p)).map((p) => p.dir)
+    const why = everyProjectReason(scope)
+    if (scope.typescriptAll && why) console.log(`typecheck: every project, ${why}`)
     console.log(
       `typecheck (${tool}): ${selected.length}/${all.length} projects (${describe(scope)})` +
         (skipped.length > 0
@@ -400,7 +462,7 @@ async function main(argv: string[]): Promise<number> {
     return failed === 0 ? 0 : 1
   }
   console.error(
-    "Usage: bun run scripts/ci-scope.ts scope|biome|typecheck|typecheck-apps [--base <ref>] [--all] [--tool tsgo|tsc]",
+    "Usage: bun run scripts/ci-scope.ts scope|biome|typecheck|typecheck-apps [--base <ref>] [--local-changes] [--all] [--tool tsgo|tsc]",
   )
   return 2
 }

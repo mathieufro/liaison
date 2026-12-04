@@ -44,7 +44,7 @@
     "typecheck:in-slot": "bun --filter '*' typecheck && bun run typecheck:scripts",
     "typecheck:scripts": "bun run scripts/with-test-lock.ts --slot-only -- tsc --noEmit -p scripts/tsconfig.json",
     "typecheck:fast": "bun run scripts/with-test-lock.ts --slot-only -- bun run scripts/ci-scope.ts typecheck --all --tool tsgo",
-    "typecheck:changed": "bun run scripts/with-test-lock.ts --slot-only -- bun run scripts/ci-scope.ts typecheck --tool tsgo",
+    "typecheck:changed": "bun run scripts/with-test-lock.ts --slot-only -- bun run scripts/ci-scope.ts typecheck --local-changes --tool tsgo",
     "typecheck:apps": "bun run scripts/with-test-lock.ts --slot-only -- bun run scripts/ci-scope.ts typecheck-apps",
     "test": "bun run scripts/with-test-lock.ts --slot-only -- bun run test:in-slot",
     "test:in-slot": "bun --filter '@liaison/api' test && bun --filter '@liaison/web' test && bun run test:root",
