@@ -458,6 +458,12 @@ const READ_ONLY: Record<string, string[]> = {
     "discounts_search",
     "metafields_list",
     "settings_load",
+    // Shipping: the policy, a cart's rates and the carrier service's state. Preview and status
+    // may refresh the app's own 5-minute copy of the delivery profile's grid (Shopify's data,
+    // keyed by the profile, never by the call's arguments); nothing of the org's is written.
+    "shipping_rules_get",
+    "shipping_rates_preview",
+    "carrier_service_status",
   ],
   social: [
     "findings_list",

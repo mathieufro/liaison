@@ -20,6 +20,7 @@ import {
   subscribeShopifyTopics,
   webhooksRepairHandler,
 } from "./connection"
+import { carrier_service_register_preflight } from "./shipping/tools"
 
 const API_VERSION = "2026-04"
 const SHOP = "demo.myshopify.com"
@@ -749,6 +750,19 @@ describe("webhooksRepairHandler", () => {
     expect(result.status).toBe("error")
     if (result.status !== "error") throw new Error("unreachable")
     expect(result.error.code).toBe("callback_base_unknown")
+  })
+
+  it("carrier_service_register refuses at staging when its callback URL cannot be known, so no approver meets it", async () => {
+    const { ctx } = makeRepairCtx({ existingSubs: [] })
+    expect(await carrier_service_register_preflight({}, ctx)).toMatchObject({
+      error: { code: "callback_base_unknown" },
+    })
+    expect(
+      await carrier_service_register_preflight(
+        { callback_base_url: "https://liaison.example.com" },
+        ctx,
+      ),
+    ).toEqual({ ok: true })
   })
 })
 
