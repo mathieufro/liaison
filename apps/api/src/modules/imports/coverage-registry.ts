@@ -112,6 +112,11 @@ export const IMPORT_COVERAGE: Readonly<Record<string, CoverageEntry>> = {
     reason:
       "an advance invoice's deduction from a final invoice, written when the final invoice is made; follows its documents, never imported",
   },
+  "app_invoicing.bills_other_statements": {
+    exempt: "derived",
+    reason:
+      "a person's statement of what else an invoice or schedule bills when its customer pays a live Stripe subscription, written in the app and consumed by the document it covers; follows its document, never imported",
+  },
   "app_invoicing.billing_steps": {
     exempt: "derived",
     reason:
@@ -227,6 +232,11 @@ export const IMPORT_COVERAGE: Readonly<Record<string, CoverageEntry>> = {
   "app_invoicing.stripe_streams": {
     exempt: "config",
     reason: "which issuer bills a connected payments stream, decided and approved in the UI",
+  },
+  "app_invoicing.stripe_product_rates": {
+    exempt: "config",
+    reason:
+      "a Stripe product's VAT rate as a person decided it, per issuer, remembered from an approved override and managed in the invoicing settings",
   },
   "app_invoicing.tax_regimes": {
     exempt: "config",
