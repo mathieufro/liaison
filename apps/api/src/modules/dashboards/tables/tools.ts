@@ -262,12 +262,19 @@ async function cardTable(tx: RlsClient, id: unknown) {
   return row ?? null
 }
 
+/** Each stored column's label by key, read from the jsonb row as it is (a card never throws). */
+function columnLabels(columns: Record<string, unknown>[] | undefined): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const c of columns ?? []) {
+    if (typeof c.key === "string" && typeof c.label === "string") out.set(c.key, c.label)
+  }
+  return out
+}
+
 const summarizeRowsWrite: ApprovalSummarizer = async (raw, ctx) => {
   const p = (raw ?? {}) as { tableId?: string; ops?: RowOp[] }
   const table = await cardTable(ctx.tx, p.tableId)
-  const labels = new Map(
-    ((table?.columns ?? []) as unknown as Column[]).map((c) => [c.key, c.label]),
-  )
+  const labels = columnLabels(table?.columns)
   const ops = Array.isArray(p.ops) ? p.ops.slice(0, 50) : []
   return {
     kind: "dashboard_table_rows",
@@ -401,9 +408,7 @@ const summarizeEdit: ApprovalSummarizer = async (raw, ctx) => {
       ],
     }
   }
-  const labels = new Map(
-    ((table?.columns ?? []) as unknown as Column[]).map((c) => [c.key, c.label]),
-  )
+  const labels = columnLabels(table?.columns)
   const cols = (p.columns ?? {}) as {
     add?: Partial<Column>[]
     rename?: { key: string; label: string }[]
@@ -656,9 +661,7 @@ export function syncRuleWords(raw: unknown, labels: Map<string, string>): string
 const summarizeSyncRulesSet: ApprovalSummarizer = async (raw, ctx) => {
   const p = (raw ?? {}) as Partial<SyncRulesSetParams>
   const table = await cardTable(ctx.tx, p.tableId)
-  const labels = new Map(
-    ((table?.columns ?? []) as unknown as Column[]).map((c) => [c.key, c.label]),
-  )
+  const labels = columnLabels(table?.columns)
   const rules = Array.isArray(p.rules) ? p.rules : []
   const modes = Object.entries(p.modes ?? {}).map(([id, m]) =>
     m === "rebaseline"

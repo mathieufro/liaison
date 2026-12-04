@@ -30,7 +30,6 @@ import {
   type TableSyncRule,
   type TableSyncRuleInput,
   type TableSyncTarget,
-  type TablesApi,
   tableErrorFrom,
 } from "./dashboards-client"
 
@@ -63,7 +62,7 @@ export const SyncRulesSettings: Component<{
   onChanged: (table: TableInfo) => void
 }> = (props) => {
   const i18n = useI18n()
-  const api = useApi() as unknown as TablesApi & { put: TablesApi["post"] }
+  const api = useApi()
   const [draft, setDraft] = createSignal<Draft | null>(null)
   const [error, setError] = createSignal<string | null>(null)
   const [busy, setBusy] = createSignal(false)
