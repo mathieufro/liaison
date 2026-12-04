@@ -4494,6 +4494,7 @@ async function registerSingleApp(
             ...(typeof def.timeoutMs === "number" ? { timeoutMs: def.timeoutMs } : {}),
             ...(manifestForBridge ? { _manifest: manifestForBridge } : {}),
             ...(def.requiresUserActor === true ? { requiresUserActor: true } : {}),
+            ...(def.mode === "sync" ? { mode: "sync" as const } : {}),
           })
         }
       }

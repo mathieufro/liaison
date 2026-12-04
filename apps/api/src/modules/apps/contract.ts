@@ -195,6 +195,8 @@ const webhookSchema = z.object({
   // See webhookHandlers registry's requiresUserActor doc comment
   // (modules/apps/app-registries.ts) — opt-in, defaults unset/false.
   requiresUserActor: z.boolean().optional(),
+  // `sync`: a request/response endpoint (modules/webhooks/sync-endpoint.ts), unset: an inbox delivery.
+  mode: z.enum(["sync"]).optional(),
 })
 
 const viewEntrySchema = z.looseObject({

@@ -27,6 +27,7 @@ import { withShopifyConnectionEnvelope } from "./lib/get-client"
 import * as mutationHandlers from "./mutations"
 import * as readHandlers from "./reads"
 import * as repeatRateHandlers from "./repeat-rate"
+import * as shippingTools from "./shipping/tools"
 
 // — home tool (manifest.tools.home_load.handler) — backs the kernel-mounted
 //   Shopify Home tab. Returns connection + attention bundle + recent orders.
@@ -155,8 +156,20 @@ export const companies_search = withShopifyConnectionEnvelope(readHandlers.compa
 export const companies_get = withShopifyConnectionEnvelope(readHandlers.companies_get)
 export const locations_list = withShopifyConnectionEnvelope(readHandlers.locations_list)
 
+// — shipping rates: the carrier-service callback (manifest.webhooks.carrier-rates, a sync
+//   endpoint) and its verifier, and the shipping tools (see src/shipping/).
+export { shopifyCarrierVerifier } from "./lib/hmac"
 // — revenue-stream@1 provider ops (contractOnly, reached only through the contract dispatch)
 export { rs_sale_get, rs_sales_list } from "./sales"
+export { carrierRatesHandler } from "./shipping/carrier"
+export const shipping_rules_get = shippingTools.shipping_rules_get
+export const shipping_rules_set_preflight = shippingTools.shipping_rules_set_preflight
+export const shipping_rates_preview = withShopifyConnectionEnvelope(
+  shippingTools.shipping_rates_preview,
+)
+export const carrier_service_status = withShopifyConnectionEnvelope(
+  shippingTools.carrier_service_status,
+)
 
 // — webhook handlers + verifier (manifest.webhooks.<topic>.{handler,verify}) — Task B9
 export {
@@ -337,3 +350,5 @@ export const products_unpublish = gatedMutation(mutationHandlers.products_unpubl
 export const customers_tag = gatedMutation(mutationHandlers.customers_tag)
 export const metafields_set = gatedMutation(mutationHandlers.metafields_set)
 export const metafields_delete = gatedMutation(mutationHandlers.metafields_delete)
+export const shipping_rules_set = gatedMutation(shippingTools.shipping_rules_set)
+export const carrier_service_register = gatedMutation(shippingTools.carrier_service_register)

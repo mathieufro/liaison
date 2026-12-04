@@ -47,17 +47,27 @@ export function normalizeReplayTtlSeconds(ttl?: number): number {
   return Math.min(Math.max(value, MIN_REPLAY_TTL_SECONDS), MAX_REPLAY_TTL_SECONDS)
 }
 
-export function parseWebhookVerificationResult(result: unknown): ParsedWebhookOutcome | null {
+/**
+ * A verifier's return read as an outcome, or null (verification failed). An inbox
+ * delivery's accept must name its `replayKey`; a sync endpoint
+ * (`{ requireReplayKey: false }`, webhooks/sync-endpoint.ts) keeps no replay claim, so
+ * its accept may omit it.
+ */
+export function parseWebhookVerificationResult(
+  result: unknown,
+  opts: { requireReplayKey: boolean } = { requireReplayKey: true },
+): ParsedWebhookOutcome | null {
   if (!result || typeof result !== "object") return null
   const r = result as Record<string, unknown>
   // Accept both `{valid: true}` (kernel-internal shape) and `{ok: true}`
   // (manifest-format shape — what bundled-app verifiers return per the
   // hmac.ts contract). Both are equivalent success markers.
   const isAccept = r.valid === true || r.ok === true
-  if (isAccept && typeof r.replayKey === "string" && r.replayKey.length > 0) {
+  const replayKey = typeof r.replayKey === "string" ? r.replayKey : ""
+  if (isAccept && (replayKey.length > 0 || !opts.requireReplayKey)) {
     return {
       kind: "accept",
-      replayKey: r.replayKey,
+      replayKey,
       replayTtlSeconds: typeof r.replayTtlSeconds === "number" ? r.replayTtlSeconds : undefined,
       scopes: Array.isArray(r.scopes)
         ? r.scopes.filter((s): s is string => typeof s === "string")

@@ -1900,3 +1900,66 @@ export function summarizeStaffOverridesDelete(params: unknown): Promise<Approval
     lines: [`Override id: ${str(p.id) ?? "(unknown)"}`],
   })
 }
+
+// ─── Shipping rates ───────────────────────────────────────────────────────────
+
+function describeShippingAction(action: unknown): string {
+  if (!isRec(action)) return "(no action)"
+  switch (action.type) {
+    case "free":
+      return "free"
+    case "fixed":
+      return `price ${String(action.price)}`
+    case "cap":
+      return `capped at ${String(action.price)}`
+    case "percent_off":
+      return `${String(action.percent)}% off`
+    case "surcharge":
+      return `plus ${String(action.amount)}`
+    case "hide":
+      return "hidden"
+    default:
+      return String(action.type)
+  }
+}
+
+export function summarizeShippingRulesSet(params: unknown): Promise<ApprovalSummaryShape> {
+  const p = isRec(params) ? params : {}
+  const config = isRec(p.config) ? p.config : {}
+  const grid = isRec(config.grid) ? config.grid : {}
+  const rules = Array.isArray(config.rules) ? config.rules : []
+  const lines = [
+    `Price grid: ${grid.source === "config" ? "written in the config" : "the shop's delivery profile"}`,
+    ...rules.map((r, i) => {
+      const rule = isRec(r) ? r : {}
+      const services = Array.isArray(rule.services) ? ` (${rule.services.join(", ")})` : ""
+      return `${i + 1}. ${String(rule.name ?? "?")}${services}: ${describeShippingAction(rule.action)}`
+    }),
+  ]
+  if (rules.length === 0) lines.push("No rule: every rate is the grid price")
+  return Promise.resolve({
+    kind: "shipping_rules_set",
+    title: "Replace the shipping rate rules",
+    subtitle: "Applies to the rates buyers see at checkout",
+    lines,
+  })
+}
+
+export function summarizeCarrierServiceRegister(params: unknown): Promise<ApprovalSummaryShape> {
+  const p = isRec(params) ? params : {}
+  const lines = [
+    `Carrier service: ${typeof p.name === "string" ? p.name : "Liaison shipping rates"}`,
+  ]
+  if (typeof p.callback_base_url === "string") lines.push(`Server: ${p.callback_base_url}`)
+  lines.push(
+    p.attach_to_profile === false
+      ? "Not added to any shipping zone"
+      : "Added to every zone of the delivery profile that lacks it",
+  )
+  return Promise.resolve({
+    kind: "carrier_service_register",
+    title: "Let Shopify ask Liaison for shipping rates",
+    subtitle: "Checkout shows the rates Liaison computes",
+    lines,
+  })
+}
