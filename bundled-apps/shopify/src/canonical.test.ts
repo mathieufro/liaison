@@ -152,6 +152,21 @@ describe("resolveVariantInput", () => {
     expect(String((err as Error).message)).toContain("HC-BUNDLE")
   })
 
+  it("an exact SKU of one of the code's active variants is that variant, not ambiguous", async () => {
+    const { io } = fakeShop(ALL)
+    const cat = await loadCodeCatalog(io)
+    expect((await resolveVariantInput(io, cat, { sku: "HC-BUNDLE" }, "line 1")).variantId).toBe(
+      HC_B.id,
+    )
+    expect((await resolveVariantInput(io, cat, { sku: "ACME-HC" }, "line 1")).variantId).toBe(
+      HC_A.id,
+    )
+    // A legacy SKU of that code still names no one variant.
+    await expect(resolveVariantInput(io, cat, { sku: "HC-OLD" }, "line 1")).rejects.toMatchObject({
+      code: "AMBIGUOUS_CODE",
+    })
+  })
+
   it("refuses an unknown code", async () => {
     const { io } = fakeShop(ALL)
     const cat = await loadCodeCatalog(io)

@@ -350,7 +350,8 @@ export function findingRefusal(where: string, f: LineFinding): ToolError {
 /**
  * The variant a `sku` or `code` input sells. A SKU carried by a stock_exclude variant is that
  * variant (a demo unit is sold as itself). Otherwise the input reads as its product code (the
- * kernel's rules) and the code's canonical variant is the answer. A SKU no rule names is the
+ * kernel's rules) and the code's canonical variant is the answer; when several active variants
+ * sell the code, an exact SKU of one of them is that variant. A SKU no rule names is the
  * variant carrying exactly that SKU. Refuses an ambiguous code (listing the candidates) and a code
  * no active product sells.
  */
@@ -395,6 +396,10 @@ export async function resolveVariantInput(
     }
   }
   if (entry && entry.ambiguous.length > 0) {
+    // An exact SKU of one of the variants that sell the code (a retail and a B2B listing) names
+    // the one the caller means: only a code, or a legacy SKU, is ambiguous.
+    const named = exact.filter((v) => entry.ambiguous.some((a) => a.variantId === v.variantId))
+    if (named.length === 1 && named[0]) return named[0]
     throw new ToolError(
       `${where}: product code ${entry.code} is sold by several active variants: ${entry.ambiguous.map(describeVariant).join("; ")}. Pass the variantId you mean, or archive the extra products.`,
       { code: "AMBIGUOUS_CODE", retryable: false },
