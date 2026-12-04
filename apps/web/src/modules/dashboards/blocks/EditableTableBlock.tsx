@@ -77,6 +77,7 @@ import {
   shownColumns,
   withLookupCells,
 } from "./table-cells"
+import { CellNoteBadge, ColumnNoteBadge } from "./table-notes"
 import { loadPeople, personName } from "./table-people"
 
 /**
@@ -680,14 +681,7 @@ export const EditableTableBlock: Component<EditableTableBlockProps> = (props) =>
   const ColumnNote: Component<{ column: TableColumn }> = (p) => (
     <Show when={columnNotes()[p.column.key]}>
       {(note) => (
-        <span
-          data-testid={`${tid()}-note-${p.column.key}`}
-          role="note"
-          title={note()}
-          class="block text-[11px] font-normal text-text-tertiary"
-        >
-          {i18n.t("kernel.dashboards.tables.lookupUnavailable")}
-        </span>
+        <ColumnNoteBadge note={note()} testid={`${tid()}-note-${p.column.key}`} class="block" />
       )}
     </Show>
   )
@@ -696,14 +690,7 @@ export const EditableTableBlock: Component<EditableTableBlockProps> = (props) =>
   const CellNote: Component<{ row: TableRow; column: TableColumn }> = (p) => (
     <Show when={isEmptyCell(p.row.cells[p.column.key]) && cellNotes()[p.row.id]?.[p.column.key]}>
       {(note) => (
-        <span
-          data-testid={`${tid()}-cellnote-${p.row.id}-${p.column.key}`}
-          role="note"
-          title={note()}
-          class="text-[11px] text-text-tertiary"
-        >
-          {i18n.t("kernel.dashboards.tables.lookupNoMatch")}
-        </span>
+        <CellNoteBadge note={note()} testid={`${tid()}-cellnote-${p.row.id}-${p.column.key}`} />
       )}
     </Show>
   )

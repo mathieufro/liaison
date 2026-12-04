@@ -281,7 +281,7 @@ Changing a dashboard's layout, titles, sizes or description never reads its sour
 A table holds rows that people and agents write, such as incoming batches or repairs. Your agent creates a table; you then edit its rows on any dashboard that shows it, or on the table's own page.
 
 - The **Tables** section of the **Dashboards** sidebar lists the tables you can see. Click one to open it full width, at `/dashboard-table/<id>`, with three tabs at the top: **Grid**, **Settings** and **History**.
-- A table block on a dashboard shows the same rows. It may show only some columns, in its own order.
+- A table block on a dashboard shows the same rows. It may show only some columns, in its own order. Like the grid, it says why a cell is empty: a column whose read failed shows **Not available**, named above the table (hover for the reason), and a lookup cell no row of its source matched shows **No match** (hover for the value).
 - Click a cell to change it. Each column type has its editor: a text, number or date field (Enter saves, Escape cancels), an amount in the column's currency, a choice as chips, several choices as boxes to tick, a checkbox you tick in place, a person picked from the members, and a link picked from the records of the column's app.
 - **Add** opens a form at the top, required columns first. A missing required value or a word in a number column is refused before anything is saved.
 - The bin at the end of a row deletes it, after a confirm. The history keeps the row, and **Undo** brings it back.

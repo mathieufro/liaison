@@ -59154,6 +59154,25 @@
                         "cached": {
                           "type": "boolean"
                         },
+                        "cellNotes": {
+                          "items": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": {
+                                  "type": "string"
+                                },
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "type": "object"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "type": "array"
+                        },
                         "columns": {
                           "items": {
                             "properties": {
@@ -59527,6 +59546,15 @@
                             "truncated",
                             "skippedRows"
                           ],
+                          "type": "object"
+                        },
+                        "notes": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "propertyNames": {
+                            "type": "string"
+                          },
                           "type": "object"
                         },
                         "paint": {

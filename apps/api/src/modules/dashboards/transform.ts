@@ -142,6 +142,10 @@ export type BlockData =
       meta: BlockMeta
       /** Each row's record link, index by index (when map.link). */
       links?: (RecordLink | null)[]
+      /** Why a shown column is empty on this read, by its field (a dashboard table source). */
+      notes?: Record<string, string>
+      /** Why single cells are empty, index by index then by field; null: none on that row. */
+      cellNotes?: (Record<string, string> | null)[]
     }
   | {
       kind: ChartKind
@@ -457,6 +461,10 @@ export interface TransformOptions {
   today?: string
   /** Field labels by key (a dashboard table's columns): a single series is named by its field's. */
   fieldLabels?: Record<string, string>
+  /** A dashboard table source's notes by column key: why that column is empty on this read. */
+  columnNotes?: Record<string, string>
+  /** A dashboard table source's notes by row id then column key: why one cell is empty. */
+  cellNotes?: Record<string, Record<string, string>>
 }
 
 /** The rows a block aggregates: the source's rows (cut to MAX_SOURCE_ROWS), where applied. */
@@ -606,6 +614,7 @@ export function transformBlock(
     const limit = map.limit ?? MAX_BLOCK_OUTPUT
     if (out.length > limit) meta.truncated = true
     const kept = out.slice(0, limit)
+    const notes = tableNotes(columns, kept, opts)
     return {
       kind: "table",
       columns: columns.map((c) => ({
@@ -616,6 +625,7 @@ export function transformBlock(
       rows: kept.map((r) => projectRow(r, columns)),
       meta,
       ...(map.link ? { links: kept.map((r) => recordLink(r, map.link, opts.linkApp)) } : {}),
+      ...notes,
     }
   }
 
@@ -960,6 +970,40 @@ export function sortedTableRows(rows: Row[], map: BlockMap): Row[] {
 }
 
 /** A row reduced to its columns' values. */
+/**
+ * A dashboard table source's notes for the columns a table block shows: a column whose read
+ * failed (its field's top-level key) and the cells with no match, row by row (by the row's id).
+ */
+function tableNotes(
+  columns: { field: string }[],
+  rows: Row[],
+  opts: Pick<TransformOptions, "columnNotes" | "cellNotes">,
+): { notes?: Record<string, string>; cellNotes?: (Record<string, string> | null)[] } {
+  const keyOf = (field: string) => field.split(".")[0] ?? field
+  const notes: Record<string, string> = {}
+  for (const c of columns) {
+    const note = opts.columnNotes?.[keyOf(c.field)]
+    if (note) notes[c.field] = note
+  }
+  let anyCell = false
+  const cellNotes = rows.map((r) => {
+    const byKey = typeof r.id === "string" ? opts.cellNotes?.[r.id] : undefined
+    if (!byKey) return null
+    const out: Record<string, string> = {}
+    for (const c of columns) {
+      const note = byKey[keyOf(c.field)]
+      if (note) out[c.field] = note
+    }
+    if (!Object.keys(out).length) return null
+    anyCell = true
+    return out
+  })
+  return {
+    ...(Object.keys(notes).length ? { notes } : {}),
+    ...(anyCell ? { cellNotes } : {}),
+  }
+}
+
 export function projectRow(r: Row, columns: { field: string }[]): Record<string, Scalar> {
   const o: Record<string, Scalar> = {}
   for (const c of columns) o[c.field] = toScalar(readPath(r, c.field))

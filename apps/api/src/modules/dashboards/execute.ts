@@ -294,10 +294,14 @@ async function readTableSource(source: TableSource, ctx: BlockRunContext) {
     const { applyComputedColumns } = await import("~/modules/dashboards/tables/computed")
     const { columns, names, truncated } = read
     // A formula reading a rollup the viewer cannot read stays empty, as in the grid.
-    const { rows } = await applyComputedColumns(viewer, source.table, columns, read.rows, {
+    const computed = await applyComputedColumns(viewer, source.table, columns, read.rows, {
       ...(ctx.signal ? { signal: ctx.signal } : {}),
       failed: read.linkNotes,
     })
+    const { rows } = computed
+    // Why a column or a single cell is empty on this read, as the grid says it: a table block
+    // shows the same notes instead of an empty cell that reads as nothing.
+    const columnNotes = { ...read.linkNotes, ...computed.notes }
     const flat = rows.map((r) => {
       const out: Record<string, unknown> = {}
       for (const col of columns) {
@@ -317,6 +321,8 @@ async function readTableSource(source: TableSource, ctx: BlockRunContext) {
       result: flat,
       totalRows: truncated ? MAX_SOURCE_ROWS + 1 : flat.length,
       fieldLabels: Object.fromEntries(columns.map((c) => [c.key, c.label])),
+      ...(Object.keys(columnNotes).length ? { columnNotes } : {}),
+      ...(Object.keys(computed.cellNotes).length ? { cellNotes: computed.cellNotes } : {}),
     }
   } catch (err) {
     if (err instanceof TableError) {
@@ -420,6 +426,10 @@ export interface SourceRows {
   fieldNames?: string[]
   /** A dashboard table's column labels by key: a series drawn from a column is named by it. */
   fieldLabels?: Record<string, string>
+  /** A dashboard table's notes by column key: why the column is empty on this read. */
+  columnNotes?: Record<string, string>
+  /** A dashboard table's notes by row id, then column key: why one cell is empty ("no match"). */
+  cellNotes?: Record<string, Record<string, string>>
 }
 
 export type SourceOutcome =
@@ -474,6 +484,10 @@ export async function runSource(
               ...("fieldLabels" in read && read.fieldLabels
                 ? { fieldLabels: read.fieldLabels }
                 : {}),
+              ...("columnNotes" in read && read.columnNotes
+                ? { columnNotes: read.columnNotes }
+                : {}),
+              ...("cellNotes" in read && read.cellNotes ? { cellNotes: read.cellNotes } : {}),
             }
           : { rows: null, object, totalRows: 0 },
       }
@@ -522,6 +536,8 @@ export function mapBlock(
         window: opts.window ?? null,
         totalRows: read.totalRows,
         ...(read.fieldLabels ? { fieldLabels: read.fieldLabels } : {}),
+        ...(read.columnNotes ? { columnNotes: read.columnNotes } : {}),
+        ...(read.cellNotes ? { cellNotes: read.cellNotes } : {}),
         ...(opts.where ? { where: opts.where } : {}),
         ...(opts.linkApp ? { linkApp: opts.linkApp } : {}),
         ...(opts.timeZone ? { timeZone: opts.timeZone } : {}),

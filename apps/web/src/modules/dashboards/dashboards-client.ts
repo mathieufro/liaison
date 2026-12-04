@@ -236,6 +236,10 @@ export interface TableData {
   truncated?: boolean
   /** Each row's record link, index by index (when the block declares one). */
   links?: Array<RecordLink | null>
+  /** Why a shown column is empty on this read (a dashboard table source), by field. */
+  notes?: Record<string, string>
+  /** Why single cells are empty ("no match for <value>"), row by row then by field. */
+  cellNotes?: Array<Record<string, string> | null>
 }
 
 /** How a chart is drawn (absent keys: the default). */
@@ -666,6 +670,10 @@ export function parseBlockResponse(body: unknown): BlockResult {
     case "table":
       if (Array.isArray(body.columns) && Array.isArray(body.rows)) {
         const links = Array.isArray(body.links) ? body.links.map(recordLinkFrom) : undefined
+        const notes = isRecord(body.notes) ? stringRecord(body.notes) : {}
+        const cellNotes = Array.isArray(body.cellNotes)
+          ? body.cellNotes.map((n) => (isRecord(n) ? stringRecord(n) : null))
+          : undefined
         return {
           ok: true,
           data: {
@@ -674,6 +682,8 @@ export function parseBlockResponse(body: unknown): BlockResult {
             rows: body.rows as TableData["rows"],
             ...truncated,
             ...(links ? { links } : {}),
+            ...(Object.keys(notes).length ? { notes } : {}),
+            ...(cellNotes ? { cellNotes } : {}),
           },
           ...withInfo,
         }

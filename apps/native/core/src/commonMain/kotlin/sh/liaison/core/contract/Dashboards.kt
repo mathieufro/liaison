@@ -596,6 +596,7 @@ typealias DuplicateDashboardResponse = Envelope<CreateDashboardData>
 data class GetDashboardBlockDataData(
     val blockId: String,
     val cached: Boolean? = null,
+    val cellNotes: List<Map<String, String>?>? = null,
     val columns: List<GetDashboardBlockDataDataColumnsItem>? = null,
     val compareWindow: GetDashboardBlockDataDataCompareWindow? = null,
     val computedAt: String? = null,
@@ -610,6 +611,7 @@ data class GetDashboardBlockDataData(
     val markdown: String? = null,
     val message: String? = null,
     val meta: GetDashboardBlockDataDataLayersItemMeta? = null,
+    val notes: Map<String, String>? = null,
     val paint: GetDashboardBlockDataDataPaint? = null,
     val previous: JsonElement? = null,
     val previousError: GetDashboardBlockDataDataLayersItemError? = null,

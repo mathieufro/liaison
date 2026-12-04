@@ -295,6 +295,10 @@ export const blockDataSchema = z.object({
     .optional(),
   rows: z.array(z.record(z.string(), scalar)).optional(),
   links: z.array(recordLink.nullable()).optional(),
+  /** Why a shown column is empty on this read (a dashboard table source), by field. */
+  notes: z.record(z.string(), z.string()).optional(),
+  /** Why single cells are empty ("no match for <value>"), row by row then by field. */
+  cellNotes: z.array(z.record(z.string(), z.string()).nullable()).optional(),
   // charts
   labels: z.array(z.string()).optional(),
   series: series.optional(),
