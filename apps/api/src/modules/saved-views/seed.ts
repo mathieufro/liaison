@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
-import { type SQL, sql as drizzleSql } from "drizzle-orm"
+import { sql as drizzleSql, type SQL } from "drizzle-orm"
 import type { PrivilegedDb } from "~/db"
 import { schemaRef } from "~/db/schema-ref"
 import { manifestRegistry } from "~/modules/apps/app-registries"
