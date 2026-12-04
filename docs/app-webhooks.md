@@ -75,6 +75,16 @@ On upgrade from a version that kept failed deliveries as delayed `retry-webhook`
 
 Before step 1, a delivery under an org that may not see the app (another organization's custom app) is answered `404`, like an unknown endpoint. A delivery to an organization's custom app past its budget (120 a minute per organization and app) is answered `429` with `Retry-After` and code `custom_app_rate_limited`, before its `verify` runs. A delivery for an org that has reached an app day cap (see [Limit an organization](provisioning-cli.md#limit-an-organization)) runs its `verify`, then waits in the inbox until the next UTC day, unrun, and is answered `200` with `{ "received": true, "held": true }`. A delivery for an org whose app is Off, an org being deleted, or (managed instances) an org suspended or closed for billing is answered `200` with `{ "ok": true, "dropped": "<code>" }` and no handler runs, so the provider keeps the subscription. A suspended org's deliveries are not replayed after it resumes. While an organization is being moved to another server, its deliveries are answered `503` with `Retry-After` and code `org_moving`, and no handler runs: providers that retry deliver again once the move is over.
 
+## Synchronous endpoints
+
+A provider that waits for an answer (a shop asking for shipping rates at checkout) calls an entry with `"mode": "sync"`:
+
+```json
+{ "webhooks": { "carrier-rates": { "handler": "carrierRatesHandler", "verify": "shopifyCarrierVerifier", "mode": "sync" } } }
+```
+
+Its `verify` runs first, as for any webhook, and its accept may leave out `replayKey`. Then the handler runs at once and its own JSON body goes back as is, with its 2xx status: no `{ data }` wrapper. Nothing is stored: no inbox row, no replay key, no retry, no hold on a day cap. The handler has 4 seconds (`timeoutMs` sets another budget, at most 8 seconds). A handler that throws or returns another status answers a 4xx or 5xx with its reason and is logged. An org that cannot run it (the app is Off, the org is suspended or being deleted) gets a `503`. Each org may call one sync endpoint 1200 times a minute, then gets a `429`.
+
 ## Server-level callbacks (managed edition)
 
 A managed server also answers two callbacks of its own, one per provider for the whole server; a self-hosted server answers neither (404):

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.calls
 
+import sh.liaison.core.api.Timestamps
 import java.time.Instant
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonArray
@@ -179,7 +180,7 @@ object CallLogic {
 
     /** Seconds since [startedAt] on the server's clock ([offsetMs] added to this phone's), null when unknown. */
     fun elapsedSeconds(startedAt: String?, nowMs: Long, offsetMs: Long): Long? {
-        val started = startedAt?.let { runCatching { Instant.parse(it).toEpochMilli() }.getOrNull() } ?: return null
+        val started = Timestamps.epochMs(startedAt) ?: return null
         return ((nowMs + offsetMs - started) / 1000).coerceAtLeast(0)
     }
 

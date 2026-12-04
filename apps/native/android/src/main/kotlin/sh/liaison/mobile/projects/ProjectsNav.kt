@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import sh.liaison.mobile.ui.ListDetail
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -89,28 +91,7 @@ fun taskPath(taskId: String) = "/projects/tasks/$taskId"
 
 /** The projects screens, for [workspace]. */
 fun NavGraphBuilder.projectsGraph(nav: NavController, workspace: WorkspaceModel, threads: ThreadsDeps, offline: () -> Boolean) {
-    composable<ProjectsHomeRoute> {
-        val scope = rememberCoroutineScope()
-        val deps = remember(workspace) { ProjectsDeps.of(workspace) }
-        val model = remember(workspace) { ProjectsHomeModel(deps, scope, offline) }
-        LaunchedEffect(model) { model.start() }
-        Realtime(workspace) { model.onChange(it) }
-        val state by model.state.collectAsStateWithLifecycle()
-        ProjectsHomeScreen(
-            state,
-            offline(),
-            ProjectsHomeActions(
-                onBack = { nav.popBackStack() },
-                onRetry = model::retry,
-                onOpenProject = { nav.navigate(ProjectRoute(it)) },
-                onOpenTask = { nav.navigate(TaskRoute(it)) },
-                onNewProject = { nav.navigate(NewProjectRoute) },
-                onCapacity = { nav.navigate(CapacityRoute) },
-                onArchived = { nav.navigate(ArchivedProjectsRoute) },
-                onRelease = model::setRelease,
-            ),
-        )
-    }
+    composable<ProjectsHomeRoute> { ProjectsPane(nav, workspace, offline, selected = null) }
     composable<ArchivedProjectsRoute> {
         val scope = rememberCoroutineScope()
         val model = remember(workspace) { ProjectsHomeModel(ProjectsDeps.of(workspace), scope, offline) }
@@ -128,52 +109,7 @@ fun NavGraphBuilder.projectsGraph(nav: NavController, workspace: WorkspaceModel,
             }
         }
     }
-    composable<ProjectRoute> { e ->
-        val route = e.toRoute<ProjectRoute>()
-        val scope = rememberCoroutineScope()
-        val context = LocalContext.current
-        Noticed { notify ->
-            val deps = remember(workspace) { ProjectsDeps.of(workspace) }
-            val model = remember(route.projectId) { ProjectModel(deps, route.projectId, scope, offline, notify) }
-            var releases by remember { mutableStateOf(emptyList<String>()) }
-            LaunchedEffect(model) {
-                model.start()
-                releases = runCatching { deps.client.releases().map { it.value } }.getOrDefault(emptyList())
-            }
-            Realtime(workspace) { model.onChange(it) }
-            val state by model.state.collectAsStateWithLifecycle()
-            ProjectScreen(
-                state,
-                releases,
-                offline(),
-                ProjectActions(
-                    onBack = { nav.popBackStack() },
-                    onRetry = model::retry,
-                    onOpenTask = { nav.navigate(TaskRoute(it)) },
-                    onNewTask = { nav.navigate(NewTaskRoute(route.projectId, it)) },
-                    onMove = model::move,
-                    onMoveDeal = model::moveDeal,
-                    onShowList = model::setShowList,
-                    onFilter = model::setFilter,
-                    onArchive = model::archive,
-                    onOpenTrash = model::openTrash,
-                    onCloseTrash = model::closeTrash,
-                    onRestoreTask = model::restoreTask,
-                    onCopyLink = {
-                        copy(context, workspace.server.origin + projectPath(route.projectId))
-                        notify(ProjectNotice.LinkCopied)
-                    },
-                    onAutomations = {
-                        // The automations list reads the routine routes, which land with P5: the web meanwhile.
-                        nav.navigate(ElsewhereRoute("automations", AppTab.WORK, route.projectId, webPath = "/projects/automations/${route.projectId}"))
-                    },
-                    onTimesheet = { nav.navigate(TimesheetRoute(route.projectId)) },
-                    onSaveLostReason = model::saveLostReason,
-                    onDismissLostReason = model::dismissLostReason,
-                ),
-            )
-        }
-    }
+    composable<ProjectRoute> { e -> ProjectsPane(nav, workspace, offline, selected = e.toRoute<ProjectRoute>().projectId) }
     composable<NewTaskRoute> { e ->
         val route = e.toRoute<NewTaskRoute>()
         val scope = rememberCoroutineScope()
@@ -317,6 +253,90 @@ fun NavGraphBuilder.projectsGraph(nav: NavController, workspace: WorkspaceModel,
         LaunchedEffect(model) { model.load() }
         val state by model.state.collectAsStateWithLifecycle()
         ReconcileScreen(state, offline(), onBack = { nav.popBackStack() }, onRetry = model::load)
+    }
+}
+
+/**
+ * The projects and the open project's board: side by side on wide windows (the web's
+ * sidebar beside the board), one at a time on phones, where the routes stack as before.
+ */
+@Composable
+private fun ProjectsPane(nav: NavController, workspace: WorkspaceModel, offline: () -> Boolean, selected: String?) {
+    ListDetail(
+        selected = selected,
+        list = { ProjectsHomeHost(nav, workspace, offline, onOpen = { id -> nav.navigate(ProjectRoute(id)) { if (selected != null) popUpTo<ProjectsHomeRoute>() } }) },
+        detail = { listBeside -> key(selected) { ProjectHost(nav, workspace, selected!!, offline, showBack = !listBeside) } },
+    )
+}
+
+@Composable
+private fun ProjectsHomeHost(nav: NavController, workspace: WorkspaceModel, offline: () -> Boolean, onOpen: (String) -> Unit) {
+    val scope = rememberCoroutineScope()
+    val deps = remember(workspace) { ProjectsDeps.of(workspace) }
+    val model = remember(workspace) { ProjectsHomeModel(deps, scope, offline) }
+    LaunchedEffect(model) { model.start() }
+    Realtime(workspace) { model.onChange(it) }
+    val state by model.state.collectAsStateWithLifecycle()
+    ProjectsHomeScreen(
+        state,
+        offline(),
+        ProjectsHomeActions(
+            onBack = { nav.popBackStack() },
+            onRetry = model::retry,
+            onOpenProject = onOpen,
+            onOpenTask = { nav.navigate(TaskRoute(it)) },
+            onNewProject = { nav.navigate(NewProjectRoute) },
+            onCapacity = { nav.navigate(CapacityRoute) },
+            onArchived = { nav.navigate(ArchivedProjectsRoute) },
+            onRelease = model::setRelease,
+        ),
+    )
+}
+
+@Composable
+private fun ProjectHost(nav: NavController, workspace: WorkspaceModel, projectId: String, offline: () -> Boolean, showBack: Boolean) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    Noticed { notify ->
+        val deps = remember(workspace) { ProjectsDeps.of(workspace) }
+        val model = remember(projectId) { ProjectModel(deps, projectId, scope, offline, notify) }
+        var releases by remember { mutableStateOf(emptyList<String>()) }
+        LaunchedEffect(model) {
+            model.start()
+            releases = runCatching { deps.client.releases().map { it.value } }.getOrDefault(emptyList())
+        }
+        Realtime(workspace) { model.onChange(it) }
+        val state by model.state.collectAsStateWithLifecycle()
+        ProjectScreen(
+            state,
+            releases,
+            offline(),
+            ProjectActions(
+                onBack = ({ nav.popBackStack(); Unit }).takeIf { showBack },
+                onRetry = model::retry,
+                onOpenTask = { nav.navigate(TaskRoute(it)) },
+                onNewTask = { nav.navigate(NewTaskRoute(projectId, it)) },
+                onMove = model::move,
+                onMoveDeal = model::moveDeal,
+                onShowList = model::setShowList,
+                onFilter = model::setFilter,
+                onArchive = model::archive,
+                onOpenTrash = model::openTrash,
+                onCloseTrash = model::closeTrash,
+                onRestoreTask = model::restoreTask,
+                onCopyLink = {
+                    copy(context, workspace.server.origin + projectPath(projectId))
+                    notify(ProjectNotice.LinkCopied)
+                },
+                onAutomations = {
+                    // The automations list reads the routine routes, which land with P5: the web meanwhile.
+                    nav.navigate(ElsewhereRoute("automations", AppTab.WORK, projectId, webPath = "/projects/automations/${projectId}"))
+                },
+                onTimesheet = { nav.navigate(TimesheetRoute(projectId)) },
+                onSaveLostReason = model::saveLostReason,
+                onDismissLostReason = model::dismissLostReason,
+            ),
+        )
     }
 }
 

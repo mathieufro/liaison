@@ -88,6 +88,11 @@ func relativeIso(_ iso: String?, now: Int64) -> String? {
     return relative(ms.int64Value, now: now)
 }
 
+/// An agent's capability category (an app, or the wildcard) as people name it, never its id (web `categoryChip`).
+func capabilityText(_ category: String) -> String {
+    AppNames.shared.capability(category: category, text: { SearchLabels.localized($0) })
+}
+
 /// A routine's lifecycle status in the web's words (an unknown one with its underscores opened).
 func routineStatusText(_ status: String) -> String {
     if let key = SwiftAgents.shared.routineStatusKey(status: status) { return AT.text(key) }

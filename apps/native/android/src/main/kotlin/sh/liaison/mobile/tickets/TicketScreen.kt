@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.tickets
 
+import sh.liaison.core.api.Timestamps
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Spacer
@@ -60,7 +61,7 @@ import sh.liaison.mobile.designsystem.PrimaryButton
 import sh.liaison.mobile.shell.LocalNow
 import kotlinx.coroutines.launch
 import sh.liaison.mobile.shell.LocalZone
-import sh.liaison.mobile.threads.clockTime
+import java.time.Instant
 import sh.liaison.mobile.threads.fileSize
 import sh.liaison.mobile.ui.AppIcons
 import sh.liaison.mobile.ui.AppTags
@@ -74,7 +75,8 @@ class TicketFileActions(
 
 /** What the ticket screen does (the model's calls; tests pass no-ops). */
 class TicketActions(
-    val onBack: () -> Unit = {},
+    /** Back to the list; null when the list shows beside the ticket (wide windows). */
+    val onBack: (() -> Unit)? = {},
     val onRetry: () -> Unit = {},
     val onOlder: () -> Unit = {},
     val onCompose: (ComposerMode) -> Unit = {},
@@ -116,8 +118,10 @@ fun TicketScreen(
             TopAppBar(
                 title = { Text(t?.handle?.let { "#$it" } ?: stringResource(R.string.tickets_ticket)) },
                 navigationIcon = {
-                    IconButton(onClick = actions.onBack, modifier = Modifier.testTag(AppTags.BACK)) {
-                        Icon(AppIcons.ArrowBack, contentDescription = stringResource(R.string.kernel_ticketBackToList))
+                    actions.onBack?.let { back ->
+                        IconButton(onClick = back, modifier = Modifier.testTag(AppTags.BACK)) {
+                            Icon(AppIcons.ArrowBack, contentDescription = stringResource(R.string.kernel_ticketBackToList))
+                        }
                     }
                 },
                 actions = {
@@ -184,7 +188,7 @@ private fun ThreadMapSheet(messages: List<TicketMessage>, onClose: () -> Unit, o
     val zone = LocalZone.current ?: java.time.ZoneId.systemDefault()
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val day = remember(locale) { java.time.format.DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, "dMMM"), locale) }
-    fun label(m: TicketMessage) = m.at?.let { runCatching { day.format(java.time.Instant.parse(it).atZone(zone)) }.getOrNull() }.orEmpty()
+    fun label(m: TicketMessage) = m.at?.let { Timestamps.epochMs(it)?.let { ms -> day.format(java.time.Instant.ofEpochMilli(ms).atZone(zone)) } }.orEmpty()
     sh.liaison.mobile.designsystem.LiaisonBottomSheet(onDismissRequest = onClose, modifier = Modifier.testTag(TicketTags.THREAD_MAP + ".sheet")) {
         LazyColumn(Modifier.fillMaxWidth()) {
             item(key = "title") {
@@ -239,6 +243,7 @@ private fun Stream(t: Ticket, state: TicketScreenState, actions: TicketActions, 
         item(key = "meta") { Meta(t) }
         item(key = "summary") { Summary(t, state.summary, actions.onSummary) }
         item(key = "readBy") { ReadBy(t) }
+        item(key = "addonSlots") { sh.liaison.mobile.apphost.AddOnSlotCards("ticket:detail:panel", t.id, hostKey = "ticketId") }
         if (state.olderCursor != null) {
             item(key = "older") {
                 TextButton(onClick = actions.onOlder, enabled = !state.loadingOlder, modifier = Modifier.padding(horizontal = 16.dp).testTag(TicketTags.OLDER)) {
@@ -352,7 +357,7 @@ private fun MessageCard(m: TicketMessage, actions: TicketActions, mine: Boolean)
             Text(messageKind(m), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(messageAuthor(m), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                m.at?.let { Text(clockTime(it, zone), style = MaterialTheme.typography.labelSmall) }
+                m.at?.let { Text(messageStamp(it, LocalNow.current ?: Instant.now(), zone), style = MaterialTheme.typography.labelSmall) }
             }
             if (m.approverName != null && m.approverName != m.authorName) {
                 Text(stringResource(R.string.native_tickets_approvedBy, sh.liaison.mobile.threads.agentDisplayName(m.approverName!!)), style = MaterialTheme.typography.labelSmall)

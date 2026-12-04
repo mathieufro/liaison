@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
+@preconcurrency import LiaisonCore
 import SwiftUI
 
 /// The signed-in app: five tabs (a sidebar on iPad), each with its own navigation stack
@@ -7,6 +8,8 @@ struct ShellView: View {
     @Bindable var model: AppModel
     let lock: AppLock
     @Environment(\.horizontalSizeClass) private var sizeClass
+    /// Work's and You's column choice after the person showed or hid the list (`appsSplit`).
+    @State private var splitVisibility: [AppTab: NavigationSplitViewVisibility] = [:]
 
     var body: some View {
         TabView(selection: $model.selectedTab) {
@@ -23,7 +26,7 @@ struct ShellView: View {
             }
             .accessibilityIdentifier("tab-threads")
             Tab("kernel.shellUi.work", systemImage: "tray.full", value: AppTab.work) {
-                stack(.work) { WorkScreen(model: model) }
+                appsSplit(.work) { WorkScreen(model: model) }
             }
             .accessibilityIdentifier("tab-work")
             Tab("kernel.nav.search", systemImage: "magnifyingglass", value: AppTab.search, role: .search) {
@@ -31,7 +34,7 @@ struct ShellView: View {
             }
             .accessibilityIdentifier("tab-search")
             Tab("native.shell.you", systemImage: "person.crop.circle", value: AppTab.you) {
-                stack(.you) { YouScreen(model: model, lock: lock) }
+                appsSplit(.you) { YouScreen(model: model, lock: lock) }
             }
             .accessibilityIdentifier("tab-you")
             // A sidebar item on iPad; on iPhone Approvals opens from Home's decision queue (a
@@ -47,6 +50,7 @@ struct ShellView: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .environment(\.addOns, model.addOns)
         .sheet(isPresented: $model.bugReportShown) { BugReportSheet(app: model) }
         .modifier(PayloadEditorSheet(desk: model.desk))
         .accessibilityIdentifier("shell")
@@ -96,6 +100,58 @@ struct ShellView: View {
         }
     }
 
+    /// Work and You on a regular width (iPad): the tab's menu, with the app list it opened
+    /// pushed on it, beside the item that list opened (`ListDetailLayout` reads both columns
+    /// from the tab's one path). A compact width (iPhone, Slide Over) keeps the single stack.
+    @ViewBuilder
+    private func appsSplit<Menu: View>(_ tab: AppTab, @ViewBuilder menu: () -> Menu) -> some View {
+        if sizeClass == .regular {
+            let columns = ListDetailLayout.columns(of: model.path(for: tab))
+            let listPath = Binding<[AppDestination]>(
+                get: { ListDetailLayout.columns(of: model.path(for: tab)).list },
+                set: { model.setPath(ListDetailLayout.path(afterList: $0, current: model.path(for: tab)), for: tab) })
+            let detailPath = Binding<[AppDestination]>(
+                get: { ListDetailLayout.columns(of: model.path(for: tab)).detailPath },
+                set: { model.setPath(ListDetailLayout.path(afterDetail: $0, current: model.path(for: tab)), for: tab) })
+            let visibility = Binding<NavigationSplitViewVisibility>(
+                get: { splitVisibility[tab] ?? ListDetailLayout.visibility(of: columns) },
+                set: { splitVisibility[tab] = $0 })
+            NavigationSplitView(columnVisibility: visibility) {
+                NavigationStack(path: listPath) {
+                    menu()
+                        .navigationDestination(for: AppDestination.self) { destination in
+                            DestinationScreen(model: model, destination: destination)
+                        }
+                }
+            } detail: {
+                NavigationStack(path: detailPath) {
+                    Group {
+                        if let detail = columns.detail {
+                            DestinationScreen(model: model, destination: detail).id(detail)
+                        } else {
+                            EmptyState(
+                                title: "native.shell.splitHomeTitle", systemImage: "sidebar.left",
+                                id: "split-placeholder-\(tab.rawValue)")
+                        }
+                    }
+                    .navigationDestination(for: AppDestination.self) { destination in
+                        DestinationScreen(model: model, destination: destination)
+                    }
+                }
+                .decisionChrome(model.desk)
+                // Inside the column: a split view's own inset does not reach its columns.
+                .safeAreaInset(edge: .top, spacing: 0) { offlineBanner }
+                .animation(.default, value: model.isOffline)
+            }
+            .navigationSplitViewStyle(.balanced)
+            // A new kind of screen (an app's list, or a full-width app) takes its own default.
+            .onChange(of: ListDetailLayout.visibility(of: columns)) { splitVisibility[tab] = nil }
+            .accessibilityIdentifier("split-\(tab.rawValue)")
+        } else {
+            stack(tab, root: menu)
+        }
+    }
+
     @ViewBuilder
     private var offlineBanner: some View {
         if model.isOffline {
@@ -140,6 +196,22 @@ struct DestinationScreen: View {
         case .session(let id): SessionScreen(app: model, sessionId: id).id(id)
         case .newSession: NewSessionScreen(app: model)
         case .elsewhere(let webPath): ElsewhereScreen(model: model, webPath: webPath)
+        case .appView(let path):
+            // An add-on's view by its link (T6.3); a path no add-on here draws stays on the web.
+            AddOnViewHost(app: model, resolve: { $0.resolve(path: path) }) { ElsewhereScreen(model: model, webPath: path) }.id(path)
+        case .addOnTab(let app, let type, let entityId, let title):
+            AddOnViewHost(app: model, resolve: { $0.tab(app: app, type: type, entityId: entityId, label: title) }) {
+                ElsewhereScreen(model: model, webPath: "/\(app)")
+            }
+            .id("\(app)/\(type)/\(entityId)")
+        case .addOnSlot(let app, let component, let label, let entityId, let hostKey):
+            AddOnViewHost(app: model, resolve: { dir in
+                guard let addOn = dir.addOn(name: app), addOn.drawable else { return nil }
+                let card = AddOnSlotCard(app: addOn, id: component, label: label, labelKey: nil, component: component)
+                return dir.slotView(card: card, entityId: entityId, hostProps: hostKey.map { [$0: entityId] } ?? [:])
+            }) { ElsewhereScreen(model: model, webPath: "/\(app)") }
+            .id("\(app)/\(component)/\(entityId)")
+        case .appsIndex: AppsIndexScreen(app: model)
         case .attentionEntity: ElsewhereScreen(model: model, webPath: "/")
         case .contactsList: ContactsListScreen(app: model)
         case .contact(let id): ContactDetailScreen(app: model, contactId: id).id(id)
@@ -147,8 +219,8 @@ struct DestinationScreen: View {
         case .company(let id): CompanyDetailScreen(app: model, companyId: id).id(id)
         case .mergeContact(let id): MergeContactScreen(app: model, contactId: id)
         case .clientAction(let id): ClientActionScreen(app: model, actionId: id).id(id)
-        case .detail(let app, let entity, let entityId, _):
-            DetailDispatchScreen(model: model, target: DetailTarget(app: app, entity: entity, entityId: entityId))
+        case .detail(let app, let entity, let entityId, let orderId):
+            DetailDispatchScreen(model: model, target: DetailTarget(app: app, entity: entity, entityId: entityId, orderId: orderId))
         case .ticketsInbox: TicketsInboxScreen(app: model)
         case .ticket(let id): TicketScreen(app: model, ticketId: id).id(id)
         case .newTicket: NewTicketScreen(app: model)
@@ -215,6 +287,8 @@ struct DestinationScreen: View {
         case .agentMemoryFile(let agentId, let path, let name):
             AgentsHost(app: model) { MemoryFileScreen(session: $0, agentId: agentId, path: path, agentName: name) }.id(path)
         case .agentMemoryForm: AgentsHost(app: model) { MemoryFormScreen(session: $0) }
+        case .adminIndex, .admin, .adminInvite, .adminNewRole, .adminNewImport: AdminDestination(app: model, destination: destination)
+        case .connectionsIndex, .connection, .mcpAdd, .connectAccount: ConnectionsDestination(app: model, destination: destination)
         default:
             EmptyState(
                 title: "native.shell.destinationTitle", systemImage: "arrow.up.forward.app",

@@ -84,8 +84,8 @@ const issue = (n: number, extra: Record<string, unknown> = {}) => ({
 })
 
 describe("manifest", () => {
-  it("is version 1.0.3", () => {
-    expect(MANIFEST.version).toBe("1.0.3")
+  it("is version 1.0.5", () => {
+    expect(MANIFEST.version).toBe("1.0.5")
   })
 
   it("shows the agent six reads; each one kept off its catalog names the visible read to use", () => {

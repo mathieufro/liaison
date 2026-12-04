@@ -300,9 +300,11 @@ describe("summarizeTicketNoteAdd", () => {
 
 describe("card times", () => {
   it("read in the zone given, not UTC", () => {
-    expect(formatDateTimeIn("2026-12-01T10:02:57.477Z", "Europe/Paris")).toBe("2026-12-01 11:02")
-    expect(formatDateTimeIn("2026-12-01T10:02:57.477Z", "UTC")).toBe("2026-12-01 10:02")
-    expect(formatDateTimeIn("2026-12-01T10:02:57.477Z", "Not/AZone")).toBe("2026-12-01 10:02")
+    expect(formatDateTimeIn("2026-12-01T10:02:57.477Z", "Europe/Paris")).toBe(
+      "2026-12-01T11:02+01:00",
+    )
+    expect(formatDateTimeIn("2026-12-01T10:02:57.477Z", "UTC")).toBe("2026-12-01T10:02Z")
+    expect(formatDateTimeIn("2026-12-01T10:02:57.477Z", "Not/AZone")).toBe("2026-12-01T10:02Z")
     expect(formatDateTimeIn(null, "UTC")).toBeNull()
   })
 })

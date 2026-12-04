@@ -214,6 +214,16 @@ class AppSettingsUiTest {
     }
 
     @Test
+    fun theIndexScrollsToTheLastAddOn() {
+        // P8 walk: with a dozen add-ons the index stopped at the screen edge and the last rows could not be reached.
+        var picked by mutableStateOf<String?>(null)
+        val addOns = (1..14).map { "addon-$it" to "Add-on $it" }
+        compose.setContent { LiaisonTheme(dynamicColor = false) { AppSettingsIndexScreen(false, onOpen = { picked = it }, onBack = {}, addOns = addOns) } }
+        compose.onNodeWithTag(SettingsTags.indexRow("addon-14")).performScrollTo().assertIsDisplayed().performClick()
+        assertEquals("addon-14", picked)
+    }
+
+    @Test
     fun aYearlyDayOffIsAddedWithATypedSwitchAndPickedDates() {
         val backend = FakeBackend("projects", ToolAnswers.projects)
         show("projects", SettingsStates.projectsAdmin, backend, section = "time")

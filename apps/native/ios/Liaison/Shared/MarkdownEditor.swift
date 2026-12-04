@@ -38,7 +38,8 @@ final class MarkdownEditorState {
     private(set) var stuckInSource: Bool
 
     init(_ initial: String) {
-        let doc = MarkdownDocument.companion.open(markdown: initial)
+        // A new page has no blocks: one empty paragraph to type in, which writes nothing while empty.
+        let doc = MarkdownDocument.companion.open(markdown: initial).editable()
         self.doc = doc
         sourceMode = doc.opensInSource
         sourceText = initial
@@ -61,7 +62,7 @@ final class MarkdownEditorState {
     /// Back to formatting; false (and stays) when the text holds what the blocks cannot keep.
     @discardableResult
     func toRich() -> Bool {
-        let next = MarkdownDocument.companion.open(markdown: sourceText)
+        let next = MarkdownDocument.companion.open(markdown: sourceText).editable()
         if next.opensInSource {
             stuckInSource = true
             return false

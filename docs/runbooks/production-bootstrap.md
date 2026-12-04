@@ -43,12 +43,12 @@ out from under you.
    ```sh
    export VERSION=v0.1.0
    sudo git clone --depth 1 --branch "$VERSION" \
-     https://github.com/liaison-sh/liaison.git /opt/liaison
+     https://github.com/mathieufro/liaison.git /opt/liaison
    cd /opt/liaison/deploy
    ```
    Verify the tag is the release you expect:
    ```sh
-   gh release view "$VERSION" --repo liaison-sh/liaison | head
+   gh release view "$VERSION" --repo mathieufro/liaison | head
    ```
    No release is published yet. Until the first one is, clone `main`
    (leave out `--branch`), build the image yourself from the checkout's root
@@ -556,9 +556,9 @@ For anything not covered, gather:
 
 ## Where to file issues
 
-- Bug reports and feature requests: <https://github.com/liaison-sh/liaison/issues>
+- Bug reports and feature requests: <https://github.com/mathieufro/liaison/issues>
 - Security disclosures: report privately via [GitHub Security
-  Advisories](https://github.com/liaison-sh/liaison/security/advisories/new)
+  Advisories](https://github.com/mathieufro/liaison/security/advisories/new)
   (see `SECURITY.md`); please do not open public issues for vulnerabilities.
 - Commercial inquiries: see `CONTRIBUTING.md`
-- General discussion: <https://github.com/liaison-sh/liaison/discussions>
+- General discussion: <https://github.com/mathieufro/liaison/discussions>

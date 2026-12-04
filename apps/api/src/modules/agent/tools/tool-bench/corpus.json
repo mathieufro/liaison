@@ -3101,6 +3101,15 @@
     "modelRun": true
   },
   {
+    "id": "M12",
+    "set": "seed",
+    "lang": "fr",
+    "say": "montre-moi le détail du retour #R1042 : quelles lignes et pourquoi",
+    "typed": ["détail d'un retour shopify", "shopify return lines"],
+    "any": ["shopify__returns_get", "shopify__returns_search"],
+    "modelRun": true
+  },
+  {
     "id": "WI6",
     "set": "seed",
     "lang": "fr",
@@ -4191,5 +4200,61 @@
     "say": "Boxtal refuse le code postal de cette commande, propose une adresse corrigée",
     "typed": ["corriger adresse", "code postal refusé", "adresse refusée", "fix refused address"],
     "any": ["boxtal__prep_propose_address_fix"]
+  },
+  {
+    "id": "C198",
+    "set": "seed",
+    "lang": "fr",
+    "say": "quels produits Stripe gardent un taux réduit de TVA ?",
+    "typed": ["taux réduit produit", "taux de TVA mémorisé", "reduced rate product"],
+    "any": ["invoicing__stripe_product_rates_list"]
+  },
+  {
+    "id": "C199",
+    "set": "seed",
+    "lang": "fr",
+    "say": "oublie le taux réduit retenu pour ce produit Stripe",
+    "typed": ["oublier taux réduit", "supprimer taux TVA produit", "forget product rate"],
+    "any": ["invoicing__stripe_product_rate_delete"]
+  },
+  {
+    "id": "C200",
+    "set": "seed",
+    "lang": "fr",
+    "say": "offre la livraison à partir de deux articles en Europe",
+    "typed": ["règles de livraison", "livraison gratuite", "shipping rules"],
+    "any": ["shopify__shipping_rules_set"]
+  },
+  {
+    "id": "C201",
+    "set": "seed",
+    "lang": "en",
+    "say": "what are our shipping rules at checkout",
+    "typed": ["shipping rules", "shipping policy"],
+    "any": ["shopify__shipping_rules_get"]
+  },
+  {
+    "id": "C202",
+    "set": "seed",
+    "lang": "fr",
+    "say": "combien paierait un client américain pour la livraison de ce panier",
+    "typed": ["prix livraison panier", "simulate shipping rates", "shipping preview"],
+    "any": ["shopify__shipping_rates_preview"]
+  },
+  {
+    "id": "C203",
+    "set": "seed",
+    "lang": "en",
+    "say": "is shopify asking liaison for shipping rates",
+    "typed": ["carrier service status", "shipping carrier"],
+    "any": ["shopify__carrier_service_status"]
+  },
+  {
+    "id": "C204",
+    "set": "seed",
+    "lang": "fr",
+    "say": "branche nos tarifs de livraison sur le checkout shopify",
+    "typed": ["carrier service", "service de transport", "register carrier"],
+    "any": ["shopify__carrier_service_register"]
   }
 ]

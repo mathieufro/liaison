@@ -14,6 +14,11 @@ import {
   users,
   userThreadState,
 } from "~/db/schema/kernel"
+import { resolveReferenceMetadataFromManifests } from "~/modules/threads/reference-display"
+import {
+  resolveThreadAnchorForReaders,
+  type ThreadAnchorRef,
+} from "~/modules/threads/thread-anchor"
 
 interface AddParticipantParams {
   orgId: string
@@ -139,6 +144,66 @@ export async function addParticipant(db: RlsClient, params: AddParticipantParams
   return { added: true }
 }
 
+/** The people a mention could not bring in, and the kind of record they cannot see. */
+export interface MentionsWithoutAccess {
+  /** The record's kind, as its app names it ("Contact", "Task"). */
+  kindLabel: string
+  people: Array<{ id: string; name: string }>
+}
+
+/**
+ * The members a message @-mentions who are not in the thread and may not see
+ * the record it belongs to: a thread anchored on an entity (a contact's or a
+ * task's discussion, any thread made from a record) is read where its record
+ * is, so a mention never seats, nor notifies, someone that record is hidden
+ * from (a private contact's discussion stays private). Each one is judged
+ * under their OWN visibility (resolveThreadAnchorForReaders), never the
+ * writer's. Null when the thread has no anchor or nobody is left out.
+ */
+export async function mentionedWithoutAnchorAccess(
+  tx: RlsTx,
+  params: {
+    orgId: string
+    threadId: string
+    actorUserId: string
+    anchor: ThreadAnchorRef
+    userIds: string[]
+  },
+): Promise<MentionsWithoutAccess | null> {
+  const { orgId, threadId, actorUserId, anchor } = params
+  const wanted = [...new Set(params.userIds)].filter((id) => id !== actorUserId)
+  if (wanted.length === 0) return null
+  const seatedRows = await tx
+    .select({ userId: threadParticipants.userId })
+    .from(threadParticipants)
+    .where(
+      and(
+        eq(threadParticipants.threadId, threadId),
+        eq(threadParticipants.orgId, orgId),
+        inArray(threadParticipants.userId, wanted),
+      ),
+    )
+  const seated = new Set(seatedRows.map((r) => r.userId))
+  const missing = wanted.filter((id) => !seated.has(id))
+  if (missing.length === 0) return null
+  const members = await tx
+    .select({ id: users.id, name: users.name })
+    .from(users)
+    .where(and(inArray(users.id, missing), eq(users.orgId, orgId), eq(users.status, "active")))
+  if (members.length === 0) return null
+  const sees = await resolveThreadAnchorForReaders(
+    orgId,
+    anchor,
+    members.map((m) => m.id),
+  )
+  const people = members.filter((m) => !sees.get(m.id)).map((m) => ({ id: m.id, name: m.name }))
+  if (people.length === 0) return null
+  const kindLabel =
+    resolveReferenceMetadataFromManifests(anchor.app, anchor.entityType, orgId)?.label ??
+    anchor.entityType
+  return { kindLabel, people }
+}
+
 /**
  * Seat the members a person just @-mentioned, inside the send's own
  * transaction, and return the ones who were not seated before.
@@ -151,7 +216,9 @@ export async function addParticipant(db: RlsClient, params: AddParticipantParams
  * the same row and the same `participant:add` event the header's "Add people"
  * writes, under the same rule: the writer is a participant (the send already
  * checked it) and the member is an active user of this org. Anyone else named
- * in a mention (a foreign or suspended id) is skipped, never seated.
+ * in a mention (a foreign or suspended id) is skipped, never seated. The
+ * caller leaves out whoever may not see the thread's record
+ * (mentionedWithoutAnchorAccess).
  */
 export async function seatMentionedMembers(
   tx: RlsTx,

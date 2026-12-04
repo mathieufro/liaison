@@ -63,6 +63,9 @@ private struct MailListView: View {
         .searchable(text: $query, prompt: Text("mail.searchConversations"))
         .onChange(of: query) { _, text in model.search(text) }
         .refreshable {
+            // The mailbox's mode can change elsewhere (made transparent or private on the web):
+            // the unlock banner follows it (P8-F40).
+            await model.mailbox.load()
             await model.reload()
             await model.loadJobs()
         }
@@ -159,7 +162,7 @@ private struct MailListView: View {
 
     private func rowLink(_ row: MailRowItem) -> some View {
         Button {
-            app.push(.mailConversation(id: row.id))
+            app.select(.mailConversation(id: row.id), in: .mail, on: app.selectedTab)
         } label: {
             MailRowView(row: row, subject: model.subject(row), snippet: model.snippet(row), unlocked: mailbox.isUnlocked)
                 .accessibilityIdentifier("mail.row.\(row.id)")

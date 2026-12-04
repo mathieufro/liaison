@@ -25,11 +25,23 @@ export function createApprovalsMethods(ctx: BridgeContext): Record<string, any> 
     // a job). Read-only, from the frame captured when the bridge was built. `ctx.turn.get()`.
     // `viaMcp`: the call came over MCP, from a person's own coding agent: an agent, not the
     // person, so what it writes is agent text.
+    // `origin`: where the call came from. "human-ui" only for a person's own click in the
+    // interface reaching this tool directly (the REST tool route; `personScopes` is set for that
+    // call alone, never across an app hop); "app" for a call another app made on such a click;
+    // "approval" for an approved card (an agent's words, whoever approved them); else the
+    // dispatch's own ("in-app-agent", "mcp", "dashboard", "system" for a job or a webhook).
     turn_get: async (): Promise<string> =>
       JSON.stringify({
         agentId: bridgeActingAgentId,
         hasPerson: bridgeSpawnParentFrame?.hasPerson === true,
         ...(bridgeOptions?.origin === "mcp" ? { viaMcp: true } : {}),
+        origin: approvalContext
+          ? "approval"
+          : bridgeOptions?.origin === "human-ui"
+            ? bridgeOptions.personScopes
+              ? "human-ui"
+              : "app"
+            : (bridgeOptions?.origin ?? "system"),
       }),
 
     // An app refreshes the payload of one of ITS OWN approvals still awaiting a decision, after

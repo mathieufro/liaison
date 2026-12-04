@@ -42,7 +42,7 @@ final class CallScreenshotTests: XCTestCase {
         stage.panel = c.panel
         return CallStageView(
             call: c.call, context: CallContext(title: c.call.title, group: true, ringable: []), stage: stage,
-            flags: CallScreenFlags(presenting: c.presenting), now: Self.now, live: false)
+            flags: CallScreenFlags(presenting: c.presenting, canShare: true), now: Self.now, live: false)
     }
 
     /// The minimised strip above a stand-in screen.

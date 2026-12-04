@@ -1,0 +1,2 @@
+# The nightly's per-file seconds for its bun test splits, read from a run's suite logs.
+scripts/lib/suite-timings.test.ts

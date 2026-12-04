@@ -107,6 +107,11 @@ class NavBackStackTest {
                 composable<SessionRoute> { Box {} }
                 composable<BugReportRoute> { Box {} }
                 composable<ElsewhereRoute> { Box {} }
+                composable<sh.liaison.mobile.mail.MailRoute> { Box {} }
+                composable<CalendarRoute> { Box {} }
+                composable<sh.liaison.mobile.contacts.ContactsRoute> { Box {} }
+                composable<sh.liaison.mobile.apphost.AppsIndexRoute> { Box {} }
+                composable<sh.liaison.mobile.apphost.AddOnViewRoute> { Box {} }
             }
         }
         compose.waitForIdle()
@@ -159,5 +164,39 @@ class NavBackStackTest {
         compose.waitForIdle()
         assertEquals(AppTab.WORK, tabOf(nav.currentBackStackEntry))
         assertEquals(listOf("HomeRoute", "SessionsRoute", "SessionRoute"), nav.stack())
+    }
+
+    @Test
+    fun workAppsLightTheWorkTab() {
+        // P8 walk: Mail, Calendar and Contacts lit Home in the bottom bar.
+        val nav = host()
+        for (route in listOf<Any>(sh.liaison.mobile.mail.MailRoute, CalendarRoute, sh.liaison.mobile.contacts.ContactsRoute)) {
+            compose.runOnUiThread {
+                nav.selectTab(AppTab.WORK)
+                nav.navigate(route)
+            }
+            compose.waitForIdle()
+            assertEquals("$route", AppTab.WORK, tabOf(nav.currentBackStackEntry, nav.currentBackStack.value))
+        }
+    }
+
+    @Test
+    fun anAddOnViewStaysInTheTabItWasOpenedFrom() {
+        // P8 walk: an add-on view opened from You > Apps lit Home.
+        val nav = host()
+        compose.runOnUiThread {
+            nav.selectTab(AppTab.YOU)
+            nav.navigate(sh.liaison.mobile.apphost.AppsIndexRoute)
+            nav.navigate(sh.liaison.mobile.apphost.AddOnViewRoute("/stripe"))
+        }
+        compose.waitForIdle()
+        assertEquals(AppTab.YOU, tabOf(nav.currentBackStackEntry, nav.currentBackStack.value))
+        compose.runOnUiThread {
+            nav.selectTab(AppTab.WORK)
+            nav.navigate(sh.liaison.mobile.mail.MailRoute)
+            nav.navigate(sh.liaison.mobile.apphost.AddOnViewRoute("/stripe"))
+        }
+        compose.waitForIdle()
+        assertEquals(AppTab.WORK, tabOf(nav.currentBackStackEntry, nav.currentBackStack.value))
     }
 }

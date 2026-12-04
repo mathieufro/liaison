@@ -407,4 +407,37 @@ class RouterTest {
         val debug = Router.route(link, RouterContext(currentServer = null, allowEmulatorHost = true))
         assertEquals("http://10.0.2.2:3000", (debug as RouteResult.ConfirmServerSwitch).target.origin)
     }
+
+    // ---- links of the current server (any host) ---------------------------------------
+
+    @Test
+    fun aLinkOfTheCurrentSelfHostedServerOpensItsViewThere() {
+        val here = RouterContext(selfHosted, setOf(current, selfHosted))
+        val open = opened("https://liaison.example.com/parity-fixture/calls", here)
+        assertEquals(selfHosted, open.server)
+        assertEquals(Destination.AppView("/parity-fixture/calls"), open.destination)
+        assertEquals(false, open.switchesServer)
+        assertEquals(Destination.AppView("/shopify/orders"), opened("https://LIAISON.example.com/shopify/orders", here).destination)
+        // Another port is another origin; another self-hosted server is never opened.
+        ignored("https://liaison.example.com:8443/parity-fixture/calls", here)
+        ignored("https://other.example.com/parity-fixture/calls", here)
+    }
+
+    @Test
+    fun aDebugBuildOpensItsLoopbackServersLinks() {
+        val loopback = ServerOrigin.parse("http://localhost:3900", allowEmulatorHost = true)!!
+        val here = RouterContext(loopback, setOf(loopback), allowEmulatorHost = true)
+        assertEquals(Destination.AppView("/shopify/customers/c1"), opened("http://localhost:3900/shopify/customers/c1", here).destination)
+        ignored("http://localhost:3900/api/apps/x/tools/y", here)
+        ignored("http://localhost:39000/parity-fixture", here)
+    }
+
+    @Test
+    fun aRecordOpensItsOwnScreenThroughEntityDestination() {
+        assertEquals(Destination.Ticket("t42"), Router.entityDestination("tickets", "ticket", "t42"))
+        assertEquals(Destination.Task("p1"), Router.entityDestination("projects", "task", "p1"))
+        assertEquals(Destination.Contact("c1"), Router.entityDestination("contacts", "contact", "c1"))
+        assertEquals(Destination.AttentionEntity("social", "finding", "f1", null, null), Router.entityDestination("social", "finding", "f1"))
+        assertEquals(Destination.AttentionEntity("tickets", "ticket", "a/b", null, null), Router.entityDestination("tickets", "ticket", "a/b"))
+    }
 }

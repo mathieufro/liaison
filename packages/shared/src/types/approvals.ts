@@ -270,6 +270,11 @@ export interface RecipientFact {
   isConsumer: boolean | null
   /** When they opted out of commercial mail (ISO), null when they have not. */
   optedOutAt: string | null
+  /**
+   * The same person's other addresses that opted out (another contact with the same name at the
+   * same company). A warning only: each address is its own opt-out. Absent when there are none.
+   */
+  optedOutElsewhere?: Array<{ email: string; optedOutAt: string }>
 }
 
 /** Who asked for an approval (see `ApprovalRequestSummary.requester`). */

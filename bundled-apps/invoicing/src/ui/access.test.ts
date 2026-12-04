@@ -13,9 +13,17 @@ afterEach(() => {
 
 describe("viewer access", () => {
   it("normalises the tool result; an error or junk grants nothing", () => {
-    expect(toViewerAccess({ documents_write: true, settings_read: false, approve: true })).toEqual({
+    expect(
+      toViewerAccess({
+        documents_write: true,
+        settings_read: false,
+        settings_write: true,
+        approve: true,
+      }),
+    ).toEqual({
       documents_write: true,
       settings_read: false,
+      settings_write: true,
       approve: true,
     })
     expect(toViewerAccess({ status: "error", error: { code: "forbidden" } })).toEqual(NO_ACCESS)
@@ -40,6 +48,7 @@ describe("viewer access", () => {
     expect(await loadViewerAccess()).toEqual({
       documents_write: true,
       settings_read: true,
+      settings_write: false,
       approve: false,
     })
     expect(calls).toBe(2)

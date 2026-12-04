@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.tickets
 
+import sh.liaison.core.api.Timestamps
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import java.time.Instant
@@ -147,15 +148,31 @@ enum class SlaPill { BREACHED, RISK }
 fun slaPill(t: Ticket, now: Long): SlaPill? {
     if (t.isClosed || t.firstResponseAt != null || t.slaPausedAt != null) return null
     if (t.slaBreachedAt != null) return SlaPill.BREACHED
-    val deadline = t.slaDeadline?.let { runCatching { Instant.parse(it).toEpochMilli() }.getOrNull() } ?: return null
+    val deadline = Timestamps.epochMs(t.slaDeadline) ?: return null
     return if (deadline - now <= RISK_MS) SlaPill.RISK else null
 }
 
 const val RISK_MS: Long = 2 * 3600 * 1000
 
+/**
+ * When a ticket message was sent: the time alone today ("9:41 PM"), the day and time before
+ * ("30 Nov, 11:45 PM"), with the year when it is not this year; the locale's hour cycle.
+ */
+fun messageStamp(iso: String?, now: Instant, zone: ZoneId, locale: java.util.Locale = java.util.Locale.getDefault()): String {
+    val at = Timestamps.epochMs(iso)?.let(Instant::ofEpochMilli) ?: return ""
+    val d = at.atZone(zone)
+    val today = now.atZone(zone).toLocalDate()
+    val skeleton = when {
+        d.toLocalDate() == today -> "jm"
+        d.year == today.year -> "dMMMjm"
+        else -> "dMMMyjm"
+    }
+    return java.time.format.DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, skeleton), locale).format(d)
+}
+
 /** A short relative time for a row ("09:41", "Mon", "28 Nov"). */
 fun shortTime(iso: String?, now: Instant, zone: ZoneId): String {
-    val at = iso?.let { runCatching { Instant.parse(it) }.getOrNull() } ?: return ""
+    val at = Timestamps.epochMs(iso)?.let(Instant::ofEpochMilli) ?: return ""
     val d = at.atZone(zone)
     val today = now.atZone(zone).toLocalDate()
     val loc = java.util.Locale.getDefault()

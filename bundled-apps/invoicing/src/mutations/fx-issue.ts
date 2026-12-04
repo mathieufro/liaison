@@ -12,7 +12,12 @@ import {
   warmFxRate,
 } from "../einvoicing/fx"
 import { SellerIncompleteRefusal } from "../einvoicing/seller"
-import { AmountChangedRefusal, issueDocument, issueTogether } from "../issue"
+import {
+  AmountChangedRefusal,
+  issueDocument,
+  issueTogether,
+  VatIdUnverifiedRefusal,
+} from "../issue"
 import type { ErrorEnvelope, MutationsCtx } from "./shared"
 
 type IssueInput = Parameters<typeof issueDocument>[1]
@@ -36,7 +41,7 @@ export async function issueWithFxRate(
       return { ok: false, error: fxRateUnavailableEnvelope(err) }
     if (err instanceof AmountChangedRefusal)
       return { ok: false, error: { status: "error", error: err.error } }
-    if (err instanceof SellerIncompleteRefusal)
+    if (err instanceof SellerIncompleteRefusal || err instanceof VatIdUnverifiedRefusal)
       return { ok: false, error: { status: "error", error: err.error } }
     const gone = draftGoneEnvelope(err, input)
     if (gone) return { ok: false, error: gone }
@@ -88,7 +93,7 @@ export async function issueTogetherWithFxRate<N extends string>(
       return { ok: false, error: fxRateUnavailableEnvelope(err) }
     if (err instanceof AmountChangedRefusal)
       return { ok: false, error: { status: "error", error: err.error } }
-    if (err instanceof SellerIncompleteRefusal)
+    if (err instanceof SellerIncompleteRefusal || err instanceof VatIdUnverifiedRefusal)
       return { ok: false, error: { status: "error", error: err.error } }
     throw err
   }

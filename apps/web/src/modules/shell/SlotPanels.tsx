@@ -31,7 +31,7 @@ import {
   Show,
   Suspense,
 } from "solid-js"
-import { getContributions } from "~/framework/app-registry"
+import { getContributions, registryLabel } from "~/framework/app-registry"
 import { useI18n } from "~/modules/i18n/i18n-context"
 import { useApi } from "~/modules/shell/ApiContext"
 
@@ -155,7 +155,8 @@ export const SlotPanels: Component<SlotPanelsProps> = (props) => {
     const list = entries()
     return list.find((e) => keyOf(e) === selected()) ?? list[0]
   }
-  const label = (p: ServerSlotPanel) => (p.labelKey ? i18n.t(p.labelKey) : p.label)
+  // A key the catalog does not hold keeps the manifest's label, never the bare key.
+  const label = (p: ServerSlotPanel) => registryLabel((key) => i18n.t(key), p)
 
   return (
     <Show when={entries().length > 0}>

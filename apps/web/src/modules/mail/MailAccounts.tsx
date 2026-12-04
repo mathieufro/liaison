@@ -349,8 +349,10 @@ export const MailAccounts: Component = () => {
     if (await hasMailboxKeyring()) {
       // The keys exist (enrolled for another mailbox, or a grace window that
       // elapsed): arm this mailbox to them and fetch what is waiting.
+      // The arm route also queues the fetch of what waited at the provider: the
+      // owner's own mailbox, no "Sync now" permission needed.
       await api.post("/mailbox-keys/arm")
-      await syncAccount(account.id)
+      await loadAccounts(api)
       return
     }
     setEnrollAccountId(account.id)
@@ -924,10 +926,11 @@ export const MailAccounts: Component = () => {
                       userId={userId()}
                       emailAddress={account.emailAddress}
                       onEnrolled={() => {
-                        // The enroll route arms every mailbox this user owns;
-                        // one sync fetches what accumulated at the provider.
+                        // The enroll route arms every mailbox this user owns
+                        // and queues the fetch of what accumulated at the
+                        // provider (no "Sync now" permission needed).
                         setEnrollAccountId(null)
-                        void syncAccount(account.id)
+                        void loadAccounts(api)
                       }}
                     />
                   </div>

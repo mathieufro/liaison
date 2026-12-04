@@ -550,6 +550,9 @@ describe("status pills read as words, never as the raw enum", () => {
     expect(primitives).not.toContain("<Chip tone={tone}>{props.status}</Chip>")
     // And the "no fulfillment yet" fallback is a word too, in both views.
     expect(source).not.toContain("<Chip>unfulfilled</Chip>")
+    // The Markets status read as lowercase keys ("active", "disabled").
+    expect(source).not.toContain(">active</Chip>")
+    expect(source).not.toContain("<Chip>disabled</Chip>")
     expect(readFileSync(join(import.meta.dir, "home.tsx"), "utf-8")).not.toContain(
       "<Chip>unfulfilled</Chip>",
     )

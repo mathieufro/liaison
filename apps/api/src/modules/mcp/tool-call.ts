@@ -36,9 +36,12 @@ import {
   canonicalToolName,
   type DiscoveredTools,
   isParkedForApproval,
-  listGatewayTools,
 } from "~/modules/agent/tools/tool-bridge"
-import { compactToolSearchResult, scoreDeferredTools } from "~/modules/agent/tools/tool-search"
+import {
+  type GatewayCaller,
+  gatewayLockedAnswer,
+  searchGatewayTools,
+} from "~/modules/agent/tools/tool-search"
 import { approvalActionRequiredClause, gatedNotesRelay } from "~/modules/approvals/agent-guidance"
 import { evaluateApprovalPolicy } from "~/modules/approvals/approval-policy"
 import { resolveApprovalRef } from "~/modules/approvals/resolve-ref"
@@ -46,6 +49,7 @@ import { appCrossAppCallsRegistry, toolRegistry } from "~/modules/apps/app-regis
 import { executeTool, validateParamsForTool } from "~/modules/apps/execute-tool"
 import { isAppOffForOrg, isFeatureOffForTool, primeOrgApps } from "~/modules/apps/org-apps"
 import { featureOffAnswer } from "~/modules/apps/org-features"
+import { takeRunAfter } from "~/modules/apps/run-after"
 import { isToolAllowedByAgentPolicy, loadAgentToolPolicy } from "~/modules/mcp/agent-tool-policy"
 import { selectAppGuideToSurface } from "~/modules/mcp/app-guide-surfacing"
 import { getApprovalStatus } from "~/modules/mcp/approval-status"
@@ -55,6 +59,7 @@ import {
   connectionTaintWindowId,
   loadConnectionTurnTaint,
   loadConnectionTurnTaintOrigins,
+  loadGrantorScopes,
   loadLiveAgent,
   recordConnectionTaintLedger,
   recordConnectionTaintMarks,
@@ -257,12 +262,28 @@ function noticeOutsideText(result: McpResult): McpResult {
   return result
 }
 
+/** What a connection whose bound agent was archived answers: nothing runs, and why. */
+const AGENT_ARCHIVED_NOTE =
+  "This connection's agent is archived, so no tool is available through it. An administrator can restore the agent, or the person can connect again with another agent."
+
+function agentArchivedAnswer(toolName: string) {
+  return {
+    code: "tool_not_found",
+    message: `tool ${toolName} did not run. ${AGENT_ARCHIVED_NOTE}`,
+    retryable: false,
+  }
+}
+
 function mcpErrorResult(err: {
   code: string
   message: string
   retryable: boolean
   feature?: string
   next?: string
+  details?: Record<string, unknown>
+  reason?: string
+  locked?: boolean
+  requiredScope?: string
 }): McpResult {
   return {
     content: [{ type: "text", text: JSON.stringify(err) }],
@@ -331,36 +352,51 @@ export async function handleToolCall(
   const agentPolicy = ctx.agentId ? await loadAgentToolPolicy(ctx.orgId, ctx.agentId) : null
   // The search catalog and the call below both leave out Off apps (S19).
   await primeOrgApps(ctx.orgId)
+  // An archived bound agent admits nothing (agent-tool-policy.ts): the connection answers that,
+  // never with the catalog named as locked.
+  const agentArchived = agentPolicy?.agentMissing === true
+  // The caller as the search judges it: the actor, the bound agent's allow/deny lists, and the
+  // person's own scopes (read only when a locked answer needs them).
+  let caller: GatewayCaller | null = null
+  const gatewayCaller = async (): Promise<GatewayCaller> => {
+    caller ??= {
+      orgId: ctx.orgId,
+      actor: ctx.actor,
+      ...(agentPolicy
+        ? {
+            admits: (t: { sdkName: string; appName: string; toolName: string }) =>
+              isToolAllowedByAgentPolicy(agentPolicy, [
+                t.sdkName,
+                canonicalToolName(t.appName, t.toolName),
+              ]),
+            personScopes: await loadGrantorScopes(ctx.orgId, ctx.ownerUserId),
+          }
+        : {}),
+    }
+    return caller
+  }
 
   if (toolName === LIAISON_TOOL_SEARCH) {
-    const query = String(args.query ?? "")
     // Rank the FULL gateway catalog, not a deferred subset. The gateway defers
-    // nothing, so the caller already holds every one of these in its tools/list:
-    // this is a finder for a big catalog, not an unlock step. (Scoring a
-    // deferred-only list here would return zero hits for every query and read as
-    // "that tool does not exist" — the exact false negative this search exists
-    // to prevent.)
-    const deferred = listGatewayTools(ctx.orgId, ctx.actor).filter(
-      // A tool the bound agent's policy hides is not in the caller's
-      // tools/list, so naming it here would advertise a capability the very
-      // next call refuses.
-      (t) =>
-        !agentPolicy ||
-        isToolAllowedByAgentPolicy(agentPolicy, [
-          t.sdkName,
-          canonicalToolName(t.appName, t.toolName),
-        ]),
-    )
-    // Same tokenized scorer as the in-agent tool_search: "create skill" must
-    // find create_skill; a naive whole-query substring match returned nothing.
-    const scored = scoreDeferredTools(deferred, query)
-      .filter((s) => s.score > 0)
-      .sort((a, b) => b.score - a.score)
-    // The RESULT is a compact index (name + one-line description + score),
-    // count- and byte-capped: a broad query used to dump every match's full
-    // description (~100KB) and blow the client's tool-result cap.
-    const compact = compactToolSearchResult(scored)
-    const discoveredNames = compact.tools.map((t) => t.name)
+    // nothing, so the caller already holds every usable one of these in its
+    // tools/list: this is a finder for a big catalog, not an unlock step.
+    // (Scoring a deferred-only list here would return zero hits for every query
+    // and read as "that tool does not exist", the exact false negative this
+    // search exists to prevent.) A tool outside the caller's scopes (on an
+    // agent-bound connection: outside the agent's ceiling too) is named as
+    // locked, with its scope and the request-access step, never hidden: the
+    // agent can then tell the person what is missing and offer to ask for it.
+    // Same tokenized scorer as the in-agent tool_search (tool-search.ts).
+    // What the bound agent's allow/deny lists leave out, or only its ceiling
+    // (the person holds the scope), is named locked as not among this agent's
+    // tools (D348), with who can add it; it is never callable.
+    if (agentArchived) {
+      return mcpStructuredResult({ tools: [], totalMatches: 0, note: AGENT_ARCHIVED_NOTE })
+    }
+    const { usable: discoveredNames, ...compact } = searchGatewayTools({
+      ...(await gatewayCaller()),
+      query: String(args.query ?? ""),
+    })
     // The discovered set no longer gates gateway visibility (tools/list is
     // complete from the first call), so this now only records which tools a
     // connection searched for. Its one former consumer was that visibility
@@ -405,10 +441,15 @@ export async function handleToolCall(
         keepAgentBoundOnly: true,
       })
       const def = tools.find((t) => t.name === target)
+      if (!def && agentArchived) return mcpErrorResult(agentArchivedAnswer(target))
+      // A tool the search names locked is described with the search's locked answer; anything
+      // else missing here (no such tool, an Off app, another person's tool) stays not found.
+      const locked = def ? null : gatewayLockedAnswer({ ...(await gatewayCaller()), name: target })
+      if (locked) return mcpErrorResult(locked)
       if (!def) {
         return mcpErrorResult({
           code: "tool_not_found",
-          message: `tool ${target} not found for your current permissions. Call liaison_tool_search with task keywords to get the exact name; if it comes back empty the capability needs a scope you do not hold (kernel__describe_user_access names it).`,
+          message: `tool ${target} not found for your current permissions. Call liaison_tool_search with task keywords to get the exact name; a tool it marks locked needs a scope you do not hold, and the hit says which and how to ask for it.`,
           retryable: false,
         })
       }
@@ -434,21 +475,8 @@ export async function handleToolCall(
     return mcpStructuredResult(status as Record<string, unknown>)
   }
 
+  if (agentArchived) return mcpErrorResult(agentArchivedAnswer(toolName))
   const resolved = resolveCanonical(ctx.orgId, toolName)
-  // Refused the SAME way an unknown name is refused: the withheld-capability
-  // contract for the gateway is silent omission (D2), so a denied tool must
-  // not be distinguishable from one that does not exist.
-  if (
-    resolved &&
-    agentPolicy &&
-    !isToolAllowedByAgentPolicy(agentPolicy, [toolName, resolved.canonical])
-  ) {
-    return mcpErrorResult({
-      code: "tool_not_found",
-      message: `tool ${toolName} not found. Your tools/list is the full catalog for your scopes, so this name is either misspelled or outside your access: call liaison_tool_search with task keywords to get the exact name, and if it comes back empty the capability needs a scope you do not hold (kernel__describe_user_access names it).`,
-      retryable: false,
-    })
-  }
   // A tool of an app turned Off for the workspace (S19) is not in tools/list.
   // A client that still holds its name (a snapshot taken before) is told why,
   // in words, rather than "not found": the admin can turn it back On.
@@ -468,14 +496,30 @@ export async function handleToolCall(
   ) {
     return mcpErrorResult(featureOffAnswer(ctx.orgId, resolved.toolDef))
   }
-  if (!resolved || isFeatureOffForTool(ctx.orgId, resolved.toolDef)) {
-    return mcpErrorResult({
+  const notFound = () =>
+    mcpErrorResult({
       code: "tool_not_found",
-      message: `tool ${toolName} not found. Your tools/list is the full catalog for your scopes, so this name is either misspelled or outside your access: call liaison_tool_search with task keywords to get the exact name, and if it comes back empty the capability needs a scope you do not hold (kernel__describe_user_access names it).`,
+      message: `tool ${toolName} not found. Your tools/list is the full catalog for your scopes, so this name is either misspelled or outside your access: call liaison_tool_search with task keywords to get the exact name; a tool it marks locked needs a scope you do not hold, and the search says which and how to ask for it.`,
       retryable: false,
     })
-  }
+  if (!resolved || isFeatureOffForTool(ctx.orgId, resolved.toolDef)) return notFound()
   const { canonical, gated, taintSource, toolDef } = resolved
+  // A tool the bound agent's allow/deny lists leave out never runs. When the
+  // search names it locked (D348: the agent is always told why), the call gets
+  // the same answer; any other such tool (gateway-hidden, another person's
+  // personal server) stays not found, so a call confirms nothing the search
+  // would not name.
+  if (agentPolicy && !isToolAllowedByAgentPolicy(agentPolicy, [toolName, canonical])) {
+    const locked = gatewayLockedAnswer({ ...(await gatewayCaller()), name: toolName })
+    return locked ? mcpErrorResult(locked) : notFound()
+  }
+  // A tool the search names locked for a missing scope (or one only the
+  // agent's ceiling leaves out) is refused with the search's locked answer and
+  // never runs. Anything else keeps executeTool's own refusal.
+  if (!checkToolScopes(toolDef, ctx.actor.scopes ?? []).authorized) {
+    const locked = gatewayLockedAnswer({ ...(await gatewayCaller()), name: toolName })
+    if (locked) return mcpErrorResult(locked)
+  }
 
   // Not the session's to do: a node session's connection never runs these (m7).
   if (
@@ -760,7 +804,8 @@ export async function handleToolCall(
   // so a non-gated sequenced step (e.g. boxtal import_label_document mid-chain)
   // would otherwise reach execute-tool with threadId=undefined and error
   // "threadId required". Provision the connection thread for @ref calls too.
-  const hasRefTokens = findRefTokens(args).length > 0
+  // So does one that waits for an earlier step (`run_after`).
+  const hasRefTokens = findRefTokens(args).length > 0 || takeRunAfter(args) !== null
   // A tool that is NOT itself gated can still reach a gated tool in ANOTHER app
   // through a declared cross_app_calls target, and that nested call needs a
   // threadId to park its approval. Without this, the nested call is refused with
@@ -1093,17 +1138,21 @@ export async function handleToolCall(
       code?: unknown
       message?: unknown
       status?: number
-      details?: { retryable?: boolean }
+      details?: Record<string, unknown> & { retryable?: boolean }
     }
     let code = typeof e.code === "string" ? e.code : "tool_error"
     if (err instanceof HTTPException) {
       if (err.status === 403) code = "forbidden"
       else if (err.status === 404) code = "tool_not_found"
     }
+    // A refusal for missing access carries the scopes and how to ask for them
+    // (missing-access.ts), as the search that named the tool locked did.
+    const { retryable, ...access } = e.details ?? {}
     const failed = mcpErrorResult({
       code,
       message: typeof e.message === "string" ? e.message : "Tool execution failed",
-      retryable: !!e.details?.retryable,
+      retryable: !!retryable,
+      ...(Array.isArray(access.missingScopes) ? { details: access } : {}),
     })
     // A handler that had outside text in hand before it failed may have put
     // some of it in its message.

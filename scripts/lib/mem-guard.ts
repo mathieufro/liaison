@@ -276,6 +276,53 @@ export function readAvailableBytes(platform: string = process.platform): number 
   return Number.isFinite(free) && free > 0 ? free : null
 }
 
+/**
+ * macOS: what the kernel can hand a new allocation, from its own free level
+ * (kern.memorystatus_level, the percentage `memory_pressure` prints as "free"):
+ * besides free and inactive pages it counts the idle sessions, editors and
+ * browsers it compresses at normal pressure. On a 16 GB Mac shared with them,
+ * vm_stat's available sat near 6 GB at 02:00 while the kernel reported 77 %
+ * free, and a budget sized from vm_stat ran the nightly's 46 suites one at a
+ * time. The larger of the two readings.
+ */
+export function reclaimableFromLevel(
+  availableBytes: number | null,
+  memsizeBytes: number,
+  levelPercent: number | undefined,
+): number | null {
+  const byLevel =
+    levelPercent !== undefined && levelPercent > 0 && levelPercent <= 100 && memsizeBytes > 0
+      ? Math.floor((memsizeBytes * levelPercent) / 100)
+      : null
+  if (availableBytes === null) return byLevel
+  return byLevel === null ? availableBytes : Math.max(availableBytes, byLevel)
+}
+
+/**
+ * Memory a run may plan with (bytes): on macOS the kernel's reclaimable reading
+ * (reclaimableFromLevel), elsewhere the available memory. Planning only: the
+ * guard keeps reading available memory under kernel pressure.
+ */
+export function readReclaimableBytes(platform: string = process.platform): number | null {
+  const available = readAvailableBytes(platform)
+  if (platform !== "darwin") return available
+  try {
+    const out = Bun.spawnSync({
+      cmd: ["sysctl", "-n", "kern.memorystatus_level"],
+      stdout: "pipe",
+      stderr: "pipe",
+    })
+    const level = out.exitCode === 0 ? Number(new TextDecoder().decode(out.stdout).trim()) : NaN
+    return reclaimableFromLevel(
+      available,
+      os.totalmem(),
+      Number.isFinite(level) ? level : undefined,
+    )
+  } catch {
+    return available
+  }
+}
+
 /** macOS: the kernel's memory pressure level, or undefined elsewhere or when unreadable. */
 export function readPressureLevel(platform: string = process.platform): number | undefined {
   if (platform !== "darwin") return undefined

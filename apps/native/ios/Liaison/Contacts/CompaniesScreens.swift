@@ -377,7 +377,9 @@ private struct CompanyDetailBody: View {
                     .accessibilityIdentifier("company-sections")
                 }
                 switch model.section {
-                case .overview: overview(company)
+                case .overview:
+                    overview(company)
+                    AddOnSlotCards(slot: "company_detail", entityId: company.id)
                 case .timeline:
                     ActivitySection(
                         items: model.activity, failed: model.activityFailed, unavailable: model.activityUnavailable,
@@ -405,6 +407,7 @@ private struct CompanyDetailBody: View {
             .listStyle(.insetGrouped)
             .refreshable { await model.load() }
             .navigationTitle(company.name)
+            .addOnSlot("company_detail")
             .accessibilityIdentifier("company-detail")
         } else if model.notFound {
             EmptyState(title: "contacts.companies.noAccess", systemImage: "lock", message: "contacts.companies.noAccessHint", id: "company-no-access")

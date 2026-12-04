@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
+import sh.liaison.mobile.apphost.addOnsGraph
 import sh.liaison.mobile.contacts.contactsGraph
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -83,7 +84,9 @@ import sh.liaison.mobile.ui.AppTags
 import sh.liaison.mobile.you.YouScreen
 import sh.liaison.mobile.you.YouSectionScreen
 import sh.liaison.mobile.you.YouState
+import sh.liaison.mobile.admin.adminGraph
 import sh.liaison.mobile.appsettings.AppSettingsHost
+import sh.liaison.mobile.connections.connectionsGraph
 import sh.liaison.mobile.appsettings.AppSettingsIndexScreen
 
 /** Selects [tab]: its own back stack is kept and restored, Home stays at the bottom. */
@@ -113,23 +116,46 @@ fun conversationOf(entry: NavBackStackEntry?): String? {
     }
 }
 
-/** The tab the entry on screen belongs to. */
-fun tabOf(entry: NavBackStackEntry?): AppTab {
-    val d = entry?.destination ?: return AppTab.HOME
+/**
+ * The tab the entry on screen belongs to. A screen any tab can push (an add-on view or slot,
+ * a detail target, a client action) belongs to the tab it was opened from: the nearest entry
+ * below it in [stack] (the back stack, bottom first) that has a tab of its own.
+ */
+fun tabOf(entry: NavBackStackEntry?, stack: List<NavBackStackEntry> = emptyList()): AppTab {
+    if (entry == null) return AppTab.HOME
+    ownTab(entry)?.let { return it }
+    val below = stack.takeWhile { it !== entry }.ifEmpty { stack.dropLast(1) }
+    return below.asReversed().firstNotNullOfOrNull(::ownTab) ?: AppTab.HOME
+}
+
+private fun ownTab(entry: NavBackStackEntry): AppTab? {
+    val d = entry.destination
     return when {
+        d.hasRoute(sh.liaison.mobile.apphost.AddOnViewRoute::class) || d.hasRoute(sh.liaison.mobile.apphost.AddOnSlotRoute::class) ||
+            d.hasRoute(sh.liaison.mobile.contacts.DetailTargetRoute::class) || d.hasRoute(sh.liaison.mobile.contacts.SignRoute::class) -> null
         d.hasRoute(ThreadsRoute::class) || d.hasRoute(ThreadRoute::class) || d.hasRoute(RepliesRoute::class) ||
             d.hasRoute(NewConversationRoute::class) || d.hasRoute(ArchivedThreadsRoute::class) ||
             d.hasRoute(CallDocumentRoute::class) || d.hasRoute(CallRoute::class) -> AppTab.THREADS
         d.hasRoute(WorkRoute::class) || d.hasRoute(SessionsRoute::class) || d.hasRoute(NewSessionRoute::class) || d.hasRoute(SessionRoute::class) ||
-            d.hasRoute(TicketsRoute::class) || d.hasRoute(TicketRoute::class) || d.hasRoute(NewTicketRoute::class) -> AppTab.WORK
+            d.hasRoute(TicketsRoute::class) || d.hasRoute(TicketRoute::class) || d.hasRoute(NewTicketRoute::class) ||
+            d.hasRoute(CalendarRoute::class) || d.hasRoute(CalendarEventRoute::class) || d.hasRoute(CalendarEditRoute::class) || d.hasRoute(CalendarsRoute::class) ||
+            d.hasRoute(sh.liaison.mobile.mail.MailRoute::class) || d.hasRoute(sh.liaison.mobile.mail.MailConversationRoute::class) ||
+            d.hasRoute(sh.liaison.mobile.mail.MailComposeRoute::class) ||
+            d.hasRoute(sh.liaison.mobile.contacts.ContactsRoute::class) || d.hasRoute(sh.liaison.mobile.contacts.ContactRoute::class) ||
+            d.hasRoute(sh.liaison.mobile.contacts.EditContactRoute::class) || d.hasRoute(sh.liaison.mobile.contacts.MergeContactRoute::class) ||
+            d.hasRoute(sh.liaison.mobile.contacts.CompaniesRoute::class) || d.hasRoute(sh.liaison.mobile.contacts.CompanyRoute::class) ||
+            d.hasRoute(sh.liaison.mobile.contacts.NewCompanyRoute::class) -> AppTab.WORK
         sh.liaison.mobile.projects.isProjectsDestination(d) -> AppTab.WORK
+        sh.liaison.mobile.admin.isAdminDestination(d) -> AppTab.YOU
         sh.liaison.mobile.dashboards.isDashboardsDestination(d) -> AppTab.WORK
         sh.liaison.mobile.agents.isAgentsDestination(d) -> AppTab.WORK
         sh.liaison.mobile.knowledge.isKnowledgeDestination(d) -> AppTab.WORK
         d.hasRoute(sh.liaison.mobile.knowledge.KnowledgeAddSourceRoute::class) -> AppTab.YOU
+        sh.liaison.mobile.connections.isConnectionsDestination(d) -> AppTab.YOU
         d.hasRoute(SearchRoute::class) -> AppTab.SEARCH
         d.hasRoute(YouRoute::class) || d.hasRoute(YouSectionRoute::class) || d.hasRoute(BugReportRoute::class) ||
-            d.hasRoute(AppSettingsIndexRoute::class) || d.hasRoute(AppSettingsRoute::class) -> AppTab.YOU
+            d.hasRoute(AppSettingsIndexRoute::class) || d.hasRoute(AppSettingsRoute::class) ||
+            d.hasRoute(sh.liaison.mobile.apphost.AppsIndexRoute::class) || d.hasRoute(sh.liaison.mobile.apphost.AppStoreRoute::class) -> AppTab.YOU
         d.hasRoute(ElsewhereRoute::class) -> entry.toRoute<ElsewhereRoute>().tab
         else -> AppTab.HOME
     }
@@ -217,9 +243,13 @@ fun MainShell(
     onScreenShows: (String?) -> Unit = {},
 ) {
     val entry by navController.currentBackStackEntryAsState()
+    val backStack by navController.currentBackStack.collectAsStateWithLifecycle()
     val showing = conversationOf(entry)
     LaunchedEffect(showing) { onScreenShows(showing) }
     DisposableEffect(Unit) { onDispose { onScreenShows(null) } }
+    // The add-on web views made ahead at the first idle moment past sign-in (WebViewPool).
+    val appContext = LocalContext.current.applicationContext
+    LaunchedEffect(workspace) { workspace.addOns.prewarmWhenIdle(appContext) }
     LaunchedEffect(navigation) {
         if (navigation != null) {
             navController.applyPlan(Routes.plan(navigation))
@@ -250,12 +280,13 @@ fun MainShell(
         if (calls?.active?.value != null) callNav.onOpenCall()
     }
     sh.liaison.mobile.calls.Ringback(active)
-    ShellFrame(selected = tabOf(entry), onTab = navController::selectTab, fullScreen = fullScreen) {
+    ShellFrame(selected = tabOf(entry, backStack), onTab = navController::selectTab, fullScreen = fullScreen) {
         CompositionLocalProvider(
             LocalEditApproval provides { id: String -> navController.navigate(EditApprovalRoute(id)) },
             sh.liaison.mobile.calls.LocalCallNavigation provides callNav,
             sh.liaison.mobile.calls.LocalCallPermission provides gate,
             sh.liaison.mobile.calls.LocalCallVideo provides sh.liaison.mobile.calls.LiveCallEngine.takeIf { calls != null && sh.liaison.calls.CallEngine.installed },
+            sh.liaison.mobile.apphost.LocalAddOnSlots provides remember(workspace) { sh.liaison.mobile.apphost.AddOnSlotHost(workspace.addOns) { r -> navController.navigate(r) } },
         ) {
             Box(Modifier.fillMaxSize()) {
                 androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
@@ -303,6 +334,7 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
         composable<WorkRoute> { WorkScreen(offline, onSessions = { navController.navigate(SessionsRoute) }, onContacts = { navController.navigate(sh.liaison.mobile.contacts.ContactsRoute) }, onTickets = { navController.navigate(TicketsRoute) }, onCalendar = { navController.navigate(CalendarRoute) }, onMail = { navController.navigate(sh.liaison.mobile.mail.MailRoute) }, onProjects = { navController.navigate(sh.liaison.mobile.projects.ProjectsHomeRoute) }, onKnowledge = if (canKnowledge) ({ navController.navigate(sh.liaison.mobile.knowledge.KnowledgeHomeRoute) }) else null, onDashboards = { navController.navigate(sh.liaison.mobile.dashboards.DashboardsRoute) }, onAgents = { navController.navigate(sh.liaison.mobile.agents.AgentRoute()) }) }
         knowledgeGraph(navController, { knowledge }, { offlineNow }, actions.onOpenWebPage)
         projectsGraph(navController, workspace, threadsDeps) { offlineNow }
+        addOnsGraph(navController, workspace) { offlineNow }
         dashboardsGraph(
             navController,
             workspace,
@@ -435,6 +467,14 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
         }
         if (desk != null) agentGraph(navController, desk, workspace.server.host) { offlineNow }
         callsGraph(navController, workspace, threadsDeps) { offlineNow }
+        connectionsGraph(
+            navController,
+            workspace,
+            offline = { offlineNow },
+            openUrl = actions.onOpenWebPage,
+            openSessions = { navController.navigate(SessionsRoute) },
+            openAppSettings = { app: String -> navController.navigate(AppSettingsRoute(app)) },
+        )
         composable<BugReportRoute> { BugReportHost(workspace, offline, you, actions, onClose = { navController.popBackStack() }) }
         composable<ElsewhereRoute> { e ->
             val route = e.toRoute<ElsewhereRoute>()
@@ -458,12 +498,31 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
                 onSection = { navController.navigate(YouSectionRoute(it)) },
                 onAppLock = actions.onAppLock,
                 onSignOut = actions.onSignOut,
+                onConnections = { navController.navigate(sh.liaison.mobile.connections.ConnectionsIndexRoute) },
                 onReportBug = { navController.navigate(BugReportRoute) },
                 onAppSettings = { navController.navigate(AppSettingsIndexRoute) },
+                onAdmin = { navController.navigate(sh.liaison.mobile.admin.AdminIndexRoute) },
+                onApps = { navController.navigate(sh.liaison.mobile.apphost.AppsIndexRoute) },
             )
         }
+        adminGraph(
+            navController,
+            workspace,
+            offline = { offlineNow },
+            openUrl = actions.onOpenWebPage,
+            openPath = { path: String ->
+                val d = (Router.route(workspace.server.origin + path, sh.liaison.core.routing.RouterContext(sh.liaison.core.server.ServerOrigin.parse(workspace.server.origin))) as? RouteResult.Open)?.destination
+                if (d != null && d !is sh.liaison.core.routing.Destination.AppView) open(d) else actions.onOpenWebPage(workspace.server.origin + path)
+            },
+        )
         composable<AppSettingsIndexRoute> {
-            AppSettingsIndexScreen(offline, onOpen = { navController.navigate(AppSettingsRoute(it)) }, onBack = { navController.popBackStack() })
+            val addOns = sh.liaison.mobile.apphost.rememberAddOnsWithSettings(workspace)
+            AppSettingsIndexScreen(
+                offline,
+                onOpen = { navController.navigate(AppSettingsRoute(it)) },
+                onBack = { navController.popBackStack() },
+                addOns = addOns.map { it.name to it.displayName },
+            )
         }
         composable<AppSettingsRoute> { e ->
             val route = e.toRoute<AppSettingsRoute>()
@@ -472,7 +531,10 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
                 sh.liaison.mobile.knowledge.SyncedSourcesHost(knowledge, navController) { offlineNow }
                 return@composable
             }
-            AppSettingsHost(workspace, route.app, route.section, offline, onBack = { navController.popBackStack() })
+            AppSettingsHost(
+                workspace, route.app, route.section, offline, onBack = { navController.popBackStack() }, nav = navController,
+                onOpenAccounts = { navController.navigate(sh.liaison.mobile.connections.ConnectionsRoute(sh.liaison.core.connections.ConnectionsSection.CONNECTORS.id, route.app)) },
+            )
         }
         composable<YouSectionRoute> { e ->
             val route = e.toRoute<YouSectionRoute>()

@@ -178,6 +178,12 @@ sealed interface SettingsBlock {
     /** A custom block the native apps draw ([NativeCustomBlock]). */
     data class Custom(val kind: NativeCustomBlock, override val fallback: SettingsFallback?) : SettingsBlock
 
+    /**
+     * An add-on's own custom block ([component], an export of its interface bundle): drawn
+     * inline in the app's sandboxed frame, sized by the frame's `height` (S3, S30).
+     */
+    data class Frame(val component: String, override val fallback: SettingsFallback?) : SettingsBlock
+
     /** A connection's write-only secrets (`appSecrets`). */
     data class AppSecrets(val connection: String, override val fallback: SettingsFallback?) : SettingsBlock
 
@@ -219,10 +225,14 @@ data class SettingsPage(val app: String, val sections: List<SettingsSection>) {
     fun section(id: String): SettingsSection? = sections.firstOrNull { it.id == id }
 
     companion object {
-        /** The page out of `GET /api/app-settings/:app/sections`'s `data`. */
-        fun parse(app: String, data: JsonElement): SettingsPage {
+        /**
+         * The page out of `GET /api/app-settings/:app/sections`'s `data`. [frames]: the app is
+         * an add-on with an interface bundle, so a custom block of its own is drawn in its
+         * frame ([SettingsBlock.Frame]) rather than as an unsupported one.
+         */
+        fun parse(app: String, data: JsonElement, frames: Boolean = false): SettingsPage {
             val list = ((data as? JsonObject)?.get("sections") as? JsonArray).orEmpty()
-            return SettingsPage(app, list.mapNotNull { SettingsParser.section(it) })
+            return SettingsPage(app, list.mapNotNull { SettingsParser.section(it, frames) })
         }
     }
 }
@@ -231,15 +241,18 @@ data class SettingsPage(val app: String, val sections: List<SettingsSection>) {
 internal object SettingsParser {
     private val SECTION_ID = Regex("^[a-z][a-z0-9-]*$")
     private val TOOL_REF = Regex("^[a-zA-Z][a-zA-Z0-9_.-]*$")
+
+    /** A bundle export's name (a JavaScript identifier). */
+    private val EXPORT_NAME = Regex("^[A-Za-z_$][A-Za-z0-9_$]{0,127}$")
     private const val FALLBACK_TEXT_MAX = 280
     private const val DEFAULT_ADMIN_SCOPE = "kernel:apps:admin"
 
-    fun section(e: JsonElement): SettingsSection? {
+    fun section(e: JsonElement, frames: Boolean = false): SettingsSection? {
         val o = e as? JsonObject ?: return null
         val id = o.str("id")?.takeIf { SECTION_ID.matches(it) } ?: return null
         val scope = SettingsScope.of(o.str("scope")) ?: return null
         val title = o.text("title", "titleKey") ?: return null
-        val blocks = (o["blocks"] as? JsonArray).orEmpty().map(::block)
+        val blocks = (o["blocks"] as? JsonArray).orEmpty().map { block(it, frames) }
         if (blocks.isEmpty()) return null
         return SettingsSection(
             id = id,
@@ -251,7 +264,7 @@ internal object SettingsParser {
         )
     }
 
-    fun block(e: JsonElement): SettingsBlock {
+    fun block(e: JsonElement, frames: Boolean = false): SettingsBlock {
         val o = e as? JsonObject ?: return SettingsBlock.Unsupported("block:?", null)
         val fallback = fallback(o["fallback"])
         val kind = o.str("block") ?: return SettingsBlock.Unsupported("block:?", fallback)
@@ -281,7 +294,8 @@ internal object SettingsParser {
             }
             "custom" -> {
                 val component = o.str("component").orEmpty()
-                NativeCustomBlock.of(component)?.let { SettingsBlock.Custom(it, fallback) } ?: unsupported("custom:$component")
+                NativeCustomBlock.of(component)?.let { SettingsBlock.Custom(it, fallback) }
+                    ?: if (frames && EXPORT_NAME.matches(component)) SettingsBlock.Frame(component, fallback) else unsupported("custom:$component")
             }
             "appSecrets" -> o.str("connection")?.let { SettingsBlock.AppSecrets(it, fallback) } ?: unsupported("block:appSecrets")
             else -> unsupported("block:$kind")

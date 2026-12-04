@@ -24,6 +24,13 @@ enum AppDestination: Hashable, Sendable {
     case search
     case help
     case appView(path: String)
+    /// One of an add-on's tab types by name (a frame's `openTab`, T6.3).
+    case addOnTab(app: String, type: String, entityId: String, title: String?)
+    /// A slot contribution opened from a kernel screen (D30: a pushed screen). [hostKey] names
+    /// the extra prop an older host contract passes with the record id (`ticketId`, ...).
+    case addOnSlot(app: String, component: String, label: String, entityId: String, hostKey: String?)
+    /// You > Apps: the add-ons and their views (S32).
+    case appsIndex
     /// An app's settings page, or one of its sections (web `/settings/apps/<app>?section=<id>`).
     case appSettings(app: String, section: String?)
     /// Chats' own pushed screens (no core link points at them).
@@ -103,6 +110,20 @@ enum AppDestination: Hashable, Sendable {
     case agentRun(routineId: String, runId: String, title: String)
     case agentMemoryFile(agentId: String, path: String, agentName: String)
     case agentMemoryForm
+    /// Workspace admin (P5 T5.6): the index under You, a section (`/settings/admin/...`,
+    /// `/settings/usage`, `/settings/system`) or one of its items, and the pushed forms.
+    case adminIndex
+    case admin(section: String, itemId: String?)
+    case adminInvite
+    case adminNewRole
+    case adminNewImport
+    /// Connections and AI (P5 T5.7): the index under You, a section (`/settings/computers`,
+    /// `connected-tools`, `connectors`, `ai-models`, `ai/agent-behavior`) or one of its items (a
+    /// computer, a connector app, `mcp:<id>`), and the pushed Add MCP server and Connect forms.
+    case connectionsIndex
+    case connection(section: String, itemId: String?)
+    case mcpAdd(org: Bool)
+    case connectAccount(app: String, connection: String)
 
     /// A tab's own root screen: opening it selects the tab instead of pushing.
     var rootTab: AppTab? {
@@ -172,6 +193,8 @@ enum AppDestination: Hashable, Sendable {
         case .knowledgeImport: self = .knowledgeImport
         case .knowledgeSyncedSourceAdd: self = .knowledgeSyncedSourceAdd
         case .agent(let a): self = .agent(handle: a.handle, tab: a.tab)
+        case .adminSettings(let a): self = .admin(section: a.section, itemId: a.itemId)
+        case .connectionSettings(let c): self = .connection(section: c.section, itemId: c.itemId)
         }
     }
 

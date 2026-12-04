@@ -512,8 +512,10 @@ describe("org transfer agents", () => {
 
   it("does not freeze before the router's moving entry can have reached every edge", async () => {
     // Past what a small org's first pass takes, so only the wait can explain the time: the
-    // test checks that the first pass was over well before the wait ended.
-    const settleMs = 8_000
+    // test checks that the first pass was over well before the wait ended. The first pass
+    // takes ~3 s alone and up to ~9 s on a box running every suite at once, so the wait is
+    // well past that.
+    const settleMs = 15_000
     const { orgId } = await sourceOrg()
     const control = new FakeControl()
     const phases: { phase: string; at: number }[] = []

@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.core.mailbox.agent
 
+import sh.liaison.core.api.Timestamps
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.time.ExperimentalTime
-import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -71,14 +70,9 @@ class ClientJobDrainer(private val deps: Deps) {
         return rows
     }
 
-    @OptIn(ExperimentalTime::class)
     private fun leaseHeld(leaseExpiresAt: String?): Boolean {
         if (leaseExpiresAt == null) return false
-        val until = try {
-            Instant.parse(leaseExpiresAt).toEpochMilliseconds()
-        } catch (_: IllegalArgumentException) {
-            return false
-        }
+        val until = Timestamps.epochMs(leaseExpiresAt) ?: return false
         return until - LEASE_SAFETY_MARGIN_MS > deps.now()
     }
 

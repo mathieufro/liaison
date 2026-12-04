@@ -354,13 +354,8 @@ enum CalendarFormat {
         f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         return f
     }()
-    nonisolated(unsafe) private static let plain: ISO8601DateFormatter = {
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime]
-        return f
-    }()
 
-    static func instant(_ text: String) -> Date? { withFraction.date(from: text) ?? plain.date(from: text) }
+    static func instant(_ text: String) -> Date? { ISO8601.parse(text) }
     /// `2026-03-29T09:00:00.000Z`, the form the web sends.
     static func iso(_ date: Date) -> String { withFraction.string(from: date) }
 }

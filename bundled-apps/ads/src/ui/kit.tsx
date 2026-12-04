@@ -39,6 +39,18 @@ export const Money: Component<{
   </span>
 )
 
+/** A Meta / Google API enum as words: "OUTCOME_SALES" -> "Sales", "CAMPAIGN_PAUSED" ->
+ *  "Campaign paused", "ENABLED" -> "Enabled". The badge tone still reads the raw value. */
+export function enumLabel(value: string | null | undefined): string {
+  if (!value) return "-"
+  const words = value
+    .replace(/^OUTCOME_/, "")
+    .replace(/_/g, " ")
+    .trim()
+    .toLowerCase()
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : value
+}
+
 // ── StatusBadge — delivery status dot + label (effective_status truth) ────────
 export const StatusBadge: Component<{
   effectiveStatus: string
@@ -48,7 +60,7 @@ export const StatusBadge: Component<{
   const tone = () => effectiveStatusTone(props.effectiveStatus)
   return (
     <Badge tone={tone()} dot testid={props.testid ?? "ads-status-badge"} class={props.class}>
-      {props.effectiveStatus}
+      {enumLabel(props.effectiveStatus)}
     </Badge>
   )
 }
@@ -95,7 +107,7 @@ export const AdPreviewDrawer: Component<{
   <Show when={props.open}>
     <div
       data-testid={props.testid ?? "ads-ad-preview-drawer"}
-      class="fixed inset-y-0 right-0 z-40 flex w-[420px] flex-col border-l border-border bg-elevated shadow-2xl"
+      class="fixed inset-y-0 right-0 z-40 flex w-full max-w-[420px] flex-col border-l border-border bg-elevated shadow-2xl"
     >
       {/* Header */}
       <div class="flex items-center justify-between border-b border-border-subtle px-4 py-3">

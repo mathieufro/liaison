@@ -179,8 +179,7 @@ Answer on the workspace marker, counted by type in the log -> apps/api/src/modul
 Every answer opens the same example company, said on the company page -> packages/shared/src/i18n/locales/en/kernel.json:931
 A routine paused on its own request: the step names it, Do it for me approves it -> apps/web/src/modules/tours/TourPanel.tsx:530
 The request a paused routine run waits on (oldest pending) -> apps/api/src/modules/tours/beat-status.ts:308
-iPhone app: next-steps window keeps only the recap, banner entries hidden -> apps/web/src/modules/demo/DemoNextSteps.tsx:199
-Start over clears the retry keys -> apps/api/src/modules/demo/demo-reset.ts:300
+Start over clears the retry keys; the phone apps send an Idempotency-Key on retried writes -> apps/api/src/modules/demo/demo-reset.ts:300 ; apps/native/core/src/commonMain/kotlin/sh/liaison/core/api/RequestKeys.kt
 No own key on the demo, model settings fixed, read-only Models page with Create my workspace -> apps/api/src/modules/settings/byok.ts:23
 The settings routes apply the lock, outbound writes for every visitor -> apps/api/src/modules/settings/ai-models-routes.ts:123
 Composer model control on a demo: the demo's model, fixed, with Create my workspace -> apps/web/src/modules/agent/ModelSelector.tsx:142

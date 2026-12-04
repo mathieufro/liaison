@@ -1265,7 +1265,9 @@ export async function deleteAwayRangesOf(
 /**
  * A person deactivated: nobody else's away range or standing default keeps naming them as next in
  * line. Each such entry is cleared, so those items follow the usual routing again instead of a
- * person who is gone. Returns the names of the people whose next in line was cleared.
+ * person who is gone, and each person cleared is told on Home (their cover changed without them),
+ * with their profile to name someone else. Returns the names of the people whose next in line was
+ * cleared.
  */
 export async function clearNextInLineNaming(
   tx: PrivilegedDb,
@@ -1296,6 +1298,29 @@ export async function clearNextInLineNaming(
       WHERE org_id = ${orgId}::uuid AND id = ANY(${`{${ids.join(",")}}`}::uuid[])
       ORDER BY name`),
   )
+  const [leaver] = extractRows<{ name: string | null; email: string }>(
+    await tx.execute(drizzleSql`
+      SELECT name, email FROM ${K}.users WHERE org_id = ${orgId}::uuid AND id = ${personId}::uuid`),
+  )
+  const leaverName = leaver?.name || leaver?.email || "The person you named"
+  // One Home line each, in the deactivation's own transaction: never a silent change of cover.
+  for (const userId of ids) {
+    await tx.queueEvent({
+      app: "kernel",
+      entity: "agent_notification",
+      action: "create",
+      entityId: userId,
+      data: {
+        summary: `${leaverName} left, so they are no longer your next in line while you are away: your requests follow the usual routing. Name someone else on your profile if you want cover.`,
+        urgency: 40,
+        targetUserIds: [userId],
+        link: { tabType: "settings", entityId: "profile" },
+      },
+      actorType: "system",
+      orgId,
+      timestamp: new Date().toISOString(),
+    })
+  }
   return names.map((n) => n.name || n.email)
 }
 

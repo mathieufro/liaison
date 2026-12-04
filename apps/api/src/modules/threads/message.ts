@@ -27,9 +27,13 @@ import { deleteMessageAttachments } from "~/modules/files/message-attachments"
 import { loadEffectivePermissions } from "~/modules/permissions/permissions"
 import { isRestrictedScope } from "~/modules/permissions/restricted-scope"
 import { deleteMessageAndWindowDocuments } from "~/modules/search/message-indexer"
-import { seatMentionedMembers } from "~/modules/threads/participant"
+import {
+  type MentionsWithoutAccess,
+  mentionedWithoutAnchorAccess,
+  seatMentionedMembers,
+} from "~/modules/threads/participant"
 import { queueReadState } from "~/modules/threads/read-state-broadcast"
-import { threadAnchorIds } from "~/modules/threads/thread-anchor"
+import { threadAnchorIds, threadAnchorRef } from "~/modules/threads/thread-anchor"
 import { assertDisclosureUserIds } from "~/services/security/disclosure-list"
 import {
   countHiddenRuns,
@@ -761,15 +765,37 @@ export async function sendMessage(db: RlsClient, params: SendMessageParams) {
     // and its word must never widen who reads a room; and a 1:1 agent chat is
     // the writer's private conversation, where "@Sam" is somebody the agent is
     // being told about, not an invitation.
+    //
+    // A thread that belongs to a record (a contact's or a task's discussion) is
+    // read where the record is: whoever the record is hidden from is neither
+    // seated nor notified by a mention, whoever wrote it, and the writer is
+    // told who was left out (`mentionsWithoutAccess`) so they can share the
+    // record first. A mention never widens who reads a private record.
+    const mentionedUserIds = mentionsList.flatMap((m) => (m.type === "user" ? [m.id] : []))
+    const anchor =
+      threadRow?.type !== "agent_chat" && mentionedUserIds.length > 0
+        ? threadAnchorRef(threadRow?.createdFrom, orgId)
+        : null
+    const mentionsWithoutAccess: MentionsWithoutAccess | null = anchor
+      ? await mentionedWithoutAnchorAccess(tx, {
+          orgId,
+          threadId,
+          actorUserId: userId,
+          anchor,
+          userIds: mentionedUserIds,
+        })
+      : null
+    const leftOut = new Set(mentionsWithoutAccess?.people.map((p) => p.id) ?? [])
     if (authorType === "user" && threadRow?.type !== "agent_chat") {
-      const mentionedUserIds = mentionsList.flatMap((m) => (m.type === "user" ? [m.id] : []))
       await seatMentionedMembers(tx, {
         orgId,
         threadId,
         actorUserId: userId,
-        userIds: mentionedUserIds,
+        userIds: mentionedUserIds.filter((id) => !leftOut.has(id)),
       })
     }
+    // The event's mentions are who the "mentioned you" row and its push reach.
+    const notifiedMentions = mentionsList.filter((m) => !(m.type === "user" && leftOut.has(m.id)))
 
     // A new channel line by a person or an agent brings the thread back to the
     // list of every member who had archived it (mute keeps it archived: that
@@ -897,7 +923,7 @@ export async function sendMessage(db: RlsClient, params: SendMessageParams) {
         content,
         preview: messagePreview(content),
         participantIds,
-        mentions: mentionsList.length > 0 ? mentionsList : null,
+        mentions: notifiedMentions.length > 0 ? notifiedMentions : null,
         metadata: effectiveMetadata,
         // What a viewer must hold to read this message; the websocket fan-out
         // filters on it the way the messages RLS does on reads.
@@ -911,7 +937,7 @@ export async function sendMessage(db: RlsClient, params: SendMessageParams) {
       },
     })
 
-    return { msg, authorName, threadType: threadRow?.type ?? "thread" }
+    return { msg, authorName, threadType: threadRow?.type ?? "thread", mentionsWithoutAccess }
   })
 
   return {
@@ -934,6 +960,12 @@ export async function sendMessage(db: RlsClient, params: SendMessageParams) {
     createdAt: result.msg.createdAt,
     /** Thread type at send time — `agent_chat` marks the 1:1 Liaison thread. */
     threadType: result.threadType,
+    /**
+     * The people this message @-mentioned who may not see the record its
+     * thread belongs to: not seated, not notified. The writer is told, so the
+     * record can be shared with them first.
+     */
+    mentionsWithoutAccess: result.mentionsWithoutAccess,
   }
 }
 

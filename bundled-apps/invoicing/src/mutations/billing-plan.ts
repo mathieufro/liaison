@@ -28,6 +28,7 @@ import { resolveIssuerProfileOrError } from "./db-helpers"
 import { draftsCreate } from "./drafts"
 import { customerLine, dueLine, ISSUE_APPROVAL_EXPIRY_HOURS, monthEnd } from "./from-reconcile"
 import { issuePayloadFor } from "./issue-fingerprint"
+import { heldText, raiseOnePerProject } from "./prepaid-hold"
 import { isUniqueViolation } from "./quote-proforma-po"
 import type { MutationsCtx } from "./shared"
 
@@ -406,13 +407,25 @@ export async function billingPlanSet(ctx: MutationsCtx, input: BillingPlanSetInp
       "plan_on_rate_project",
       `This project bills ${read.basis === "retainer" ? "a monthly retainer" : `by the ${read.basis === "daily" ? "day" : "hour"}`}, from planned vs done, so a billing plan was not saved. Change its billing terms to a fixed price first.`,
     )
+  // The read answers the project's open tasks. A task the stored plan already names that has since
+  // been archived or deleted stays on its step as it was: refusing it would leave the plan
+  // uneditable for a reason the person cannot fix here. Only a task the plan did not name yet must
+  // be an open task of this project.
   const known = new Set(read.tasks.map((t) => t.id))
-  const missingTask = taskIds.find((t) => !known.has(t))
-  if (missingTask)
+  const stored = new Set(
+    current.flatMap((s) => (typeof s.task_id === "string" && s.task_id !== "" ? [s.task_id] : [])),
+  )
+  const missingTask = taskIds.find((t) => !known.has(t) && !stored.has(t))
+  if (missingTask) {
+    const pos = steps.findIndex((s) => s.taskId === missingTask) + 1
     return refuse(
       "task_not_in_project",
-      `Task ${missingTask} is not a task of this project. No plan was saved.`,
+      `Step ${pos} (${steps[pos - 1]?.label ?? ""}) names task ${missingTask}, which is not an open task of this project (it may be archived, deleted or another project's). Name one of this project's open tasks. No plan was saved.`,
     )
+  }
+  const goneSteps = steps.flatMap((s, i) =>
+    s.taskId && !known.has(s.taskId) ? [`step ${i + 1} (${s.label})`] : [],
+  )
   for (const t of taskIds) {
     const other = await one(ctx, "billing_steps", { task_id: t })
     if (other && other.billing_project_id !== projectId)
@@ -484,7 +497,10 @@ export async function billingPlanSet(ctx: MutationsCtx, input: BillingPlanSetInp
             currency,
           )} deducted at the final`
         : "") +
-      ". Nothing was invoiced. Draft each milestone's invoice once its task is done (milestone_draft_create with the task); a done milestone with no invoice is raised on Home within the hour.",
+      ". Nothing was invoiced. Draft each milestone's invoice once its task is done (milestone_draft_create with the task); a done milestone with no invoice is raised on Home within the hour." +
+      (goneSteps.length
+        ? ` The task of ${goneSteps.join(", ")} was archived or deleted, so ${goneSteps.length === 1 ? "that step is" : "those steps are"} not invoiced by a task being done: link ${goneSteps.length === 1 ? "it" : "each"} to an open task of the project with billing_plan_set.`
+        : ""),
   }
 }
 
@@ -1085,7 +1101,17 @@ export async function milestoneDraftCreate(
     `To pay ${formatMoneyMinor(BigInt(totals.incl), currency)} incl. VAT`,
   ]
   await takeDownMilestoneLine(ctx, projectId)
-  const approvalId = await raiseIssueApproval(ctx, draftId, title, lines, monthEnd(completedOn))
+  // A billing project has one issue approval waiting at a time (one money item on Home): a second
+  // milestone done while the first waits holds its approval until the first is settled.
+  const raised = await raiseOnePerProject(
+    ctx,
+    projectId,
+    draftId,
+    title,
+    lines,
+    monthEnd(completedOn),
+  )
+  const approvalId = raised.approvalId
   return {
     status: "completed" as const,
     draftId,
@@ -1103,7 +1129,7 @@ export async function milestoneDraftCreate(
             .filter((v, i, a) => a.indexOf(v) === i)
             .join(", ")}`
         : "") +
-      `. No number was taken. ${approvalId ? `Issuing it is waiting on approval ${approvalId}.` : "Its issue approval could not be raised: issue it from the pending list."}`,
+      `. No number was taken. ${approvalId ? `Issuing it is waiting on approval ${approvalId}.` : raised.heldBy ? heldText(raised.heldBy) : "Its issue approval could not be raised: issue it from the pending list."}`,
   }
 }
 

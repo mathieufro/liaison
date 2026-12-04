@@ -31,6 +31,16 @@ final class CalendarUITests: XCTestCase {
         XCTAssertTrue(element(app, "calendar-home").waitForExistence(timeout: 5))
     }
 
+    /// Previous / settings / next sit in the bottom bar: the floating tab bar must not cover them.
+    func testTheBottomBarIsNotUnderTheTabBar() {
+        let app = launch()
+        openCalendar(app)
+        for id in ["calendar-previous", "calendar-settings", "calendar-next"] {
+            XCTAssertTrue(element(app, id).waitForExistence(timeout: 5), id)
+            XCTAssertTrue(element(app, id).isHittable, "\(id) is reachable")
+        }
+    }
+
     func testAgendaOrMonthThenAnEventAndBack() {
         let app = launch()
         openCalendar(app)
@@ -46,7 +56,7 @@ final class CalendarUITests: XCTestCase {
         XCTAssertTrue(element(app, "event-screen").waitForExistence(timeout: 5))
         XCTAssertTrue(element(app, "event-title").exists)
         XCTAssertTrue(element(app, "event-edit").exists, "the organizer may edit")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.backToList()
         XCTAssertTrue(element(app, "calendar-home").waitForExistence(timeout: 5))
     }
 
@@ -70,7 +80,7 @@ final class CalendarUITests: XCTestCase {
         XCTAssertTrue(element(app, "event-screen").waitForExistence(timeout: 10))
         XCTAssertTrue(element(app, "event-rsvp").exists, "a guest answers Going?")
         XCTAssertFalse(element(app, "event-edit").exists, "a guest does not edit")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.backToList()
         XCTAssertTrue(element(app, "calendar-home").waitForExistence(timeout: 5), "back lands on the calendar")
         // Warm: the app is running; an attention link (a notification's) arrives.
         app.open(URL(string: "liaison://attention/calendar/event/ev-review")!)

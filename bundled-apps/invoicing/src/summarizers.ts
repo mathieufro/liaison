@@ -42,8 +42,10 @@ import {
   money,
   orderName,
   shown,
+  statementOfContext,
   text,
   toMinor,
+  withStatementLine,
 } from "./approval-cards"
 
 import type { BuyerVatFacts } from "./buyer-vat"
@@ -552,22 +554,29 @@ const DECLARED_CONSUMER_LINE =
  */
 export function summarizeDraftCreate(
   params: Record<string, unknown>,
+  _ctx?: unknown,
+  meta?: SummarizerMeta,
 ): Promise<ApprovalSummaryShape> {
   const type = docTypeLabel(params.type)
   const customer = text(params.counterparty_name, 80)
   const currency = text(params.currency, 3) ?? "EUR"
   const items = Array.isArray(params.items) ? (params.items as CardLineItem[]) : []
   const order = orderName(params.shopify_order_number)
-  return done({
-    kind: "drafts_create",
-    title: `Create a draft ${type}${customer ? ` for ${customer}` : ""}`,
-    lines: [
-      ...(params.buyer_is_consumer === true ? [DECLARED_CONSUMER_LINE] : []),
-      ...(customer ? [`Customer: ${customer}`] : []),
-      ...(order ? [`Order: ${order}`] : []),
-      ...lineTexts(items, currency),
-    ],
-  })
+  return done(
+    withStatementLine(
+      {
+        kind: "drafts_create",
+        title: `Create a draft ${type}${customer ? ` for ${customer}` : ""}`,
+        lines: [
+          ...(params.buyer_is_consumer === true ? [DECLARED_CONSUMER_LINE] : []),
+          ...(customer ? [`Customer: ${customer}`] : []),
+          ...(order ? [`Order: ${order}`] : []),
+          ...lineTexts(items, currency),
+        ],
+      },
+      statementOfContext(meta?.context),
+    ),
+  )
 }
 
 export function summarizeDraftUpdate(
@@ -590,19 +599,24 @@ export function summarizeDraftUpdate(
       changes.push(`${DOC_FIELD_LABEL[key] ?? humanKey(key)}: set to ${docFieldValue(key, next)}`)
     }
   }
-  return done({
-    kind: "drafts_update",
-    title: `Update ${docWithCustomer(doc, "a draft")}`,
-    lines: [
-      ...(patch.buyer_is_consumer === true ? [DECLARED_CONSUMER_LINE] : []),
-      ...(patch.buyer_is_consumer === false
-        ? ["This call removes the declaration that the buyer is a private consumer."]
-        : []),
-      ...docFacts(doc, { total: false }),
-      ...changes,
-    ],
-    links: openLink(doc?.id, doc),
-  })
+  return done(
+    withStatementLine(
+      {
+        kind: "drafts_update",
+        title: `Update ${docWithCustomer(doc, "a draft")}`,
+        lines: [
+          ...(patch.buyer_is_consumer === true ? [DECLARED_CONSUMER_LINE] : []),
+          ...(patch.buyer_is_consumer === false
+            ? ["This call removes the declaration that the buyer is a private consumer."]
+            : []),
+          ...docFacts(doc, { total: false }),
+          ...changes,
+        ],
+        links: openLink(doc?.id, doc),
+      },
+      statementOfContext(meta?.context),
+    ),
+  )
 }
 /**
  * Discard a draft. On a month-end run's row the call says how far: this month only, or the
@@ -645,36 +659,42 @@ function draftIssueSummarizer(type: string, kind: string) {
       ? refs.buyer_is_consumer_evidence.filter((e): e is string => typeof e === "string")
       : []
     return Promise.resolve(
-      issueCard({
-        buyer:
-          refs?.buyer_is_consumer === true
-            ? { buyer_is_consumer: true, consumer_override_evidence: evidence }
-            : null,
-        kind,
-        type: draft?.type ?? type,
-        fromDraft: true,
-        customer: draft?.counterparty_name ?? null,
-        country: draft?.counterparty_country ?? null,
-        currency: draft?.currency ?? "EUR",
-        lines,
-        // What issuing it would write, read by the code that writes it (draft_issue_preview). A
-        // draft's own totals carry no tax; they stand in only where the read did not run.
-        totalMinor:
-          toMinor(draft?.issue_total_minor) ?? (grand !== null && grand !== 0n ? grand : null),
-        orderNumber: draft?.shopify_order_number ?? null,
-        draftOrderName: draft?.shopify_draft_order_name ?? null,
-        originalNumber:
-          typeof refs?.original_document_number === "string" ? refs.original_document_number : null,
-        dueAt: params.due_at ?? draft?.due_at ?? null,
-        dueTerms: typeof draft?.due_terms === "string" ? draft.due_terms : null,
-        draftId: params.draft_id ?? null,
-        latestIssueOn: typeof draft?.latest_issue_on === "string" ? draft.latest_issue_on : null,
-        // The org's day, read by the card's read (draft_issue_preview); the sandbox clock is UTC.
-        today:
-          typeof draft?.today === "string" ? draft.today : new Date().toISOString().slice(0, 10),
-        // The issuer's missing VAT number, by the shared check the read ran on its profile.
-        issuerVatNote: draft?.issuer_vat_missing === true ? ISSUER_VAT_ID_NOTE : null,
-      }),
+      withStatementLine(
+        issueCard({
+          buyer:
+            refs?.buyer_is_consumer === true
+              ? { buyer_is_consumer: true, consumer_override_evidence: evidence }
+              : null,
+          kind,
+          type: draft?.type ?? type,
+          fromDraft: true,
+          customer: draft?.counterparty_name ?? null,
+          country: draft?.counterparty_country ?? null,
+          currency: draft?.currency ?? "EUR",
+          lines,
+          // What issuing it would write, read by the code that writes it (draft_issue_preview). A
+          // draft's own totals carry no tax; they stand in only where the read did not run.
+          totalMinor:
+            toMinor(draft?.issue_total_minor) ?? (grand !== null && grand !== 0n ? grand : null),
+          orderNumber: draft?.shopify_order_number ?? null,
+          draftOrderName: draft?.shopify_draft_order_name ?? null,
+          originalNumber:
+            typeof refs?.original_document_number === "string"
+              ? refs.original_document_number
+              : null,
+          dueAt: params.due_at ?? draft?.due_at ?? null,
+          dueTerms: typeof draft?.due_terms === "string" ? draft.due_terms : null,
+          draftId: params.draft_id ?? null,
+          latestIssueOn: typeof draft?.latest_issue_on === "string" ? draft.latest_issue_on : null,
+          // The org's day, read by the card's read (draft_issue_preview); the sandbox clock is UTC.
+          today:
+            typeof draft?.today === "string" ? draft.today : new Date().toISOString().slice(0, 10),
+          // The issuer's missing VAT number, by the shared check the read ran on its profile.
+          issuerVatNote: draft?.issuer_vat_missing === true ? ISSUER_VAT_ID_NOTE : null,
+        }),
+        // The person's statement of what else it bills, when the issue leans on one.
+        statementOfContext(meta?.context),
+      ),
     )
   }
 }
@@ -774,29 +794,32 @@ function createAndIssueSummarizer(type: string, kind: string) {
             lines: items as TaxPlanLine[],
           })
         : null
-    const card = issueCard({
-      kind,
-      type,
-      fromDraft: false,
-      customer: cp.legal_name ?? null,
-      country: cp.country ?? null,
-      tax,
-      taxCountry,
-      buyer,
-      currency: params.currency ?? (issuer?.default_currency as string | undefined) ?? "EUR",
-      lines: Array.isArray(params.items) ? params.items : [],
-      orderNumber: params.shopify_order_number ?? null,
-      draftOrderName: params.shopify_draft_order_name ?? null,
-      poNumber: params.po_number ?? null,
-      customerReference: params.customer_reference ?? null,
-      issuedAt: params.issued_at ?? null,
-      dueAt: params.due_at ?? null,
-      dueTerms: "by the payment terms, counted from issue",
-      reason: params.reason ?? null,
-      declaredValueMinor: params.declared_value_minor,
-      issuerName: (issuer?.legal_name as string | undefined) ?? null,
-      issuerVatNote: issuerVatIdNote(type, issuer),
-    })
+    const card = withStatementLine(
+      issueCard({
+        kind,
+        type,
+        fromDraft: false,
+        customer: cp.legal_name ?? null,
+        country: cp.country ?? null,
+        tax,
+        taxCountry,
+        buyer,
+        currency: params.currency ?? (issuer?.default_currency as string | undefined) ?? "EUR",
+        lines: Array.isArray(params.items) ? params.items : [],
+        orderNumber: params.shopify_order_number ?? null,
+        draftOrderName: params.shopify_draft_order_name ?? null,
+        poNumber: params.po_number ?? null,
+        customerReference: params.customer_reference ?? null,
+        issuedAt: params.issued_at ?? null,
+        dueAt: params.due_at ?? null,
+        dueTerms: "by the payment terms, counted from issue",
+        reason: params.reason ?? null,
+        declaredValueMinor: params.declared_value_minor,
+        issuerName: (issuer?.legal_name as string | undefined) ?? null,
+        issuerVatNote: issuerVatIdNote(type, issuer),
+      }),
+      statementOfContext(meta?.context),
+    )
     // A call that skipped the stage-time check (chained to an earlier step) still shows, first,
     // that executing it will be refused: the buyer looks like a business and has no VAT number.
     if (refusal) {
@@ -1005,19 +1028,24 @@ export function summarizeConvertToInvoice(
   const total = doc ? money(doc.grand_total_minor, doc.currency ?? "EUR") : null
   const draftOrder = orderName(doc?.shopify_draft_order_name)
   const notes = text(params.notes, 120)
-  return done({
-    kind: "document_convert_to_invoice",
-    title: `Convert ${docWithCustomer(doc)} into an invoice${total ? `, ${total}` : ""}`,
-    subtitle: "Issues a new invoice with its legal number from this document's lines",
-    lines: [
-      ...docFacts(doc),
-      ...(draftOrder
-        ? [`Shopify draft order ${draftOrder} is completed in Shopify with payment pending`]
-        : []),
-      ...(notes ? [`Invoice notes: ${notes}`] : []),
-    ],
-    links: openLink(params.source_document_id, doc),
-  })
+  return done(
+    withStatementLine(
+      {
+        kind: "document_convert_to_invoice",
+        title: `Convert ${docWithCustomer(doc)} into an invoice${total ? `, ${total}` : ""}`,
+        subtitle: "Issues a new invoice with its legal number from this document's lines",
+        lines: [
+          ...docFacts(doc),
+          ...(draftOrder
+            ? [`Shopify draft order ${draftOrder} is completed in Shopify with payment pending`]
+            : []),
+          ...(notes ? [`Invoice notes: ${notes}`] : []),
+        ],
+        links: openLink(params.source_document_id, doc),
+      },
+      statementOfContext(meta?.context),
+    ),
+  )
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -1240,26 +1268,62 @@ const TAX_MODE_LABEL: Record<string, string> = {
 }
 
 export function summarizeDeferredTaxOverride(
-  params: { deferred_id?: string; mode?: string },
+  params: { deferred_id?: string; mode?: string; remember_for_product?: boolean },
   _ctx?: unknown,
   meta?: SummarizerMeta,
 ): Promise<ApprovalSummaryShape> {
   const items = ((meta?.context as { items?: Array<Record<string, unknown>> } | null)?.items ??
     []) as Array<Record<string, unknown>>
   const row = items.find((r) => String(r.id) === String(params.deferred_id)) ?? null
+  const blocked = (row?.blocked_on ?? null) as Record<string, unknown> | null
+  const stripeInvoice =
+    typeof blocked?.stripe_invoice_id === "string" ? blocked.stripe_invoice_id : null
+  const reason = text(row?.reason, 120)
+  const parked = reason ? [`Parked because: ${reason.replace(/_/g, " ")}`] : []
+  if (stripeInvoice) {
+    const mode =
+      params.mode === "shopify_reported"
+        ? "the tax Stripe charged on each line"
+        : (TAX_MODE_LABEL[String(params.mode)] ?? shown(params.mode))
+    // `remember_for_product`: what the approver also decides for the products' next invoices.
+    const remembered =
+      params.remember_for_product === true
+        ? ((blocked?.lines ?? []) as Array<Record<string, unknown>>)
+            .filter(
+              (l) =>
+                typeof l.product_ref === "string" &&
+                typeof l.liaison_rate_bp === "number" &&
+                typeof l.tax_rate_bp === "number",
+            )
+            .map(
+              (l) =>
+                `Remember: ${text(l.description, 80) || String(l.product_ref)} (${String(l.product_ref)}) takes ${Number(l.tax_rate_bp) / 100} %, so its next invoices at that rate issue without a review`,
+            )
+        : []
+    return done({
+      kind: "deferred_tax_override",
+      title: `Issue the invoice for Stripe invoice ${stripeInvoice} with ${mode}`,
+      subtitle:
+        "The Stripe invoice was parked for a tax review; approving reads it from Stripe again and issues its invoice now",
+      lines: [
+        `Stripe invoice: ${stripeInvoice}`,
+        `Tax used: ${mode}`,
+        ...parked,
+        ...remembered.slice(0, 4),
+        // A remembered rate is an invoicing settings change: said before the approver decides.
+        ...(remembered.length > 0
+          ? ["Remembering needs invoicing settings access: without it, only the invoice is issued"]
+          : []),
+      ],
+    })
+  }
   const order = orderName(row?.order_number)
   const mode = TAX_MODE_LABEL[String(params.mode)] ?? shown(params.mode)
   return done({
     kind: "deferred_tax_override",
     title: `Issue the invoice for ${order ? `order ${order}` : "the parked Shopify order"} with ${mode}`,
     subtitle: "The order was parked for a tax review; approving issues its invoice now",
-    lines: [
-      ...(order ? [`Order: ${order}`] : []),
-      `Tax used: ${mode}`,
-      ...(text(row?.reason, 120)
-        ? [`Parked because: ${text(row?.reason, 120)!.replace(/_/g, " ")}`]
-        : []),
-    ],
+    lines: [...(order ? [`Order: ${order}`] : []), `Tax used: ${mode}`, ...parked],
   })
 }
 
@@ -1338,14 +1402,19 @@ export function summarizeRecurringScheduleCreate(
   const issuer = issuerOf(params as { issuer_profile_id?: string }, meta)
   const currency = typeof issuer?.default_currency === "string" ? issuer.default_currency : null
   const customer = scheduleCustomer(params as { company_id?: unknown; contact_id?: unknown })
-  return done({
-    kind: "recurring_schedule_create",
-    title: customer
-      ? `Start a recurring invoice schedule for ${customer}`
-      : "Start a recurring invoice schedule",
-    subtitle: "A draft is made each period and a person approves it before it is issued",
-    lines: scheduleLines(params, currency),
-  })
+  return done(
+    withStatementLine(
+      {
+        kind: "recurring_schedule_create",
+        title: customer
+          ? `Start a recurring invoice schedule for ${customer}`
+          : "Start a recurring invoice schedule",
+        subtitle: "A draft is made each period and a person approves it before it is issued",
+        lines: scheduleLines(params, currency),
+      },
+      statementOfContext(meta?.context),
+    ),
+  )
 }
 
 export function summarizeRecurringScheduleUpdate(
@@ -1353,9 +1422,28 @@ export function summarizeRecurringScheduleUpdate(
   _ctx?: unknown,
   meta?: SummarizerMeta,
 ): Promise<ApprovalSummaryShape> {
-  const customer = scheduleCustomer(scheduleOf(params, meta))
+  const row = scheduleOf(params, meta)
+  const customer = scheduleCustomer(row)
   const forWhom = customer ? ` for ${customer}` : ""
   const auto = params.issue_mode === "auto"
+  // The statement the change leans on: the one it names, else the one the schedule holds while its
+  // customer stays the same (a new customer clears it).
+  const moved =
+    (params.contact_id !== undefined && params.contact_id !== row?.contact_id) ||
+    (params.company_id !== undefined && params.company_id !== row?.company_id)
+  const held = row as {
+    bills_other_statement_id?: unknown
+    bills_other_than_stripe?: unknown
+    bills_other_by?: unknown
+  } | null
+  const said =
+    statementOfContext(meta?.context) ??
+    (!moved &&
+    typeof held?.bills_other_statement_id === "string" &&
+    typeof held.bills_other_than_stripe === "string" &&
+    typeof held.bills_other_by === "string"
+      ? { statement: held.bills_other_than_stripe, stated_by: held.bills_other_by }
+      : null)
   const ended = params.status === "ended"
   const lines = scheduleLines(params, null)
   if (params.status === "active")
@@ -1365,18 +1453,23 @@ export function summarizeRecurringScheduleUpdate(
     lines.unshift(
       "Turns the retainer off from next month: this month and earlier ones not invoiced yet stay on the project's card",
     )
-  return done({
-    kind: "recurring_schedule_update",
-    title: auto
-      ? `Let a recurring schedule${forWhom} issue its invoices by itself`
-      : ended
-        ? `End a recurring invoice schedule${forWhom}`
-        : `Change a recurring invoice schedule${forWhom}`,
-    subtitle: auto
-      ? "Invoices under the approval threshold go out with no card to approve; a person must turn this on"
-      : "Drafts already made keep their amounts; the change applies from the next period",
-    lines: lines.length > 0 ? lines : ["No field changes"],
-  })
+  return done(
+    withStatementLine(
+      {
+        kind: "recurring_schedule_update",
+        title: auto
+          ? `Let a recurring schedule${forWhom} issue its invoices by itself`
+          : ended
+            ? `End a recurring invoice schedule${forWhom}`
+            : `Change a recurring invoice schedule${forWhom}`,
+        subtitle: auto
+          ? "Invoices under the approval threshold go out with no card to approve; a person must turn this on"
+          : "Drafts already made keep their amounts; the change applies from the next period",
+        lines: lines.length > 0 ? lines : ["No field changes"],
+      },
+      said,
+    ),
+  )
 }
 
 export function summarizeRecurringSchedulePause(

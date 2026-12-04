@@ -11,9 +11,13 @@
 // A template's `body`, `fields` and `mapping`, and a rule's `when`, are open
 // objects on the wire (their shapes are validated where they are written).
 import { z } from "zod"
-import { type NativeRouteContract, registerNativeRoute } from "~/lib/native-contract"
+import {
+  type NativeRouteContract,
+  nativeTimestamp,
+  registerNativeRoute,
+} from "~/lib/native-contract"
 
-const timestamp = z.string()
+const timestamp = nativeTimestamp
 const open = z.record(z.string(), z.unknown())
 
 const templateFields = {

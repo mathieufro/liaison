@@ -1,6 +1,6 @@
 {
   "name": "agreements",
-  "version": "0.8.14",
+  "version": "0.8.19",
   "iconName": "file-text",
   "kind": "app",
   "description": "Agreements: proposals, statements of work, contracts and any PDF, prepared and signed with a simple electronic signature.",
@@ -16,7 +16,7 @@
     "category": "Operations",
     "icon": "file-text",
     "summary": "Agreements: drafts, versions, templates and simple electronic signatures.",
-    "sourceRepository": "https://github.com/liaison-sh/liaison/tree/main/bundled-apps/agreements"
+    "sourceRepository": "https://github.com/mathieufro/liaison/tree/main/bundled-apps/agreements"
   },
   "packageFormat": 1,
   "license": "FSL-1.1-ALv2",
@@ -1960,7 +1960,8 @@
     "change_request_send": {
       "restrictedRows": {
         "entity": "agreement",
-        "idPath": "change_request.id"
+        "idPath": "change_request.id",
+        "paramPath": "parent_agreement_id"
       },
       "description": "Reply to a client's mail and send them a change request on a signed agreement, in one card: the work, its hours with their source, the rate from the signed text and the passage it rests on.",
       "searchKeywords": [

@@ -63,8 +63,8 @@ struct DashExportedFile: Identifiable {
 /// One dashboard on a phone (charter tab:kernel:dashboard): the title, the range chip and the
 /// filter chips in a horizontally scrolling bar, then every block full width in spec order,
 /// each with its own state. No layout, filter or title editing (D22): people who may edit see
-/// the calm "Edit on desktop or web" row from More. On a tablet the blocks keep the spec's
-/// two-column grid.
+/// the calm "Edit on desktop or web" row from More. On a tablet the blocks keep the web's
+/// grid (`blockGrid`).
 struct DashboardScreen: View {
     let app: AppModel
     let service: DashboardsService
@@ -78,6 +78,8 @@ struct DashboardScreen: View {
     @State private var drill: DrillRequest?
     @State private var file: DashExportedFile?
     @State private var preview: URL?
+    /// The block grid's width, for its column count and cell widths.
+    @State private var gridWidth: CGFloat = 0
     @State private var colours = ColourScope()
     @Environment(\.horizontalSizeClass) private var sizeClass
 
@@ -162,28 +164,43 @@ struct DashboardScreen: View {
         }
     }
 
+    /// The blocks: one column on a phone; on a tablet the web's grid at this panel's width
+    /// (`DashboardBlocks.gridRows`: a block spans its width, one that does not fit starts a row).
     @ViewBuilder
     private func blockGrid(_ open: OpenDashboard) -> some View {
-        let blocks = DashboardBlocks.shared.phoneOrder(blocks: open.blocks)
-        let columns = sizeClass == .regular ? [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)] : [GridItem(.flexible())]
-        LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
-            ForEach(blocks, id: \.id) { b in
-                let editable = DashboardBlocks.shared.editableTableOf(block: b)
-                BlockCard(
-                    block: b, slot: model.blocks[b.id] ?? BlockSlot(),
-                    followsRange: DashboardBlocks.shared.followsRange(block: b, blockTimeRange: open.view.blockTimeRange),
-                    compareText: DashFormat.compare(open.choice.compare),
-                    canDrill: editable == nil && b.type != .text,
-                    colours: colours,
-                    actions: BlockActions(
-                        drill: { drill = DrillRequest(blockId: b.id, title: b.title, target: $0) },
-                        refresh: { model.refreshBlock(b.id) },
-                        export: { rows in Task { if let url = await model.export(rows ? .rows(blockId: b.id) : .data(blockId: b.id)) { file = DashExportedFile(url: url) } } },
-                        openLink: openRecord),
-                    editable: editable.map { e in AnyView(EmbeddedTable(app: app, service: service, tableId: e.tableId, columns: e.columns, staleAfterDays: e.staleAfterDays?.intValue)) })
+        let columns = sizeClass == .regular ? Int(DashboardBlocks.shared.gridColumns(width: Double(gridWidth))) : 1
+        let rows = DashboardBlocks.shared.gridRows(blocks: open.blocks, columns: Int32(columns))
+        LazyVStack(alignment: .leading, spacing: 12) {
+            ForEach(rows, id: \.first?.block.id) { row in
+                HStack(alignment: .top, spacing: DashGrid.spacing) {
+                    ForEach(row, id: \.block.id) { cell in
+                        blockCard(cell.block, open)
+                            .frame(width: DashGrid.width(span: Int(cell.span), columns: columns, total: gridWidth))
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
         .padding(.horizontal, 16)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(DashIds.grid(columns))
+    }
+
+    private func blockCard(_ b: CreateDashboardDataSpecBlocksItem, _ open: OpenDashboard) -> some View {
+        let editable = DashboardBlocks.shared.editableTableOf(block: b)
+        return BlockCard(
+            block: b, slot: model.blocks[b.id] ?? BlockSlot(),
+            followsRange: DashboardBlocks.shared.followsRange(block: b, blockTimeRange: open.view.blockTimeRange),
+            compareText: DashFormat.compare(open.choice.compare),
+            canDrill: editable == nil && b.type != .text,
+            colours: colours,
+            actions: BlockActions(
+                drill: { drill = DrillRequest(blockId: b.id, title: b.title, target: $0) },
+                refresh: { model.refreshBlock(b.id) },
+                export: { rows in Task { if let url = await model.export(rows ? .rows(blockId: b.id) : .data(blockId: b.id)) { file = DashExportedFile(url: url) } } },
+                openLink: openRecord),
+            editable: editable.map { e in AnyView(EmbeddedTable(app: app, service: service, tableId: e.tableId, columns: e.columns, staleAfterDays: e.staleAfterDays?.intValue)) })
     }
 
     /// A record a row links to: an app's entity through the detail dispatcher, a web path
@@ -657,5 +674,16 @@ struct VersionsScreen: View {
             }
         }
         .accessibilityIdentifier(DashIds.version(v.version))
+    }
+}
+
+/// The tablet grid's cell widths: [span] of [columns] equal tracks with the gaps between them.
+enum DashGrid {
+    static let spacing: CGFloat = 12
+
+    static func width(span: Int, columns: Int, total: CGFloat) -> CGFloat? {
+        guard columns > 1, total > 0 else { return nil }
+        let track = (total - spacing * CGFloat(columns - 1)) / CGFloat(columns)
+        return max(0, track * CGFloat(span) + spacing * CGFloat(span - 1))
     }
 }

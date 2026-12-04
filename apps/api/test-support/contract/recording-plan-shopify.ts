@@ -491,6 +491,7 @@ const ORDER_STEPS: PlanStep[] = [
     input: (s) => params({ id: RETURN(s) }),
     after: keep("returnApproved"),
   },
+  { entry: "tool:returns_get", input: (s) => params({ id: RETURN(s) }) },
   {
     entry: "tool:returns_search",
     record: false,

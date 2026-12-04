@@ -74,7 +74,11 @@ class AgentScreenshotTest(private val variant: KitVariant) {
     @After
     fun tearDown() = worlds.forEach { it.close() }
 
-    private fun shot(name: String, mainTag: String, scroll: Boolean = true, waitFor: String = mainTag, content: @Composable () -> Unit) {
+    /**
+     * Renders [content] and captures it once every tag in [waitFor] is on screen: a shot whose
+     * cards each load on their own waits for all of them (under load they answer in any order).
+     */
+    private fun shot(name: String, mainTag: String, scroll: Boolean = true, waitFor: List<String> = listOf(mainTag), content: @Composable () -> Unit) {
         compose.setContent {
             LiaisonTheme(dynamicColor = false) {
                 Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize().testTag(SHOT_TAG)) {
@@ -86,7 +90,7 @@ class AgentScreenshotTest(private val variant: KitVariant) {
                 }
             }
         }
-        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag(waitFor)).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5_000) { waitFor.all { tag -> compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() } }
         compose.onNodeWithTag(mainTag).assertIsDisplayed()
         compose.assertKitSemantics()
         compose.onNodeWithTag(SHOT_TAG).captureRoboImage("src/test/screenshots/agent_${name}_${variant.id}.png")
@@ -234,7 +238,7 @@ class AgentScreenshotTest(private val variant: KitVariant) {
         w.server.ok("/api/secret-requests/s1", """{"data":${AgentFixtures.secretJson("s1")}}""")
         w.server.ok("/api/secret-requests/s2", """{"data":${AgentFixtures.secretJson("s2", kind = "byok", canSubmit = false)}}""")
         w.server.ok("/api/secret-requests/s3", """{"data":${AgentFixtures.secretJson("s3", status = "saved", hint = "••••7f2c")}}""")
-        shot("secretRequest", AgentTags.secret("s1"), waitFor = AgentTags.secretStatus("s3")) {
+        shot("secretRequest", AgentTags.secret("s1"), waitFor = listOf(AgentTags.secret("s1"), AgentTags.secretStatus("s2"), AgentTags.secretStatus("s3"))) {
             SecretRequestCard(w.desk, "s1")
             SecretRequestCard(w.desk, "s2")
             SecretRequestCard(w.desk, "s3")

@@ -188,14 +188,18 @@ export function toPreflightResult(
         buyer?: Partial<
           Pick<BuyerVatFacts, "consumer_override_evidence" | "business_unverified">
         > | null
+        /** It passed the issuer guard only on a person's statement (issuer-guard.ts). */
+        reliesOnStatement?: boolean
       }
     | { ok: false; error: ErrorEnvelope },
 ): PreflightResult {
   if (!outcome.ok) return { error: outcome.error.error }
   // A buyer the agent declared a private consumer against business evidence, or whose business
-  // status could not be verified (buyer-vat.ts): a person decides, whatever auto-approve policy
-  // the org set for the tool.
-  return needsHumanBuyerDecision(outcome.buyer) ? { ok: true, noAutoApprove: true } : { ok: true }
+  // status could not be verified (buyer-vat.ts), or a call that leans on a person's statement of
+  // what else it bills: a person decides, whatever auto-approve policy the org set for the tool.
+  return needsHumanBuyerDecision(outcome.buyer) || outcome.reliesOnStatement === true
+    ? { ok: true, noAutoApprove: true }
+    : { ok: true }
 }
 
 export type CompletedEnvelope<T> = { status: "completed" } & T
@@ -327,7 +331,7 @@ export interface MutationsCtx extends Omit<IssueCtx, "db"> {
   approvals?: OwnApprovals
 
   /** Kernel-mediated outbound HTTP (allowlisted hosts): the VIES check of a buyer VAT number.
-   *  Optional: absent, a VAT number is reported "not verified (VIES unavailable)". */
+   *  Optional: absent, VIES cannot be reached (a VAT number confirms only from a stored check). */
   fetch?: ReadsFetch
 
   /** Whether the calling user holds a scope (kernel bridge; hierarchical, `*` holds everything).

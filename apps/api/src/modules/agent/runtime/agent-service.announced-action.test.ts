@@ -37,6 +37,7 @@ type ModelOpts = {
   messages: Array<{ role: string; content: unknown }>
   prepareStep?: (options: unknown) => { toolChoice?: string } | undefined
   tools?: Record<string, { execute?: (input: unknown, o: unknown) => Promise<unknown> }>
+  stopWhen?: Array<(o: { steps: unknown[] }) => boolean | PromiseLike<boolean>>
 }
 type Run = {
   chunks: Chunk[] | ((opts: ModelOpts) => Promise<Chunk[]>)
@@ -432,6 +433,35 @@ describe("an announced action with no tool call gets one nudge", () => {
 
     expect(reply.content).toBe(`${annonce}\n\n${serverT("fr", "kernel.agentNotice.actionNotRun")}`)
     expect(reply.metadata.announcedActionCorrectionDropped).toBe(true)
+  })
+
+  test("a correction keeps the turn's step budget: six tool steps do not end it", async () => {
+    // Measured: corrections that searched, loaded a tool through kernel__call_tool
+    // and called it stopped at a cap of their own, on a tool call, with no answer.
+    const threadId = await seedChat()
+    executed.length = 0
+    let stopWhen: ModelOpts["stopWhen"]
+    const followUp = realToolThenAnswer("kernel__tool_search", { query: "shipping" }, FOLLOW_UP)
+    const { reply } = await turn(threadId, [
+      answer(ANNOUNCEMENT),
+      {
+        chunks: async (opts) => {
+          stopWhen = opts.stopWhen
+          return typeof followUp.chunks === "function" ? followUp.chunks(opts) : followUp.chunks
+        },
+      },
+    ])
+
+    expect(reply.content).toBe(FOLLOW_UP)
+    const toolStep = { text: "", toolCalls: [{ toolName: "kernel__call_tool" }], toolResults: [{}] }
+    const stopsAfter = async (n: number) => {
+      const steps = Array.from({ length: n }, () => toolStep)
+      const verdicts = await Promise.all((stopWhen ?? []).map((c) => c({ steps })))
+      return verdicts.some(Boolean)
+    }
+    expect(stopWhen?.length).toBeGreaterThan(0)
+    expect(await stopsAfter(6)).toBe(false)
+    expect(await stopsAfter(12)).toBe(false)
   })
 
   test("a correction that calls no tool and says plainly what it cannot do replaces the first answer", async () => {

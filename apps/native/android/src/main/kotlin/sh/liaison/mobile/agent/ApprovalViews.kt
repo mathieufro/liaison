@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.agent
 
+import sh.liaison.core.api.Timestamps
 import android.text.format.DateUtils
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -52,6 +53,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import sh.liaison.core.approvals.DecisionKind
 import sh.liaison.core.approvals.DecisionLabel
 import sh.liaison.core.approvals.DecisionQueue
+import sh.liaison.core.approvals.SummaryLines
 import sh.liaison.core.contract.ListApprovalsDataItem
 import sh.liaison.core.contract.ListApprovalsDataItemRequesterKind
 import sh.liaison.core.contract.ListScopeRequestsDataItem
@@ -73,7 +75,7 @@ fun Say.text(): String =
     }
 
 /** `2026-11-30T09:00:00Z` -> epoch ms, null when it does not parse. */
-internal fun epochMs(iso: String?): Long? = iso?.let { runCatching { java.time.Instant.parse(it).toEpochMilli() }.getOrNull() }
+internal fun epochMs(iso: String?): Long? = Timestamps.epochMs(iso)
 
 /** "5 minutes ago", in the system's language. */
 internal fun ago(iso: String, now: Long): String {
@@ -247,7 +249,8 @@ fun ApprovalItemCard(
 
 @Composable
 private fun PayloadPreview(item: ListApprovalsDataItem) {
-    val lines = item.summary?.lines.orEmpty().filter { it.isNotBlank() }
+    val times = rememberSummaryTimes()
+    val lines = SummaryLines.displayLines(item.summary?.lines.orEmpty()).filter { it.isNotBlank() }.map { SummaryLines.localTimes(it, times) }
     if (lines.isNotEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             for (line in lines) Text(line, style = MaterialTheme.typography.bodyMedium)
@@ -267,6 +270,7 @@ private fun PayloadPreview(item: ListApprovalsDataItem) {
 
 @Composable
 private fun Steps(steps: List<ListApprovalsDataItem>) {
+    val times = rememberSummaryTimes()
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(stringResource(R.string.kernel_approvalsUi_stepSequence), style = MaterialTheme.typography.labelLarge)
         steps.forEachIndexed { i, s ->
@@ -277,8 +281,8 @@ private fun Steps(steps: List<ListApprovalsDataItem>) {
             )
             if (i > 0) {
                 // What the step will do, as the head shows it: its hash goes with the approve.
-                s.summary?.lines.orEmpty().filter { it.isNotBlank() }.forEach { line ->
-                    Text(line, style = MaterialTheme.typography.bodySmall)
+                SummaryLines.displayLines(s.summary?.lines.orEmpty()).filter { it.isNotBlank() }.forEach { line ->
+                    Text(SummaryLines.localTimes(line, times), style = MaterialTheme.typography.bodySmall)
                 }
                 Text(
                     stringResource(R.string.kernel_approvalsUi_runsAutomaticallyAfterApproval).trimStart('·', ' '),

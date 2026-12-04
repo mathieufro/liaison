@@ -334,15 +334,15 @@ test.describe("Social Ground Control visual", () => {
       '[data-testid="social-watched-list"]',
       "watched-cadence-matrix.png",
     )
-    await expect(page.locator('[data-testid="social-watched-cadence-w-hot"]')).toContainText("HOT")
+    await expect(page.locator('[data-testid="social-watched-cadence-w-hot"]')).toContainText("Hot")
     await expect(page.locator('[data-testid="social-watched-cadence-w-warm"]')).toContainText(
-      "WARM",
+      "Warm",
     )
     await expect(page.locator('[data-testid="social-watched-cadence-w-cool"]')).toContainText(
-      "COOL",
+      "Cool",
     )
     await expect(page.locator('[data-testid="social-watched-cadence-w-decayed"]')).toContainText(
-      "DECAYED",
+      "Decayed",
     )
     // The decayed row exposes a Resume action; the others do not (both directions).
     await expect(page.locator('[data-testid="social-watched-resume-w-decayed"]')).toBeVisible()

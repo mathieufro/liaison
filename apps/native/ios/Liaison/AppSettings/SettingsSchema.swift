@@ -101,6 +101,9 @@ enum SettingsBlock: Equatable {
     /// A custom block: the two the native apps draw (`TicketsInboxRouting`, `TicketsIdSegments`),
     /// or a web screen with no native counterpart (`MailAccounts`, ...), opened in the browser.
     case custom(component: String, fallback: SettingsFallback?)
+    /// An add-on's own custom block: an export of its interface bundle, drawn inline in its
+    /// sandboxed frame (S30); where the app draws nothing here, its fallback line or the web page.
+    case frame(component: String, fallback: SettingsFallback?)
     /// A block, or a field type, this build cannot draw.
     case unsupported(kind: String, fallback: SettingsFallback?)
 }
@@ -126,8 +129,8 @@ enum SettingsMapping {
     static func page(_ page: SettingsPage) -> [SettingsSection] { page.sections.map(section) }
 
     /// The sections of `GET /api/app-settings/:app/sections`'s data, parsed by the core.
-    static func page(app: String, json: JSONValue) -> [SettingsSection] {
-        page(SwiftAppSettings.shared.page(app: app, dataText: json.compactText))
+    static func page(app: String, json: JSONValue, frames: Bool = false) -> [SettingsSection] {
+        page(SwiftAppSettings.shared.page(app: app, dataText: json.compactText, frames: frames))
     }
 
     static func section(_ s: LiaisonCore.SettingsSection) -> SettingsSection {
@@ -159,6 +162,7 @@ enum SettingsMapping {
                 list: t.ops.list, create: t.ops.create, update: t.ops.update, reorder: t.ops.reorder, archive: t.ops.archive,
                 maxDepth: Int(t.maxDepth), fallback: fallback(t.fallback)))
         case .custom(let c): return .custom(component: c.kind.component, fallback: fallback(c.fallback))
+        case .frame(let f): return .frame(component: f.component, fallback: fallback(f.fallback))
         case .appSecrets(let a): return .unsupported(kind: "block:appSecrets", fallback: fallback(a.fallback))
         case .unsupported(let u):
             // A web custom screen with no native counterpart opens on the server's page.

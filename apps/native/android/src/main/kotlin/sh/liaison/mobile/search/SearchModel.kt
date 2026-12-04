@@ -18,6 +18,7 @@ import sh.liaison.core.api.LiaisonApi
 import sh.liaison.core.contract.SearchPageDataItem
 import sh.liaison.core.platform.SecureStore
 import sh.liaison.core.routing.Destination
+import sh.liaison.core.routing.Router
 import sh.liaison.core.server.ServerOrigin
 
 /** One hit as the list shows it. */
@@ -210,13 +211,16 @@ class SearchModel(
             return SearchHit(item.id, item.app, item.entity_type, entityId, item.title?.takeIf { it.isNotBlank() }, item.body?.takeIf { it.isNotBlank() }, destinationOf(item, entityId))
         }
 
-        /** A message hit opens its conversation (the replies screen when it lives in one); a thread hit its thread. */
+        /**
+         * A message hit opens its conversation (the replies screen when it lives in one); a thread hit
+         * its thread; any other record its own screen when the app has one (core Router.entityDestination).
+         */
         fun destinationOf(item: SearchPageDataItem, entityId: String): Destination =
             when {
                 item.app == "kernel" && item.entity_type == "message" && item.thread_id != null ->
                     Destination.Thread(item.thread_id!!, replyRootId = item.replyRootId, focusMessageId = entityId)
                 item.app == "kernel" && (item.entity_type == "thread" || item.entity_type == "conversation") -> Destination.Thread(entityId)
-                else -> Destination.AttentionEntity(item.app, item.entity_type, entityId)
+                else -> Router.entityDestination(item.app, item.entity_type, entityId)
             }
 
         /** web search-chips.ts: an app chip that reads like a type chip is left out, unless it is on. */

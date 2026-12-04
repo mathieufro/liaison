@@ -4,7 +4,16 @@
 // through the draft tools; every change is checked server-side, names who made it and what changed,
 // moves the card's hash, and after the decision waits for a second card. An edit never touches an
 // issued invoice or a taken number.
-import { afterAll, afterEach, beforeAll, describe, expect, it, setSystemTime } from "bun:test"
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  setSystemTime,
+} from "bun:test"
 import { randomUUID } from "node:crypto"
 import { sql } from "~/db"
 import { ObjectStorageTestAccess } from "~/infra/storage/object-storage"
@@ -101,6 +110,16 @@ const LINES = (price: number) => [
 describe("editing a month-end run on the real kernel", () => {
   beforeAll(async () => {
     await acquireTestLock()
+    await initSandboxPool()
+    await initWorkerPool()
+    await registerInvoiceTemplate()
+  }, 120_000)
+
+  // Each test gets a workspace of its own. The draft and issue jobs work on every schedule of the
+  // org, so in one shared workspace each test also drafted and issued every earlier test's
+  // schedules: the 22nd test's December draft made 17 cards for the 21 tests before it, and the
+  // file's last tests slowed past their timeout on a loaded machine.
+  beforeEach(async () => {
     const org = await createTestOrg()
     world.org = org.id
     const admin = await minimal.person(world.org, { role: "admin" })
@@ -112,10 +131,7 @@ describe("editing a month-end run on the real kernel", () => {
       dimensionGrants: {},
     }
     world.agentId = randomUUID()
-    await initSandboxPool()
-    await initWorkerPool()
     await registerInvoicing()
-    await registerInvoiceTemplate()
   }, 120_000)
 
   afterEach(() => {
@@ -264,6 +280,52 @@ describe("editing a month-end run on the real kernel", () => {
     expect(String((await itemsOf(fx.runId))[0]?.note)).toContain("Last invoice")
   }, 120_000)
 
+  it("ending the schedule leaves its row in a later open run out, and put back brings it back", async () => {
+    const fx = await drafted(1)
+    const schedule = fx.schedules[0] as string
+    // December is drafted while November's run is still open.
+    setSystemTime(new Date("2026-12-29T09:00:00Z"))
+    await runJob("recurring-draft")
+    const decRow = async () => {
+      const [row] = await sql<Row[]>`
+        SELECT i.id, i.state, i.note, i.document_id FROM app_invoicing.recurring_run_items i
+        WHERE i.schedule_id = ${schedule} AND i.period_key = '2026-12'`
+      return row as Row
+    }
+    expect((await decRow()).state).toBe("ready")
+    const [nov] = await itemsOf(fx.runId)
+    // The last month billed is October: November's row and December's are both left out.
+    const ended = await call("drafts_discard", {
+      draft_id: String(nov?.document_id),
+      applies: "end_schedule",
+      ends_on: "2026-10-31",
+    })
+    expect(ended.error).toBeUndefined()
+    expect(ended.data).toMatchObject({ ok: true, itemState: "left_out" })
+    expect(((ended.data?.notes ?? []) as string[]).join(" ")).toContain("a later month-end run")
+    const dec = await decRow()
+    expect(dec.state).toBe("left_out")
+    expect(String(dec.note)).toContain("Schedule ended")
+    // Put back: the end is restored and December's row is back in its run.
+    const back = await call("drafts_update", {
+      ...(await asRead(String(nov?.document_id))),
+      put_back: true,
+    })
+    expect(back.error).toBeUndefined()
+    expect((await scheduleOf(schedule)).ends_on).toBeNull()
+    const again = await decRow()
+    expect(again.state).toBe("ready")
+    expect(String(again.note ?? "")).not.toContain("Schedule ended")
+    // Ending inside November keeps November as the last invoice and still stops December.
+    const last = await call("drafts_discard", {
+      draft_id: String(nov?.document_id),
+      applies: "end_schedule",
+      ends_on: "2026-11-30",
+    })
+    expect(last.data).toMatchObject({ ok: true, itemState: "ready" })
+    expect((await decRow()).state).toBe("left_out")
+  }, 120_000)
+
   it("ending names what it does not stop and writes nothing to the payment connector or an agreement", async () => {
     const fx = await drafted(1, { paidBy: "card_link", numbered: true })
     const [item] = await itemsOf(fx.runId)
@@ -366,6 +428,26 @@ describe("editing a month-end run on the real kernel", () => {
     const kept = await scheduleOf(other.schedules[0] as string)
     expect(kept.version).toBe(1)
     expect((kept.lines as Array<{ unit_price_minor: number }>)[0]?.unit_price_minor).toBe(10000)
+  }, 120_000)
+
+  it("from now on with a line left without a rate keeps the rate the draft is taxed at, never 0", async () => {
+    const fx = await drafted(1)
+    const [item] = await itemsOf(fx.runId)
+    const { tax_rate_bp: _rate, ...unrated } = LINES(65000)[0]!
+    const changed = await call("drafts_update", {
+      ...(await asRead(String(item?.document_id))),
+      patch: { lines: [unrated] },
+      applies: "from_now_on",
+    })
+    expect(changed.error).toBeUndefined()
+    // The fixture's buyer is a consumer in Germany: the draft is taxed at the German rate (OSS).
+    const patch = (await itemsOf(fx.runId))[0]?.schedule_patch as {
+      lines: Array<{ vat_bp: number }>
+    }
+    expect(patch.lines[0]?.vat_bp).toBe(1900)
+    await approve(fx.card)
+    const s = await scheduleOf(fx.schedules[0] as string)
+    expect((s.lines as Array<{ vat_bp: number }>)[0]?.vat_bp).toBe(1900)
   }, 120_000)
 
   it("from now on staged before a later schedule edit is not written over it at approval, and the row says why", async () => {
@@ -491,10 +573,21 @@ describe("editing a month-end run on the real kernel", () => {
     await call("drafts_update", { ...(await asRead(draft)), patch: { notes: "First" } }, "agent")
     const second = await call("drafts_update", { ...stale, patch: { notes: "Second" } })
     expect(second.error).toContain("draft_changed")
-    // Who, in words: never a raw id (B2c-3).
-    expect(second.error).toContain("by a teammate's agent")
+    // Who, by name: the person whose agent wrote it, never a raw id (B2c-3).
+    const [me] = await sql<Array<{ name: string }>>`
+      SELECT name FROM kernel.users WHERE id = ${world.actor.userId}`
+    expect(me?.name).toBeTruthy()
+    expect(second.error).toContain(`by ${me?.name}'s agent`)
     expect(second.error).not.toContain(String(world.agentId))
+    expect(second.error).not.toContain(String(world.actor.userId))
     expect((await docOf(draft)).notes).toBe("First")
+    // A person's own change names the person.
+    const staleAgain = await asRead(draft)
+    await new Promise((r) => setTimeout(r, 5))
+    await call("drafts_update", { ...(await asRead(draft)), patch: { notes: "Person" } }, "person")
+    const third = await call("drafts_update", { ...staleAgain, patch: { notes: "Late" } })
+    expect(third.error).toContain("draft_changed")
+    expect(third.error).toContain(`(by ${me?.name} at `)
     const none = await call("drafts_update", { draft_id: draft, patch: { notes: "Third" } })
     expect(none.error).toContain("if_unchanged_since_required")
   }, 120_000)

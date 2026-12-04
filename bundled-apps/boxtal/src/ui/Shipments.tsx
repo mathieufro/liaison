@@ -132,6 +132,12 @@ function errorText(err: unknown): string {
   return String(err ?? "Unknown error")
 }
 
+/** One shipment by its id, through the same read the list uses; null when no shipment has it. */
+async function fetchShipmentById(id: string): Promise<ShipmentRow | null> {
+  const res = await app.invokeTool<{ results?: ShipmentRow[] }>("search", { id })
+  return res?.results?.find((row) => row.id === id) ?? null
+}
+
 async function fetchDocuments(id: string): Promise<ShipmentDocument[]> {
   const res = await app.invokeTool<{ documents: ShipmentDocument[] }>("get_documents", { id })
   return res.documents ?? []
@@ -450,7 +456,63 @@ export function shipmentColumns(): Array<CardTableColumn<ShipmentRow>> {
 }
 
 // ── Detail panel ─────────────────────────────────────────────────────────────
-export const ShipmentDetailPanel: Component<{ shipment: ShipmentRow }> = (props) => {
+/**
+ * The shipment detail. The list hands it the row it already holds; the detail view
+ * (`views.detail.shipment`, the host's detail tab and the native app) hands it only the
+ * shipment's id, so the row is read by id through `search`, with its own loading,
+ * failure and not-found states.
+ */
+export const ShipmentDetailPanel: Component<{ shipment?: ShipmentRow | null; id?: string }> = (
+  props,
+) => {
+  const wanted = () => (props.shipment ? null : props.id || null)
+  const [loaded] = createResource(wanted, fetchShipmentById)
+  // `state`/`latest`, never `loaded()`: a read in render would suspend the host's tab.
+  const row = (): ShipmentRow | null =>
+    props.shipment ?? (loaded.state === "ready" ? (loaded.latest ?? null) : null)
+  return (
+    <Show
+      when={row()}
+      keyed
+      fallback={
+        <Show
+          when={wanted()}
+          fallback={
+            <EmptyState testid="boxtal-shipment-detail-empty" title="No shipment selected">
+              Pick a shipment to see tracking + documents.
+            </EmptyState>
+          }
+        >
+          <Show
+            when={loaded.state !== "errored"}
+            fallback={
+              <EmptyState testid="boxtal-shipment-detail-error" title="Shipment not loaded">
+                {errorText(loaded.error)}
+              </EmptyState>
+            }
+          >
+            <Show
+              when={loaded.state === "ready"}
+              fallback={
+                <EmptyState testid="boxtal-shipment-detail-loading" title="Loading shipment">
+                  Reading the shipment…
+                </EmptyState>
+              }
+            >
+              <EmptyState testid="boxtal-shipment-detail-not-found" title="Shipment not found">
+                No shipment has the id {wanted()}. It may have been removed from the index.
+              </EmptyState>
+            </Show>
+          </Show>
+        </Show>
+      }
+    >
+      {(shipment) => <ShipmentDetailBody shipment={shipment} />}
+    </Show>
+  )
+}
+
+const ShipmentDetailBody: Component<{ shipment: ShipmentRow }> = (props) => {
   const [docs] = createResource(() => props.shipment.id, fetchDocuments)
 
   const events = createMemo<TrackingEvent[]>(() => {

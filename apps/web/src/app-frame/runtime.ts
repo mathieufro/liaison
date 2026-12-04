@@ -137,6 +137,24 @@ interface Anchor {
   last: string
 }
 
+/** The frame root's custom property the native frame stylesheet sizes text by. */
+export const FONT_SCALE_PROPERTY = "--liaison-font-scale"
+/** The text sizes a frame takes: the system's smallest to its largest accessibility size. */
+const FONT_SCALE_MIN = 0.8
+const FONT_SCALE_MAX = 3.2
+
+/**
+ * The page's theme and text size on the frame's root (`init`, `appearance`). Only the two
+ * themes the stylesheet knows are taken; anything else keeps what the root has.
+ */
+export function applyAppearance(root: HTMLElement, theme: unknown, fontScale?: unknown): void {
+  if (theme === "light" || theme === "dark") root.setAttribute("data-theme", theme)
+  if (typeof fontScale === "number" && Number.isFinite(fontScale)) {
+    const scale = Math.min(FONT_SCALE_MAX, Math.max(FONT_SCALE_MIN, fontScale))
+    root.style.setProperty(FONT_SCALE_PROPERTY, String(Math.round(scale * 100) / 100))
+  }
+}
+
 export function startFrameRuntime(win: Window & typeof globalThis = window): void {
   const parent = win.parent
   // On its own origin the frame speaks to its org's page only: posts carry that
@@ -611,7 +629,7 @@ export function startFrameRuntime(win: Window & typeof globalThis = window): voi
     setLocale(message.locale)
     if (typeof message.path === "string") setPath(message.path)
     setProps(reconcile(message.props))
-    if (message.theme) win.document.documentElement.setAttribute("data-theme", message.theme)
+    applyAppearance(win.document.documentElement, message.theme)
     const style = win.document.createElement("style")
     style.textContent = message.css
     win.document.head.appendChild(style)
@@ -692,6 +710,9 @@ export function startFrameRuntime(win: Window & typeof globalThis = window): voi
       case "activate":
         if (typeof message.active === "boolean") setActive(message.active)
         if (typeof message.resync === "number") setResync(message.resync)
+        return
+      case "appearance":
+        applyAppearance(win.document.documentElement, message.theme, message.fontScale)
         return
       case "anchorHeight": {
         const anchor = anchors.get(message.id)

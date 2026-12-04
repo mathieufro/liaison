@@ -3,6 +3,7 @@
 // A Stripe refund becomes a Liaison credit note in mode A: once per refund id, only once Stripe
 // confirms it, split over the invoice's VAT rates. Mode B makes none.
 import { describe, expect, test } from "bun:test"
+import { ISSUER_ROW } from "../__tests__/credit-note-fixtures"
 import { reconcileStripePayments } from "./reconcile-stripe-payments"
 import { onStripeInvoiceFinalized, stripeTaxMismatches } from "./stripe-invoice-finalized"
 import { creditNotes, finalized, parks, stripeCtx, stripeDb } from "./stripe-money.testkit"
@@ -63,7 +64,15 @@ describe("Stripe refunds and credit notes", () => {
 
     // Two rates, 20% and 5.5%: the gross is shared by each rate's share (largest remainder); a
     // minor unit the per-rate split leaves short goes on one 0-tax "Rounding adjustment" line, so
-    // the credit note's total is exactly the refund.
+    // the credit note's total is exactly the refund. Books at 5.5 % where Liaison's own rule says
+    // 20 % issues only because a person remembered that rate for the product (stripe-product-rates).
+    await db.insert("stripe_product_rates", {
+      issuer_profile_id: ISSUER_ROW.id,
+      stripe_product_ref: "prod_BOOKS",
+      product_name: "Books",
+      tax_rate_bp: 550,
+      liaison_rate_bp: 2000,
+    })
     const two = finalized({
       stripe_invoice_id: "in_2",
       total_minor: "22550",
@@ -77,6 +86,7 @@ describe("Stripe refunds and credit notes", () => {
         },
         {
           description: "Books",
+          product_id: "prod_BOOKS",
           quantity: 1,
           unit_amount_excl_minor: "10000",
           tax_rate_bp: 550,

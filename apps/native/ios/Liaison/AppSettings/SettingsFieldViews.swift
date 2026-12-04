@@ -5,8 +5,13 @@ import SwiftUI
 enum SettingsText {
     static func of(_ key: String?, _ fallback: String) -> String {
         guard let key else { return fallback }
-        let found = Bundle.main.localizedString(forKey: key, value: "\u{1}", table: nil)
-        return found == "\u{1}" ? fallback : found
+        return catalog(key) ?? fallback
+    }
+
+    /// The app's string behind a catalog [key] in [bundle]'s language (keys.json), or nil.
+    static func catalog(_ key: String, bundle: Bundle = .main) -> String? {
+        let found = bundle.localizedString(forKey: key, value: "\u{1}", table: nil)
+        return found == "\u{1}" ? nil : found
     }
 
     static func label(_ f: SettingsField) -> String { of(f.labelKey, f.label) }

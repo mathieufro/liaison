@@ -278,6 +278,8 @@ const APP_COMPANY_LINKS = [
   "app_invoicing.recurring_schedules",
   // Billing customers mirrored from the payment connector.
   "app_stripe.stripe_customers",
+  // Their links, kept apart from the mirror so a reconnect puts them back.
+  "app_stripe.customer_links",
 ] as const
 
 async function repointAppCompanyLinks(

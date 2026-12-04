@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { describe, expect, it } from "bun:test"
-import { pickIosSimulator, resolveIosSimulatorUdid, withUdid, xcodeVersion } from "./ios-simulator"
+import {
+  FRESH_PREFIX,
+  pickIosSimulator,
+  resolveIosSimulatorUdid,
+  staleFreshSimulators,
+  withUdid,
+  xcodeVersion,
+} from "./ios-simulator"
 
 const iphone = (udid: string, name: string, isAvailable = true) => ({ udid, name, isAvailable })
 // The hosted macos-26 image's shape: runtimes on both sides of the pinned Xcode.
@@ -33,6 +40,7 @@ describe("iOS simulator picker", () => {
       udid: "B-262",
       name: "iPhone 16e",
       runtime: "26.2",
+      runtimeId: "com.apple.CoreSimulator.SimRuntime.iOS-26-2",
     })
   })
 
@@ -57,5 +65,48 @@ describe("iOS simulator picker", () => {
       "id=U1",
     ])
     expect(withUdid([], "U1")).toEqual([])
+  })
+
+  it("knows the model and runtime a fresh simulator is created from", () => {
+    const json = JSON.stringify({
+      devices: {
+        "com.apple.CoreSimulator.SimRuntime.iOS-26-2": [
+          {
+            udid: "A",
+            name: "iPhone 17 Pro",
+            isAvailable: true,
+            deviceTypeIdentifier: "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",
+          },
+        ],
+      },
+    })
+    expect(pickIosSimulator(json, [26, 3])).toEqual({
+      udid: "A",
+      name: "iPhone 17 Pro",
+      runtime: "26.2",
+      runtimeId: "com.apple.CoreSimulator.SimRuntime.iOS-26-2",
+      deviceType: "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",
+    })
+  })
+
+  it("deletes only the fresh simulators of dead runs, never a live run's or a dev one", () => {
+    const json = JSON.stringify({
+      devices: {
+        "com.apple.CoreSimulator.SimRuntime.iOS-26-2": [
+          { udid: "DEAD", name: `${FRESH_PREFIX}111` },
+          { udid: "LIVE", name: `${FRESH_PREFIX}222` },
+          { udid: "DEV", name: "iPhone 17 Pro" },
+          { udid: "OTHER", name: `${FRESH_PREFIX}333-extra` },
+        ],
+      },
+    })
+    expect(staleFreshSimulators(json, (pid) => pid === 222)).toEqual(["DEAD"])
+  })
+
+  it("takes the command after --exec whatever flags come before it", () => {
+    expect(withUdid(["--fresh", "--exec", "xcodebuild", "id={udid}"], "U2")).toEqual([
+      "xcodebuild",
+      "id=U2",
+    ])
   })
 })

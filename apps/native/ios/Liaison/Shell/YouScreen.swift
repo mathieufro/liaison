@@ -10,6 +10,7 @@ struct YouScreen: View {
     let lock: AppLock
 
     @State private var confirmingSignOut = false
+    @State private var adminVisible = false
 
     var body: some View {
         List {
@@ -44,11 +45,19 @@ struct YouScreen: View {
                 NavigationLink {
                     AppSettingsAppsScreen(
                         makeService: { AppSettingsServices.make(model.client) },
-                        isOffline: { [weak model] in model?.isOffline ?? false })
+                        isOffline: { [weak model] in model?.isOffline ?? false },
+                        addOns: model.addOns, app: model)
                 } label: {
                     Label("native.appSettings.title", systemImage: "square.grid.2x2")
                 }
                 .accessibilityIdentifier("settings-apps")
+                if model.connections != nil { ConnectionsYouRow(app: model) }
+                if adminVisible { AdminYouRow(app: model) }
+                // The add-ons and their views (S32); no App store on iOS (D2).
+                NavigationLink(value: AppDestination.appsIndex) {
+                    Label("native.addons.appsRow", systemImage: "square.stack.3d.up")
+                }
+                .accessibilityIdentifier("you.row.apps")
                 NavigationLink {
                     ServersScreen(model: model)
                 } label: {
@@ -94,6 +103,7 @@ struct YouScreen: View {
         .listStyle(.insetGrouped)
         .navigationTitle("native.shell.you")
         .accessibilityIdentifier("you-screen")
+        .task(id: model.current) { adminVisible = await AdminYouRow.visible(model) }
     }
 }
 
@@ -200,7 +210,8 @@ struct SecuritySettingsScreen: View {
                 host: address.label, email: model.profile?.email ?? model.client?.cachedProfile()?.email ?? "",
                 deleter: deleter, isOffline: { [weak model] in model?.isOffline ?? true },
                 onDeleted: { [weak model] outcome in model?.accountDeleted(outcome) },
-                onUnconfirmed: { [weak model] in model?.checkUnconfirmedDeletion() }))
+                onUnconfirmed: { [weak model] in model?.checkUnconfirmedDeletion() },
+                passwordOffered: model.profile?.passwordConfirmsDeletion == true))
         } else {
             ContentUnavailableView("native.account.unavailable", systemImage: "person.crop.circle.badge.exclamationmark")
                 .accessibilityIdentifier("account-delete-unavailable")

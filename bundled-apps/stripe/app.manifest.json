@@ -1,6 +1,6 @@
 {
   "name": "stripe",
-  "version": "0.1.48",
+  "version": "0.1.52",
   "kind": "app",
   "iconName": "credit-card",
   "description": "Stripe connector: a read mirror of customers, subscriptions, invoices, payments, refunds and disputes, kept current by a signed webhook.",
@@ -9,7 +9,7 @@
     "category": "Finance",
     "icon": "credit-card",
     "summary": "Stripe: customers, subscriptions, invoices and payments from your Stripe account, read through a restricted key.",
-    "sourceRepository": "https://github.com/liaison-sh/liaison/tree/main/bundled-apps/stripe"
+    "sourceRepository": "https://github.com/mathieufro/liaison/tree/main/bundled-apps/stripe"
   },
   "packageFormat": 1,
   "license": "FSL-1.1-ALv2",
@@ -1631,6 +1631,22 @@
           "email"
         ]
       ]
+    },
+    "customer_links": {
+      "rlsScope": "customers",
+      "fields": {
+        "stripe_id": "string",
+        "company_id": "uuid?",
+        "contact_id": "uuid?",
+        "match_method": {
+          "type": "string",
+          "enum": ["email", "contact_company", "external_id", "person"],
+          "required": false
+        },
+        "match_by": { "type": "uuid", "required": false, "userRef": true, "onErase": "anonymize" },
+        "previous_link": "json?"
+      },
+      "constraints": { "unique": [["stripe_id"]] }
     },
     "stripe_subscriptions": {
       "rlsScope": "subscriptions",

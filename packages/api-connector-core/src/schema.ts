@@ -29,8 +29,9 @@
  * - A write may declare `approval`: what its approval card shows besides the
  *   request (a link to the target record, https on the baseUrl host or a
  *   declared `linkHosts` host; a read of the same adapter whose items are
- *   quoted as the record's current content). Nothing in it reaches a request
- *   the write sends.
+ *   quoted as the record's current content, or only its listed `fields`; a
+ *   `title` and a `warning` templated from the write's params). Nothing in it
+ *   reaches a request the write sends.
  */
 import { parse as parseDomain } from "tldts"
 import { z } from "zod"
@@ -407,6 +408,10 @@ export const PaginationSchema = z.discriminatedUnion("type", [
 /** Items of the approval context read an approval card quotes, by default and at most. */
 export const APPROVAL_CONTEXT_ITEMS_DEFAULT = 8
 export const APPROVAL_CONTEXT_ITEMS_MAX = 20
+/** The approval title and warning templates, and the context fields a card lists per item. */
+export const APPROVAL_TITLE_MAX = 150
+export const APPROVAL_WARNING_MAX = 200
+export const APPROVAL_CONTEXT_FIELDS_MAX = 10
 
 /**
  * What the approval card of a write shows besides the request it sends: a
@@ -416,6 +421,13 @@ export const APPROVAL_CONTEXT_ITEMS_MAX = 20
  */
 const ApprovalSchema = z
   .object({
+    /**
+     * The card's title (and its step's title inside a sequence): a template of
+     * the write's `{param}`s, so it names who or what the write is about.
+     */
+    title: z.string().min(1).max(APPROVAL_TITLE_MAX).optional(),
+    /** A short line the card leads with (what the write does that is easy to miss); `{param}` placeholders allowed. */
+    warning: z.string().min(1).max(APPROVAL_WARNING_MAX).optional(),
     /** An https URL template; `{param}` placeholders name the write's declared params. */
     link: z.string().max(2048).optional(),
     linkLabel: z.string().min(1).max(60).optional(),
@@ -432,6 +444,8 @@ const ApprovalSchema = z
           .default({}),
         label: z.string().min(1).max(80).optional(),
         maxItems: z.number().int().min(1).max(APPROVAL_CONTEXT_ITEMS_MAX).optional(),
+        /** Fields of the read (names it returns) the card shows, one "field: value" line each per item. */
+        fields: z.array(FieldPathSchema).min(1).max(APPROVAL_CONTEXT_FIELDS_MAX).optional(),
       })
       .strict()
       .optional(),
@@ -882,6 +896,22 @@ function checkApproval(
     return
   }
   const declared = new Set(Object.keys(op.params.properties))
+  for (const key of ["title", "warning"] as const) {
+    const template = approval[key]
+    if (template === undefined) continue
+    if (strayBraces(template)) {
+      issue(ctx, at("approval", key), "stray brace; placeholders are {param}")
+      continue
+    }
+    for (const name of placeholders(template)) {
+      if (!declared.has(name))
+        issue(
+          ctx,
+          at("approval", key),
+          `placeholder {${name}} is not a declared param of ${op.name}`,
+        )
+    }
+  }
   if (approval.linkLabel !== undefined && approval.link === undefined)
     issue(ctx, at("approval", "linkLabel"), "linkLabel names a link: add approval.link")
   if (approval.link !== undefined) {
@@ -922,6 +952,17 @@ function checkApproval(
     return
   }
   if (target.kind !== "read") issue(ctx, contextAt("read"), "the approval context runs a read")
+  if (context.fields) {
+    const returned = new Set(finalOutputs(a, target))
+    context.fields.forEach((field, i) => {
+      if (!returned.has(field))
+        issue(
+          ctx,
+          contextAt("fields", i),
+          `"${field}" is not a field ${target.name} returns (its allow-listed fields: ${[...returned].join(", ") || "none"})`,
+        )
+    })
+  }
   const readParams = target.params.properties
   for (const [name, value] of Object.entries(context.params)) {
     if (!Object.hasOwn(readParams, name)) {

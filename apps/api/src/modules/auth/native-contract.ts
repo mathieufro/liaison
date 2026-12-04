@@ -97,7 +97,12 @@ registerNativeRoute({
   method: "POST",
   path: "/api/auth/totp/verify",
   operationId: "verifyTotp",
-  summary: "Second factor after a TOTP challenge: an authenticator code or a recovery code.",
+  summary:
+    "Second factor after a TOTP challenge: an authenticator code or a recovery code. A wrong " +
+    "code is a 401; 401 `TOTP_CHALLENGE_EXPIRED`: the challenge is spent or expired, start the " +
+    "sign-in again; 429 `TOTP_LOCKED` (Retry-After): too many wrong codes, the challenge is " +
+    "spent, start again after the wait; 429 `TOTP_CODES_EXHAUSTED`: the day's wrong-code " +
+    "ceiling, the challenge stays valid and a recovery code still signs in.",
   auth: "none",
   requestBody: totpVerifySchema,
   response: sessionTokensResponse,
@@ -156,7 +161,9 @@ registerNativeRoute({
   path: "/api/auth/account/delete",
   operationId: "deleteAccount",
   summary:
-    "Delete my account in this organisation, confirmed by the emailed code (`stepUpCode`). " +
+    "Delete my account in this organisation, confirmed by the emailed code (`stepUpCode`) or, " +
+    "when the profile's `passwordConfirmsDeletion` is true, by the account's password " +
+    "(`currentPassword`; a wrong one is a 422, sign-in limits apply: 429). " +
     "409 LAST_ADMIN: the only admin while other members remain (make one an admin, or remove " +
     "them and delete the workspace); 409 SOLE_MEMBER: delete the workspace instead, and " +
     "`error.workspaceDeletion` says when that takes effect on this server (`deferred` with " +
@@ -179,7 +186,7 @@ registerNativeRoute({
   operationId: "deleteWorkspaceAndAccount",
   summary:
     "Delete this workspace and my account, for the admin who is its only member, confirmed by " +
-    "the emailed code. Liaison Cloud: closed now, deleted at `deleteAfter` (show that date). " +
+    "the emailed code or the password (as for POST /api/auth/account/delete). Liaison Cloud: closed now, deleted at `deleteAfter` (show that date). " +
     "Self-hosted: the deletion starts now (`deleting`) and the session ends with it. Code " +
     "refusals as for POST /api/auth/account/delete.",
   auth: "bearer",

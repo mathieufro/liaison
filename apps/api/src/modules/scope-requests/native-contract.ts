@@ -5,9 +5,9 @@
 // decision. Shapes are read off service.ts (listScopeRequests,
 // getScopeRequest, decideScopeRequest). Timestamps are ISO strings.
 import { z } from "zod"
-import { registerNativeRoute } from "~/lib/native-contract"
+import { nativeTimestamp, registerNativeRoute } from "~/lib/native-contract"
 
-const timestamp = z.string()
+const timestamp = nativeTimestamp
 
 /** The card's own words for what the access unlocks. */
 const summarySchema = z.object({ title: z.string(), lines: z.array(z.string()) }).nullable()

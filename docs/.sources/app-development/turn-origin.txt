@@ -1,0 +1,1 @@
+ctx.turn.get origin: human-ui only for a direct click (personScopes set), app across a hop, approval for an approved card, else the dispatch origin -> packages/app-sdk/src/types.ts (TurnInfo) ; apps/api/src/modules/apps/sandbox/bridge/approvals.ts (turn_get)

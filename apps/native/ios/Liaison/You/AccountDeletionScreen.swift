@@ -7,6 +7,7 @@ struct AccountDeletionScreen: View {
     @State var model: AccountDeletionModel
     @State private var confirming = false
     @FocusState private var codeFocused: Bool
+    @FocusState private var passwordFocused: Bool
 
     var body: some View {
         Form {
@@ -19,9 +20,10 @@ struct AccountDeletionScreen: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("account-delete-last-admin")
                 }
-            case .intro, .code:
+            case .intro, .code, .password:
                 explanation
                 if model.step == .code { codeSection }
+                if model.step == .password { passwordSection }
                 actions
             }
         }
@@ -83,12 +85,34 @@ struct AccountDeletionScreen: View {
         }
     }
 
+    private var passwordSection: some View {
+        Section {
+            Text("kernel.deleteAccount.passwordStep")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            SecureField("kernel.deleteAccount.passwordLabel", text: $model.password)
+                .textContentType(.password)
+                .focused($passwordFocused)
+                .accessibilityIdentifier("account-delete-password")
+                .onAppear { passwordFocused = true }
+            Button("kernel.deleteAccount.useCode") { model.useCode() }
+                .accessibilityIdentifier("account-delete-use-code")
+        } header: {
+            Text("kernel.deleteAccount.passwordLabel")
+        }
+    }
+
     private var actions: some View {
         Section {
             if model.step == .intro {
                 Text("kernel.deleteAccount.codeStep").font(.footnote).foregroundStyle(.secondary)
                 Button("kernel.deleteAccount.sendCode") { Task { await model.sendCode() } }
                     .accessibilityIdentifier("account-delete-send-code")
+                // Only for an account that may confirm with its password: never a password field otherwise.
+                if model.passwordOffered {
+                    Button("kernel.deleteAccount.usePassword") { model.usePassword() }
+                        .accessibilityIdentifier("account-delete-use-password")
+                }
             } else {
                 Button(confirmLabel, role: .destructive) { confirming = true }
                     .disabled(!model.canDelete)

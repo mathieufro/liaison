@@ -35,7 +35,7 @@ You approve the sign-in in your browser. The publish waits for the same approval
 
 ## Give your assistant the skill
 
-The skill tells the assistant the whole loop: the tools, their inputs, the limits, what each refusal means, and a worked example that the Liaison repository checks with every change. It is the file [`.claude/skills/building-an-org-app/SKILL.md`](https://github.com/liaison-sh/liaison/blob/main/.claude/skills/building-an-org-app/SKILL.md).
+The skill tells the assistant the whole loop: the tools, their inputs, the limits, what each refusal means, and a worked example that the Liaison repository checks with every change. It is the file [`.claude/skills/building-an-org-app/SKILL.md`](https://github.com/mathieufro/liaison/blob/main/.claude/skills/building-an-org-app/SKILL.md).
 
 - **Claude Code:** save it as `~/.claude/skills/building-an-org-app/SKILL.md`. Claude Code picks it up in every project.
 - **Codex:** save it next to your project and add a line to the project's `AGENTS.md`: "To build a Liaison app, follow `building-an-org-app/SKILL.md`."

@@ -299,7 +299,10 @@ describe("the one place a REST request becomes a person's click", () => {
         } else if (
           entry.endsWith(".ts") &&
           !entry.endsWith(".test.ts") &&
-          !entry.endsWith(".test-fixtures.ts")
+          !entry.endsWith(".test-fixtures.ts") &&
+          // Test helpers (a mocked handler ctx whose turn reads as a person's click) are test
+          // code like the fixtures: no request path imports them (asserted below).
+          !entry.endsWith("test-helpers.ts")
         ) {
           if (path.endsWith(join("apps", "rest-tool-call.ts"))) continue
           // The one reviewed exemption: the seed engine (`src/seed/**`, its tests are skipped
@@ -314,7 +317,9 @@ describe("the one place a REST request becomes a person's click", () => {
           // only for an ungated tool the app declares as a cross-app call, and only when the
           // approval's decider is a live member; anything else runs with a system origin.
           if (path.endsWith(join("modules", "client-actions", "signed-copy.ts"))) continue
-          if (/\borigin: "human-ui"/.test(readFileSync(path, "utf8"))) offenders.push(path)
+          const text = readFileSync(path, "utf8")
+          if (/\borigin: "human-ui"/.test(text)) offenders.push(path)
+          if (/from "[^"]*test-helpers"/.test(text)) offenders.push(`${path} imports test helpers`)
         }
       }
     }

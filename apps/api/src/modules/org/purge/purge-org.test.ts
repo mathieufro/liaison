@@ -388,6 +388,59 @@ describe("the org purge core", () => {
     expect(after.rows).toEqual({})
   })
 
+  it("a row a running job writes after its table's pass, on a key a blocked table holds, goes too", async () => {
+    // An issuer profile and a draft that refuses its deletion (ON DELETE RESTRICT), and a job
+    // still running for the org: the moment the draft's pass deletes it, the job writes a new
+    // draft on the same profile (a recurring draft landing mid-purge). The profile is then
+    // blocked by a row in a table the passes already left behind.
+    await asAdmin([
+      `CREATE TABLE "${APP_SCHEMA}".profile (id uuid primary key default gen_random_uuid(), org_id uuid not null)`,
+      `CREATE TABLE "${APP_SCHEMA}".draft (id uuid primary key default gen_random_uuid(), org_id uuid not null, profile_id uuid not null references "${APP_SCHEMA}".profile(id) ON DELETE RESTRICT)`,
+      `CREATE TABLE "${APP_SCHEMA}".job_wrote (who uuid primary key)`,
+      `CREATE FUNCTION "${APP_SCHEMA}".late_draft() RETURNS trigger LANGUAGE plpgsql AS $$
+       BEGIN
+         IF NOT EXISTS (SELECT 1 FROM "${APP_SCHEMA}".job_wrote WHERE who = OLD.org_id) THEN
+           INSERT INTO "${APP_SCHEMA}".job_wrote (who) VALUES (OLD.org_id);
+           INSERT INTO "${APP_SCHEMA}".draft (org_id, profile_id) VALUES (OLD.org_id, OLD.profile_id);
+         END IF;
+         RETURN NULL;
+       END $$`,
+      `CREATE TRIGGER late_draft AFTER DELETE ON "${APP_SCHEMA}".draft FOR EACH ROW EXECUTE FUNCTION "${APP_SCHEMA}".late_draft()`,
+    ])
+    for (const t of ["profile", "draft", "job_wrote"]) {
+      await sql.unsafe(`GRANT ALL ON "${APP_SCHEMA}".${t} TO liaison_app`).catch(() => undefined)
+    }
+    try {
+      const busy = await seedOrg("busy")
+      extraOrgs.push(busy)
+      await markOrgDeleting(busy, new Date(Date.now() - 60_000))
+      const [profile] = await sql.unsafe<{ id: string }[]>(
+        `INSERT INTO "${APP_SCHEMA}".profile (org_id) VALUES ('${busy}') RETURNING id`,
+      )
+      await sql.unsafe(
+        `INSERT INTO "${APP_SCHEMA}".draft (org_id, profile_id) VALUES ('${busy}', '${profile!.id}')`,
+      )
+      const result = await purgeOrg(busy, {
+        reason: "test-purge-late-job",
+        externalDeps: objectDeps,
+      })
+      expect(result.orgRowDeleted).toBe(true)
+      // The job did write mid-purge, and both drafts and the profile went.
+      expect(
+        await sql.unsafe(`SELECT 1 FROM "${APP_SCHEMA}".job_wrote WHERE who = '${busy}'`),
+      ).toHaveLength(1)
+      expect(result.deleted[`${APP_SCHEMA}.draft`]).toBe(2)
+      expect(result.deleted[`${APP_SCHEMA}.profile`]).toBe(1)
+    } finally {
+      await asAdmin([
+        `DROP TABLE IF EXISTS "${APP_SCHEMA}".draft`,
+        `DROP TABLE IF EXISTS "${APP_SCHEMA}".profile`,
+        `DROP TABLE IF EXISTS "${APP_SCHEMA}".job_wrote`,
+        `DROP FUNCTION IF EXISTS "${APP_SCHEMA}".late_draft()`,
+      ])
+    }
+  })
+
   it("leftover data it cannot remove fails the purge and keeps the org row", async () => {
     const stuck = await seedOrg("stuck")
     extraOrgs.push(stuck)

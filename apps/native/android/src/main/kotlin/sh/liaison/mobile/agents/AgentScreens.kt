@@ -75,6 +75,7 @@ import sh.liaison.mobile.designsystem.OfflineBanner
 import sh.liaison.mobile.designsystem.PrimaryButton
 import sh.liaison.mobile.designsystem.SecondaryButton
 import sh.liaison.mobile.designsystem.SectionHeader
+import sh.liaison.mobile.shell.capabilityName
 import sh.liaison.mobile.ui.AppIcons
 import sh.liaison.mobile.ui.AppTags
 
@@ -362,7 +363,7 @@ private fun OverviewTab(state: AgentPageState, access: AgentAccess, actions: Pag
                 Text(stringResource(R.string.kernel_agents_capabilitiesEmpty), Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    d.capabilityCategories.forEach { Text(it, Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 6.dp), style = MaterialTheme.typography.labelLarge) }
+                    d.capabilityCategories.forEach { Text(capabilityName(it), Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 6.dp), style = MaterialTheme.typography.labelLarge) }
                 }
             }
         }

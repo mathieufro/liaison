@@ -112,6 +112,12 @@ class MarkdownDocument private constructor(
     /** The blocks a reader sees (blank runs left out). */
     val visibleBlocks: List<EditorBlock> get() = blocks.filter { it.kind != BlockKind.BLANK }
 
+    /**
+     * The document an editor shows: an empty one (a new page) gets one empty paragraph to type
+     * in, which writes nothing while it stays empty. Without it a new page had no place to type.
+     */
+    fun editable(): MarkdownDocument = if (visibleBlocks.isEmpty()) insertParagraphAfter(blocks.lastOrNull()?.id, "").first else this
+
     // ---- edits ------------------------------------------------------------------------
 
     /** Sets the text of piece [index] of block [id] (a no-op for a locked block or a fixed piece). */

@@ -2,11 +2,16 @@
 //
 // Invoicing mutations: drafts (create, update, discard).
 
-import { asHandlerSummary } from "../approval-cards"
+import { asHandlerSummary, statementLine } from "../approval-cards"
 import { type BuyerVatFacts, checkBuyerVat, consumerDeclaredAgainstEvidence } from "../buyer-vat"
 import { operationCategory } from "../einvoicing/classify-operation"
 import type { DraftLine, DraftLineInput, IssueBatchOp } from "../issue"
-import { checkIssuerGuard, type GuardCtx } from "../issuer-guard"
+import {
+  bindStatement,
+  checkIssuerGuard,
+  type GuardCtx,
+  type UsableStatement,
+} from "../issuer-guard"
 import { dueOn, paymentTermsOf } from "../payment-terms"
 import { recipientOf } from "../recipient"
 import {
@@ -36,6 +41,7 @@ import {
   turnOf,
 } from "../recurring/restage"
 import { dayOf, type Row, draftLines as runDraftLines } from "../recurring/run-card"
+import { classifyLines, lineRateBp } from "../tax"
 import { type RecordLanded, underApprovalProtocol } from "./approval-protocol"
 import { type OpenCard, readMilestones } from "./billing-plan"
 import { assertNoLiveInvoiceForOrder } from "./credit-coverage"
@@ -78,7 +84,12 @@ import {
 type DraftRunMode = "tool" | "direct" | "preflight"
 
 /** What a `preflight` run returns once every validation passed: the buyer facts it resolved. */
-type PreflightPassed = { preflight: "passed"; buyer: BuyerVatFacts | null }
+type PreflightPassed = {
+  preflight: "passed"
+  buyer: BuyerVatFacts | null
+  /** It passed the issuer guard only on a person's statement: a person decides the call. */
+  reliesOnStatement?: boolean
+}
 
 /**
  * Map a draft validation's thrown `code: message` error onto the kernel's preflight contract.
@@ -107,8 +118,9 @@ type DraftEinvoiceInput = Pick<
 
 export interface DraftsCreateInput extends DraftEinvoiceInput {
   type: DocumentType
-  /** What this invoice bills when the customer also pays a live Stripe subscription (a person's statement). */
-  billsOtherThanStripe?: string | null
+  /** A person's statement of what this invoice bills when the customer also pays a live Stripe
+   *  subscription (issuer-guard.ts), by id: only a person writes it. */
+  billsOtherStatementId?: string | null
   counterparty_contact_id: string | null
   /** Counterparty snapshot fields shown in the editor's "Customer" section — persisted onto the
    *  draft `documents` row and carried through to the issued document. */
@@ -245,42 +257,27 @@ async function parkConsumerDeclaration(
 
 /**
  * One customer, one issuer (issuer-guard.ts): an invoice draft for a customer a live Stripe
- * subscription bills is refused, in the preflight and in the handler alike. An agent's statement
- * of what else it bills waits for a person (the card shows it); a person's own call goes on.
+ * subscription bills is refused, in the preflight and in the handler alike, unless the call names
+ * a person's statement of what else it bills. Never parked for approval: an agent's words are no
+ * statement, and the refusal says the person states it in Invoicing. A Shopify order counts only
+ * when Shopify confirms it. Answers the statement it passed on (the draft then holds it), or null.
  */
 async function guardDraftIssuer(
   ctx: MutationsCtx,
-  toolName: "invoicing:drafts_create" | "invoicing:drafts_update",
   buyer: { contactId: string | null; email: string | null },
-  billsOther: string | null | undefined,
-  mode: DraftRunMode,
-  payload: unknown,
-): Promise<DraftParked | null> {
+  statementId: string | null | undefined,
+  draftId: string | null,
+  shopifyOrderId: unknown,
+): Promise<UsableStatement | null> {
   const guard = await checkIssuerGuard(ctx as GuardCtx, {
     contactId: buyer.contactId,
     emails: [buyer.email],
-    billsOtherThanStripe: billsOther,
-    stage: mode === "preflight" ? "preflight" : "handler",
+    statementId,
+    target: { kind: "invoice", id: draftId },
+    shopifyOrderId,
   })
-  if (guard.ok) return null
-  if (guard.needsPerson && mode === "tool") {
-    const approval = await ctx.requestApproval({
-      tool_name: toolName,
-      summary: `${toolName.endsWith("create") ? "Create" : "Change"} an invoice draft for a customer Stripe already bills`,
-      summary_detail: {
-        subtitle: "The agent says this bills something other than the Stripe subscription",
-        lines: [
-          `What it bills: ${String(billsOther ?? "").slice(0, 200)}`,
-          "Approve only if this is not what the Stripe subscription already invoices.",
-        ],
-      },
-      current_payload: payload,
-    })
-    return approval.auto_approved
-      ? null
-      : { status: "pending_approval", approval_id: approval.approval_id }
-  }
-  throw new Error(`${guard.error.error.code}: ${guard.error.error.message}`)
+  if (!guard.ok) throw new Error(`${guard.error.error.code}: ${guard.error.error.message}`)
+  return guard.statement ?? null
 }
 
 type DraftCreated = { draft_id: string } & ReturnType<typeof serializeDraftRow> & {
@@ -366,7 +363,11 @@ export async function draftsCreatePreflight(
 ): Promise<PreflightResult> {
   try {
     const r = await createDraft(ctx, input, "preflight")
-    return toPreflightResult({ ok: true, buyer: "preflight" in r ? r.buyer : null })
+    return toPreflightResult({
+      ok: true,
+      buyer: "preflight" in r ? r.buyer : null,
+      reliesOnStatement: "preflight" in r && r.reliesOnStatement === true,
+    })
   } catch (err) {
     return thrownToPreflight(err)
   }
@@ -577,7 +578,9 @@ async function createDraft(
   // failure). The partial UNIQUE constraint on documents.shopify_order_id is the DB backstop for the race;
   // this pre-check turns the would-be duplicate into a CLEAR, agent-readable error (naming the existing
   // document) so the agent learns the order is already invoiced and stops the loop, instead of a raw 500.
-  if (input.shopify_order_id) {
+  // Only an invoice draft is a second invoice: a quote, proforma or credit note draft for the
+  // order is not, and the guard counts invoices only.
+  if (input.shopify_order_id && input.type === "invoice") {
     await assertNoLiveInvoiceForOrder(ctx.db, input.shopify_order_id)
   }
   // BL-44: route a destination country the agent put in the informational `tax_treatment` onto the
@@ -638,24 +641,29 @@ async function createDraft(
       `Month-end run ${String(joining.id)} already bills this customer these lines (draft ${inRun.duplicateOf}), so nothing was added. Change that draft with drafts_update, or pass allow_duplicate if the customer is really billed twice.`,
     )
   }
-  if (input.type === "invoice" && !input.shopify_order_id) {
-    const held = await guardDraftIssuer(
-      ctx,
-      "invoicing:drafts_create",
-      { contactId: input.counterparty_contact_id ?? null, email: input.counterparty_email ?? null },
-      input.billsOtherThanStripe,
-      mode,
-      input,
-    )
-    if (held) return held
-  }
-  if (mode === "preflight") return { preflight: "passed", buyer: guarded.facts }
+  const statement =
+    input.type === "invoice"
+      ? await guardDraftIssuer(
+          ctx,
+          {
+            contactId: input.counterparty_contact_id ?? null,
+            email: input.counterparty_email ?? null,
+          },
+          input.billsOtherStatementId,
+          null,
+          input.shopify_order_id,
+        )
+      : null
+  const reliesOnStatement = statement !== null
+  if (mode === "preflight") return { preflight: "passed", buyer: guarded.facts, reliesOnStatement }
   if (joining && mode === "tool") {
+    const said = statementLine(statement)
     const parkedRun = await parkForPerson(
       ctx as EditCtx,
       "invoicing:drafts_create",
       `Add ${input.counterparty_name ?? "a customer"} to the month-end run`,
       input,
+      said ? [said] : [],
     )
     if (parkedRun) return { status: "pending_approval", approval_id: parkedRun.approval_id }
   }
@@ -719,6 +727,8 @@ async function createDraft(
     lines: draftLines,
     billing_project_id: projectId,
   })
+  // The person's statement is held by this draft from now on: no other draft may use it.
+  if (statement) await bindStatement(ctx, statement, draft.id)
   // Kernel audit trail — a brand new draft entering the document lifecycle.
   await ctx.emit({
     entity: "document",
@@ -899,7 +909,11 @@ export async function draftsUpdatePreflight(
 ): Promise<PreflightResult> {
   try {
     const r = await updateDraft(ctx, input, "preflight")
-    return toPreflightResult({ ok: true, buyer: "preflight" in r ? r.buyer : null })
+    return toPreflightResult({
+      ok: true,
+      buyer: "preflight" in r ? r.buyer : null,
+      reliesOnStatement: "preflight" in r && r.reliesOnStatement === true,
+    })
   } catch (err) {
     return thrownToPreflight(err)
   }
@@ -915,8 +929,9 @@ export interface DraftsUpdateInput {
   applies?: "this_month" | "from_now_on"
   put_back?: boolean
   if_unchanged_since?: string
-  /** What this invoice bills when the new buyer also pays a live Stripe subscription (a person's statement). */
-  billsOtherThanStripe?: string | null
+  /** A person's statement of what this invoice bills when the new buyer also pays a live Stripe
+   *  subscription (issuer-guard.ts), by id: only a person writes it. */
+  billsOtherStatementId?: string | null
 }
 
 /** Update a draft, for in-app callers that hold no approval to park (the tool runs draftsUpdateTool). */
@@ -1006,6 +1021,36 @@ async function schedulePatchFrom(ctx: MutationsCtx, rd: RunDraft, applies: Appli
   const draft = (await ctx.db.findOne("documents", String(rd.draft.id))) as Row
   const lines = await runDraftLines(ctx, String(draft.id))
   const label = String(rd.run.period_label ?? "")
+  // A line with no rate of its own is taxed at issue by the draft's treatment. The schedule keeps
+  // a rate on every line, so it takes that one: never 0, which would bill the next months untaxed.
+  const unrated = lines.some((l) => l.tax_rate_bp === null || l.tax_rate_bp === undefined)
+  const issuer = unrated
+    ? await findIssuerProfile(ctx.db, String(draft.issuer_profile_id ?? ""))
+    : null
+  const refs = (draft.external_refs ?? {}) as Row
+  const taxCountry =
+    typeof refs.tax_country === "string" && refs.tax_country.trim() !== ""
+      ? refs.tax_country
+      : ((draft.counterparty_country as string | null) ?? null)
+  const classification = issuer
+    ? classifyLines(
+        {
+          issuer_country: issuer.country,
+          counterparty_country: taxCountry,
+          has_vat_id: !!draft.counterparty_vat_id,
+        },
+        lines.map((l) => ({ line_kind: (l.line_kind as string | null) ?? "service" })),
+      )
+    : null
+  const rateOf = (l: Row): number => {
+    if (l.tax_rate_bp !== null && l.tax_rate_bp !== undefined) return Number(l.tax_rate_bp)
+    if (!classification)
+      return refuse(
+        "rate_unknown",
+        `A line of draft ${String(draft.id)} has no VAT rate and its issuer could not be read, so the schedule was not changed. Give the line its tax_rate_bp.`,
+      )
+    return lineRateBp(classification, { line_kind: (l.line_kind as string | null) ?? "service" })
+  }
   const patch: Row = {
     applies,
     // The schedule's version this change was made on: approval writes it only onto that version.
@@ -1018,7 +1063,7 @@ async function schedulePatchFrom(ctx: MutationsCtx, rd: RunDraft, applies: Appli
         : String(l.description ?? ""),
       qty: Number(l.quantity),
       unit_price_minor: Number(l.unit_price_minor),
-      vat_bp: l.tax_rate_bp === null || l.tax_rate_bp === undefined ? 0 : Number(l.tax_rate_bp),
+      vat_bp: rateOf(l),
       line_kind: l.line_kind ?? "service",
     })),
   }
@@ -1125,10 +1170,16 @@ async function updateRunDraft(
   }
   const beforeLines = await runDraftLines(ctx, draftId)
   const notes: string[] = []
+  let keptPastEnd = false
   if (input.put_back) {
-    const { restoredEndsOn } = await putBack(ectx, rd)
-    if (restoredEndsOn !== undefined)
-      notes.push(`The schedule's end is back to ${restoredEndsOn ?? "none"}.`)
+    const back = await putBack(ectx, rd)
+    keptPastEnd = back.endsBefore
+    if (back.restoredEndsOn !== undefined)
+      notes.push(`The schedule's end is back to ${back.restoredEndsOn ?? "none"}.`)
+    if (back.restoredRows > 0)
+      notes.push(
+        `Its row${back.restoredRows === 1 ? "" : "s"} in ${back.restoredRows === 1 ? "a later month-end run is" : `${back.restoredRows} later month-end runs are`} back in ${back.restoredRows === 1 ? "its run" : "their runs"} too.`,
+      )
   }
   if (keys.length > 0) {
     const written = await updatePlainDraft(ctx, { draft_id: draftId, patch }, mode)
@@ -1174,7 +1225,7 @@ async function updateRunDraft(
       ? {
           noteRemove: [LAST_INVOICE, SCHEDULE_PAUSED, SCHEDULE_ENDED],
           // Put back while its schedule is paused or ended: the row issues with the run anyway.
-          ...(rd.schedule?.status === "paused" || rd.schedule?.status === "ended"
+          ...(rd.schedule?.status === "paused" || rd.schedule?.status === "ended" || keptPastEnd
             ? { noteAdd: [KEPT_AFTER_STOP] }
             : {}),
         }
@@ -1232,17 +1283,12 @@ async function updateDraft(
   refuseUnknownFields(input.draft_id, input.patch)
   // A new buyer on an invoice draft meets the issuer guard, as a new draft does.
   const p = input.patch ?? {}
+  let statement: UsableStatement | null = null
   if ("counterparty_contact_id" in p || "counterparty_email" in p) {
     const current = await getDraft(ctx.db, input.draft_id)
-    if (
-      current &&
-      current.type === "invoice" &&
-      !current.shopify_order_id &&
-      !current.external_refs?.shopify_order_id
-    ) {
-      const held = await guardDraftIssuer(
+    if (current && current.type === "invoice") {
+      statement = await guardDraftIssuer(
         ctx,
-        "invoicing:drafts_update",
         {
           contactId:
             ("counterparty_contact_id" in p
@@ -1251,13 +1297,13 @@ async function updateDraft(
           email:
             ("counterparty_email" in p ? p.counterparty_email : current.counterparty_email) ?? null,
         },
-        input.billsOtherThanStripe,
-        mode,
-        input,
+        input.billsOtherStatementId,
+        input.draft_id,
+        current.shopify_order_id ?? current.external_refs?.shopify_order_id,
       )
-      if (held) return held
     }
   }
+  const reliesOnStatement = statement !== null
   if ("lines" in p || "currency" in p || "type" in p || "external_refs" in p) {
     const linked = (await ctx.db.findOne("documents", input.draft_id)) as Row | null
     const keyed = linked
@@ -1283,12 +1329,14 @@ async function updateDraft(
     if (locked) throw new Error(`${locked.error.code}: ${locked.error.message}`)
   }
   const rd = await runDraftOf(ctx, input.draft_id)
-  if (rd) return updateRunDraft(ctx, input, mode, rd)
-  const out = await updatePlainDraft(
-    ctx,
-    { draft_id: input.draft_id, patch: input.patch ?? {} },
-    mode,
-  )
+  const out = rd
+    ? await updateRunDraft(ctx, input, mode, rd)
+    : await updatePlainDraft(ctx, { draft_id: input.draft_id, patch: input.patch ?? {} }, mode)
+  if ("preflight" in out) return { ...out, reliesOnStatement }
+  // Changed: the draft holds the statement its new buyer passed on.
+  if (statement && (out as { status?: unknown }).status !== "pending_approval")
+    await bindStatement(ctx, statement, input.draft_id)
+  if (rd) return out
   // The edit is in: an issue card still waiting on this draft is redrawn from it.
   if (!("preflight" in out) && !("approval_id" in out)) {
     const fresh = await getDraft(ctx.db, input.draft_id)

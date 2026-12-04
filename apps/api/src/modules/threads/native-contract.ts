@@ -8,8 +8,8 @@
 // editMessage, deleteMessage, listReplies, markRepliesRead), reaction.ts,
 // participant.ts and mentions-routes.ts.
 //
-// Timestamps are strings on the wire (ISO from a Date, Postgres text from a raw
-// row); jsonb columns are loose objects (their keys are open).
+// Timestamps are ISO 8601 strings on the wire (from a Date, or from a raw row
+// through the pool's parser, db/iso-timestamps.ts); jsonb columns are loose objects (their keys are open).
 import {
   addParticipantSchema,
   addReactionSchema,
@@ -21,9 +21,9 @@ import {
   updateThreadStateSchema,
 } from "@liaison/shared"
 import { z } from "zod"
-import { registerNativeRoute } from "~/lib/native-contract"
+import { nativeTimestamp, registerNativeRoute } from "~/lib/native-contract"
 
-const timestamp = z.string()
+const timestamp = nativeTimestamp
 
 /** P4b-D8: the requester's 1:1 chat with one agent (their personal agent when omitted). */
 export const createAgentDmSchema = z.object({ agentId: z.string().uuid().optional() })
@@ -317,6 +317,19 @@ export const postedMessageSchema = z.object({
   ...messageCore,
   /** Thread type at send time: `agent_chat` marks a 1:1 agent conversation. */
   threadType: z.string(),
+  /**
+   * The people the message @-mentioned who may not see the record its thread
+   * belongs to (a private contact's discussion): neither seated nor notified,
+   * so the writer can be told. Null when nobody was left out; absent on a
+   * retried post's answer.
+   */
+  mentionsWithoutAccess: z
+    .object({
+      kindLabel: z.string(),
+      people: z.array(z.object({ id: z.string(), name: z.string() })),
+    })
+    .nullable()
+    .optional(),
 })
 
 registerNativeRoute({

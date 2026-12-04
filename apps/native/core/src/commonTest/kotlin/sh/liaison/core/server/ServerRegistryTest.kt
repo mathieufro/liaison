@@ -87,4 +87,20 @@ class ServerRegistryTest {
         assertNull(registry.current())
         assertEquals(emptyList(), registry.servers())
     }
+
+    @Test
+    fun aDebugBuildReopensOnItsEmulatorHostServer() {
+        // P8-F41: a debug build signed in to the emulator host came back on the sign-in after
+        // a cold start, because current() parsed the saved origin without the build's policy.
+        val store = InMemorySecureStore()
+        val emulator = ServerOrigin.parse("http://10.0.2.2:3905", allowEmulatorHost = true)!!
+        ServerRegistry(store, allowEmulatorHost = true).add(emulator)
+
+        assertEquals(emulator, ServerRegistry(store, allowEmulatorHost = true).current())
+        assertNull(ServerRegistry(store).current(), "a release build still refuses plain http to the emulator host")
+        val https = ServerOrigin.parse("a.example.com")!!
+        val release = ServerRegistry(InMemorySecureStore())
+        release.add(https)
+        assertEquals(https, release.current(), "https servers are unchanged")
+    }
 }

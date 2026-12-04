@@ -258,7 +258,7 @@ struct InvolvedTaskRow: View {
 struct StatusPill: View {
     let label: String
     var body: some View {
-        Text(label)
+        Text(verbatim: ProjectStatusText.display(label))
             .font(.caption.weight(.medium))
             .padding(.horizontal, 8)
             .padding(.vertical, 2)

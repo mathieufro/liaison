@@ -6,7 +6,7 @@
 
 import { appFrameDocument, appFramePolicy } from "@liaison/shared"
 import { describe, expect, it } from "vitest"
-import { frameDocumentNonce } from "./build-app-frame"
+import { compileFrameStylesheet, frameDocumentNonce, frameStylesheet } from "./build-app-frame"
 
 const directive = (policy: string, name: string) =>
   policy
@@ -62,5 +62,26 @@ describe("the frame document's nonce", () => {
     expect(a).toMatch(/^[0-9a-f]{36}$/)
     expect(frameDocumentNonce("(()=>{})()")).toBe(a)
     expect(frameDocumentNonce("(()=>{1})()")).not.toBe(a)
+  })
+})
+
+describe("the native frame stylesheet", () => {
+  it("is the web app's own CSS: both themes' variables, the base text, no font faces", async () => {
+    const css = await compileFrameStylesheet()
+    // Dark is the root's; light is data-theme's, which the frame runtime sets from appearance.
+    expect(css).toMatch(/:root[^{]*\{[^}]*--color-bg:#111113/)
+    expect(css).toMatch(
+      /\[data-theme=["']?light["']?\]\{[^}]*color-scheme:light[^}]*--color-bg:#fafafa/,
+    )
+    expect(css).toContain("color-scheme:dark")
+    expect(css).toMatch(/body\{[^}]*color:var\(--color-text\)/)
+    expect(css).not.toContain("@font-face")
+    expect(css).not.toMatch(/url\(["']?\/?assets\//)
+  }, 60_000)
+
+  it("drops font faces and keeps every other rule", () => {
+    expect(
+      frameStylesheet('@font-face{font-family:"G";src:url(/a.woff2)}a{color:red}@font-face {x:y}'),
+    ).toBe("a{color:red}")
   })
 })

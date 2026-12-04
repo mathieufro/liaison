@@ -138,7 +138,8 @@ fun ContactsPage(
     title: String,
     offline: Boolean,
     testTag: String,
-    onBack: () -> Unit,
+    /** Back to the list; null when the list shows beside the page (wide windows). */
+    onBack: (() -> Unit)?,
     toasts: SnackbarHostState? = null,
     actions: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
@@ -149,8 +150,10 @@ fun ContactsPage(
             TopAppBar(
                 title = { Text(title) },
                 navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.testTag(AppTags.BACK)) {
-                        Icon(AppIcons.ArrowBack, contentDescription = stringResource(R.string.kernel_back))
+                    if (onBack != null) {
+                        IconButton(onClick = onBack, modifier = Modifier.testTag(AppTags.BACK)) {
+                            Icon(AppIcons.ArrowBack, contentDescription = stringResource(R.string.kernel_back))
+                        }
                     }
                 },
                 actions = { actions() },

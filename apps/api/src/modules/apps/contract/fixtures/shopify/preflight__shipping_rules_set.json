@@ -1,0 +1,61 @@
+{
+  "entry": "preflight:shipping_rules_set",
+  "params": {
+    "config": {
+      "grid": {
+        "source": "config",
+        "currency": "USD",
+        "services": [
+          {
+            "name": "Standard",
+            "zones": [
+              {
+                "name": "Home",
+                "countries": ["US"],
+                "brackets": [
+                  {
+                    "maxGrams": 2000,
+                    "price": 9.5
+                  },
+                  {
+                    "minGrams": 2000,
+                    "price": 19
+                  }
+                ]
+              },
+              {
+                "name": "World",
+                "restOfWorld": true,
+                "brackets": [
+                  {
+                    "price": 35
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "rules": [
+        {
+          "name": "home-free-over-100",
+          "when": {
+            "destination": {
+              "countries": ["US"]
+            },
+            "minItems": 2,
+            "minSubtotal": {
+              "shopCurrency": 100
+            }
+          },
+          "action": {
+            "type": "free"
+          },
+          "title": "Free shipping"
+        }
+      ]
+    }
+  },
+  "recordedFrom": "scripted from shopify.dev's documented answers, record-shipping",
+  "calls": []
+}

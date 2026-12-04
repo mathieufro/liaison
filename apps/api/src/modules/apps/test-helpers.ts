@@ -370,9 +370,9 @@ export function mockAppContext(opts: MockAppContextOpts): MockAppContext {
         }
       }),
     },
-    // A person's own turn with no agent, unless a test says otherwise.
+    // A person's own click with no agent, unless a test says otherwise.
     turn: {
-      get: mock(async () => ({ agentId: null, hasPerson: true })),
+      get: mock(async () => ({ agentId: null, hasPerson: true, origin: "human-ui" as const })),
     },
     approvals: {
       restagePayload: mock(

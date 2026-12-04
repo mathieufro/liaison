@@ -318,14 +318,6 @@ function gidShort(v: unknown): string {
   return m?.[1] ?? s
 }
 
-/** Best-effort human label for an entity reference: prefer a real name/title param,
- *  else fall back to the shortened gid so the card is never blank. */
-function entityLabel(idLike: unknown, titleLike?: unknown): string {
-  const title = str(titleLike)
-  if (title) return title
-  return gidShort(idLike)
-}
-
 // ─── Generic payload-field renderer (no card may claim "no changes" while fields exist) ──
 //
 // Every update summarizer used to render a hand-picked whitelist of fields and collapse
@@ -1898,5 +1890,135 @@ export function summarizeStaffOverridesDelete(params: unknown): Promise<Approval
     kind: "staff_overrides_delete",
     title: `Remove Shopify staff-attribution override ${str(p.id) ?? "(unknown)"}`,
     lines: [`Override id: ${str(p.id) ?? "(unknown)"}`],
+  })
+}
+
+// ─── Shipping rates ───────────────────────────────────────────────────────────
+
+function describeShippingAction(action: unknown): string {
+  if (!isRec(action)) return "(no action)"
+  switch (action.type) {
+    case "free":
+      return "free"
+    case "fixed":
+      return `price ${String(action.price)}`
+    case "cap":
+      return `capped at ${String(action.price)}`
+    case "percent_off":
+      return `${String(action.percent)}% off`
+    case "surcharge":
+      return `plus ${String(action.amount)}`
+    case "hide":
+      return "hidden"
+    default:
+      return String(action.type)
+  }
+}
+
+const listOf = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []
+
+/** A money bound as the approver reads it: "100 (shop) / USD 150". */
+function describeMoneyBound(bound: unknown): string {
+  if (!isRec(bound)) return "?"
+  const parts: string[] = []
+  if (typeof bound.shopCurrency === "number") parts.push(`${bound.shopCurrency} (shop)`)
+  if (isRec(bound.perCurrency)) {
+    for (const [code, v] of Object.entries(bound.perCurrency)) parts.push(`${code} ${String(v)}`)
+  }
+  return parts.join(" / ") || "?"
+}
+
+/** Which lines a line condition names: "SKU A, tag bulky". */
+function describeLineMatch(match: unknown): string {
+  if (!isRec(match)) return "?"
+  const parts = [
+    ...listOf(match.productIds).map((v) => `product ${v}`),
+    ...listOf(match.variantIds).map((v) => `variant ${v}`),
+    ...listOf(match.skus).map((v) => `SKU ${v}`),
+    ...listOf(match.tags).map((v) => `tag ${v}`),
+  ]
+  return parts.join(", ") || "?"
+}
+
+/** A rule's conditions, compactly, so the approver sees when each rule applies. */
+function describeShippingConditions(when: unknown): string {
+  if (!isRec(when)) return "always"
+  const parts: string[] = []
+  const d = isRec(when.destination) ? when.destination : null
+  if (d) {
+    if (listOf(d.countries).length) parts.push(`to ${listOf(d.countries).join(", ")}`)
+    if (d.restOfWorld === true) parts.push("to the rest of the world")
+    if (listOf(d.excludeCountries).length)
+      parts.push(`not to ${listOf(d.excludeCountries).join(", ")}`)
+    if (listOf(d.provinces).length) parts.push(`provinces ${listOf(d.provinces).join(", ")}`)
+    if (listOf(d.zipPrefixes).length)
+      parts.push(`postal codes ${listOf(d.zipPrefixes).join(", ")}*`)
+  }
+  const counted = when.countNonShipping === true ? " (non-shipping lines counted)" : ""
+  if (typeof when.minItems === "number") parts.push(`at least ${when.minItems} items${counted}`)
+  if (typeof when.maxItems === "number") parts.push(`at most ${when.maxItems} items${counted}`)
+  if (when.minSubtotal !== undefined)
+    parts.push(`subtotal from ${describeMoneyBound(when.minSubtotal)}${counted}`)
+  if (when.maxSubtotal !== undefined)
+    parts.push(`subtotal up to ${describeMoneyBound(when.maxSubtotal)}${counted}`)
+  if (
+    counted &&
+    typeof when.minItems !== "number" &&
+    typeof when.maxItems !== "number" &&
+    when.minSubtotal === undefined &&
+    when.maxSubtotal === undefined
+  )
+    parts.push("non-shipping lines counted")
+  if (typeof when.minWeightGrams === "number") parts.push(`from ${when.minWeightGrams} g`)
+  if (typeof when.maxWeightGrams === "number") parts.push(`up to ${when.maxWeightGrams} g`)
+  if (when.anyLine !== undefined) parts.push(`a line is ${describeLineMatch(when.anyLine)}`)
+  if (when.noLine !== undefined) parts.push(`no line is ${describeLineMatch(when.noLine)}`)
+  if (when.onlyLines !== undefined) parts.push(`every line is ${describeLineMatch(when.onlyLines)}`)
+  if (listOf(when.excludeCustomerTags).length)
+    parts.push(`not for customers tagged ${listOf(when.excludeCustomerTags).join(", ")}`)
+  return parts.length > 0 ? parts.join("; ") : "always"
+}
+
+export function summarizeShippingRulesSet(params: unknown): Promise<ApprovalSummaryShape> {
+  const p = isRec(params) ? params : {}
+  const config = isRec(p.config) ? p.config : {}
+  const grid = isRec(config.grid) ? config.grid : {}
+  const rules = Array.isArray(config.rules) ? config.rules : []
+  const lines = [
+    `Price grid: ${grid.source === "config" ? "written in the config" : "the shop's delivery profile"}`,
+    ...rules.map((r, i) => {
+      const rule = isRec(r) ? r : {}
+      const services = Array.isArray(rule.services) ? ` (${rule.services.join(", ")})` : ""
+      const when = describeShippingConditions(rule.when)
+      const scope = when === "always" ? ", always" : ` when ${when}`
+      return `${i + 1}. ${String(rule.name ?? "?")}${services}: ${describeShippingAction(rule.action)}${scope}`
+    }),
+  ]
+  if (rules.length === 0) lines.push("No rule: every rate is the grid price")
+  return Promise.resolve({
+    kind: "shipping_rules_set",
+    title: "Replace the shipping rate rules",
+    subtitle: "Applies to the rates buyers see at checkout",
+    lines,
+  })
+}
+
+export function summarizeCarrierServiceRegister(params: unknown): Promise<ApprovalSummaryShape> {
+  const p = isRec(params) ? params : {}
+  const lines = [
+    `Carrier service: ${typeof p.name === "string" ? p.name : "Liaison shipping rates"}`,
+  ]
+  if (typeof p.callback_base_url === "string") lines.push(`Server: ${p.callback_base_url}`)
+  lines.push(
+    p.attach_to_profile === false
+      ? "Not added to any shipping zone"
+      : "Added to every zone of the delivery profile that lacks it",
+  )
+  return Promise.resolve({
+    kind: "carrier_service_register",
+    title: "Let Shopify ask Liaison for shipping rates",
+    subtitle: "Checkout shows the rates Liaison computes",
+    lines,
   })
 }

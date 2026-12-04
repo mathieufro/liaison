@@ -2,6 +2,7 @@
 package sh.liaison.mobile.apphost
 
 import android.content.ComponentCallbacks2
+import android.os.MessageQueue
 import android.webkit.WebView
 
 /**
@@ -26,6 +27,22 @@ class WebViewPool(
 
     val size: Int get() = ready.size
 
+    private var idleQueued = false
+    private var drained = false
+
+    /**
+     * Fills the pool at [queue]'s next idle moment, once (the signed-in shell asks for it); a
+     * pool drained meanwhile (sign-out, memory) stays empty.
+     */
+    fun prewarmWhenIdle(queue: MessageQueue) {
+        if (idleQueued) return
+        idleQueued = true
+        queue.addIdleHandler {
+            if (!drained) prewarm()
+            false
+        }
+    }
+
     /** A fresh web view: one made ahead, else a new one. The pool refills later. */
     fun acquire(): WebView {
         val view = ready.removeFirstOrNull() ?: make()
@@ -47,6 +64,7 @@ class WebViewPool(
 
     /** Every prewarmed view destroyed (sign-out, memory pressure). */
     fun drain() {
+        drained = true
         while (ready.isNotEmpty()) release(ready.removeFirst())
         started = false
     }

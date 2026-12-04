@@ -73,6 +73,8 @@ android {
         versionCode = providers.gradleProperty("liaison.versionCode").orNull?.toInt() ?: 1
         // The same marketing version as the iOS app (MARKETING_VERSION; P2W-18).
         versionName = "2.0.0"
+        // The add-on parity gate's harness (src/androidTest/.../parity, T6.4): debug test APK only.
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         val releaseTag = providers.gradleProperty("liaison.releaseTag").orNull.orEmpty()
         require(Regex("""^(nightly-\d{8}|v\d+\.\d+\.\d+)?$""").matches(releaseTag)) {
             "liaison.releaseTag must be nightly-YYYYMMDD or vX.Y.Z, got '$releaseTag'"
@@ -158,8 +160,8 @@ androidComponents {
 }
 
 /**
- * The add-on container's web assets (assets/apphost/: app-host.html, app-host.js, app-frame.html)
- * are built from apps/web/src/app-frame at build time (build-logic GenerateAppHostAssets, which
+ * The add-on container's web assets (assets/apphost/: app-host.html, app-host.js with the frame
+ * stylesheet, app-frame.html) are built from apps/web at build time (build-logic GenerateAppHostAssets, which
  * runs `bun scripts/build-app-frame.ts --native-host`) and never committed.
  */
 androidComponents {
@@ -168,6 +170,14 @@ androidComponents {
             webDir.set(rootProject.layout.projectDirectory.dir("../web"))
             frameSources.set(rootProject.layout.projectDirectory.dir("../web/src/app-frame"))
             sharedSources.set(rootProject.layout.projectDirectory.dir("../../packages/shared/src"))
+            val repo = rootProject.layout.projectDirectory.dir("../..")
+            styleSources.from(
+                repo.dir("apps/web/src"),
+                repo.file("apps/web/index.html"),
+                repo.file("apps/web/public/privacy.html"),
+                repo.dir("packages/app-ui/src"),
+                fileTree(repo.dir("bundled-apps")) { include("*/src/**/*.ts", "*/src/**/*.tsx") },
+            )
         }
         variant.sources.assets?.addGeneratedSourceDirectory(task, sh.liaison.build.GenerateAppHostAssets::outputDir)
     }
@@ -221,6 +231,10 @@ dependencies {
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.roborazzi.junit.rule)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+    // The add-on parity gate's harness (instrumented, never in a release APK).
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.uiautomator)
 }
 
 /**

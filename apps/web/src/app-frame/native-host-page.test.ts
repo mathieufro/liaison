@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import {
   MAX_NATIVE_BLOB_BYTES,
   MAX_NATIVE_MESSAGE_CHARS,
+  NATIVE_FRAME_CSS,
   NATIVE_HOST_PAGE_POLICY,
   nativeChannel,
   nativeHostPageDocument,
@@ -16,7 +17,7 @@ afterEach(() => {
   document.body.innerHTML = ""
 })
 
-function harness() {
+function harness(css = "") {
   const sent: string[] = []
   let deliver: (text: string) => void = () => {}
   const listeners: Array<(event: MessageEvent) => void> = []
@@ -26,12 +27,16 @@ function harness() {
       if (type === "message") listeners.push(listener)
     },
   } as unknown as Window & typeof globalThis
-  const frame = startNativeHostPage(win, {
-    send: (text) => sent.push(text),
-    onReceive: (listener) => {
-      deliver = listener
+  const frame = startNativeHostPage(
+    win,
+    {
+      send: (text) => sent.push(text),
+      onReceive: (listener) => {
+        deliver = listener
+      },
     },
-  })
+    { css },
+  )
   const toFrame: unknown[] = []
   const frameWindow = { postMessage: (message: unknown) => toFrame.push(message) }
   Object.defineProperty(frame, "contentWindow", { value: frameWindow })
@@ -78,6 +83,29 @@ describe("the native host page", () => {
       { t: "dropped", reason: "out-of-schema" },
       { t: "dropped", reason: "oversized" },
     ])
+  })
+
+  it("gives init the stylesheet it ships with, theme variables and all, never one from native", () => {
+    const css = ":root{--color-bg:#111113}[data-theme=light]{--color-bg:#fafafa}"
+    const { deliver, toFrame } = harness(css)
+    for (const theme of ["dark", "light"]) {
+      deliver(
+        JSON.stringify({
+          t: "frame",
+          m: { kind: "init", theme, css: "body{background:url(https://x.test/a)}" },
+        }),
+      )
+      deliver(JSON.stringify({ t: "frame", m: { kind: "appearance", theme, fontScale: 1.5 } }))
+    }
+    expect(toFrame).toEqual([
+      { kind: "init", theme: "dark", css: `${css}\n${NATIVE_FRAME_CSS}` },
+      { kind: "appearance", theme: "dark", fontScale: 1.5 },
+      { kind: "init", theme: "light", css: `${css}\n${NATIVE_FRAME_CSS}` },
+      { kind: "appearance", theme: "light", fontScale: 1.5 },
+    ])
+    // Text follows the system size; the page under the frame is the native screen.
+    expect(NATIVE_FRAME_CSS).toContain("var(--liaison-font-scale, 1)")
+    expect(NATIVE_FRAME_CSS).toContain("background-color:transparent")
   })
 
   it("posts native answers to the frame and turns blob answers into a Blob", async () => {

@@ -12,7 +12,11 @@
 // The request bodies are the routes' own validation (routes.ts imports them).
 // Several writes answer bare (`{ok: true}`, `{id}`), as the web reads them.
 import { z } from "zod"
-import { type NativeRouteContract, registerNativeRoute } from "~/lib/native-contract"
+import {
+  type NativeRouteContract,
+  nativeTimestamp,
+  registerNativeRoute,
+} from "~/lib/native-contract"
 
 /**
  * Sentinel toolName used to store connection-wide role overrides on
@@ -123,7 +127,7 @@ export const connectionAccessSchema = z
 /* Answers                                                                    */
 /* -------------------------------------------------------------------------- */
 
-const timestamp = z.string()
+const timestamp = nativeTimestamp
 
 /** A connection as the routes answer it: no secrets, the custom header names only. */
 const connectionFields = {

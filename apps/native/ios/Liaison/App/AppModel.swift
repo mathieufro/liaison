@@ -75,6 +75,12 @@ final class AppModel {
     private(set) var knowledge: KnowledgeSession?
     /// The agent screens of the current session (P5 T5.5): their notices and realtime changes.
     private(set) var agents: AgentsSession?
+    /// The workspace admin screens of the current session (P5 T5.6): their notices.
+    private(set) var admin: AdminSession?
+    /// The connections and AI screens of the current session (P5 T5.7): notices, provider sign-ins.
+    private(set) var connections: ConnectionsSession?
+    /// The add-ons of the current session (P6 T6.3): their views, slot cards and the Apps index.
+    private(set) var addOns: AddOnsModel?
     /// A calm note about a chat action that did not go through (rolled back).
     var chatToast: ToastMessage?
     private var chatEvents: Task<Void, Never>?
@@ -199,6 +205,15 @@ final class AppModel {
         knowledge?.closeAll()
         knowledge = KnowledgeSession(service: client.knowledge) { [weak self] in self?.isOffline ?? false }
         agents = AgentsSession(service: client.agents) { [weak self] in self?.isOffline ?? false }
+        admin = AdminSession(service: client.admin) { [weak self] in self?.isOffline ?? false }
+        connections?.service.cancelSignIn()
+        connections = ConnectionsSession(service: client.connections, browser: Self.browser(for: client.connections)) { [weak self] in self?.isOffline ?? false }
+        addOns?.close()
+        addOns = AddOnsServices.make(client).map { service in
+            let made = AddOnsModel(service: service)
+            made.open = { [weak self] in self?.push($0) }
+            return made
+        }
         push.cancelOffer()
         phase = .signedIn
         listenToChat(client)
@@ -326,6 +341,11 @@ final class AppModel {
         knowledge?.closeAll()
         knowledge = nil
         agents = nil
+        admin = nil
+        connections?.service.cancelSignIn()
+        connections = nil
+        addOns?.close()
+        addOns = nil
         push.cancelOffer()
         profile = nil
         attention = ListState()
@@ -458,7 +478,22 @@ final class AppModel {
     // ---- links and pushes ----------------------------------------------------------
 
     /// A universal link, a `liaison://` link or a notification's deep link.
+    /// The provider sign-in page's browser: the system's authentication session (the debug
+    /// builds' stand-in server comes back at once).
+    private static func browser(for service: ConnectionsService) -> ConnBrowser {
+        #if DEBUG
+        if service is StubConnectionsService { return StubConnBrowser() }
+        #endif
+        return SystemConnBrowser()
+    }
+
     func open(link: String) {
+        // A connection's or MCP server's sign-in coming back from the browser (D15): the current
+        // session redeems it when it started that flow, else it is dropped. Never routed.
+        if ConnectionsSession.isOAuthLink(link) {
+            if let connections { Task { await connections.complete(link) } }
+            return
+        }
         let route = CoreRouting.route(link: link, current: current, signedIn: signedInServers)
         apply(route, link: link)
     }
@@ -651,6 +686,13 @@ final class AppModel {
     /// Pushes a screen on a tab's stack.
     func push(_ destination: AppDestination, on tab: AppTab) {
         paths[tab] = path(for: tab) + [destination]
+    }
+
+    /// Opens [destination] from the screen showing [source] (nil: the tab's own menu), replacing
+    /// what that screen opened before: a push on a compact width, the detail beside a list on
+    /// a regular one (`ListDetailLayout`).
+    func select(_ destination: AppDestination, in source: AppDestination?, on tab: AppTab) {
+        paths[tab] = ListDetailLayout.select(destination, in: source, path: path(for: tab))
     }
 
     /// The binding a tab's NavigationStack drives.

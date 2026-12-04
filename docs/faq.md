@@ -47,7 +47,7 @@ Claude Code. The desktop app embeds the Claude Agent SDK and sessions use your o
 
 ## Are there phone and desktop apps?
 
-Yes. Desktop apps for macOS and Windows and a mobile shell for iOS and Android wrap the same web app. A computer can only be the desktop app, but a browser or the phone can start sessions on it and approve what they ask. See [Install the desktop and phone apps](getting-started/desktop-and-phone.md).
+Yes. Desktop apps for macOS and Windows wrap the same web app, and native apps for iPhone, iPad and Android give you your conversations, approvals, tickets, mail, calendar and more on the phone. A computer can only be the desktop app, but a browser or the phone can start sessions on it and approve what they ask. See [Install the desktop and phone apps](getting-started/desktop-and-phone.md).
 
 ## How do I back up and upgrade?
 

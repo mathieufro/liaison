@@ -60,6 +60,7 @@ import {
   addAgentParticipant,
   addParticipant,
   joinDiscoverableChannel,
+  mentionedWithoutAnchorAccess,
   removeParticipant,
   resolveLiveAgentIds,
 } from "~/modules/threads/participant"
@@ -607,7 +608,12 @@ async function readPostedMessage(
   params: { orgId: string; threadId: string; messageId: string },
 ): Promise<Record<string, unknown> | null> {
   const [row] = await tx
-    .select({ msg: messagesTable, authorName: usersTable.name, threadType: threadsTable.type })
+    .select({
+      msg: messagesTable,
+      authorName: usersTable.name,
+      threadType: threadsTable.type,
+      threadCreatedFrom: threadsTable.createdFrom,
+    })
     .from(messagesTable)
     .leftJoin(usersTable, eq(usersTable.id, messagesTable.authorId))
     .leftJoin(threadsTable, eq(threadsTable.id, messagesTable.threadId))
@@ -642,6 +648,23 @@ async function readPostedMessage(
     )
     .orderBy(asc(filesTable.ordinal), asc(filesTable.createdAt), asc(filesTable.id))
   const { msg } = row
+  // Who the post @-mentioned but left out, as the first answer said (sendMessage): read
+  // again, read only. A person left out then was not seated, so the same people come back
+  // unless the record was shared with them since.
+  const mentionedUserIds = (msg.mentions ?? []).flatMap((m) => (m.type === "user" ? [m.id] : []))
+  const anchor =
+    row.threadType !== "agent_chat" && mentionedUserIds.length > 0
+      ? threadAnchorRef(row.threadCreatedFrom, params.orgId)
+      : null
+  const mentionsWithoutAccess = anchor
+    ? await mentionedWithoutAnchorAccess(tx, {
+        orgId: params.orgId,
+        threadId: params.threadId,
+        actorUserId: msg.authorId,
+        anchor,
+        userIds: mentionedUserIds,
+      })
+    : null
   return {
     id: msg.id,
     threadId: msg.threadId,
@@ -661,6 +684,7 @@ async function readPostedMessage(
     deletedAt: msg.deletedAt,
     createdAt: msg.createdAt,
     threadType: row.threadType ?? "thread",
+    mentionsWithoutAccess,
     attachments: files,
   }
 }

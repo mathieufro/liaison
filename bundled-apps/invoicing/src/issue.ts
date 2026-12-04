@@ -28,6 +28,13 @@
 // the snapshotted line — this is enforced by storing the values inline on
 // the document_lines row rather than referencing the overlay.
 
+import {
+  type ReverseChargeVatStanding,
+  reverseChargeVatCheck,
+  vatRejectedWords,
+  viesNoEgressWords,
+  viesUnavailableWords,
+} from "./buyer-vat"
 import type { CrossAppExecuteTool } from "./cross-app"
 import type { CustomerKind, Regime } from "./einvoicing/classify"
 import { classifyRegime } from "./einvoicing/classify"
@@ -64,9 +71,11 @@ import { hasLegalOriginal, recordLegalOriginal } from "./legal-originals/record"
 import { documentRollup, lineAmounts, sourceLineTax } from "./money"
 import { numberingSequence } from "./numbering"
 import { dueOn, paymentTermsOf } from "./payment-terms"
+import type { ReadsFetch } from "./reads"
 import type { PlaceOfSupply } from "./sale-tax"
 import { classify, operationLabel } from "./tax"
 import { vatTerritoryOf } from "./vat-territory"
+import { recordViesConfirmation } from "./vies-confirmation"
 
 export type DocumentType = "invoice" | "quote" | "proforma" | "purchase_order" | "credit_note"
 
@@ -92,6 +101,8 @@ export interface IssuerProfile {
   timezone?: string | null
   /** Defaults the `vat_on_debits` flag recorded on each issued document. */
   vat_on_debits_default?: boolean | null
+  /** Under the EUR 10 000 EU-wide threshold, not in the OSS: EU consumers pay the seller's VAT. */
+  vat_eu_b2c_below_threshold?: boolean
   /** Days a customer has to pay, for an invoice with no due date of its own (`payment-terms.ts`). */
   default_payment_terms_days?: number | string | null
   /** Structured seller address and e-invoicing routing (Factur-X BT-34..BT-40). */
@@ -389,6 +400,68 @@ export interface Draft {
  */
 export type DocumentScope = "goods" | "software"
 
+/** Why a VAT number does not earn the reverse charge, as a person reads it. */
+export const STANDING_WORDS: Record<
+  Exclude<ReverseChargeVatStanding, "valid" | "unavailable" | "no_egress">,
+  string
+> = {
+  invalid: "VIES says it is not valid",
+  other_country: "it is not a number of the buyer's member state",
+  rejected: "VIES rejects it as it is written",
+}
+
+/** The refusal code of each standing that is not `valid`. */
+export type VatRefusalCode =
+  | "vat_id_unverified"
+  | "vat_id_malformed"
+  | "vies_unavailable"
+  | "vies_no_egress"
+
+export function vatRefusalCode(
+  standing: Exclude<ReverseChargeVatStanding, "valid">,
+): VatRefusalCode {
+  if (standing === "unavailable") return "vies_unavailable"
+  if (standing === "no_egress") return "vies_no_egress"
+  if (standing === "rejected") return "vat_id_malformed"
+  return "vat_id_unverified"
+}
+
+/** A refusal that waits on VIES itself (an outage, or no outbound access to it), never on the
+ *  number: the automatic paths park it for the retry sweep. */
+export function waitsOnVies(code: string): code is "vies_unavailable" | "vies_no_egress" {
+  return code === "vies_unavailable" || code === "vies_no_egress"
+}
+
+/**
+ * The invoice would charge 0 % VAT under the reverse charge on a VAT number that is not validated:
+ * VIES says it is invalid, it is another member state's number (`vat_id_unverified`), VIES rejects
+ * it as written (`vat_id_malformed`), VIES cannot be reached and no recent confirmation stands in
+ * for it (`vies_unavailable`), or this server cannot reach VIES at all (`vies_no_egress`). The last
+ * two wait on VIES (`waitsOnVies`): the automatic paths park them for the retry sweep. Nothing is
+ * written and no number is used.
+ */
+export class VatIdUnverifiedRefusal extends Error {
+  readonly error: { code: VatRefusalCode; message: string }
+  constructor(
+    readonly vatId: string,
+    readonly taxCountry: string,
+    readonly standing: Exclude<ReverseChargeVatStanding, "valid">,
+    viesError?: string | null,
+  ) {
+    const message =
+      standing === "unavailable"
+        ? viesUnavailableWords(vatId, taxCountry)
+        : standing === "no_egress"
+          ? viesNoEgressWords(vatId, taxCountry)
+          : standing === "rejected"
+            ? vatRejectedWords(vatId, taxCountry, viesError)
+            : `The buyer's VAT number ${vatId} is not validated: ${STANDING_WORDS[standing]}. The reverse charge (0 % VAT) needs a VAT number VIES confirms for the buyer's member state (${taxCountry}), so nothing was issued and no number was used. Check the number with invoicing__vat_validate and correct it, or remove it so the buyer is charged VAT.`
+    super(message)
+    this.name = "VatIdUnverifiedRefusal"
+    this.error = { code: vatRefusalCode(standing), message }
+  }
+}
+
 /** The document would issue at another amount than the one a person approved. Nothing is written. */
 export class AmountChangedRefusal extends Error {
   readonly error: { code: "amount_changed"; message: string }
@@ -680,6 +753,8 @@ export interface IssueCtx {
    * yet, then caches the result into `product_customs_overlay`.
    */
   executeTool?: CrossAppExecuteTool
+  /** Egress, for the VIES check a reverse charge needs (absent: VIES cannot be asked). */
+  fetch?: ReadsFetch
   /** The host's clock in a time zone: the issue date and number year (`issue-date.ts`). */
   time: TimeSurface["time"]
   pdf: {
@@ -1571,6 +1646,24 @@ export async function prepareIssue(ctx: IssueCtx, input: IssueInput): Promise<Pr
     ...draft.external_refs,
     ...(taxCountry && taxCountry !== counterparty.country ? { tax_country: taxCountry } : {}),
     ...(input.place_of_supply ? { place_of_supply: input.place_of_supply } : {}),
+  }
+  // 1b) An invoice's reverse charge only on a validated VAT number: VIES confirms it for the
+  //     buyer's member state (or, while VIES cannot be reached, confirmed it for this buyer
+  //     recently), or nothing is issued. VIES's confirmation is kept on the buyer for the next
+  //     outage. A credit note keeps its original's regime, a purchase order is the org buying, and
+  //     a quote or proforma is no tax document: its invoice is checked.
+  if (classification.treatment === "eu_reverse_charge" && type === "invoice") {
+    const vat = String(counterparty.vat_id ?? "")
+    const check = await reverseChargeVatCheck(ctx, vat, taxCountry, counterparty.contact_id)
+    if (check.standing !== "valid")
+      throw new VatIdUnverifiedRefusal(vat, taxCountry, check.standing, check.vies?.error)
+    if (check.from === "vies" && counterparty.contact_id) {
+      await recordViesConfirmation(ctx.db, {
+        contact_id: counterparty.contact_id,
+        vat,
+        country: taxCountry,
+      })
+    }
   }
   const docDefaultRateBp = classification.default_rate_bp
 

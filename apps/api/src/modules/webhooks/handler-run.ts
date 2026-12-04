@@ -18,6 +18,7 @@ import {
   type webhookHandlers,
 } from "~/modules/apps/app-registries"
 import { createAppContext } from "~/modules/apps/context"
+import type { RunLane } from "~/modules/apps/run-limits"
 import { handlerRunHoldsTx } from "~/modules/apps/run-wide-tx"
 import { loadBundle } from "~/modules/apps/sandbox/bundle-loader"
 import { createSandboxRpcBridge, createSessionRpcBridge } from "~/modules/apps/sandbox/rpc-bridge"
@@ -107,6 +108,8 @@ export async function runWebhookHandler(args: {
   payload: unknown
   headers: Record<string, string>
   timeoutMs?: number
+  /** The sandbox lane: `background` (default) for a delivery, `interactive` for a sync endpoint a caller waits on. */
+  priority?: RunLane
 }): Promise<unknown> {
   const { registration, appName, orgId, scopes, userActorId, payload, headers } = args
   const actor = webhookActorFor(orgId, scopes, userActorId)
@@ -135,6 +138,7 @@ export async function runWebhookHandler(args: {
       // (e.g. Shopify dedups off x-shopify-webhook-id).
       extraArgs: [headers],
       ...(args.timeoutMs ? { timeoutMs: args.timeoutMs } : {}),
+      ...(args.priority ? { priority: args.priority } : {}),
     })
   }
   return withRlsContext(
@@ -168,6 +172,7 @@ export async function runWebhookHandler(args: {
           // (e.g. Shopify dedups off x-shopify-webhook-id).
           extraArgs: [headers],
           ...(args.timeoutMs ? { timeoutMs: args.timeoutMs } : {}),
+          ...(args.priority ? { priority: args.priority } : {}),
         })
       }
       const ctx = createAppContext(appName, "system", orgId, tx)

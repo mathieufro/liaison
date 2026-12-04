@@ -12,9 +12,13 @@
 // A kind's `schema` (JSON Schema), a run's `source`, `errors` and `report`, and a
 // preview's `report` and `named` are open objects on the wire.
 import { z } from "zod"
-import { type NativeRouteContract, registerNativeRoute } from "~/lib/native-contract"
+import {
+  type NativeRouteContract,
+  nativeTimestamp,
+  registerNativeRoute,
+} from "~/lib/native-contract"
 
-const timestamp = z.string()
+const timestamp = nativeTimestamp
 const open = z.record(z.string(), z.unknown())
 
 /* -------------------------------------------------------------------------- */
@@ -59,6 +63,12 @@ const importPreviewBody = z.object({
   version: z.number().int().optional(),
   fileIds: z.array(z.string()).optional(),
   files: z.array(open).optional(),
+  // The route (preview.ts) requires it for a transform: every record's dedup key prefix.
+  sourceLabel: z
+    .string()
+    .regex(/^[a-z0-9][a-z0-9_-]{0,31}$/)
+    .optional(),
+  placeholders: z.boolean().optional(),
 })
 
 /* -------------------------------------------------------------------------- */

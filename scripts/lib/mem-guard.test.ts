@@ -28,6 +28,7 @@ import {
   parseVmStat,
   readAvailableBytes,
   readProcessTable,
+  reclaimableFromLevel,
   startMemGuard,
   sumRss,
   TRIP_FILE_NAME,
@@ -221,6 +222,23 @@ describe("parseVmStat", () => {
 
   it("is null when the page size line is missing", () => {
     expect(parseVmStat("Pages free: 10.")).toBe(null)
+  })
+})
+
+describe("reclaimableFromLevel", () => {
+  const GB = 1024 ** 3
+  it("takes the kernel's free level when it says more than vm_stat (idle apps it compresses)", () => {
+    expect(reclaimableFromLevel(6 * GB, 16 * GB, 77)).toBe(Math.floor(16 * GB * 0.77))
+  })
+  it("never reads less than vm_stat's available", () => {
+    expect(reclaimableFromLevel(9 * GB, 16 * GB, 40)).toBe(9 * GB)
+  })
+  it("falls back to whichever reading exists, and ignores an out-of-range level", () => {
+    expect(reclaimableFromLevel(5 * GB, 16 * GB, undefined)).toBe(5 * GB)
+    expect(reclaimableFromLevel(5 * GB, 16 * GB, 0)).toBe(5 * GB)
+    expect(reclaimableFromLevel(5 * GB, 16 * GB, 140)).toBe(5 * GB)
+    expect(reclaimableFromLevel(null, 16 * GB, 50)).toBe(8 * GB)
+    expect(reclaimableFromLevel(null, 16 * GB, undefined)).toBeNull()
   })
 })
 

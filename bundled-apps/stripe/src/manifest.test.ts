@@ -23,8 +23,8 @@ const CARD_PARAM =
   /[cC]ard_?[nN]umber|[cC][vV][cC]|[cC][vV][vV]|(^|_)([pP]an|PAN)($|_|[A-Z])|Pan($|[A-Z_])|[eE]xpir/
 
 describe("stripe manifest", () => {
-  it("is at version 0.1.48", () => {
-    expect(load().version).toBe("0.1.48")
+  it("is at version 0.1.52", () => {
+    expect(load().version).toBe("0.1.52")
   })
 
   it("paces Stripe calls with the connection's shared limits, never inside a run", () => {
@@ -99,6 +99,7 @@ describe("stripe manifest", () => {
     )
     expect(scopes).toEqual({
       stripe_customers: "customers",
+      customer_links: "customers",
       stripe_subscriptions: "subscriptions",
       stripe_invoices: "invoices",
       stripe_payments: "payments",

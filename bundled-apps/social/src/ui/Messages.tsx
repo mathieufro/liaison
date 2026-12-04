@@ -10,7 +10,7 @@
 import { app } from "@liaison/host"
 import { type Component, createMemo, createResource, createSignal, For, Show } from "solid-js"
 import { type DmWindowTag, dmWindowTag } from "../dm-window"
-import { gatedResultNote } from "./Findings"
+import { gatedResultNote, splitPaneClasses } from "./Findings"
 import {
   Badge,
   type BadgeTone,
@@ -147,14 +147,21 @@ async function loadConversationDetail(conversationId: string): Promise<DmGetResu
 // list was last fetched. The compose box sends with send_dm as the person: their
 // own scope decides, so it sends at once unless an org policy parks it, which the
 // note then says ("Waiting for approval"), never "sent".
+//
+// The detail view (`views.detail.dm_conversation`: the host's detail tab and the native app) hands
+// it only the conversation's `id`, never a row: dm_get then reads it, and a conversation dm_get
+// cannot find says so instead of loading forever.
 export const ConversationDetailPanel: Component<{
-  conversation: ConversationRow | null
+  conversation?: ConversationRow | null
+  /** The conversation's id when mounted as the detail view, with no list row. */
+  id?: string
   /** Called once the conversation was deleted from the inbox. */
   onDeleted?: (conversationId: string) => void
 }> = (props) => {
-  // The source function re-runs whenever `props.conversation?.id` changes,
+  const currentId = (): string | null => props.conversation?.id ?? props.id ?? null
+  // The source function re-runs whenever the conversation id changes,
   // which re-triggers the dm_get fetch — no extra effect needed.
-  const [detail, { refetch }] = createResource(() => props.conversation?.id, loadConversationDetail)
+  const [detail, { refetch }] = createResource(currentId, loadConversationDetail)
   const [reply, setReply] = createSignal("")
   const [busy, setBusy] = createSignal(false)
   const [note, setNote] = createSignal<{ kind: "ok" | "err"; text: string } | null>(null)
@@ -163,7 +170,7 @@ export const ConversationDetailPanel: Component<{
   const [deleteError, setDeleteError] = createSignal<string | null>(null)
 
   const remove = async () => {
-    const conversationId = props.conversation?.id
+    const conversationId = currentId()
     if (!conversationId || deleting()) return
     setDeleting(true)
     setDeleteError(null)
@@ -188,7 +195,7 @@ export const ConversationDetailPanel: Component<{
   )
 
   const send = async () => {
-    const conversationId = props.conversation?.id
+    const conversationId = currentId()
     const body = reply().trim()
     if (!conversationId || !body || busy()) return
     setBusy(true)
@@ -207,11 +214,29 @@ export const ConversationDetailPanel: Component<{
 
   return (
     <Show
-      when={props.conversation}
-      fallback={<EmptyState title="No conversation selected">Pick a conversation.</EmptyState>}
+      when={props.conversation || (detail.state === "ready" && detail.latest?.conversation)}
+      fallback={
+        <Show
+          when={currentId()}
+          fallback={<EmptyState title="No conversation selected">Pick a conversation.</EmptyState>}
+        >
+          <Show
+            when={detail.state === "ready"}
+            fallback={
+              <EmptyState testid="social-conversation-loading" title="Loading conversation">
+                Reading the messages…
+              </EmptyState>
+            }
+          >
+            <EmptyState testid="social-conversation-not-found" title="Conversation not found">
+              This conversation is no longer in the inbox.
+            </EmptyState>
+          </Show>
+        </Show>
+      }
     >
       <div data-testid="social-conversation-detail" class="flex h-full min-h-0 flex-col gap-3 p-4">
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <span class="text-[13px] font-medium text-text">
             {fresh()?.participant_handle ?? "Conversation"}
           </span>
@@ -382,6 +407,9 @@ export const Messages: Component = () => {
     return visible()[0]?.id ?? null
   })
   const selectedRow = createMemo(() => visible().find((r) => r.id === selectedId()) ?? null)
+  // Phone width: the list and the conversation take turns (as in Findings), driven by the RAW
+  // pick so the first row filling the pane by itself never hides the list on a phone.
+  const panes = createMemo(() => splitPaneClasses(selected() !== null))
   // What the agent is told is open: the row the person picked, still listed. The
   // first row filling the pane by itself is not one.
   app.trackOpenRecord("dm_conversation", () => (selected() === selectedId() ? selected() : null))
@@ -401,7 +429,10 @@ export const Messages: Component = () => {
       </For>
       <div class="flex min-h-0 flex-1">
         <div
-          class="w-80 shrink-0 overflow-y-auto border-r border-border-subtle"
+          class={cx(
+            "w-full shrink-0 flex-col overflow-y-auto border-r border-border-subtle",
+            panes().list,
+          )}
           data-testid="social-messages-list"
         >
           <Show
@@ -437,7 +468,22 @@ export const Messages: Component = () => {
             </For>
           </Show>
         </div>
-        <div class="min-w-0 flex-1 overflow-y-auto">
+        <div
+          data-testid="social-messages-detail"
+          class={cx("min-w-0 flex-1 flex-col overflow-y-auto", panes().detail)}
+        >
+          {/* Phone only: the conversation took the viewport from the list, so it carries the
+              way back. */}
+          <Show when={selected() !== null}>
+            <button
+              type="button"
+              data-testid="social-messages-back"
+              class="min-h-11 self-start px-3 text-[12.5px] text-text-secondary md:hidden"
+              onClick={() => setSelected(null)}
+            >
+              Back to conversations
+            </button>
+          </Show>
           <ConversationDetailPanel
             conversation={selectedRow()}
             onDeleted={(id) => {

@@ -14,9 +14,9 @@ import {
   nodeSessionCommandSchema,
 } from "@liaison/shared"
 import { z } from "zod"
-import { registerNativeRoute } from "~/lib/native-contract"
+import { nativeTimestamp, registerNativeRoute } from "~/lib/native-contract"
 
-const timestamp = z.string()
+const timestamp = nativeTimestamp
 
 /** One session row (publicRow): never its folder path. */
 export const nodeSessionRowSchema = z.object({

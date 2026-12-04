@@ -27,6 +27,12 @@ process.env.ALLOW_INSECURE_PUSH ||= "true"
 process.env.AUTH_ENUMERATION_FLOOR_MS ||= "0"
 process.env.MONITOR_TOKEN ||= "test-monitor-token-0123456789abcdef0123456789"
 
+// EU VIES VAT checks from sandboxed apps are answered by the test stand-in
+// (modules/apps/sandbox/bridge/test-vies.ts), as on the e2e servers (worker-env.ts): an
+// in-process test that issues an EU reverse-charge invoice must not depend on the live
+// service being up, nor on what it says about a made-up number.
+process.env.LIAISON_TEST_VIES_STUB ||= "1"
+
 // Mailbox encryption: the suites are written against private (zero-access)
 // mailboxes unless a case picks managed itself (mailbox-crypto/mode-switch.test.ts).
 // Unset, the deployment default is `auto` and resolves to managed, so a

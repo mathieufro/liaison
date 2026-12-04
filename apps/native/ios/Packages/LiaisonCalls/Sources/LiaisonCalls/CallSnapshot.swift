@@ -48,6 +48,9 @@ public struct CallSnapshot: Sendable, Equatable, Identifiable {
         self.participants = participants
     }
 
+    /// This device presents its screen (its own tile publishes a screen track).
+    public var presenting: Bool { participants.first(where: \.isLocal)?.sharing ?? false }
+
     /// Ringing is not live; joining (connecting) and connected are.
     public var isLive: Bool { phase == .connecting || phase == .connected }
 

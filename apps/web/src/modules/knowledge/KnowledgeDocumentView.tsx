@@ -355,6 +355,21 @@ const KnowledgeDocumentView: Component<{ entityId: string; folder?: DocumentInFo
     }
     if (setupFor !== d.id) return
     const draft = opened.restore ?? opened.conflict
+    // Someone's save that reached this view while its drafts were opening found no saver
+    // yet and was dropped (the store moved on; the effect below runs only on the next
+    // change): with no draft of ours, the page opens on that newer text.
+    const latest = untrack(() => knowledgeStore.documentsById[d.id] as SavedRow | undefined)
+    if (
+      !draft &&
+      latest &&
+      typeof latest.revision === "number" &&
+      typeof latest.body === "string" &&
+      latest.revision > d.revision
+    ) {
+      d = { ...d, ...latest, body: latest.body, title: latest.title }
+      const newer = d
+      mutate((row) => (isRow(row) ? ({ ...row, ...newer } as Fetched) : row))
+    }
     setEditorText(draft ? draft.body : d.body)
     if (draft && titleEl) titleEl.textContent = draft.title || d.title
     const s = makeSaver(api, userId, d, drafts, liveness)

@@ -680,6 +680,9 @@ export async function agreementUpdate(ctx: AgreementsCtx, p: UpdateParams) {
   const shares = allShares.filter((s) => !s.removed_at)
   let accessBatch: DbBatchOp[] = []
   let accessNow: { orgAccess: OrgAccess; list: ShareEntry[] } | null = null
+  // Taking people off what they could see does not reach back into their mailboxes: said when the
+  // change is made, so nobody believes the earlier mail went away with it.
+  let pastMail: string | null = null
   if (accessChange) {
     const orgAccess = (p.org_access ?? row.org_access ?? "editor") as OrgAccess
     if (!mayChangeAccess(user, (row.org_access ?? "editor") as OrgAccess, shares))
@@ -696,6 +699,12 @@ export async function agreementUpdate(ctx: AgreementsCtx, p: UpdateParams) {
         "INVALID_SHARES",
         "Each person on the list needs a user id and the role viewer or editor. Nothing was changed.",
       )
+    const listed = new Set(list.map((e) => e.user_id))
+    const narrows =
+      orgAccess === "none" &&
+      ((row.org_access ?? "editor") !== "none" || shares.some((s) => !listed.has(s.user_id)))
+    if (narrows)
+      pastMail = `Mail and notifications already sent about ${row.number} stay in the mailboxes they reached: this change hides it from now on and recalls nothing sent before.`
     // An agent never changes who can see a document on its own: a person decides.
     if (agent !== null && !ctx.approval) {
       if (!ctx.requestApproval)
@@ -712,6 +721,7 @@ export async function agreementUpdate(ctx: AgreementsCtx, p: UpdateParams) {
             `Agreement: ${row.number} "${row.title}"`,
             `Organization access: ${row.org_access ?? "editor"} to ${orgAccess}`,
             `People: ${list.map((s) => `${s.user_id} (${s.role})`).join(", ") || "(none)"}`,
+            ...(pastMail ? [pastMail] : []),
           ],
         },
         current_payload: p,
@@ -808,7 +818,8 @@ export async function agreementUpdate(ctx: AgreementsCtx, p: UpdateParams) {
   if (accessNow) await emitAccessChanged(ctx, row.id, accessNow.orgAccess, accessNow.list)
   return {
     status: "ok",
-    message: `Draft ${row.number} was saved${accessChange ? "; who can see it changed" : ""}${replaced ? `; version ${replaced.version} was replaced and its ${replaced.revoked} open link(s) withdrawn, its signatures kept` : ""}. Next: agreement_prepare to check it.`,
+    message: `Draft ${row.number} was saved${accessChange ? "; who can see it changed" : ""}${replaced ? `; version ${replaced.version} was replaced and its ${replaced.revoked} open link(s) withdrawn, its signatures kept` : ""}.${pastMail ? ` ${pastMail}` : ""} Next: agreement_prepare to check it.`,
+    ...(pastMail ? { access_notice: pastMail } : {}),
   }
 }
 

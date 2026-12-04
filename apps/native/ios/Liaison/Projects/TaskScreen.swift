@@ -96,10 +96,12 @@ struct TaskScreen: View {
                 if let fields = model.project?.fields, !fields.isEmpty { fieldsSection(fields, task) }
                 descriptionSection(task)
                 checklistSection
+                AddOnSlotCards(slot: "project:task:actions", entityId: task.id)
                 historySection(task)
                 discussionSection(task)
             }
             .listStyle(.insetGrouped)
+            .addOnSlot("project:task:actions")
         } else if model.loaded, model.isNotFound {
             EmptyState(title: "projects.taskNotFound", systemImage: "questionmark.square.dashed", id: "task-not-found")
         } else if model.loaded, let failure = model.failure {
@@ -158,10 +160,10 @@ struct TaskScreen: View {
             // Status
             Menu {
                 ForEach(model.moveTargets) { status in
-                    Button(status.label) { Task { await model.move(to: status.id) } }
+                    Button(ProjectStatusText.display(status.label)) { Task { await model.move(to: status.id) } }
                 }
             } label: {
-                LabeledContent("native.projects.status") { Text(model.statusLabel ?? "") }
+                LabeledContent("native.projects.status") { Text(verbatim: model.statusLabel.map(ProjectStatusText.display) ?? "") }
             }
             .disabled(model.moveTargets.isEmpty || model.busy)
             .accessibilityIdentifier("task-status")

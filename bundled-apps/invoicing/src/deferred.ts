@@ -129,9 +129,87 @@ export function isIssuerWait(blocked_on: Record<string, unknown> | null | undefi
   return String(blocked_on?.kind ?? "") === ISSUER_WAIT_KIND
 }
 
-/** A wait only a person can clear: never capped, never dead-lettered. */
+/**
+ * A sale whose buyer VAT number VIES could not be asked about: the issue waits for VIES. Two
+ * reasons share the kind. `vies_unavailable`: a VIES outage (nothing confirmed the number before),
+ * which passes. `vies_no_egress`: this server cannot reach VIES at all, which an admin opens. The
+ * sweep re-drives both on the ordinary backoff until VIES answers, however long it takes, so they
+ * are never capped or dead-lettered. VIES answering valid issues the sale; invalid parks it again
+ * for a person (a tax review). A person may also decide not to wait: `deferred_tax_override` mode
+ * as_computed issues it without the number, charging VAT.
+ *
+ * Home hears of it through the attention pipeline (`deferred:vies_wait`): a no-egress park at
+ * once (waiting never helps), an outage park once it has waited VIES_WAIT_ATTENTION_MS.
+ */
+export const VIES_WAIT_KIND = "vies_unavailable"
+/** The reason of a VIES wait that only an admin clears (no outbound access to VIES). */
+export const VIES_NO_EGRESS_REASON = "vies_no_egress"
+/**
+ * The parks on a buyer VAT number that cannot carry the reverse charge (VIES says invalid, rejects
+ * it as written, or cannot be asked; another member state's number). A person may always invoice
+ * such a sale without the number (`deferred_tax_override` mode as_computed: the buyer's country's
+ * VAT): never Shopify's 0 %, which is the reverse charge itself.
+ */
+export const WITHOUT_VAT_ID_REASONS: ReadonlySet<string> = new Set([
+  "vat_id_unverified",
+  "vat_id_malformed",
+  VIES_WAIT_KIND,
+  "vies_no_egress",
+])
+
+/** A park a person may resolve by issuing without the buyer's VAT number. */
+export function resolvableWithoutVatId(row: {
+  reason?: unknown
+  blocked_on?: Record<string, unknown> | null
+}): boolean {
+  return WITHOUT_VAT_ID_REASONS.has(String(row.reason ?? "")) || isViesWait(row.blocked_on)
+}
+
+/** How long a VIES outage park waits before Home says so. */
+export const VIES_WAIT_ATTENTION_MS = 24 * 60 * 60 * 1000
+
+export function isViesWait(blocked_on: Record<string, unknown> | null | undefined): boolean {
+  return String(blocked_on?.kind ?? "") === VIES_WAIT_KIND
+}
+
+/**
+ * Say a VIES wait on Home, once per park (`blocked_on.attention_at` remembers it; `park` keeps it
+ * when the park is refreshed). The line names the sale and carries the park's own words: what
+ * happened and what works.
+ */
+export async function raiseViesWaitAttention(
+  ctx: {
+    db: Pick<ParkDb, "update">
+    emit?(event: {
+      entity: string
+      action: string
+      entityId?: string
+      data?: unknown
+    }): Promise<void>
+  },
+  park_: { id: string; blocked_on: Record<string, unknown> },
+  now: Date = new Date(),
+): Promise<void> {
+  if (!ctx.emit || typeof park_.blocked_on.attention_at === "string") return
+  await ctx.emit({
+    entity: "deferred",
+    action: "vies_wait",
+    entityId: park_.id,
+    data: {
+      deferred_id: park_.id,
+      sale: String(park_.blocked_on.sale_label ?? "A sale"),
+      reason: String(park_.blocked_on.detail ?? "VIES cannot confirm the buyer's VAT number"),
+      resolved: false,
+    },
+  })
+  await ctx.db.update("deferred_events", park_.id, {
+    blocked_on: { ...park_.blocked_on, attention_at: now.toISOString() },
+  })
+}
+
+/** A wait only a person (or VIES coming back) can clear: never capped, never dead-lettered. */
 function waitsOnPerson(blocked_on: Record<string, unknown> | null | undefined): boolean {
-  return isIdentityWait(blocked_on) || isIssuerWait(blocked_on)
+  return isIdentityWait(blocked_on) || isIssuerWait(blocked_on) || isViesWait(blocked_on)
 }
 
 /** A Stripe invoice parked before its issue. */
@@ -204,6 +282,18 @@ export async function resolveParkAttention(
   row: { id: string; blocked_on: Record<string, unknown> | null | undefined },
 ): Promise<void> {
   const blocked = row.blocked_on ?? {}
+  // A VIES wait's Home line (raiseViesWaitAttention), whether the sale was Shopify's or Stripe's.
+  if (isViesWait(blocked)) {
+    if (ctx.emit) {
+      await ctx.emit({
+        entity: "deferred",
+        action: "vies_wait",
+        entityId: row.id,
+        data: { deferred_id: row.id, resolved: true },
+      })
+    }
+    return
+  }
   if (isIdentityWait(blocked)) {
     const contact =
       typeof blocked.contact_id === "string" && blocked.contact_id ? blocked.contact_id : null
@@ -381,11 +471,15 @@ export async function park(
       event_payload_json: input.event_payload_json,
       status: input.status,
       reason: input.reason,
-      // What its Home line says now stays with the park (handlers/stripe-lines.ts).
-      blocked_on:
-        typeof dup.blocked_on.line === "string"
-          ? { ...input.blocked_on, line: dup.blocked_on.line }
-          : input.blocked_on,
+      // What its Home line says now, and when it was raised, stay with the park
+      // (handlers/stripe-lines.ts, raiseViesWaitAttention).
+      blocked_on: {
+        ...input.blocked_on,
+        ...(typeof dup.blocked_on.line === "string" ? { line: dup.blocked_on.line } : {}),
+        ...(typeof dup.blocked_on.attention_at === "string"
+          ? { attention_at: dup.blocked_on.attention_at }
+          : {}),
+      },
       contact_id: contactId,
     })
     return { id: dup.id, created: false }

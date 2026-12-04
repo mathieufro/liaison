@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.core.appsettings
 
+import sh.liaison.core.api.Timestamps
 import kotlin.math.roundToLong
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -291,6 +292,6 @@ object ListCells {
         val p = raw as? JsonPrimitive ?: return null
         if (p is JsonNull) return null
         if (!p.isString) return p.longOrNull
-        return runCatching { kotlin.time.Instant.parse(p.content).toEpochMilliseconds() }.getOrNull()
+        return Timestamps.epochMs(p.content)
     }
 }

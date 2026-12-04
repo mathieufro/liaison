@@ -53,6 +53,18 @@ final class HomeScreenshotUITests: XCTestCase {
         XCTAssertTrue(element(app, id).waitForExistence(timeout: 10), id)
     }
 
+    /// P8-F32: the approval card's "Last message" time reads as a date and time on the device, never as the server wrote it.
+    func testApprovalCardTimeReadsInTheDevicesWords() {
+        let app = launch([])
+        wait(app, "home-status")
+        // The cards sit under the approvals row, below the fold of a lazy list.
+        let line = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Last message: Dec 2, 2026'")).firstMatch
+        for _ in 0..<6 where !(line.exists && line.isHittable) { app.swipeUp() }
+        XCTAssertTrue(line.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '2026-12-02T'")).firstMatch.exists)
+        shoot(app, "p8-approval-time-light")
+    }
+
     func testHome() {
         for v in variants {
             let app = launch(v.args)

@@ -32,11 +32,15 @@ import { awaitTimeFeatureSync } from "./time-feature"
 import { awaitTimeRowWrites } from "./time-rows"
 
 const REPO_ROOT = join(import.meta.dir, "..", "..", "..", "..", "..", "..")
+// As every seeded role that issues invoices (sales, fulfillment): the buyer's identity is
+// readable (contacts:read), never writable (no contacts:write); the issue still records the
+// buyer's derived identity and VIES confirmation (counterparty_identities internalWriteScope).
 const FINANCE = [
   "projects:*",
   "invoicing:documents:read",
   "invoicing:documents:write",
   "invoicing:settings:read",
+  "invoicing:contacts:read",
   "invoicing:approve",
 ]
 
@@ -308,7 +312,7 @@ describe("a project turned off", () => {
       UPDATE app_invoicing.documents
          SET counterparty_name = 'Maison Delorme', counterparty_country = 'DE',
              counterparty_address = 'Hauptstrasse 1, 10115 Berlin',
-             counterparty_email = 'billing@delorme.example', counterparty_vat_id = 'DE811907980',
+             counterparty_email = 'billing@delorme.example', counterparty_vat_id = 'DE298765432',
              billing_line1 = 'Hauptstrasse 1', billing_postcode = '10115', billing_city = 'Berlin',
              billing_country_code = 'DE'
        WHERE id = ${issued.documentId}::uuid`)

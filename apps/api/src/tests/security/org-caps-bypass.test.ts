@@ -50,6 +50,8 @@ const REVIEWED: Record<string, string> = {
   "modules/demo/warehouse/connection.ts#*": "demo org seeding",
   "modules/demo/worlds/saas/payments/connection.ts#*":
     "demo org seeding: a card-payments sentinel connection, not a mailbox",
+  "modules/demo/meta/connection.ts#*":
+    "demo and lively seeding (#786): the Meta ads sentinel connection, reads only, not a mailbox",
   "modules/demo/worlds/studio/github/connection.ts#*":
     "demo org seeding: the services world's GitHub sentinel connection, not a mailbox",
   // The sign-up that CREATES an org: its first admin is the first seat of an

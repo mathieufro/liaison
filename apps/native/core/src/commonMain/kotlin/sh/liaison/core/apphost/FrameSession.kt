@@ -26,10 +26,13 @@ data class FrameInit(
     val exportName: String,
     val props: Map<String, JsonElement>,
     val locale: String,
-    /** `light` or `dark`. */
+    /** `light` or `dark`: the app's theme now (later ones go through [FrameSession.setAppearance]). */
     val theme: String?,
-    /** The design kit's CSS variables for the frame. */
-    val css: String,
+    /**
+     * The system text size (Dynamic Type, Android font scale; 1.0 the default). The stylesheet
+     * itself is the host page's, compiled in at build time: native never sends CSS.
+     */
+    val fontScale: Double,
     /** The host page's origin (an app that posts to it with a concrete target origin). */
     val hostOrigin: String,
     /** The path the frame is told (already limited to the app's own routes). */
@@ -57,7 +60,70 @@ class AppHostMetrics(val openedAt: Long) {
     var dropped: Map<DropReason, Int> = emptyMap()
         internal set
 
+    /** The last content height the frame reported (0: nothing drawn yet). */
+    var height: Double = 0.0
+        internal set
+
+    /** The bundle has no such view (the chrome's "missing view" notice). */
+    var missingExport: Boolean = false
+        internal set
+
+    /** Why the bundle could not be loaded, when it could not. */
+    var loadFailure: String? = null
+        internal set
+
+    /**
+     * What the host answered to each call, in the order the answers went (the parity gate's
+     * record). Replaced, never mutated: another thread may read it while the frame runs.
+     */
+    @kotlin.concurrent.Volatile
+    var outcomes: List<CallOutcome> = emptyList()
+        private set
+
+    internal fun record(outcome: CallOutcome) {
+        if (outcomes.size < MAX_OUTCOMES) outcomes = outcomes + outcome
+    }
+
+    /** The methods of the calls received and not answered yet (the parity gate names a hung one). */
+    @kotlin.concurrent.Volatile
+    var pending: List<String> = emptyList()
+        private set
+
+    internal fun began(method: String) {
+        pending = pending + method
+    }
+
+    internal fun ended(method: String) {
+        val at = pending.indexOf(method)
+        if (at >= 0) pending = pending.filterIndexed { i, _ -> i != at }
+    }
+
     val unansweredCalls: Int get() = callsReceived - callsAnswered
+
+    private companion object {
+        /** A flooding frame records no more than this (the gate reads the first answers). */
+        const val MAX_OUTCOMES = 400
+    }
+}
+
+/**
+ * One host call and what the host did with it: [ok] answered with a value, else refused with
+ * [reason] (`unsupported`, the refusal's message). [legacy]: sent over the JSON bridge, which
+ * has no answer channel (ok means the host carried it out).
+ */
+data class CallOutcome(val method: String, val ok: Boolean, val reason: String? = null, val legacy: Boolean = false)
+
+/** One open frame as the probe sees it: which app and view, and its live [metrics]. */
+class FrameProbe(val app: String, val exportName: String, val path: String, val metrics: AppHostMetrics)
+
+/**
+ * Where each new frame announces itself. Nobody listens in a shipped app: only the add-on parity
+ * gate's harness (a debug/test build's instrumented or UI test) sets [onOpened] to read every
+ * view's timings, answers and counts.
+ */
+object AppHostProbe {
+    @kotlin.concurrent.Volatile
+    var onOpened: ((FrameProbe) -> Unit)? = null
 }
 
 /** What the chrome hears from a frame. */
@@ -98,11 +164,22 @@ class FrameSession(
 ) {
     val metrics: AppHostMetrics = AppHostMetrics(clock())
     private val gate = FrameGate(clock)
+
+    init {
+        AppHostProbe.onOpened?.invoke(FrameProbe(frame.app, init.exportName, init.path, metrics))
+    }
     private val subscriptions = HashMap<Long, () -> Unit>()
     private var initJob: Job? = null
 
     /** `init` messages sent (the bundle source crosses the bridge at most [MAX_INIT_SENDS] times). */
     private var initSends = 0
+
+    /** The frame's look now: the init's until [setAppearance] changes it. */
+    private var theme = init.theme
+    private var fontScale = init.fontScale
+
+    /** Whether an `init` reached the page (later looks go as `appearance` messages). */
+    private var initSent = false
     private var closed = false
 
     /** One post of the host page, as the web view handed it over. */
@@ -113,9 +190,13 @@ class FrameSession(
         val message = (verdict as? GateVerdict.Pass)?.message ?: return
         when (message) {
             FrameMessage.Ready -> onReady()
-            FrameMessage.MissingExport -> listener.onMissingExport()
+            FrameMessage.MissingExport -> {
+                metrics.missingExport = true
+                listener.onMissingExport()
+            }
             is FrameMessage.Unsupported -> {
                 metrics.callsReceived++
+                metrics.record(CallOutcome(message.method, ok = false, reason = "unsupported"))
                 answer(FrameProtocol.failure(message.id, "unsupported", message.method))
             }
             is FrameMessage.Call -> call(message.id, message.method, message.args)
@@ -128,6 +209,7 @@ class FrameSession(
             FrameMessage.Anchor -> Unit
             is FrameMessage.Height -> {
                 val height = message.height.coerceIn(0.0, 20_000.0)
+                metrics.height = height
                 if (height > 0 && metrics.initAt != null && metrics.firstRenderAt == null) {
                     metrics.firstRenderAt = clock()
                     listener.onFirstRender()
@@ -140,6 +222,17 @@ class FrameSession(
     fun setPath(path: String) = send(FrameProtocol.path(path))
 
     fun setLocale(locale: String) = send(FrameProtocol.locale(locale))
+
+    /**
+     * The app's theme or the system text size changed: the frame follows at once (`appearance`),
+     * and a frame not started yet gets it with its `init`.
+     */
+    fun setAppearance(theme: String?, fontScale: Double) {
+        if (theme == this.theme && fontScale == this.fontScale) return
+        this.theme = theme
+        this.fontScale = fontScale
+        if (initSent) send(FrameProtocol.appearance(theme, fontScale))
+    }
 
     /** The person tapped in the frame (the platform's web view saw it; the page cannot fake it). */
     fun noteUserGesture() = dispatcher.noteUserGesture()
@@ -181,6 +274,7 @@ class FrameSession(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                metrics.loadFailure = e.message ?: "The app could not be loaded"
                 listener.onLoadFailed(e.message ?: "The app could not be loaded")
                 return@launch
             }
@@ -192,38 +286,55 @@ class FrameSession(
                     put("source", source)
                     put("props", JsonObject(FrameProtocol.frameProps(init.props)))
                     put("locale", init.locale)
-                    put("theme", init.theme?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: JsonNull)
-                    put("css", init.css)
+                    put("theme", theme?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: JsonNull)
+                    // The host page puts its own stylesheet here (native-host-page.ts).
+                    put("css", "")
                     put("hostOrigin", init.hostOrigin)
                     put("path", init.path)
                     put("context", init.context ?: JsonNull)
                 },
             )
+            // The text size is not an init field: it follows at once, before the app draws.
+            send(FrameProtocol.appearance(theme, fontScale))
+            initSent = true
             metrics.initAt = clock()
         }
     }
 
     private fun call(id: Long, method: HostMethod, args: List<JsonElement>) {
         metrics.callsReceived++
+        metrics.began(method.wire)
         scope.launch {
-            val answer = try {
-                dispatcher.answer(method, args)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: FrameUnsupportedException) {
-                answer(FrameProtocol.failure(id, "unsupported", e.method))
-                return@launch
-            } catch (e: FrameCallException) {
-                answer(FrameProtocol.failure(id, e.message ?: "refused"))
-                return@launch
-            } catch (e: Exception) {
-                answer(FrameProtocol.failure(id, e.message ?: "failed"))
-                return@launch
+            try {
+                answerCall(id, method, args)
+            } finally {
+                metrics.ended(method.wire)
             }
-            when (answer) {
-                is HostAnswer.Value -> answer(FrameProtocol.result(id, answer.value))
-                is HostAnswer.Bytes -> answerBytes(id, answer)
-            }
+        }
+    }
+
+    private suspend fun answerCall(id: Long, method: HostMethod, args: List<JsonElement>) {
+        val answer = try {
+            dispatcher.answer(method, args)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: FrameUnsupportedException) {
+            metrics.record(CallOutcome(method.wire, ok = false, reason = "unsupported"))
+            answer(FrameProtocol.failure(id, "unsupported", e.method))
+            return
+        } catch (e: FrameCallException) {
+            metrics.record(CallOutcome(method.wire, ok = false, reason = e.message ?: "refused"))
+            answer(FrameProtocol.failure(id, e.message ?: "refused"))
+            return
+        } catch (e: Exception) {
+            metrics.record(CallOutcome(method.wire, ok = false, reason = e.message ?: "failed"))
+            answer(FrameProtocol.failure(id, e.message ?: "failed"))
+            return
+        }
+        metrics.record(CallOutcome(method.wire, ok = true))
+        when (answer) {
+            is HostAnswer.Value -> answer(FrameProtocol.result(id, answer.value))
+            is HostAnswer.Bytes -> answerBytes(id, answer)
         }
     }
 
@@ -236,10 +347,12 @@ class FrameSession(
         scope.launch {
             try {
                 dispatcher.answer(method, message.args)
+                metrics.record(CallOutcome(method.wire, ok = true, legacy = true))
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
                 // The legacy bridge has no answer channel: a refusal is simply not done.
+                metrics.record(CallOutcome(method.wire, ok = false, reason = e.message ?: "refused", legacy = true))
             }
         }
     }

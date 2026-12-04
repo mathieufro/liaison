@@ -131,24 +131,16 @@ export interface EncryptionStateExecutor {
 }
 
 /**
- * The persisted half of the state machine: move every personal mail account
- * owned by `userId` along `trigger`.
- *
- * Why this exists at all. The deploy step moves every personal account to
- * `pending_enrollment`, which suspends its sync, and enrolling mints the
- * identity that ARMS the plaintext trigger. Without something that advances the
- * column, an enrolled mailbox is armed AND permanently suspended: no mail ever
- * arrives again, whatever the user does. This is the only writer that lifts it.
+ * The persisted half of the state machine, for a PRIVILEGED caller (the
+ * mailbox reset): move every personal mail account owned by `userId` along
+ * `trigger`. A request transaction moving its own user's mailboxes uses
+ * `armOwnMailboxes` instead: under RLS this UPDATE needs
+ * `mail:accounts:write` and is filtered silently without it.
  *
  * A row whose current state has no legal edge for this trigger is SKIPPED, not
- * raised on. Re-enrolling is idempotent and common (the enroll route itself
- * returns 200 for an existing identity), and `ready -> ready` is deliberately
- * not a legal pair, so feeding every row through unconditionally would turn a
- * harmless repeat into a 500. `nextEncryptionState` stays strict, which is what
- * makes the single-row call sites catch their own bugs.
- *
- * The UPDATE re-states the old value in its WHERE clause, so a row another
- * session moved in between is left alone rather than clobbered.
+ * raised on (`ready -> ready` is deliberately not a legal pair). The UPDATE
+ * re-states the old value in its WHERE clause, so a row another session moved
+ * in between is left alone rather than clobbered.
  *
  * Returns the ids actually moved.
  */
@@ -158,38 +150,6 @@ export async function advanceOwnerEncryptionState(
   userId: string,
   trigger: EncryptionStateTrigger,
 ): Promise<string[]> {
-  return (await advanceOwnerEncryptionStateChecked(tx, schemaName, userId, trigger)).moved
-}
-
-export interface EncryptionStateAdvance {
-  /** Ids actually moved. */
-  moved: string[]
-  /**
-   * Ids that HAD a legal edge for this trigger, were not moved, and are STILL
-   * sitting on the state they started from.
-   *
-   * This is the silent-write case, and it is why the check exists. The UPDATE
-   * runs inside the caller's own RLS transaction, so a caller holding
-   * `mail:accounts:read` but not `mail:accounts:write` matches no row and gets
-   * no error: the write simply does not happen. For enrollment that outcome is
-   * the worst one available, because the identity row ARMS the plaintext
-   * trigger while the account stays suspended, so the mailbox is armed AND
-   * permanently silent and the API answers 200.
-   *
-   * A row another session moved concurrently is NOT reported here: it is
-   * re-read, and a row whose state has changed is somebody else's legitimate
-   * transition, not a refused write.
-   */
-  refused: string[]
-}
-
-/** `advanceOwnerEncryptionState`, plus the ids whose write was refused. */
-export async function advanceOwnerEncryptionStateChecked(
-  tx: EncryptionStateExecutor,
-  schemaName: string,
-  userId: string,
-  trigger: EncryptionStateTrigger,
-): Promise<EncryptionStateAdvance> {
   const schema = quoteIdent(validateIdentifier(schemaName))
   const current = extractRows<{ id: string; encryption_state: string }>(
     await tx.execute(drizzleSql`
@@ -198,7 +158,6 @@ export async function advanceOwnerEncryptionStateChecked(
        WHERE owner_type = 'user' AND owner_id = ${userId}::uuid`),
   )
   const moved: string[] = []
-  const refused: string[] = []
   for (const row of current) {
     if (!isEncryptionState(row.encryption_state)) continue
     let target: EncryptionState
@@ -214,18 +173,42 @@ export async function advanceOwnerEncryptionStateChecked(
          WHERE id = ${row.id}::uuid AND encryption_state = ${row.encryption_state}
         RETURNING id::text AS id`),
     )
-    if (updated.length > 0) {
-      moved.push(row.id)
-      continue
-    }
-    // Nothing moved. Either RLS filtered the write, or another session already
-    // moved the row. Re-read to tell them apart: only the first is a refusal.
-    const after = extractRows<{ encryption_state: string }>(
-      await tx.execute(drizzleSql`
-        SELECT encryption_state FROM ${drizzleSql.raw(schema)}.accounts
-         WHERE id = ${row.id}::uuid`),
-    )[0]
-    if (!after || after.encryption_state === row.encryption_state) refused.push(row.id)
+    if (updated.length > 0) moved.push(row.id)
   }
-  return { moved, refused }
+  return moved
+}
+
+/** The edges a mailbox owner takes on their own, once they hold keys. */
+export type OwnArmTrigger = Extract<EncryptionStateTrigger, "enrolled" | "rotated">
+
+/**
+ * The caller's OWN personal mailboxes out of suspension (`enrolled`:
+ * `pending_enrollment` / `paused` -> `ready`; `rotated`: `blocked` -> `ready`),
+ * inside the caller's own request transaction, so it commits or rolls back
+ * with the keyring write it follows.
+ *
+ * Owning the mailbox is what allows it, not `mail:accounts:write` (which no
+ * member role holds; under RLS the UPDATE then matched nothing, silently, and
+ * a member could not protect their own mailbox with a password). The
+ * schema's `mailbox_arm_own` SECURITY DEFINER function
+ * (`mailbox-crypto/post-sync-assertions.ts`) takes the user and org from the
+ * transaction's own RLS context, never from an argument, moves only that
+ * user's personal rows along exactly these edges, and refuses a caller with
+ * no active mailbox identity and a shared agent's turn. Nobody can move
+ * another person's mailbox through it, admins included.
+ *
+ * Returns the ids moved.
+ */
+export async function armOwnMailboxes(
+  tx: EncryptionStateExecutor,
+  schemaName: string,
+  trigger: OwnArmTrigger,
+): Promise<string[]> {
+  const schema = quoteIdent(validateIdentifier(schemaName))
+  const rows = extractRows<{ id: string }>(
+    await tx.execute(
+      drizzleSql`SELECT id::text AS id FROM ${drizzleSql.raw(schema)}.mailbox_arm_own(${trigger}) AS id`,
+    ),
+  )
+  return rows.map((r) => r.id)
 }

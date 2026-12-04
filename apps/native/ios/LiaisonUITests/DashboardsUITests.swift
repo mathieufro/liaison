@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
+import UIKit
 import XCTest
 
 /// Dashboards over the real UI on the stand-in core (`-LiaisonStub -LiaisonStubSignedIn`):
@@ -88,7 +89,7 @@ final class DashboardsUITests: XCTestCase {
             save("dashboard-charts-\(suffix)")
             app.swipeUp()
             save("dashboard-tables-\(suffix)")
-            app.navigationBars.buttons.element(boundBy: 0).tap()
+            app.backToList()
             let table = element(app, "dashboards.tableRow.22222222-2222-4222-8222-222222222222")
             XCTAssertTrue(table.waitForExistence(timeout: 5))
             table.tap()

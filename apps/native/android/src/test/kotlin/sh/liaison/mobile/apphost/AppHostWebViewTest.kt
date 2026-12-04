@@ -174,4 +174,22 @@ class AppHostWebViewTest {
         assertEquals(0, pool.size)
         assertEquals(3, made.size)
     }
+
+    @Test
+    fun thePoolFillsAtTheFirstIdleMomentOnceAndNotAfterADrain() {
+        val looper = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+        val pool = WebViewPool({ WebView(context) }, { it.run() })
+        pool.prewarmWhenIdle(android.os.Looper.getMainLooper().queue)
+        assertEquals("nothing made before the thread is idle", 0, pool.size)
+        looper.idle()
+        assertEquals(2, pool.size)
+        pool.acquire()
+        assertEquals("refilled after a hand-out", 2, pool.size)
+
+        val drained = WebViewPool({ WebView(context) }, { it.run() })
+        drained.prewarmWhenIdle(android.os.Looper.getMainLooper().queue)
+        drained.drain()
+        looper.idle()
+        assertEquals("a drain before the idle moment keeps it empty", 0, drained.size)
+    }
 }

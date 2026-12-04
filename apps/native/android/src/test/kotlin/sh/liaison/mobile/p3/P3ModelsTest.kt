@@ -207,6 +207,15 @@ class P3ModelsTest {
         assertEquals("an app chip that reads like a type chip is left out", listOf("kernel"), chips.apps)
     }
 
+    @Test
+    fun aRecordHitOpensItsOwnScreenAndAnUnknownOneStaysElsewhere() {
+        // P8 walk: a ticket hit opened "coming version" though the app has a ticket screen.
+        fun dest(app: String, type: String, id: String) = SearchModel.hitOf(SearchPageDataItem(app = app, entity_type = type, entity_id = id, id = id)).destination
+        assertEquals(Destination.Ticket("t42"), dest("tickets", "ticket", "t42"))
+        assertEquals(Destination.KnowledgeDocument("k1"), dest("knowledge", "document", "k1"))
+        assertEquals(Destination.AttentionEntity("social", "finding", "f1"), dest("social", "finding", "f1"))
+    }
+
     // ---- Sessions --------------------------------------------------------------------------
 
     private fun ev(seq: Long, type: String, payload: String) =
@@ -269,9 +278,11 @@ class P3ModelsTest {
     private class FakeCapture(private val loud: Boolean = true) : AudioCapture {
         var file: File? = null
         var released = 0
+        @Volatile var starts = 0
 
         override fun start(file: File) {
             this.file = file
+            starts++
             file.writeBytes(byteArrayOf(1, 2, 3, 4))
         }
 
@@ -305,7 +316,9 @@ class P3ModelsTest {
         val d = DictationController(ws.connection.api, w.scope, { capture }, dir, segmentMs = 200, tickMs = 20)
         var inserted: String? = null
         w.onModel { d.start { inserted = it } }
-        Thread.sleep(500)
+        // A long take is one cut at least: the controller counts its own ticks, which a loaded
+        // machine slows, so the test waits for the third segment to open rather than a wall time.
+        eventually(message = "the take was cut twice") { capture.starts >= 3 }
         w.onModel { d.stop() }
         eventually(message = "inserted") { inserted != null }
         assertEquals("Part one, part two.", inserted)

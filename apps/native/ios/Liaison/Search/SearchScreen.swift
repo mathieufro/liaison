@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
+@preconcurrency import LiaisonCore
 import SwiftUI
 
 /// The Search tab (charter tab:kernel:search): the system search field, focused on open;
@@ -204,8 +205,9 @@ private struct SearchResultsView: View {
 }
 
 /// Where a hit opens: a message its conversation (the replies screen when it lives in
-/// one), a thread its thread; an app the phone does not show yet says so, with Open in
-/// browser on the web's search for the same query.
+/// one), a thread its thread, any other record its own screen when the app has one (core
+/// Router.entityDestination: ticket, task, project, event, mail, knowledge, contact...); a
+/// record the phone does not show yet says so, with Open in browser on the web's search.
 enum SearchRouting {
     static func destination(_ hit: SearchHit, query: String) -> AppDestination {
         if hit.app == "kernel" {
@@ -216,6 +218,9 @@ enum SearchRouting {
                 return .thread(id: hit.entityId, replyRootId: nil, focusMessageId: nil)
             }
         }
+        let target = AppDestination(Router.shared.entityDestination(
+            app: hit.app, type: hit.entityType, entityId: hit.entityId, threadId: nil, messageId: nil))
+        if case .attentionEntity = target {} else { return target }
         let q = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed.subtracting(CharacterSet(charactersIn: "&+=?"))) ?? ""
         return .elsewhere(webPath: "/search?q=\(q)")
     }

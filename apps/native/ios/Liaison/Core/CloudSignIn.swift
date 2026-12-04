@@ -56,7 +56,15 @@ final class CoreCloudSignIn: CloudSignIn {
     private let client: LiaisonCore.ControlCloudSignIn
 
     init(site: String = "https://liaison.sh", attestation: DeviceAttestation, deviceId: String) {
-        client = LiaisonCore.ControlCloudSignIn(site: site, platform: .ios, attestation: attestation, deviceId: { deviceId })
+        client = LiaisonCore.ControlCloudSignIn(site: site, platform: .ios, attestation: attestation, deviceId: Self.deviceIdProvider(deviceId))
+    }
+
+    /// The core calls this from its own coroutine thread while it builds the signed payload.
+    /// A closure written inside this @MainActor class would inherit main-actor isolation and
+    /// trap there (Swift 6 executor check, "Continue with email" crashed the app); one made in
+    /// a nonisolated function is free to run on any thread.
+    nonisolated static func deviceIdProvider(_ deviceId: String) -> @Sendable () -> String {
+        { deviceId }
     }
 
     func requestCode(email: String, codeChallenge: String, locale: String) async throws(CloudSignInError) -> CloudCodeRequest {
@@ -98,5 +106,19 @@ final class CoreCloudSignIn: CloudSignIn {
         case .checkNotFinished: return .checkNotFinished
         case .refused: return .refused
         }
+    }
+}
+
+/// The Cloud site of this build (S12): https://liaison.sh, or the https site a test build
+/// names with the LIAISON_CLOUD_SITE build setting (Info.plist LiaisonCloudSite), as the
+/// Android build's -Pliaison.cloudSite. Anything but an https origin falls back to liaison.sh.
+enum CloudSite {
+    static let production = "https://liaison.sh"
+
+    static func resolve(_ raw: String?) -> String {
+        var site = (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard site.hasPrefix("https://"), site.count > "https://".count, !site.contains("$(") else { return production }
+        while site.hasSuffix("/") { site.removeLast() }
+        return site
     }
 }

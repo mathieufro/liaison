@@ -38,6 +38,16 @@ test.describe("Invoicing: recurring screens", () => {
     await expect(
       page.getByTestId("schedule-bills-00000000-0000-4000-8000-000000000001"),
     ).toHaveText("On-site training days")
+    // Text no person stated is not shown as what the schedule bills: its lines are, with the note.
+    await expect(
+      page.getByTestId("schedule-bills-00000000-0000-4000-8000-000000000002"),
+    ).toContainText("Team plan")
+    await expect(
+      page.getByTestId("schedule-restate-00000000-0000-4000-8000-000000000002"),
+    ).toHaveText("Also bills: to restate, open the schedule")
+    await expect(
+      page.getByTestId("schedule-restate-00000000-0000-4000-8000-000000000001"),
+    ).toHaveCount(0)
     await page.getByTestId("recurring-filter-paused").click()
     await expect(page.getByTestId("schedule-00000000-0000-4000-8000-000000000009")).toBeVisible()
     await expect(page.getByTestId("schedule-00000000-0000-4000-8000-000000000001")).toHaveCount(0)

@@ -334,16 +334,9 @@ enum ProjectDates {
         return c
     }
 
-    nonisolated(unsafe) private static let fractional: ISO8601DateFormatter = {
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return f
-    }()
-    nonisolated(unsafe) private static let plain = ISO8601DateFormatter()
-
     static func parse(_ text: String?) -> Date? {
         guard let text, !text.isEmpty else { return nil }
-        return fractional.date(from: text) ?? plain.date(from: text)
+        return ISO8601.parse(text)
     }
 
     /// A due date (`YYYY-MM-DD`) as the reader's medium date, in UTC so it never shifts a day.

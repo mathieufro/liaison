@@ -332,7 +332,7 @@
       }
     ]
   },
-  "version": "0.48.24",
+  "version": "0.48.36",
   "iconName": "receipt",
   "description": "Liaison Invoicing app: invoices, quotes, proformas, purchase orders, credit notes.",
   "listing": {
@@ -340,7 +340,7 @@
     "category": "Finance",
     "icon": "file-text",
     "summary": "Invoices, quotes, proformas, purchase orders and credit notes.",
-    "sourceRepository": "https://github.com/liaison-sh/liaison/tree/main/bundled-apps/invoicing"
+    "sourceRepository": "https://github.com/mathieufro/liaison/tree/main/bundled-apps/invoicing"
   },
   "packageFormat": 1,
   "license": "FSL-1.1-ALv2",
@@ -1443,6 +1443,7 @@
         "notes": "text?",
         "bills_other_than_stripe": "text?",
         "bills_other_by": "uuid?",
+        "bills_other_statement_id": "uuid?",
         "paused_until": "day?",
         "next_issue_on": "day?",
         "next_draft_on": "day?",
@@ -1796,6 +1797,24 @@
         ]
       }
     },
+    "stripe_product_rates": {
+      "rlsScope": "settings",
+      "fields": {
+        "issuer_profile_id": {
+          "type": "uuid",
+          "references": { "table": "issuer_profiles", "column": "id", "onDelete": "cascade" }
+        },
+        "stripe_product_ref": "text",
+        "product_name": "text?",
+        "tax_rate_bp": "integer",
+        "liaison_rate_bp": "integer",
+        "decided_by": { "type": "uuid", "userRef": true, "onErase": "anonymize", "required": false },
+        "deferred_id": "text?"
+      },
+      "constraints": {
+        "unique": [["issuer_profile_id", "stripe_product_ref", "tax_rate_bp", "liaison_rate_bp"]]
+      }
+    },
     "hs_code_library": {
       "rlsScope": "settings",
       "fields": {
@@ -1841,6 +1860,7 @@
         ]
       }
     },
+    "bills_other_statements": {"rlsScope": "documents", "fields": {"contact_id": "uuid?", "company_id": "uuid?", "email": "text?", "statement": "text", "stated_by": {"type": "uuid", "userRef": true, "onErase": "anonymize", "required": false}, "made_for": {"type": "string", "enum": ["invoice", "schedule"]}, "target_id": "uuid?", "used_at": "date?", "used_for": "uuid?", "use_claim": "text?"}, "indexes": [["target_id"]]},
     "contact_relationships": {
       "rlsScope": "contacts",
       "fields": {
@@ -1887,6 +1907,7 @@
     },
       "counterparty_identities": {
         "rlsScope": "contacts",
+        "internalWriteScope": "invoicing:documents:write",
         "fields": {
           "contact_id": "uuid",
           "customer_kind": {
@@ -1956,7 +1977,10 @@
             ],
             "required": false
           },
-          "changed_at": "date?"
+          "changed_at": "date?",
+          "vies_vat_id": "text?",
+          "vies_country": "text?",
+          "vies_confirmed_at": "date?"
         },
         "constraints": {
           "unique": [
@@ -3413,7 +3437,7 @@
       "readOnly": true
     },
     "deferred_tax_override": {
-      "description": "Resolve a TAX REVIEW park (deferred_list items whose reason is shopify_tax_mismatch, tax_on_exempt_treatment, tax_rate_placeholder or buyer_vat_missing; they carry resolution_options) by issuing the order with an explicit tax decision. mode shopify_reported issues each line with the tax Shopify reported for it; mode as_computed issues every line at the tax treatment's own rate (Shopify's rates ignored: an export or reverse charge then carries no tax). These parks never clear on their own. GATED: report it as a pending approval, never as done.",
+      "description": "Resolve a TAX REVIEW park (a deferred_list item with resolution_options) by issuing the order with one of its resolution_options. mode shopify_reported issues each line with the tax Shopify reported for it; mode as_computed issues every line at the tax treatment's own rate (Shopify's rates ignored: an export or reverse charge then carries no tax), and on a buyer VAT number VIES does not confirm, without that number, charging VAT. Only a VIES wait clears on its own. GATED: report it as a pending approval, never as done.",
       "requiredScopes": ["invoicing:documents:write"],
       "handler": "deferredTaxOverrideHandler",
       "preflight": "deferredTaxOverridePreflightHandler",
@@ -3423,22 +3447,22 @@
       "params": {
         "type": "object",
         "properties": {
-          "deferred_id": { "type": "string", "description": "The deferred_list item id of the tax review park." },
-          "mode": {
-            "type": "string",
-            "enum": ["shopify_reported", "as_computed"],
-            "description": "shopify_reported: the tax Shopify reported on each line. as_computed: the tax treatment's own rate on every line."
+          "deferred_id": { "type": "string", "description": "The deferred_list item id." },
+          "mode": { "type": "string", "enum": ["shopify_reported", "as_computed"] },
+          "remember_for_product": {
+            "type": "boolean",
+            "description": "shopify_reported on a Stripe rate park: remember each product takes that rate (a person decides)."
           }
         },
         "required": ["deferred_id", "mode"]
       },
       "summarizer": "summarizeDeferredTaxOverride",
       "summarizerContext": { "tool": "deferred_list", "params": {} },
-      "approvalCard": { "summary": "Issue the parked Shopify order {{params.deferred_id}} with tax: {{params.mode}}" }
+      "approvalCard": { "summary": "Issue the parked sale {{params.deferred_id}} with tax: {{params.mode}}" }
     },
     "deferred_list": {
       "taintSource": true,
-      "description": "List the open parks, newest first: Shopify orders whose invoice did not issue automatically. Each item names its order (order_number, order_id), why it is parked (reason, e.g. customer_email_missing when the Shopify order and customer carry no email, which an issued invoice requires) and what it waits on (blocked_on). It retries on its own once the blocker is fixed at the source, EXCEPT a tax review (reason shopify_tax_mismatch, tax_on_exempt_treatment, tax_rate_placeholder or buyer_vat_missing, with resolution_options; buyer_vat_missing is an order to another EU member state charged no VAT and carrying no VAT number: blocked_on.detail says how to fix it): those wait for a person to choose a tax source with deferred_tax_override. A park with reason email_outcome_unknown is an automatic invoice mail that may or may not have gone and is never resent on its own: a person checks the mailbox's sent folder and, when it is not there, sends the document with documents_send_to_customer, which closes the park.",
+      "description": "List the open parks, newest first: Shopify orders whose invoice did not issue automatically. Each item names its order (order_number, order_id), why it is parked (reason, e.g. customer_email_missing: no email on the order or customer, which an issued invoice requires) and what it waits on (blocked_on, whose detail says how to fix it). It retries on its own once the blocker is fixed at the source, EXCEPT a tax review (an item with resolution_options, e.g. shopify_tax_mismatch, buyer_vat_missing or vat_id_unverified): a person decides with deferred_tax_override. A VIES wait (vies_unavailable, vies_no_egress: VIES, the EU VAT number service, down or out of reach) issues by itself once VIES answers, or now via deferred_tax_override as_computed. A park with reason email_outcome_unknown is an automatic invoice mail that may not have gone, never resent on its own: a person checks the mailbox's sent folder and, if it is not there, sends the document with documents_send_to_customer, which closes the park.",
       "requiredScopes": ["invoicing:documents:read"],
       "handler": "deferredListHandler",
       "params": {
@@ -3572,7 +3596,7 @@
       "readOnly": true
     },
     "viewer_access": {
-      "description": "What the calling user may do in Invoicing (create or edit documents, read the issuer settings, decide approvals), so the UI offers only the actions the user holds. UI only.",
+      "description": "What the calling user may do in Invoicing (create or edit documents, read or change settings, decide approvals), so the UI offers only the actions the user holds. UI only.",
       "requiredScopes": ["invoicing:documents:read"],
       "handler": "viewerAccessHandler",
       "params": {
@@ -3592,6 +3616,34 @@
         "properties": {}
       },
       "readOnly": true
+    },
+    "stripe_product_rates_list": {
+      "searchKeywords": ["réduit", "taux", "mémorisé", "produit"],
+      "description": "List the VAT rates people remembered for Stripe products (deferred_tax_override with remember_for_product): each row is an issuer, a Stripe product (or price) id, the rate Stripe charges it (tax_rate_bp) and the rate Liaison's tax rule gives the buyer where it applies (liaison_rate_bp). A Stripe invoice line of that product at that rate issues without a tax review.",
+      "requiredScopes": ["invoicing:settings:read"],
+      "handler": "stripeProductRatesListHandler",
+      "params": {
+        "type": "object",
+        "properties": {
+          "limit": { "type": "integer" }
+        }
+      },
+      "returns": { "schema": { "items": "array" } },
+      "readOnly": true
+    },
+    "stripe_product_rate_delete": {
+      "searchKeywords": ["oublier", "supprimer", "réduit", "produit"],
+      "description": "Forget a remembered Stripe product rate by its id (from stripe_product_rates_list): that product's next invoice at that rate parks for a person's tax review again. Invoices already issued keep their rate.",
+      "requiredScopes": ["invoicing:settings:write"],
+      "handler": "stripeProductRateDeleteHandler",
+      "writesToTable": "app_invoicing.stripe_product_rates",
+      "params": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "description": "The remembered rate's id." }
+        },
+        "required": ["id"]
+      }
     },
     "settings_hs_code_list": {
       "description": "List the org's HS-code library entries.",
@@ -3620,7 +3672,7 @@
     "recurring_schedule_create": {
       "feature": "recurring",
       "summarizer": "summarizeRecurringScheduleCreate",
-      "summarizerContext": { "tool": "settings_issuer_profile_list", "params": {} },
+      "summarizerContext": { "tool": "schedule_card_context", "params": { "bills_other_statement_id": "billsOtherStatementId" } },
       "description": "Save a recurring invoice schedule for one customer: cadence, billing day and lines. It drafts each period for review and never issues by itself. An agent's call waits for a person's approval.",
       "searchKeywords": ["récurrent", "abonnement", "facturation", "échéancier", "recurring", "subscription", "retainer", "monthly", "facturer", "bill"],
       "requiredScopes": ["invoicing:documents:write"],
@@ -3632,7 +3684,7 @@
       "writesToTable": "app_invoicing.recurring_schedules",
       "params": {
         "type": "object",
-        "properties": { "billsOtherThanStripe": { "type": "string", "minLength": 5 }, 
+        "properties": { "billsOtherStatementId": { "type": "string", "description": "Only when the customer pays a live Stripe subscription and the person stated in Invoicing what else this bills: the id of that statement. You cannot write the statement; without one the call is refused." }, 
           "issuer_profile_id": { "type": "string" },
           "status": { "type": "string", "enum": ["draft", "active"], "description": "Default active; draft bills nothing yet." },
           "issue_mode": { "type": "string", "enum": ["review", "auto"], "description": "review only here; auto is set by recurring_schedule_update." },
@@ -3675,7 +3727,7 @@
     "recurring_schedule_update": {
       "feature": "recurring",
       "summarizer": "summarizeRecurringScheduleUpdate",
-      "summarizerContext": { "tool": "recurring_list", "params": { "id": "id" } },
+      "summarizerContext": { "tool": "recurring_list", "params": { "bills_other_statement_id": "billsOtherStatementId", "id": "id" } },
       "description": "Change a recurring schedule, resume a paused one (status active), end it (status ended) or turn issue_mode auto on or off. Drafts already made keep their amounts; a retainer's new terms apply from next month. Always waits for a person's approval.",
       "searchKeywords": ["récurrent", "abonnement", "modifier", "arrêter", "recurring", "tarif", "prix", "montant", "amount", "résilier", "contrat", "contract", "cancel", "annuler"],
       "requiredScopes": ["invoicing:documents:write"],
@@ -3689,7 +3741,7 @@
       "writesToTable": "app_invoicing.recurring_schedules",
       "params": {
         "type": "object",
-        "properties": { "billsOtherThanStripe": { "type": "string", "minLength": 5 }, 
+        "properties": { "billsOtherStatementId": { "type": "string", "description": "Only when the customer pays a live Stripe subscription and the person stated in Invoicing what else this bills: the id of that statement. You cannot write the statement; without one the call is refused." }, 
           "id": { "type": "string" },
           "expected_version": { "type": "integer", "description": "The version read in recurring_list. Required to change a retainer's hours, rate, rollover or lines." },
           "terms_month": { "type": "string", "pattern": "^\\d{4}-\\d{2}$", "description": "The retainer_terms_month the terms were read at." },
@@ -3938,7 +3990,7 @@
       "readOnly": true,
       "params": {
         "type": "object",
-        "properties": {
+        "properties": { "bills_other_statement_id": {"type": "string", "description": "The person's statement the card shows, when the call names one."},
           "id": { "type": "string", "description": "Only this schedule." },
           "status": { "type": "string", "enum": ["draft", "active", "paused", "ended"] },
           "company_id": { "type": "string", "description": "Only the schedules that bill this client company." },
@@ -3965,6 +4017,7 @@
     },
     "drafts_create": {
       "summarizer": "summarizeDraftCreate",
+      "summarizerContext": { "tool": "document_card_context", "params": { "bills_other_statement_id": "billsOtherStatementId" }, "when": "billsOtherStatementId" },
       "description": "Create an unissued draft. A draft with a source (a recurring run) is a visible pending draft that invoice_issue {draft_id} issues. Invoices come from paid orders or a converted quote or proforma, quotes from quote_create_and_issue; only proforma and purchase order drafts are prepared here.",
       "searchKeywords": ["brouillon", "préparer", "nouvelle", "invoice", "document"],
       "requiredScopes": ["invoicing:documents:write"],
@@ -3978,7 +4031,7 @@
       "writesToTable": "app_invoicing.documents",
       "params": {
         "type": "object",
-        "properties": { "billsOtherThanStripe": { "type": "string", "minLength": 5 }, 
+        "properties": { "billsOtherStatementId": { "type": "string" }, 
           "run_id": {
             "type": "string",
             "description": "Add as a row of this month-end run."
@@ -4253,7 +4306,7 @@
     "drafts_update": {
       "focusCore": "document",
       "summarizer": "summarizeDraftUpdate",
-      "summarizerContext": { "tool": "documents_get", "params": { "id": "draft_id" } },
+      "summarizerContext": { "tool": "document_card_context", "params": { "id": "draft_id", "bills_other_statement_id": "billsOtherStatementId" } },
       "description": "Update an unissued draft, including one from a source or a month-end run's row. Issued documents use documents_update.",
       "searchKeywords": ["brouillon", "modifier", "edit", "corriger", "ligne", "line", "row", "ajouter", "add"],
       "requiredScopes": ["invoicing:documents:write"],
@@ -4267,7 +4320,7 @@
       "writesToTable": "app_invoicing.documents",
       "params": {
         "type": "object",
-        "properties": { "billsOtherThanStripe": { "type": "string", "minLength": 5 }, 
+        "properties": { "billsOtherStatementId": { "type": "string" }, 
           "draft_id": {
             "type": "string"
           },
@@ -4573,7 +4626,7 @@
       "approvalImpact": "external",
       "params": {
         "type": "object",
-        "properties": { "billsOtherThanStripe": { "type": "string", "minLength": 5 }, 
+        "properties": { "billsOtherStatementId": { "type": "string" }, 
           "draft_id": {
             "type": "string"
           },
@@ -4592,7 +4645,7 @@
         ]
       },
       "summarizer": "summarizeInvoiceIssue",
-      "summarizerContext": { "tool": "draft_issue_preview", "params": { "draft_id": "draft_id" } },
+      "summarizerContext": { "tool": "draft_issue_card_context", "params": { "bills_other_statement_id": "billsOtherStatementId", "draft_id": "draft_id" } },
       "approvalCard": {
         "summary": "Issue invoice from draft {{params.draft_id}}"
       },
@@ -4619,7 +4672,7 @@
       "gated": true,
       "params": {
         "type": "object",
-        "properties": { "billsOtherThanStripe": { "type": "string", "minLength": 5 }, 
+        "properties": { "billsOtherStatementId": { "type": "string" }, 
           "buyer_is_consumer": {
             "type": "boolean",
             "description": "The approval card shows it."
@@ -4841,8 +4894,8 @@
       },
       "summarizer": "summarizeInvoiceCreateAndIssue",
       "summarizerContext": {
-        "tool": "documents_issue_preview",
-        "params": { "issuer_profile_id": "issuer_profile_id", "counterparty": "counterparty", "buyer_is_consumer": "buyer_is_consumer" }
+        "tool": "issue_card_context",
+        "params": { "bills_other_statement_id": "billsOtherStatementId", "issuer_profile_id": "issuer_profile_id", "counterparty": "counterparty", "buyer_is_consumer": "buyer_is_consumer" }
       },
       "approvalCard": {
         "summary": "Issue invoice for {{params.counterparty.legal_name}}"
@@ -5782,12 +5835,15 @@
           "source_document_id": {
             "type": "string"
           },
+          "billsOtherStatementId": {
+            "type": "string"
+          },
           "notes": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Non financial metadata, max 2000 characters, editable at any status (on a draft and on an already issued, sent or paid document alike). Null or an empty string clears it. Omit it to carry the source quote or proforma's own notes onto the invoice."
+            "description": "Non financial metadata, max 2000 characters, editable at any status. Null or an empty string clears it. Omit it to carry the source quote or proforma's own notes onto the invoice."
           }
         },
         "required": [
@@ -5795,12 +5851,17 @@
         ]
       },
       "summarizer": "summarizeConvertToInvoice",
-      "summarizerContext": { "tool": "documents_get", "params": { "id": "source_document_id" } },
+      "summarizerContext": { "tool": "document_card_context", "params": { "id": "source_document_id", "bills_other_statement_id": "billsOtherStatementId" } },
       "approvalCard": {
         "summary": "Convert document {{params.source_document_id}} to invoice"
       }
     },
-    "documents_convert_local": {"description": "Convert a quote or proforma with no Shopify draft order into an invoice, in one commit. Called by documents_convert_to_invoice only.", "requiredScopes": ["invoicing:documents:write"], "handler": "documentsConvertLocalHandler", "agentVisible": false, "trustBoundary": "internal", "timeoutMs": 60000, "writesToTable": "app_invoicing.documents", "params": {"type": "object", "properties": {"source_document_id": {"type": "string"}, "operation_category": {"type": ["string", "null"], "enum": ["goods", "services", "mixed", null]}, "notes": {"type": ["string", "null"]}}, "required": ["source_document_id"], "additionalProperties": false}},
+    "bills_other_statement_create": {"description": "Invoicing's own form: a person states what an invoice or a schedule for a customer who pays a live Stripe subscription bills besides it. Not for agents: only a person writes it, on their own click. made_for says what it is for, target_id the draft, quote or schedule (none for one not saved yet).", "requiredScopes": ["invoicing:documents:write"], "handler": "billsOtherStatementCreateHandler", "agentVisible": false, "writesToTable": "app_invoicing.bills_other_statements", "params": {"type": "object", "properties": {"contact_id": {"type": ["string", "null"]}, "company_id": {"type": ["string", "null"]}, "email": {"type": ["string", "null"]}, "statement": {"type": "string", "minLength": 5, "maxLength": 500}, "made_for": {"type": "string", "enum": ["invoice", "schedule"]}, "target_id": {"type": ["string", "null"]}}, "required": ["statement", "made_for"], "additionalProperties": false}},
+    "document_card_context": {"description": "A document as an approval card about it shows it, with the person's statement of what else it bills (named, or the one the document holds). Read behind the cards of a convert and of a draft's create or change.", "requiredScopes": ["invoicing:documents:read"], "handler": "documentCardContextHandler", "agentVisible": false, "readOnly": true, "taintSource": true, "params": {"type": "object", "properties": {"id": {"type": "string"}, "bills_other_statement_id": {"type": "string"}}, "additionalProperties": false}},
+    "schedule_card_context": {"description": "The issuer profiles as a new schedule's approval card shows them, with the person's statement of what else it bills, when the call names one.", "requiredScopes": ["invoicing:settings:read"], "handler": "scheduleCardContextHandler", "agentVisible": false, "readOnly": true, "taintSource": true, "params": {"type": "object", "properties": {"bills_other_statement_id": {"type": "string"}}, "additionalProperties": false}},
+    "issue_card_context": {"description": "documents_issue_preview as an invoice's create-and-issue card shows it, with the person's statement of what else it bills, when the call names one.", "requiredScopes": ["invoicing:settings:read"], "handler": "issueCardContextHandler", "agentVisible": false, "readOnly": true, "taintSource": true, "timeoutMs": 30000, "params": {"type": "object", "properties": {"bills_other_statement_id": {"type": "string"}, "issuer_profile_id": {"type": ["string", "null"]}, "counterparty": {"type": ["object", "string"], "additionalProperties": true}, "buyer_is_consumer": {"type": ["boolean", "null"]}}, "additionalProperties": false}},
+    "draft_issue_card_context": {"description": "draft_issue_preview as an invoice draft's issue card shows it, with the person's statement of what else it bills (named, or the one the draft holds).", "requiredScopes": ["invoicing:documents:read"], "handler": "draftIssueCardContextHandler", "agentVisible": false, "readOnly": true, "taintSource": true, "timeoutMs": 30000, "params": {"type": "object", "properties": {"draft_id": {"type": "string"}, "bills_other_statement_id": {"type": "string"}}, "required": ["draft_id"], "additionalProperties": false}},
+    "documents_convert_local": {"description": "Convert a quote or proforma with no Shopify draft order into an invoice, in one commit. Called by documents_convert_to_invoice only.", "requiredScopes": ["invoicing:documents:write"], "handler": "documentsConvertLocalHandler", "agentVisible": false, "trustBoundary": "internal", "timeoutMs": 60000, "writesToTable": "app_invoicing.documents", "params": {"type": "object", "properties": {"source_document_id": {"type": "string"}, "billsOtherStatementId": {"type": "string"}, "operation_category": {"type": ["string", "null"], "enum": ["goods", "services", "mixed", null]}, "notes": {"type": ["string", "null"]}}, "required": ["source_document_id"], "additionalProperties": false}},
     "credit_note_create_and_issue": {
       "focusCore": true,
       "description": "Create a credit note, a legal document, and issue it in one call. A credit note is a first-class legal document — its own gap-free CN-{YYYY}- number series, issued straight to 'issued' status (never a payable document — no due date, no mark_paid). Lines carry NEGATIVE unit_price_minor mirroring what is reversed on the original invoice, and the total must come out negative.",
@@ -7934,6 +7995,7 @@
       {"event": "stripe_refund:failed", "kind": "invoicing:stripe_refund.refund_failed", "urgency": 60, "summary": "Stripe refund {{data.refund_id}} on {{data.charge_id}} failed. Credit note: {{data.credit_note}}.", "recipients": {"kind": "scope_holders", "scope": "invoicing:documents:write"}, "resolveWhen": {"field": "resolved", "equals": true}},
       {"event": "stripe_refund:waiting", "kind": "invoicing:stripe_refund.refund_waiting", "urgency": 50, "summary": "Stripe refund {{data.refund_id}} on {{data.charge_id}} has waited a day for its invoice, so it has no credit note yet.", "recipients": {"kind": "scope_holders", "scope": "invoicing:documents:write"}, "resolveWhen": {"field": "resolved", "equals": true}},
       {"event": "stripe_payment:unmatched", "kind": "invoicing:stripe_payment.unmatched", "urgency": 60, "summary": "Stripe payment {{data.charge_id}} of {{data.amount}} from {{data.customer}} has no invoice. Create the invoice or link it to one.", "recipients": {"kind": "scope_holders", "scope": "invoicing:documents:write"}, "resolveWhen": {"field": "resolved", "equals": true}},
+      {"event": "deferred:vies_wait", "kind": "invoicing:sale.vies_wait", "urgency": 60, "summary": "{{data.sale}} is not invoiced: {{data.reason}}", "recipients": {"kind": "scope_holders", "scope": "invoicing:documents:write"}, "resolveWhen": {"field": "resolved", "equals": true}},
       {"event": "deferred:stripe_tax_review", "kind": "invoicing:stripe_invoice.tax_review", "urgency": 60, "summary": "Stripe invoice {{data.stripe_invoice_id}} is not invoiced: its tax needs a decision ({{data.reason}}).", "recipients": {"kind": "scope_holders", "scope": "invoicing:documents:write"}, "resolveWhen": {"field": "resolved", "equals": true}},
       {"event": "stripe_stream:switched", "kind": "invoicing:stripe_stream.issuer_switched", "urgency": 60, "summary": "Card subscriptions are now invoiced by {{data.issuer}}. {{data.unpaid}} invoices issued before the change are unpaid: they keep their issuer and numbers. Check the change with your accountant.", "recipients": {"kind": "scope_holders", "scope": "invoicing:settings:write"}},
       {"event": "stripe_payment:advance_received", "kind": "invoicing:stripe_payment.advance_received", "urgency": 60, "summary": "{{data.customer}} paid {{data.amount}} ({{data.charge_id}}) before any invoice, and {{data.step_label}} has none yet. Draft the advance invoice from the billing plan, or say it is not an advance and invoice or link the payment as usual. Nothing was issued.", "recipients": {"kind": "scope_holders", "scope": "invoicing:documents:write"}, "resolveWhen": {"field": "resolved", "equals": true}},
@@ -8769,6 +8831,55 @@
                 "format": "basisPoints"
               }
             ]
+          }
+        ]
+      },
+      {
+        "id": "stripe-product-rates",
+        "title": "Stripe product VAT rates",
+        "titleKey": "kernel.appSettings.invoicing.stripeProductRates",
+        "description": "Rates a person kept for a Stripe product on a tax review (a reduced rate, say): that product's invoices at that rate issue without a review. Remove one and its next invoice is reviewed again.",
+        "descriptionKey": "kernel.appSettings.invoicing.stripeProductRatesHelp",
+        "scope": "org",
+        "adminScope": "invoicing:settings:read",
+        "blocks": [
+          {
+            "block": "list",
+            "ops": {
+              "list": "stripe_product_rates_list",
+              "archive": "stripe_product_rate_delete"
+            },
+            "columns": [
+              {
+                "key": "product_name",
+                "label": "Product",
+                "labelKey": "kernel.appSettings.invoicing.product"
+              },
+              {
+                "key": "stripe_product_ref",
+                "label": "Stripe product",
+                "labelKey": "kernel.appSettings.invoicing.stripeProduct"
+              },
+              {
+                "key": "tax_rate_bp",
+                "label": "Rate kept",
+                "labelKey": "kernel.appSettings.invoicing.rateKept",
+                "format": "basisPoints"
+              },
+              {
+                "key": "liaison_rate_bp",
+                "label": "Instead of",
+                "labelKey": "kernel.appSettings.invoicing.insteadOf",
+                "format": "basisPoints"
+              },
+              {
+                "key": "issuer_legal_name",
+                "label": "Issuer profile",
+                "labelKey": "kernel.appSettings.invoicing.issuerProfile"
+              }
+            ],
+            "archiveLabel": "Remove",
+            "archiveLabelKey": "kernel.appSettings.invoicing.remove"
           }
         ]
       },

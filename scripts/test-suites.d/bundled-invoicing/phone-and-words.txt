@@ -1,0 +1,2 @@
+# Add-on views at phone width (pure source assertions).
+src/ui/phone-width.test.ts

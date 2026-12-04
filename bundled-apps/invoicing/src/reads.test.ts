@@ -1356,7 +1356,16 @@ describe("viewerAccess", () => {
     const { ctx } = makeCtx()
     const held = new Set(["invoicing:documents:read", "invoicing:settings:read"])
     const res = await viewerAccess({ ...ctx, hasScope: async (s: string) => held.has(s) })
-    expect(res).toEqual({ documents_write: false, settings_read: true, approve: false })
+    expect(res).toEqual({
+      documents_write: false,
+      settings_read: true,
+      settings_write: false,
+      approve: false,
+    })
+    held.add("invoicing:settings:write")
+    expect(
+      (await viewerAccess({ ...ctx, hasScope: async (s: string) => held.has(s) })).settings_write,
+    ).toBe(true)
   })
 
   test("a ctx without hasScope, or one that throws, grants nothing", async () => {
@@ -1364,6 +1373,7 @@ describe("viewerAccess", () => {
     expect(await viewerAccess(ctx)).toEqual({
       documents_write: false,
       settings_read: false,
+      settings_write: false,
       approve: false,
     })
     const throwing = {
@@ -1375,6 +1385,7 @@ describe("viewerAccess", () => {
     expect(await viewerAccess(throwing)).toEqual({
       documents_write: false,
       settings_read: false,
+      settings_write: false,
       approve: false,
     })
   })

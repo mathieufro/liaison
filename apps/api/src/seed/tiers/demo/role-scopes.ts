@@ -25,6 +25,10 @@
 // meetings sit on the team calendar with the desks as attendees, and a person
 // schedules their own calls there.
 //
+// The operations lead plans the work: it reads who has room in a week and the
+// dated sheet of the projects it leads (the projects app's `lead` tier), so the
+// desk speaking for it can call the capacity and timesheet tools it carries.
+//
 // Support and finance read the payments mirror (customers, subscriptions,
 // invoices, payments). Refunds, cancellations and the connection stay with the
 // admin: no desk holds a payments write scope.
@@ -70,6 +74,8 @@ const DEMO_ROLE_SCOPES: Record<DemoRole, readonly string[]> = {
     "projects:tasks:write",
     "projects:deals:read",
     "projects:deals:write",
+    "projects:capacity:read",
+    "projects:dated_sheet:read",
     "invoicing:documents:read",
     "invoicing:documents:write",
     "invoicing:contacts:read",

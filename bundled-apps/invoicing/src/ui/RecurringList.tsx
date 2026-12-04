@@ -38,6 +38,8 @@ export interface ListRow {
     vat_bp: number
   }>
   bills_other_than_stripe?: string | null
+  /** The person's statement the text above is; none for text no person stated. */
+  bills_other_statement_id?: string | null
 }
 
 export type ListFilter = "all" | "active" | "paused"
@@ -74,10 +76,15 @@ export function filterRows(rows: ListRow[], f: ListFilter): ListRow[] {
 
 /** What the schedule bills: the person's statement when the customer also pays Stripe, else its first line. */
 export function billsText(r: ListRow): string {
-  const other = r.bills_other_than_stripe?.trim()
+  const other = r.bills_other_statement_id ? r.bills_other_than_stripe?.trim() : null
   if (other) return other
   const first = r.lines[0]?.description ?? ""
   return first.replace(/,?\s*\{period\}/g, "").trim()
+}
+
+/** The schedule carries "also bills" text no person stated: a person writes it again in the schedule. */
+export function needsRestating(r: ListRow): boolean {
+  return !r.bills_other_statement_id && !!r.bills_other_than_stripe?.trim()
 }
 
 /** "Fri 27 Nov": weekday, day, month, in that order whatever the locale's usual order. */
@@ -245,6 +252,14 @@ export const InvoicingRecurringList: Component<{ entityId?: string }> = () => {
                           class="min-w-0 break-words text-text-secondary"
                         >
                           {billsText(r)}
+                          <Show when={needsRestating(r)}>
+                            <span
+                              data-testid={`schedule-restate-${r.id}`}
+                              class="block text-[12px] text-text-tertiary"
+                            >
+                              {tr("Also bills: to restate, open the schedule")}
+                            </span>
+                          </Show>
                           <Show when={retainerListLine(r as unknown as Record<string, unknown>)}>
                             {(line) => (
                               <span

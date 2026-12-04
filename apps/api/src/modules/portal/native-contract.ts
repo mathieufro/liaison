@@ -6,7 +6,7 @@
 // live here, so the contract and the validation are one definition
 // (lib/native-contract.ts). Answers are read off access.ts (InviteResult,
 // ShareResult, EndAccessResult, AccessLogRow, PortalSettings) and the raw rows
-// admin-routes.ts selects (people, shares; Postgres text timestamps).
+// admin-routes.ts selects (people, shares; ISO timestamps, db/iso-timestamps.ts).
 import { z } from "zod"
 import { registerNativeRoute } from "~/lib/native-contract"
 

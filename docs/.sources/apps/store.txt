@@ -94,6 +94,7 @@ abandoned_checkouts_list -> bundled-apps/shopify/app.manifest.json:1546
 fulfillments_get -> bundled-apps/shopify/app.manifest.json:1562
 fulfillment_orders_get -> bundled-apps/shopify/app.manifest.json:1579
 returns_search -> bundled-apps/shopify/app.manifest.json:1597
+returns_get -> bundled-apps/shopify/app.manifest.json:2006
 refunds_get -> bundled-apps/shopify/app.manifest.json:1626
 discounts_search -> bundled-apps/shopify/app.manifest.json:1644
 metafields_list -> bundled-apps/shopify/app.manifest.json:1667

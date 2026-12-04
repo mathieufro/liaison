@@ -270,7 +270,8 @@
     "consumer": "Consumer",
     "consumerUnknown": "Consumer or business not recorded",
     "optedOut": "Opted out on {{date}}",
-    "notOptedOut": "Not opted out"
+    "notOptedOut": "Not opted out",
+    "optedOutElsewhere": "Opted out from {{address}} on {{date}}"
   },
   "commercialFooter": {
     "optOut": "To stop commercial messages from {{name}}: {{url}} or reply stop.",

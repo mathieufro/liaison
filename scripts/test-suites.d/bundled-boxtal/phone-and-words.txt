@@ -1,0 +1,3 @@
+# Add-on views at phone width and in words, not keys (pure).
+src/ui/catalog-labels.test.ts
+src/ui/phone-width.test.ts

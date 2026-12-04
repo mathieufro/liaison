@@ -15,6 +15,7 @@ import {
   users,
 } from "~/db/schema/kernel"
 import { routineOwnerInactiveReason } from "~/modules/agent/routines/routine-alert"
+import { passwordConfirmsDeletion } from "~/modules/auth/account-delete-proof"
 import { invalidateAuthCache } from "~/modules/auth/auth-state"
 import { revokeSessions } from "~/modules/auth/session-revocation"
 import { assertSeatRoom } from "~/modules/org/caps"
@@ -268,12 +269,22 @@ export async function getProfile(db: RlsClient, userId: string) {
       orgId: users.orgId,
       createdAt: users.createdAt,
       updatedAt: users.updatedAt,
+      // Whether a password is set, never the hash itself.
+      hasPassword: sql<boolean>`(${users.passwordHash} IS NOT NULL AND ${users.passwordHash} <> '')`,
     })
     .from(users)
     .where(eq(users.id, userId))
     .limit(1)
   if (!user) return null
-  return user
+  const { hasPassword, ...profile } = user
+  return {
+    ...profile,
+    // The deletion dialogs offer a password field only when this is true.
+    passwordConfirmsDeletion: passwordConfirmsDeletion({
+      passwordHash: hasPassword ? "set" : null,
+      totpEnabled: profile.totpEnabled,
+    }),
+  }
 }
 
 interface UpdateProfileParams {

@@ -99,10 +99,11 @@ final class LiveTicketsClient: TicketsClient {
     private func draftTickets() async -> Set<String> {
         let api = connection.api
         guard let items = try? await api.listApprovals(
-            query: ApprovalsQuery(status: "pending", decidableByMe: nil, requestedByMe: nil, app: "tickets", bundleId: nil, threadId: nil, ticketId: nil, conversationId: nil),
+            // `app` scopes only the decidable feed: status + app alone is no valid query (400, no draft ever showed).
+            query: ApprovalsQuery.companion.decidableByMe(app: "tickets"),
             traceId: TraceId.shared.next())
         else { return [] }
-        return Set(items.filter { $0.toolName == "tickets:reply" }.compactMap { JsonFields.shared.text(element: $0.currentPayload["ticketId"]) })
+        return Set(items.filter { $0.toolName == "tickets:reply" }.compactMap { JSONValue.parse(SwiftJson.shared.approvalPayload(item: $0))?["ticketId"]?.string })
     }
 
     func fetchPage(_ query: TicketQuery, cursor: String?) async throws(CoreFailure) -> TicketPage {

@@ -38,10 +38,28 @@ object Router {
             val destination = parseCustomScheme(link) ?: return RouteResult.Ignored
             return open(context.currentServer, destination)
         }
+        routeOwnServer(link, context)?.let { return it }
         if (link.length >= HTTPS.length && link.regionMatches(0, HTTPS, 0, HTTPS.length, ignoreCase = true)) {
             return routeUniversal(link, context)
         }
         return RouteResult.Ignored
+    }
+
+    /**
+     * A web link of the workspace the app is in (any host, self-hosted included, http only
+     * where the current server is the debug build's loopback or emulator host): the screen
+     * its path names, on that server, never a switch. Null when the link is not one of the
+     * current server's, so the other rules decide.
+     */
+    private fun routeOwnServer(link: String, context: RouterContext): RouteResult? {
+        val server = context.currentServer ?: return null
+        val origin = server.origin
+        if (link.length < origin.length || !link.regionMatches(0, origin, 0, origin.length, ignoreCase = true)) return null
+        val rest = link.substring(origin.length)
+        // `https://host:443x` is another origin: the origin ends at the path, query or end.
+        if (rest.isNotEmpty() && rest[0] != '/' && rest[0] != '?') return null
+        val destination = parseWebPath(rest) ?: return RouteResult.Ignored
+        return open(server, destination)
     }
 
     /**
@@ -84,6 +102,9 @@ object Router {
             Destination.TicketsInbox -> listOf(destination)
             is Destination.Ticket -> listOf(Destination.TicketsInbox, destination)
             is Destination.AppSettings -> listOf(Destination.Settings, destination)
+            is Destination.AdminSettings ->
+                if (destination.itemId == null) listOf(Destination.Settings, destination)
+                else listOf(Destination.Settings, Destination.AdminSettings(destination.section), destination)
             Destination.ProjectsHome -> listOf(Destination.Work, destination)
             is Destination.Project, is Destination.Task, Destination.ProjectsCapacity, is Destination.ProjectReconcile ->
                 listOf(Destination.Work, Destination.ProjectsHome, destination)
@@ -105,6 +126,9 @@ object Router {
                 listOf(Destination.Work, Destination.KnowledgeHome, destination)
             Destination.KnowledgeSyncedSourceAdd ->
                 listOf(Destination.Settings, Destination.AppSettings("knowledge", "synced-sources"), destination)
+            is Destination.ConnectionSettings ->
+                if (destination.itemId == null) listOf(Destination.Settings, destination)
+                else listOf(Destination.Settings, Destination.ConnectionSettings(destination.section), destination)
             else -> listOf(Destination.Home, destination)
         }
 
@@ -137,6 +161,16 @@ object Router {
         val match = ATTENTION_PATH.matchEntire(path) ?: return null
         val (app, type, rawId) = match.destructured
         val entityId = safeEntityId(rawId) ?: return null
+        return entityDestination(app, type, entityId, threadId, messageId)
+    }
+
+    /**
+     * Where one record opens (an attention link, a search hit): its native screen when the app
+     * has one (ticket, task, project, event, mail conversation, knowledge page or folder,
+     * contact, company, approval, Read and sign, dashboard), else an [Destination.AttentionEntity]
+     * the app shows as "elsewhere". [entityId] must already be identifier-safe.
+     */
+    fun entityDestination(app: String, type: String, entityId: String, threadId: String? = null, messageId: String? = null): Destination {
         if (app == "tickets" && type == "ticket" && threadId == null && LINK_ID.matches(entityId)) return Destination.Ticket(entityId)
         if (app == "projects" && threadId == null && LINK_ID.matches(entityId)) {
             when (type) {
@@ -239,6 +273,8 @@ object Router {
             val section = query.substring("section=".length)
             return if (SETTINGS_SECTION.matches(section)) Destination.AppSettings(app, section) else null
         }
+        // Settings > Computers, Connected tools, Connectors, AI models, Agent behavior (T5.7).
+        if (path.startsWith("/settings/")) parseConnectionSettings(path.substring("/settings/".length).split('/'), query)?.let { return it }
         DASHBOARD_PATH.matchEntire(path)?.let { m ->
             // `/dashboard/<id>[?range=&from=&to=&compare=]`: those four keys only (time-range.ts).
             val choice = sh.liaison.core.dashboards.DashboardTime.linkChoice(query) ?: return null
@@ -255,6 +291,7 @@ object Router {
         if (query.isNotEmpty() || !path.startsWith("/")) return null
         val segments = path.substring(1).split('/')
         val first = segments.first()
+        if (first == "settings" && segments.size > 1) return parseAdminSettings(segments.drop(1))
         if (first == "tickets") {
             return when {
                 segments.size == 1 -> Destination.TicketsInbox
@@ -342,6 +379,53 @@ object Router {
             "timesheet" -> Destination.ProjectTimesheet(rest[1])
             "reconcile" -> Destination.ProjectReconcile(rest[1])
             "automations" -> Destination.ProjectAutomations(rest[1])
+            else -> null
+        }
+    }
+
+    /**
+     * The connections and AI settings links (web bootstrap settings hrefs): `computers[/<id>]`,
+     * `nodes[/…]` (the old address: Computers, D15), `connected-tools`, `connectors` with at most
+     * `?open=<app>`, `connectors/mcp/<id>`, `ai-models`, `ai/agent-behavior`. Anything else under
+     * these words, or any other query, is refused (null); other settings paths fall through.
+     */
+    private fun parseConnectionSettings(parts: List<String>, query: String): Destination? {
+        if (parts == listOf("connectors")) {
+            if (query.isEmpty()) return Destination.ConnectionSettings(sh.liaison.core.connections.ConnectionsSection.CONNECTORS.id)
+            if (!query.startsWith("open=") || query.contains('&')) return null
+            val app = query.substring("open=".length)
+            return if (CONNECTOR_APP.matches(app)) Destination.ConnectionSettings(sh.liaison.core.connections.ConnectionsSection.CONNECTORS.id, app) else null
+        }
+        // The old Nodes page and its `?node=&folder=` links land on Computers (web NodesRedirect).
+        if (parts.firstOrNull() == "nodes" && parts.size <= 3) return Destination.ConnectionSettings(sh.liaison.core.connections.ConnectionsSection.COMPUTERS.id)
+        if (query.isNotEmpty()) return null
+        return when {
+            parts == listOf("computers") -> Destination.ConnectionSettings(sh.liaison.core.connections.ConnectionsSection.COMPUTERS.id)
+            parts.size == 2 && parts[0] == "computers" && LINK_ID.matches(parts[1]) -> Destination.ConnectionSettings(sh.liaison.core.connections.ConnectionsSection.COMPUTERS.id, parts[1])
+            parts == listOf("connected-tools") -> Destination.ConnectionSettings(sh.liaison.core.connections.ConnectionsSection.CONNECTED_TOOLS.id)
+            parts.size == 3 && parts[0] == "connectors" && parts[1] == "mcp" && LINK_ID.matches(parts[2]) ->
+                Destination.ConnectionSettings(sh.liaison.core.connections.ConnectionsSection.CONNECTORS.id, "mcp:${parts[2]}")
+            parts == listOf("ai-models") -> Destination.ConnectionSettings(sh.liaison.core.connections.ConnectionsSection.AI_MODELS.id)
+            parts == listOf("ai", "agent-behavior") -> Destination.ConnectionSettings(sh.liaison.core.connections.ConnectionsSection.AGENT_BEHAVIOR.id)
+            else -> null
+        }
+    }
+
+    /** A connector app name in `?open=` (an app name as the manifests allow it). */
+    private val CONNECTOR_APP = Regex("^[a-z][a-z0-9-]{0,63}$")
+
+    /**
+     * `/settings/admin/{users,roles,documents}[/<id>]`, `/settings/admin/org`, `/settings/usage`,
+     * `/settings/system` (web bootstrap settings hrefs); any other settings path is refused.
+     */
+    private fun parseAdminSettings(rest: List<String>): Destination? {
+        val inAdmin = rest[0] == "admin"
+        val parts = if (inAdmin) rest.drop(1) else rest
+        val section = parts.firstOrNull()?.let(sh.liaison.core.admin.AdminSection::ofId) ?: return null
+        if (inAdmin != section.path.startsWith("/settings/admin/")) return null
+        return when {
+            parts.size == 1 -> Destination.AdminSettings(section.id)
+            parts.size == 2 && section.takesId && LINK_ID.matches(parts[1]) -> Destination.AdminSettings(section.id, parts[1])
             else -> null
         }
     }

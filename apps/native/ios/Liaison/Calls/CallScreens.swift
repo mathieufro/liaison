@@ -32,7 +32,9 @@ struct CallScreenHost: View {
 
     private var flags: CallScreenFlags {
         CallScreenFlags(micGranted: calls.micGranted, stopping: calls.stopping, stopFailed: calls.stopFailed,
-                        presenting: false, inviting: calls.inviting, inviteOutcome: calls.inviteOutcome)
+                        presenting: calls.call?.presenting ?? false, canShare: calls.canShareScreen,
+                        inviting: calls.inviting, inviteOutcome: calls.inviteOutcome,
+                        guests: calls.guests, withdrawing: calls.withdrawing)
     }
 
     private func chatOffered(_ call: CallSnapshot) -> Bool { app.current?.origin == call.server }
@@ -43,10 +45,13 @@ struct CallScreenHost: View {
             onMute: { calls.setMuted($0) },
             onCamera: { calls.setCamera($0) },
             onSpeaker: { calls.setSpeaker($0) },
+            onShare: { calls.setScreenShare($0) },
             onLeave: { calls.leave() },
             onStopTranscription: { Task { await calls.stopTranscription() } },
             onRing: { ids in Task { await calls.ring(ids) } },
             onInvite: { q, email in Task { await calls.invite(q, emailAfterCall: email) } },
+            onLoadGuests: { Task { await calls.loadGuests() } },
+            onWithdrawGuest: { id in Task { await calls.withdrawGuest(id) } },
             onOpenSettings: { calls.openSettings() })
     }
 }

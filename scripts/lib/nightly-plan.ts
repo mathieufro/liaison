@@ -52,27 +52,32 @@ export interface SuiteCost {
 export const DEFAULT_COST: SuiteCost = { mb: 900, seconds: 60 }
 
 /**
- * Measured peaks and wall clocks (one nightly on an 8 vCPU / 16 GB Linux box,
- * four suites side by side, 2026-12-01; playwright with two workers). The unit
- * entry's memory is its shards' (suiteCost); the unit run peaked at 3.3 GB on four.
+ * Measured peaks and wall clocks. Memory: a nightly on a 16 vCPU / 32 GB Linux box,
+ * four suites side by side, 2026-12-03 on 2c704eec49 (the unit entry's memory is its
+ * shards', suiteCost; the unit run peaked at 7.4 GB on eight). Seconds: each suite's
+ * wall clock beside the others on the nightly's ccx43 (16 vCPU), 2026-12-04 on
+ * 3168ef0dd6, split suites summed over their shards. The queue starts the longest
+ * first, so these are what it orders by: a suite measured alone (web-unit 615 s,
+ * demo-seed 915 s) ran 2-3x that beside seven others and started last, the run's tail.
  */
 export const SUITE_COSTS: Readonly<Record<string, SuiteCost>> = {
-  unit: { mb: 0, seconds: 1780 },
-  playwright: { mb: 6000, seconds: 2310 },
-  "demo-seed": { mb: 1800, seconds: 1560 },
-  cell: { mb: 1800, seconds: 1480 },
-  "web-unit": { mb: 2500, seconds: 1240 },
-  integration: { mb: 2400, seconds: 1190 },
-  "e2e-parallel": { mb: 2000, seconds: 500 },
-  security: { mb: 1200, seconds: 410 },
-  "integration-extra": { mb: 1500, seconds: 400 },
-  relations: { mb: 900, seconds: 270 },
-  desktop: { mb: 2500, seconds: 130 },
-  "api-guards": { mb: 2300, seconds: 60 },
-  guards: { mb: 900, seconds: 50 },
-  root: { mb: 1000, seconds: 45 },
-  "integration-mocked": { mb: 600, seconds: 30 },
-  "desktop-ui": { mb: 900, seconds: 20 },
+  unit: { mb: 0, seconds: 1744 },
+  playwright: { mb: 6000, seconds: 4751 },
+  "demo-seed": { mb: 2000, seconds: 1450 },
+  cell: { mb: 1700, seconds: 2384 },
+  "web-unit": { mb: 2500, seconds: 960 },
+  integration: { mb: 2400, seconds: 1404 },
+  "e2e-parallel": { mb: 2500, seconds: 400 },
+  security: { mb: 1300, seconds: 347 },
+  "integration-extra": { mb: 1500, seconds: 3317 },
+  relations: { mb: 900, seconds: 357 },
+  desktop: { mb: 3400, seconds: 130 },
+  "worker-env": { mb: 1000, seconds: 107 },
+  "api-guards": { mb: 2300, seconds: 61 },
+  guards: { mb: 900, seconds: 42 },
+  root: { mb: 1000, seconds: 120 },
+  "integration-mocked": { mb: 600, seconds: 29 },
+  "desktop-ui": { mb: 1000, seconds: 11 },
 }
 
 export function suiteCost(suite: string, unitShardCount: number): SuiteCost {
@@ -91,7 +96,13 @@ const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n
  */
 export const NIGHTLY_SPLITS: Readonly<Record<string, number>> = {
   "demo-seed": 3,
-  cell: 2,
+  // Dealt by measured seconds (scripts/lib/suite-timings.json): each one's longest
+  // file (cell 250 s, integration-extra 375 s, integration 290 s) bounds a shard,
+  // and beside seven other suites a shard runs about twice its time alone.
+  cell: 3,
+  "integration-extra": 3,
+  integration: 2,
+  "web-unit": 2,
   // Its files dealt by measured seconds (test-run.ts --shard); each shard builds, serves and
   // writes its results in its own namespace (pw-lanes.ts, playwright.config.ts).
   playwright: 2,
@@ -372,4 +383,31 @@ export function failedBunTestFiles(output: string): string[] {
     if (current && FAILED_TEST.test(line.trimStart())) failed.add(current)
   }
   return [...failed]
+}
+
+/** One core's times as `os.cpus()` gives them, milliseconds. */
+export interface CpuTimes {
+  times: { user: number; nice: number; sys: number; idle: number; irq: number }
+}
+
+/** All cores' CPU time so far, milliseconds: busy (everything but idle) and in all. */
+export function cpuTotals(cpus: readonly CpuTimes[]): { busyMs: number; totalMs: number } {
+  let busyMs = 0
+  let totalMs = 0
+  for (const { times: t } of cpus) {
+    const all = t.user + t.nice + t.sys + t.idle + t.irq
+    busyMs += all - t.idle
+    totalMs += all
+  }
+  return { busyMs, totalMs }
+}
+
+/** How busy the cores were between two readings, percent of their capacity (0..100). */
+export function cpuBusyPercent(
+  from: { busyMs: number; totalMs: number },
+  to: { busyMs: number; totalMs: number },
+): number {
+  const total = to.totalMs - from.totalMs
+  if (!(total > 0)) return 0
+  return Math.round((100 * (to.busyMs - from.busyMs)) / total)
 }

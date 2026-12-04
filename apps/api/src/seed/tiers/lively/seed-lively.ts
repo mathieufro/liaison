@@ -747,6 +747,7 @@ const livelySeatsSchema = z.array(
 //
 //   liaison seed --tier lively --slug walk [--name <org name>]
 //       [--passwords <pw> | --passwords-env <VAR>] [--replace] [--warehouse]
+//       [--all-catalog-apps] [--app-package <file.liaisonapp> ...]
 //   liaison seed --tier lively --admin <email> [--people <file.json>] [...]
 //
 // `--admin` seeds the org of that admin (an org that exists already) instead
@@ -754,12 +755,49 @@ const livelySeatsSchema = z.array(
 // caller's own people in the world's seats.
 // `--passwords-env` reads the password from the named environment variable, so
 // it never appears in a process list. Exit 0 seeded in full, 1 failed.
+// `--all-catalog-apps` installs and enables every app of the image's catalog on top of the
+// world's own; `--app-package` (repeatable) installs a package that is in no catalog (the
+// native parity gate's fixture app). Either failing fails the seed.
 
 function flag(argv: readonly string[], name: string): string | undefined {
   const i = argv.indexOf(`--${name}`)
   if (i >= 0 && i + 1 < argv.length) return argv[i + 1]
   const inline = argv.find((a) => a.startsWith(`--${name}=`))
   return inline ? inline.slice(name.length + 3) : undefined
+}
+
+/** Every value of a repeatable `--name <value>` flag. */
+function flags(argv: readonly string[], name: string): string[] {
+  const out: string[] = []
+  for (let i = 0; i < argv.length; i++)
+    if (argv[i] === `--${name}` && i + 1 < argv.length) out.push(argv[++i] as string)
+  return out
+}
+
+/** `--all-catalog-apps` and `--app-package`: the failure, or null when every app landed. */
+async function seedExtraApps(
+  argv: readonly string[],
+  orgId: string,
+  adminUserId: string,
+): Promise<string | null> {
+  const log = (msg: string) => console.log(`[lively-seed] ${msg}`)
+  const { catalogAppNames, installAppPackage, installApps } = await import(
+    "~/seed/factories/org/apps"
+  )
+  if (argv.includes("--all-catalog-apps")) {
+    const apps = await installApps(orgId, adminUserId, await catalogAppNames(), log)
+    const failed = apps.filter((a) => !a.enabled)
+    if (failed.length > 0)
+      return `catalog apps not enabled: ${failed.map((a) => `${a.name} (${a.error ?? "?"})`).join(", ")}`
+  }
+  for (const file of flags(argv, "app-package")) {
+    try {
+      await installAppPackage(orgId, adminUserId, file, log)
+    } catch (err) {
+      return `--app-package ${file}: ${err instanceof Error ? err.message : String(err)}`
+    }
+  }
+  return null
 }
 
 export async function runSeedLivelyCli(
@@ -850,6 +888,11 @@ export async function runSeedLivelyCli(
     console.error(
       `[lively-seed] FAILED: ${result.world.failures.map((f) => `${f.layer}: ${f.message}`).join("; ")}`,
     )
+    return { exitCode: 1, result }
+  }
+  const extras = await seedExtraApps(argv, result.world.orgId, result.world.org.adminUserId)
+  if (extras) {
+    console.error(`[lively-seed] FAILED: ${extras}`)
     return { exitCode: 1, result }
   }
   const seeded = result.world.org.people

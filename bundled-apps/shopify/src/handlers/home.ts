@@ -230,12 +230,13 @@ function hoursSince(iso: string | undefined): number {
 // threshold on every row for now. This is a UI hint, not authority — the
 // `inventoryQuantity` is the truth and the UI surfaces both side-by-side
 // ("2/10") so the operator can spot misconfigured thresholds at a glance.
-function toLowInventoryRow(e: LowInventoryEdge, threshold: number): LowInventoryRow {
+export function toLowInventoryRow(e: LowInventoryEdge, threshold: number): LowInventoryRow {
   return {
     variantId: e.node.id,
     productId: e.node.product?.id ?? "",
     productTitle: e.node.product?.title ?? "Product",
-    variantTitle: e.node.title ?? null,
+    // A product with one variant has Shopify's placeholder "Default Title": it names nothing.
+    variantTitle: e.node.title && e.node.title !== "Default Title" ? e.node.title : null,
     sku: e.node.sku ?? null,
     inventoryQuantity: e.node.inventoryQuantity ?? 0,
     threshold,

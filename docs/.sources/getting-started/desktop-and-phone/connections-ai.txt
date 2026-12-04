@@ -1,0 +1,11 @@
+Connections and AI row under You on both phone apps -> apps/native/ios/Liaison/Connections/ConnectionsScreens.swift:49 ; apps/native/android/src/main/kotlin/sh/liaison/mobile/you/YouScreens.kt:95 ; packages/shared/src/i18n/locales/en/native.json:905
+Sections Computers, Connected tools, Connectors for everyone; Models and Agent behavior need kernel:org:admin -> apps/native/core/src/commonMain/kotlin/sh/liaison/core/connections/ConnectionsSection.kt:13
+Section names Computers, Connected tools, Connectors, Models, Agent behavior -> packages/shared/src/i18n/locales/en/kernel.json:2129
+Computers: status, folders, agents read only, Remove -> apps/native/ios/Liaison/Connections/ConnectionsScreens.swift ; apps/native/android/src/main/kotlin/sh/liaison/mobile/connections/ConnectionsScreens.kt
+Connected tools: server address, Claude Code and Claude Desktop snippets, clients with Revoke, your MCP servers with Add a connection -> apps/native/core/src/commonMain/kotlin/sh/liaison/core/connections/McpServers.kt:16 ; packages/shared/src/i18n/locales/en/kernel.json:3829
+Connectors: accounts with Connect and Disconnect; organization MCP servers for org admins -> apps/native/ios/Liaison/Connections/ConnectorsScreens.swift ; apps/native/android/src/main/kotlin/sh/liaison/mobile/connections/ConnectorsScreens.kt
+Models: Auto, default reasoning level, providers and keys, models switched on, voice dictation, conversation history, blocked hosts; Agent behavior -> apps/native/ios/Liaison/Connections/AiScreens.swift ; apps/native/android/src/main/kotlin/sh/liaison/mobile/connections/AiScreens.kt
+A typed key, token or password is write-only: stored encrypted and never shown again -> apps/native/core/src/commonMain/kotlin/sh/liaison/core/connections/Secrets.kt:11 ; packages/shared/src/i18n/locales/en/native.json:931
+OpenRouter and own model servers added on desktop or web -> packages/shared/src/i18n/locales/en/native.json:948
+An MCP server's address, sign-in and who can use it are changed on desktop or web -> packages/shared/src/i18n/locales/en/native.json:919
+Provider sign-in in the system browser (iOS authentication session, Android Custom Tabs), the handoff link comes back to the app -> apps/native/core/src/commonMain/kotlin/sh/liaison/core/connections/ShellOAuth.kt:10 ; apps/native/ios/Liaison/Connections/ConnectionsService.swift:423

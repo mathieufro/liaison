@@ -930,6 +930,9 @@ describe("db import enforcement", () => {
     // connected_accounts policies refuse to insert under the RLS role.
     "modules/demo/demo-seeder.ts",
     "modules/demo/warehouse/connection.ts",
+    // The demo org's Meta ads stand-in: the same org-owned connected_accounts row holding
+    // only the sentinel, and the anchor its history is dated from, read back by org id.
+    "modules/demo/meta/connection.ts",
     // Same demo family: the warm pool picks the oldest ready org ACROSS orgs
     // (`FOR UPDATE SKIP LOCKED` on kernel.organizations) and renames its owner
     // before any visitor or tenant context exists. Demo mode only.
@@ -996,6 +999,11 @@ describe("db import enforcement", () => {
     // written over the system connection as the provisioning, billing and
     // thread paths write them, each bound to the org the test names.
     "seed/factories/org/rows.ts",
+    // Seed factories with no request context: the lively tier's add-on records (received
+    // e-invoices mirror the ingest, which runs as the system) and the agreements story
+    // (signed rows, per-org sequences and signing links the RLS role cannot write back-dated).
+    "seed/tiers/lively/addons.ts",
+    "seed/factories/agreements/agreements.ts",
     "seed/factories/org/platform-rows.ts",
     "seed/factories/billing/billing.ts",
     "seed/factories/threads/rows.ts",
@@ -1379,7 +1387,9 @@ describe("db import enforcement", () => {
     "modules/node-sessions/post-back.ts",
     // --- Scope taint and local context -----------------------------------------
     // Readers' gaps and room floors: every org member's (or participant's)
-    // effective grants, which no single caller's context can read.
+    // effective grants, which no single caller's context can read, and the
+    // restricted records' kernel lookups (which ids are closed to the org, and
+    // each one's reader list), bound to the org of the turn or result judged.
     "modules/agent/scopes/taint-approval-audience.ts",
     // Whether an agent post reaches its readers (rule 14): the thread's shape, the
     // untitled conversation an untitled create lands in, and the requester's approved

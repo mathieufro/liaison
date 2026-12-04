@@ -4,7 +4,7 @@
 import { describe, expect, it } from "bun:test"
 import { createHmac } from "node:crypto"
 import { makeHmacTestBridge } from "@liaison/test-helpers/webhook-hmac"
-import { shopifyWebhookVerifier } from "./hmac"
+import { shopifyCarrierVerifier, shopifyWebhookVerifier } from "./hmac"
 import { hmacSha256Verifier } from "./hmac.testutil"
 
 const sign = (body: string, secret: string) =>
@@ -140,5 +140,44 @@ describe("shopifyWebhookVerifier (manifest-format)", () => {
     )
     expect(r.ok).toBe(false)
     expect(r.reason).toBe("missing_webhook_id")
+  })
+})
+
+// The carrier-service rate callback: signed like a webhook, but no webhook id and no replay key.
+describe("shopifyCarrierVerifier", () => {
+  const bridge = (secret: string | null) =>
+    makeHmacTestBridge({ secretKey: "shopifyWebhookSecret", secret })
+  const request = (body: string, headers: Record<string, string>) => ({
+    body,
+    method: "POST",
+    query: {},
+    headers,
+  })
+  const body = '{"rate":{"currency":"EUR","items":[]}}'
+
+  it("accepts a signed rate request without a webhook id, naming no replay key", async () => {
+    const r = await shopifyCarrierVerifier(
+      request(body, { "X-Shopify-Hmac-Sha256": sign(body, "shh") }),
+      bridge("shh"),
+    )
+    expect(r).toEqual({ ok: true })
+  })
+
+  it("refuses a wrong or missing signature", async () => {
+    const wrong = await shopifyCarrierVerifier(
+      request(body, { "X-Shopify-Hmac-Sha256": sign(body, "other") }),
+      bridge("shh"),
+    )
+    expect(wrong).toEqual({ ok: false, reason: "signature_mismatch" })
+    const missing = await shopifyCarrierVerifier(request(body, {}), bridge("shh"))
+    expect(missing.ok).toBe(false)
+  })
+
+  it("refuses everything while the app's secret is unset", async () => {
+    const r = await shopifyCarrierVerifier(
+      request(body, { "X-Shopify-Hmac-Sha256": sign(body, "shh") }),
+      bridge(null),
+    )
+    expect(r).toEqual({ ok: false, reason: "missing_secret" })
   })
 })

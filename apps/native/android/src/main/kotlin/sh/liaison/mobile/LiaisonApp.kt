@@ -193,6 +193,10 @@ private fun AppContent(
                 val desk by app.desk.collectAsStateWithLifecycle()
                 androidx.compose.runtime.LaunchedEffect(ws) { ws.callsHere.load() }
                 val callsAdmin by ws.callsHere.admin.collectAsStateWithLifecycle()
+                var adminSections by androidx.compose.runtime.remember(ws) { androidx.compose.runtime.mutableStateOf(false) }
+                androidx.compose.runtime.LaunchedEffect(ws) {
+                    adminSections = sh.liaison.core.admin.AdminSection.visible(runCatching { ws.connection.api.grantedScopes() }.getOrDefault(emptyList())).isNotEmpty()
+                }
                 androidx.compose.runtime.CompositionLocalProvider(sh.liaison.mobile.agent.LocalAgentDesk provides desk) {
                 shells.SaveableStateProvider("${phase.server.origin}#${ui.shellSession}") {
                 MainShell(
@@ -216,6 +220,7 @@ private fun AppContent(
                             newDeletion = app::newDeletion,
                             onOpenUrl = platform::openWebPage,
                             callsSettings = callsAdmin && ws.calls != null,
+                            adminSections = adminSections,
                         ),
                     ),
                     actions = ShellActions(

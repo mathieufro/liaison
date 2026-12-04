@@ -90,3 +90,35 @@ export async function shopifyWebhookVerifier(
     replayTtlSeconds: 7 * 24 * 60 * 60,
   }
 }
+
+/**
+ * Verifier of the carrier-service rate callback (`carrier-rates`, a sync endpoint):
+ * the same `X-Shopify-Hmac-Sha256` digest of the raw body with the app's secret as a
+ * webhook, but a rate request carries no `X-Shopify-Webhook-Id` and is answered
+ * inline, so it names no replay key (the kernel keeps no replay claim for it).
+ */
+export async function shopifyCarrierVerifier(
+  params: {
+    headers: Record<string, string>
+    body: string
+    method: string
+    query: Record<string, string>
+  },
+  bridge: ShopifyVerifyBridge,
+): Promise<VerifyResult> {
+  const headers = lowercaseHeaderKeys(params.headers)
+  if (!(await bridge.config_has(SHOPIFY_WEBHOOK_SECRET_KEY))) {
+    return { ok: false, reason: "missing_secret" }
+  }
+  const sig = headers[HEADER_HMAC]
+  const valid =
+    typeof sig === "string" &&
+    sig.length > 0 &&
+    (await bridge.crypto_verifyHmacForConfig(
+      SHOPIFY_WEBHOOK_SECRET_KEY,
+      params.body,
+      sig,
+      "base64",
+    ))
+  return valid ? { ok: true } : { ok: false, reason: "signature_mismatch" }
+}

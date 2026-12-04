@@ -76,6 +76,30 @@ interface SwiftAppHostChrome {
 
     /** The legacy bridge's `closeTab`. */
     fun closeView()
+
+    // Host API 1.6 (the core has checked and capped every argument before these run).
+
+    /** `tabLabel`: the view's native title (trimmed, 1 to 200 characters). */
+    fun setTitle(label: String)
+
+    /**
+     * `confirm`: a yes/no dialog the host draws, naming [app]. [answer] gets true only on
+     * confirm, false on cancel, when a dialog is already open or when the view closes.
+     */
+    fun confirm(app: String, message: String, destructive: Boolean, confirmLabel: String?, answer: (Boolean) -> Unit)
+
+    /**
+     * `openBlob`: bytes the app holds. [contentType] is one a viewer may render
+     * ([HostFileTypes.blobType]); [filename] carries its extension; [download] saves or shares
+     * the file instead of previewing it.
+     */
+    fun openBlob(bytes: NSData, contentType: String, filename: String, download: Boolean)
+
+    /**
+     * `copyText`, right after a tap in the frame: true when the pasteboard took it. (Not named
+     * `copy...`: Objective-C would export that as `doCopyText`.)
+     */
+    fun putOnPasteboard(text: String): Boolean
 }
 
 /** For Swift: what the chrome hears from a frame ([FrameSessionListener]). */
@@ -128,7 +152,8 @@ class SwiftFrameHost(
     propsText: String,
     locale: String,
     theme: String?,
-    css: String,
+    /** The system text size (Dynamic Type as a factor of the default size). */
+    fontScale: Double,
     hostOrigin: String,
     path: String,
     /** Org and person as a JSON object, or null. */
@@ -142,6 +167,8 @@ class SwiftFrameHost(
     private val chrome: SwiftAppHostChrome,
     listener: SwiftFrameListener,
     post: (String) -> Unit,
+    /** The app's own store on this device (`storage.*`; [SwiftAppHost.storage]), or null: refused as unsupported. */
+    storage: AppHostStorage?,
 ) {
     private val frame = FrameApp(app, externalHosts, serverOrigin) { chrome.ownsTabPath(it) }
     private val session: FrameSession
@@ -150,8 +177,8 @@ class SwiftFrameHost(
     init {
         val props = (SwiftAppHost.parse(propsText) as? JsonObject).orEmpty()
         val context = SwiftAppHost.parse(contextText) as? JsonObject
-        val init = FrameInit(exportName, props, locale, theme, css, hostOrigin, path, context)
-        dispatcher = AppHostDispatcher(frame, FrameCallState(entities, SwiftAppHost::nowMs), http, kernel, ChromeAdapter(chrome))
+        val init = FrameInit(exportName, props, locale, theme, fontScale, hostOrigin, path, context)
+        dispatcher = AppHostDispatcher(frame, FrameCallState(entities, SwiftAppHost::nowMs), http, kernel, ChromeAdapter(chrome), storage)
         session = FrameSession(
             frame, init, bundle.load, dispatcher, entityChanges,
             CoroutineScope(SupervisorJob() + Dispatchers.Main), SwiftAppHost::nowMs, post,
@@ -167,6 +194,9 @@ class SwiftFrameHost(
     }
 
     val metrics: AppHostMetrics get() = session.metrics
+
+    /** The app's theme or Dynamic Type changed: the frame follows at once. */
+    fun setAppearance(theme: String?, fontScale: Double) = session.setAppearance(theme, fontScale)
 
     /** Posts of the host page dropped for [reason] (a [DropReason.wire] name), for the gate and tests. */
     fun dropped(reason: String): Int = metrics.dropped.entries.firstOrNull { it.key.wire == reason }?.value ?: 0
@@ -240,6 +270,20 @@ class SwiftFrameHost(
         override fun openApprovals() = chrome.openApprovals()
 
         override fun closeView() = chrome.closeView()
+
+        override fun setTitle(label: String) = chrome.setTitle(label)
+
+        override suspend fun confirm(app: String, message: String, destructive: Boolean, confirmLabel: String?): Boolean =
+            suspendCancellableCoroutine { cont ->
+                chrome.confirm(app, message, destructive, confirmLabel) { confirmed ->
+                    if (cont.isActive) cont.resume(confirmed)
+                }
+            }
+
+        override suspend fun openBlob(bytes: ByteArray, contentType: String, filename: String, download: Boolean) =
+            chrome.openBlob(SwiftAppHost.nsData(bytes), contentType, filename, download)
+
+        override fun copyText(text: String): Boolean = chrome.putOnPasteboard(text)
     }
 }
 
@@ -370,6 +414,18 @@ object SwiftAppHost {
 
     /** Server switch: every other server's add-on bundles go. */
     fun keepBundlesOnly(root: String, origin: String?) = BundleCache.keepOnly(root, origin)
+
+    /**
+     * The add-ons' own stores of one person in one org of [origin], under [root] (host API 1.6
+     * `storage`; [AppHostStorage]: the web's key rule and 256 KB per app).
+     */
+    fun storage(root: String, origin: String, orgId: String, userId: String): AppHostStorage = AppHostStorage(root, origin, orgId, userId)
+
+    /** Sign-out of [origin]: every add-on store of that server goes. */
+    fun purgeStorage(root: String, origin: String) = AppHostStorage.purgeServer(root, origin)
+
+    /** Server switch: every other server's add-on stores go. */
+    fun keepStorageOnly(root: String, origin: String?) = AppHostStorage.keepOnly(root, origin)
 
     /** A bundle given as source (stand-ins and tests). */
     fun inlineBundle(source: String): SwiftBundle = SwiftBundle { source }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -123,11 +124,12 @@ fun BlockCard(
     actions: BlockActions,
     canDrill: Boolean,
     editable: (@Composable () -> Unit)? = null,
+    margin: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
 ) {
     var menu by remember { mutableStateOf(false) }
     val loc = locale()
     Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).testTag(DashTags.block(blockId)),
+        modifier = Modifier.fillMaxWidth().padding(margin).testTag(DashTags.block(blockId)),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -314,7 +316,7 @@ private fun ChartBody(c: BlockContent.Chart, fmt: (Double) -> String, drill: ((s
     val (lo, hi0) = extent(leftSeries + previous.filterNot { it.rightAxis }, stackedBars)
     val (rlo, rhi) = extent(rightSeries, false)
     Canvas(
-        Modifier.fillMaxWidth().height(180.dp).semantics { contentDescription = c.labels.joinToString(", ") }.pointerInput(c, drill) {
+        Modifier.fillMaxWidth().height(180.dp).semantics { contentDescription = c.labels.joinToString(", ") { axisString(it, loc) } }.pointerInput(c, drill) {
             if (drill != null && n > 0) detectTapGestures { o -> DashboardBlocksPick(c, (o.x / (size.width / n)).toInt().coerceIn(0, n - 1))?.let(drill) }
         },
     ) {

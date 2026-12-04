@@ -49,7 +49,7 @@ enum AgentCoreMapping {
         return AgentToolCall(
             id: c.toolCallId, name: c.toolName, args: json(c.args), result: json(c.result), status: status,
             summary: c.summary, readOnly: c.readOnly?.boolValue, appLabel: c.appLabel,
-            runningLabel: c.runningLabel, card: JSONValue.parse(SwiftJson.shared.objectText(value: c.card)))
+            runningLabel: c.runningLabel, card: JSONValue.parse(SwiftJson.shared.toolCard(call: c)))
     }
 
     /// The live blocks of a thread, each keyed by its agent (and the turn a newer one replaced).
@@ -83,12 +83,13 @@ enum AgentCoreMapping {
     // ---- approvals and request cards -------------------------------------------------
 
     static func approval(_ a: ListApprovalsDataItem) -> ApprovalItem {
-        let payload = a.currentPayload
-            .map { ApprovalField(key: $0.key, value: json($0.value) ?? .null) }
+        let payload = (JSONValue.parse(SwiftJson.shared.approvalPayload(item: a))?.object ?? [:])
+            .map { ApprovalField(key: $0.key, value: $0.value) }
             .sorted { $0.key < $1.key }
+        let times = ReaderTimes.summary()
         return ApprovalItem(
             id: a.id, handle: a.handle, toolName: a.toolName, status: a.status.wire,
-            title: a.summary?.title ?? a.toolName, subtitle: a.summary?.subtitle, lines: a.summary?.lines ?? [],
+            title: a.summary?.title ?? a.toolName, subtitle: a.summary?.subtitle, lines: SummaryLines.shared.displayLines(lines: a.summary?.lines ?? []).map { SummaryLines.shared.localTimes(text: $0, times: times) },
             requesterName: a.requester.name, requesterKind: a.requester.kind.wire,
             createdAt: ISO8601.parse(a.createdAt), expiresAt: ISO8601.parse(a.expiresAt),
             payloadHash: a.payloadHash, payload: payload,
@@ -109,7 +110,7 @@ enum AgentCoreMapping {
 
     static func secretRequest(_ r: GetSecretRequestData) -> SecretRequestItem {
         SecretRequestItem(
-            id: r.id, kind: r.kind, target: r.target.compactMapValues { json($0) }, status: r.status, hint: r.hint,
+            id: r.id, kind: r.kind, target: JSONValue.parse(SwiftJson.shared.secretTarget(request: r))?.object ?? [:], status: r.status, hint: r.hint,
             canSubmit: r.canSubmit, canCancel: r.canCancel,
             fields: r.fields.map { SecretField(name: $0.name, label: $0.label, secret: $0.secret, required: $0.required) },
             destination: r.destination.map { (name: $0.name, value: $0.value) }, fixed: r.fixed,

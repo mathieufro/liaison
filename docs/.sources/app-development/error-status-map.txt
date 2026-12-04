@@ -1,0 +1,1 @@
+An error that is not a refusal takes its code's status from the server's map; not_available is 501 and payment_source_unreachable 502, both kept in the 5xx class -> apps/api/src/modules/apps/tool-error-status.ts (APP_TOOL_ERROR_STATUS) ; apps/api/src/modules/apps/execute-tool.ts (statusForToolError) ; bundled-apps/invoicing/src/handlers/tax-override.ts (stripeTaxOverride)

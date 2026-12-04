@@ -9,6 +9,8 @@ import { app } from "@liaison/host"
 export interface ViewerAccess {
   documents_write: boolean
   settings_read: boolean
+  /** May change the invoicing settings (a remembered Stripe product rate is one). */
+  settings_write: boolean
   /** Holds the approver scope: may decide the approvals the gated tools raise. */
   approve: boolean
 }
@@ -17,6 +19,7 @@ export interface ViewerAccess {
 export const NO_ACCESS: ViewerAccess = {
   documents_write: false,
   settings_read: false,
+  settings_write: false,
   approve: false,
 }
 
@@ -28,6 +31,7 @@ export function toViewerAccess(raw: unknown): ViewerAccess {
   return {
     documents_write: r.documents_write === true,
     settings_read: r.settings_read === true,
+    settings_write: r.settings_write === true,
     approve: r.approve === true,
   }
 }
@@ -46,4 +50,9 @@ export function loadViewerAccess(): Promise<ViewerAccess> {
       })
   }
   return pending
+}
+
+/** Forget the fetched access (a test renders several viewers in one page). */
+export function resetViewerAccess(): void {
+  pending = null
 }

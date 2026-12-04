@@ -304,7 +304,44 @@ async function withdrawnSigner(
       "HOLDS_A_LINK",
       `${holds.invited_name} already holds a signing link of ${agreement.number} at ${who.email}: nobody signs on two. Nothing was sent.`,
     )
+  // The text is never changed by a replacement: a version that names the withdrawn signer would
+  // be signed by someone it does not name.
+  if (textNames(version, link))
+    return refusal(
+      "NAMED_IN_TEXT",
+      `${agreement.number} version ${version.number} names ${link.invited_name} in its text, so nobody can sign it in their place: the signed text would still name them. A new version is needed: save the agreement with the new signer, freeze it with agreement_prepare and send that version. Nothing was sent.`,
+    )
   return link
+}
+
+/** The words of a version as it was frozen: its text, an upload's page text, else its source. */
+function versionWords(version: Version): string {
+  if (typeof version.source_text === "string" && version.source_text.trim() !== "")
+    return version.source_text
+  const pages = (version.pages ?? []).map((p) => p.text ?? "").join("\n")
+  if (pages.trim() !== "") return pages
+  return version.source ? JSON.stringify(version.source.body ?? {}) : ""
+}
+
+/**
+ * Does the version's text name this signer, by their full name or their address? A name of one
+ * word ("Will", "May") counts only where the text writes it with a capital, so a common word of
+ * the text does not pass for it; a name of several words counts in any case and spacing.
+ */
+function textNames(version: Version, link: SigningLink): boolean {
+  const text = versionWords(version).replace(/\s+/g, " ")
+  if (text.trim() === "") return false
+  const literal = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+  const name = (link.invited_name ?? "").replace(/\s+/g, " ").trim()
+  if (name.length >= 2) {
+    const found = text.matchAll(
+      new RegExp(`(?<=^|[^\\p{L}\\p{N}])${literal(name)}(?=$|[^\\p{L}\\p{N}])`, "giu"),
+    )
+    const capital = (w: string) => w[0] !== w[0]?.toLowerCase()
+    for (const [w] of found) if (name.includes(" ") || capital(w)) return true
+  }
+  const email = (link.invited_email ?? "").trim().toLowerCase()
+  return email.includes("@") && text.toLowerCase().includes(email)
 }
 
 /** The withdrawals another person may sign in the place of, as the kernel holds them: never a void or a newer version. */
@@ -606,6 +643,8 @@ export async function agreementSend(ctx: AgreementsCtx, p: SendParams) {
     return {
       status: "pending_approval",
       approval_id: a.approval_id,
+      // The record it is about, so the kernel stamps the result with its list (restrictedRows).
+      agreement: { id: ready.agreement.id },
       message: `Nothing was sent yet: ${ready.agreement.number} version ${ready.version.number} goes to ${ready.signers.length} signer(s) only when a person approves card ${a.approval_id}.`,
     }
   }
@@ -1517,6 +1556,7 @@ async function parkUnlessDecided(
   summary: string,
   lines: string[],
   payload: unknown,
+  agreementId: string,
 ): Promise<object | null> {
   const agent = await actingAgentId(ctx)
   if (agent === null || ctx.approval) return null
@@ -1533,6 +1573,8 @@ async function parkUnlessDecided(
   return {
     status: "pending_approval",
     approval_id: ap.approval_id,
+    // The record it is about, so the kernel stamps the result with its list (restrictedRows).
+    agreement: { id: agreementId },
     message: `Nothing was sent yet: ${summary} happens only when a person approves card ${ap.approval_id}.`,
   }
 }
@@ -1639,6 +1681,7 @@ export async function agreementReminderSend(ctx: AgreementsCtx, p: ReminderParam
       ...records.map((r) => `Signer: ${r.invited_name} <${r.invited_email}>`),
     ],
     p,
+    a.id,
   )
   if (parked) return parked
   if (ctx.approval || p.sendGuard !== undefined || p.guardKey !== undefined) {
@@ -1761,6 +1804,7 @@ export async function agreementNewLink(
       `Signer: ${rec.invited_name} <${p.email ?? rec.invited_email}>`,
     ],
     p,
+    a.id,
   )
   if (parked) return parked
   const out = bridgeAnswer<{

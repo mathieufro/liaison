@@ -449,4 +449,40 @@ class DashboardsCoreTest {
         assertEquals(2, SwiftDashboards.rowCount(table))
         assertEquals(ValueText.Number(800.0), SwiftDashboards.tableValue(table, 1, "total", ValueFormat.NUMBER, null))
     }
+
+    // ---- tablet grid ---------------------------------------------------------------------
+
+    private fun sized(vararg widths: Int?): List<sh.liaison.core.contract.CreateDashboardDataSpecBlocksItem> = widths.mapIndexed { i, w ->
+        val width = if (w == null) "" else ""","width":$w"""
+        sh.liaison.core.contract.ContractJson.decodeFromString(
+            sh.liaison.core.contract.CreateDashboardDataSpecBlocksItem.serializer(),
+            """{"id":"b$i","type":"metric","title":"B$i"$width}""",
+        )
+    }
+
+    private fun shape(rows: List<List<GridCell>>) = rows.map { r -> r.map { "${it.block.id}:${it.span}" } }
+
+    @Test
+    fun gridColumnsFollowTheWebContainerQueries() {
+        assertEquals(1, DashboardBlocks.gridColumns(500.0))
+        assertEquals(1, DashboardBlocks.gridColumns(671.0))
+        assertEquals(2, DashboardBlocks.gridColumns(672.0))
+        assertEquals(2, DashboardBlocks.gridColumns(1023.0))
+        assertEquals(3, DashboardBlocks.gridColumns(1024.0))
+    }
+
+    @Test
+    fun wideBlocksSpanTheirColumnsAndStartARowWhenTheyDoNotFit() {
+        // Two metrics, then "Invoiced by week" (width 2): the metrics share a row, the wide block takes the next whole row.
+        assertEquals(listOf(listOf("b0:1", "b1:1"), listOf("b2:2"), listOf("b3:1")), shape(DashboardBlocks.gridRows(sized(1, null, 2, 1), 2)))
+        // One metric then a wide block: the wide block cannot sit beside it, so it starts the next row (as on the web).
+        assertEquals(listOf(listOf("b0:1"), listOf("b1:2"), listOf("b2:1", "b3:1")), shape(DashboardBlocks.gridRows(sized(1, 2, 1, 1), 2)))
+        // Width 3 spans two of two columns, three of three; a wide block beside a narrow one on three columns.
+        assertEquals(listOf(listOf("b0:2"), listOf("b1:1", "b2:1")), shape(DashboardBlocks.gridRows(sized(3, 1, 1), 2)))
+        assertEquals(listOf(listOf("b0:3"), listOf("b1:2", "b2:1")), shape(DashboardBlocks.gridRows(sized(3, 2, 1), 3)))
+        // One column: every block on its own row, spec order; out-of-range widths clamp to 1..3.
+        assertEquals(listOf(listOf("b0:1"), listOf("b1:1")), shape(DashboardBlocks.gridRows(sized(2, 3), 1)))
+        assertEquals(listOf(listOf("b0:1", "b1:3")), shape(DashboardBlocks.gridRows(sized(0, 9), 4)))
+    }
 }
+

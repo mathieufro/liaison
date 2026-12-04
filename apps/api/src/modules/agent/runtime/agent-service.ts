@@ -165,7 +165,6 @@ import {
   containsParkedApproval,
   containsSecretRequest,
   containsShownCard,
-  FALSE_APPROVAL_CORRECTION_MAX_STEPS,
   falseApprovalLookups,
   preCallTextContradicted,
   type Retraction,
@@ -3254,6 +3253,9 @@ async function runAgentChatTurn(
   // Set by a draining process at its turn cap: the loop stops after the
   // current step, and finalize hands the turn off instead of persisting.
   let handoffRequested = false
+  // Steps this run has finished, over the turn's own stream and any correction
+  // continuation: a continuation gets the turn's step budget that is left.
+  let stepsRun = 0
   // The journaled response messages before this attempt: a mid-turn guide
   // note's place is journaled against ALL of the turn's responses.
   const journaledMessages = journaledSteps.flatMap((step) => step.messages)
@@ -3802,6 +3804,7 @@ async function runAgentChatTurn(
     // that step did (a call written out as text is still turned into one).
     stopWhen: stopConditions(maxSteps),
     onStepFinish: async (step) => {
+      stepsRun++
       // A completed step is progress: a progress deadline restarts its clock.
       turnDeadline.stepCompleted()
       // ONE LINE PER STEP: what the step sent, what the provider served from its
@@ -4069,7 +4072,11 @@ async function runAgentChatTurn(
         ...(contextMessages as Array<{ role: string; content: unknown }>),
         ...(turnMessages as Array<{ role: string; content: unknown }>),
       ],
-      stopWhen: stopConditions(FALSE_APPROVAL_CORRECTION_MAX_STEPS),
+      // The rest of the turn's own step budget: a correction that calls tools
+      // (a search, a load through kernel__call_tool, the call itself) must reach
+      // its answer, and a smaller cap of its own ended such turns on a tool
+      // call with no answer at all.
+      stopWhen: stopConditions(Math.max(1, maxSteps - stepsRun)),
     })
   let correction:
     | "false_approval"
@@ -4190,6 +4197,7 @@ async function runAgentChatTurn(
             if (
               abortController.signal.aborted ||
               stoppedAtHardTokenLimit ||
+              stepsRun >= maxSteps ||
               turnBudget?.checkInSent === true ||
               turnBudget?.stepsLeft() === 0
             ) {
@@ -4255,7 +4263,13 @@ async function runAgentChatTurn(
               if (correction !== "announced_action" || abortController.signal.aborted) return false
               // The correction already answered at the step budget's check-in, or spent
               // the last step: a further continuation would run past the cap.
-              if (turnBudget?.checkInSent === true || turnBudget?.stepsLeft() === 0) return false
+              if (
+                stepsRun >= maxSteps ||
+                turnBudget?.checkInSent === true ||
+                turnBudget?.stepsLeft() === 0
+              ) {
+                return false
+              }
               if (!announcesImminentAction(cont.finalText)) return false
               const lookups = falseApprovalLookups({
                 orgId,

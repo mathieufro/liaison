@@ -22,7 +22,6 @@ import {
   advanceRemaining,
   draftTotals,
   type Refusal,
-  raiseIssueApproval,
   readMilestones,
   recipientOfQuoteCompleted,
   refuse,
@@ -347,14 +346,8 @@ export async function advanceDraftCreate(
     `${formatMoneyMinor(amount, currency)} excl. VAT, ${formatMoneyMinor(BigInt(totals.incl), currency)} incl. VAT`,
     ...(receivedOn ? [`Received on ${shortDate(receivedOn)}`] : []),
   ]
-  // A prepaid retainer's project has one issue approval waiting at a time.
-  const raised =
-    month && retainer?.covers === "period_ahead"
-      ? await raiseOnePerProject(ctx, projectId, draftId, title, approvalLines, receivedOn)
-      : {
-          approvalId: await raiseIssueApproval(ctx, draftId, title, approvalLines, receivedOn),
-          heldBy: null,
-        }
+  // A billing project has one issue approval waiting at a time (one money item on Home).
+  const raised = await raiseOnePerProject(ctx, projectId, draftId, title, approvalLines, receivedOn)
   const approvalId = raised.approvalId
   return {
     status: "completed" as const,

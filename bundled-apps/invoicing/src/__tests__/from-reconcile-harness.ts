@@ -8,6 +8,7 @@ import { invoiceIssue, type MutationsCtx } from "../mutations"
 import { draftFromReconcile } from "../mutations/from-reconcile"
 import { createMockDb, type MockDb } from "../test-db"
 import { testTime } from "../test-time"
+import { viesConfirms } from "../test-vies"
 
 export type Row = Record<string, unknown>
 
@@ -142,6 +143,7 @@ export function harness(): Harness {
   const approvals: Row[] = []
   let seq = 0
   const ctx = {
+    fetch: viesConfirms,
     getUserId: async () => "user-1",
     approval: { approvalRequestId: "ap-send", approvalDeciderId: "user-1", toolName: "t" },
     db,

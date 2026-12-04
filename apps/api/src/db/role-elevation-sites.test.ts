@@ -11,18 +11,22 @@
 // privileged pool (privilegedFrom).
 //
 // Elevation by `SET ROLE` remains only where the LOGIN is the privileged one
-// (DATABASE_URL). This test pins those files: a new `SET LOCAL ROLE
-// liaison_admin` / `liaison_schema_admin` anywhere else needs a review, which
-// means adding its file here with the reason.
+// (DATABASE_URL). This test pins those files: a new switch to any role but a
+// drop role (liaison_rls, liaison_portal), in any form the matcher in
+// test-support/security/role-switch.ts knows, anywhere else needs a review,
+// which means adding its file here with the reason.
 import { describe, expect, test } from "bun:test"
 import { readdirSync, readFileSync, statSync } from "node:fs"
 import { join, relative } from "node:path"
+import { elevatesRole as elevates } from "../../test-support/security/role-switch"
 
 const SRC = join(import.meta.dir, "..")
 
 const ELEVATION_SITES: Record<string, string> = {
   "db/privileged.ts":
     "withPrivilegedDb / withSystemDb / withSchemaAdmin on the privileged pool; privilegedFrom elevating in place only when the transaction's login can",
+  "infra/boot-phase10.ts":
+    "the files SELECT policy rebuild switches to liaison_app, the cloned kernel.files table's owner, inside a withSystemDb transaction that is already liaison_admin; no request reaches it",
   "infra/events/outbox-worker.ts":
     "outbox claim / complete / cleanup, short transactions on the main pool (the privileged login)",
   "modules/sharing/service.ts":
@@ -40,19 +44,6 @@ function sourceFiles(dir: string, out: string[] = []): string[] {
     }
   }
   return out
-}
-
-// Roles a request may switch DOWN to: anything else set through set_config,
-// including a target that is not a string literal, counts as an elevation.
-const DROP_ROLES = new Set(["liaison_rls", "liaison_portal"])
-
-function elevates(code: string): boolean {
-  if (/SET\s+(LOCAL\s+|SESSION\s+)?ROLE\s+"?liaison_(admin|schema_admin)\b/i.test(code)) return true
-  for (const m of code.matchAll(/set_config\(\s*'role'\s*,\s*([^,)]*)/gi)) {
-    const target = /^'([a-z_][a-z0-9_]*)'$/i.exec((m[1] ?? "").trim())?.[1]
-    if (!target || !DROP_ROLES.has(target)) return true
-  }
-  return false
 }
 
 describe("role elevation sites", () => {
@@ -80,6 +71,40 @@ describe("role elevation sites", () => {
     expect(elevates("SELECT set_config('role', $1, true)")).toBe(true)
     expect(elevates('SET LOCAL ROLE "liaison_admin"')).toBe(true)
     expect(elevates("SET ROLE liaison_schema_admin")).toBe(true)
+    // The GUC forms of SET ROLE, back to the login, and targets that are not literals.
+    expect(elevates("SET LOCAL role TO liaison_admin")).toBe(true)
+    expect(elevates("SET role = 'liaison_admin'")).toBe(true)
+    expect(elevates("SET LOCAL role = 'liaison_rls'")).toBe(false)
+    expect(elevates("RESET ROLE")).toBe(true)
+    expect(elevates("SET ROLE NONE")).toBe(true)
+    expect(elevates(`SET LOCAL ROLE \${role}`)).toBe(true)
+    expect(elevates("SET LOCAL ROLE ")).toBe(true)
+    expect(elevates("SET LOCAL ROLE liaison_definer")).toBe(true)
+    expect(
+      elevates(
+        "SELECT set_config('role', 'liaison_admin', true), set_config('app.current_org_id', $1, true)",
+      ),
+    ).toBe(true)
+    // set_config takes text: an unquoted or double-quoted target is not a literal role.
+    expect(elevates("set_config('role', liaison_rls, true)")).toBe(true)
+    // Any other target, whatever its name: on a superuser login, SET ROLE postgres is RESET ROLE.
+    expect(elevates("SET LOCAL ROLE postgres")).toBe(true)
+    expect(elevates("SET ROLE pg_write_all_data")).toBe(true)
+    expect(elevates("set_config('role', 'postgres', true)")).toBe(true)
+    // Source text, where a string's newline is still an escape (the sites test reads files).
+    expect(elevates(String.raw`"BEGIN;\nSET LOCAL ROLE liaison_admin"`)).toBe(true)
+    expect(elevates(String.raw`"\nset_config('role', 'liaison_admin', true)"`)).toBe(true)
+    expect(elevates(String.raw`"\nRESET ROLE"`)).toBe(true)
+    expect(elevates(String.raw`"x;\nSET role = 'liaison_admin'"`)).toBe(true)
+    expect(elevates(String.raw`"\nSET LOCAL ROLE liaison_rls"`)).toBe(false)
+    // Prose about SET ROLE in a whole-line SQL comment is not a switch.
+    expect(
+      elevates("BEGIN\n  -- the old SET ROLE design granted one\n  ALTER ROLE x NOINHERIT;"),
+    ).toBe(false)
+    // A column named role is not the role.
+    expect(elevates("ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role")).toBe(false)
+    expect(elevates("UPDATE kernel.grants SET role = 'liaison_admin' WHERE id = $1")).toBe(false)
+    expect(elevates("BEGIN; SET role = 'liaison_admin'")).toBe(true)
   })
 
   test("request transactions draw from the request pools, never a privileged-login pool", () => {

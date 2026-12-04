@@ -12,6 +12,7 @@ import {
   PLAN_STEPS,
   PROJECT,
   QUOTE,
+  T_ALPHA,
   T_BETA,
   T_LAUNCH,
   type Task,
@@ -26,6 +27,7 @@ import {
   milestoneDraftCreate,
   renderDeductionLines,
 } from "./mutations/billing-plan"
+import { raiseHeldApprovals } from "./mutations/prepaid-hold"
 import type { MockDb } from "./test-db"
 
 type Row = Record<string, unknown>
@@ -76,6 +78,35 @@ describe("a billing plan", () => {
     }
   })
 
+  test("a stored step whose task was archived keeps it and the plan stays editable; a new unknown task is refused", async () => {
+    const h = harness()
+    await withPlan(h)
+    // The final's task is archived: the projects read no longer answers it.
+    h.tasks.delete(T_LAUNCH)
+    const relabeled = PLAN_STEPS.map((s) => (s.label === "Gamma" ? { ...s, label: "Gamma v2" } : s))
+    const res = await billingPlanSet(h.ctx, {
+      projectId: PROJECT,
+      quoteDocumentId: QUOTE,
+      steps: relabeled,
+    })
+    expect(res.status).toBe("completed")
+    const msg = (res as { message: string }).message
+    expect(msg).toContain("step 5 (Launch) was archived or deleted")
+    expect(msg).toContain("link it to an open task")
+    const launch = h.db.__all("billing_steps").find((s) => s.label === "Launch")
+    expect(launch?.task_id).toBe(T_LAUNCH)
+    expect(h.db.__all("billing_steps").some((s) => s.label === "Gamma v2")).toBe(true)
+    // A task the plan never named must be an open task of the project.
+    const foreign = "0b7c4e2a-0000-4000-8000-0000000000ff"
+    const refused = await billingPlanSet(h.ctx, {
+      projectId: PROJECT,
+      quoteDocumentId: QUOTE,
+      steps: PLAN_STEPS.map((s) => (s.label === "Gamma" ? { ...s, taskId: foreign } : s)),
+    })
+    expect(refused).toMatchObject({ status: "error", error: { code: "task_not_in_project" } })
+    expect((refused as { error: { message: string } }).error.message).toContain("Step 4 (Gamma)")
+  })
+
   test("the milestone read hands invoicing no assignee or time", async () => {
     const h = harness()
     await withPlan(h)
@@ -92,6 +123,34 @@ describe("a billing plan", () => {
 })
 
 describe("a milestone's invoice", () => {
+  test("two milestones done in one month give the project one issue card at a time", async () => {
+    const h = harness()
+    await withPlan(h)
+    done(h, T_ALPHA, "2026-06-10")
+    done(h, T_BETA, "2026-06-12")
+    const first = await milestoneDraftCreate(h.ctx, { taskId: T_ALPHA })
+    const second = await milestoneDraftCreate(h.ctx, { taskId: T_BETA })
+    if (first.status !== "completed" || second.status !== "completed")
+      throw new Error(JSON.stringify([first, second]))
+    const pending = () =>
+      h.approvals.filter((a) => a.status === "pending" && a.tool_name === "invoicing:invoice_issue")
+    // One money item for the project: the second draft holds its approval behind the first.
+    expect(pending()).toHaveLength(1)
+    expect(first.approvalId).toBeTruthy()
+    expect(second.approvalId).toBeNull()
+    expect(second.message).toContain("Its issue approval waits until Invoice draft for Alpha")
+    const held = h.db.__all("documents").find((d) => d.id === second.draftId) as Row
+    expect((held.external_refs as Row).issue_held).toBe(true)
+    // The first card is turned down: the hourly pass raises the held one, still one at a time.
+    const card = h.approvals.find((a) => a.id === first.approvalId) as Row
+    card.status = "denied"
+    expect(await raiseHeldApprovals(h.ctx as never)).toBe(1)
+    expect(pending()).toHaveLength(1)
+    const raised = pending()[0] as Row
+    expect((raised.current_payload as Row).draft_id).toBe(second.draftId)
+    expect(String(raised.summary)).toContain("Invoice draft for Beta")
+  })
+
   test("the milestone's draft is the plan's client company's, from its quote", async () => {
     const h = harness()
     await withPlan(h)

@@ -33,6 +33,15 @@ const ALLOWED: Record<string, string[]> = {
     // The link a person's change replaced (company, contact, method, who), for undo: Liaison ids only.
     "previous_link",
   ],
+  // A customer's link kept apart from the mirror, for a reconnect (link-record.ts): Liaison ids only.
+  customer_links: [
+    "stripe_id",
+    "company_id",
+    "contact_id",
+    "match_method",
+    "match_by",
+    "previous_link",
+  ],
   stripe_subscriptions: [
     "stripe_id",
     "customer_id",

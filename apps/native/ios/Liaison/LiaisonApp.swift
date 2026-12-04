@@ -77,12 +77,17 @@ enum AppEnvironment {
         let first = FirstLaunch.prepare()
         let store = LiveServerStore.device()
         let migrated = first.migrate(into: store)
+        #if DEBUG
+        // The add-on parity gate (`-parityServer`, `-paritySession`): its walk box's session, as a sign-in leaves it.
+        ParityGateLaunch.current?.signIn(store)
+        #endif
         let push = PushCoordinator(system: SystemPushSystem(), receipts: ReceiptStore.device())
         if migrated { Task { await push.didSignIn() } }
         for address in store.servers where !store.client(for: address).hasSession {
             if let client = store.client(for: address) as? LiveServerClient { Task { await client.retryPendingPushUnregister() } }
         }
-        return (store, CoreCloudSignIn(attestation: AppleDeviceAttestation(), deviceId: deviceId()), AppLock(), push)
+        let site = CloudSite.resolve(Bundle.main.object(forInfoDictionaryKey: "LiaisonCloudSite") as? String)
+        return (store, CoreCloudSignIn(site: site, attestation: AppleDeviceAttestation(site: site), deviceId: deviceId()), AppLock(), push)
     }
 
     /// The app's calls: the real engine on a device core; in stub launches only with
@@ -141,6 +146,8 @@ enum AppEnvironment {
         }
         // `-LiaisonStubOpen <link>`: a link opened at launch (screenshots of where it lands).
         if let i = args.firstIndex(of: "-LiaisonStubOpen"), i + 1 < args.count { model.open(link: args[i + 1]) }
+        // The add-on parity gate's run (ParityGateUITests): every view of its plan, then `done`.
+        ParityGateRun.shared.start(model)
         #endif
     }
 

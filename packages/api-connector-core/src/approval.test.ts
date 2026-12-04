@@ -208,3 +208,61 @@ describe("adapter approval block: rendering", () => {
     expect(renderApprovalContextParams(op, { text: "hi" })).toEqual({})
   })
 })
+
+describe("adapter approval block: title, warning and context fields", () => {
+  const WITH_TEXT = {
+    ...GOOD,
+    title: "Reply in thread {threadId}",
+    warning: "Posts publicly in {threadId}: every member sees it.",
+    context: { ...GOOD.context, fields: ["authorName", "body"] },
+  }
+
+  it("accepts templates of declared params and fields the read returns", () => {
+    const r = validateAdapter(forum(WITH_TEXT, { linkHosts: ["example.com"] }))
+    expect(r.ok).toBe(true)
+  })
+
+  it("refuses a placeholder that is not a declared param, in the title and in the warning", () => {
+    expect(
+      issueAt(
+        forum({ ...WITH_TEXT, title: "Reply to {customer}" }, { linkHosts: ["example.com"] }),
+        `${AT}.title`,
+      ),
+    ).toContain("placeholder {customer} is not a declared param of reply")
+    expect(
+      issueAt(
+        forum({ ...WITH_TEXT, warning: "Loses {owner}" }, { linkHosts: ["example.com"] }),
+        `${AT}.warning`,
+      ),
+    ).toContain("placeholder {owner} is not a declared param of reply")
+    expect(
+      issueAt(
+        forum({ ...WITH_TEXT, title: "Reply {threadId" }, { linkHosts: ["example.com"] }),
+        `${AT}.title`,
+      ),
+    ).toContain("stray brace")
+  })
+
+  it("refuses a title over 150 characters and a warning over 200", () => {
+    const paths = issuePaths(
+      forum(
+        { ...WITH_TEXT, title: "t".repeat(151), warning: "w".repeat(201) },
+        { linkHosts: ["example.com"] },
+      ),
+    )
+    expect(paths).toContain(`${AT}.title`)
+    expect(paths).toContain(`${AT}.warning`)
+  })
+
+  it("refuses a context field the read does not allow-list", () => {
+    const msg = issueAt(
+      forum(
+        { ...WITH_TEXT, context: { ...GOOD.context, fields: ["body", "authorEmail"] } },
+        { linkHosts: ["example.com"] },
+      ),
+      `${AT}.context.fields.1`,
+    )
+    expect(msg).toContain('"authorEmail" is not a field get_thread returns')
+    expect(msg).toContain("id, body, authorName, createdAt")
+  })
+})

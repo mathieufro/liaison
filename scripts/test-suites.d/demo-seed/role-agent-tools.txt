@@ -1,0 +1,2 @@
+# Every seeded role agent can call every tool on its own allowlist.
+src/seed/worlds/role-agent-tools.test.ts

@@ -48,6 +48,10 @@ const addonManifestSchema = z.object({
   iconSvg: z.string().optional(),
   iconName: z.string().optional(),
   attention: json.optional(),
+  /** The host API range the app's interface needs (`^1` when absent): a client with an older host API answers its newer calls `unsupported`. */
+  host: z.string().optional(),
+  /** `requires.settingsSchema`: the settings page format the app needs (a client that knows less draws what it knows). */
+  requires: z.object({ settingsSchema: z.number().int().optional() }).optional(),
 })
 
 const addonEntrySchema = z.object({

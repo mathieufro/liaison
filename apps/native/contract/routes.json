@@ -3002,6 +3002,11 @@
       "method": "DELETE",
       "path": "/api/settings/ai/servers/:id",
       "source": "apps/api/src/modules/settings/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/slots/:slot",
+      "source": "apps/api/src/modules/slots/native-contract.ts"
     }
   ]
 }

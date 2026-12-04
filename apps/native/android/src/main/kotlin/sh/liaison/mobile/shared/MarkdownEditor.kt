@@ -80,7 +80,7 @@ data class Suggestion(val kind: Kind, val id: String, val label: String, val det
  */
 @Stable
 class MarkdownEditorState(initial: String) {
-    var doc by mutableStateOf(MarkdownDocument.open(initial))
+    var doc by mutableStateOf(MarkdownDocument.open(initial).editable())
         private set
     var sourceMode by mutableStateOf(doc.opensInSource)
         private set
@@ -117,7 +117,7 @@ class MarkdownEditorState(initial: String) {
 
     /** Back to formatting; false (and stays) when the text holds what the blocks cannot keep. */
     fun toRich(): Boolean {
-        val next = MarkdownDocument.open(sourceText)
+        val next = MarkdownDocument.open(sourceText).editable()
         if (next.opensInSource) {
             stuckInSource = true
             return false

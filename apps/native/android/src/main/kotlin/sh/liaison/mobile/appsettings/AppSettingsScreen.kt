@@ -58,6 +58,7 @@ import sh.liaison.core.appsettings.FieldStatus
 import sh.liaison.core.appsettings.NativeCustomBlock
 import sh.liaison.core.appsettings.PageFailure
 import sh.liaison.core.appsettings.SettingsBlock
+import sh.liaison.core.appsettings.SettingsCompat
 import sh.liaison.core.appsettings.SettingsField
 import sh.liaison.core.appsettings.SettingsScope
 import sh.liaison.core.appsettings.SettingsSection
@@ -83,11 +84,18 @@ fun appName(app: String): String = when (app) {
     else -> app
 }
 
-/** You > App settings: one row per app; each opens its page (the page says when it has nothing for the person). */
+/** Draws an add-on's custom settings block in its frame (provided by the live page; absent: the web line). */
+val LocalSettingsFrame = staticCompositionLocalOf<(@Composable (SettingsBlock.Frame) -> Unit)?> { null }
+
+/**
+ * You > App settings: one row per app; each opens its page (the page says when it has nothing
+ * for the person). [addOns]: the add-ons with a settings page, as (name, display name).
+ */
 @Composable
-fun AppSettingsIndexScreen(offline: Boolean, onOpen: (String) -> Unit, onBack: () -> Unit) {
+fun AppSettingsIndexScreen(offline: Boolean, onOpen: (String) -> Unit, onBack: () -> Unit, addOns: List<Pair<String, String>> = emptyList()) {
     TabPage(stringResource(R.string.native_appSettings_title), offline, SettingsTags.INDEX, onBack = onBack) {
-        Column(Modifier.fillMaxWidth()) {
+        // Scrolls: with every add-on that has settings the rows run past the screen (P8 walk).
+        Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()).testTag(SettingsTags.INDEX_LIST)) {
             Text(
                 stringResource(R.string.native_appSettings_intro),
                 style = MaterialTheme.typography.bodyMedium,
@@ -97,6 +105,15 @@ fun AppSettingsIndexScreen(offline: Boolean, onOpen: (String) -> Unit, onBack: (
             for (app in SETTINGS_APPS) {
                 ListItem(
                     headlineContent = { Text(appName(app)) },
+                    trailingContent = { Icon(AppIcons.ChevronRight, contentDescription = null) },
+                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+                    modifier = Modifier.fillMaxWidth().clickable { onOpen(app) }.testTag(SettingsTags.indexRow(app)),
+                )
+                HorizontalDivider()
+            }
+            for ((app, name) in addOns) {
+                ListItem(
+                    headlineContent = { Text(name) },
                     trailingContent = { Icon(AppIcons.ChevronRight, contentDescription = null) },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
                     modifier = Modifier.fillMaxWidth().clickable { onOpen(app) }.testTag(SettingsTags.indexRow(app)),
@@ -117,6 +134,8 @@ class AppSettingsActions(
     val onDiscardUnit: (SettingsSection) -> Unit,
     /** Opens a page of the server in the system browser ([path] starts with `/`). */
     val onOpenWeb: (String) -> Unit,
+    /** Opens the app's accounts natively (connect, disconnect; T5.7); null: the web page. */
+    val onOpenAccounts: (() -> Unit)? = null,
 )
 
 /**
@@ -133,6 +152,10 @@ fun AppSettingsScreen(
     backend: SettingsBackend?,
     focusSection: String?,
     actions: AppSettingsActions,
+    /** The page's title when the app is not one of [SETTINGS_APPS] (an add-on's display name). */
+    title: String? = null,
+    /** The page needs a newer app to draw everything (S30): one calm row on top. */
+    updateRow: Boolean = false,
 ) {
     // Staged edits of the page's blocks (lists, trees) and unit sections: leaving asks first.
     val staged = remember { StagedEdits() }
@@ -160,7 +183,7 @@ fun AppSettingsScreen(
         )
     }
     CompositionLocalProvider(LocalStagedEdits provides staged) {
-    TabPage(appName(app), offline, SettingsTags.SCREEN, onBack = leave) {
+    TabPage(title ?: appName(app), offline, SettingsTags.SCREEN, onBack = leave) {
         val page = state.page
         when {
             page == null && state.loading -> Box(Modifier.fillMaxSize().testTag(SettingsTags.LOADING), contentAlignment = Alignment.Center) {
@@ -186,6 +209,7 @@ fun AppSettingsScreen(
                     }
                 }
                 Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
+                    if (updateRow) sh.liaison.mobile.apphost.AddOnUpdateRow(stringResource(R.string.native_addons_updateSettings))
                     if (offline) {
                         Text(
                             stringResource(R.string.native_appSettings_offlineNoSave),
@@ -304,6 +328,10 @@ private fun BlockView(
             block.kind == NativeCustomBlock.TICKETS_INBOX_ROUTING -> InboxRoutingView(backend, enabled, actions.onOpenWeb, section.id)
         }
         is SettingsBlock.Connections -> ConnectionsView(app, section, block, backend, actions)
+        is SettingsBlock.Frame -> {
+            val draw = LocalSettingsFrame.current
+            if (draw != null) draw(block) else WebOnlyBlock(app, section, index, block, actions)
+        }
         is SettingsBlock.AppSecrets, is SettingsBlock.Unsupported -> WebOnlyBlock(app, section, index, block, actions)
     }
 }
@@ -334,9 +362,16 @@ private fun ConnectionsView(app: String, section: SettingsSection, block: Settin
                     style = MaterialTheme.typography.titleSmall,
                 )
             }
-            Text(stringResource(R.string.native_appSettings_accountsOnWeb), style = MaterialTheme.typography.bodyMedium)
-            OutlinedButton(onClick = { actions.onOpenWeb(settingsWebPath(app, section.id)) }, modifier = Modifier.testTag("${SettingsTags.CONNECTIONS}-open")) {
-                Text(stringResource(R.string.native_appSettings_accountsOpen))
+            val accounts = actions.onOpenAccounts
+            if (accounts != null) {
+                OutlinedButton(onClick = accounts, modifier = Modifier.testTag("${SettingsTags.CONNECTIONS}-accounts")) {
+                    Text(stringResource(R.string.native_connections_manageAccounts))
+                }
+            } else {
+                Text(stringResource(R.string.native_appSettings_accountsOnWeb), style = MaterialTheme.typography.bodyMedium)
+                OutlinedButton(onClick = { actions.onOpenWeb(settingsWebPath(app, section.id)) }, modifier = Modifier.testTag("${SettingsTags.CONNECTIONS}-open")) {
+                    Text(stringResource(R.string.native_appSettings_accountsOpen))
+                }
             }
         }
     }
@@ -350,7 +385,7 @@ private fun ConnectionsView(app: String, section: SettingsSection, block: Settin
 private fun WebOnlyBlock(app: String, section: SettingsSection, index: Int, block: SettingsBlock, actions: AppSettingsActions) {
     val fallback = block.fallback
     val webKnown = (block as? SettingsBlock.Unsupported)?.what?.startsWith("custom:") == true || block is SettingsBlock.AppSecrets ||
-        block is SettingsBlock.ListBlock || block is SettingsBlock.Tree || block is SettingsBlock.Custom
+        block is SettingsBlock.ListBlock || block is SettingsBlock.Tree || block is SettingsBlock.Custom || block is SettingsBlock.Frame
     val text = fallback?.text ?: if (webKnown) stringResource(R.string.native_appSettings_otherBlock) else stringResource(R.string.kernel_settingsPage_unsupported)
     val href = fallback?.href?.let { if (it.startsWith("#")) settingsWebPath(app, section.id) else it }
         ?: if (webKnown) settingsWebPath(app, section.id) else null
@@ -393,12 +428,18 @@ private fun UnitBar(section: SettingsSection, state: AppSettingsState, enabled: 
 
 /** The page over the live workspace: the core session, the app's tools, the browser for web pages. */
 @Composable
-fun AppSettingsHost(workspace: WorkspaceModel, app: String, section: String?, offline: Boolean, onBack: () -> Unit) {
+fun AppSettingsHost(workspace: WorkspaceModel, app: String, section: String?, offline: Boolean, onBack: () -> Unit, nav: androidx.navigation.NavController? = null, onOpenAccounts: (() -> Unit)? = null) {
     val api = workspace.connection.api
     // The session's one client: a save or create whose answer was lost keeps its request key
     // when the person leaves the page and comes back.
     val client = remember(workspace) { AppSettingsClient.forSession(api) }
-    val session = remember(workspace, app) { AppSettingsSession(client, app) }
+    // Any app but the in-tree pages is an add-on's (D28): its tools run through the ops route
+    // and its own custom blocks draw in its frame.
+    val addOnPage = app !in SETTINGS_APPS
+    val session = remember(workspace, app) { AppSettingsSession(client, app, addOn = addOnPage) }
+    val addOns by workspace.addOns.directory.collectAsStateWithLifecycle()
+    LaunchedEffect(addOnPage) { if (addOnPage) workspace.addOns.ensureLoaded() }
+    val addOn = if (addOnPage) addOns.items?.firstOrNull()?.addOn(app) else null
     val profile by workspace.profile.collectAsStateWithLifecycle()
     val backend = remember(workspace, app, profile?.orgId) { ClientSettingsBackend(client, app, workspace.server.origin, profile?.orgId) }
     val state by session.state.collectAsStateWithLifecycle()
@@ -407,12 +448,28 @@ fun AppSettingsHost(workspace: WorkspaceModel, app: String, section: String?, of
     val load: () -> Unit = { scope.launch { session.load() } }
     LaunchedEffect(session) { load() }
     LaunchedEffect(offline) { if (!offline && state.page == null && !state.loading) load() }
+    val page = state.page
+    val updateRow = page != null && SettingsCompat.needsUpdate(page, addOn?.settingsSchema)
+    val drawn = addOn?.takeIf { it.drawable }
+    val frame: (@Composable (SettingsBlock.Frame) -> Unit)? = if (drawn == null) {
+        null
+    } else {
+        { block: SettingsBlock.Frame ->
+            val view = remember(drawn, block.component) {
+                sh.liaison.core.apphost.AddOnView(drawn, block.component, emptyMap(), "/settings/apps/${drawn.name}", drawn.displayName)
+            }
+            sh.liaison.mobile.apphost.AddOnInlineFrame(workspace, view, nav)
+        }
+    }
+    CompositionLocalProvider(LocalSettingsFrame provides frame) {
     AppSettingsScreen(
         app = app,
         state = state,
         offline = offline,
         backend = backend,
         focusSection = section,
+        title = addOn?.displayName,
+        updateRow = updateRow,
         actions = AppSettingsActions(
             onBack = onBack,
             onRetry = load,
@@ -421,6 +478,8 @@ fun AppSettingsHost(workspace: WorkspaceModel, app: String, section: String?, of
             onSaveUnit = { s -> scope.launch { session.saveUnit(s) } },
             onDiscardUnit = session::discardUnit,
             onOpenWeb = { path -> BrowserPages.open(context, backend.webUrl(path)) },
+            onOpenAccounts = onOpenAccounts,
         ),
     )
+    }
 }

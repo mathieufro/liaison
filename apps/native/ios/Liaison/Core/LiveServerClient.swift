@@ -46,6 +46,10 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
     var knowledge: KnowledgeService { liveKnowledge }
     private let liveAgents: LiveAgentsService
     var agents: AgentsService { liveAgents }
+    private let liveAdmin: LiveAdminService
+    var admin: AdminService { liveAdmin }
+    private let liveConnections: LiveConnectionsService
+    var connections: ConnectionsService { liveConnections }
     private var authWatch: Task<Void, Never>?
     private var mailHandle: MailHandle?
     /// Made once a session exists (the mailbox belongs to the signed-in person), dropped by
@@ -70,6 +74,8 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
     /// The socket the mailbox's client jobs use, and the foreground they run in.
     private var openedRealtime: RealtimeSession?
     private var mailForeground = true
+    /// Feeds the socket's call frames (`call_ring_cancel`) to the call engine.
+    private var callFramesTask: Task<Void, Never>?
 
     func setMailForeground(_ foreground: Bool) {
         mailForeground = foreground
@@ -98,6 +104,8 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
         liveDashboards = LiveDashboardsService(connection: connection)
         liveKnowledge = LiveKnowledgeService(connection: connection, chat: liveChat)
         liveAgents = LiveAgentsService(connection: connection)
+        liveAdmin = LiveAdminService(connection: connection)
+        liveConnections = LiveConnectionsService(connection: connection)
         push = PushRegistrar(
             api: connection.api, store: store, platform: .ios,
             environment: pushEnvironment == .sandbox ? PushEnvironment.sandbox : PushEnvironment.production)
@@ -195,7 +203,9 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
     func loadProfile() async throws(CoreFailure) -> Profile {
         do {
             let p = try await connection.loadProfile(traceId: TraceId.shared.next())
-            return Profile(id: p.id, name: p.name, email: p.email, orgId: p.orgId, avatarUrl: p.avatarUrl, totpEnabled: p.totpEnabled)
+            return Profile(
+                id: p.id, name: p.name, email: p.email, orgId: p.orgId, avatarUrl: p.avatarUrl, totpEnabled: p.totpEnabled,
+                passwordConfirmsDeletion: p.passwordConfirmsDeletion?.boolValue == true)
         } catch {
             throw CoreFailure.from(error)
         }
@@ -257,6 +267,9 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
         liveKnowledge.detach()
         liveAgents.detach()
         PickedImportFile.wipe()
+        AdminPickedFile.wipe()
+        // A provider sign-in started on this server waits no more (its link is then ignored).
+        liveConnections.cancelSignIn()
         realtime.close()
         AttachmentFiles.wipe(server: connection.origin.origin)
         // Exported dashboard files stay on no device after sign-out.
@@ -291,10 +304,20 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
         liveKnowledge.attach(opened)
         liveAgents.attach(opened)
         (agent as? LiveAgentClient)?.attach(opened)
+        callFramesTask?.cancel()
+        callFramesTask = opened.map { session in
+            Task {
+                for await event in session.events {
+                    if let callId = CallFrames.ringCancelled(event) { AppCalls.ringCancelled(callId: callId) }
+                }
+            }
+        }
     }
 
     func closeRealtime() {
         openedRealtime = nil
+        callFramesTask?.cancel()
+        callFramesTask = nil
         (mailHandle?.service as? LiveMailService)?.live.attach(nil)
         liveChat.detach()
         liveWorkspace.detach()
@@ -310,6 +333,9 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
     }
 
     var isRealtimeOpen: Bool { realtime.isOpen }
+
+    /// The open realtime session (add-on frames watch entity changes over it), or nil.
+    var realtimeSession: RealtimeSession? { openedRealtime }
 
     // ---- calls ------------------------------------------------------------------------
 
@@ -370,22 +396,44 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
 extension LiveServerClient {
     /// `metadata.runGroup` of a pending approval (approvals/attention.ts), else nil.
     fileprivate static func runGroup(_ item: ListAttentionItemsDataItemsItem) -> RunGroup? {
-        guard item.kind == "approval_pending", let group = item.metadata?["runGroup"] else { return nil }
-        func str(_ key: String) -> String? {
-            JsonFields.shared.string(element: group, key: key).flatMap { $0.isEmpty ? nil : $0 }
-        }
+        guard item.kind == "approval_pending",
+              let group = JSONValue.parse(SwiftJson.shared.attentionMetadata(item: item))?["runGroup"]
+        else { return nil }
+        func str(_ key: String) -> String? { group[key]?.string.flatMap { $0.isEmpty ? nil : $0 } }
         guard let key = str("key") else { return nil }
-        let count = JsonFields.shared.int(element: group, key: "count").map { Int(truncating: $0) } ?? 0
+        let count = group["count"]?.number.map { Int($0) } ?? 0
         return RunGroup(key: key, count: count, basis: str("basis") == "batch" ? "batch" : "run", label: str("label"), toolName: str("toolName"))
     }
 }
 
-/// Server timestamps (`2026-11-29T18:00:00.000Z`).
+/// Server timestamps: ISO 8601 (`2026-11-29T18:00:00.000Z`) from routes built on the query builder,
+/// Postgres text (`2026-11-29 18:00:00.386+00`) from routes that read rows with raw SQL, sometimes
+/// both in one response. Every date the app reads from the server goes through here (P8 walk: a
+/// strict parse turned the Postgres form into "now" and scrambled a thread's order).
 enum ISO8601 {
     static func parse(_ text: String) -> Date? {
+        guard let iso = normalized(text) else { return nil }
         let withFraction = ISO8601DateFormatter()
         withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return withFraction.date(from: text) ?? ISO8601DateFormatter().date(from: text)
+        return withFraction.date(from: iso) ?? ISO8601DateFormatter().date(from: iso)
+    }
+
+    /// [text] as ISO 8601 with at most 3 fraction digits; nil when it is not a date and time.
+    static func normalized(_ text: String) -> String? {
+        var t = text.trimmingCharacters(in: .whitespaces)
+        let c = Array(t)
+        guard c.count >= 16, c[4] == "-", c[7] == "-", c[10] == " " || c[10] == "T" else { return nil }
+        if c[10] == " " { t = String(c[0..<10]) + "T" + String(c[11...]) }
+        // Microseconds (Postgres) to milliseconds: the formatter reads three digits.
+        if let r = t.range(of: #"\.\d{4,}"#, options: .regularExpression) { t.replaceSubrange(r, with: String(t[r].prefix(4))) }
+        if t.range(of: #"(Z|[+-]\d{2}:\d{2})$"#, options: [.regularExpression, .caseInsensitive]) != nil { return t }
+        if let r = t.range(of: #"[+-]\d{4}$"#, options: .regularExpression) {
+            let o = String(t[r])
+            return String(t[..<r.lowerBound]) + o.prefix(3) + ":" + o.suffix(2)
+        }
+        if t.range(of: #"T\d{2}:\d{2}(:\d{2})?(\.\d+)?[+-]\d{2}$"#, options: .regularExpression) != nil { return t + ":00" }
+        // `timestamp without time zone`: the server keeps those in UTC.
+        return t + "Z"
     }
 }
 

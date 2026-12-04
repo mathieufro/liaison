@@ -56,7 +56,7 @@ so don't run whole suites or a full typecheck locally):
 
 ```bash
 bun run check              # Biome lint + format check
-bun run typecheck:changed  # tsgo on the packages your change touches
+bun run typecheck:changed  # tsgo on the packages your change touches (vs origin/main, uncommitted edits included)
 bun run test:gate          # the tests your change affects (.claude/test-map.ts)
 ```
 

@@ -2678,6 +2678,91 @@ export async function returns_search(
   }
 }
 
+// — One return (the return detail view's read) —
+//
+// API 2026-01 dropped the top-level `returns` list, not the single `return(id:)` read. The answer
+// is the record as the return panel shows it: its name and status, the order it belongs to (and
+// that order's market), and each returned line with its quantity, title and reason.
+
+const RETURN_GET_QUERY = `
+  query ReturnGet($id: ID!) {
+    return(id: $id) {
+      id name status totalQuantity
+      order { id name tags }
+      returnLineItems(first: 50) {
+        edges { node {
+          id quantity returnReason
+          ... on ReturnLineItem { fulfillmentLineItem { lineItem { title } } }
+        } }
+      }
+    }
+  }
+`
+
+interface ReturnGetNode {
+  id: string
+  name: string
+  status?: string | null
+  totalQuantity?: number | null
+  order?: { id: string; name: string; tags?: string[] } | null
+  returnLineItems?: {
+    edges?: Array<{
+      node: {
+        id?: string
+        quantity?: number
+        returnReason?: string | null
+        fulfillmentLineItem?: { lineItem?: { title?: string | null } | null } | null
+      }
+    }>
+  }
+}
+
+export interface ReturnDetail {
+  id: string
+  name: string
+  status: string | null
+  totalQuantity: number | null
+  market: string | null
+  orderId: string | null
+  orderName: string | null
+  returnLineItems: Array<{
+    id: string | null
+    quantity: number
+    title: string | null
+    reason: string | null
+  }>
+}
+
+export async function returns_get(
+  params: Record<string, unknown>,
+  ctx: AppContext,
+): Promise<ReturnDetail> {
+  const id = params.id
+  if (typeof id !== "string" || id.length === 0) {
+    throw makeReadError("BAD_PARAM", "id is required")
+  }
+  const client = await getShopifyClient(ctx)
+  const data = await client.query<{ return?: ReturnGetNode | null }>(RETURN_GET_QUERY, { id })
+  const node = data.return
+  if (!node) throw makeReadError("NOT_FOUND", `return ${id} not found`)
+  return {
+    id: node.id,
+    name: node.name,
+    status: node.status ?? null,
+    totalQuantity: node.totalQuantity ?? null,
+    // A return inherits its market from the parent order's market tag.
+    market: marketFromTags(node.order?.tags),
+    orderId: node.order?.id ?? null,
+    orderName: node.order?.name ?? null,
+    returnLineItems: (node.returnLineItems?.edges ?? []).map(({ node: line }) => ({
+      id: line.id ?? null,
+      quantity: line.quantity ?? 1,
+      title: line.fulfillmentLineItem?.lineItem?.title ?? null,
+      reason: line.returnReason ?? null,
+    })),
+  }
+}
+
 // — Refunds —
 
 interface RefundNode {

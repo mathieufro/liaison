@@ -14,6 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import sh.liaison.core.contract.WsServerFrameEventPayload
 import sh.liaison.core.realtime.RealtimeEvent
+import sh.liaison.core.tickets.InboxCounts
 import sh.liaison.core.tickets.TicketChange
 import sh.liaison.core.tickets.TicketView
 import sh.liaison.core.tickets.TicketsClient
@@ -75,7 +76,12 @@ class TicketsModelsTest {
         eventually(message = "to the end") { model.state.value.rows?.map { it.id } == listOf("1", "2", "3") && !model.state.value.hasMore }
         eventually(message = "counts") { model.state.value.counts.size == TicketView.CHIPS.size }
         assertEquals(4L, model.state.value.counts[TicketView.CLOSED])
+        // Three independent answers: the unread per inbox is asked after the last chip's count
+        // and the inboxes by open() on their own, so each one is waited for, not read as soon as
+        // the chips are in (on a loaded machine they arrive later and the read saw the defaults).
+        eventually(message = "unread per inbox") { model.state.value.unread != InboxCounts() }
         assertEquals(2L, model.state.value.unread.totalUnread)
+        eventually(message = "inboxes") { model.state.value.inboxes.isNotEmpty() }
         assertEquals("Support", model.state.value.inboxes.single().name)
     }
 

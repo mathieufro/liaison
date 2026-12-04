@@ -225,7 +225,7 @@
   },
   "kernel.agents": {
     "rows": 12,
-    "digest": "7ab954b465e20c5f"
+    "digest": "8bf5ca90bf7d289a"
   },
   "kernel.api_adapters": {
     "rows": 1,
@@ -285,7 +285,7 @@
   },
   "kernel.pending_events": {
     "rows": 370,
-    "digest": "da6d14c56da2d805"
+    "digest": "64688ee321747bfd"
   },
   "kernel.resource_grants": {
     "rows": 7,

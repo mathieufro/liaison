@@ -42,7 +42,7 @@ concurrency:
 jobs:
   resolve:
     if: >-
-      ${{ github.repository == 'liaison-sh/liaison' &&
+      ${{ github.repository == 'mathieufro/liaison' &&
       (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

@@ -2,6 +2,7 @@
 package sh.liaison.mobile.agent
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -80,7 +81,10 @@ fun ApprovalDetail(desk: AgentDesk, id: String, onEdit: () -> Unit, onDecided: (
             current == null -> if (loaded) Text(stringResource(R.string.kernel_approvalsUi_approvalRequestNoLongerExists), style = MaterialTheme.typography.bodyLarge)
             current.status != ListApprovalsDataItemStatus.PENDING && current.status != ListApprovalsDataItemStatus.APPROVING -> Text(stringResource(R.string.kernel_approvalsUi_err_notPending), style = MaterialTheme.typography.bodyLarge)
             else -> {
-                ApprovalDecideCard(desk, state, current, onEdit = onEdit, decidable = listed != null)
+                Column {
+                    ApprovalDecideCard(desk, state, current, onEdit = onEdit, decidable = listed != null)
+                    sh.liaison.mobile.apphost.AddOnSlotCards("approval:detail:panel", current.id, forTool = current.toolName)
+                }
             }
         }
     }

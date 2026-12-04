@@ -296,6 +296,54 @@ $known$`),
   )
 $enrolled$`),
     )
+    // The fourth lets a person take their OWN personal mailboxes out of
+    // suspension once they hold keys, inside their own request transaction
+    // (enrollment and key rotation are all or nothing with it). Under RLS that
+    // UPDATE needs `mail:accounts:write`, which no member role holds, so a
+    // member could not protect their own mailbox with a password. Owning it is
+    // what counts: the caller is the transaction's own user (tag-verified
+    // reader), only `owner_type = 'user'` rows of that user in that org move,
+    // only along the state machine's `enrolled` / `rotated` edges to `ready`
+    // (`ENCRYPTION_STATE_TRANSITIONS`), and only while the caller holds an
+    // active mailbox identity to seal to. No one else's mailbox, no shared
+    // agent's turn, no other column.
+    if (hasStateColumn) {
+      await tx.execute(
+        drizzleSql.raw(`CREATE OR REPLACE FUNCTION ${q}.mailbox_arm_own(p_trigger text)
+  RETURNS SETOF uuid LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = '' AS $arm$
+DECLARE
+  v_org uuid := NULLIF(rls_ctx.org_id(), '')::uuid;
+  v_user uuid := NULLIF(rls_ctx.user_id(), '')::uuid;
+  v_from text[];
+BEGIN
+  IF v_org IS NULL OR v_user IS NULL THEN
+    RAISE EXCEPTION 'mailbox_arm_own: no user in this transaction' USING ERRCODE = '42501';
+  END IF;
+  IF COALESCE(current_setting('app.current_agent_shared', true), '') = 'on' THEN
+    RAISE EXCEPTION 'mailbox_arm_own: not from a shared agent' USING ERRCODE = '42501';
+  END IF;
+  v_from := CASE p_trigger
+    WHEN 'enrolled' THEN ARRAY['pending_enrollment', 'paused']
+    WHEN 'rotated' THEN ARRAY['blocked']
+  END;
+  IF v_from IS NULL THEN
+    RAISE EXCEPTION 'mailbox_arm_own: unknown trigger' USING ERRCODE = '22023';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM ${k}.user_mailbox_identities i
+     WHERE i.user_id = v_user AND i.org_id = v_org AND i.status = 'active'
+  ) THEN
+    RAISE EXCEPTION 'mailbox_arm_own: no active mailbox identity' USING ERRCODE = '42501';
+  END IF;
+  RETURN QUERY
+    UPDATE ${q}.accounts a SET encryption_state = 'ready'
+     WHERE a.org_id = v_org AND a.owner_type = 'user' AND a.owner_id = v_user
+       AND a.encryption_state = ANY (v_from)
+    RETURNING a.id;
+END
+$arm$`),
+      )
+    }
     // The registration transaction already runs as liaison_admin, so the owner
     // is normally right by construction. Re-assert it anyway: this file is also
     // reachable from a test or a repair path running under another role, and a
@@ -312,6 +360,23 @@ $enrolled$`),
       )
       await tx.execute(
         drizzleSql.raw(`ALTER FUNCTION ${q}.mailbox_owner_enrolled(uuid) OWNER TO liaison_admin`),
+      )
+      if (hasStateColumn) {
+        await tx.execute(
+          drizzleSql.raw(`ALTER FUNCTION ${q}.mailbox_arm_own(text) OWNER TO liaison_admin`),
+        )
+      }
+    }
+    // Only the request role calls it (a person's own enrollment or rotation).
+    const hasRlsRole = extractRows<{ ok: boolean }>(
+      await tx.execute(drizzleSql`SELECT true AS ok FROM pg_roles WHERE rolname = 'liaison_rls'`),
+    )
+    if (hasStateColumn && hasRlsRole.length > 0) {
+      await tx.execute(
+        drizzleSql.raw(`REVOKE ALL ON FUNCTION ${q}.mailbox_arm_own(text) FROM PUBLIC`),
+      )
+      await tx.execute(
+        drizzleSql.raw(`GRANT EXECUTE ON FUNCTION ${q}.mailbox_arm_own(text) TO liaison_rls`),
       )
     }
     result.helpersAsserted = true

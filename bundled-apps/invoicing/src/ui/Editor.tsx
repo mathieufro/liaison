@@ -38,6 +38,7 @@ import {
   parseMoneyMajorToMinor,
 } from "../money"
 import { classify } from "../tax"
+import { AlsoBillsField, createAlsoBills } from "./AlsoBills"
 import { ContactPicker, pickedContactPatch } from "./ContactPicker"
 import { EditorSummary } from "./EditorSummary"
 import {
@@ -1048,6 +1049,9 @@ export const Editor: Component<EditorProps> = (props) => {
     () => !!props.documentId && draft().status !== "draft" && !statusLocked(),
   )
   const [lastError, setLastError] = createSignal<string | null>(null)
+  // The customer pays a live Stripe subscription: issuing waits until the person says, in their
+  // own words, what else this invoice bills (issuer-guard.ts). Only a person's click stores it.
+  const alsoBills = createAlsoBills()
   const [lastSuccess, setLastSuccess] = createSignal<string | null>(null)
 
   const [issuerLoad] = app.createResource(loadIssuerProfiles)
@@ -1176,6 +1180,25 @@ export const Editor: Component<EditorProps> = (props) => {
     setDraft({ ...draft(), lines })
   }
 
+  /** The person's statement, stored first and named by id on an invoice issue; null when refused. */
+  const withStatement = async (
+    tool: string,
+    payload: Record<string, unknown>,
+  ): Promise<Record<string, unknown> | null> => {
+    if (tool !== "invoice_issue" && tool !== "invoice_create_and_issue") return payload
+    const d = draft()
+    const r = await alsoBills.withStatement(payload, {
+      contact_id: d.counterparty_contact_id ?? null,
+      email: d.counterparty_email ?? null,
+      // A saved draft holds the statement; a new invoice takes it when it is issued.
+      target_id:
+        tool === "invoice_issue" && typeof payload.draft_id === "string" ? payload.draft_id : null,
+    })
+    if ("payload" in r) return r.payload
+    setLastError(r.error)
+    return null
+  }
+
   const invoke = async (
     tool: string,
     payload: Record<string, unknown>,
@@ -1188,11 +1211,14 @@ export const Editor: Component<EditorProps> = (props) => {
     setLastError(null)
     setLastSuccess(null)
     try {
+      const sent = await withStatement(tool, payload)
+      if (!sent) return
       const result = await app.invokeTool<
         Record<string, unknown> | { status: "error"; error: { code: string; message: string } }
-      >(tool, payload)
+      >(tool, sent)
       if (result && typeof result === "object" && "status" in result && result.status === "error") {
         const err = (result as { error?: { code?: string; message?: string } }).error
+        alsoBills.note(result)
         setLastError(err?.message ?? err?.code ?? tr("The request failed."))
         return
       }
@@ -1448,11 +1474,14 @@ export const Editor: Component<EditorProps> = (props) => {
     setLastSuccess(null)
     if (!(await pushDraftPatch(documentId))) return
     try {
+      const sent = await withStatement(issueTool(draft().type), { draft_id: documentId })
+      if (!sent) return
       const result = await app.invokeTool<
         Record<string, unknown> | { status: "error"; error: { code: string; message: string } }
-      >(issueTool(draft().type), { draft_id: documentId })
+      >(issueTool(draft().type), sent)
       if (result && typeof result === "object" && "status" in result && result.status === "error") {
         const err = (result as { error?: { code?: string; message?: string } }).error
+        alsoBills.note(result)
         setLastError(err?.message ?? err?.code ?? tr("The request failed."))
         return
       }
@@ -1546,6 +1575,15 @@ export const Editor: Component<EditorProps> = (props) => {
         >
           {lastError()}
         </div>
+      </Show>
+      <Show when={draft().type === "invoice"}>
+        <AlsoBillsField
+          state={alsoBills}
+          testid="editor-also-bills"
+          prompt={tr(
+            "Also bills: if this invoice is not the subscription, say what it bills, then issue it again.",
+          )}
+        />
       </Show>
       <Show when={lastSuccess() && !lastError()}>
         <div

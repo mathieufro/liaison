@@ -188,7 +188,6 @@ Show in the sidebar switch per app, saved on switch -> apps/web/src/modules/sett
 One row per sidebar app (Settings excluded) -> apps/web/src/modules/settings/sidebar-settings/SidebarAppsEditor.tsx:28
 Switch label -> packages/shared/src/i18n/locales/en/kernel.json:6676
 Hidden apps left out of the rail -> apps/web/src/modules/shell/ActivityBar.tsx:79
-Hidden apps left out of the phone Work list -> apps/web/src/modules/shell/Work.tsx:174
 Right-click or Shift+F10 / menu key opens the app menu -> apps/web/src/modules/shell/ActivityBar.tsx:431
 Hide from sidebar label -> packages/shared/src/i18n/locales/en/kernel.json:1931
 Saved to the account (partial preferences route) -> apps/api/src/modules/users/preferences-routes.ts:145
@@ -209,11 +208,8 @@ A page file over 1 MB is skipped and named -> apps/api/src/modules/imports/trans
 The report names up to 20,000 items, then counts -> apps/api/src/modules/imports/transform-run.ts:205
 Losses past the named cap are counted -> apps/api/src/modules/imports/runner.ts:248
 A private built-in import dedups per person, a shared one per organization -> apps/api/src/modules/imports/builtin/registry.ts:131
-Billing is not in the iPhone app -> apps/web/src/framework/bootstrap.ts:779
-iPhone app: payment notice without the Open Billing link -> apps/web/src/modules/threads/PaymentRequiredNotice.tsx:42
-iPhone app has no App store, View in store or Connectors Add -> apps/web/src/framework/bootstrap.ts:890 ; apps/web/src/modules/settings/connectors/ConnectorsPage.tsx:117 ; apps/web/src/modules/settings/app-management/AppManagementControls.tsx:200
 notifications sender: org sender, else email.from; Reply-To the app's, else email.replyTo -> apps/api/src/modules/org/notifications-mail-tool.ts:121
-Older desktop or phone app: an unknown setting shows the app's fallback note with Open in browser, else the update placeholder -> apps/web/src/modules/settings/app-page/SectionView.tsx:143-155 ; apps/web/src/modules/settings/app-page/SettingsFallbackPart.tsx:16-45
+Older desktop app: an unknown setting shows the app's fallback note with Open in browser, else the update placeholder -> apps/web/src/modules/settings/app-page/SectionView.tsx:143-155 ; apps/web/src/modules/settings/app-page/SettingsFallbackPart.tsx:16-45
 Calls section, Workspace group, kernel:org:admin -> apps/web/src/framework/bootstrap.ts:829
 Calls page: enabled switch, health and reason, docs link, transcription default, model link, transcript reasons, Phones will not ring -> apps/web/src/modules/settings/CallsSettings.tsx:90 ; apps/web/src/modules/settings/CallsSettings.tsx:98 ; apps/web/src/modules/settings/CallsSettings.tsx:108 ; apps/web/src/modules/settings/CallsSettings.tsx:135 ; apps/web/src/modules/settings/CallsSettings.tsx:146 ; apps/web/src/modules/settings/CallsSettings.tsx:156 ; apps/web/src/modules/settings/CallsSettings.tsx:117
 Calls labels -> packages/shared/src/i18n/locales/en/calls.json:97 ; packages/shared/src/i18n/locales/en/calls.json:104 ; packages/shared/src/i18n/locales/en/calls.json:99 ; packages/shared/src/i18n/locales/en/calls.json:105 ; packages/shared/src/i18n/locales/en/calls.json:108 ; packages/shared/src/i18n/locales/en/calls.json:110 ; packages/shared/src/i18n/locales/en/calls.json:112 ; packages/shared/src/i18n/locales/en/calls.json:113
@@ -235,3 +231,5 @@ Companies naming you account manager and approvals the next in line cannot decid
 End early asks once for running days (End now, Keep) -> apps/web/src/modules/settings/ProfileSettings.tsx:760
 What the next in line took on comes back when away ends -> apps/api/src/modules/users/away-handover.ts:1
 Daily end of a range hands back too (hourly sweep) -> apps/api/src/infra/jobs/kernel-jobs.ts:1157
+Billing is not in the phone apps; the iPhone app has no App store, Android shows it to who may install apps -> apps/native/ios/Liaison/Shell/YouScreen.swift:5 ; apps/native/android/src/main/kotlin/sh/liaison/mobile/you/YouScreens.kt:62 ; apps/native/android/src/main/kotlin/sh/liaison/mobile/apphost/AddOnScreens.kt:362
+A phone app older than the server shows one update row for a settings page -> apps/native/core/src/commonMain/kotlin/sh/liaison/core/appsettings/SettingsCompat.kt:7 ; packages/shared/src/i18n/locales/en/native.json:983

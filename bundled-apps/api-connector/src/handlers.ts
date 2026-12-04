@@ -287,6 +287,8 @@ const FULL_TEXT_MAX = 8000
 /** A quoted item of the record's current content, and a short param, stay short. */
 const QUOTE_MAX = 400
 const SHORT_MAX = 200
+/** A card title (the summary schema's cap). */
+const TITLE_MAX = 200
 
 function clipTo(text: string, max: number): string {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text
@@ -305,8 +307,11 @@ function nonEmpty(v: unknown): string | null {
 /** The approval the server pinned at staging (bridge.ts `writeApprovalPin`), or null. */
 interface ApprovalPin {
   description: string | null
+  /** The adapter's title and lead-line templates (`{param}` placeholders), or null. */
+  title: string | null
+  warning: string | null
   link: { label: string; url: string } | null
-  context: { label: string; maxItems: number } | null
+  context: { label: string; maxItems: number; fields: string[] | null } | null
 }
 
 /** An external link the summary schema accepts: https, no whitespace, at most 500 characters. */
@@ -323,11 +328,79 @@ function approvalPin(v: unknown): ApprovalPin | null {
   if (!a) return null
   const c = record(a.context)
   const maxItems = typeof c?.maxItems === "number" && c.maxItems >= 1 ? Math.floor(c.maxItems) : 8
+  const fields = Array.isArray(c?.fields)
+    ? c.fields.filter((f): f is string => typeof f === "string" && FIELD_PATH_RE.test(f))
+    : []
   return {
     description: nonEmpty(a.description),
+    title: nonEmpty(a.title),
+    warning: nonEmpty(a.warning),
     link: cardLink(a.link),
-    context: c ? { label: clipTo(nonEmpty(c.label) ?? "Current content", 80), maxItems } : null,
+    context: c
+      ? {
+          label: clipTo(nonEmpty(c.label) ?? "Current content", 80),
+          maxItems,
+          fields: fields.length > 0 ? fields.slice(0, 10) : null,
+        }
+      : null,
   }
+}
+
+/** A field the adapter lists: a dotted path of identifiers and array indexes. */
+const FIELD_PATH_RE =
+  /^[A-Za-z_][A-Za-z0-9_-]{0,127}(?:\.(?:[A-Za-z_][A-Za-z0-9_-]{0,127}|\d{1,3}))*$/
+/** What a card says where a param or a field holds nothing. */
+const NONE = "(none)"
+
+/** A param's value inside a title or a warning: text as written, a list joined, clipped. */
+function templateValue(v: unknown): string {
+  if (v === undefined || v === null || v === "") return NONE
+  if (Array.isArray(v)) {
+    const parts = v.filter((x) => x !== null && x !== undefined && x !== "")
+    return parts.length === 0
+      ? NONE
+      : summaryText(parts.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join(", "))
+  }
+  return summaryText(typeof v === "string" ? v.trim() || NONE : v)
+}
+
+/** A title or warning template filled from the write's params (an unset one reads "(none)"). */
+function fillTemplate(template: string, args: Record<string, unknown>, max: number): string {
+  const text = template.replace(/\{([A-Za-z_][A-Za-z0-9_]{0,63})\}/g, (_m, name: string) =>
+    templateValue(Object.hasOwn(args, name) ? args[name] : undefined),
+  )
+  return clipTo(text.replace(/\s+/g, " ").trim(), max)
+}
+
+/**
+ * The scalars at a dotted path of a projected item: arrays met along the way
+ * are walked (`orders.title` reads the title of every order), an index segment
+ * picks one element; objects at the end are not values.
+ */
+function valuesAt(cur: unknown, segs: readonly string[]): Array<string | number | boolean> {
+  if (Array.isArray(cur)) {
+    const seg = segs[0]
+    if (seg !== undefined && /^\d{1,3}$/.test(seg)) return valuesAt(cur[Number(seg)], segs.slice(1))
+    return cur.flatMap((el) => valuesAt(el, segs))
+  }
+  if (segs.length === 0) {
+    return typeof cur === "string" || typeof cur === "number" || typeof cur === "boolean"
+      ? [cur]
+      : []
+  }
+  const r = record(cur)
+  const seg = segs[0] ?? ""
+  return r && Object.hasOwn(r, seg) ? valuesAt(r[seg], segs.slice(1)) : []
+}
+
+/** One listed field of an item: "field: <fenced value>", the values joined, or "field: (none)". */
+function fieldLine(item: Record<string, unknown>, field: string): string {
+  const values = valuesAt(item, field.split("."))
+    .map((v) => (typeof v === "string" ? v.trim() : String(v)))
+    .filter((v) => v !== "")
+  return values.length === 0
+    ? `${field}: ${NONE}`
+    : `${field}: ${fenced(clipTo(values.join(", "), QUOTE_MAX))}`
 }
 
 /** The first sentence of an operation's description, as a card title. */
@@ -427,16 +500,23 @@ function itemText(item: Record<string, unknown>): string | null {
   return clipTo(who ? `${who}: ${body}` : body, QUOTE_MAX)
 }
 
+/** The last `n` entries (none when `n` is 0: `slice(-0)` would keep them all). */
+function lastOf<T>(list: readonly T[], n: number): T[] {
+  return n > 0 ? list.slice(-n) : []
+}
+
 /** A string param shown whole: a multi-line text, or one past the short cap. */
 function isLongText(v: unknown): v is string {
   return typeof v === "string" && (v.length > SHORT_MAX || v.includes("\n"))
 }
 
 /**
- * The card of a write whose adapter declares `approval`: titled by the
- * operation's description; the request; the record's current content as
- * fenced quotes (or why it could not be loaded); every param, a long text one
- * WHOLE (up to 8000 characters); the link to the record.
+ * The card of a write whose adapter declares `approval`: titled by its
+ * `title` template filled from the params (else the operation's description);
+ * its `warning` first; the request; the record's current content as fenced
+ * quotes, its listed `fields` one line each when it lists them (or why it
+ * could not be loaded); every param, a long text one WHOLE (up to 8000
+ * characters); the link to the record.
  */
 function summarizeReviewedWrite(
   connection: string,
@@ -454,16 +534,33 @@ function summarizeReviewedWrite(
     )
   if (entries.length > 8) paramLines.push(`… and ${entries.length - 8} more`)
   if (entries.length === 0) paramLines.push("(no parameters)")
-  const lines = request ? [request] : []
+  // The warning leads: what the write does that a reviewer must not miss.
+  const lines = pin.warning ? [fillTemplate(pin.warning, args, SHORT_MAX)] : []
+  if (request) lines.push(request)
   if (pin.context) {
     const items = contextItems(context)
     // The draft is never the part cut: the quoted items take what the card has left.
     const room = Math.max(0, FULL_LINES_MAX - lines.length - paramLines.length - 1)
+    const fields = pin.context.fields
     if (items === null) {
       lines.push(`${pin.context.label}: the preview could not be loaded.`)
+    } else if (fields) {
+      // The listed fields of each item, one line each: as many whole items as the room holds.
+      const fit = Math.floor(room / fields.length)
+      const shown = lastOf(items, Math.min(pin.context.maxItems, fit))
+      lines.push(
+        items.length === 0
+          ? `${pin.context.label}: (nothing yet)`
+          : shown.length === 0
+            ? `${pin.context.label}: ${items.length} item${items.length === 1 ? "" : "s"}, no room left on this card`
+            : shown.length < items.length
+              ? `${pin.context.label} (the last ${shown.length} of ${items.length}):`
+              : `${pin.context.label}:`,
+      )
+      for (const item of shown) for (const f of fields) lines.push(fieldLine(item, f))
     } else {
       const texts = items.map(itemText).filter((t): t is string => t !== null)
-      const shown = texts.slice(-Math.min(pin.context.maxItems, room))
+      const shown = lastOf(texts, Math.min(pin.context.maxItems, room))
       lines.push(
         texts.length === 0
           ? `${pin.context.label}: (nothing yet)`
@@ -478,7 +575,11 @@ function summarizeReviewedWrite(
   const action = `${operationWords(operation)} in ${connectionLabel(connection)}`
   return {
     kind: FULL_KIND,
-    title: pin.description ? descriptionTitle(pin.description) : action,
+    title: pin.title
+      ? fillTemplate(pin.title, args, TITLE_MAX)
+      : pin.description
+        ? descriptionTitle(pin.description)
+        : action,
     subtitle: `${action}: writes to an external system`,
     lines: lines.slice(0, FULL_LINES_MAX),
     ...(pin.link ? { links: [pin.link] } : {}),

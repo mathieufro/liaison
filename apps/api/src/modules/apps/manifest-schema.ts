@@ -1468,6 +1468,9 @@ export const appManifestJsonSchema = {
             // several provider calls (a payment) outlives the prod default of 5 s. At most 29 s:
             // a provider is waiting, within the 30 s request ceiling (webhooks/manifest-execution.ts).
             timeoutMs: { type: "integer", minimum: 1000, maximum: 29000 },
+            // `sync`: a request/response endpoint, answered inline with the handler's own
+            // body, never stored or retried (webhooks/sync-endpoint.ts).
+            mode: { type: "string", enum: ["sync"] },
           },
           required: ["handler", "verify"],
         },

@@ -43,6 +43,8 @@ data class ProfileSummary(
     val email: String,
     val avatarUrl: String? = null,
     val totpEnabled: Boolean = false,
+    /** The deletion may be confirmed with the account's password (server says so; false when unknown). */
+    val passwordConfirmsDeletion: Boolean = false,
 )
 
 /** One Home row: an attention item. Urgency is the sort order only (calm UI). */
@@ -427,6 +429,9 @@ class WorkspaceModel(
     /** The Sessions list (the user's own sessions on their computers). */
     val sessions: SessionsModel by lazy { SessionsModel(connection.api, scope) }
 
+    /** The add-ons this person sees and what their views need (P6 T6.3). */
+    val addOns: sh.liaison.mobile.apphost.AddOnsModel by lazy { sh.liaison.mobile.apphost.AddOnsModel(this, scope) }
+
     /** Contacts and companies (P4): lists from the cache then the server, realtime-reloaded. */
     val contacts: sh.liaison.mobile.contacts.ContactsModel by lazy { sh.liaison.mobile.contacts.ContactsModel(connection, scope, cacheDispatcher) }
 
@@ -473,7 +478,10 @@ class WorkspaceModel(
     }
 
     private fun remember(profile: GetOwnProfileData) {
-        val summary = ProfileSummary(profile.id, profile.orgId, profile.name, profile.email, profile.avatarUrl, profile.totpEnabled)
+        val summary = ProfileSummary(
+            profile.id, profile.orgId, profile.name, profile.email, profile.avatarUrl, profile.totpEnabled,
+            passwordConfirmsDeletion = profile.passwordConfirmsDeletion == true,
+        )
         _profile.value = summary
         store.set(profileKey(server.origin), json.encodeToString(ProfileSummary.serializer(), summary))
     }

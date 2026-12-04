@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.you
 
+import sh.liaison.core.api.Timestamps
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
@@ -34,6 +35,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.ZoneId
@@ -61,6 +63,7 @@ object YouSections {
 object YouTags {
     const val SERVERS_ROW = "you.row.servers"
     const val APP_SETTINGS_ROW = "you.row.appSettings"
+    const val APPS_ROW = "you.row.apps"
     const val SERVERS = "you.servers"
     const val SERVER_ROW = "you.server"
     const val SERVERS_ADD = "you.servers.add"
@@ -69,6 +72,9 @@ object YouTags {
     const val DELETE_SCREEN = "you.deleteAccount"
     const val DELETE_SEND = "you.deleteAccount.send"
     const val DELETE_CODE = "you.deleteAccount.code"
+    const val DELETE_USE_PASSWORD = "you.deleteAccount.usePassword"
+    const val DELETE_PASSWORD = "you.deleteAccount.password"
+    const val DELETE_USE_CODE = "you.deleteAccount.useCode"
     const val DELETE_DEMO = "you.deleteAccount.demoCode"
     const val DELETE_CONFIRM = "you.deleteAccount.confirm"
     const val DELETE_FINAL = "you.deleteAccount.final"
@@ -110,6 +116,8 @@ class YouExtras(
     val onOpenUrl: (String) -> Unit = {},
     /** The user is an org admin on a server with calls: Workspace > Calls shows. */
     val callsSettings: Boolean = false,
+    /** The person holds at least one admin section's scope (users, roles, org, usage, system, documents). */
+    val adminSections: Boolean = false,
 )
 
 /** The product's public pages, opened in the browser: French ones for a French device. */
@@ -240,6 +248,43 @@ fun AccountDeletionSection(model: AccountDeletionModel) {
         if (ui.step == DeletionStep.INTRO) {
             Padded { BodyText(stringResource(R.string.kernel_deleteAccount_codeStep)) }
             Padded { PrimaryButton(stringResource(R.string.kernel_deleteAccount_sendCode), model::sendCode, enabled = !ui.working, testTag = YouTags.DELETE_SEND) }
+            // Only for an account that may confirm with its password: never a password field otherwise.
+            if (model.passwordOffered) {
+                Padded {
+                    SecondaryButton(
+                        stringResource(R.string.kernel_deleteAccount_usePassword),
+                        model::usePassword,
+                        enabled = !ui.working,
+                        testTag = YouTags.DELETE_USE_PASSWORD,
+                    )
+                }
+            }
+        } else if (ui.step == DeletionStep.PASSWORD) {
+            Padded { BodyText(stringResource(R.string.kernel_deleteAccount_passwordStep)) }
+            Padded {
+                OutlinedTextField(
+                    value = ui.password,
+                    onValueChange = model::setPassword,
+                    label = { Text(stringResource(R.string.kernel_deleteAccount_passwordLabel)) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    modifier = Modifier.fillMaxWidth().testTag(YouTags.DELETE_PASSWORD),
+                )
+            }
+            Padded {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PrimaryButton(stringResource(confirmLabel(ui.mode)), { confirming = true }, enabled = ui.canDelete, testTag = YouTags.DELETE_CONFIRM)
+                }
+            }
+            Padded {
+                SecondaryButton(
+                    stringResource(R.string.kernel_deleteAccount_useCode),
+                    model::useCode,
+                    enabled = !ui.working,
+                    testTag = YouTags.DELETE_USE_CODE,
+                )
+            }
         } else {
             Padded {
                 BodyText(if (model.email.isBlank()) stringResource(R.string.kernel_deleteAccount_codeSent) else stringResource(R.string.native_account_codeSentTo, model.email))
@@ -332,7 +377,7 @@ fun DeletionDoneDialog(notice: DeletionNotice, onDone: () -> Unit) {
 /** The server's `deleteAfter` (ISO 8601) as a long date, or the text itself when it does not parse. */
 fun formatDate(iso: String): String =
     runCatching {
-        DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).format(Instant.parse(iso).atZone(ZoneId.systemDefault()))
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).format(Instant.ofEpochMilli(Timestamps.epochMs(iso)!!).atZone(ZoneId.systemDefault()))
     }.getOrDefault(iso)
 
 @Composable

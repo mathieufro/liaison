@@ -248,7 +248,7 @@ private fun ProjectCardRow(p: ProjectRow, onOpen: (String) -> Unit) {
 @Composable
 private fun InvolvedRow(t: InvolvedTask, onOpen: (String) -> Unit) {
     val parts = listOfNotNull(
-        t.statusLabel,
+        t.statusLabel?.let { projectStatusText(it) },
         t.timeboxMinutes?.let { stringResource(R.string.native_projects_planned, minutesText(it)) },
         t.dueDate?.let { dayText(it) },
     )
@@ -323,7 +323,8 @@ fun NewProjectScreen(offline: Boolean, creating: Boolean, onBack: () -> Unit, on
 // ---- one project -----------------------------------------------------------------------------
 
 class ProjectActions(
-    val onBack: () -> Unit,
+    /** Null beside the projects list on a wide window (the list is the way back). */
+    val onBack: (() -> Unit)?,
     val onRetry: () -> Unit,
     val onOpenTask: (String) -> Unit,
     val onNewTask: (String?) -> Unit,
@@ -437,6 +438,7 @@ private fun ProjectBody(state: ProjectState, project: Project, tasks: List<Proje
                 }
             }
         }
+        sh.liaison.mobile.apphost.AddOnSlotCards("project:detail:panel", project.id)
         HorizontalDivider()
         val deals = state.deals
         when {
@@ -484,7 +486,7 @@ private fun Lane(project: Project, lane: BoardLane, canWrite: Boolean, actions: 
     LazyColumn(modifier.testTag(ProjectTags.lane(lane.status.id)), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item(key = "h") {
             Text(
-                stringResource(R.string.native_projects_laneCount, lane.status.label, lane.count.toString()),
+                stringResource(R.string.native_projects_laneCount, projectStatusText(lane.status.label), lane.count.toString()),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() },
             )
@@ -531,7 +533,7 @@ private fun MoveMenu(project: Project, lane: BoardLane?, task: ProjectTask, acti
         LiaisonDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             Text(stringResource(R.string.native_projects_moveTo), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
             ProjectBoard.otherStatuses(project, task).forEach { s: ProjectStatus ->
-                DropdownMenuItem(text = { Text(s.label) }, onClick = { open = false; actions.onMove(task.id, ProjectBoard.moveToStatus(s.id)) }, modifier = Modifier.testTag(ProjectTags.moveTo(s.id)))
+                DropdownMenuItem(text = { Text(projectStatusText(s.label)) }, onClick = { open = false; actions.onMove(task.id, ProjectBoard.moveToStatus(s.id)) }, modifier = Modifier.testTag(ProjectTags.moveTo(s.id)))
             }
             if (lane != null) {
                 ProjectBoard.moveInLane(lane, task.id, up = true)?.let { m ->

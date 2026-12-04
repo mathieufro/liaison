@@ -10,7 +10,7 @@ Not changing the code? Setting up Liaison for a company: `.claude/skills/setup-l
 
 ## Tests and checks
 - Read `.claude/skills/run-tests/SKILL.md` before the first test run. Suites run as `bun run test:*`, one file as `bun run scripts/test-run.ts <suite> --file <path>`, a change's suites as `bun run test:gate` (`.claude/test-map.ts`).
-- Locally run only the tests your change touches, `bun run typecheck:changed`, Biome and the guards the test map names. Never a whole suite or a full `tsc`: every suite runs nightly on `main`.
+- Locally run only the tests your change touches, `bun run typecheck:changed` (only the projects whose program holds a file changed since the merge base with `origin/main`, committed, staged, unstaged or untracked; a package.json, lockfile or tsconfig change checks all), Biome and the guards the test map names. Never a whole suite or a full `tsc`: every suite runs nightly on `main`.
 - Never reset a shared database (`liaison_dev`, `liaison_test`) by hand; test runs use their own namespace (`LIAISON_TEST_NS`).
 - A new test file in a suite that lists its files goes in a file of its own under `scripts/test-suites.d/<suite>/`.
 

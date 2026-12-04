@@ -22,7 +22,29 @@ export function sequencingHint(approvalRequestId: string, outputKeys: readonly s
     "pass the @ref token string from `outputs` exactly as given, as the value of the field that needs it, " +
     `e.g. some_id: "${example}" or a list field: ["${example}"] (inside text, write the token where the value goes). ` +
     "The later call is then added to this request and runs after this one once the person approves. " +
+    "When a later step needs none of its values but must run only after it (e.g. a reply announcing the " +
+    `result), pass run_after: "${example}" on that call instead, and keep the token out of its text. ` +
     "Do not wait for the approval, do not call this tool again, and never shorten, rename or invent a token."
+  )
+}
+
+/** The `hint` on a gated result whose tool declares no outputs: it can still be waited for. */
+export function runAfterHint(approvalRequestId: string): string {
+  return (
+    "This action is queued for human approval: it has NOT run yet. If a later step must run only after " +
+    `it (e.g. a reply announcing the result), pass run_after: "${approvalRequestId}" on that call: it is ` +
+    "added to this request and runs after this one once the person approves, and not at all if this one " +
+    "fails. Never write the id into the text of a message."
+  )
+}
+
+/** A `run_after` value that names no earlier step. */
+export function runAfterInvalidMessage(given: string): string {
+  return (
+    `run_after holds ${given}, which names no earlier step. It takes the approvalRequestId of a gated ` +
+    `call you made earlier in this conversation (or a token from that call's \`outputs\`, ${FORM}), or a ` +
+    'list of them from one request, e.g. run_after: "3f2b6c1e-8a4d-4f0e-9b7a-2c5d8e1f0a93". Copy it from ' +
+    "that call's result exactly, or leave run_after out when the call need not wait for another."
   )
 }
 

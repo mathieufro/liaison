@@ -55,7 +55,7 @@ import {
   namespaceForCheckout,
   resolveTestCoordinates,
 } from "../packages/test-helpers/src/test-namespace"
-import { DARWIN_PRESSURE_WARN, readAvailableBytes, readPressureLevel } from "./lib/mem-guard"
+import { DARWIN_PRESSURE_WARN, readPressureLevel, readReclaimableBytes } from "./lib/mem-guard"
 import { shouldPauseBatch } from "./lib/nightly-plan"
 import { cloneDatabase, dropTestDatabase, dropTrash, ensureTemplate } from "./lib/test-template"
 import { formatFailures, type JunitFailure, parseJunitSuites } from "./lib/unit-junit"
@@ -404,7 +404,7 @@ async function waitForMemory(shardId: number): Promise<void> {
   if (shardId === 0 || !(BACKOFF_FLOOR_MB > 0)) return
   let since = 0
   for (;;) {
-    const avail = readAvailableBytes()
+    const avail = readReclaimableBytes()
     const warn = (readPressureLevel() ?? 1) >= DARWIN_PRESSURE_WARN
     if (avail === null || !shouldPauseBatch(Math.floor(avail / 1048576), warn, BACKOFF_FLOOR_MB))
       break

@@ -483,6 +483,20 @@
 //         the answer with the room's people on its disclosure list, audited. A routine tick has
 //         no floor. Later turns: the read never happened in that room, and a turn floored by
 //         another room replays only that room's history.
+//      f. A RESTRICTED RECORD IS FLOORED THE SAME WAY (2026-12-03). A read whose result holds a
+//         record closed to the organization (`restrictedRows`, stamped `restricted:<kind>:<id>`)
+//         in a room where someone is off that record's list is withheld by the room through the
+//         same `roomWithheldResourceRead`, judged on the result (which record a read returns is
+//         known only then), before the model sees it; the record kind's read scope joins
+//         `withheld`, so the requester gets the same card. Rule 11 judges tool posts only, so
+//         without this the answer itself carried the record into the room. It applies to every
+//         tool declaring restricted rows, whatever its `readOnly` says, and on an approved call's
+//         result posted into the conversation (restricted-room-floor.ts): a list keeps the rows
+//         everyone there reads and, in a room, gives no total and one neutral note; a one-record
+//         read is withheld whole; a write stands, reported done without the record and never
+//         retried. A contact read leaves such records out of its linked records. The history
+//         drops an earlier message whose stamp carries such a record (room-resource-history.ts),
+//         and the reason given is the record's reader list, or that it could not be checked.
 //
 // SAME-RESOURCE ALLOWANCE (A46). The taint also records WHERE it came from: per table, the row
 // ids the turn's scoped reads RETURNED (A46b: filed after the read succeeded, never from its

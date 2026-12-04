@@ -12,6 +12,7 @@ import type { AppEnv } from "~/app"
 import { success } from "~/lib/response"
 import { primeOrgApps } from "~/modules/apps/org-apps"
 import { listSlotPanels } from "./registry"
+import "~/modules/slots/native-contract"
 
 export const slotsRoutes = new Hono<AppEnv>()
 

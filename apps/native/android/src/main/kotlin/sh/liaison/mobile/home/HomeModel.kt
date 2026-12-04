@@ -17,6 +17,7 @@ import sh.liaison.core.approvals.DecisionKind
 import sh.liaison.core.approvals.DecisionLabel
 import sh.liaison.core.approvals.DecisionOutcome
 import sh.liaison.core.approvals.DecisionQueue
+import sh.liaison.core.approvals.SummaryLines
 import sh.liaison.core.contract.ListApprovalsDataItem
 import sh.liaison.core.contract.MarkAttentionReadBulkRequest
 import sh.liaison.core.contract.MarkAttentionReadRequest
@@ -409,10 +410,13 @@ class HomeModel(
         fun detailOf(a: ListApprovalsDataItem): DecisionDetail =
             DecisionDetail(
                 approvalId = a.id,
-                title = a.summary?.lines?.firstOrNull() ?: a.toolName,
+                // As the web's Home row (AttentionRow): the summarizer's title, then who or what it
+                // reaches (subtitle), then at most three readable lines of what changes.
+                title = a.summary?.title?.takeIf { it.isNotBlank() } ?: a.toolName,
                 // The raw wire name ("{User}'s agent", "Personal agent"): the card shows it through agentDisplayName.
                 agentName = a.requester.name,
-                summary = a.summary?.lines?.drop(1)?.joinToString("\n")?.takeIf { it.isNotBlank() } ?: a.reason,
+                summary = (listOfNotNull(a.summary?.subtitle?.takeIf { it.isNotBlank() }) + SummaryLines.card(a.summary?.lines.orEmpty()))
+                    .joinToString("\n").takeIf { it.isNotBlank() } ?: a.reason,
                 payloadHash = a.payloadHash,
             )
     }

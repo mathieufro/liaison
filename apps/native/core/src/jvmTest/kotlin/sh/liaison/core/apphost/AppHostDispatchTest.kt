@@ -30,6 +30,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -361,7 +362,7 @@ class AppHostDispatchTest {
         clock: () -> Long = { testScheduler.currentTime + clockMs },
     ): FrameSession = FrameSession(
         FrameApp(app, listOf("fixture.example"), "https://liaison.example.com"),
-        FrameInit("FixtureCalls", mapOf("a" to JsonPrimitive(1), "f" to buildJsonObject { }), "en", "dark", ":root{}", "https://appassets.androidplatform.net", "/parity-fixture/calls", null),
+        FrameInit("FixtureCalls", mapOf("a" to JsonPrimitive(1), "f" to buildJsonObject { }), "en", "dark", 1.0, "https://appassets.androidplatform.net", "/parity-fixture/calls", null),
         { "export const FixtureCalls = 1" },
         dispatcher,
         changes,
@@ -382,7 +383,8 @@ class AppHostDispatchTest {
         })
         s.onPageMessage(frame("""{"kind":"ready"}"""))
         advanceUntilIdle()
-        val init = out.single().json["m"]!!.jsonObject
+        assertEquals(2, out.size, "init, then the frame's look")
+        val init = out.first().json["m"]!!.jsonObject
         assertEquals("init", init["kind"]!!.jsonPrimitive.content)
         assertEquals("export const FixtureCalls = 1", init["source"]!!.jsonPrimitive.content)
         assertEquals(setOf("a"), init["props"]!!.jsonObject.keys, "plain data props only")
@@ -400,11 +402,11 @@ class AppHostDispatchTest {
         // The mock engine answers on its own threads: wait for the blob answer in real time.
         repeat(500) {
             advanceUntilIdle()
-            if (out.size >= 5) return@repeat
+            if (out.size >= 6) return@repeat
             Thread.sleep(10)
         }
         advanceUntilIdle()
-        val results = out.drop(1)
+        val results = out.drop(2)
         val byId = results.associateBy { (it.json["m"] as? JsonObject)?.get("id")?.jsonPrimitive?.content ?: it.json["id"]!!.jsonPrimitive.content }
         assertEquals(setOf("1", "2", "3", "4"), byId.keys)
         assertEquals(4, results.size, "one answer per call, the duplicate id unanswered")
@@ -414,6 +416,38 @@ class AppHostDispatchTest {
         assertEquals(0, s.metrics.unansweredCalls)
         assertEquals(1, s.metrics.dropped[DropReason.DUPLICATE_ID])
         assertTrue(chrome.log.contains("toast hi info") && chrome.log.none { it.contains("dup") })
+    }
+
+    @Test
+    fun theProbeSeesEachFrameWithItsAnswersHeightAndMissingView() = runTest {
+        // The parity gate's harness reads every view through AppHostProbe (T6.4).
+        val seen = mutableListOf<FrameProbe>()
+        AppHostProbe.onOpened = { seen += it }
+        try {
+            val out = mutableListOf<Posted>()
+            val s = session(out = out)
+            assertEquals(listOf("parity-fixture" to "/parity-fixture/calls"), seen.map { it.app to it.path })
+            assertSame(s.metrics, seen.single().metrics)
+            s.onPageMessage(frame("""{"kind":"ready"}"""))
+            advanceUntilIdle()
+            s.onPageMessage(frame("""{"kind":"height","height":240}"""))
+            s.onPageMessage(frame("""{"kind":"call","id":1,"method":"toast","args":["hi"]}"""))
+            s.onPageMessage(frame("""{"kind":"call","id":2,"method":"readContacts","args":[]}"""))
+            s.onPageMessage(frame("""{"kind":"call","id":3,"method":"navigate","args":["/login"]}"""))
+            val legacy = JsonPrimitive("""{"type":"toast","payload":{"message":"legacy","variant":"info"}}""")
+            s.onPageMessage("""{"t":"legacy","m":$legacy}""")
+            s.onPageMessage(frame("""{"kind":"missingExport"}"""))
+            advanceUntilIdle()
+            val outcomes = s.metrics.outcomes.associateBy { it.method + (if (it.legacy) ":legacy" else "") }
+            assertEquals(true, outcomes.getValue("toast").ok)
+            assertEquals(true, outcomes.getValue("toast:legacy").ok)
+            assertEquals(CallOutcome("readContacts", ok = false, reason = "unsupported"), outcomes.getValue("readContacts"))
+            assertEquals(false, outcomes.getValue("navigate").ok)
+            assertEquals(240.0, s.metrics.height)
+            assertTrue(s.metrics.missingExport)
+        } finally {
+            AppHostProbe.onOpened = null
+        }
     }
 
     @Test
@@ -435,6 +469,38 @@ class AppHostDispatchTest {
         assertEquals("entityChange", out.single().json["m"]!!.jsonObject["kind"]!!.jsonPrimitive.content)
         s.onPageMessage(frame("""{"kind":"unsubscribe","subscription":1}"""))
         assertEquals(1, stopped)
+    }
+
+    @Test
+    fun theFrameFollowsTheAppsThemeAndTextSizeAndNeverGetsCssFromNative() = runTest {
+        val out = mutableListOf<Posted>()
+        val s = session(out = out)
+        // Before the frame is up: nothing crosses, its init carries the look of the moment.
+        s.setAppearance("light", 1.0)
+        assertTrue(out.isEmpty())
+        s.onPageMessage(frame("""{"kind":"ready"}"""))
+        advanceUntilIdle()
+        val init = out[0].json["m"]!!.jsonObject
+        assertEquals("light", init["theme"]!!.jsonPrimitive.content)
+        assertEquals("", init["css"]!!.jsonPrimitive.content, "the host page's stylesheet, never native's")
+        assertEquals(
+            buildJsonObject { put("kind", "appearance"); put("theme", "light"); put("fontScale", 1.0) },
+            out[1].json["m"],
+        )
+        // The system theme flips, Dynamic Type grows: the frame follows; the same look again sends nothing.
+        s.setAppearance("dark", 1.0)
+        s.setAppearance("dark", 1.0)
+        s.setAppearance("dark", 1.76)
+        assertEquals(
+            listOf(
+                buildJsonObject { put("kind", "appearance"); put("theme", "dark"); put("fontScale", 1.0) },
+                buildJsonObject { put("kind", "appearance"); put("theme", "dark"); put("fontScale", 1.76) },
+            ),
+            out.drop(2).map { it.json["m"] },
+        )
+        s.close()
+        s.setAppearance("light", 1.0)
+        assertEquals(4, out.size, "a closed frame hears nothing")
     }
 
     @Test

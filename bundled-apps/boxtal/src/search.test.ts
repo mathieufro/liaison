@@ -198,6 +198,17 @@ describe("searchHandler", () => {
     expect(filtered.total).toBe(filtered.results.length) // the count matches the (single-page) filtered set
   })
 
+  it("an id reads exactly that shipment (the detail view's read), ignoring the query", async () => {
+    const { ctx } = makeCtx(seedRows(30))
+    const res = await searchHandler({ id: "shp-012", query: "Customer 2" }, ctx)
+    expect(res.results.map((h) => h.id)).toEqual(["shp-012"])
+    expect(res.total).toBe(1)
+    expect(res.nextCursor).toBeNull()
+    const none = await searchHandler({ id: "shp-999" }, ctx)
+    expect(none.results).toEqual([])
+    expect(none.total).toBe(0)
+  })
+
   it("matches a recipient substring", async () => {
     const { ctx } = makeCtx(seedRows(3))
     const res = await searchHandler({ query: "Customer 1", limit: 10 }, ctx)

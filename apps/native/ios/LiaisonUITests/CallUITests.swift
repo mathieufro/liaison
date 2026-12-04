@@ -35,9 +35,8 @@ final class CallUITests: XCTestCase {
     func testControlsInTheWebsOrder() {
         let app = launch()
         XCTAssertTrue(el(app, "call.mute").waitForExistence(timeout: 15))
-        let xs = ["call.mute", "call.camera", "call.more", "call.leave"].map { el(app, $0).frame.midX }
-        XCTAssertEqual(xs, xs.sorted(), "mic, camera, more, Leave from left to right")
-        XCTAssertFalse(el(app, "call.share").exists, "this phone cannot present yet: Share is in More, unavailable")
+        let xs = ["call.mute", "call.camera", "call.share", "call.more", "call.leave"].map { el(app, $0).frame.midX }
+        XCTAssertEqual(xs, xs.sorted(), "mic, camera, share, more, Leave from left to right")
         XCTAssertTrue(el(app, "call.badge").exists, "the transcription state shows")
         XCTAssertFalse(el(app, "call.selfView").exists, "from three people on, this device is a grid tile")
         XCTAssertTrue(el(app, "call.tile.me:phone").exists)
@@ -114,6 +113,51 @@ final class CallUITests: XCTestCase {
         XCTAssertEqual(toggle.value as? String, "1")
         XCTAssertTrue(el(app, "call.invite.send").isEnabled)
         shoot(app, "call-invite-email-after-call")
+    }
+
+    /// Share presents this phone's screen (the stand-in engine says yes as the system picker
+    /// would): "You are presenting" shows with Stop; Stop ends it; Share again and the Share
+    /// control itself (now "Stop presenting") ends it too.
+    func testShareStartsAndStopsPresenting() {
+        let app = launch()
+        XCTAssertTrue(el(app, "call.share").waitForExistence(timeout: 15))
+        XCTAssertEqual(el(app, "call.share").label, "Share screen")
+        control(app, "call.share").tap()
+        XCTAssertTrue(el(app, "call.presenting").waitForExistence(timeout: 5))
+        XCTAssertEqual(el(app, "call.share").label, "Stop presenting")
+        shoot(app, "call-presenting")
+        el(app, "call.stopPresenting").tap()
+        XCTAssertTrue(el(app, "call.presenting").waitForNonExistence(timeout: 5))
+
+        control(app, "call.share").tap()
+        XCTAssertTrue(el(app, "call.presenting").waitForExistence(timeout: 5))
+        control(app, "call.share").tap()
+        XCTAssertTrue(el(app, "call.presenting").waitForNonExistence(timeout: 5))
+    }
+
+    /// The invite sheet lists the call's guests with where they are, and Withdraw takes one
+    /// out (their row then says Withdrawn, with no button).
+    func testTheGuestListShowsAndWithdraws() {
+        let app = launch()
+        XCTAssertTrue(el(app, "call.more").waitForExistence(timeout: 15))
+        control(app, "call.more").tap()
+        XCTAssertTrue(el(app, "call.more.transcription").waitForExistence(timeout: 5))
+        el(app, "call.more.transcription").swipeUp()
+        XCTAssertTrue(el(app, "call.more.invite").waitForExistence(timeout: 3))
+        el(app, "call.more.invite").tap()
+
+        XCTAssertTrue(el(app, "call.invite.field").waitForExistence(timeout: 5))
+        let paul = el(app, "call.guest.link-a")
+        // The sheet opens at half height: the list may sit below its fold.
+        if !paul.waitForExistence(timeout: 3) { el(app, "call.invite.field").swipeUp() }
+        XCTAssertTrue(paul.waitForExistence(timeout: 5))
+        XCTAssertTrue(el(app, "call.guests").exists, "the Guests heading")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Paul Durand'")).firstMatch.exists)
+        XCTAssertTrue(el(app, "call.guest.link-b").exists, "an invited guest is listed by address")
+        shoot(app, "call-guests")
+        el(app, "call.guest.link-a.withdraw").tap()
+        XCTAssertTrue(el(app, "call.guest.link-a.withdraw").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(el(app, "call.guest.link-b.withdraw").exists)
     }
 
     private func shoot(_ app: XCUIApplication, _ name: String) {

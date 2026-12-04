@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.calls
 
+import sh.liaison.core.api.Timestamps
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -86,7 +87,7 @@ fun CallCard(meta: CallCardMeta, host: CallCardHost, modifier: Modifier = Modifi
             val zone = LocalChatZone.current
             meta.transcriptionOffAt?.let { at ->
                 val time = runCatching {
-                    DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(zone).format(Instant.parse(at))
+                    DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(zone).format(Instant.ofEpochMilli(Timestamps.epochMs(at)!!))
                 }.getOrNull()
                 if (time != null) {
                     Text(stringResource(R.string.calls_ui_transcribedUntil, time), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag(CallTags.CARD_TRANSCRIBED_UNTIL))

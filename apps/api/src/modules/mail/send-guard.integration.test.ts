@@ -56,6 +56,7 @@ import {
   evaluateSendGuard,
   type PinnedSendGuard,
   plainGuardSince,
+  recipientFacts,
   stopCode,
 } from "~/modules/mail/send-guard"
 import * as mailService from "~/modules/mail/service"
@@ -2139,6 +2140,28 @@ describe("the card says what the check says, and Send now", () => {
     expect((await requestRow(plain)).status).toBe("expired")
   }, 60_000)
 
+  it("a second hold reuses the first window: the deadline does not grow with each hold", async () => {
+    const { id } = await heldDraft()
+    const until = new Date((await card(id))?.sendGuard?.holdUntil ?? 0).getTime()
+    await sql`UPDATE kernel.approval_requests
+                 SET created_at = now() - interval '7 days', expires_at = now() - interval '1 minute'
+               WHERE id = ${id}`
+    await runApprovalExpiry({ orgId, requestId: id })
+    // Time runs to the moved deadline (both stamps shift together) and the person is still away.
+    await sql`UPDATE kernel.approval_requests
+                 SET created_at = created_at - (expires_at - now()) - interval '1 minute',
+                     expires_at = now() - interval '1 minute'
+               WHERE id = ${id}`
+    await runApprovalExpiry({ orgId, requestId: id })
+    const [row] = await sql<Array<{ status: string; expires_at: Date }>>`
+      SELECT status, expires_at FROM kernel.approval_requests WHERE id = ${id}`
+    expect(row?.status).toBe("pending")
+    const deadline = new Date(row?.expires_at ?? 0).getTime()
+    // The hold's end plus the first window (7 days less a minute), not the window grown by the hold.
+    expect(deadline).toBeGreaterThan(until + 6 * DAY)
+    expect(deadline).toBeLessThan(until + 8 * DAY)
+  }, 60_000)
+
   it("Send now sends and audits the override", async () => {
     const { id } = await heldDraft()
     const before = sent.length
@@ -3244,5 +3267,54 @@ describe("the recipient facts on an agent mail's card", () => {
     expect(body2.data.recipients.map((r) => [r.email, r.basis, typeof r.optedOutAt])).toEqual([
       [optedOut, null, "string"],
     ])
+  }, 60_000)
+
+  it("a mail to a person's other address warns, without stopping it, that they opted out from one address", async () => {
+    // Mutation caught: the card of a mail to a person's second address said nothing about the
+    // opt-out from their first one.
+    const company = await createTestCompany(orgId, "Two Address Co")
+    const work = unique("person-work")
+    const home = unique("person-home")
+    const stranger = unique("person-namesake")
+    const otherCompany = await createTestCompany(orgId, "Namesake Co")
+    for (const [email, companyId, access] of [
+      [work, company, "editor"],
+      [home, company, "editor"],
+      [stranger, otherCompany, "editor"],
+    ] as const) {
+      const id = crypto.randomUUID()
+      await sql.unsafe(
+        insertSql("kernel.contacts", {
+          id,
+          org_id: orgId,
+          handle: `@two-${id.slice(0, 8)}`,
+          email,
+          name: "Hugo Twoaddress",
+          company_id: companyId,
+          org_access: access,
+          created_by: userId,
+        } as never),
+      )
+    }
+    await suppressionsModule.addSuppression(null, { orgId, email: work, reason: "person" })
+    const before = sent.length
+    const staged = blockedId(
+      await agentCall("mail:reply", {
+        conversationId: (await seedInbound(home, { sentAt: ago(HOUR) })).conversationId,
+        textBody: "Here you go.",
+      }),
+    )
+    const read = await withRlsContext(admin, (tx) =>
+      getApproval(tx as never, { orgId, userId, requestId: staged, sendGuards: true }),
+    )
+    const fact = read?.sendGuard?.recipients?.find((r) => r.email === home)
+    expect(fact?.optedOutAt).toBeNull()
+    expect(fact?.optedOutElsewhere?.map((o) => o.email)).toEqual([work])
+    expect(typeof fact?.optedOutElsewhere?.[0]?.optedOutAt).toBe("string")
+    // A namesake at another company is another person: no warning on a mail to them.
+    expect((await recipientFacts(orgId, [stranger]))[0]?.optedOutElsewhere).toBeUndefined()
+    // A warning only: the mail still goes on approval.
+    await approve(staged)
+    expect(sent.length).toBe(before + 1)
   }, 60_000)
 })

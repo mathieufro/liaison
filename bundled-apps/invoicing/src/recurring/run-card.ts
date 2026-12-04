@@ -7,8 +7,11 @@
 // The card's payload names each row by its item, its draft and a hash of the draft's billing
 // content, so a draft changed after the card was drawn changes the card (and a stale approve is
 // refused by the kernel), and a draft changed after approval is caught again at issue.
+
+import { statementNote } from "../approval-cards"
 import { mintRunSendGrants } from "../einvoicing/run-send"
 import type { EinvCtx } from "../einvoicing/transmit"
+import { draftStatementId, statementForCard } from "../issuer-guard"
 import { issuerLacksVatId } from "../issuer-vat-note"
 import type { ErrorEnvelope, MutationsCtx } from "../mutations/shared"
 import { dueOn, paymentTermsOf, scheduleTermsDays } from "../payment-terms"
@@ -329,15 +332,29 @@ export async function cardItems(
       ...flags.filter((f) => f.startsWith(AMOUNT_CHECK)),
       ...flags.filter((f) => !f.startsWith(AMOUNT_CHECK)),
     ]
+    // A row that leans on a person's statement of what else it bills shows it, with its author.
+    const said = statementNote(await rowStatementForCard(ctx, item, String(draft.id)))
     const note = ordered.length > 0 ? ` · ${ordered.join(" · ")}` : ""
-    lines.push(
-      `${String(draft.counterparty_name ?? "Customer")}: ${minor(t.net, cur)} excl., ${minor(t.vat, cur)} VAT, ${minor(t.total, cur)} incl.${note}`.slice(
-        0,
-        200,
-      ),
-    )
+    const row = `${String(draft.counterparty_name ?? "Customer")}: ${minor(t.net, cur)} excl., ${minor(t.vat, cur)} VAT, ${minor(t.total, cur)} incl.`
+    lines.push(`${row}${said ? ` · ${said}` : ""}${note}`.slice(0, 200))
   }
   return { items, lines, total, needsFix }
+}
+
+/** The statement a row leans on, if it has one: its schedule's, else its own draft's. */
+async function rowStatementForCard(
+  ctx: Pick<RunCtx, "db">,
+  item: Row,
+  draftId: string,
+): Promise<{ statement: string; stated_by: string } | null> {
+  const schedule = item.schedule_id
+    ? ((await ctx.db.findOne("recurring_schedules", String(item.schedule_id))) as Row | null)
+    : null
+  const id =
+    typeof schedule?.bills_other_statement_id === "string"
+      ? schedule.bills_other_statement_id
+      : await draftStatementId(ctx, draftId)
+  return id ? statementForCard(ctx, id) : null
 }
 
 /** The row's amount check among its notes, worked out again on every edit (restage.ts). */

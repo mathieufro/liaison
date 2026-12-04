@@ -16,7 +16,7 @@ const supported = policy.split(/^## /m).find((s) => s.startsWith("Supported vers
 
 describe("SECURITY.md", () => {
   it("sends reports to this repository's private reporting page, as the issue chooser does", () => {
-    const url = "https://github.com/liaison-sh/liaison/security"
+    const url = "https://github.com/mathieufro/liaison/security"
     expect(policy).toContain(`(${url})`)
     expect(read(".github/ISSUE_TEMPLATE/config.yml")).toContain(`url: ${url}`)
     expect(policy).toMatch(/Report a vulnerability/)

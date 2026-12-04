@@ -1,0 +1,218 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+import UIKit
+import XCTest
+
+/// iPad: Work's apps open their items beside their list (Tickets, Mail, Projects, Dashboards),
+/// the list stays on screen through a second pick and a rotation, Back in the list column goes
+/// to the Work menu, and the dashboard grid spans its wide blocks. Light and dark screenshots
+/// (`LIAISON_SCREENSHOT_DIR`). Skipped on iPhone, where the stack pushes as before.
+final class IPadListDetailUITests: XCTestCase {
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad only")
+    }
+
+    override func tearDown() {
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    private func launch(_ extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-LiaisonStub", "-LiaisonStubSignedIn", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + extra
+        app.launchEnvironment["TZ"] = "UTC"
+        app.launch()
+        return app
+    }
+
+    private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement {
+        app.descendants(matching: .any)[id].firstMatch
+    }
+
+    private func shoot(_ app: XCUIApplication, _ name: String) {
+        let shot = app.screenshot()
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        if let dir = ProcessInfo.processInfo.environment["LIAISON_SCREENSHOT_DIR"], !dir.isEmpty {
+            let url = URL(fileURLWithPath: dir)
+            try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+            try? shot.pngRepresentation.write(to: url.appendingPathComponent("ipad-\(name).png"))
+        }
+    }
+
+    private func dump(_ app: XCUIApplication, _ name: String) {
+        if let dir = ProcessInfo.processInfo.environment["LIAISON_SCREENSHOT_DIR"], !dir.isEmpty {
+            try? app.debugDescription.write(toFile: dir + "/ax-\(name).txt", atomically: true, encoding: .utf8)
+        }
+    }
+
+    /// Back at the top of the list column (the detail's root has none).
+    private func listBack(_ app: XCUIApplication) {
+        let back = app.navigationBars.buttons.matching(identifier: "BackButton").firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 5), "the list column has Back")
+        back.tap()
+    }
+
+    private func openWork(_ app: XCUIApplication, row: String) {
+        let work = app.tabBars.buttons["tab-work"].exists ? app.tabBars.buttons["tab-work"] : element(app, "tab-work")
+        XCTAssertTrue(work.waitForExistence(timeout: 15))
+        work.tap()
+        let entry = element(app, row)
+        XCTAssertTrue(entry.waitForExistence(timeout: 10))
+        entry.tap()
+    }
+
+    /// Both on screen side by side: the list's row left of the item.
+    private func assertBeside(_ list: XCUIElement, _ detail: XCUIElement, _ message: String) {
+        XCTAssertTrue(detail.waitForExistence(timeout: 10), "the item opened: \(message)")
+        XCTAssertTrue(list.exists && list.isHittable, "the list stays visible: \(message)")
+        XCTAssertLessThan(list.frame.maxX, detail.frame.maxX, "the list is the leading column: \(message)")
+    }
+
+    func testATicketOpensBesideTheInboxThroughAPickAndARotation() {
+        let app = launch()
+        openWork(app, row: "work-tickets")
+        XCTAssertTrue(element(app, "ticket-t-1").waitForExistence(timeout: 10))
+        XCTAssertTrue(element(app, "split-placeholder-work").exists, "no ticket yet: Choose an item")
+        element(app, "ticket-t-1").tap()
+        assertBeside(element(app, "ticket-t-1"), element(app, "ticket-stream"), "first ticket")
+        shoot(app, "tickets-split-light")
+
+        // A second pick replaces the item; the detail has no Back to the first one.
+        element(app, "ticket-t-2").tap()
+        assertBeside(element(app, "ticket-t-2"), element(app, "ticket-stream"), "second ticket")
+        XCTAssertTrue(
+            app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Firmware 2.4'")).firstMatch.waitForExistence(timeout: 5),
+            "the second ticket shows")
+
+        XCUIDevice.shared.orientation = .landscapeLeft
+        assertBeside(element(app, "ticket-t-2"), element(app, "ticket-stream"), "landscape")
+        shoot(app, "tickets-split-landscape-light")
+        XCUIDevice.shared.orientation = .portrait
+        assertBeside(element(app, "ticket-t-2"), element(app, "ticket-stream"), "back to portrait")
+
+        // Back in the list column: the Work menu; the item goes with its app.
+        listBack(app)
+        XCTAssertTrue(element(app, "work-list").waitForExistence(timeout: 5))
+        XCTAssertFalse(element(app, "ticket-stream").exists)
+    }
+
+    func testMailProjectsAndDashboardsKeepTheirListBesideTheItem() {
+        let app = launch()
+        openWork(app, row: "work-mail")
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'mail.row.'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+        assertBeside(row, element(app, "mail.conversation"), "mail")
+        shoot(app, "mail-split-light")
+
+        // Another app from the menu: Back in the list column, then Projects.
+        listBack(app)
+        XCTAssertTrue(element(app, "work-projects").waitForExistence(timeout: 5))
+        element(app, "work-projects").tap()
+        let project = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'project-row.'")).firstMatch
+        if project.waitForExistence(timeout: 10) {
+            project.tap()
+            XCTAssertTrue(project.exists && project.isHittable, "the projects list stays visible")
+            shoot(app, "projects-split-light")
+        }
+
+        listBack(app)
+        XCTAssertTrue(element(app, "work.dashboards").waitForExistence(timeout: 5))
+        element(app, "work.dashboards").tap()
+        let dash = element(app, "dashboards.row.11111111-1111-4111-8111-111111111111")
+        XCTAssertTrue(dash.waitForExistence(timeout: 10))
+        dash.tap()
+        assertBeside(dash, element(app, "dashboards.block.rev"), "dashboard")
+        shoot(app, "dashboard-split-light")
+    }
+
+    /// F20: the wide blocks span the grid's columns as on the web, no hole beside them.
+    func testTheDashboardGridSpansWideBlocksInLandscape() {
+        let app = launch()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        openWork(app, row: "work.dashboards")
+        let dash = element(app, "dashboards.row.11111111-1111-4111-8111-111111111111")
+        XCTAssertTrue(dash.waitForExistence(timeout: 10))
+        dash.tap()
+        XCTAssertTrue(element(app, "dashboards.block.rev").waitForExistence(timeout: 10))
+        // Beside the tab sidebar and the list the dashboard has one column's width, as a narrow
+        // web panel; with the list hidden it has two.
+        XCTAssertTrue(element(app, "dashboard.grid.1").exists, "one column beside the list")
+        shoot(app, "dashboard-beside-list-landscape-light")
+        let hide = app.navigationBars["Dashboards"].buttons["Hide Sidebar"]
+        XCTAssertTrue(hide.waitForExistence(timeout: 5))
+        hide.tap()
+        XCTAssertTrue(element(app, "dashboard.grid.2").waitForExistence(timeout: 5), "two columns at this width")
+        let metric = element(app, "dashboards.block.rev").frame
+        let wide = element(app, "dashboards.block.orders").frame
+        XCTAssertGreaterThan(wide.minY, metric.maxY - 1, "the wide block starts its own row")
+        XCTAssertGreaterThan(wide.width, metric.width * 1.8, "and spans both columns")
+        shoot(app, "dashboard-grid-landscape-light")
+    }
+
+    func testDarkScreens() {
+        let app = launch(["-LiaisonStubDark"])
+        openWork(app, row: "work-tickets")
+        XCTAssertTrue(element(app, "ticket-t-1").waitForExistence(timeout: 10))
+        shoot(app, "tickets-placeholder-dark")
+        element(app, "ticket-t-1").tap()
+        assertBeside(element(app, "ticket-t-1"), element(app, "ticket-stream"), "dark")
+        shoot(app, "tickets-split-dark")
+        listBack(app)
+        XCTAssertTrue(element(app, "work-mail").waitForExistence(timeout: 5))
+        element(app, "work-mail").tap()
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'mail.row.'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+        assertBeside(row, element(app, "mail.conversation"), "mail dark")
+        shoot(app, "mail-split-dark")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        listBack(app)
+        XCTAssertTrue(element(app, "work.dashboards").waitForExistence(timeout: 5))
+        element(app, "work.dashboards").tap()
+        let dash = element(app, "dashboards.row.11111111-1111-4111-8111-111111111111")
+        XCTAssertTrue(dash.waitForExistence(timeout: 10))
+        dash.tap()
+        XCTAssertTrue(element(app, "dashboards.block.rev").waitForExistence(timeout: 10))
+        app.navigationBars["Dashboards"].buttons["Hide Sidebar"].tap()
+        XCTAssertTrue(element(app, "dashboard.grid.2").waitForExistence(timeout: 5))
+        shoot(app, "dashboard-grid-landscape-dark")
+    }
+
+    /// Knowledge and a project board beside their list (P8-F31), light and dark screenshots.
+    /// The board's lanes start right under its header: the accessibility frames stayed right
+    /// while the lanes were drawn lower, so the screenshots carry that check.
+    private func boardsBesideTheirLists(_ app: XCUIApplication, _ look: String) {
+        openWork(app, row: "work-projects")
+        let project = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'project-row.'")).firstMatch
+        XCTAssertTrue(project.waitForExistence(timeout: 10))
+        project.tap()
+        let lane = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'lane-header.'")).firstMatch
+        XCTAssertTrue(lane.waitForExistence(timeout: 10), "the board opened")
+        assertBeside(project, lane, "project board")
+        shoot(app, "project-board-split-\(look)")
+
+        listBack(app)
+        let knowledge = element(app, "work.row.knowledge")
+        XCTAssertTrue(knowledge.waitForExistence(timeout: 5))
+        knowledge.tap()
+        let page = element(app, "knowledge.home.recent.22222222-2222-4222-8222-222222222222")
+        for _ in 0..<6 where !(page.exists && page.isHittable) { app.swipeUpColumns() }
+        XCTAssertTrue(page.exists && page.isHittable, "the recent page row")
+        page.tap()
+        let title = element(app, "knowledge.document.title")
+        assertBeside(page, title, "knowledge page")
+        XCTAssertLessThanOrEqual(title.frame.width, 760, "the page reads at the web's reading width")
+        shoot(app, "knowledge-split-\(look)")
+    }
+
+    func testKnowledgeAndAProjectBoardSitBesideTheirLists() {
+        boardsBesideTheirLists(launch(), "light")
+    }
+
+    func testKnowledgeAndAProjectBoardSitBesideTheirListsDark() {
+        boardsBesideTheirLists(launch(["-LiaisonStubDark"]), "dark")
+    }
+}

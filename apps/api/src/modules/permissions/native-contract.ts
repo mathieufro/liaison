@@ -15,9 +15,13 @@
 // `businessHours` (jsonb) are open.
 import { createInviteSchema, hiddenSidebarAppsSchema, updateOrgSchema } from "@liaison/shared"
 import { z } from "zod"
-import { type NativeRouteContract, registerNativeRoute } from "~/lib/native-contract"
+import {
+  type NativeRouteContract,
+  nativeTimestamp,
+  registerNativeRoute,
+} from "~/lib/native-contract"
 
-const timestamp = z.string()
+const timestamp = nativeTimestamp
 
 /* -------------------------------------------------------------------------- */
 /* Request bodies (validated by roles-routes.ts with these same schemas)      */

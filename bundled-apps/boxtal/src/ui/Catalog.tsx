@@ -82,9 +82,38 @@ async function fetchCatalog(): Promise<CatalogData> {
   }
 }
 
+/** A variant's id as a person reads it: a Shopify gid ("gid://shopify/ProductVariant/42") is
+ *  its number ("42"); any other id stays as it is. */
+export function variantIdLabel(productId: string): string {
+  const gid = /^gid:\/\/[^/]+\/[^/]+\/(.+)$/.exec(productId)
+  return gid ? gid[1]! : productId
+}
+
+/** Where a variant comes from, as a name ("Shopify"), never the stored key ("shopify"). */
+export function productSourceLabel(source: string): string {
+  if (source === "shopify") return "Shopify"
+  if (source === "woocommerce") return "WooCommerce"
+  if (source === "local") return tr("Local")
+  return source.charAt(0).toUpperCase() + source.slice(1).replace(/_/g, " ")
+}
+
+/** A pack component's name: its own label unless that is only an id, else the name of the
+ *  shipping profile its variant uses, else the variant's number. Never a raw gid. */
+export function componentLabel(
+  c: { product_id: string; label: string | null },
+  profiles: ProfileRow[],
+): string {
+  const own = c.label?.trim()
+  if (own && own !== c.product_id && !own.startsWith("gid://")) return own
+  const profile = profiles.find((p) => p.variants.some((v) => v.product_id === c.product_id))
+  if (profile?.label) return profile.label
+  return variantIdLabel(c.product_id)
+}
+
 /** What a profile is called in the catalog: its label, else its short code, else its first variant. */
 export function profileName(p: ProfileRow): string {
-  return p.label || p.short_code || p.variants[0]?.product_id || p.id
+  const first = p.variants[0]?.product_id
+  return p.label || p.short_code || (first ? variantIdLabel(first) : p.id)
 }
 
 /** "Link to existing profile" on one unprofiled variant: inline, a profile picker and a Link button. */
@@ -332,8 +361,8 @@ export const Catalog: Component = () => {
                         <For each={p.variants}>
                           {(v) => (
                             <span class="inline-flex items-center gap-1.5">
-                              <span class="font-mono">{v.product_id}</span>
-                              <Badge tone="accent">{v.product_source}</Badge>
+                              <span class="font-mono">{variantIdLabel(v.product_id)}</span>
+                              <Badge tone="accent">{productSourceLabel(v.product_source)}</Badge>
                             </span>
                           )}
                         </For>
@@ -406,9 +435,12 @@ export const Catalog: Component = () => {
                     data-testid={`boxtal-unprofiled-${v.product_source}-${v.product_id}`}
                   >
                     <span class="flex flex-col">
-                      <span class="text-[13px] text-text">{v.description ?? v.product_id}</span>
+                      <span class="text-[13px] text-text">
+                        {v.description ?? variantIdLabel(v.product_id)}
+                      </span>
                       <span class="font-mono text-[11.5px] text-text-tertiary">
-                        {v.product_id} · {tr("Seen on {{count}} row(s)", { count: v.rows })}
+                        {productSourceLabel(v.product_source)} {variantIdLabel(v.product_id)} ·{" "}
+                        {tr("Seen on {{count}} row(s)", { count: v.rows })}
                       </span>
                     </span>
                     <LinkVariant variant={v} profiles={profiles()} onLinked={reload} />
@@ -467,7 +499,7 @@ export const Catalog: Component = () => {
                                 <span class="font-mono tabular-nums text-text-tertiary">
                                   {c.quantity}×
                                 </span>
-                                <span class="text-text">{c.label ?? c.product_id}</span>
+                                <span class="text-text">{componentLabel(c, profiles())}</span>
                               </span>
                             )}
                           </For>

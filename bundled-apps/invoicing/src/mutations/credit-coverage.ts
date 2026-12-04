@@ -179,9 +179,13 @@ export async function settleAfterCredit(
   return { credited, due, settled: true }
 }
 
+/** Invoice statuses that bill nothing any more: they never hold an order's one invoice. */
+const DEAD_INVOICE_STATUSES: ReadonlySet<string> = new Set(["voided", "cancelled"])
+
 /**
  * The one-invoice-per-order guard, shared by draftsCreate and invoiceCreateAndIssue so the two
- * can never drift apart again. Ignores credit note documents for the order, ignores a fully
+ * can never drift apart again. Counts invoices only (never a credit note, quote, proforma or
+ * purchase order on the order, nor a voided or cancelled invoice), ignores a fully
  * credited invoice (see isFullyCredited/creditedTotalMinor above for the union rule), and blocks
  * on a live invoice (naming the remaining amount when it is only partially credited) or an
  * existing draft. Throws an Error whose message starts "already_invoiced: " when blocked;
@@ -202,10 +206,14 @@ export async function assertNoLiveInvoiceForOrder(
     limit: 20,
   })) as Array<Record<string, unknown>>
   for (const dup of existing) {
-    // A credit note carrying the same order id is a reversal, not a duplicate invoice: it
-    // must never block a new one.
-    if (dup.type === "credit_note") continue
+    // Only an INVOICE holds the order. A credit note carrying the same order id is a reversal; a
+    // quote or proforma converted for the order (status `invoiced`) and a purchase order are not
+    // invoices at all. Counting a converted quote made every order that went quote -> invoice
+    // refuse its own reissue (order_reissue_apply) with the quote named as "an invoice".
+    if (dup.type !== "invoice") continue
     const status = String(dup.status ?? "draft")
+    // A voided or cancelled invoice bills nothing.
+    if (DEAD_INVOICE_STATUSES.has(status)) continue
     if (
       opts.creditedInSameCommit &&
       String(dup.id) === opts.creditedInSameCommit &&

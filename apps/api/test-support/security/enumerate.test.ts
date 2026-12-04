@@ -192,6 +192,38 @@ describe("enumeratePrivilegedSites on a fixture file", () => {
   })
 })
 
+describe("enumeratePrivilegedSites: role switches in SQL text", () => {
+  const file = `${import.meta.dir}/__virtual__/role-fixture.ts`
+  const fns = (text: string) =>
+    enumeratePrivilegedSites([file], import.meta.dir, new Map([[file, text]]))
+      .filter((r) => r.attrs.fn === "SET ROLE")
+      .map((r) => r.attrs.enclosing)
+
+  it("lists every form of an elevation, in any part of a template", () => {
+    const text = `
+async function a(tx: Tx) { await tx.execute(sql.raw("SET LOCAL ROLE liaison_admin")) }
+async function b(tx: Tx, o: string) { await tx.execute(sql\`SELECT set_config('role', 'liaison_admin', true), \${o}\`) }
+async function c(tx: Tx, o: string) { await tx.execute(sql\`SELECT \${o}, set_config('role', 'liaison_schema_admin', true)\`) }
+async function d(tx: Tx, o: string, p: string) { await tx.execute(sql\`SELECT \${o}, set_config('role', 'liaison_admin', true), \${p}\`) }
+async function e(tx: Tx, r: string) { await tx.execute(sql\`SELECT set_config('role', \${r}, true)\`) }
+async function f(tx: Tx, r: string) { await tx.execute(sql.raw(\`SET LOCAL ROLE \${r}\`)) }
+async function g(tx: Tx) { await tx.execute(sql.raw("SET LOCAL role TO liaison_admin")) }
+async function h(tx: Tx) { await tx.execute(sql.raw("SET LOCAL ROLE postgres")) }
+async function i(tx: Tx) { await tx.execute(sql.raw("BEGIN;\\nRESET ROLE")) }
+`
+    expect(fns(text)).toEqual(["a", "b", "c", "d", "e", "f", "g", "h", "i"])
+  })
+
+  it("does not list a drop to the RLS or portal role", () => {
+    const text = `
+async function rls(tx: Tx, o: string) { await tx.execute(sql\`SELECT set_config('app.current_org_id', \${o}, true), set_config('role', 'liaison_rls', true)\`) }
+async function portal(tx: Tx) { await tx.execute(sql\`SELECT set_config('role', 'liaison_portal', true)\`) }
+async function down(tx: Tx) { await tx.execute(sql.raw("SET LOCAL ROLE liaison_rls")) }
+`
+    expect(fns(text)).toEqual([])
+  })
+})
+
 describe("enumerateRawSql on a fixture file", () => {
   const file = `${import.meta.dir}/__virtual__/raw-fixture.ts`
   const text = `

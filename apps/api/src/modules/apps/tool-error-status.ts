@@ -187,6 +187,8 @@ export const APP_TOOL_ERROR_STATUS: Readonly<Record<string, number>> = {
   nothing_ready: 409,
   no_schedule: 422,
   schedule_has_no_currency: 422,
+  // A from-now-on line with no rate whose issuer could not be read: give the line its rate.
+  rate_unknown: 422,
   draft_order_not_found: 404,
   issued_document_immutable: 409,
   // A create-and-issue keyed onto an existing document asked for different content: edit that
@@ -329,11 +331,22 @@ export const APP_TOOL_ERROR_STATUS: Readonly<Record<string, number>> = {
   // business buyer has no VAT number, or the consumer declaration contradicts the evidence.
   vat_id_invalid: 422,
   buyer_vat_id_required: 422,
+  // Reverse charge needs a VAT number VIES confirms: one it rejects as written, or one still
+  // unconfirmed, is the caller's to fix (422); VIES down is temporary (503, retry or omit the
+  // number); a server that cannot reach VIES at all is the admin's outbound access (502).
+  vat_id_malformed: 422,
+  vat_id_unverified: 422,
+  vies_unavailable: 503,
+  vies_no_egress: 502,
   buyer_is_consumer_refused: 422,
   buyer_status_contradiction: 400,
   // deferred_tax_override on a park already resolved, or parked on something other than a tax review.
   already_resolved: 409,
   not_a_tax_review: 409,
+  // deferred_tax_override issuing a parked card-processor invoice: a host context without that
+  // issue path (501, nothing was issued), or the processor could not be read for it (502, retry).
+  not_available: 501,
+  payment_source_unreachable: 502,
   over_credit: 422,
   draft_order_sync_skipped: 422,
   // E-invoicing issue gate: buyer data the regime needs is missing or unconfirmed.
@@ -562,6 +575,10 @@ export const APP_TOOL_ERROR_STATUS: Readonly<Record<string, number>> = {
   TOO_MANY_SIGNERS: 400,
   INVALID_SIGNER: 400,
   INVALID_SIGNERS: 400,
+  // A send again on a version with several withdrawn signers: name the one in `replaces`.
+  WHICH_SIGNER: 400,
+  // A replacement signer on a version whose text names the withdrawn one: a new version is needed.
+  NAMED_IN_TEXT: 409,
   INVALID_MODE: 400,
   INVALID_ORDER: 400,
   INVALID_EXPIRY: 400,

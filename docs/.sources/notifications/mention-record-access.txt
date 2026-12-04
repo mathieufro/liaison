@@ -1,0 +1,4 @@
+A mention seats a colleague who is not in the conversation: apps/api/src/modules/threads/participant.ts (seatMentionedMembers)
+A conversation about a record does not seat nor notify someone who cannot see it: apps/api/src/modules/threads/participant.ts (mentionedWithoutAnchorAccess)
+The writer is told who was left out: apps/web/src/modules/threads/message-store.ts (sendMessage)
+The notice: packages/shared/src/i18n/locales/en/kernel.json (threadsUi.mentionNoAccess)

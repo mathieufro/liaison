@@ -326,7 +326,45 @@ object DashboardBlocks {
 
     /** The blocks in phone order: the spec's, row by row, left to right (the spec lists them so). */
     fun phoneOrder(blocks: List<CreateDashboardDataSpecBlocksItem>): List<CreateDashboardDataSpecBlocksItem> = blocks
+
+    /** A block's width in grid columns, 1 to 3 (1 when unset), as the web reads the spec's `width`. */
+    fun widthOf(block: CreateDashboardDataSpecBlocksItem): Int =
+        ((block.width as? JsonPrimitive)?.doubleOrNull?.toInt() ?: 1).coerceIn(1, 3)
+
+    /**
+     * How many columns the web's dashboard grid draws in a panel [width] points wide: its
+     * container queries, one column, two from `@2xl` (42rem), three from `@5xl` (64rem).
+     */
+    fun gridColumns(width: Double): Int = when {
+        width >= 1024.0 -> 3
+        width >= 672.0 -> 2
+        else -> 1
+    }
+
+    /**
+     * The blocks on a tablet, row by row as the web grid places them (`DashboardView.tsx`
+     * `blockSpanClass`, `edit-mode.ts` rows): each spans its width capped at [columns], left to
+     * right in spec order, and a block that does not fit what is left of a row starts the next.
+     */
+    fun gridRows(blocks: List<CreateDashboardDataSpecBlocksItem>, columns: Int): List<List<GridCell>> {
+        val cols = columns.coerceAtLeast(1)
+        val rows = mutableListOf<MutableList<GridCell>>()
+        var used = cols
+        for (b in phoneOrder(blocks)) {
+            val span = minOf(cols, widthOf(b))
+            if (used + span > cols) {
+                rows += mutableListOf<GridCell>()
+                used = 0
+            }
+            rows.last() += GridCell(b, span)
+            used += span
+        }
+        return rows
+    }
 }
+
+/** A block in the tablet grid and the columns it spans. */
+data class GridCell(val block: CreateDashboardDataSpecBlocksItem, val span: Int)
 
 /** A drill's page of rows behind a block or a figure, paged by offset. */
 data class DrillPage(

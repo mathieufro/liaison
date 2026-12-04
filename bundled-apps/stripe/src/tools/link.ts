@@ -5,20 +5,16 @@
 // only records they can read: the company and the contact are read first
 // through the kernel's own reads, as the caller, and a record they cannot see
 // refuses the link. Every link keeps the one it replaced (`previous_link`), so
-// `undo: true` puts it back.
+// `undo: true` puts it back. The link is also kept apart from the mirror
+// (link-record.ts), so a reconnect after a disconnect puts it back.
 import { refuseTool } from "@liaison/app-sdk/errors"
+import { keepLink, type LinkRecordDb } from "../link-record"
 import { customerItem, type ReadCtx, UUID } from "./read-common"
 import { cardNumberRefusal } from "./refunds"
 
 type Obj = Record<string, unknown>
 
-export interface LinkDb {
-  findMany(
-    entity: string,
-    opts?: { where?: Record<string, unknown>; limit?: number },
-  ): Promise<unknown[]>
-  update(entity: string, id: string, data: Record<string, unknown>): Promise<void>
-}
+export type LinkDb = LinkRecordDb
 
 export interface LinkCtx extends Pick<ReadCtx, "executeTool"> {
   db: LinkDb
@@ -129,6 +125,7 @@ export async function customerLink(params: Obj | undefined, ctx: LinkCtx) {
     what = `linked it to ${[companyId && `company ${companyId}`, contactId && `contact ${contactId}`].filter(Boolean).join(" and ")}`
   }
   await ctx.db.update("stripe_customers", String(row.id), data)
+  await keepLink(ctx.db, stripeId, data)
   const after = { ...row, ...data }
   return {
     customer: customerItem(after),

@@ -165,8 +165,14 @@ drain() {
 }
 
 start_detached_drain() {
+  # HUP is ignored before the exec (an ignored signal stays ignored across it), not
+  # through nohup: macOS's nohup refuses to run without a console session (a
+  # launchd job) and the drain never started.
   # shellcheck disable=SC2086 # the ids are words
-  nohup "$SELF" __drain $1 >>"$DRAIN_LOG" 2>&1 </dev/null &
+  (
+    trap '' HUP
+    exec "$SELF" __drain $1
+  ) >>"$DRAIN_LOG" 2>&1 </dev/null &
 }
 
 # Internal entry for the detached drain (re-invoked by this script).

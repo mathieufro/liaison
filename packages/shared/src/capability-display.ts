@@ -148,7 +148,14 @@ export function capabilityCategoryChip(
   for (const name of opts.roleNames ?? []) {
     if (roleScopeKey(name) === category) return { label: name }
   }
-  const named = opts.appNames?.[category] ?? APP_DISPLAY_NAMES[category]
+  // A scope prefix may spell the app with `_` (`mcp_manager:connection:read`)
+  // where its name is keyed with `-` (`mcp-manager`).
+  const hyphenated = category.replace(/_/g, "-")
+  const named =
+    opts.appNames?.[category] ??
+    APP_DISPLAY_NAMES[category] ??
+    opts.appNames?.[hyphenated] ??
+    APP_DISPLAY_NAMES[hyphenated]
   if (named) return { label: named }
   return { label: opts.unknownLabel, title: category }
 }

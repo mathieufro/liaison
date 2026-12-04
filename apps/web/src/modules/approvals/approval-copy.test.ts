@@ -22,6 +22,10 @@ describe("ticket approval subtitles in the reader's language", () => {
     expect(localizeApprovalText("Reply to Jean Dupont", fr)).toBe("Réponse à Jean Dupont")
     expect(localizeApprovalText("Nudge Jean Dupont", fr)).toBe("Relance à Jean Dupont")
     expect(localizeApprovalText("Close", fr)).toBe("Clôture")
+    // An API connector card lists a record field that holds nothing.
+    expect(localizeApprovalText("subscriptions.planName: (none)", fr)).toBe(
+      "subscriptions.planName : (aucun)",
+    )
     expect(localizeApprovalText("A restricted document needs your decision", fr)).toBe(
       "Un document à accès restreint attend votre décision",
     )
@@ -67,6 +71,18 @@ describe("ticket approval card words in the reader's language", () => {
     expect(localizeApprovalText("Last message: 2026-09-28 22:03", en)).not.toContain("22:03")
     // Anything that is not the server's date stays as written.
     expect(localizeApprovalText("Last message: yesterday", en)).toBe("Last message: yesterday")
+  })
+
+  // The summarizer now writes the instant with its offset (the wall time the agent reads,
+  // e.g. Paris): every reader sees that one instant in their own zone and language.
+  it("reads a Last message time written with its offset as that instant", () => {
+    const instant = "2026-09-29T00:03:00+02:00"
+    expect(localizeApprovalText("Last message: 2026-09-29T00:03+02:00", en)).toBe(
+      `Last message: ${formatDateTime(instant, "en")}`,
+    )
+    expect(localizeApprovalText("Last message: 2026-09-29T00:03+02:00", fr)).toBe(
+      `Dernier message : ${formatDateTime(instant, "fr")}`,
+    )
   })
 
   it("names the kind from the tool, never the raw summary kind", () => {

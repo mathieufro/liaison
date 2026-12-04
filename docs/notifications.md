@@ -26,6 +26,11 @@ what asks for you directly:
 - a computer session of yours that needs you, is done or failed;
 - a monitoring incident, if you are on call (see "On call").
 
+Mentioning a colleague who is not in the conversation adds them to it, so the mention opens. A
+conversation about a record (a contact's or a task's discussion) is the exception: someone who cannot
+see the record is neither added nor notified, and you are told who was left out. Share the record with
+them first, then mention them again.
+
 Everything else goes to the feed (and the digest) quietly. A post in a channel is one of those: by
 default a channel notifies its members only when it mentions them. To be told of every post of one
 channel, switch on "Notify me of every message" in that channel's menu (it is yours only, stored in
@@ -269,8 +274,7 @@ boot log names what is missing):
 
 There is no sandbox switch. Each device token records its APNs environment when the app registers
 it (`POST /api/push/tokens` with `environment`): an Xcode build reports `sandbox`, a TestFlight or App
-Store build `production`, read from the app's provisioning profile by the app's own `LiaisonNative`
-plugin. The sender picks the Apple host per token. If Apple answers `BadDeviceToken`, the sender tries
+Store build `production`, read by the app from its provisioning profile. The sender picks the Apple host per token. If Apple answers `BadDeviceToken`, the sender tries
 the other host once and, when that works, corrects the stored environment; a token is deleted only
 when both hosts refuse it, or when Apple says it is unregistered.
 
@@ -289,15 +293,24 @@ warning at the first browser send:
 Generate the pair once per server with `bunx web-push generate-vapid-keys` and keep it: a new pair
 invalidates every browser subscription made with the old one.
 
-Android push needs `FCM_SERVICE_ACCOUNT_PATH` and `FCM_PROJECT_ID`, and a `google-services.json` in
-the Android app; neither exists yet.
+A server sends Android push (Firebase Cloud Messaging) only when both of these are set; an unset
+one disables Android push and the server logs once which is missing:
+
+| env | value |
+|-|-|
+| `FCM_PROJECT_ID` | the Firebase project the Android app belongs to |
+| `FCM_SERVICE_ACCOUNT_PATH` | path to that project's service-account JSON inside the container; with the stock compose put it under `./data/fcm/`, mounted at `/var/lib/liaison/fcm/` |
+
+The Android app registers with Firebase only when it was built with that project's
+`google-services.json`; a build without it has no push. Like the APNs key, the project belongs to
+whoever publishes the app.
 
 ## What a push may say
 
 `apps/api/src/modules/push/redact.ts`: a message carrying any required scope is pushed with no text
 at all; only a message with no required scopes may carry a title and a short body. Every payload
 carries the thread id, the deep link, the badge count and the server origin, so a tap on a
-notification from another server than the one the app is set to is ignored. The origin is the server's `BASE_URL`: a phone set up with a different address for the same server (another hostname, an IP) opens the app on a tap but does not jump to the thread, so give people the `BASE_URL` address.
+notification from another server than the one the app is on switches to that server when the phone is signed in to it, and does nothing when it is not. The origin is the server's `BASE_URL`: a phone set up with a different address for the same server (another hostname, an IP) does not open the thread on a tap, so give people the `BASE_URL` address.
 
 A tap on a notification about an item the app cannot open (an app this device does not have) opens
 Home and says **This item can't be opened in this app.**

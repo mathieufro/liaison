@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
 import type { useI18n } from "~/modules/i18n/i18n-context"
 
 type I18n = ReturnType<typeof useI18n>

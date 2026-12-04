@@ -177,7 +177,7 @@ object Routes {
             Destination.KnowledgeSyncedSourceAdd -> AppTab.YOU
             is Destination.ClientAction, is Destination.Detail -> AppTab.HOME
             Destination.Search -> AppTab.SEARCH
-            Destination.Settings, is Destination.AppSettings -> AppTab.YOU
+            Destination.Settings, is Destination.AppSettings, is Destination.AdminSettings, is Destination.ConnectionSettings -> AppTab.YOU
             Destination.TicketsInbox, is Destination.Ticket -> AppTab.WORK
         }
 
@@ -200,13 +200,14 @@ object Routes {
             Destination.ApprovalsList -> ApprovalsRoute
             is Destination.Approval -> ApprovalRoute(destination.approvalId)
             is Destination.AppSettings -> AppSettingsRoute(destination.app, destination.section)
+            is Destination.AdminSettings -> sh.liaison.mobile.admin.AdminRoute(destination.section, destination.itemId)
             // The native tickets screens land with their own change; the web opens them meanwhile.
             Destination.TicketsInbox -> ElsewhereRoute("tickets", AppTab.WORK, webPath = "/tickets")
             is Destination.Ticket -> ElsewhereRoute("ticket", AppTab.WORK, destination.ticketId, webPath = "/tickets/${destination.ticketId}")
             // The web's Home lists the item and opens it: Open in browser goes there.
             is Destination.AttentionEntity -> ElsewhereRoute("attention", AppTab.HOME, "${destination.app}/${destination.entityType}/${destination.entityId}", webPath = "/")
             Destination.Help -> ElsewhereRoute("help", AppTab.HOME)
-            is Destination.AppView -> ElsewhereRoute("app", AppTab.HOME, destination.path)
+            is Destination.AppView -> sh.liaison.mobile.apphost.AddOnViewRoute(destination.path)
             // Never pushed: AppModel opens the server's join page in the browser instead.
             is Destination.Join -> ElsewhereRoute("join", AppTab.HOME)
             Destination.ContactsList -> ContactsRoute
@@ -234,6 +235,7 @@ object Routes {
             is Destination.KnowledgeSource -> sh.liaison.mobile.knowledge.KnowledgeSourceRoute(destination.linkId)
             Destination.KnowledgeImport -> sh.liaison.mobile.knowledge.KnowledgeImportRoute
             Destination.KnowledgeSyncedSourceAdd -> sh.liaison.mobile.knowledge.KnowledgeAddSourceRoute
+            is Destination.ConnectionSettings -> sh.liaison.mobile.connections.ConnectionsRoute(destination.section, destination.itemId)
         }
 
     /**
@@ -287,12 +289,17 @@ object Routes {
             ContactsRoute, is ContactRoute, is EditContactRoute, is MergeContactRoute, CompaniesRoute, is CompanyRoute, NewCompanyRoute -> AppTab.WORK
             sh.liaison.mobile.mail.MailRoute, is sh.liaison.mobile.mail.MailConversationRoute, is sh.liaison.mobile.mail.MailComposeRoute -> AppTab.WORK
             SearchRoute -> AppTab.SEARCH
-            YouRoute, is YouSectionRoute, BugReportRoute, AppSettingsIndexRoute, is AppSettingsRoute -> AppTab.YOU
+            YouRoute, is YouSectionRoute, BugReportRoute, AppSettingsIndexRoute, is AppSettingsRoute,
+            sh.liaison.mobile.apphost.AppsIndexRoute, sh.liaison.mobile.apphost.AppStoreRoute -> AppTab.YOU
             is ElsewhereRoute -> route.tab
             ApprovalsRoute, is ApprovalRoute, is EditApprovalRoute -> AppTab.HOME
             sh.liaison.mobile.dashboards.DashboardsRoute, sh.liaison.mobile.dashboards.NewTableRoute, is sh.liaison.mobile.dashboards.DashboardRoute,
             is sh.liaison.mobile.dashboards.DashboardTableRoute, is sh.liaison.mobile.dashboards.DrillRoute, is sh.liaison.mobile.dashboards.VersionsRoute -> AppTab.WORK
             sh.liaison.mobile.knowledge.KnowledgeAddSourceRoute -> AppTab.YOU
-            else -> if (sh.liaison.mobile.projects.isProjectsRoute(route) || sh.liaison.mobile.knowledge.isKnowledgeRoute(route) || sh.liaison.mobile.agents.isAgentsRoute(route)) AppTab.WORK else AppTab.HOME
+            else -> when {
+                sh.liaison.mobile.projects.isProjectsRoute(route) || sh.liaison.mobile.knowledge.isKnowledgeRoute(route) || sh.liaison.mobile.agents.isAgentsRoute(route) -> AppTab.WORK
+                sh.liaison.mobile.admin.isAdminRoute(route) || sh.liaison.mobile.connections.isConnectionsRoute(route) -> AppTab.YOU
+                else -> AppTab.HOME
+            }
         }
 }

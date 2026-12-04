@@ -236,7 +236,8 @@ type ApiBridgeContext = Pick<
 /**
  * What a write's approval card shows besides its request, pinned at staging
  * from the operation's `approval` block (null when it declares none): its
- * description, the link to the target record, rendered from the params, and
+ * description, its title and warning templates, the link to the target
+ * record, rendered from the params, and
  * the read the kernel runs before the summary (the manifest's
  * `summarizerContext` maps `approval.context` onto `connector_read`), so the
  * card quotes the record's current content. Display only: the write's own
@@ -244,12 +245,17 @@ type ApiBridgeContext = Pick<
  */
 export interface WriteApprovalPin {
   description: string
+  /** The card title and lead line as templates of the params: the card fills them (it shows the params too). */
+  title?: string
+  warning?: string
   link?: { label: string; url: string }
   context?: {
     operation: string
     params: Record<string, unknown>
     label: string
     maxItems: number
+    /** The read's fields the card lists, one line each per item (all text-like ones when unset). */
+    fields?: string[]
   }
 }
 
@@ -262,6 +268,8 @@ export function writeApprovalPin(
   const url = renderApprovalLink(operation, params)
   return {
     description: operation.description,
+    ...(approval.title ? { title: approval.title } : {}),
+    ...(approval.warning ? { warning: approval.warning } : {}),
     ...(url ? { link: { label: approval.linkLabel ?? "Open the record", url } } : {}),
     ...(approval.context
       ? {
@@ -270,6 +278,7 @@ export function writeApprovalPin(
             params: renderApprovalContextParams(operation, params),
             label: approval.context.label ?? "Current content",
             maxItems: approval.context.maxItems ?? APPROVAL_CONTEXT_ITEMS_DEFAULT,
+            ...(approval.context.fields ? { fields: [...approval.context.fields] } : {}),
           },
         }
       : {}),

@@ -110,13 +110,17 @@ final class SearchModelTests: XCTestCase {
         XCTAssertNotEqual(RecentSearches.key(origin: "https://a.example", userId: "u1"), RecentSearches.key(origin: "https://b.example", userId: "u1"))
     }
 
-    func testMessageHitsOpenTheirConversationAndOthersTheWebSearch() {
+    func testMessageHitsOpenTheirConversationRecordsTheirScreenAndOthersTheWebSearch() {
         var message = hit("m1")
         message.threadId = "t2"
         message.replyRootId = "r1"
         XCTAssertEqual(SearchRouting.destination(message, query: "x"), .thread(id: "t2", replyRootId: "r1", focusMessageId: "m1"))
         XCTAssertEqual(SearchRouting.destination(hit("t9", type: "thread"), query: "x"), .thread(id: "t9", replyRootId: nil, focusMessageId: nil))
-        XCTAssertEqual(SearchRouting.destination(hit("1042", app: "tickets", type: "ticket"), query: "studio monitors"),
+        // A record the app shows opens its screen (P8 walk: a ticket hit said "coming version").
+        XCTAssertEqual(SearchRouting.destination(hit("1042", app: "tickets", type: "ticket"), query: "x"), .ticket(id: "1042"))
+        XCTAssertEqual(SearchRouting.destination(hit("k1", app: "knowledge", type: "document"), query: "x"), .knowledgeDocument(id: "k1"))
+        XCTAssertEqual(SearchRouting.destination(hit("p1", app: "projects", type: "task"), query: "x"), .task(projectId: nil, taskId: "p1"))
+        XCTAssertEqual(SearchRouting.destination(hit("f1", app: "social", type: "finding"), query: "studio monitors"),
                        .elsewhere(webPath: "/search?q=studio%20monitors"))
     }
 }

@@ -44,6 +44,35 @@ async function post(threadId: string, content: string): Promise<string> {
   return body.data.id
 }
 
+/** A post's whole answer, for what it tells the writer besides the message. */
+async function postAnswer(
+  threadId: string,
+  content: string,
+): Promise<{ id: string; mentionsWithoutAccess: unknown }> {
+  const res = await app.request(`/api/threads/${threadId}/messages`, {
+    method: "POST",
+    headers: headers(authorToken),
+    body: JSON.stringify({ content }),
+  })
+  expect(res.status).toBe(200)
+  const body = (await res.json()) as { data: { id: string; mentionsWithoutAccess: unknown } }
+  return body.data
+}
+
+/** The discussion of a contact the author owns, opened by the author. */
+async function contactDiscussion(orgAccess: "none" | "viewer"): Promise<string> {
+  const contactId = crypto.randomUUID()
+  await sql`INSERT INTO kernel.contacts (id, org_id, handle, name, email, created_by, owner_user_id, org_access)
+    VALUES (${contactId}, ${orgId}, ${`@mm-${contactId.slice(0, 8)}`}, 'Ines Duarte',
+            ${`ines-${contactId.slice(0, 8)}@example.com`}, ${authorId}, ${authorId}, ${orgAccess})`
+  const res = await app.request(`/api/contacts/${contactId}/discussion`, {
+    method: "POST",
+    headers: headers(authorToken),
+  })
+  expect(res.status).toBe(200)
+  return ((await res.json()) as { data: { threadId: string } }).data.threadId
+}
+
 /** The message:create event the send queued, exactly as the outbox holds it. */
 async function queuedCreateEvent(messageId: string): Promise<AppEvent> {
   const rows = await sql`
@@ -143,6 +172,35 @@ describe("an @-mention of a team member notifies that member", () => {
     `
     // One seat for the mentioned member (the thread's creation seats its author too).
     expect(seats.length).toBe(1)
+  })
+
+  it("never seats nor notifies a member who cannot see the contact a discussion is about", async () => {
+    // A private contact: only the author sees it, so only the author reads its
+    // discussion. A mention must not open it to anyone else.
+    const threadId = await contactDiscussion("none")
+    const answer = await postAnswer(threadId, `@[Member](user:${memberId}) does she still owe us?`)
+    await processTranslationEvent(await queuedCreateEvent(answer.id))
+
+    expect(await isParticipant(memberId, threadId)).toBe(false)
+    expect(await memberReads(threadId, answer.id)).toBe(false)
+    expect(await mentionRowsFor(memberId, threadId)).toBe(0)
+    // The writer is told who was left out and why, never a silent drop.
+    const [member] = await sql`SELECT name FROM kernel.users WHERE id = ${memberId}`
+    expect(answer.mentionsWithoutAccess).toEqual({
+      kindLabel: "Contact",
+      people: [{ id: memberId, name: member.name }],
+    })
+  })
+
+  it("seats a mentioned member who can see the contact a discussion is about", async () => {
+    const threadId = await contactDiscussion("viewer")
+    const answer = await postAnswer(threadId, `@[Member](user:${memberId}) can you call her?`)
+    await processTranslationEvent(await queuedCreateEvent(answer.id))
+
+    expect(answer.mentionsWithoutAccess).toBeNull()
+    expect(await isParticipant(memberId, threadId)).toBe(true)
+    expect(await mentionRowsFor(memberId, threadId)).toBe(1)
+    expect(await memberReads(threadId, answer.id)).toBe(true)
   })
 
   it("never seats anyone from a 1:1 agent chat", async () => {

@@ -1,0 +1,2 @@
+A contact merge moves the signing and approval links sent to the duplicate to the survivor: apps/api/src/modules/contacts/service.ts (repointContactClientActions)
+The duplicate's portal account follows the survivor, or ends when the survivor has one: apps/api/src/modules/contacts/service.ts (repointContactClientActions)

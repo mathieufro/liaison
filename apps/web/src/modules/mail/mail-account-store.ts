@@ -99,6 +99,28 @@ export function accountsLoaded(): boolean {
 
 export const personalAccounts = () => allAccounts().filter((a) => a.ownerType === "user")
 
+/**
+ * Whether any of `userId`'s OWN personal mailboxes is zero-access, so its mail is
+ * sealed to the keyring and this browser's unlock means something: private
+ * (`ready`, `blocked`, `paused`) or moving between modes. Null until the
+ * account list is known. The keyring outlives "Make transparent", so the
+ * keyring alone cannot say this (P8-F40); the account list follows every
+ * `mail:account` change, so the answer does too. Same rule as the phones' core
+ * (`MailboxController.ownMailboxNeedsUnlock`).
+ */
+export function ownMailboxNeedsUnlock(userId: string | null): boolean | null {
+  if (!mailAccountStore.loaded || !userId) return null
+  return allAccounts().some(
+    (a) =>
+      a.ownerType === "user" &&
+      a.ownerId === userId &&
+      (a.encryptionState === "ready" ||
+        a.encryptionState === "blocked" ||
+        a.encryptionState === "paused" ||
+        !!a.encryptionConversion),
+  )
+}
+
 export const sharedAccounts = () => allAccounts().filter((a) => a.ownerType === "org")
 
 function normalizeAccount(account: Partial<MailAccount> & Pick<MailAccount, "id">): MailAccount {

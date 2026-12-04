@@ -43,7 +43,8 @@ import sh.liaison.mobile.ui.AppIcons
 import sh.liaison.mobile.ui.AppTags
 
 class MailConversationActions(
-    val onBack: () -> Unit = {},
+    /** Back to the list; null when the list shows beside the conversation (wide windows). */
+    val onBack: (() -> Unit)? = {},
     val onRetry: () -> Unit = {},
     val onOlder: () -> Unit = {},
     val onReply: (MailMessage, all: Boolean) -> Unit = { _, _ -> },
@@ -90,8 +91,10 @@ fun MailConversationScreen(
             TopAppBar(
                 title = { },
                 navigationIcon = {
-                    IconButton(onClick = actions.onBack, modifier = Modifier.testTag(AppTags.BACK)) {
-                        Icon(AppIcons.ArrowBack, contentDescription = stringResource(R.string.kernel_back))
+                    actions.onBack?.let { back ->
+                        IconButton(onClick = back, modifier = Modifier.testTag(AppTags.BACK)) {
+                            Icon(AppIcons.ArrowBack, contentDescription = stringResource(R.string.kernel_back))
+                        }
                     }
                 },
                 actions = {
@@ -145,6 +148,7 @@ fun MailConversationScreen(
                             modifier = Modifier.padding(16.dp),
                         )
                     }
+                    row?.id?.let { id -> item(key = "addonSlots") { sh.liaison.mobile.apphost.AddOnSlotCards("mail:conversation:banner", id, hostKey = "mailConversationId") } }
                     // The conversation's labels (envelope, never sealed), the first two as on the web.
                     val labels = row?.labels.orEmpty().take(2)
                     if (labels.isNotEmpty()) {

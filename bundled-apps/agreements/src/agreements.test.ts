@@ -1062,6 +1062,41 @@ describe("who can see an agreement (the one writer)", () => {
     expect(db.tables.get("agreements")?.find((r) => r.id === id)?.org_access).toBe("editor")
   })
 
+  it("restricting a draft others could see says, at the change, that mail already sent stays", async () => {
+    const db = memoryDb()
+    const id = okId(await agreementCreate(ctxFor(db), { kind: "nda", title: "Seen" }))
+    const out = (await agreementUpdate(ctxFor(db), {
+      id,
+      org_access: "none",
+      shares: [{ user_id: PERSON, role: "editor" }],
+    })) as { message: string; access_notice?: string }
+    expect(out.access_notice).toContain("already sent")
+    expect(out.access_notice).toContain("recalls nothing")
+    expect(out.message).toContain(out.access_notice as string)
+    // Taking someone off the list narrows it too; widening it says nothing.
+    await agreementUpdate(ctxFor(db), {
+      id,
+      shares: [
+        { user_id: PERSON, role: "editor" },
+        { user_id: OTHER, role: "viewer" },
+      ],
+    })
+    const removed = (await agreementUpdate(ctxFor(db), {
+      id,
+      shares: [{ user_id: PERSON, role: "editor" }],
+    })) as { access_notice?: string }
+    expect(removed.access_notice).toContain("already sent")
+    const opened = (await agreementUpdate(ctxFor(db), { id, org_access: "editor" })) as {
+      access_notice?: string
+    }
+    expect(opened.access_notice).toBeUndefined()
+    // An agent's card says it before a person approves.
+    const ctx = ctxFor(db, { agent: AGENT })
+    await agreementUpdate(ctx, { id, org_access: "none" })
+    const lines = (ctx.approvals[0] as { summary_detail: { lines: string[] } }).summary_detail.lines
+    expect(lines.some((l) => l.includes("already sent"))).toBe(true)
+  })
+
   it("a stale lock_version refuses the save and keeps the draft", async () => {
     const db = memoryDb()
     const id = okId(await agreementCreate(ctxFor(db), { kind: "nda", title: "Lock" }))

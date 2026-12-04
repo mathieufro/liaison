@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.core.calendar
 
-import kotlin.time.ExperimentalTime
-import kotlin.time.Instant
+import sh.liaison.core.api.Timestamps
 
 // Calendar dates, wall-clock times and IANA time zones for the calendar screens, with the
 // same rules as the web's shared module (packages/shared/src/calendar-recurrence.ts): a
@@ -163,14 +162,9 @@ object TimeZones {
     }
 
     /** An ISO 8601 instant (`Z` or an offset), null when it cannot be read. */
-    @OptIn(ExperimentalTime::class)
     fun parseInstant(value: String?): Long? {
         if (value.isNullOrBlank()) return null
-        return try {
-            Instant.parse(value.trim()).toEpochMilliseconds()
-        } catch (_: IllegalArgumentException) {
-            null
-        }
+        return Timestamps.epochMs(value)
     }
 }
 

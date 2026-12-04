@@ -66,6 +66,7 @@ private struct ContactDetailBody: View {
                 identity(contact)
                 addresses
                 followUps(contact)
+                AddOnSlotCards(slot: "contact_detail", entityId: contact.id)
                 if !model.groups.isEmpty {
                     Section("contacts.groups.title") {
                         ForEach(model.groups) { group in
@@ -99,6 +100,7 @@ private struct ContactDetailBody: View {
             .listStyle(.insetGrouped)
             .refreshable { await model.load() }
             .navigationTitle(contact.name ?? contact.email ?? String(localized: "contacts.unnamedContact"))
+            .addOnSlot("contact_detail")
             .accessibilityIdentifier("contact-detail")
         } else if model.notFound {
             EmptyState(title: "contacts.contactNotFound", systemImage: "person.crop.circle.badge.questionmark", id: "contact-not-found")

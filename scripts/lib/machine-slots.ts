@@ -58,9 +58,32 @@
 //     assumed): priority only reorders waiters, and a dev Gradle run or emulator gate holding the one
 //     JVM lock for half an hour stopped a 5-minute landing check at its watchdog (2026-12-02). Gradle
 //     runs --no-daemon in separate project trees and its user-home caches are lock-safe, so two can
-//     share the lane; an emulator cannot, and two landing checks never overflow together. The iOS
-//     lock never overflows (one DerivedData, shared simulators).
+//     share the lane; an emulator cannot, and two landing checks never overflow together.
+//     A landing's iOS check overflows the iOS build lock the same way (one beside ONE non-land
+//     holder, with LIAISON_NATIVE_IOS_MIN_FREE_MB available), but only an ISOLATED one: xcodebuild
+//     with its own -derivedDataPath on a simulator it creates and deletes (ios-simulator.ts --fresh),
+//     or `swift test` with its own --scratch-path (iosOverflowEligible). A dev iOS build shares the
+//     default DerivedData and the booted simulators, so it never overflows, and a landing's iOS
+//     check waited 8-10 min behind one (2026-12-02, #773, #788).
 //     The machine reservation below still comes first. Nobody running is ever touched.
+//   - the DEVICE rule: at most one running device (an iOS simulator or an Android emulator) on the
+//     machine, whoever holds it. A booted simulator's tree measured 4-7.6 GB and an emulator 3-4 GB,
+//     and both grow after admission, which the memory gate only sees at the start: on 2026-12-03 a
+//     simulator (iOS lock) and an emulator (JVM lock, admitted beside iOS with enough free memory)
+//     ran together with other sessions' work and the 16 GB Mac froze and rebooted. Decided: one
+//     device, no budget for two (no conservative measurement proves two fit beside builds and
+//     sessions on 16 GB). A device job holds the "device" lock beside its native lock, taken AFTER
+//     the native lock (one lock order: native, then device, never the reverse; acquireSlot refuses
+//     the reverse). A job declares it (acquireNativeLock {device: true}, acquireDeviceLock,
+//     `ops/slot.ts --device`), and a command that is one anyway is classified as one
+//     (deviceJobOf: xcodebuild test, ios-simulator.ts --exec, simctl boot, the emulator, adb,
+//     connected Android tests, a parity gate's device step); ios-simulator.ts --exec takes it by
+//     itself. An UNDECLARED device counts too: the device lock admits only while no simulator
+//     (launchd_sim) or emulator (qemu-system) runs, except the ones the job names as its own
+//     (reuses: a UDID in the command or LIAISON_IOS_SIM_UDID, an emulator's -avd), so a forgotten
+//     flag, a walk on a booted simulator or a simulator left booted holds every other device job.
+//     The device lock has the memory gate, no load gate, no reservation hold, no overflow: a
+//     landing's iOS or JVM overflow that is a device job waits for the device like anyone.
 //
 // This file uses node builtins only: scripts/slots.ts and this file can be
 // copied out of a checkout (a CI runner's job hook does) and still run.
@@ -83,6 +106,9 @@
 //   light-ticket-<ms>-<pid>.wait  a light waiter
 //   native-0.lock             the held native build lock
 //   native-ticket-<ms>-<pid>.wait  a native lock waiter
+//   native-jvm-<i>.lock / native-jvm-ticket-<ms>-<pid>.wait  the JVM build lock, its waiters
+//   device-0.lock             the held device lock (one running simulator or emulator)
+//   device-ticket-<ms>-<pid>.wait  a device lock waiter
 // The old exclusive lock (<tmpdir>/liaison-test.lock) is read, never written:
 // a live holder there counts as one occupied slot.
 
@@ -141,6 +167,10 @@ export interface AcquireOptions {
   pid?: number
   /** false: no exit/signal handlers (tests, and leases held for another pid). */
   installExitHandlers?: boolean
+  /** The device lock: the simulators and emulators running, or null when unreadable (readDevices). */
+  devices?: () => DeviceProcess[] | null
+  /** The device lock: running devices this job reuses (simulator UDIDs, emulator AVD names). */
+  reuses?: readonly string[]
 }
 
 export interface TestLock {
@@ -161,6 +191,8 @@ export const DEFAULT_LOG_EVERY_MS = 60_000
 export const DEFAULT_WAIT_SEC = 3600
 export const DEFAULT_SLOTS = 2
 export const DEFAULT_LIGHT_SLOTS = 2
+/** Memory one light job is budgeted: a whole-project tsgo typecheck peaks near 7.5 GB. */
+export const LIGHT_JOB_MB = 8192
 /** The macOS load gate, per core. */
 export const DARWIN_LOAD_PER_CORE = 1.5
 /** A head-of-queue waiter older than this takes a free slot over the load gate. */
@@ -176,12 +208,26 @@ export const DEFAULT_STARVE_SEC = 600
  * emulators). They share no build output, so one of each may run at once; a JVM build starts beside a
  * running iOS one only with NATIVE_JVM_MIN_FREE_MB free (two native builds alone can fill 16 GB).
  */
-export type Lane = "heavy" | "light" | "native" | "native-jvm"
+export type Lane = "heavy" | "light" | "native" | "native-jvm" | "device"
 const isNativeLane = (lane: Lane): boolean => lane === "native" || lane === "native-jvm"
+/** An exclusive lock (not a slot): the native build locks and the device lock. */
+const isLockLane = (lane: Lane): boolean => isNativeLane(lane) || lane === "device"
 /** Free memory a JVM native build needs to start (LIAISON_NATIVE_JVM_MIN_FREE_MB, default 6144). */
 export function nativeJvmMinFreeMb(env: NodeJS.ProcessEnv = process.env): number {
   const n = Number(env.LIAISON_NATIVE_JVM_MIN_FREE_MB)
   return Number.isFinite(n) && n >= 0 ? n : 6144
+}
+/**
+ * Free memory a landing's iOS check needs to start beside a running iOS build
+ * (LIAISON_NATIVE_IOS_MIN_FREE_MB, default 6144). Measured 2026-12-02 on a 16 GB Mac, summing the
+ * physical footprint of an iOS build-and-test tree (xcodebuild, its build service and compilers, the
+ * Gradle Kotlin-core phase, one booted simulator's ~270 processes): 4-6 GB sustained, 7.6 GB for
+ * moments (the Kotlin compile); the sum overcounts the simulator's shared memory. The kernel pressure
+ * gate still applies. Read, never assumed: unreadable memory holds the overflow.
+ */
+export function nativeIosMinFreeMb(env: NodeJS.ProcessEnv = process.env): number {
+  const n = Number(env.LIAISON_NATIVE_IOS_MIN_FREE_MB)
+  return env.LIAISON_NATIVE_IOS_MIN_FREE_MB && Number.isFinite(n) && n >= 0 ? n : 6144
 }
 /**
  * The machine's total job budget shared by the heavy lane and the native locks
@@ -200,6 +246,131 @@ export function machineJobs(env: NodeJS.ProcessEnv = process.env): number | null
 export function jvmOverflowEligible(cmd: string | undefined): boolean {
   const c = ` ${cmd ?? ""} `
   return !/(^|[\s/])(emulator|adb)(\s|$)|connected\w*(AndroidTest|Check)/.test(c)
+}
+
+/**
+ * An iOS job that may run as a landing's overflow holder beside another iOS build: one that shares
+ * none of its state. xcodebuild with its own -derivedDataPath, on a simulator it creates and deletes
+ * (`ios-simulator.ts --fresh`), or `swift test` / `swift build` with its own --scratch-path. A command
+ * on the default DerivedData or a shared (booted) simulator would clobber the dev build beside it.
+ */
+export function iosOverflowEligible(cmd: string | undefined): boolean {
+  const c = ` ${cmd ?? ""} `
+  if (/\sswift (test|build)\s/.test(c))
+    return /\s--scratch-path[\s=]\S/.test(c) && !/simctl|xcodebuild/.test(c)
+  if (!/xcodebuild/.test(c)) return false
+  return /\s-derivedDataPath\s\S/.test(c) && /ios-simulator(\.ts)?\s+--fresh\s/.test(c)
+}
+
+/**
+ * A command that runs a device (a simulator or an emulator), so it needs the device lock beside its
+ * native lock: an XCTest run (`xcodebuild test`, `test-without-building`), `ios-simulator.ts --exec`,
+ * `simctl boot`, the Android emulator or adb, connected Android tests, a parity gate's device step,
+ * `test-run.ts native-ios`. A declared device job needs no match; this catches the ones that forgot.
+ */
+export function deviceJobOf(cmd: string | undefined): boolean {
+  const c = ` ${cmd ?? ""} `
+  return (
+    /[\s/]xcodebuild\s(?:[\s\S]*\s)?(test|test-without-building)\s/.test(c) ||
+    /ios-simulator(\.ts)?\s(?:[\s\S]*\s)?--exec\s/.test(c) ||
+    /\ssimctl\s+boot\s/.test(c) ||
+    /(^|[\s/])(emulator|adb)(\s|$)/.test(c) ||
+    /connected\w*(AndroidTest|Check)/.test(c) ||
+    /\s--device-step\s/.test(c) ||
+    /test-run(\.ts)?\s+native-ios\s/.test(c)
+  )
+}
+
+/** A running device: a booted iOS simulator (its launchd_sim) or an Android emulator (its qemu). */
+export interface DeviceProcess {
+  kind: "simulator" | "emulator"
+  pid: number
+  /** The simulator's UDID or the emulator's AVD name; `pid <n>` when the command line names neither. */
+  id: string
+}
+
+const UDID_RE = /[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}/gi
+
+/**
+ * The devices in `ps -Ao pid=,args=` output: one launchd_sim per booted simulator (its UDID is in the
+ * bootstrap path it is given), one qemu-system-* per emulator (and its `emulator` launcher, the same
+ * device when it names the same -avd).
+ */
+export function parseDevices(psOut: string): DeviceProcess[] {
+  const sims: DeviceProcess[] = []
+  const emus: DeviceProcess[] = []
+  for (const raw of psOut.split("\n")) {
+    const m = /^\s*(\d+)\s+(\S+)(.*)$/.exec(raw)
+    if (!m) continue
+    const pid = Number(m[1])
+    const exe = path.basename(m[2] as string)
+    const args = ` ${m[3] ?? ""} `
+    if (exe === "launchd_sim") {
+      const u = /\/Devices\/([0-9A-Fa-f-]{36})\//.exec(args)
+      sims.push({ kind: "simulator", pid, id: u ? (u[1] as string).toUpperCase() : `pid ${pid}` })
+    } else if (/^qemu-system-/.test(exe) || (exe === "emulator" && /\s-avd\s/.test(args))) {
+      const avd = /\s-avd\s+(\S+)/.exec(args)?.[1]
+      const id = avd ?? `pid ${pid}`
+      if (!emus.some((e) => e.id === id)) emus.push({ kind: "emulator", pid, id })
+    }
+  }
+  // A qemu whose command line names no AVD, beside a launcher that does, is that launcher's device.
+  const named = emus.filter((e) => !e.id.startsWith("pid "))
+  return [...sims, ...(named.length > 0 ? named : emus)]
+}
+
+/** The simulators and emulators running on this machine, or null when ps is unreadable. */
+export function readDevices(platform: NodeJS.Platform = process.platform): DeviceProcess[] | null {
+  if (platform !== "darwin" && platform !== "linux") return []
+  try {
+    return parseDevices(
+      execFileSync("ps", ["-Ao", "pid=,args="], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+        timeout: 5_000,
+        maxBuffer: 32 * 1024 * 1024,
+      }),
+    )
+  } catch {
+    return null
+  }
+}
+
+export function deviceText(d: DeviceProcess): string {
+  const proc = d.kind === "simulator" ? "launchd_sim" : "emulator"
+  return d.id.startsWith("pid ")
+    ? `${d.kind} (${proc} pid ${d.pid})`
+    : `${d.kind} ${d.id} (${proc} pid ${d.pid})`
+}
+
+/** The running devices a command reuses: the UDIDs it names, LIAISON_IOS_SIM_UDID, an emulator's -avd. */
+export function deviceReuses(
+  cmd: string | undefined,
+  env: NodeJS.ProcessEnv = process.env,
+): string[] {
+  const c = ` ${cmd ?? ""} `
+  const out = [...c.matchAll(UDID_RE)].map((m) => m[0].toUpperCase())
+  if (env.LIAISON_IOS_SIM_UDID) out.push(env.LIAISON_IOS_SIM_UDID.toUpperCase())
+  const avd = /\s-avd\s+(\S+)/.exec(c)?.[1]
+  if (avd) out.push(avd)
+  return [...new Set(out)]
+}
+
+/**
+ * Why the device lock holds a job whose turn has come, or null: a device running that the job does
+ * not name as its own (an undeclared device job, a walk on a booted simulator, a simulator left
+ * booted) is the machine's one device. Unreadable devices hold it too.
+ */
+export function deviceHold(
+  running: readonly DeviceProcess[] | null,
+  reuses: readonly string[] = [],
+): string | null {
+  if (running === null)
+    return "the running simulators and emulators are unreadable (ps failed): the device lock holds this job"
+  const own = new Set(reuses.map((r) => r.toUpperCase()))
+  const foreign = running.filter((d) => !own.has(d.id.toUpperCase()))
+  if (foreign.length === 0) return null
+  return `an undeclared device is running (${foreign.map(deviceText).join("; ")}): one simulator or emulator at a time on this machine, declared or not. Its owner shuts it down when done (xcrun simctl shutdown <udid>; adb -s emulator-<port> emu kill); a job that reuses it names it (its UDID in the command or LIAISON_IOS_SIM_UDID, the emulator's -avd)`
 }
 
 /** This job's queue priority: "land" when LIAISON_SLOT_PRIORITY=land (the landing tool sets it). */
@@ -223,6 +394,7 @@ export function laneFiles(lane: Lane): { slot: string; ticket: string } {
   if (lane === "light") return { slot: "light-", ticket: "light-ticket-" }
   if (lane === "native") return { slot: "native-", ticket: "native-ticket-" }
   if (lane === "native-jvm") return { slot: "native-jvm-", ticket: "native-jvm-ticket-" }
+  if (lane === "device") return { slot: "device-", ticket: "device-ticket-" }
   return { slot: "slot-", ticket: "ticket-" }
 }
 
@@ -230,6 +402,7 @@ export function laneFiles(lane: Lane): { slot: string; ticket: string } {
 function laneHeldText(lane: Lane, free: number, slots: number): string {
   if (lane === "native") return free === 0 ? "iOS build lock held" : "iOS build lock free"
   if (lane === "native-jvm") return free === 0 ? "JVM build lock held" : "JVM build lock free"
+  if (lane === "device") return free === 0 ? "device lock held" : "device lock free"
   const kind = lane === "light" ? "light slots" : "slots"
   return free === 0 ? `all ${slots} ${kind} held` : `${free} of ${slots} ${kind} free`
 }
@@ -237,6 +410,7 @@ function laneHeldText(lane: Lane, free: number, slots: number): string {
 function laneLabel(lane: Lane, slot: number): string {
   if (lane === "native") return "the iOS build lock"
   if (lane === "native-jvm") return "the JVM build lock"
+  if (lane === "device") return "the device lock"
   return `${lane === "light" ? "light slot" : "slot"} ${slot}`
 }
 /** A load at or above this idle share is I/O wait (indexing, disk), not CPU work: it does not hold a job back. */
@@ -256,14 +430,22 @@ export function slotCount(env: NodeJS.ProcessEnv = process.env): number {
   return Number.isInteger(n) && n >= 1 ? n : DEFAULT_SLOTS
 }
 
-/** The light lane's slots: LIAISON_LIGHT_SLOTS, default 2. */
-export function lightSlotCount(env: NodeJS.ProcessEnv = process.env): number {
+/**
+ * The light lane's slots: LIAISON_LIGHT_SLOTS, else DEFAULT_LIGHT_SLOTS capped by RAM (one per
+ * LIGHT_JOB_MB after 4 GB for the system, at least one). Light jobs are light on CPU, not memory:
+ * several whole-project tsgo runs at once can exhaust a 16 GB machine.
+ */
+export function lightSlotCount(
+  env: NodeJS.ProcessEnv = process.env,
+  totalMb: number = os.totalmem() / 1048576,
+): number {
   const n = Number(env.LIAISON_LIGHT_SLOTS)
-  return Number.isInteger(n) && n >= 1 ? n : DEFAULT_LIGHT_SLOTS
+  if (Number.isInteger(n) && n >= 1) return n
+  return Math.min(DEFAULT_LIGHT_SLOTS, Math.max(1, Math.floor((totalMb - 4096) / LIGHT_JOB_MB)))
 }
 
 export function laneSlotCount(lane: Lane, env: NodeJS.ProcessEnv = process.env): number {
-  if (isNativeLane(lane)) return 1
+  if (isLockLane(lane)) return 1
   return lane === "light" ? lightSlotCount(env) : slotCount(env)
 }
 
@@ -825,7 +1007,12 @@ export function gateDecision(g: GateInput): GateDecision {
   if (g.memHold !== null) reasons.push(g.memHold)
   const idleOk = g.minIdlePct !== null && g.idlePct !== undefined && g.idlePct >= g.minIdlePct
   const overLoad =
-    g.lane !== "light" && !g.priority && g.maxLoad > 0 && g.load >= g.maxLoad && !idleOk
+    g.lane !== "light" &&
+    g.lane !== "device" &&
+    !g.priority &&
+    g.maxLoad > 0 &&
+    g.load >= g.maxLoad &&
+    !idleOk
   const starved = overLoad && g.starveMs > 0 && g.waitedMs >= g.starveMs
   if (overLoad && !starved)
     reasons.push(
@@ -1157,11 +1344,15 @@ export function describeSlots(
     ),
   )
   for (const h of liveHolders(env, probe, "native"))
-    lines.push(`iOS build lock: ${describeHolder(h.record)}`)
+    lines.push(
+      `iOS build lock${h.slot > 0 ? " (landing overflow)" : ""}: ${describeHolder(h.record)}`,
+    )
   for (const h of liveHolders(env, probe, "native-jvm"))
     lines.push(
       `JVM build lock${h.slot > 0 ? " (landing overflow)" : ""}: ${describeHolder(h.record)}`,
     )
+  for (const h of liveHolders(env, probe, "device"))
+    lines.push(`device lock: ${describeHolder(h.record)}`)
   const legacy = readRecord(legacyLockPath(env))
   if (legacy && holderAlive(legacy, probe))
     lines.push(`legacy exclusive lock: ${describeHolder(legacy)}`)
@@ -1195,6 +1386,8 @@ export function formatStatus(
     load?: number
     /** Defaults to a live read when a memory gate is on. */
     memory?: MemorySample | null
+    /** The simulators and emulators running; defaults to a live read. */
+    devices?: DeviceProcess[] | null
     platform?: NodeJS.Platform
   } = {},
 ): string {
@@ -1254,7 +1447,10 @@ export function formatStatus(
     out.push(`    ${i + 1}. ${line(w.record, now)}`)
   })
   for (const [l, title] of [
-    ["native", "iOS build lock (xcodebuild, simulator; one at a time)"],
+    [
+      "native",
+      "iOS build lock (xcodebuild, simulator; one at a time plus one isolated landing overflow with enough free memory)",
+    ],
     [
       "native-jvm",
       "JVM build lock (Gradle, emulator; one at a time plus one landing overflow, beside iOS with enough free memory)",
@@ -1270,6 +1466,22 @@ export function formatStatus(
       out.push(`    ${i + 1}. ${line(w.record, now)}`)
     })
   }
+  const deviceHolders = liveHolders(env, probe, "device")
+  const running = opts.devices !== undefined ? opts.devices : readDevices(opts.platform)
+  out.push(
+    `device lock (one running simulator or emulator on the machine, declared or not): ${deviceHolders.length > 0 ? "held" : running && running.length > 0 ? "HELD by an undeclared device" : "free"}`,
+  )
+  for (const h of deviceHolders) out.push(`  device: ${line(h.record, now)}`)
+  out.push(
+    running === null
+      ? "  devices running: unreadable"
+      : `  devices running: ${running.length === 0 ? "none" : running.map(deviceText).join("; ")}`,
+  )
+  const deviceWaiters = serveOrder(liveWaiters(env, probe, undefined, "device"))
+  out.push(deviceWaiters.length === 0 ? "  waiting: none" : `  waiting (served in this order):`)
+  deviceWaiters.forEach((w, i) => {
+    out.push(`    ${i + 1}. ${line(w.record, now)}`)
+  })
   return out.join("\n")
 }
 
@@ -1318,8 +1530,12 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
       ? Math.max(minFreeMb(env, opts.platform), nativeJvmMinFreeMb(env))
       : minFreeMb(env, opts.platform)
   const memGated = minFree > 0 || maxSwap > 0
+  // A landing's overflow on the iOS lock needs room for a second iOS build (the JVM lane's minFree has it).
+  const overflowMinFree = lane === "native" ? Math.max(minFree, nativeIosMinFreeMb(env)) : minFree
   const jobs = machineJobs(env)
   const memory = opts.memory ?? memorySampler(() => readMemory(opts.platform))
+  const devices = opts.devices ?? (() => readDevices(opts.platform))
+  const reuses = opts.reuses ?? []
   let memUnreadableLogged = false
   cpuIdle()
 
@@ -1336,9 +1552,20 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
   // spawned us) already accounts for this work.
   if (opts.pid === undefined) {
     const above = new Set(probe.ancestors())
+    const mine = (h: SlotHolder) => h.record.pid === pid || above.has(h.record.pid)
+    // One lock order: a native lock, then the device. A device holder waiting for a native lock that
+    // a native holder keeps while it waits for the device is a deadlock.
+    if (
+      isNativeLane(lane) &&
+      liveHolders(env, probe, "device").some(mine) &&
+      !liveHolders(env, probe, lane).some(mine)
+    )
+      throw new Error(
+        `machine slots: lock order: this job holds the device lock and asks for ${laneLabel(lane, 0)}. Take the native lock first, then the device (acquireNativeLock with device: true, or ops/slot.ts --native-ios|--native-jvm --device, does both in that order)`,
+      )
     // A native lock held by this process or one above it is the job's capacity: a slot asked for
     // inside it (slot.ts --native, with-test-lock.ts --slot-only --native) is covered by the lock.
-    if (!isNativeLane(lane)) {
+    if (!isLockLane(lane)) {
       const native = (["native", "native-jvm"] as const)
         .flatMap((l) => liveHolders(env, probe, l))
         .find((h) => h.record.pid === pid || above.has(h.record.pid))
@@ -1348,7 +1575,7 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
     if (above.size > 0) {
       // Either slot lane: a tsgo step inside a suite's tree is inside that suite's slot.
       // The native lock covers only a nested native acquire, never a slot.
-      const covering = (isNativeLane(lane) ? [lane] : LANES)
+      const covering = (isLockLane(lane) ? [lane] : LANES)
         .flatMap((l) => liveHolders(env, probe, l))
         .find((h) => above.has(h.record.pid))
       if (covering) {
@@ -1400,7 +1627,9 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
       const queue = liveWaiters(env, probe, ticket, lane)
       // A machine reservation holds every new heavy and native job but the reserving run's own,
       // and those take the free slots ahead of the queue. The light lane is never held.
-      const resv = lane === "light" ? null : machineReservation(env, probe, pollAt)
+      // The device lock is taken under a native lock, which the reservation already admitted.
+      const resv =
+        lane === "light" || lane === "device" ? null : machineReservation(env, probe, pollAt)
       let resvAdmits = false
       if (resv) {
         if (ancestors === null) ancestors = opts.pid === undefined ? probe.ancestors() : []
@@ -1455,14 +1684,15 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
       const counted = holding.filter(
         (h) => lane !== "heavy" || !nativePids.has(h.record.pid),
       ).length
-      // A landing's Gradle check may hold the JVM lock beside ONE non-land holder (see the header):
-      // one overflow at most, never beside another landing, never for the iOS lock or a device job.
+      // A landing's Gradle check, or its isolated iOS check, may hold its native lock beside ONE
+      // non-land holder (see the header): one overflow at most per lock, never beside another
+      // landing, never for a device job or an iOS command sharing DerivedData or a simulator.
       const overflowBeside =
-        lane === "native-jvm" &&
+        isNativeLane(lane) &&
         record.priority === "land" &&
         holding.length === 1 &&
         holding[0]?.record.priority !== "land" &&
-        jvmOverflowEligible(record.cmd)
+        (lane === "native-jvm" ? jvmOverflowEligible(record.cmd) : iosOverflowEligible(record.cmd))
           ? holding[0]
           : undefined
       const laneCapacity = capacity + (overflowBeside ? 1 : 0)
@@ -1501,7 +1731,10 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
           "machine slots: available memory is unreadable here; the memory gate does not hold this job",
         )
       }
-      const memHold = memoryHold(sample, minFree, maxSwap)
+      const memHold = memoryHold(sample, overflowBeside ? overflowMinFree : minFree, maxSwap)
+      // The device lock is free: a device nobody declared still holds it (read once per poll, on our turn).
+      const devHold =
+        lane === "device" && position < free.length ? deviceHold(devices(), reuses) : null
       if (resv && !resvAdmits) reservedMs += pollAt - lastPoll
       lastPoll = pollAt
       const waited = now() - start - reservedMs
@@ -1511,15 +1744,17 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
           ? { admit: false, reasons: [reservationText(resv, pollAt)], starved: false }
           : machineFull !== null && position < free.length
             ? { admit: false, reasons: [machineFull], starved: false }
-            : overflowBeside && position < free.length && sample === null
-              ? {
-                  admit: false,
-                  reasons: [
-                    "available memory is unreadable: a landing's check runs beside a JVM build only with LIAISON_NATIVE_JVM_MIN_FREE_MB measured free",
-                  ],
-                  starved: false,
-                }
-              : null
+            : devHold !== null
+              ? { admit: false, reasons: [devHold], starved: false }
+              : overflowBeside && position < free.length && sample === null
+                ? {
+                    admit: false,
+                    reasons: [
+                      `available memory is unreadable: a landing's check runs beside ${lane === "native" ? "an iOS build only with LIAISON_NATIVE_IOS_MIN_FREE_MB" : "a JVM build only with LIAISON_NATIVE_JVM_MIN_FREE_MB"} measured free`,
+                    ],
+                    starved: false,
+                  }
+                : null
       const decision: GateDecision =
         gated ??
         gateDecision({
@@ -1545,7 +1780,7 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
               )
             if (overflowBeside)
               log(
-                `machine slots: this landing check takes the JVM build lock as an overflow holder beside ${lineBody(overflowBeside.record, now())} (available memory ${Math.round(sample?.availableMb ?? 0)} MB)`,
+                `machine slots: this landing check takes the ${lane === "native" ? "iOS" : "JVM"} build lock as an overflow holder beside ${lineBody(overflowBeside.record, now())} (available memory ${Math.round(sample?.availableMb ?? 0)} MB)`,
               )
             // The queue wait, for whoever reads this job's log (the landing watchdog reports it).
             if (loggedWaiting)
@@ -1593,17 +1828,48 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
 }
 
 /**
- * Waits for the machine-wide native build lock (one holder: xcodebuild, Gradle,
- * a simulator or an emulator), FIFO, with the slots' stale-holder recovery. It
- * holds no slot: take one after it (with-test-lock.ts --slot-only --native does).
+ * Waits for the machine-wide native build lock of its kind (iOS: xcodebuild, swift; JVM: Gradle), FIFO,
+ * with the slots' stale-holder recovery. It holds no slot: take one after it (with-test-lock.ts
+ * --slot-only --native does). A device job (`device: true`, or a command deviceJobOf classifies as one)
+ * then takes the device lock too, in that order; the handle releases both.
  */
-export function acquireNativeLock(
-  opts: Omit<AcquireOptions, "lane"> & { kind?: "ios" | "jvm" },
+export async function acquireNativeLock(
+  opts: Omit<AcquireOptions, "lane"> & { kind?: "ios" | "jvm"; device?: boolean },
 ): Promise<TestLock> {
-  const { kind, ...rest } = opts
-  return acquireSlot({
+  const { kind, device, ...rest } = opts
+  const lock = await acquireSlot({
     ...rest,
     lane: (kind ?? nativeKindOf(opts.cmd)) === "jvm" ? "native-jvm" : "native",
+  })
+  if (!(device ?? deviceJobOf(opts.cmd))) return lock
+  let dev: TestLock
+  try {
+    dev = await acquireDeviceLock(rest)
+  } catch (err) {
+    lock.release()
+    throw err
+  }
+  return {
+    ...lock,
+    release() {
+      dev.release()
+      lock.release()
+    },
+  }
+}
+
+/**
+ * Waits for the machine's one device (a simulator or an emulator): no other device holder and no
+ * undeclared device running but the ones this job reuses (`reuses`, plus the UDIDs and -avd its command
+ * names and LIAISON_IOS_SIM_UDID). A job that also builds takes its native lock FIRST
+ * (acquireNativeLock with device: true). A process below a device holder inherits its device.
+ */
+export function acquireDeviceLock(opts: Omit<AcquireOptions, "lane">): Promise<TestLock> {
+  const env = opts.env ?? process.env
+  return acquireSlot({
+    ...opts,
+    lane: "device",
+    reuses: [...new Set([...(opts.reuses ?? []), ...deviceReuses(opts.cmd, env)])],
   })
 }
 
@@ -1639,7 +1905,7 @@ export function releaseHeldBy(pid: number, env: NodeJS.ProcessEnv = process.env)
   let n = 0
   for (const name of names) {
     if (
-      !/^(slot-\d+\.lock|ticket-\d+-\d+\.wait|light-\d+\.lock|light-ticket-\d+-\d+\.wait|native(-jvm)?-\d+\.lock|native(-jvm)?-ticket-\d+-\d+\.wait)$/.test(
+      !/^(slot-\d+\.lock|ticket-\d+-\d+\.wait|light-\d+\.lock|light-ticket-\d+-\d+\.wait|native(-jvm)?-\d+\.lock|native(-jvm)?-ticket-\d+-\d+\.wait|device-\d+\.lock|device-ticket-\d+-\d+\.wait)$/.test(
         name,
       )
     )

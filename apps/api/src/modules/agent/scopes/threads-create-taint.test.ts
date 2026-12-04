@@ -269,12 +269,12 @@ describe("threads_create under scope taint", () => {
       )) as any
     })
     // The bridge defers it to the dispatch, which parks it: an ungated write the taint alone
-    // stopped is a disclosure decided by holding what the turn read (rule 8h), which the
-    // requester does. No event is created.
+    // stopped is a disclosure decided by someone who may make the write (its own scope) and
+    // holds what the turn read (rule 8h), which the requester does. No event is created.
     expect(out.blocked).toBe(true)
     expect(out.id).toBeUndefined()
     const [row] = await sql<{ approve_scope: string | null }[]>`
       SELECT approve_scope FROM kernel.approval_requests WHERE id = ${out.approvalRequestId}`
-    expect(row?.approve_scope).toBe("kernel:users:read")
+    expect(row?.approve_scope).toBe("calendar:events:write")
   })
 })

@@ -15,6 +15,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.navigation.NavBackStackEntry
+import sh.liaison.mobile.ui.ListDetail
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -205,139 +208,8 @@ private fun linksFor(nav: NavController, titles: Map<String, String>, openUrl: (
 
 /** The knowledge screens, for [session]. [openUrl]: a web page in the system browser (never a web view with the session). */
 fun NavGraphBuilder.knowledgeGraph(nav: NavController, session: () -> KnowledgeSession, offline: () -> Boolean, openUrl: (String) -> Unit) {
-    composable<KnowledgeHomeRoute> {
-        val s = session()
-        val scope = rememberCoroutineScope()
-        val model = remember(s) { KnowledgeHomeModel(s.deps, scope, offline) }
-        LaunchedEffect(model) { model.start() }
-        Changes(s, model::onChange)
-        val state by model.state.collectAsStateWithLifecycle()
-        val search by model.search.state.collectAsStateWithLifecycle()
-        val keys = remember { RequestKeys() }
-        val untitled = stringResource(R.string.knowledge_untitled)
-        Noticed(s) {
-            KnowledgeHomeScreen(
-                state,
-                search,
-                s.deps.userId(),
-                offline(),
-                KnowledgeHomeActions(
-                    onBack = { nav.popBackStack() },
-                    onRetry = model::retry,
-                    onOpenPage = { nav.navigate(KnowledgeDocumentRoute(it)) },
-                    onOpenFolder = { nav.navigate(KnowledgeFolderRoute(it)) },
-                    onOpenSourceLink = { nav.navigate(KnowledgeSourceRoute(it)) },
-                    onOpenRemote = openUrl,
-                    onToggle = model::toggle,
-                    onReviewOnly = model::setReviewOnly,
-                    onNewPage = { model.newPage(untitled, { nav.navigate(KnowledgeDocumentRoute(it)) }, s::notify) },
-                    onNewFolder = { name, shared -> model.newFolder(name, shared, { nav.navigate(KnowledgeFolderRoute(it)) }, s::notify) },
-                    onCreateFrom = {
-                        if (offline()) {
-                            s.notify(KnowledgeNotice.Offline)
-                        } else {
-                            val key = keys.key("createFrom")
-                            scope.launch {
-                                val me = s.deps.userId() ?: return@launch
-                                val thread = runCatching { s.deps.client.discussCreateFrom(me, key) }.onFailure { s.deps.handle(it) }.getOrNull()
-                                if (thread != null) {
-                                    keys.answered("createFrom")
-                                    nav.navigate(ThreadRoute(thread))
-                                } else {
-                                    s.notify(KnowledgeNotice.CreateFailed)
-                                }
-                            }
-                        }
-                    },
-                    onImport = { nav.navigate(KnowledgeImportRoute) },
-                    onTrash = { nav.navigate(KnowledgeTrashRoute) },
-                    onSyncedSources = { nav.navigate(AppSettingsRoute("knowledge", "synced-sources")) },
-                    onSearch = model.search::query,
-                    onLoadMore = model.search::loadMore,
-                    onRetrySearch = model.search::retry,
-                    onRetrySource = model.search::retrySource,
-                ),
-            )
-        }
-    }
-    composable<KnowledgeDocumentRoute> { e ->
-        val route = e.toRoute<KnowledgeDocumentRoute>()
-        val s = session()
-        val context = LocalContext.current
-        val untitled = stringResource(R.string.knowledge_untitled)
-        val model = remember(route.documentId) { s.page(route.documentId) { untitled } }
-        // The page leaves the back stack: a last save, then its draft keeps the rest.
-        DisposableEffect(e) {
-            val observer = LifecycleEventObserver { _, ev -> if (ev == Lifecycle.Event.ON_DESTROY) s.closePage(route.documentId) }
-            e.lifecycle.addObserver(observer)
-            onDispose { e.lifecycle.removeObserver(observer) }
-        }
-        val state by model.state.collectAsStateWithLifecycle()
-        // Every edit of the body (blocks or source) reaches the autosave.
-        LaunchedEffect(state.editorVersion) {
-            val editor = model.editor
-            snapshotFlow { editor.markdown() }.distinctUntilChanged().drop(1).collect { model.edited() }
-        }
-        var sharing by remember { mutableStateOf(false) }
-        val members = rememberMemberNames(s)
-        val origin = s.deps.origin
-        Noticed(s) {
-            KnowledgeDocumentScreen(
-                state = state,
-                editor = model.editor,
-                links = linksFor(nav, state.pageTitles, openUrl),
-                sources = remember(s) { editorSources(s) },
-                editorName = { id -> id?.let { members[it] } },
-                selfId = s.deps.userId(),
-                offline = offline(),
-                actions = DocumentActions(
-                    onBack = { nav.popBackStack() },
-                    onRetry = model::retry,
-                    onTitle = model::setTitle,
-                    onVerify = model::verify,
-                    onShare = { sharing = true },
-                    onCopyLink = {
-                        copyText(context, origin + documentPath(route.documentId))
-                        s.notify(KnowledgeNotice.LinkCopied)
-                    },
-                    onMoveOpen = model::loadTree,
-                    onMove = model::move,
-                    onHistory = { nav.navigate(KnowledgeHistoryRoute(route.documentId)) },
-                    onTrash = model::trash,
-                    onKeepMine = model::keepMine,
-                    onTakeTheirs = model::takeTheirs,
-                    onDismissRestored = model::dismissRestored,
-                    onOpenBacklink = { kind, id -> if (kind == GetKnowledgeBacklinksDataBacklinksItemKind.THREAD) nav.navigate(ThreadRoute(id)) else nav.navigate(KnowledgeDocumentRoute(id)) },
-                    onOpenOriginal = openUrl,
-                ),
-            )
-        }
-        LaunchedEffect(state.gone) { if (state.gone) nav.popBackStack() }
-        if (sharing) {
-            val scope = rememberCoroutineScope()
-            val share = remember(route.documentId) { ShareSheetModel(SharingClient(s.deps.client.api), ShareResource.KNOWLEDGE_DOCUMENT, route.documentId, scope) }
-            LaunchedEffect(share) { share.load() }
-            val shareState by share.state.collectAsStateWithLifecycle()
-            LaunchedEffect(shareState.saved) { if (shareState.saved) sharing = false }
-            ShareSheet(
-                stringResource(R.string.native_knowledge_shareTitle, state.title.ifBlank { untitled }),
-                share.options,
-                shareState,
-                offline(),
-                s.deps.userId(),
-                ShareSheetActions(
-                    onEdit = share::edit,
-                    onDone = { share.save(offline()) },
-                    onCancel = { sharing = false },
-                    onRetry = share::load,
-                    onCopyLink = {
-                        copyText(context, origin + documentPath(route.documentId))
-                        s.notify(KnowledgeNotice.LinkCopied)
-                    },
-                ),
-            )
-        }
-    }
+    composable<KnowledgeHomeRoute> { KnowledgePane(nav, session(), offline, openUrl, selected = null) }
+    composable<KnowledgeDocumentRoute> { e -> KnowledgePane(nav, session(), offline, openUrl, selected = KnowledgeItem.Page(e.toRoute<KnowledgeDocumentRoute>().documentId, e)) }
     composable<KnowledgeHistoryRoute> { e ->
         val route = e.toRoute<KnowledgeHistoryRoute>()
         val s = session()
@@ -363,71 +235,8 @@ fun NavGraphBuilder.knowledgeGraph(nav: NavController, session: () -> KnowledgeS
             }
         }
     }
-    composable<KnowledgeFolderRoute> { e ->
-        val route = e.toRoute<KnowledgeFolderRoute>()
-        val s = session()
-        val scope = rememberCoroutineScope()
-        val context = LocalContext.current
-        val model = remember(route.folderId) { FolderModel(s.deps, route.folderId, scope, offline) }
-        LaunchedEffect(model) {
-            model.start()
-            model.loadTree()
-        }
-        Changes(s, model::onChange)
-        val state by model.state.collectAsStateWithLifecycle()
-        val untitled = stringResource(R.string.knowledge_untitled)
-        LaunchedEffect(state.deleted) { if (state.deleted) nav.popBackStack() }
-        Noticed(s) {
-            KnowledgeFolderScreen(
-                state,
-                offline(),
-                linksFor(nav, emptyMap(), openUrl),
-                FolderActions(
-                    onBack = { nav.popBackStack() },
-                    onRetry = model::retry,
-                    onOpenPage = { nav.navigate(KnowledgeDocumentRoute(it)) },
-                    onOpenFolder = { nav.navigate(KnowledgeFolderRoute(it)) },
-                    onNewPage = { model.newPage(untitled, { nav.navigate(KnowledgeDocumentRoute(it)) }, s::notify) },
-                    onNewFolder = { model.newFolder(it, { id -> nav.navigate(KnowledgeFolderRoute(id)) }, s::notify) },
-                    onWrite = { model.startPage({ nav.navigate(KnowledgeDocumentRoute(it)) }, s::notify) },
-                    onRename = { model.rename(it, s::notify) },
-                    onMoveOpen = model::loadTree,
-                    onMove = { parent, personal -> model.move(parent, personal, s::notify) },
-                    onDelete = { model.delete(s::notify) },
-                    onCopyLink = {
-                        copyText(context, s.deps.origin + folderPath(route.folderId))
-                        s.notify(KnowledgeNotice.LinkCopied)
-                    },
-                ),
-            )
-        }
-    }
-    composable<KnowledgeSourceRoute> { e ->
-        val route = e.toRoute<KnowledgeSourceRoute>()
-        val s = session()
-        val scope = rememberCoroutineScope()
-        val context = LocalContext.current
-        val model = remember(route.linkId) { SourceLinkModel(s.deps, route.linkId, scope, offline) }
-        LaunchedEffect(model) { model.load() }
-        val state by model.state.collectAsStateWithLifecycle()
-        LaunchedEffect(state.removed) { if (state.removed) nav.popBackStack() }
-        Noticed(s) {
-            SourceLinkScreen(
-                state,
-                offline(),
-                SourceLinkActions(
-                    onBack = { nav.popBackStack() },
-                    onRetry = model::load,
-                    onOpenOriginal = openUrl,
-                    onCopyLink = {
-                        copyText(context, s.deps.origin + sourcePath(route.linkId))
-                        s.notify(KnowledgeNotice.LinkCopied)
-                    },
-                    onRemove = { model.remove(s::notify) },
-                ),
-            )
-        }
-    }
+    composable<KnowledgeFolderRoute> { e -> KnowledgePane(nav, session(), offline, openUrl, selected = KnowledgeItem.Folder(e.toRoute<KnowledgeFolderRoute>().folderId)) }
+    composable<KnowledgeSourceRoute> { e -> KnowledgePane(nav, session(), offline, openUrl, selected = KnowledgeItem.Source(e.toRoute<KnowledgeSourceRoute>().linkId)) }
     composable<KnowledgeTrashRoute> {
         val s = session()
         val scope = rememberCoroutineScope()
@@ -476,6 +285,242 @@ fun NavGraphBuilder.knowledgeGraph(nav: NavController, session: () -> KnowledgeS
             AddSourceScreen(state, offline(), AddSourceActions(onBack = { nav.popBackStack() }, onEdit = model::edit, onSubmit = { model.submit(s::notify, offlineText) }))
         }
     }
+}
+
+/** What the knowledge pane has open beside its home: a page, a folder or a linked source. */
+private sealed interface KnowledgeItem {
+    val key: String
+
+    /** [entry]: the page's back stack entry, whose end closes the page (a last save). */
+    data class Page(val id: String, val entry: NavBackStackEntry) : KnowledgeItem {
+        override val key get() = "page:$id"
+    }
+
+    data class Folder(val id: String) : KnowledgeItem {
+        override val key get() = "folder:$id"
+    }
+
+    data class Source(val id: String) : KnowledgeItem {
+        override val key get() = "source:$id"
+    }
+}
+
+/**
+ * Knowledge's home (its folders and pages) and what it opened: side by side on wide windows,
+ * as the web's sidebar beside the page, one at a time on phones, where the routes stack as
+ * before. One message line for the pane (the session's notice).
+ */
+@Composable
+private fun KnowledgePane(nav: NavController, s: KnowledgeSession, offline: () -> Boolean, openUrl: (String) -> Unit, selected: KnowledgeItem?) {
+    // A row of the home replaces what is open beside it rather than stacking items.
+    val open: (Any) -> Unit = { route -> nav.navigate(route) { if (selected != null) popUpTo<KnowledgeHomeRoute>() } }
+    Noticed(s) {
+        ListDetail(
+            selected = selected?.key,
+            list = { KnowledgeHomeHost(nav, s, offline, openUrl, open) },
+            detail = { listBeside ->
+                key(selected?.key) {
+                    when (val item = selected!!) {
+                        is KnowledgeItem.Page -> KnowledgeDocumentHost(nav, s, item.id, item.entry, offline, openUrl, showBack = !listBeside)
+                        is KnowledgeItem.Folder -> KnowledgeFolderHost(nav, s, item.id, offline, openUrl, showBack = !listBeside)
+                        is KnowledgeItem.Source -> KnowledgeSourceHost(nav, s, item.id, offline, openUrl, showBack = !listBeside)
+                    }
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun KnowledgeHomeHost(nav: NavController, s: KnowledgeSession, offline: () -> Boolean, openUrl: (String) -> Unit, open: (Any) -> Unit) {
+    val scope = rememberCoroutineScope()
+    val model = remember(s) { KnowledgeHomeModel(s.deps, scope, offline) }
+    LaunchedEffect(model) { model.start() }
+    Changes(s, model::onChange)
+    val state by model.state.collectAsStateWithLifecycle()
+    val search by model.search.state.collectAsStateWithLifecycle()
+    val keys = remember { RequestKeys() }
+    val untitled = stringResource(R.string.knowledge_untitled)
+    KnowledgeHomeScreen(
+        state,
+        search,
+        s.deps.userId(),
+        offline(),
+        KnowledgeHomeActions(
+            onBack = { nav.popBackStack() },
+            onRetry = model::retry,
+            onOpenPage = { open(KnowledgeDocumentRoute(it)) },
+            onOpenFolder = { open(KnowledgeFolderRoute(it)) },
+            onOpenSourceLink = { open(KnowledgeSourceRoute(it)) },
+            onOpenRemote = openUrl,
+            onToggle = model::toggle,
+            onReviewOnly = model::setReviewOnly,
+            onNewPage = { model.newPage(untitled, { open(KnowledgeDocumentRoute(it)) }, s::notify) },
+            onNewFolder = { name, shared -> model.newFolder(name, shared, { open(KnowledgeFolderRoute(it)) }, s::notify) },
+            onCreateFrom = {
+                if (offline()) {
+                    s.notify(KnowledgeNotice.Offline)
+                } else {
+                    val key = keys.key("createFrom")
+                    scope.launch {
+                        val me = s.deps.userId() ?: return@launch
+                        val thread = runCatching { s.deps.client.discussCreateFrom(me, key) }.onFailure { s.deps.handle(it) }.getOrNull()
+                        if (thread != null) {
+                            keys.answered("createFrom")
+                            nav.navigate(ThreadRoute(thread))
+                        } else {
+                            s.notify(KnowledgeNotice.CreateFailed)
+                        }
+                    }
+                }
+            },
+            onImport = { nav.navigate(KnowledgeImportRoute) },
+            onTrash = { nav.navigate(KnowledgeTrashRoute) },
+            onSyncedSources = { nav.navigate(AppSettingsRoute("knowledge", "synced-sources")) },
+            onSearch = model.search::query,
+            onLoadMore = model.search::loadMore,
+            onRetrySearch = model.search::retry,
+            onRetrySource = model.search::retrySource,
+        ),
+    )
+}
+
+@Composable
+private fun KnowledgeDocumentHost(nav: NavController, s: KnowledgeSession, documentId: String, entry: NavBackStackEntry, offline: () -> Boolean, openUrl: (String) -> Unit, showBack: Boolean) {
+    val context = LocalContext.current
+    val untitled = stringResource(R.string.knowledge_untitled)
+    val model = remember(documentId) { s.page(documentId) { untitled } }
+    // The page leaves the back stack: a last save, then its draft keeps the rest.
+    DisposableEffect(entry) {
+        val observer = LifecycleEventObserver { _, ev -> if (ev == Lifecycle.Event.ON_DESTROY) s.closePage(documentId) }
+        entry.lifecycle.addObserver(observer)
+        onDispose { entry.lifecycle.removeObserver(observer) }
+    }
+    val state by model.state.collectAsStateWithLifecycle()
+    // Every edit of the body (blocks or source) reaches the autosave.
+    LaunchedEffect(state.editorVersion) {
+        val editor = model.editor
+        snapshotFlow { editor.markdown() }.distinctUntilChanged().drop(1).collect { model.edited() }
+    }
+    var sharing by remember { mutableStateOf(false) }
+    val members = rememberMemberNames(s)
+    val origin = s.deps.origin
+    KnowledgeDocumentScreen(
+        state = state,
+        editor = model.editor,
+        links = linksFor(nav, state.pageTitles, openUrl),
+        sources = remember(s) { editorSources(s) },
+        editorName = { id -> id?.let { members[it] } },
+        selfId = s.deps.userId(),
+        offline = offline(),
+        actions = DocumentActions(
+            onBack = { nav.popBackStack() },
+            onRetry = model::retry,
+            onTitle = model::setTitle,
+            onVerify = model::verify,
+            onShare = { sharing = true },
+            onCopyLink = {
+                copyText(context, origin + documentPath(documentId))
+                s.notify(KnowledgeNotice.LinkCopied)
+            },
+            onMoveOpen = model::loadTree,
+            onMove = model::move,
+            onHistory = { nav.navigate(KnowledgeHistoryRoute(documentId)) },
+            onTrash = model::trash,
+            onKeepMine = model::keepMine,
+            onTakeTheirs = model::takeTheirs,
+            onDismissRestored = model::dismissRestored,
+            onOpenBacklink = { kind, id -> if (kind == GetKnowledgeBacklinksDataBacklinksItemKind.THREAD) nav.navigate(ThreadRoute(id)) else nav.navigate(KnowledgeDocumentRoute(id)) },
+            onOpenOriginal = openUrl,
+        ),
+    )
+
+    LaunchedEffect(state.gone) { if (state.gone) nav.popBackStack() }
+    if (sharing) {
+        val scope = rememberCoroutineScope()
+        val share = remember(documentId) { ShareSheetModel(SharingClient(s.deps.client.api), ShareResource.KNOWLEDGE_DOCUMENT, documentId, scope) }
+        LaunchedEffect(share) { share.load() }
+        val shareState by share.state.collectAsStateWithLifecycle()
+        LaunchedEffect(shareState.saved) { if (shareState.saved) sharing = false }
+        ShareSheet(
+            stringResource(R.string.native_knowledge_shareTitle, state.title.ifBlank { untitled }),
+            share.options,
+            shareState,
+            offline(),
+            s.deps.userId(),
+            ShareSheetActions(
+                onEdit = share::edit,
+                onDone = { share.save(offline()) },
+                onCancel = { sharing = false },
+                onRetry = share::load,
+                onCopyLink = {
+                    copyText(context, origin + documentPath(documentId))
+                    s.notify(KnowledgeNotice.LinkCopied)
+                },
+            ),
+        )
+    }
+}
+
+@Composable
+private fun KnowledgeFolderHost(nav: NavController, s: KnowledgeSession, folderId: String, offline: () -> Boolean, openUrl: (String) -> Unit, showBack: Boolean) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val model = remember(folderId) { FolderModel(s.deps, folderId, scope, offline) }
+    LaunchedEffect(model) {
+        model.start()
+        model.loadTree()
+    }
+    Changes(s, model::onChange)
+    val state by model.state.collectAsStateWithLifecycle()
+    val untitled = stringResource(R.string.knowledge_untitled)
+    LaunchedEffect(state.deleted) { if (state.deleted) nav.popBackStack() }
+    KnowledgeFolderScreen(
+        state,
+        offline(),
+        linksFor(nav, emptyMap(), openUrl),
+        FolderActions(
+            onBack = { nav.popBackStack() },
+            onRetry = model::retry,
+            onOpenPage = { nav.navigate(KnowledgeDocumentRoute(it)) },
+            onOpenFolder = { nav.navigate(KnowledgeFolderRoute(it)) },
+            onNewPage = { model.newPage(untitled, { nav.navigate(KnowledgeDocumentRoute(it)) }, s::notify) },
+            onNewFolder = { model.newFolder(it, { id -> nav.navigate(KnowledgeFolderRoute(id)) }, s::notify) },
+            onWrite = { model.startPage({ nav.navigate(KnowledgeDocumentRoute(it)) }, s::notify) },
+            onRename = { model.rename(it, s::notify) },
+            onMoveOpen = model::loadTree,
+            onMove = { parent, personal -> model.move(parent, personal, s::notify) },
+            onDelete = { model.delete(s::notify) },
+            onCopyLink = {
+                copyText(context, s.deps.origin + folderPath(folderId))
+                s.notify(KnowledgeNotice.LinkCopied)
+            },
+        ),
+    )
+}
+
+@Composable
+private fun KnowledgeSourceHost(nav: NavController, s: KnowledgeSession, linkId: String, offline: () -> Boolean, openUrl: (String) -> Unit, showBack: Boolean) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val model = remember(linkId) { SourceLinkModel(s.deps, linkId, scope, offline) }
+    LaunchedEffect(model) { model.load() }
+    val state by model.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.removed) { if (state.removed) nav.popBackStack() }
+    SourceLinkScreen(
+        state,
+        offline(),
+        SourceLinkActions(
+            onBack = { nav.popBackStack() },
+            onRetry = model::load,
+            onOpenOriginal = openUrl,
+            onCopyLink = {
+                copyText(context, s.deps.origin + sourcePath(linkId))
+                s.notify(KnowledgeNotice.LinkCopied)
+            },
+            onRemove = { model.remove(s::notify) },
+        ),
+    )
 }
 
 /** The synced sources settings section (drawn natively from the knowledge REST, D25). */

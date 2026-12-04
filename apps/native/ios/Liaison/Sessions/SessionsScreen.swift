@@ -46,7 +46,7 @@ private struct SessionsList: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
-                    model.push(.newSession, on: .work)
+                    model.select(.newSession, in: .sessionsList, on: model.selectedTab)
                 } label: {
                     Label("kernel.nodeSessions.app.newSession", systemImage: "plus")
                 }
@@ -106,7 +106,7 @@ private struct SessionsList: View {
     private func rowsAndState(_ group: SessionGroup, state: SessionGroupState, now: Date) -> some View {
         ForEach(state.rows ?? []) { row in
             Button {
-                model.push(.session(id: row.id), on: .work)
+                model.select(.session(id: row.id), in: .sessionsList, on: model.selectedTab)
             } label: {
                 SessionRowView(row: row, now: now)
             }

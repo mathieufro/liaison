@@ -46,6 +46,7 @@ import {
   openEntityDiscussion,
 } from "~/modules/threads/entity-discussion"
 import { publishMessageAttachments, sendMessage } from "~/modules/threads/message"
+import type { MentionsWithoutAccess } from "~/modules/threads/participant"
 import { dispatchForPostedMessage } from "~/modules/threads/posted-message-dispatch"
 import { createThread, listThreads } from "~/modules/threads/thread"
 import { canReadThreadAnchorEntity } from "~/modules/threads/thread-anchor"
@@ -1228,5 +1229,24 @@ async function postThreadReply(
       createdAt: result.createdAt,
     },
     ...(attachmentError ? { attachmentError } : {}),
+    ...(result.mentionsWithoutAccess ? mentionsLeftOutNote(result.mentionsWithoutAccess) : {}),
+  }
+}
+
+/**
+ * What the agent is told when its post @-mentioned people who may not see the
+ * record the thread belongs to: they were not notified, and why, so it can say
+ * so and offer the way in (sharing the record with them, or their asking for
+ * access) instead of believing they were told.
+ */
+function mentionsLeftOutNote(left: MentionsWithoutAccess): {
+  notNotified: string[]
+  notNotifiedReason: string
+} {
+  const names = left.people.map((p) => p.name)
+  const kind = left.kindLabel.toLowerCase()
+  return {
+    notNotified: names,
+    notNotifiedReason: `${names.join(", ")} cannot see this ${kind}, so the mention did not reach them and they were not added. Tell the person, and offer to share the ${kind} with them (or they can ask for access); mention them again once they can see it.`,
   }
 }

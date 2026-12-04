@@ -51,6 +51,46 @@ final class LiveCallServerActions: CallServerActions {
             return .refused(message: f.status == 0 ? nil : f.message)
         }
     }
+
+    func guests(server: String, callId: String) async -> [CallGuest]? {
+        guard let api = apiFor(server) else { return nil }
+        guard let items = try? await api.listCallGuests(id: callId, traceId: TraceId.shared.next()) else { return nil }
+        return items.map { Self.guest($0) }
+    }
+
+    func withdrawGuest(server: String, callId: String, linkId: String) async -> Bool {
+        guard let api = apiFor(server) else { return false }
+        do {
+            _ = try await api.withdrawCallGuest(id: callId, linkId: linkId, traceId: TraceId.shared.next())
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    /// A guest row as the sheet shows it (an unknown state reads as invited).
+    static func guest(_ item: ListCallGuestsDataItem) -> CallGuest {
+        CallGuest(id: item.id, name: item.name, email: item.email, state: CallGuest.State(rawValue: item.state.wire) ?? .invited)
+    }
+}
+
+/// The socket frames the calls care about while the app is awake: `call_ring_cancel`
+/// stops a ring on this phone as soon as it is answered, declined or cancelled elsewhere
+/// (the engine checks the ring at once instead of waiting for its 2 s poll).
+enum CallFrames {
+    /// The call id of a `call_ring_cancel` frame, nil for anything else.
+    static func ringCancelled(_ event: RealtimeEvent) -> String? {
+        guard case .unknown(let u) = onEnum(of: event), u.type == "call_ring_cancel" else { return nil }
+        return ringCancelled(raw: u.raw)
+    }
+
+    static func ringCancelled(raw: String) -> String? {
+        guard let data = raw.data(using: .utf8),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              json["type"] as? String == "call_ring_cancel",
+              let id = json["callId"] as? String, !id.isEmpty else { return nil }
+        return id
+    }
 }
 
 /// The engine's delegate: VoIP tokens go to every signed-in server (paired with that
@@ -129,6 +169,9 @@ enum AppCalls {
 
     /// From `application(_:didFinishLaunchingWithOptions:)`.
     static func start() { engine?.start() }
+
+    /// A server's socket saw `call_ring_cancel` (LiveServerClient's realtime session).
+    static func ringCancelled(callId: String) { bridge?.controller?.ringCancelled(callId: callId) }
 
     /// The calls device id: made once, kept, the same for every server (letters, digits, `-`).
     private static func deviceId() -> String {

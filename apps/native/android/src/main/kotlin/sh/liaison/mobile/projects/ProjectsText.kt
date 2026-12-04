@@ -18,6 +18,7 @@ import sh.liaison.core.projects.CurrencySum
 import sh.liaison.core.projects.DealAmount
 import sh.liaison.core.projects.DealQuiet
 import sh.liaison.core.projects.InvolvedTask
+import sh.liaison.core.projects.ProjectStatusLabel
 import sh.liaison.core.projects.ReconcileFit
 import sh.liaison.core.projects.TaskPriority
 import sh.liaison.mobile.R
@@ -270,4 +271,19 @@ fun ProjectNotice.undo(): (() -> Unit)? = when (this) {
     is ProjectNotice.DealMoved -> undo
     is ProjectNotice.CapacityMoved -> undo
     else -> null
+}
+
+/**
+ * A project status as a person reads it (core [ProjectStatusLabel], the web's prettyStatus): a
+ * seeded column ("in_progress") in the reader's language, a named one tidied. The stored label
+ * stays the identity (test tags, moves); only what is drawn goes through here.
+ */
+@Composable
+internal fun projectStatusText(label: String): String = when (label) {
+    "backlog" -> stringResource(R.string.projects_statusDefault_backlog)
+    "todo" -> stringResource(R.string.projects_statusDefault_todo)
+    "in_progress" -> stringResource(R.string.projects_statusDefault_in_progress)
+    "done" -> stringResource(R.string.projects_statusDefault_done)
+    "cancelled" -> stringResource(R.string.projects_statusDefault_cancelled)
+    else -> ProjectStatusLabel.tidy(label)
 }

@@ -90,9 +90,10 @@ final class CallsControllerTests: XCTestCase {
         await calls.invite("guest@example.com", emailAfterCall: true)
         await calls.stopTranscription()
         XCTAssertEqual(server.log, [
-            "ring https://b.example u7", "invite https://b.example guest@example.com",
-            "invite https://b.example guest@example.com email-after", "stop https://b.example call-1",
-        ], "the summary e-mail option is off unless asked for")
+            "ring https://b.example u7", "invite https://b.example guest@example.com", "guests https://b.example call-1",
+            "invite https://b.example guest@example.com email-after", "guests https://b.example call-1",
+            "stop https://b.example call-1",
+        ], "the summary e-mail option is off unless asked for; the guest list follows each invite")
         XCTAssertEqual(calls.inviteOutcome, .sent(email: "guest@example.com"))
     }
 
@@ -279,5 +280,60 @@ final class CallsControllerTests: XCTestCase {
         XCTAssertEqual(CallLogic.duration(247), "4:07")
         XCTAssertEqual(CallLogic.duration(3729), "1:02:09")
         XCTAssertEqual(CallLogic.guestTyped("Jo (guest)"), "Jo")
+    }
+
+    // ---- T3.4c: screen share, ring cancel, guests -------------------------------------
+
+    func testShareGoesToTheEngineAndPresentingFollowsThisDevicesTile() async {
+        await calls.call(threadId: "t1", server: "https://a.example", context: context)
+        XCTAssertTrue(calls.canShareScreen)
+        calls.setScreenShare(true)
+        XCTAssertTrue(calls.call?.presenting ?? false)
+        calls.setScreenShare(false)
+        XCTAssertFalse(calls.call?.presenting ?? true)
+        XCTAssertEqual(engine.log.suffix(2), ["share true", "share false"])
+        engine.screenShareAvailable = false
+        XCTAssertFalse(calls.canShareScreen, "a build without the extension offers no Share")
+    }
+
+    func testTheSocketsRingCancelReachesTheEngine() {
+        calls.ringCancelled(callId: "call-9")
+        XCTAssertEqual(engine.log, ["ringChanged call-9"])
+    }
+
+    func testRingCancelFramesAreReadFromTheSocket() {
+        XCTAssertEqual(CallFrames.ringCancelled(raw: #"{"type":"call_ring_cancel","callId":"c1","reason":"answered"}"#), "c1")
+        XCTAssertNil(CallFrames.ringCancelled(raw: #"{"type":"call_ring","callId":"c1"}"#))
+        XCTAssertNil(CallFrames.ringCancelled(raw: #"{"type":"call_ring_cancel"}"#))
+        XCTAssertNil(CallFrames.ringCancelled(raw: "not json"))
+    }
+
+    func testTheGuestListLoadsOnTheCallsServerAndWithdrawMarksTheGuest() async {
+        await calls.call(threadId: "t1", server: "https://a.example", context: context)
+        await calls.loadGuests()
+        XCTAssertEqual(calls.guests.map(\.id), ["link-a", "link-b"])
+        XCTAssertEqual(calls.guests.first?.stateText, String(localized: "calls.guest.state.in_call"))
+        XCTAssertEqual(calls.guests.last?.label, "ines.morel@example.com", "no name: the address")
+        await calls.withdrawGuest("link-a")
+        XCTAssertEqual(calls.guests.first?.state, .withdrawn)
+        XCTAssertTrue(server.log.contains("withdraw https://a.example link-a"))
+        server.withdrawAnswers = [false]
+        await calls.withdrawGuest("link-b")
+        XCTAssertEqual(calls.guests.last?.state, .invited, "refused: unchanged")
+        XCTAssertEqual(calls.toast?.text, String(localized: "native.calls.noConnection"))
+    }
+
+    func testAnInviteRefreshesTheGuestListAndAnUnreachableListIsKept() async {
+        await calls.call(threadId: "t1", server: "https://a.example", context: context)
+        await calls.invite("new@example.com")
+        XCTAssertEqual(calls.guests.count, 3)
+        server.guestsReachable = false
+        await calls.loadGuests()
+        XCTAssertEqual(calls.guests.count, 3)
+    }
+
+    func testAGuestStateFromTheServerMapsAndAnUnknownOneReadsInvited() {
+        XCTAssertEqual(CallGuest.State(rawValue: "in_call"), .inCall)
+        XCTAssertNil(CallGuest.State(rawValue: "later"))
     }
 }

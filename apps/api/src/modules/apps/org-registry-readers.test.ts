@@ -58,6 +58,7 @@ const READERS: Record<string, string> = {
   "modules/agent/scopes/tool-identifier-redaction.ts": AGENT,
   // Registers the kernel call tools (calls_list) for an org while it is set up.
   "modules/agent/tools/call-tools.ts": SETUP,
+  "modules/agent/tools/company-closure.ts": AGENT,
   "modules/agent/tools/company-tools.ts": SETUP,
   "modules/agent/tools/config-tools.ts": AGENT,
   // Registers the kernel connection tools for an org while it is set up.

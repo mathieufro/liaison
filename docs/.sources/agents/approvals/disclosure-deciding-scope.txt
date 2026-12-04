@@ -1,0 +1,1 @@
+A request waiting only for what the conversation read carries the action's own permission, never a read scope -> apps/api/src/modules/approvals/authority.ts:119

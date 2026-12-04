@@ -198,3 +198,27 @@ describe("Social DM delete", () => {
     expect(screen.getByTestId("social-dm-message-m1")).toBeTruthy()
   })
 })
+
+describe("Social Messages at phone width (P8-F28)", () => {
+  // jsdom has no layout: the panes' classes are the contract. Below md the list and the
+  // conversation take turns; from md up both show, the list at its own width.
+  it("shows the list alone until a conversation is picked, then the conversation with a way back", async () => {
+    listRows = [{ ...conversation }]
+    const { Messages } = await import("./Messages")
+    render(() => <Messages />)
+    const row = await screen.findByTestId("social-conversation-row-c1")
+    const list = screen.getByTestId("social-messages-list")
+    const detail = screen.getByTestId("social-messages-detail")
+    expect(list.className).not.toContain("w-80 shrink-0 overflow-y-auto border-r")
+    expect(list.className.split(" ")).toContain("md:w-80")
+    expect(detail.className.split(" ")).toContain("hidden")
+    expect(screen.queryByTestId("social-messages-back")).toBeNull()
+
+    fireEvent.click(row)
+    await waitFor(() => expect(list.className.split(" ")).toContain("hidden"))
+    expect(detail.className.split(" ")).not.toContain("hidden")
+    fireEvent.click(screen.getByTestId("social-messages-back"))
+    await waitFor(() => expect(detail.className.split(" ")).toContain("hidden"))
+    expect(list.className.split(" ")).not.toContain("hidden")
+  })
+})

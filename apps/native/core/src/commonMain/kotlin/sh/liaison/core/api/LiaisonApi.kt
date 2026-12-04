@@ -192,6 +192,8 @@ import sh.liaison.core.contract.GetAppSettingsSectionsData
 import sh.liaison.core.contract.ApplyAppStoreUpgradeRequest
 import sh.liaison.core.contract.GetAppStoreInstallPermissionData
 import sh.liaison.core.contract.ListAddonManifestsResponse
+import sh.liaison.core.contract.ListSlotPanelsData
+import sh.liaison.core.contract.ListSlotPanelsDataPanelsItem
 import sh.liaison.core.contract.ListAppStoreCatalogData
 import sh.liaison.core.contract.RunAppSettingsToolRequest
 import sh.liaison.core.contract.SetAppStoreOutboundRequest
@@ -3178,16 +3180,22 @@ class LiaisonApi(
     @Throws(ApiError::class, CancellationException::class)
     suspend fun createInvite(
         body: CreateInviteRequest,
+        /** A uuid kept until an answer arrives: a create pressed again after a lost answer runs once. */
+        idempotencyKey: String? = null,
         traceId: String = TraceId.next(),
-    ): CreateInviteData =
-        data(send(Routes.createInvite, body = encode(body), traceId = traceId))
+    ): Unit =
+        // The invite link is emailed; an idempotent replay answers nothing else: nothing to read.
+        send(Routes.createInvite, body = encode(body), headers = idempotencyHeaders(idempotencyKey), traceId = traceId).let { }
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun createRole(
         body: CreateRoleRequest,
+        /** A uuid kept until an answer arrives: a create pressed again after a lost answer runs once. */
+        idempotencyKey: String? = null,
         traceId: String = TraceId.next(),
-    ): CreateRoleData =
-        data(send(Routes.createRole, body = encode(body), traceId = traceId))
+    ): String =
+        // The created id only: an idempotent replay answers nothing else; the screen re-reads the row.
+        data<CreatedId>(send(Routes.createRole, body = encode(body), headers = idempotencyHeaders(idempotencyKey), traceId = traceId)).id
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun deactivateUser(
@@ -3196,6 +3204,18 @@ class LiaisonApi(
         traceId: String = TraceId.next(),
     ): DeactivateUserData =
         data(send(Routes.deactivateUser, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    /**
+     * Deactivates [id] leaving the companies and open deals they own without an owner: the
+     * body says `accountsTo: null`, which the typed request cannot (its nulls are left out,
+     * and an absent field makes the server ask who takes them over).
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun deactivateUserLeavingAccounts(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): DeactivateUserData =
+        data(send(Routes.deactivateUser, path = mapOf("id" to id), body = JsonObject(mapOf("accountsTo" to kotlinx.serialization.json.JsonNull)), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun deleteRole(
@@ -3691,9 +3711,21 @@ class LiaisonApi(
     @Throws(ApiError::class, CancellationException::class)
     suspend fun createImportUpload(
         body: CreateImportUploadRequest,
+        /** A uuid kept until an answer arrives: a create pressed again after a lost answer runs once. */
+        idempotencyKey: String? = null,
         traceId: String = TraceId.next(),
-    ): CreateImportUploadData =
-        data(send(Routes.createImportUpload, body = encode(body), traceId = traceId))
+    ): CreateImportUploadData {
+        val answer = send(Routes.createImportUpload, body = encode(body), headers = idempotencyHeaders(idempotencyKey), traceId = traceId)
+        // An idempotent replay answers the id only: the upload as the server holds it, without part URLs.
+        val full = runCatching { data<CreateImportUploadData>(answer) }.getOrNull()
+        if (full != null) return full
+        val held = getImportUpload(data<CreatedId>(answer).id, traceId)
+        return CreateImportUploadData(
+            expiresAt = held.expiresAt, fileId = held.fileId, filename = held.filename, id = held.id, mimeType = held.mimeType,
+            mode = held.mode, partCount = held.partCount, partSize = held.partSize, parts = null, size = held.size,
+            status = held.status, uploadUrl = null,
+        )
+    }
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun getImport(
@@ -3780,9 +3812,12 @@ class LiaisonApi(
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun startOrgExport(
+        /** A uuid kept until an answer arrives: a create pressed again after a lost answer runs once. */
+        idempotencyKey: String? = null,
         traceId: String = TraceId.next(),
-    ): StartOrgExportData =
-        data(send(Routes.startOrgExport, traceId = traceId))
+    ): String =
+        // The created id only: an idempotent replay answers nothing else; the list is re-read.
+        data<CreatedId>(send(Routes.startOrgExport, headers = idempotencyHeaders(idempotencyKey), traceId = traceId)).id
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun undoImport(
@@ -4456,6 +4491,25 @@ class LiaisonApi(
     ): Unit =
         send(Routes.removeAiServer, path = mapOf("id" to id), traceId = traceId).let { }
 
+    /**
+     * `PATCH /api/settings/ai/models` with [field] (`autoModelKey`, `defaultReasoningLevel`) sent as
+     * an explicit null: Auto back to the cheapest model, the reasoning level back to the built-in
+     * default. The typed request leaves nulls out, which would change nothing.
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun clearAiModelsSetting(
+        field: String,
+        traceId: String = TraceId.next(),
+    ): UpdateAiModelsData =
+        data(send(Routes.updateAiModels, body = JsonObject(mapOf(field to kotlinx.serialization.json.JsonNull)), traceId = traceId))
+
+    /** `PATCH /api/settings/ai/history` with `budgetTokens: null`: the server's default budget again. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun resetHistoryBudget(
+        traceId: String = TraceId.next(),
+    ): GetHistorySettingsData =
+        data(send(Routes.setHistorySettings, body = JsonObject(mapOf("budgetTokens" to kotlinx.serialization.json.JsonNull)), traceId = traceId))
+
     /** One logical call: bearer (refresh on 401, once), 426, 429 (once), typed errors. */
     private suspend fun send(
         route: RouteSpec,
@@ -4719,6 +4773,21 @@ class LiaisonApi(
     suspend fun listAddonManifests(
         traceId: String = TraceId.next(),
     ): ListAddonManifestsResponse = decode(send(Routes.listAddonManifests, traceId = traceId))
+
+    /**
+     * The panels apps contribute to [slot] of a kernel screen (`ticket:detail:panel`,
+     * `contact_detail`...) for this viewer, sorted; [forTool] (an approval card's
+     * `<app>:<tool>`) keeps the panels contributed for that tool only. Outside `/api/apps`.
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listSlotPanels(
+        slot: String,
+        forTool: String? = null,
+        traceId: String = TraceId.next(),
+    ): List<ListSlotPanelsDataPanelsItem> =
+        data<ListSlotPanelsData>(
+            send(Routes.listSlotPanels, path = mapOf("slot" to slot), query = query("for_tool" to forTool), traceId = traceId),
+        ).panels
 
     /** The App store listings with their installed state (admins; the Android store only). */
     @Throws(ApiError::class, CancellationException::class)

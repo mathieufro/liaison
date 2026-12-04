@@ -204,7 +204,7 @@ The tools an agent can call. An agent sees a tool only when its role holds the t
 | `routine_tool_scopes` | Look up which scopes a routine needs for the tools it will call. |  | `kernel:routines:write` |
 | `run_on_my_computer` | Hand this request to the person's own computer (one of their computers running Liaison), where it runs as a session with their own Claude sign-in, local files and tools, and no cloud token budget. |  | `kernel:threads:write` |
 | `run_routine_now` | Trigger one ad-hoc execution of a routine right now, outside its cron schedule. | yes | `kernel:routines:write` |
-| `set_away` | Set a person away on their days off (dates only, never a reason), end it, or name who stands in. |  | `kernel:threads:read` |
+| `set_away` | One person's days off (dates only, no reason): set, end, or name who stands in. |  | `kernel:threads:read` |
 | `setup_state` | What is set up in this workspace and what is left of the features the person chose (setup.features), with the other features as a menu with times; read from the workspace itself. |  | `kernel:threads:read` |
 | `share_folder_on_my_computer` | Share a folder of the person's own computer with Liaison, so kernel__run_on_my_computer can work in it. | yes | `kernel:threads:write` |
 | `shopify_app_toml` | Post this server's shopify.app.toml with the Shopify CLI steps. |  | `kernel:threads:write` |
@@ -798,7 +798,7 @@ Projects and tasks with owners, statuses, due dates and discussions.
 | `days_off_remove` | Remove company days off by id, or every typed row covering a day (on). |  | `projects:settings:admin` |
 | `days_off_set` | Record a company day off for everyone: one day (on), a range (from, to) or an ISO week, with an optional label and yearly. |  | `projects:settings:admin` |
 | `deal_send_state` | Whether a mail about a deal may still be sent: stops a closed or deleted deal. |  | `projects:projects:read` |
-| `deals_followup_candidates` | Open deals quiet for at least quietDays, each with skip: null means a follow-up may be drafted, otherwise the reason not to. |  | `projects:projects:read` |
+| `deals_followup_candidates` | Open deals quiet for at least quietDays, each with skip: null means a follow-up may be drafted, otherwise the first reason not to; blockers lists every reason that stands and why says them in words. |  | `projects:projects:read` |
 | `deals_pipeline_create` | Create a sales pipeline: a board whose tasks are deals, with stages Lead, Qualified, Demo, Proposal, then Won and Lost. |  | `projects:projects:write` |
 | `deals_rollup` | Deal counts and amounts per stage, owner or month, one sum per currency; weighted multiplies by probability. |  | `projects:deals:read` |
 | `deals_search` | Find deals by pipeline, company, contact, outcome or close date; taskId gives one deal. |  | `projects:projects:read` |

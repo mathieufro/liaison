@@ -279,3 +279,31 @@ export function featureOffAnswer(
     retryable: false,
   }
 }
+
+/**
+ * The same answer as the kernel's tool error (`executeToolCore`), for every door that reads a
+ * refused call from it: the feature and the next step travel as the refusal's own fields in
+ * `details` (a REST answer's `error.details`; `errorHandler` never sends `body`) and in `body`
+ * (the agent's tool result text). MCP and `call_tool` answer `featureOffAnswer` itself.
+ */
+export function featureOffToolError(
+  orgId: string,
+  tool: Parameters<typeof featureOffAnswer>[1],
+): {
+  code: typeof FEATURE_OFF_CODE
+  message: string
+  retryable: false
+  status: 409
+  details: { feature: string; next: string }
+  body: { feature: string; next: string }
+} {
+  const { code, message, retryable, feature, next } = featureOffAnswer(orgId, tool)
+  return {
+    code,
+    message,
+    retryable,
+    status: 409,
+    details: { feature, next },
+    body: { feature, next },
+  }
+}

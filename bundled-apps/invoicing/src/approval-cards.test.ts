@@ -416,6 +416,36 @@ describe("invoicing approval cards: e-invoicing and customer settings", () => {
     expectHuman(card)
   })
 
+  it("deferred_tax_override remembering a Stripe product's rate says it needs the settings access", async () => {
+    const card = await cardFor(
+      "deferred_tax_override",
+      { deferred_id: "78", mode: "shopify_reported", remember_for_product: true },
+      {
+        items: [
+          {
+            id: "78",
+            reason: "stripe_tax_mismatch",
+            blocked_on: {
+              stripe_invoice_id: "in_1",
+              lines: [
+                {
+                  description: "Le Journal, monthly",
+                  product_ref: "prod_PRESS",
+                  tax_rate_bp: 550,
+                  liaison_rate_bp: 2000,
+                },
+              ],
+            },
+          },
+        ],
+      },
+    )
+    expect(card.lines).toContain(
+      "Remembering needs invoicing settings access: without it, only the invoice is issued",
+    )
+    expectHuman(card)
+  })
+
   it("counterparty_territory_set names the customer and the treatment in words", async () => {
     const card = await cardFor(
       "counterparty_territory_set",

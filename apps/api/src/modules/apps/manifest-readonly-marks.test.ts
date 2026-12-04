@@ -295,6 +295,12 @@ const READ_ONLY: Record<string, string[]> = {
     "documents_correct_issued_preview",
     // A saved draft's card read: the document and the total issuing it would write, written nowhere.
     "draft_issue_preview",
+    // The same card reads with the person's "also bills" statement (bills_other_statements, read
+    // only), and a document as a card about it shows it: written nowhere.
+    "draft_issue_card_context",
+    "issue_card_context",
+    "schedule_card_context",
+    "document_card_context",
     "counterparty_identity_get",
     "counterparty_identity_lookup",
     "einvoicing_classify",
@@ -337,6 +343,8 @@ const READ_ONLY: Record<string, string[]> = {
     // Renders each sale as an unnumbered, watermarked preview PDF (as documents_preview_pdf):
     // the issue path on a context that writes nothing, no document, number or mail.
     "sales_preview_pdfs",
+    // The VAT rates people remembered per card-processor product, and their issuers' names; writes nothing.
+    "stripe_product_rates_list",
   ],
   monitoring: ["incidents_list", "incidents_get", "incidents_summary", "webhook_info"],
   stripe: [
@@ -444,11 +452,18 @@ const READ_ONLY: Record<string, string[]> = {
     "fulfillments_get",
     "fulfillment_orders_get",
     "returns_search",
+    "returns_get",
     "refunds_get",
     "discounts_get",
     "discounts_search",
     "metafields_list",
     "settings_load",
+    // Shipping: the policy, a cart's rates and the carrier service's state. Preview and status
+    // may refresh the app's own 5-minute copy of the delivery profile's grid (Shopify's data,
+    // keyed by the profile, never by the call's arguments); nothing of the org's is written.
+    "shipping_rules_get",
+    "shipping_rates_preview",
+    "carrier_service_status",
   ],
   social: [
     "findings_list",

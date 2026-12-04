@@ -104,10 +104,9 @@ final class LiveAgentClient: AgentClient {
             var body: [String: Kotlinx_serialization_jsonJsonElement] = [:]
             for (key, value) in fields {
                 // A field that cannot be sent as JSON fails the save: nothing is dropped silently.
-                guard let data = try? JSONSerialization.data(withJSONObject: ["v": value.any]),
+                guard let data = try? JSONSerialization.data(withJSONObject: value.any, options: [.fragmentsAllowed]),
                       let text = String(data: data, encoding: .utf8),
-                      let wrapped = SwiftJson.shared.parseObject(text: text),
-                      let element = wrapped["v"]
+                      let element = SwiftJson.shared.parseValue(text: text)
                 else { throw CoreFailure.rejected(status: 422, code: EditField.invalidCode) }
                 body[key] = element
             }

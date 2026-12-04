@@ -18,7 +18,7 @@ const K = drizzleSql.raw(schemaRef("kernel"))
 
 /**
  * A mail draft held by an auto-reply does not lapse while it waits: its deadline moves to the
- * hold's end plus the window it was first given, so it comes back to Home with time to decide.
+ * hold's end plus the window it was first given (the same window at every later hold), so it comes back to Home with time to decide.
  * True when the deadline moved (nothing expires now).
  */
 async function extendWhileHeld(orgId: string, requestId: string): Promise<boolean> {
@@ -41,10 +41,16 @@ async function extendWhileHeld(orgId: string, requestId: string): Promise<boolea
     return false
   }
   if (!until || until.getTime() <= Date.now()) return false
+  // The first window is kept in the row's metadata on the first extension: once expires_at has
+  // moved, expires_at - created_at also counts the hold, and would grow with every later hold.
   await withPrivilegedDb(orgId, "approval-expiry-held-extend", (tx) =>
     tx.execute(drizzleSql`
       UPDATE ${K}.approval_requests
-         SET expires_at = ${until.toISOString()}::timestamptz + (expires_at - created_at)
+         SET expires_at = ${until.toISOString()}::timestamptz + make_interval(secs => COALESCE(
+               (metadata->>'heldWindowSeconds')::float8, EXTRACT(EPOCH FROM (expires_at - created_at)))),
+             metadata = CASE WHEN metadata ? 'heldWindowSeconds' THEN metadata
+               ELSE metadata || jsonb_build_object('heldWindowSeconds', EXTRACT(EPOCH FROM (expires_at - created_at)))
+             END
        WHERE org_id = ${orgId}::uuid AND id = ${requestId}::uuid AND status = 'pending'`),
   )
   return true

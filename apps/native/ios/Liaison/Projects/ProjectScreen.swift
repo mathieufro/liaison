@@ -52,6 +52,7 @@ struct ProjectScreen: View {
                     lostReason = ""
                 }
             }
+            .addOnSlot("project:detail:panel")
             .accessibilityIdentifier("project-screen")
     }
 
@@ -102,6 +103,7 @@ struct ProjectScreen: View {
             }
             if model.isPipeline, let deals = model.deals { Text(Self.dealLine(deals)).font(.footnote).foregroundStyle(.secondary) }
             filterChips
+            AddOnSlotChips(slot: "project:detail:panel", entityId: project.id)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
@@ -291,21 +293,27 @@ struct BoardView: View {
         let lanes = model.lanes
         VStack(spacing: 0) {
             if !wide && lanes.count > 1 { statusPicker(lanes) }
-            ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: wide ? 12 : 0) {
-                    ForEach(lanes) { lane in
-                        LaneView(model: model, lane: lane, wide: wide)
-                            .containerRelativeFrame(.horizontal) { length, _ in wide ? min(320, length) : length }
-                            .containerRelativeFrame(.vertical)
-                            .id(lane.id)
+            // Each lane is as tall as the board below the header. Measured here rather than with
+            // `containerRelativeFrame(.vertical)`: beside a list (iPad) that container is the
+            // whole split column, and the lanes were drawn a header's height lower than their
+            // frames, under a band of empty board.
+            GeometryReader { board in
+                ScrollView(.horizontal) {
+                    LazyHStack(alignment: .top, spacing: wide ? 12 : 0) {
+                        ForEach(lanes) { lane in
+                            LaneView(model: model, lane: lane, wide: wide)
+                                .containerRelativeFrame(.horizontal) { length, _ in wide ? min(320, length) : length }
+                                .frame(height: board.size.height)
+                                .id(lane.id)
+                        }
                     }
+                    .scrollTargetLayout()
+                    .padding(.horizontal, wide ? 12 : 0)
                 }
-                .scrollTargetLayout()
-                .padding(.horizontal, wide ? 12 : 0)
+                .scrollPosition(id: $shown)
+                .scrollTargetBehavior(.viewAligned)
+                .scrollIndicators(.hidden)
             }
-            .scrollPosition(id: $shown)
-            .scrollTargetBehavior(.viewAligned)
-            .scrollIndicators(.hidden)
         }
         .background(LiaisonColor.screenBackground)
         .accessibilityElement(children: .contain)
@@ -322,7 +330,7 @@ struct BoardView: View {
                         Button {
                             withAnimation(.snappy) { shown = lane.id }
                         } label: {
-                            Text(String(format: String(localized: "native.projects.laneCount"), lane.status.label, "\(lane.tasks.count)"))
+                            Text(String(format: String(localized: "native.projects.laneCount"), ProjectStatusText.display(lane.status.label), "\(lane.tasks.count)"))
                                 .font(.subheadline.weight(selected ? .semibold : .regular))
                         }
                         .buttonStyle(.bordered)
@@ -369,7 +377,7 @@ struct LaneView: View {
                     }
                 } header: {
                     HStack {
-                        Text(lane.status.label).font(.headline)
+                        Text(verbatim: ProjectStatusText.display(lane.status.label)).font(.headline)
                         Text(lane.tasks.count, format: .number).font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
                         Spacer(minLength: 0)
                     }
@@ -411,7 +419,7 @@ struct MoveMenuItems: View {
         if !targets.isEmpty {
             Menu("native.projects.moveTo") {
                 ForEach(targets) { status in
-                    Button(status.label) { Task { await model.move(task.id, to: status.id) } }
+                    Button(ProjectStatusText.display(status.label)) { Task { await model.move(task.id, to: status.id) } }
                 }
             }
         }
@@ -523,18 +531,21 @@ struct DealBoardView: View {
 
     var body: some View {
         if let board = model.deals {
-            ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: wide ? 12 : 0) {
-                    ForEach(board.columns) { column in
-                        dealColumn(column, board: board)
-                            .containerRelativeFrame(.horizontal) { length, _ in wide ? min(320, length) : length }
-                            .containerRelativeFrame(.vertical)
+            // Columns as tall as the board, measured (see BoardView: not the split column's height).
+            GeometryReader { area in
+                ScrollView(.horizontal) {
+                    LazyHStack(alignment: .top, spacing: wide ? 12 : 0) {
+                        ForEach(board.columns) { column in
+                            dealColumn(column, board: board)
+                                .containerRelativeFrame(.horizontal) { length, _ in wide ? min(320, length) : length }
+                                .frame(height: area.size.height)
+                        }
                     }
+                    .scrollTargetLayout()
                 }
-                .scrollTargetLayout()
+                .scrollTargetBehavior(.viewAligned)
+                .scrollIndicators(.hidden)
             }
-            .scrollTargetBehavior(.viewAligned)
-            .scrollIndicators(.hidden)
             .background(LiaisonColor.screenBackground)
             .safeAreaInset(edge: .bottom) { undoBar }
             .accessibilityElement(children: .contain)

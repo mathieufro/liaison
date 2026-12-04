@@ -163,14 +163,10 @@ export const REVIEWED_OUTSIDE_ROUTES: Record<string, string> = {
     "link ingest job: the privileged default runs in the job payload's org",
   "apps/api/src/cli/provisioners/types.ts#buildProvisionContext.priv":
     "provisioning CLI: ctx.orgId starts empty and is set from resolveOrgId before any write",
-  "apps/api/src/db/privileged.ts#withPrivilegedDb":
-    "the privileged helper's own SET ROLE: every call site of it is enumerated and classified here",
   "apps/api/src/db/privileged.ts#privilegedFrom":
     "the privileged helper's own SET LOCAL ROLE liaison_admin on the caller's transaction, restored to the caller role checked against /^liaison_[a-z_]+$/ (privileged.ts:197-205). Its withPrivilegedDb fallback takes the org the caller's own RLS transaction runs in: countTeamReferences (setContactSharing, after loadVisible in params.orgId), sameOwnerNoWiderGrants (authorizeMerge, after the merged rows were read FOR UPDATE in params.orgId) and ensureBaseAgentOnTx (sendMessage's params.orgId, the thread write's org)",
   "apps/api/src/modules/apps/activation.ts#withActivationLockTx":
     "the nil org on purpose: the transaction only holds an app's activation advisory lock (app-activate:<name>, server-wide, no org) and reads no org data; everything it guards runs in transactions of its own",
-  "apps/api/src/db/privileged.ts#runOnPrivilegedPool":
-    "the privileged pool's own SET LOCAL ROLE, shared by withPrivilegedDb's default pool, withSystemDb and withSchemaAdmin (migrations and app DDL): it is module-private, its org id is theirs (null for withSystemDb and withSchemaAdmin), and every call site of those helpers is enumerated and classified here",
   "apps/api/src/infra/events/outbox-worker.ts#adminExec":
     "outbox worker's own role switch for fixed outbox statements",
   "apps/api/src/lib/server.ts#message":
@@ -264,14 +260,20 @@ export const REVIEWED_OUTSIDE_ROUTES: Record<string, string> = {
 }
 
 /**
- * Entries above reviewed for having no product caller: the product files that use each function,
- * pinned. src/db/privileged-org-source.test.ts fails on a new caller, so no caller can pass
- * unreviewed: rewrite the entry for that caller's org id, then add it here.
+ * Entries reviewed for having no product caller, or for the callers they name: the product files
+ * that use each function, pinned. src/db/privileged-org-source.test.ts fails on a new caller, so
+ * no caller can pass unreviewed: rewrite the entry for that caller's org id, then add it here.
  */
 export const REVIEWED_CALLERS: Record<string, readonly string[]> = {
   "apps/api/src/modules/agent/runtime/tool-card-store.ts#clearToolCardsByKey": [],
   "apps/api/src/modules/apps/org-features.ts#setOrgAppFeature": [
     "apps/api/src/modules/apps/org-features.ts",
+  ],
+  "apps/api/src/db/privileged.ts#withPrivilegedReadReusingHeld": [
+    "apps/api/src/apps/tickets/portal-routing.ts",
+    "apps/api/src/modules/agent/scopes/taint-approval-audience.ts",
+    "apps/api/src/modules/attention/translator.ts",
+    "apps/api/src/modules/users/away.ts",
   ],
 }
 
@@ -341,6 +343,8 @@ export const REVIEWED_ORIGINS: Record<string, string> = {
     "the demo tier's org entry: an org already under the caller's slug is only read (its demo marker, fresh) to refuse it unless it is a demo org (demoMarkRefusal); every write uses the org the org factory's provisioning pass returns (provisionOrgShell), stamped with the demo marker before any account exists",
   "apps/api/src/seed/tiers/demo/replace-demo-org.ts#replaceSeededDemoOrg":
     "an operator's `liaison seed --tier lively --replace` or `seed --tier demo --variant visitor --reset` (refused on a public demo box): the org under the slug the operator named is purged only when its row is of class demo, carries the demo marker and is no customer's or the operator's, re-read fresh before the purge and again by purgeOrg's assertAllowed before every destructive step",
+  "apps/api/src/seed/tiers/lively/seed-lively.ts#runSeedLivelyCli":
+    "an operator's `liaison seed --tier lively` (--all-catalog-apps, --app-package): the extra apps install into result.world.orgId, the org seedLivelyWorld just seeded: the one seedDemoOrg (a reviewed origin) provisioned or adopted under the operator's --slug, or the org of the single account the operator's --admin email names; only once that seed completed",
   "apps/api/src/seed/tiers/lively/seed-lively.ts#seedLivelyLayers":
     "the lively tier's entry: every activity write goes to world.orgId, the org seedDemoWorld (whose seedDemoOrg is a reviewed origin) just provisioned or adopted under the caller's slug and stamped with the demo marker",
   "apps/api/src/seed/tiers/standard/seed-standard.ts#seedStandardWorld":

@@ -10,6 +10,15 @@ import XCTest
 /// (move with Undo), dated hours (partial asks first), and core links to app destinations.
 @MainActor
 final class ProjectsTests: XCTestCase {
+    /// Seeded columns are stored as tokens: the board reads them as words (P8 walk showed
+    /// "in_progress"); a column someone named is only tidied.
+    func testStatusesReadAsWords() {
+        XCTAssertEqual(ProjectStatusText.display("in_progress"), "In progress")
+        XCTAssertEqual(ProjectStatusText.display("backlog"), "Backlog")
+        XCTAssertEqual(ProjectStatusText.display("needs_review"), "Needs review")
+        XCTAssertEqual(ProjectStatusText.display("Qualified"), "Qualified")
+    }
+
     private func stub() -> StubProjectsClient { StubProjectsClient() }
 
     // ---- home ----------------------------------------------------------------------

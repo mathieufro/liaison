@@ -1,0 +1,1 @@
+a sub-agent's tool_search names a tool on its deny list locked as not among its tools, with what to do, and never loads it -> apps/api/src/modules/agent/subruns/subrun-worker.ts:460-469 ; apps/api/src/modules/agent/tools/tool-search.ts:788-797 ; apps/api/src/modules/agent/tools/tool-search.ts:676-694

@@ -28,8 +28,15 @@
 //       approval; the invoicing-side gate already covered approval). Failure
 //       → email_failed deferred row.
 
+import { viesNoEgressWords } from "../buyer-vat"
 import type { CrossAppExecuteTool } from "../cross-app"
-import { park, resolveOpenParks } from "../deferred"
+import {
+  park,
+  raiseViesWaitAttention,
+  resolveOpenParks,
+  VIES_NO_EGRESS_REASON,
+  VIES_WAIT_KIND,
+} from "../deferred"
 import { type FxFetchCtx, FxRateUnavailableError, fxRateDate, warmFxRate } from "../einvoicing/fx"
 import { EINVOICE_IDENTITY_PARK_KIND, raiseIdentityAttention } from "../einvoicing/gate"
 import { ensureDerivedIdentity } from "../einvoicing/identity-derive"
@@ -46,6 +53,9 @@ import {
   type PreviewedDocument,
   type PreviewParent,
   previewDocument,
+  STANDING_WORDS,
+  VatIdUnverifiedRefusal,
+  waitsOnVies,
 } from "../issue"
 import { civilDateOf, type IssueDateParts, issueDateParts } from "../issue-date"
 import { deliveryFileId } from "../legal-originals/delivery"
@@ -173,7 +183,13 @@ export interface OrderPaidPayload {
    *    Shopify reported for it (a line Shopify reported at zero is zero).
    *  - `as_computed`: every line takes the tax treatment's own rate; Shopify's rates are ignored.
    */
-  tax_override?: { mode: TaxOverrideMode; deferred_id: string }
+  tax_override?: {
+    mode: TaxOverrideMode
+    deferred_id: string
+    /** A park on a buyer VAT number VIES does not confirm, decided `as_computed`: the sale is
+     *  issued without that number, charging the VAT a buyer with none owes. */
+    without_vat_id?: boolean
+  }
 }
 
 export type TaxOverrideMode = "shopify_reported" | "as_computed"
@@ -845,7 +861,9 @@ export async function issueOrderFlow(
 
   // Step 5 — fetch full order details from Shopify to enrich the payload.
   const enrichedOrder = src ? null : await tryFetchShopifyOrder(ctx, payload.id)
-  const customer = mergeCustomer(payload.customer, enrichedOrder)
+  const merged = mergeCustomer(payload.customer, enrichedOrder)
+  const customer =
+    merged && payload.tax_override?.without_vat_id ? { ...merged, vat_id: null } : merged
   // The human order reference to stamp on the invoice. The webhook carries it
   // (`name`), but a payload adapted by an OLDER shopify-app build -- or replayed
   // from a deferred row written before this field existed -- does not, so the
@@ -1461,12 +1479,76 @@ export async function issueOrderFlow(
       source: supplyDate ? { supply_date: supplyDate } : null,
     }),
   )
+  // A VAT number VIES did not confirm never earns the reverse charge; nothing issued and no
+  // number used (every split shares the buyer, so the first one stops here). VIES not reachable
+  // (an outage with no recent confirmation of this buyer's number, or no outbound access to VIES
+  // at all): the order waits for VIES and the retry sweep issues it once VIES answers; Home hears
+  // of it at once when only an admin can help, after a day of outage otherwise. Invalid, rejected
+  // as written, or another member state's number: a person decides (a tax review). A preview goes
+  // the same way, so it says what the run would do.
+  const parkVatRefusal = async (err: VatIdUnverifiedRefusal): Promise<OrderPaidResult> => {
+    const code = err.error.code
+    if (waitsOnVies(code)) {
+      const noEgress = code === VIES_NO_EGRESS_REASON
+      const detail = noEgress
+        ? viesNoEgressWords(
+            err.vatId,
+            err.taxCountry,
+            `then the order is invoiced automatically. Not to wait: deferred_tax_override mode as_computed issues it without the number, charging ${err.taxCountry} VAT`,
+          )
+        : `VIES, the EU's VAT number service, cannot be reached right now, so the buyer's VAT number ${err.vatId} cannot be confirmed for the reverse charge. The order is invoiced automatically once VIES answers. Not to wait: deferred_tax_override mode as_computed issues it without the number, charging ${err.taxCountry} VAT.`
+      const def = await park(
+        { db: ctx.db },
+        {
+          event_id: parkId,
+          event_payload_json: parkBodyOf(parkPayload),
+          status: "awaiting_dependency",
+          reason: code,
+          blocked_on: {
+            kind: VIES_WAIT_KIND,
+            counterparty_country: err.taxCountry,
+            vat_id: err.vatId,
+            sale_label: `Shopify order ${orderNumber ?? parkPayload.id}`,
+            detail,
+          },
+        },
+      )
+      if (noEgress) {
+        const row = (await ctx.db.findMany("deferred_events", {
+          where: { id: def.id },
+          limit: 1,
+        })) as Array<Record<string, unknown>>
+        const blocked = (row[0]?.blocked_on as Record<string, unknown> | undefined) ?? {}
+        await raiseViesWaitAttention(ctx, { id: def.id, blocked_on: blocked })
+      }
+      return { status: "deferred", deferred_id: def.id, reason: "awaiting_dependency" }
+    }
+    const why =
+      err.standing === "unavailable" || err.standing === "no_egress"
+        ? "VIES cannot confirm it"
+        : STANDING_WORDS[err.standing]
+    return parkForTaxReview(ctx, parkPayload, orderNumber, src, {
+      status: "awaiting_data",
+      reason: code,
+      blocked_on: {
+        kind: "tax_rate",
+        treatment: "eu_reverse_charge",
+        counterparty_country: err.taxCountry,
+        vat_id: err.vatId,
+        detail:
+          `the buyer's VAT number ${err.vatId} is not validated (${why}), so the order cannot be invoiced under the reverse charge (0 % VAT). ` +
+          `If the buyer has another, valid VAT number, invoice the order by hand with it (invoice_create_and_issue with shopify_order_id) and dismiss this park; ` +
+          `otherwise deferred_tax_override mode as_computed invoices it without that number, charging ${err.taxCountry} VAT.`,
+      },
+    })
+  }
   if (ctx.preview) {
     // A preview: the very inputs the issue below would take, rendered unnumbered, nothing written.
     const documents: PreviewedDocument[] = []
     for (const split of splits) {
-      documents.push(
-        await previewDocument(
+      let previewed: PreviewedDocument
+      try {
+        previewed = await previewDocument(
           ctx,
           buildIssueInput(split.scope, split.items, when, paidAt),
           ctx.preview.filename(split.scope),
@@ -1474,8 +1556,12 @@ export async function issueOrderFlow(
             render: ctx.preview.render !== false,
             parent: ctx.preview.parent?.(split.scope) ?? null,
           },
-        ),
-      )
+        )
+      } catch (err) {
+        if (err instanceof VatIdUnverifiedRefusal) return parkVatRefusal(err)
+        throw err
+      }
+      documents.push(previewed)
     }
     return { status: "preview", documents }
   }
@@ -1485,6 +1571,7 @@ export async function issueOrderFlow(
     try {
       issueResult = await issueDocument(ctx, issueInput)
     } catch (err) {
+      if (err instanceof VatIdUnverifiedRefusal) return parkVatRefusal(err)
       // A foreign-currency e-invoice the ECB could not price is refused before numbering (its
       // Factur-X needs the EUR VAT total). Defer it: the deferred retry re-runs this handler,
       // which warms the rate again. Nothing of this split was persisted.

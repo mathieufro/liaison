@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 
+import { createHash } from "node:crypto"
 import { isOutboundOp } from "@liaison/app-sdk/contracts"
 import {
   type ApprovalRequestStatus,
@@ -14,6 +15,7 @@ import type { SchemaObject } from "ajv"
 import { and, sql as drizzleSql, eq, inArray } from "drizzle-orm"
 import { HTTPException } from "hono/http-exception"
 import { extractRows, type PrivilegedDb, type RlsClient } from "~/db"
+import { advisoryXactLock } from "~/db/advisory-lock"
 import { withPrivilegedDb } from "~/db/privileged"
 import type { ActorContext, RlsSession } from "~/db/rls"
 import { createRlsSession, withRlsContext } from "~/db/rls"
@@ -21,7 +23,6 @@ import { schemaRef } from "~/db/schema-ref"
 import { logFailure } from "~/lib/failure-severity"
 import { nextApprovalHandle } from "~/lib/handle"
 import { appsLogger as log } from "~/lib/logger"
-import { quoteIdent } from "~/lib/sql-utils"
 import {
   callerSafeDbError,
   describeDbError,
@@ -89,9 +90,11 @@ import {
   refNotFoundMessage,
   refSpanMessage,
   refUnknownOutputMessage,
+  runAfterHint,
   sequencingHint,
 } from "~/modules/apps/ref-messages"
 import { revealDeclaredSecrets } from "~/modules/apps/reveal-secrets"
+import { RUN_AFTER_ARG, takeRunAfter } from "~/modules/apps/run-after"
 import { resolveToolTimeoutMs } from "~/modules/apps/run-limits"
 import { withAppDimensionAliases } from "~/modules/apps/runtime-helpers"
 import { loadBundle } from "~/modules/apps/sandbox/bundle-loader"
@@ -197,6 +200,13 @@ import {
   TAINT_DISCLOSURE_EXTERNAL_CLIENT_KEY,
 } from "~/modules/agent/scopes/post-disclosure"
 import { checkToolScopes, resolveRequiredScopes } from "~/modules/agent/scopes/required-scopes"
+import {
+  idsAtPath,
+  restrictedRoomFloor,
+  restrictedStampOf,
+  roomWithheldRefusal,
+  writeHeldBack,
+} from "~/modules/agent/scopes/restricted-room-floor"
 import { resolveRoomFloor } from "~/modules/agent/scopes/room-floor"
 import {
   carriesNoTurnContent,
@@ -304,7 +314,11 @@ import {
   orgFeaturesUnreadable,
   primeOrgApps,
 } from "~/modules/apps/org-apps"
-import { featureOffAnswer, settleFeatureRecomputes } from "~/modules/apps/org-features"
+import {
+  featureOffAnswer,
+  featureOffToolError,
+  settleFeatureRecomputes,
+} from "~/modules/apps/org-features"
 import type { CandidateCredentials } from "~/modules/apps/sandbox/bridge/context"
 import {
   declaresPersonalAgentOnlyRows,
@@ -320,7 +334,7 @@ import {
 } from "~/modules/permissions/eligible-approvers"
 import { type MissingAccessDetails, missingAccessError } from "~/modules/permissions/missing-access"
 import { hasScope, loadEffectivePermissions } from "~/modules/permissions/permissions"
-import { explainedRefusal, explainRefusal, refusalText } from "~/modules/permissions/refusal"
+import { explainRefusal, refusalText } from "~/modules/permissions/refusal"
 import { filterResponse, returnsDimensionDefs } from "~/modules/permissions/response-filter"
 import {
   restrictedListNotice,
@@ -494,12 +508,13 @@ async function gatedAgentNotesFor(
 }
 
 /** Agent-facing outputs token map + self-teaching hint for a gated block.
- *  Returns {} when the tool declares no referenceableOutputs. */
+ *  A tool that declares no referenceableOutputs gets only the hint to wait for it (`run_after`). */
 function buildSequencingOutputs(
   tool: Pick<NonNullable<ReturnType<typeof toolRegistry.get>>, "referenceableOutputs">,
   approvalRequestId: string,
 ): { outputs?: Record<string, string>; hint?: string } {
-  if (!tool.referenceableOutputs || tool.referenceableOutputs.length === 0) return {}
+  if (!tool.referenceableOutputs || tool.referenceableOutputs.length === 0)
+    return { hint: runAfterHint(approvalRequestId) }
   return {
     outputs: Object.fromEntries(
       tool.referenceableOutputs.map((k) => [k, buildRefToken(approvalRequestId, k)]),
@@ -573,6 +588,12 @@ export interface ExecuteToolCoreOptions extends ExecuteToolParams {
   // origin now fails to compile instead of silently reading as a human click.
   origin: ToolOrigin
   callChain?: string[]
+  /**
+   * The earlier parked calls this one must run after, from the reserved
+   * `run_after` argument (already stripped from `params`): set by
+   * `executeToolCore` itself, never by a caller.
+   */
+  sequenceAfter?: FoundRef[]
   /**
    * The sandbox execution this call was dispatched FROM, as a per-execution id
    * (the sandbox bridge's `ctx.executeTool` passes the token of the execution
@@ -753,6 +774,8 @@ interface CreateApprovalRequestOpts {
   threadId: string
   toolName: string
   toolParams: unknown
+  /** Re-checked under its lock in the insert's transaction; a hit writes nothing. */
+  stagingGuard?: ApprovalStagingGuard
   /**
    * Set only by host code that knows the request is about a personal resource of this person
    * (a reply that came into their own mailbox): they alone decide it, as a declared
@@ -1000,6 +1023,8 @@ export function personRefusalError(
 export async function computeSkipGate(a: {
   gated: boolean
   isDirectHumanCall: boolean
+  /** The call names earlier parked calls it runs after (`run_after`): it defers like an @ref step. */
+  sequenceAfter?: boolean
   /** A person's own call: whether they hold every one of the tool's OWN
    *  `requiredScopes` (checkToolScopes). This, not the approve scope, decides
    *  whether their call runs. Read only when `isDirectHumanCall`. */
@@ -1117,7 +1142,7 @@ export async function computeSkipGate(a: {
   // BEFORE the non-gated skip AND the human-approver bypass so an @ref step is
   // never executed inline. (Also keeps the pre-existing invariant that an @ref
   // step can never be auto-approved by a loosen policy.)
-  const mustSequence = findRefTokens(a.validatedParams).length > 0
+  const mustSequence = findRefTokens(a.validatedParams).length > 0 || a.sequenceAfter === true
   const base = {
     effectiveGated: composed.gated,
     mustSequence,
@@ -1390,31 +1415,39 @@ async function findExistingPendingApprovalByDedupeKey(args: {
    *  (null = none). Anyone else's pending approval is never restaged. */
   sameRequester?: { requestedBy: string; agentId: string | null; routineId: string | null }
 }): Promise<string | null> {
+  return withPrivilegedDb(args.orgId, "gated-approval-dedupe-lookup", (tx) =>
+    pendingApprovalByDedupeKeyIn(tx, args),
+  )
+}
+
+/** `findExistingPendingApprovalByDedupeKey`'s query, in the caller's transaction. */
+async function pendingApprovalByDedupeKeyIn(
+  tx: PrivilegedDb,
+  args: Parameters<typeof findExistingPendingApprovalByDedupeKey>[0],
+): Promise<string | null> {
   const who = args.sameRequester
-  return withPrivilegedDb(args.orgId, "gated-approval-dedupe-lookup", async (tx) => {
-    const rows = await tx
-      .select({ id: approvalRequests.id })
-      .from(approvalRequests)
-      .where(
-        and(
-          eq(approvalRequests.orgId, args.orgId),
-          eq(approvalRequests.toolName, args.toolName),
-          eq(approvalRequests.status, "pending"),
-          // tool_params->>'<keyParam>' = '<keyValue>' — match the staged action's id.
-          drizzleSql`${approvalRequests.toolParams}->>${args.keyParam} = ${args.keyValue}`,
-          ...(who
-            ? [
-                eq(approvalRequests.requestedBy, who.requestedBy),
-                drizzleSql`${approvalRequests.agentId} IS NOT DISTINCT FROM ${who.agentId}::uuid`,
-                drizzleSql`${approvalRequests.metadata}->>'originRoutineId' IS NOT DISTINCT FROM ${who.routineId}::text`,
-              ]
-            : []),
-        ),
-      )
-      .orderBy(approvalRequests.createdAt)
-      .limit(1)
-    return rows[0]?.id ?? null
-  })
+  const rows = await tx
+    .select({ id: approvalRequests.id })
+    .from(approvalRequests)
+    .where(
+      and(
+        eq(approvalRequests.orgId, args.orgId),
+        eq(approvalRequests.toolName, args.toolName),
+        eq(approvalRequests.status, "pending"),
+        // tool_params->>'<keyParam>' = '<keyValue>' — match the staged action's id.
+        drizzleSql`${approvalRequests.toolParams}->>${args.keyParam} = ${args.keyValue}`,
+        ...(who
+          ? [
+              eq(approvalRequests.requestedBy, who.requestedBy),
+              drizzleSql`${approvalRequests.agentId} IS NOT DISTINCT FROM ${who.agentId}::uuid`,
+              drizzleSql`${approvalRequests.metadata}->>'originRoutineId' IS NOT DISTINCT FROM ${who.routineId}::text`,
+            ]
+          : []),
+      ),
+    )
+    .orderBy(approvalRequests.createdAt)
+    .limit(1)
+  return rows[0]?.id ?? null
 }
 
 /**
@@ -1430,24 +1463,74 @@ async function findIdenticalWaitingApproval(args: {
   requestedBy: string
   toolParams: unknown
 }): Promise<string | null> {
-  return withPrivilegedDb(args.orgId, "gated-approval-identical-lookup", async (tx) => {
-    const rows = await tx
-      .select({ id: approvalRequests.id })
-      .from(approvalRequests)
-      .where(
-        and(
-          eq(approvalRequests.orgId, args.orgId),
-          eq(approvalRequests.originatingThreadId, args.threadId),
-          eq(approvalRequests.toolName, args.toolName),
-          eq(approvalRequests.requestedBy, args.requestedBy),
-          inArray(approvalRequests.status, ["pending", "deferred"]),
-          drizzleSql`${approvalRequests.toolParams} = ${JSON.stringify(args.toolParams ?? {})}::jsonb`,
-        ),
-      )
-      .orderBy(approvalRequests.createdAt)
-      .limit(1)
-    return rows[0]?.id ?? null
-  })
+  return withPrivilegedDb(args.orgId, "gated-approval-identical-lookup", (tx) =>
+    identicalWaitingApprovalIn(tx, args),
+  )
+}
+
+/** `findIdenticalWaitingApproval`'s query, in the caller's transaction. */
+async function identicalWaitingApprovalIn(
+  tx: PrivilegedDb,
+  args: Parameters<typeof findIdenticalWaitingApproval>[0],
+): Promise<string | null> {
+  const rows = await tx
+    .select({ id: approvalRequests.id })
+    .from(approvalRequests)
+    .where(
+      and(
+        eq(approvalRequests.orgId, args.orgId),
+        eq(approvalRequests.originatingThreadId, args.threadId),
+        eq(approvalRequests.toolName, args.toolName),
+        eq(approvalRequests.requestedBy, args.requestedBy),
+        inArray(approvalRequests.status, ["pending", "deferred"]),
+        drizzleSql`${approvalRequests.toolParams} = ${JSON.stringify(args.toolParams ?? {})}::jsonb`,
+      ),
+    )
+    .orderBy(approvalRequests.createdAt)
+    .limit(1)
+  return rows[0]?.id ?? null
+}
+
+/**
+ * The staging guard: the look for an approval this call already waits under, run again in the
+ * transaction that would write the new row, under a lock on the call's identity. The first look
+ * (before the summary, the audience and the thread) runs unlocked, so two identical calls made at
+ * the same moment (one agent step firing the same gated tool twice) both found nothing and both
+ * inserted: two cards for one action, and approving the second ran it again. Under the lock the
+ * second waits for the first's commit and finds its row. `hit` names the row it found.
+ */
+interface ApprovalStagingGuard {
+  lockName: string
+  find: (tx: PrivilegedDb, guard: ApprovalStagingGuard) => Promise<string | null>
+  hit: string | null
+  /** The found row is another requester's, which this call may not restage: it is refused. */
+  refusedBy: string | null
+}
+
+/** Takes the guard's lock in `tx` and answers the row this call already waits under, if any. */
+async function claimStagingGuard(
+  tx: PrivilegedDb,
+  guard: ApprovalStagingGuard | undefined,
+): Promise<string | null> {
+  if (!guard) return null
+  await tx.execute(advisoryXactLock(guard.lockName))
+  guard.refusedBy = null
+  guard.hit = await guard.find(tx, guard)
+  return guard.hit
+}
+
+/** The params' identity for a lock name: key order does not count, as for jsonb equality. */
+function paramsDigest(params: unknown): string {
+  const json = JSON.stringify(params ?? {}, (_key, value: unknown) =>
+    value !== null && typeof value === "object" && !Array.isArray(value)
+      ? Object.fromEntries(
+          Object.entries(value as Record<string, unknown>).sort(([a], [b]) =>
+            a < b ? -1 : a > b ? 1 : 0,
+          ),
+        )
+      : value,
+  )
+  return createHash("sha256").update(json).digest("hex")
 }
 
 /**
@@ -1863,6 +1946,7 @@ async function createApprovalRequest(opts: CreateApprovalRequestOpts): Promise<s
   for (let attempt = 0; ; attempt++) {
     try {
       await withPrivilegedDb(orgId, "create-approval-request", async (tx) => {
+        if ((await claimStagingGuard(tx, opts.stagingGuard)) !== null) return
         const handle = await nextApprovalHandle(tx, orgId)
 
         // The approval always surfaces on its originating thread. There is no
@@ -2205,6 +2289,9 @@ async function createApprovalRequest(opts: CreateApprovalRequestOpts): Promise<s
     }
   }
 
+  // The call already waits under an approval (staging guard): nothing was written.
+  if (opts.stagingGuard?.hit) return opts.stagingGuard.hit
+
   // A ROUTINE'S ASK, IN THE CONVERSATION THE ROUTINE POSTS TO (routine-report.ts):
   // the same request drawn as a card there too, after the row is committed so
   // the card can load it. Its handle is read back: the loop above allocates it.
@@ -2350,6 +2437,8 @@ async function resolveBundleForRefs(
     // failure. Closes the "dumb model gets a token that won't resolve" hole.
     const rowById = new Map(rows.map((r) => [r.id, r]))
     for (const ref of refs) {
+      // A `run_after` step cites no value: there is no key to check.
+      if (ref.outputKey === "") continue
       const row = rowById.get(ref.approvalId)
       if (!row) continue // unreachable — rows.length === ids.length asserted above
       const [refApp, refName] = row.tool_name.split(":")
@@ -2482,13 +2571,16 @@ export function turnToolBundlesOf(
 /**
  * Stages one gated call of `key` in the turn: as a step of the turn's request for that tool when
  * one is still open (`join` answers the step's id, or null when the request was decided in the
- * meantime), else as a new request (`standalone`) that later calls join.
+ * meantime), else as a new request (`standalone`) that later calls join. When `reused` answers
+ * true, the call answered with an approval that already waited (staging guard): the turn's
+ * request stays as it was and the call is not a step of it.
  */
 export async function stageInTurnBundle(
   bundles: Map<string, Promise<TurnToolBundle | null>>,
   key: string,
   standalone: () => Promise<string>,
   join: (tail: TurnToolBundle) => Promise<string | null>,
+  reused: () => boolean = () => false,
 ): Promise<{ id: string; joined: boolean }> {
   const prior = bundles.get(key)
   let settle: (tail: TurnToolBundle | null) => void = () => {}
@@ -2503,12 +2595,16 @@ export async function stageInTurnBundle(
     if (tail) {
       const id = await join(tail)
       if (id) {
+        if (reused()) {
+          settle(tail)
+          return { id, joined: false }
+        }
         settle({ headId: tail.headId, lastId: id })
         return { id, joined: true }
       }
     }
     const id = await standalone()
-    settle({ headId: id, lastId: id })
+    settle(reused() ? tail : { headId: id, lastId: id })
     return { id, joined: false }
   } catch (err) {
     settle(tail)
@@ -2588,6 +2684,7 @@ export async function validateRefSources(
     // `referenceableOutputs` — pre-empt late cascade failures from typo'd keys.
     const rowById = new Map(rows.map((r) => [r.id, r]))
     for (const ref of refs) {
+      if (ref.outputKey === "") continue // a `run_after` step: no value, no key
       const row = rowById.get(ref.approvalId)
       if (!row) continue
       const [refApp, refName] = row.tool_name.split(":")
@@ -2712,6 +2809,8 @@ export async function createSequencedApprovalStep(args: {
   /** A step of a disclosure park routed to the requester alone (D348): owned and decided by
    *  them, like its head, and hidden from everyone else as its head is. */
   requesterDecidesAlone?: boolean
+  /** Re-checked under its lock in the insert's transaction; a hit writes nothing. */
+  stagingGuard?: ApprovalStagingGuard
 }): Promise<string> {
   const id = crypto.randomUUID()
   // Invariant K, as in createApprovalRequest: a sequenced mail send from an
@@ -2754,6 +2853,7 @@ export async function createSequencedApprovalStep(args: {
   for (let attempt = 0; ; attempt++) {
     try {
       await withPrivilegedDb(args.orgId, "create-sequenced-step", async (tx) => {
+        if ((await claimStagingGuard(tx, args.stagingGuard)) !== null) return
         // RESTAGE-IN-PLACE for deferred steps: a re-run of the same flow (a
         // routine tick replayed, an agent retrying after an upstream fix) whose
         // upstream head DEDUPED onto the existing pending head would otherwise
@@ -2998,6 +3098,7 @@ export async function createSequencedApprovalStep(args: {
       throw err
     }
   }
+  if (args.stagingGuard?.hit) return args.stagingGuard.hit
   return restagedId ?? id
 }
 
@@ -3637,6 +3738,14 @@ export async function executeToolHandler(
         : {}),
       requestApprovalImpl,
       parentExecutionToken: executionToken,
+      // Every hop this run opens is nested under it, whoever started the run. A run
+      // started outside executeToolCore (an approved handler's re-entry) arrives with
+      // no chain; without its own name here its `ctx.executeTool` hops read as
+      // top-level runs and queue for a sandbox process behind the very run that
+      // holds one and waits on them, until the queue bound fails the approval.
+      callChain: bridgeOptions?.callChain?.length
+        ? bridgeOptions.callChain
+        : [`${tool.appName}:${tool.name}`],
       upstreamTrace,
       // `ctx.db.insertNow` / `updateNow`: a fresh transaction under the run's
       // actor, committed at once, beside the one an approved or atomic run
@@ -4379,10 +4488,52 @@ function callToolRefTarget(
       `No tool named "${name}" is available to you, so nothing was staged. Call the tool by its exact name, with its arguments in "arguments".`,
     )
   }
-  return { toolName, params: args ?? {} }
+  // A `run_after` given beside `name` belongs to the call it names.
+  const outerAfter = (params as Record<string, unknown> | null)?.[RUN_AFTER_ARG]
+  const innerParams = args ?? {}
+  if (
+    outerAfter !== undefined &&
+    innerParams !== null &&
+    typeof innerParams === "object" &&
+    !Array.isArray(innerParams) &&
+    !Object.hasOwn(innerParams, RUN_AFTER_ARG)
+  ) {
+    return { toolName, params: { ...innerParams, [RUN_AFTER_ARG]: outerAfter } }
+  }
+  return { toolName, params: innerParams }
+}
+
+/** True when a `kernel:call_tool` call carries `run_after`, beside `name` or in `arguments`. */
+function callToolRunsAfter(params: unknown): boolean {
+  const p = params as Record<string, unknown> | null
+  if (!p || typeof p !== "object") return false
+  const args = p.arguments as Record<string, unknown> | null
+  return (
+    Object.hasOwn(p, RUN_AFTER_ARG) ||
+    (args !== null && typeof args === "object" && Object.hasOwn(args, RUN_AFTER_ARG))
+  )
 }
 
 export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<ExecuteToolEnvelope> {
+  // `run_after` is the platform's, not the tool's: taken off the params before anything reads
+  // them (schema, handler, summarizer, payload), kept only to place the call after those steps.
+  if (opts.sequenceAfter === undefined && opts.toolName !== CALL_TOOL_CANONICAL) {
+    const taken = takeRunAfter(opts.params)
+    if (taken !== null) {
+      if ("error" in taken) {
+        return {
+          error: markRefusedBeforeRun(
+            { code: "invalid_ref", message: `invalid_ref: ${taken.error}`, retryable: true },
+            opts.toolName,
+          ),
+        }
+      }
+      return executeToolCore({ ...opts, params: taken.params, sequenceAfter: taken.refs })
+    }
+  }
+  const afterRefs = opts.sequenceAfter ?? []
+  /** The earlier steps this call depends on: the @ref tokens in `value`, and its `run_after`. */
+  const callRefs = (value: unknown): FoundRef[] => [...findRefTokens(value), ...afterRefs]
   const callChain = opts.callChain ?? []
   // A non-empty INCOMING chain means this dispatch was made from inside another
   // app's handler, which is still holding its sandbox worker while it awaits
@@ -4405,10 +4556,19 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
   // that tool's step, under its own gate, summary and scopes. `kernel:call_tool`
   // runs nothing itself, so staged as the step it approved "successfully" while
   // the write it stood for never ran.
-  if (opts.toolName === CALL_TOOL_CANONICAL && findRefTokens(opts.params).length > 0) {
+  // So is one that sequences it with `run_after` (beside `name` or in `arguments`).
+  if (
+    opts.toolName === CALL_TOOL_CANONICAL &&
+    (findRefTokens(opts.params).length > 0 || callToolRunsAfter(opts.params))
+  ) {
     const inner = callToolRefTarget(opts.orgId, opts.params)
     if ("error" in inner) return { error: inner.error }
-    return executeToolCore({ ...opts, toolName: inner.toolName, params: inner.params })
+    return executeToolCore({
+      ...opts,
+      toolName: inner.toolName,
+      params: inner.params,
+      sequenceAfter: undefined,
+    })
   }
 
   const colonIdx = opts.toolName.indexOf(":")
@@ -4581,17 +4741,8 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
         roomPeople,
       })
       if (withheldScope !== null) {
-        roomFrame.withheld = [...new Set([...(roomFrame.withheld ?? []), withheldScope])]
         log.info({ toolName: opts.toolName }, "Shared resource read withheld by the room")
-        return {
-          error: explainedRefusal({
-            kind: "room",
-            code: "E_ROOM_WITHHELD_RESOURCE",
-            reason: `tool ${opts.toolName}: NOT READ: this is shared with some people only, and not everyone in this conversation may read it, so it is not read here. Tell the person you cannot show it in this conversation.`,
-            wayForward:
-              "they can ask you in a direct message, or share your answer with this conversation from the card under it",
-          }),
-        }
+        return withheldByRoomRead(roomFrame, withheldScope, opts.toolName)
       }
     }
   }
@@ -4927,7 +5078,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
           (await sequencedStepWithinHeadAudience({
             orgId: opts.orgId,
             requesterUserId,
-            approvalIds: findRefTokens(opts.params).map((r) => r.approvalId),
+            approvalIds: callRefs(opts.params).map((r) => r.approvalId),
             taintScopes: knownTaint,
           }))
         if (!withinHead) {
@@ -4937,7 +5088,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
           const widened = await widenSequencedStepHeads({
             orgId: opts.orgId,
             requesterUserId,
-            approvalIds: findRefTokens(opts.params).map((r) => r.approvalId),
+            approvalIds: callRefs(opts.params).map((r) => r.approvalId),
             taintScopes: knownTaint,
           })
           if (!widened.ok) {
@@ -4966,7 +5117,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
         // or decide it. The requester and the members of the conversation its card surfaces in
         // are still judged (rule 6c): the card shows the draft to them before anyone decides.
         const draftReadScope = sharedSurfaceDraftReadScope(opts.toolName)
-        if (findRefTokens(opts.params).length > 0) {
+        if (callRefs(opts.params).length > 0) {
           const judged = await judgeSequencedStep()
           if (judged.park) taintForcedApprovalScopes = [...new Set(knownTaint)].sort()
           else {
@@ -5012,7 +5163,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
         taintForcedApprovalScopes === null &&
         !allowedBySinkReaders &&
         taintTool.gated !== true &&
-        findRefTokens(opts.params).length > 0
+        callRefs(opts.params).length > 0
       ) {
         const judged = await judgeSequencedStep()
         if (judged.park) taintForcedApprovalScopes = [...new Set(knownTaint)].sort()
@@ -5466,8 +5617,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
   if (isFeatureOffForTool(opts.orgId, tool)) {
     const settled = await settleFeatureRecomputes(opts.orgId)
     if (!approvedCrossAppCall && !(settled && !isFeatureOffForTool(opts.orgId, tool))) {
-      const { code, message, feature, next, retryable } = featureOffAnswer(opts.orgId, tool)
-      return { error: { code, message, retryable, status: 409, body: { feature, next } } }
+      return { error: featureOffToolError(opts.orgId, tool) }
     }
   }
 
@@ -5985,7 +6135,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
     !hostGated &&
     !paramGated &&
     !taintEscalated &&
-    findRefTokens(validatedParams).length === 0 &&
+    callRefs(validatedParams).length === 0 &&
     !currentRunContext()?.routineId &&
     !(await evaluateApprovalPolicy({
       orgId: opts.orgId,
@@ -6050,7 +6200,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
     taintDisclosureOnly &&
     taintForcedApprovalScopes !== null &&
     (!tool.sinkReadersResource || resourceReadRoutesToRequester)
-      ? taintDisclosureAuthority(restrictedAsReadScopes(taintForcedApprovalScopes))
+      ? taintDisclosureAuthority(restrictedAsReadScopes(taintForcedApprovalScopes), tool)
       : null
 
   // Dimension-constrained approvals: a gated tool may declare a CUSTOM decision
@@ -6212,7 +6362,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
       }),
     }
   }
-  if (taintForcedApprovalScopes !== null && findRefTokens(validatedParams).length === 0) {
+  if (taintForcedApprovalScopes !== null && callRefs(validatedParams).length === 0) {
     const refusal = await noTaintDeciderRefusal(restrictedAsReadScopes(taintForcedApprovalScopes))
     if (refusal) return refusal
   }
@@ -6315,6 +6465,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
     // A write the scope taint parks (rule 8) is gated for this call, whatever its declaration.
     gated: (tool.gated ?? false) || hostGated || paramGated || taintForcedApprovalScopes !== null,
     isDirectHumanCall,
+    sequenceAfter: afterRefs.length > 0,
     personHoldsToolScopes: scopeCheck.authorized,
     requesterCanApprove: callerCanApprove,
     orgId: opts.orgId,
@@ -6437,6 +6588,23 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
       )
       return effectiveThreadId
     }
+    // The fallback thread this call created for an approval it then did not write (the staging
+    // guard found the approval it waits under): removed, so no empty thread is left behind.
+    const dropUnusedApprovalThread = async (): Promise<void> => {
+      if (!autoCreatedApprovalId || !effectiveThreadId || effectiveThreadId === opts.threadId)
+        return
+      const threadId = effectiveThreadId
+      try {
+        await withPrivilegedDb(opts.orgId, "gated-tool-approval-thread-unused", (tx) =>
+          tx.execute(drizzleSql`
+            DELETE FROM ${K}.threads
+            WHERE id = ${threadId} AND org_id = ${opts.orgId}
+              AND created_from->>'entityId' = ${autoCreatedApprovalId}`),
+        )
+      } catch (err) {
+        log.warn({ err, orgId: opts.orgId, threadId }, "Unused approval thread was not removed")
+      }
+    }
     const baseSummary = await withRlsContext(actorForRls, (tx) =>
       generateApprovalSummary(
         opts.orgId,
@@ -6471,7 +6639,8 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
         : baseSummary
     // Scan the validated params for @ref tokens. If present, this gated call is a
     // sequenced step depending on a prior approval — link it into a bundle.
-    const refs = findRefTokens(validatedParams)
+    // ...or names it in `run_after` (a step that needs no value, only the order).
+    const refs = callRefs(validatedParams)
     // A sequenced step's summarizer saw the literal tokens (its params carry
     // `@ref:<uuid>:<key>` placeholders), so the card would show raw token noise
     // ("Stage return label for draft @ref:0b12…") to the human deciding the
@@ -6544,62 +6713,64 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
       // A tainted proposal restages only the SAME requester's pending row, and narrows it in
       // place to holders of the union taint (rule 8g, restage.ts): editing a pending payload is
       // not a disclosure, it stays pending under that approval.
-      if (dedupeKeyParam && dedupeKeyValue !== "") {
-        approvalRequestId = await findExistingPendingApprovalByDedupeKey({
-          orgId: opts.orgId,
-          toolName: opts.toolName,
-          keyParam: dedupeKeyParam,
-          keyValue: dedupeKeyValue,
-          // The identity createApprovalRequest would record on a new row.
-          ...(sameRequesterOnly || parkTaint !== null
-            ? {
-                sameRequester: {
-                  requestedBy: userId,
-                  agentId: persistableAgentId(actingAgentId),
-                  routineId: currentRunContext()?.routineId ?? null,
-                },
-              }
-            : {}),
-        })
+      // Any requester's pending approval for this key, and the one this call may restage.
+      const keyedAny =
+        dedupeKeyParam && dedupeKeyValue !== ""
+          ? {
+              orgId: opts.orgId,
+              toolName: opts.toolName,
+              keyParam: dedupeKeyParam,
+              keyValue: dedupeKeyValue,
+            }
+          : null
+      const keyedLookup = keyedAny && {
+        ...keyedAny,
+        // The identity createApprovalRequest would record on a new row.
+        ...(sameRequesterOnly || parkTaint !== null
+          ? {
+              sameRequester: {
+                requestedBy: userId,
+                agentId: persistableAgentId(actingAgentId),
+                routineId: currentRunContext()?.routineId ?? null,
+              },
+            }
+          : {}),
+      }
+      // Another requester's pending approval for this key refuses the call rather than being
+      // restaged (below); the staging guard refuses the same way when it finds one under its lock.
+      const refusesOthersPending = keyedLookup !== null && (sameRequesterOnly || parkTaint !== null)
+      if (keyedLookup) {
+        approvalRequestId = await findExistingPendingApprovalByDedupeKey(keyedLookup)
       }
       // ONE pending approval per keyed action, whoever staged it. A pending one this call may not
       // restage (another requester's, under `approvalDedupeSameRequester`, or any one when this
       // turn is tainted) is never overwritten, and it is not doubled either: the call is refused
       // naming it, so the caller can point the person at it or edit it. Walk 2026-10-19: a ticket
       // already holding a pending reply draft got a second one from the person's own agent.
-      if (
-        approvalRequestId === null &&
-        dedupeKeyParam &&
-        dedupeKeyValue !== "" &&
-        (sameRequesterOnly || parkTaint !== null)
-      ) {
-        const othersPending = await findExistingPendingApprovalByDedupeKey({
-          orgId: opts.orgId,
-          toolName: opts.toolName,
-          keyParam: dedupeKeyParam,
-          keyValue: dedupeKeyValue,
-        })
-        if (othersPending !== null) {
-          if (idemKey) await invalidateIdempotency(opts.orgId, opts.toolName, idemKey)
-          return {
-            error: {
-              code: "approval_already_pending",
-              message: alreadyPendingMessage({
-                toolName: opts.toolName,
-                keyParam: dedupeKeyParam,
-                keyValue: dedupeKeyValue,
-                approvalRequestId: othersPending,
-                editableFields: (
-                  approvalEditableFieldsRegistry.get([opts.orgId, appName, name]) ?? []
-                ).map((f) => f.field),
-              }),
-              retryable: false,
-              status: 409,
-            },
-          }
+      const alreadyPending = async (othersPending: string) => {
+        if (idemKey) await invalidateIdempotency(opts.orgId, opts.toolName, idemKey)
+        return {
+          error: {
+            code: "approval_already_pending",
+            message: alreadyPendingMessage({
+              toolName: opts.toolName,
+              keyParam: dedupeKeyParam ?? "",
+              keyValue: dedupeKeyValue,
+              approvalRequestId: othersPending,
+              editableFields: (
+                approvalEditableFieldsRegistry.get([opts.orgId, appName, name]) ?? []
+              ).map((f) => f.field),
+            }),
+            retryable: false,
+            status: 409,
+          },
         }
       }
-      if (approvalRequestId !== null) {
+      if (approvalRequestId === null && keyedAny && refusesOthersPending) {
+        const othersPending = await findExistingPendingApprovalByDedupeKey(keyedAny)
+        if (othersPending !== null) return alreadyPending(othersPending)
+      }
+      const restageKeyedHit = async (pendingId: string) => {
         // RESTAGE-IN-PLACE: the dedupe hit re-surfaces the existing pending
         // approval, but this call's params may DIFFER from the stored payload
         // (the agent restaged the keyed action with, e.g., a different carrier
@@ -6619,7 +6790,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
         const { restagePendingApproval } = await import("~/modules/approvals/restage")
         const restaged = await restagePendingApproval({
           orgId: opts.orgId,
-          requestId: approvalRequestId,
+          requestId: pendingId,
           // Invariant K, as in createApprovalRequest: a restaged mail send from an
           // encrypted personal mailbox replaces the stored draft with a sealed one,
           // bound to the id of the row it updates, never with the call's plaintext.
@@ -6627,7 +6798,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
             orgId: opts.orgId,
             appName,
             toolShortName: name,
-            approvalRequestId,
+            approvalRequestId: pendingId,
             toolParams: validatedParams as Record<string, unknown>,
           }),
           summary: summary as unknown as Record<string, unknown>,
@@ -6647,17 +6818,53 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
             }),
           }
         }
+        return null
+      }
+      if (approvalRequestId !== null) {
+        const refused = await restageKeyedHit(approvalRequestId)
+        if (refused) return refused
       }
       let joinedTurnBundle = false
-      if (approvalRequestId === null && opts.threadId && opts.stepBundleId == null) {
-        approvalRequestId = await findIdenticalWaitingApproval({
-          orgId: opts.orgId,
-          threadId: opts.threadId,
-          toolName: opts.toolName,
-          requestedBy: userId,
-          toolParams: validatedParams,
-        })
+      const identicalLookup =
+        opts.threadId && opts.stepBundleId == null
+          ? {
+              orgId: opts.orgId,
+              threadId: opts.threadId,
+              toolName: opts.toolName,
+              requestedBy: userId,
+              toolParams: validatedParams,
+            }
+          : null
+      if (approvalRequestId === null && identicalLookup) {
+        approvalRequestId = await findIdenticalWaitingApproval(identicalLookup)
       }
+      // Both looks above ran unlocked: the insert's transaction runs them again under a lock on
+      // this call's identity (its key, else its exact params in this conversation), so an
+      // identical call staged at the same moment answers with this one's approval.
+      const stagingGuard: ApprovalStagingGuard | undefined =
+        keyedLookup || identicalLookup
+          ? {
+              lockName: keyedLookup
+                ? `approval-staging:${opts.orgId}:${opts.toolName}:key:${keyedLookup.keyParam}=${keyedLookup.keyValue}`
+                : `approval-staging:${opts.orgId}:${opts.toolName}:call:${identicalLookup?.threadId}:${userId}:${paramsDigest(validatedParams)}`,
+              find: async (tx, guard) => {
+                if (keyedLookup && keyedAny) {
+                  const mine = await pendingApprovalByDedupeKeyIn(tx, keyedLookup)
+                  if (mine) return mine
+                  if (refusesOthersPending) {
+                    const others = await pendingApprovalByDedupeKeyIn(tx, keyedAny)
+                    if (others) {
+                      guard.refusedBy = others
+                      return others
+                    }
+                  }
+                }
+                return identicalLookup ? identicalWaitingApprovalIn(tx, identicalLookup) : null
+              },
+              hit: null,
+              refusedBy: null,
+            }
+          : undefined
       if (approvalRequestId === null) {
         const standalone = async () =>
           createApprovalRequest({
@@ -6698,6 +6905,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
             requesterDecidesAlone: taintDisclosureOnly,
             taintSources: parkSources,
             ...(autoCreatedApprovalId ? { id: autoCreatedApprovalId } : {}),
+            stagingGuard,
           })
         // One agent turn staging the same tool again and again (one ask over ten projects) makes
         // ONE request: the first call is its head, each later one a step after it. A request
@@ -6750,13 +6958,28 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
                     actingAgentId,
                     ...(taintDisclosedToReaders ? { taintDisclosedToReaders: true } : {}),
                     ...(requesterDisclosure ? { requesterDecidesAlone: true } : {}),
+                    stagingGuard,
                   })
                 : null,
+            () => stagingGuard?.hit != null,
           )
           approvalRequestId = staged.id
           joinedTurnBundle = staged.joined
         } else {
           approvalRequestId = await standalone()
+        }
+        if (stagingGuard?.refusedBy) {
+          await dropUnusedApprovalThread()
+          return alreadyPending(stagingGuard.refusedBy)
+        }
+        if (stagingGuard?.hit) {
+          // An identical call staged first: this one answers with its approval, as the looks
+          // above would have had it come a moment later.
+          await dropUnusedApprovalThread()
+          if (keyedLookup) {
+            const refused = await restageKeyedHit(stagingGuard.hit)
+            if (refused) return refused
+          }
         }
       }
       envelope = {
@@ -7502,34 +7725,74 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
   // from the kernel's own lookup of each returned id, so what the turn writes next stays with
   // the row's list (scope-taint.ts rules 8b, 8h, 11, 13 do the rest). Fails closed: a result
   // whose rows could not be looked up is withheld.
-  if ("data" in envelope && tool.restrictedRows && taintOriginStore) {
+  //
+  // THE ROOM FLOOR REACHES IT TOO (rule 15f, as for a shared resource above): the agent's answer
+  // lands in the conversation, and its stamp is judged only when a tool posts. So whatever a call
+  // returns of a record someone in the room is off the list of is held back before the model
+  // sees it, on every tool that declares restricted rows, whatever its `readOnly` says
+  // (restricted-room-floor.ts). The kept records stamp the turn; the held-back ones join its
+  // `withheld` for the requester's card.
+  const resultRoomFrame = currentRunContext()
+  let roomHeldBack = false
+  if (
+    "data" in envelope &&
+    tool.restrictedRows &&
+    (taintOriginStore || resultRoomFrame?.roomPeople !== undefined)
+  ) {
+    const mayWrite = !isReadOnlyTool(tool)
+    const resultData = envelope.data
     try {
-      const scopes = await restrictedStampOf(
-        opts.orgId,
-        tool.restrictedRows,
-        envelope.data,
-        validatedParams,
-      )
-      if (scopes.length > 0) taintOriginStore.recordResultScopes(scopes)
+      const floor = await restrictedRoomFloor({
+        orgId: opts.orgId,
+        toolName: opts.toolName,
+        decl: tool.restrictedRows,
+        data: resultData,
+        params: validatedParams,
+        roomPeople: resultRoomFrame?.roomPeople,
+        mayWrite,
+      })
+      if (resultRoomFrame && floor.withheld.length > 0) {
+        resultRoomFrame.withheld = [
+          ...new Set([...(resultRoomFrame.withheld ?? []), ...floor.withheld]),
+        ]
+      }
+      if (floor.kind === "refused") {
+        roomHeldBack = true
+        log.info({ toolName: opts.toolName }, "Restricted record read withheld by the room")
+        envelope = { error: floor.error }
+      } else {
+        if (floor.data !== resultData) {
+          roomHeldBack = true
+          log.info(
+            { toolName: opts.toolName },
+            "Restricted rows held back from a result by the room",
+          )
+          envelope = { data: floor.data }
+        }
+        if (floor.stamp.length > 0) taintOriginStore?.recordResultScopes(floor.stamp)
+      }
     } catch (err) {
       log.error(
         { err, toolName: opts.toolName, orgId: opts.orgId },
-        "Failed to look up restricted rows of a read: result withheld",
+        "Failed to look up restricted rows of a result: result withheld",
       )
-      envelope = {
-        error: {
-          code: "restricted_stamp_failed",
-          message: `${opts.toolName}: the result was withheld because the kernel could not check whether it holds a record closed to the organization (${err instanceof Error ? err.message : String(err)}). Nothing was shown. Retry the same call.`,
-          retryable: true,
-        },
-      }
+      roomHeldBack = true
+      envelope = mayWrite
+        ? { data: writeHeldBack(opts.toolName, "unchecked", resultData) }
+        : {
+            error: {
+              code: "restricted_stamp_failed",
+              message: `${opts.toolName}: the result was withheld because the kernel could not check whether it holds a record closed to the organization (${err instanceof Error ? err.message : String(err)}). Nothing was shown. Retry the same call.`,
+              retryable: true,
+            },
+          }
     }
   }
 
   // People a write put on a restricted record's list who cannot open its app: the share stands,
   // and the result says so, with who can give the access. Any surface (an agent turn, a person's
   // click in the app), so it does not wait on a turn's taint store.
-  if ("data" in envelope && tool.restrictedRows && restrictedListBefore) {
+  if ("data" in envelope && tool.restrictedRows && restrictedListBefore && !roomHeldBack) {
     const written = envelope.data
     if (written !== null && typeof written === "object" && !Array.isArray(written)) {
       const notice = await restrictedStampOf(
@@ -7551,7 +7814,10 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
           return null
         })
       if (notice) {
-        envelope = { data: { ...(written as Record<string, unknown>), access_notice: notice } }
+        // The app's own notice about the change (what it does not undo) is kept beside it.
+        const own = (written as Record<string, unknown>).access_notice
+        const both = typeof own === "string" && own.trim() !== "" ? `${own} ${notice}` : notice
+        envelope = { data: { ...(written as Record<string, unknown>), access_notice: both } }
       }
     }
   }
@@ -7602,55 +7868,18 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
   return envelope
 }
 
-/** The values at a `restrictedRows` id path (`items[].id`, `agreement.id`) in a result. */
-export function idsAtPath(data: unknown, path: string): string[] {
-  let level: unknown[] = [data]
-  for (const raw of path.split(".")) {
-    const many = raw.endsWith("[]")
-    const key = many ? raw.slice(0, -2) : raw
-    const next: unknown[] = []
-    for (const node of level) {
-      if (node === null || typeof node !== "object" || Array.isArray(node)) continue
-      const value = (node as Record<string, unknown>)[key]
-      if (many) {
-        if (Array.isArray(value)) next.push(...value)
-      } else if (value !== undefined) next.push(value)
-    }
-    level = next
-  }
-  return [...new Set(level.filter((v): v is string => typeof v === "string" && v !== ""))]
-}
-
 /**
- * The restricted scopes a read's result carries: one `restricted:<kind>:<id>` for every id at
- * the tool's `idPath` whose row is closed to the organization, by the kernel's lookup
- * (`kernel.restricted_among`, 0331), never by the handler or the model.
+ * A read withheld by the room (scope-taint.ts, rule 15e): `scope` joins the turn's `withheld`, the
+ * same as a scope the room floor took away, and the call answers "not read here" with the way
+ * forward, so the requester's card under the reply offers "Continue in a DM" and "Share anyway".
  */
-export async function restrictedStampOf(
-  orgId: string,
-  decl: { kind: string; idPath?: string; paramPath?: string },
-  data: unknown,
-  params?: unknown,
-): Promise<string[]> {
-  const ids = [
-    ...new Set([
-      ...(decl.idPath ? idsAtPath(data, decl.idPath) : []),
-      ...(decl.paramPath ? idsAtPath(params, decl.paramPath) : []),
-    ]),
-  ]
-  if (ids.length === 0) return []
-  const [app, entity] = decl.kind.split(".") as [string, string]
-  const rows = await withPrivilegedDb(orgId, "restricted-rows-stamp", async (db) =>
-    extractRows<{ ids: string[] | null }>(
-      await db.execute(
-        drizzleSql`SELECT ${drizzleSql.raw(quoteIdent(schemaRef("kernel")))}.restricted_among(${orgId}::uuid, ${decl.kind}, ARRAY[${drizzleSql.join(
-          ids.map((id) => drizzleSql`${id}`),
-          drizzleSql`, `,
-        )}]::text[]) AS ids`,
-      ),
-    ),
-  )
-  return (rows[0]?.ids ?? []).map((id) => restrictedScope(app, entity, String(id))).sort()
+function withheldByRoomRead(
+  frame: RunContext,
+  scope: string,
+  toolName: string,
+): { error: ExecuteToolError } {
+  frame.withheld = [...new Set([...(frame.withheld ?? []), scope])]
+  return { error: roomWithheldRefusal(toolName, "shared") }
 }
 
 /**

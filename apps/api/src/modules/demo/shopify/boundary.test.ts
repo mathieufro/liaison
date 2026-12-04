@@ -134,6 +134,7 @@ describe("the demo Shopify provider's boundary", () => {
       "B2bDraftBuyer",
       "ReturnsByOrders",
       "ReturnsByOrderId",
+      "ReturnGet",
       "OrderFulfillmentOrdersGet",
       "LocationsList",
       "InventoryLevels",

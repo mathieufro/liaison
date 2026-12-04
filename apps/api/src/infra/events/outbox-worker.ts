@@ -25,14 +25,17 @@ import { movingOrgIds } from "~/modules/org/transfer-state/state"
 const log = rootLogger.child({ module: "outbox-worker" })
 /**
  * How often the worker polls the outbox. 1 s in production. Under test the
- * default is 25 ms so a spawned server delivers an event's effects within a
- * few ms instead of making the test wait out a full poll. OUTBOX_POLL_INTERVAL_MS
- * overrides either default (10 ms..60 s); anything outside that range is ignored.
+ * default is 200 ms: a committed event wakes the drain at once (outbox-wake.ts),
+ * so the poll is only the fallback for a write no wake announced. At 25 ms every
+ * idle test server ran 40 claim transactions a second, a fifth of all the
+ * statements a nightly sent (362k claims of 8.1M statements, 2026-12-04).
+ * OUTBOX_POLL_INTERVAL_MS overrides either default (10 ms..60 s); anything
+ * outside that range is ignored.
  */
 export function resolveOutboxPollIntervalMs(env: NodeJS.ProcessEnv = process.env): number {
   const raw = Number(env.OUTBOX_POLL_INTERVAL_MS)
   if (env.OUTBOX_POLL_INTERVAL_MS && Number.isFinite(raw) && raw >= 10 && raw <= 60_000) return raw
-  return env.NODE_ENV === "test" ? 25 : 1_000
+  return env.NODE_ENV === "test" ? 200 : 1_000
 }
 const POLL_INTERVAL_MS = resolveOutboxPollIntervalMs()
 // Cleanup runs about once a minute, however often wakes and polls tick.

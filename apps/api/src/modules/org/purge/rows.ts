@@ -98,7 +98,11 @@ export interface DeleteFailure {
 export class OrgPurgeIncompleteError extends Error {
   readonly failed: DeleteFailure[]
   readonly blocked: string[]
-  constructor(failed: DeleteFailure[], blocked: string[]) {
+  /**
+   * `blockedBy` holds, per blocked table, the last foreign-key refusal's message: it names the
+   * constraint and the referencing table, which is what a reader needs to find the row in the way.
+   */
+  constructor(failed: DeleteFailure[], blocked: string[], blockedBy: Record<string, string> = {}) {
     const parts: string[] = []
     if (failed.length > 0) {
       parts.push(
@@ -109,7 +113,9 @@ export class OrgPurgeIncompleteError extends Error {
     }
     if (blocked.length > 0) {
       parts.push(
-        `${blocked.length} table(s) still blocked by a foreign key (${blocked.join(", ")})`,
+        `${blocked.length} table(s) still blocked by a foreign key (${blocked
+          .map((b) => (blockedBy[b] ? `${b}: ${blockedBy[b]}` : b))
+          .join("; ")})`,
       )
     }
     super(`org purge: ${parts.join("; ")}`)
@@ -118,6 +124,12 @@ export class OrgPurgeIncompleteError extends Error {
     this.blocked = blocked
   }
 }
+
+/**
+ * How many times one row delete sweeps the org's tables again for rows a still-running job wrote
+ * after their table's pass, before a foreign key that makes no progress fails the purge.
+ */
+const MAX_STRAGGLER_SWEEPS = 3
 
 /** The tables of `tables` that hold at least one row of `orgId`, in one statement. */
 export async function tablesHoldingOrgRows(
@@ -184,15 +196,19 @@ export async function deleteOrgRows(
   // schema. Most of those hundreds of tables hold nothing for one org, and the
   // empty DELETEs were most of a purge's time.
   const all = await withSystemDb(`${reason}-tables`, (tx) => tables(tx as never))
-  let pending = all
-  try {
-    pending = await withSystemDb(`${reason}-occupied`, (tx) =>
-      tablesHoldingOrgRows(tx as never, orgId, all),
-    )
-  } catch (err) {
-    // The probe is an optimisation: without it every table is visited, as before.
-    log.warn({ err, orgId, reason }, "org purge: occupancy probe failed, visiting every table")
+  const occupied = async (): Promise<OrgScopedTable[]> => {
+    try {
+      return await withSystemDb(`${reason}-occupied`, (tx) =>
+        tablesHoldingOrgRows(tx as never, orgId, all),
+      )
+    } catch (err) {
+      // The probe is an optimisation: without it every table is visited, as before.
+      log.warn({ err, orgId, reason }, "org purge: occupancy probe failed, visiting every table")
+      return all
+    }
   }
+  let pending = await occupied()
+  let stragglerSweeps = 0
 
   // ONE TRANSACTION PER TABLE, and not one for the whole purge.
   //
@@ -211,6 +227,7 @@ export async function deleteOrgRows(
   // raises a flag on the org before it starts and lowers it only once the
   // re-seed has landed.
   const failed: DeleteFailure[] = []
+  const blockedBy: Record<string, string> = {}
   while (pending.length > 0) {
     const blocked: OrgScopedTable[] = []
     for (const t of pending) {
@@ -229,6 +246,7 @@ export async function deleteOrgRows(
         const { code, message } = describeDbError(err)
         if (code === FOREIGN_KEY_VIOLATION) {
           blocked.push(t)
+          if (message) blockedBy[label] = message
         } else {
           log.error({ err, orgId, reason, table: label, code }, "org purge: a delete was refused")
           failed.push({ table: label, code, message })
@@ -236,9 +254,29 @@ export async function deleteOrgRows(
       }
     }
     if (blocked.length > 0 && blocked.length === pending.length) {
+      // A straggler: a job of the org still running (a recurring draft, a sync) wrote a row
+      // after its table's pass, and that row now holds a key the blocked table's rows need
+      // (a draft document on an issuer profile). Sweep the tables that hold the org's rows
+      // again and go on while that finds any the blocked set does not already name.
+      if (stragglerSweeps < MAX_STRAGGLER_SWEEPS) {
+        stragglerSweeps += 1
+        const named = new Set(blocked.map((t) => `${t.schema}.${t.table}`))
+        const late = (await occupied()).filter((t) => !named.has(`${t.schema}.${t.table}`))
+        if (late.length > 0) {
+          log.warn(
+            { orgId, reason, late: late.map((t) => `${t.schema}.${t.table}`) },
+            "org purge: rows written after their table's pass, deleting them too",
+          )
+          pending = [...late, ...blocked]
+          continue
+        }
+      }
       const names = blocked.map((t) => `${t.schema}.${t.table}`)
-      log.error({ orgId, reason, blocked: names, failed }, "org purge: no progress on the rest")
-      throw new OrgPurgeIncompleteError(failed, names)
+      log.error(
+        { orgId, reason, blocked: names, blockedBy, failed },
+        "org purge: no progress on the rest",
+      )
+      throw new OrgPurgeIncompleteError(failed, names, blockedBy)
     }
     pending = blocked
   }

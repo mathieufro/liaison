@@ -632,7 +632,7 @@ export const ReadyRowView: Component<{
         {/* A held parcel must look held on every row it appears on (the prep grid's rule). */}
         <span
           class={cx(
-            "block max-w-[92px] truncate text-text",
+            "block max-w-[80px] truncate text-text md:max-w-[92px]",
             props.row.status === "on_hold" ? rowTintClass(props.row.status, false) : "",
           )}
           title={row.recipient}
@@ -774,9 +774,10 @@ export const ReadyRowView: Component<{
         {/* Two short lines that never wrap: the print station's main moves (Print pack, the
             packed mark), then the single documents. One wrapping row stacked every button on
             its own line (a 225 px tall row) once the table ran out of width, and pushed the
-            cell past the grid's right edge at 1440 px. */}
+            cell past the grid's right edge at 1440 px. Below md (a phone) each line wraps in a
+            136 px column instead, so the documents stay inside a 390 px screen (P8-F28). */}
         <div class="flex flex-col items-end gap-1">
-          <div class="flex flex-nowrap items-center justify-end gap-1 whitespace-nowrap">
+          <div class="flex max-w-[136px] flex-wrap items-center justify-end gap-1 md:max-w-none md:flex-nowrap md:whitespace-nowrap">
             <button
               type="button"
               class="min-h-11 min-w-11 rounded-md text-text-secondary md:hidden"
@@ -830,7 +831,7 @@ export const ReadyRowView: Component<{
               </Show>
             </button>
           </div>
-          <div class="flex flex-nowrap items-center justify-end gap-1 whitespace-nowrap">
+          <div class="flex max-w-[136px] flex-wrap items-center justify-end gap-1 md:max-w-none md:flex-nowrap md:whitespace-nowrap">
             <Button
               variant="ghost"
               testid={`boxtal-download-label-${row.id}`}

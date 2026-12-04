@@ -11,6 +11,11 @@
       "method": "db_findMany",
       "args": ["recurring_schedules", "{\"where\":{\"covers\":\"period_ahead\"},\"limit\":500}"],
       "reply": "[]"
+    },
+    {
+      "method": "db_findMany",
+      "args": ["billing_steps", "{\"where\":{\"state\":\"drafted\"},\"limit\":500}"],
+      "reply": "[]"
     }
   ],
   "recordedFrom": "an install with no rows yet: every read answers empty (contract replay, no provider call)"

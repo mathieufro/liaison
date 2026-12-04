@@ -268,7 +268,7 @@ export async function items_create(
 | `ctx.fetch` | Call an external API (kernel-mediated, allowlist-checked). `timeoutMs` shortens the 10 s deadline; a write may ask for up to 30 s |
 | `ctx.time.civil` | The date and clock of an instant in a named IANA zone. The sandbox has no `Intl`, so `new Date()` only knows UTC. `UTC`, the column default, follows the organization's zone; `Etc/UTC` is UTC exactly; an unknown zone rejects with `invalid_timezone`. `{ timezoneOf: { table, id } }` instead of `timezone` uses the zone a row of the app's own table holds in its `timezone` column, even when the caller cannot read that row (it learns the zone only); a missing row rejects with `not_found` |
 | `ctx.resolveContact` | Resolve or create a contact |
-| `ctx.turn.get()` | The turn the handler runs in: `agentId` (null for a job, a webhook or a person's own click) and `hasPerson` (false for a routine, a background turn and a job) |
+| `ctx.turn.get()` | The turn the handler runs in: `agentId` (null for a job, a webhook or a person's own click), `hasPerson` (false for a routine, a background turn and a job) and `origin` (`human-ui` only for a person's own click in the interface calling this tool directly; `app` when another app called it on that click, `approval` for an approved card, else `in-app-agent`, `mcp`, `dashboard` or `system`) |
 | `ctx.approvals.restagePayload` | Rewrite fields of one of your app's own approvals still waiting for a decision, after the records it describes changed. Recorded sign-offs reset and the approval's conversation gets one note. Another app's approval answers `forbidden`; a decided one `not_pending` |
 | `ctx.approvals.latestFor(key, ids, tools?)` | The newest of your app's own approvals for each record of `ids` (at most 1000 a call: page your records; more rejects) whose payload names it under `key`, whatever its status (`pending`, `approved`, `denied`, `cancelled`, `expired`; one still waiting past its deadline reads `expired`), with its `id`, `tool_name`, `target_id` and `created_at`. A job tells a record whose approval ran out with no decision from one a person turned down |
 | `ctx.approvals.withdraw` | Withdraw one of your app's own approvals still waiting for a decision, once the records it would act on made it pointless (a draft already issued another way). It is cancelled with your reason. One being approved, already decided, or another app's answers `not_pending` |
@@ -292,7 +292,10 @@ The agent gets the message as the tool's error. The server answers with a
 and logs it as a warning, not as an error. A refusal can never be a 5xx. Use it
 only for refusals: a crash or an unexpected failure is thrown, and an
 unclassified one stays a 500 logged as an error. To pass a message safely
-when you throw, use `ToolError`.
+when you throw, use `ToolError`. An error that is not a refusal takes its
+code's status from the server's map, and a failure outside the caller's hands
+keeps a 5xx there: `not_available` (501) when this server cannot do it at all,
+`payment_source_unreachable` (502) when the payment provider did not answer.
 
 **Amounts in minor units.** A field named `*_minor` holds a whole number: 41940
 for 419.40. Read one with `readMinorAmount` from `@liaison/app-sdk`, which
@@ -394,6 +397,18 @@ step runs. A citing call made through `kernel__call_tool` (a tool loaded outside
 the agent's tool list) is staged as the tool it names, so that tool runs when
 the request is approved.
 
+**Waiting for a parked call without a value.** Any call may carry the reserved
+argument `run_after`: the `approvalRequestId` of an earlier gated call the same
+agent made in the same conversation (or a token from that call's `outputs`), or
+a list of them from one request. The call is staged as a step that depends on
+that call, under the same rules as one citing a token, and runs only after it,
+once the person approves the request; if the earlier step fails, it never runs.
+Use it for a step that needs no value but must come second, such as a reply
+announcing what a write did. `run_after` is taken off the params before the
+tool's schema, handler, summarizer or stored payload see them, so no tool may
+declare a param of that name. A gated call whose tool declares no outputs gets
+a `hint` saying how to wait for it.
+
 **Patterns in params and settings.** A `pattern` in a tool's params, a settings
 field's `validation.pattern` and a connection's template variable or authorize
 parameter pattern run on the server. The install refuses a pattern longer than
@@ -462,7 +477,7 @@ Keys on the app:
 | `contextProviders` | list of `{on, tool, scope, loadTools?}` | A tool that adds a few lines about a record to the agent's context, while that record is open or is what the conversation is about. `on` lists `<app>:<entityType>` kinds. The tool must be `readOnly`, and `scope` one of its `requiredScopes`. It gets `{subject: {app, entityType, entityId}}` and returns `{lines, source: {label, syncedAt?}}` or null. It runs as the person, only when the turn holds `scope` and the person can read the record, and it may not write. Every provider of a turn shares 1.5 seconds and 2 KB, and keeps at most 10 lines: read your own rows, never a remote API. `loadTools` are loaded for the turn. `CONTEXT_PROVIDERS_DISABLED=1` turns them all off |
 | `sendGuardProviders` | `{<kind>: {tool, serviceMessage?, pill?}}` | A read-only tool that can stop an outbound message of that kind |
 | `activitySources` | list of `{tool, scope, label, labelKey?, filterKey}` | A tool that lists this app's activity about a set of contacts or a company. The tool must be `readOnly`, ungated and write no table, and `scope` one of its `requiredScopes`. `label` names the source, `filterKey` is its filter value, unique within the app |
-| `features` | `{<name>: {adminScope, labelKey, offMessageKey?, offNextKey?}}` | Features an org can switch off. A tool, tab type, slot panel or settings section names one with `feature`; while it is off they are absent, and a call that still names the tool reads `feature_off` with `message` and `next` |
+| `features` | `{<name>: {adminScope, labelKey, offMessageKey?, offNextKey?}}` | Features an org can switch off. A tool, tab type, slot panel or settings section names one with `feature`; while it is off they are absent, and a call that still names the tool reads `feature_off` with `message` and `next` on every door (MCP and `call_tool` beside the code, a REST call in `error.details` with `feature`, HTTP 409) |
 | `outsideTextFields` | string list | Fields a person outside the org can set. A read-only tool whose `returns` names one must declare `taintSource` or `taintSourceWhen` |
 | `approvalRoute` | `{<entityType>: <tool>}` | The read-only tool that says who an approval for that entity is for |
 | `entities.<type>.discussion` | boolean | One conversation per row, read and written by whoever can read the row; needs a `labelField` and a page (a `views.tabTypes` entry for the type). Open it with `POST /api/threads/entity-discussion`, draw it in a UI bundle with `host.mountEntityDiscussion(node, { entityType, entityId })` (`prefill` puts text in its box, never sent by itself), and delete it with the row through the bridge's `threads_deleteEntityDiscussion` |
@@ -669,6 +684,10 @@ Instead:
 - Verify a webhook with `ctx.config.has(key)` and
   `crypto_verifyHmacForConfig(key, data, signature, "base64" | "hex")`
   ([webhooks](app-webhooks.md)); sign with `crypto_hmacSha256Base64ForConfig`.
+- Answer a provider that waits for the reply (a shop asking for shipping rates)
+  with a webhook entry declared `"mode": "sync"`: it runs at once and its JSON
+  body goes back as is, never stored or retried
+  ([Synchronous endpoints](app-webhooks.md#synchronous-endpoints)).
 - Hand an operator a platform-minted webhook secret (to paste into the sender)
   from a tool: list the key in the tool's `"revealsSecrets"` and answer
   `configSecretReveal(key)` from `@liaison/app-sdk` where the value goes; the host

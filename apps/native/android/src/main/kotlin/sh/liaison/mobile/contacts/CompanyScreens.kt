@@ -179,7 +179,7 @@ fun NewCompanyScreen(offline: Boolean, onBack: () -> Unit, onCreate: suspend (St
 }
 
 data class CompanyDetailActions(
-    val onBack: () -> Unit = {},
+    val onBack: (() -> Unit)? = {},
     val onRetry: () -> Unit = {},
     val onOpenContact: (String) -> Unit = {},
     val onDiscussion: () -> Unit = {},
@@ -291,6 +291,7 @@ private fun CompanyOverview(c: ListCompaniesDataItem, state: CompanyDetailState,
             QuietLine(stringResource(visibility))
             if (c.closedAt != null) QuietLine(stringResource(R.string.contacts_companies_relationshipEnded))
         }
+        item(key = "addonSlots") { sh.liaison.mobile.apphost.AddOnSlotCards("company_detail", c.id) }
         item(key = "people") {
             SectionTitle(stringResource(R.string.contacts_companies_peopleSection))
             val main = state.mainContact

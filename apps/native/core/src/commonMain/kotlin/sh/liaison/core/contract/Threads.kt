@@ -390,6 +390,7 @@ data class PostThreadMessageData(
     val editedAt: String? = null,
     val id: String,
     val mentions: List<PostThreadMessageDataMentionsItem>? = null,
+    val mentionsWithoutAccess: PostThreadMessageDataMentionsWithoutAccess? = null,
     val metadata: Map<String, JsonElement>? = null,
     val parentMessageId: String? = null,
     val reactions: List<ListThreadMessagesDataItemReactionsItem>,
@@ -426,6 +427,12 @@ data class PostThreadMessageDataMentionsItemEntity(
 @Serializable
 @SerialName("agent")
 data object PostThreadMessageDataMentionsItemAgent : PostThreadMessageDataMentionsItem
+
+@Serializable
+data class PostThreadMessageDataMentionsWithoutAccess(
+    val kindLabel: String,
+    val people: List<ListAdminUsersDataItemRolesItem>,
+)
 
 @Serializable
 data class PostThreadMessageRequest(

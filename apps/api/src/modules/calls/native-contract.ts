@@ -8,7 +8,7 @@
 // is checked against the response declared here.
 import { z } from "zod"
 import { CALL_RING_STATES, CALL_STATUSES } from "~/db/schema/kernel"
-import { registerNativeRoute } from "~/lib/native-contract"
+import { nativeTimestamp, registerNativeRoute } from "~/lib/native-contract"
 import { DEVICE_ID_PATTERN } from "~/modules/calls/tokens"
 import type { CALL_CHUNK_AUDIO_TYPES } from "~/modules/voice/transcribe-service"
 
@@ -72,7 +72,7 @@ const callIdParam = z.object({ id: z.guid() })
 // Answers.
 // ---------------------------------------------------------------------------
 
-const isoTime = z.string().min(1)
+const isoTime = nativeTimestamp
 
 const callView = z.object({
   id: z.guid(),

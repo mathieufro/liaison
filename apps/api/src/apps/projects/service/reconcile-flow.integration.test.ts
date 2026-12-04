@@ -472,3 +472,61 @@ describe("a project that does not use time and budgets", () => {
     expect(rows[0]?.n).toBe(0)
   })
 })
+
+describe("a client named the way people say it", () => {
+  const ids: Record<string, string> = {}
+  beforeAll(async () => {
+    const ctx = seedContext({ orgId, now: new Date() })
+    const companies = await seedCompanies(
+      ctx,
+      actorOf(owner.userId),
+      [
+        { key: "cote", name: "Côte Assurances", domain: "cote.example" },
+        { key: "lumiere", name: "Atelier Lumière", domain: "lumiere.example" },
+      ],
+      {},
+    )
+    for (const [key, name, company] of [
+      ["COTE1", "Member portal", companies.cote],
+      ["COTE2", "Claims desk", companies.cote],
+      ["LUMI", "Shop rebuild", companies.lumiere],
+    ] as const) {
+      const made = await call<{ id: string }>("projects_createProject", {
+        name,
+        key,
+        companyId: company,
+      })
+      ids[key] = made.id
+    }
+    const contact = await minimal.contact(orgId, "ines.faure@lumiere.example", {
+      name: "Inès Faure",
+    })
+    await db.execute(
+      drizzleSql`UPDATE kernel.contacts SET company_id = ${companies.lumiere}::uuid WHERE id = ${contact}::uuid`,
+    )
+  }, 120_000)
+
+  // A project that does not use time and budgets answers planning_off once it is found: the
+  // client was resolved. An unresolved one answers project_required.
+  it("part of the company's name, without its accents, finds its one project", async () => {
+    const out = await call("projects_reconcileFacts", { project: "lumiere", month: "2026-10" })
+    expect(out.error?.code).toBe("planning_off")
+  })
+
+  it("a contact of the client, by full name, finds the client's project", async () => {
+    const out = await call("projects_reconcileFacts", { project: "Ines Faure", month: "2026-10" })
+    expect(out.error?.code).toBe("planning_off")
+  })
+
+  it("a client with several projects answers them all as candidates, never one of them", async () => {
+    const out = await call("projects_reconcileFacts", { project: "Côte", month: "2026-10" })
+    expect(out.error?.code).toBe("project_ambiguous")
+    const named = (out.error?.details?.candidates ?? []) as Array<{ id: string }>
+    expect(named.map((c) => c.id).sort()).toEqual([ids.COTE1, ids.COTE2].sort())
+  })
+
+  it("a word that is not the client's still finds nothing", async () => {
+    const out = await call("projects_reconcileFacts", { project: "Assur", month: "2026-10" })
+    expect(out.error?.code).toBe("project_required")
+  })
+})

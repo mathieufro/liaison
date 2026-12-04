@@ -21,7 +21,7 @@ import { env } from "~/lib/env"
 import { verifyHarnessContext } from "~/lib/load-harness"
 import { rootLogger } from "~/lib/logger"
 import { success } from "~/lib/response"
-import { loadDemoOrg } from "~/modules/demo/demo-org"
+import { holdsStandInWorld, loadDemoOrg } from "~/modules/demo/demo-org"
 import { OutsideStateError, putOutsideObjects } from "./overlay"
 
 const log = rootLogger.child({ module: "demo-payments-standin" })
@@ -55,8 +55,8 @@ export const demoPaymentsHarnessRoutes = new Hono<AppEnv>().post("/outside", asy
   const parsed = bodySchema.safeParse(raw)
   if (!parsed.success) throw notFound()
   const { orgId, objects } = parsed.data
-  const { marker } = await loadDemoOrg(orgId)
-  if (!marker) throw notFound()
+  // A demo org, or a test world's org whose stand-in marker names this world.
+  if (!holdsStandInWorld(await loadDemoOrg(orgId), "saas")) throw notFound()
   try {
     await putOutsideObjects(orgId, objects)
   } catch (err) {

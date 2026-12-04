@@ -150,6 +150,49 @@ A real exception (a demo unit, a warranty replacement, a gift, an approved agree
 
 An order read shows the tax it charged, whether it was tax exempt, the B2B company that bought it, its billing address with the company, and the buyer's VAT number from its custom attributes as they are now, and a customer read shows whether the customer is tax exempt and the companies they buy for. Invoicing reads these to tell a business customer in another EU country from a consumer. An order found by `orders_search` also carries what the customer paid for shipping (its shipping line after shipping discounts, in the order's currency), which the [Boxtal](boxtal.md) worklist shows beside a carrier quote. Its answer also names the shop it read (`shopDomain`), so Invoicing can check an order is the issuer profile's shop before it links a document to it. `orders_search` and `customers_search` take an optional `timeout_ms` (500 to 10000): a caller on a time budget, such as that check, gets an error at once when Shopify is slow or rate limits it, instead of waiting.
 
+## Set shipping rates at checkout
+
+Shopify's own rates take one condition each (a weight or a price range) and cannot count items or leave out products. Liaison can answer Shopify's rate request at checkout instead, as a carrier service, and apply your rules to the prices of your Shopify shipping profile: the buyer sees one normal rate per service, such as "Free shipping 0.00", never a discount line.
+
+The store needs carrier-calculated shipping: the Advanced plan or higher, or the feature added to its plan by Shopify Support. After an upgrade that adds this feature, deploy the Shopify app configuration again (it now asks for `read_shipping` and `write_shipping`) and click **Reconnect**.
+
+1. Keep your prices in Shopify. In a shipping profile, give each service (for example Standard and Express) one rate per zone and per weight or price range, all with the service's name. They can be inactive, so that checkout shows only Liaison's rates.
+2. Ask an agent to set the rules (`shipping_rules_set`, waits for approval; the approval card lists each rule's conditions and what it does). For example: free shipping in Europe from 2 items and 100 in shop currency; a single small accessory capped at 5.00; free shipping elsewhere from 150 USD or 20000 JPY unless the cart holds a bulky item.
+3. Check them on a few carts with `shipping_rates_preview`: it gives each service's rate, the grid price, the zone and which rule fired, or why each rule did not.
+4. Ask the agent to register the carrier service (`carrier_service_register`, waits for approval). Shopify then asks `<your server>/webhooks/<organization id>/shopify/carrier-rates` for the rates of every checkout. Its answer lists the zones that offer the service, including those Shopify added by itself. `carrier_service_status` shows whether it is registered and in which zones it is offered. It finds the service by the id the registration remembered, or by its callback address; when Shopify reads that address back empty, by its name. When Shopify refuses (for example the store's access lacks `read_shipping`), both tools give Shopify's reason and what to do. When the server's public URL cannot be read from the store's webhook subscriptions, the agent asks you for it before it asks for approval.
+
+### How rates are computed
+
+For each service, Liaison takes the zone that names the destination country (else the zone for the rest of the world), then the cheapest range that fits the cart's weight and subtotal. Then it tries the rules in order: the first rule for that service whose conditions all hold changes the price, and no later rule is tried. A service with no price for the cart is not offered.
+
+A rule can check:
+
+- the destination: countries, the rest of the world (any country no rule names), excluded countries, provinces, postal code prefixes;
+- the number of items, shipped items only unless `countNonShipping` is on;
+- the subtotal, in shop currency or per buyer currency (`perCurrency`, for example `{ "USD": 150 }`);
+- the weight of the shipped items;
+- the lines: at least one, none, or only lines of given products, variants, SKUs or product tags;
+- customer tags to leave out (for example wholesale buyers).
+
+It then makes the rate free, sets a fixed price, caps it, takes a percentage off, adds a surcharge or hides it, and can rename it, describe it and give a delivery estimate in days. A policy can also hold its price grid itself instead of reading Shopify's, and give one sales channel its own grid or rules.
+
+Shopify sends prices in the shop's currency, converted at its exchange rate, and does not say the buyer's currency. A market's price list does not follow that rate, so a per-currency bound compares the cart's subtotal at the market's own prices: Liaison reads the price of each product in the destination country from Shopify, adds them up in the buyer's currency, and never converts the prices Shopify sent. When a product has no price for the destination, the per-currency bound does not hold (the grid price applies) and a warning is logged. When the buyer's currency cannot be read at all, only the shop-currency bound counts. A shop-currency bound compares the prices Shopify sent. `shipping_rates_preview` reads the prices the same way, so it answers what checkout answers; to try a cart without Shopify, give `presentment_currency` and `presentment_subtotal` (the lines at the buyer's prices). The subtotal is the cart's merchandise before discounts, as Shopify sends it. Shopify may leave lines that need no shipping (digital goods) out of the request: they then count in the subtotal but not as items.
+
+### Count digital lines Shopify leaves out
+
+Shopify's rate request lists only the lines that need shipping, so a rule such as "free from 2 items" does not see a licence or a download in the cart. A storefront you build (a headless one, for example) can describe those lines on every line that needs shipping, as line item properties. A name starting with `_` keeps the property hidden at checkout:
+
+| Property | Value |
+| --- | --- |
+| `_nonshipping_items` | The number of units of the lines that need no shipping, for example `1` |
+| `_nonshipping_subtotal` | Their subtotal in the cart's currency, with a dot for decimals, for example `79.00` |
+
+Only rules with `countNonShipping` read them: the units count as items and the subtotal is added to the subtotal the rule compares: as written for a per-currency bound, converted to the shop's currency at Shopify's exchange rate for a shop-currency bound. When that rate cannot be read, the subtotal is left out of the shop-currency comparison and the units still count. When Shopify's own subtotal already covers those lines, Liaison takes the larger of the two, so a line never counts twice. A missing or unreadable value counts as 0 and is logged. To use other names, set `cartHints` in the policy: `{ "nonShippingItems": "<name>", "nonShippingSubtotal": "<name>" }`. `shipping_rates_preview` takes the same `properties` on its lines; a preview that lists a line with `requires_shipping: false` itself ignores them.
+
+Each rate request leaves one log line, without personal data: the destination country, the number of lines and units, the hints read, the rule that fired for each service (or the grid price) and how long the answer took.
+
+If anything fails after the grid is known (Shopify does not answer, a rule cannot be read), checkout gets the grid price, never a rule's. With no rules set, or no grid, Liaison answers an error and Shopify shows its backup rates. Liaison reads the shipping profile again at most every 5 minutes and keeps the last copy for when Shopify does not answer.
+
 ## Scopes
 
 | Scope | What it allows |
@@ -167,6 +210,7 @@ An order read shows the tax it charged, whether it was tax exempt, the B2B compa
 | `shopify:analytics:read` | Sales analytics |
 | `shopify:discounts:read` / `shopify:discounts:write` | Read / change discount codes and automatic discounts |
 | `shopify:metafields:read` / `shopify:metafields:write` | Read / change metafields |
+| `shopify:shipping:read` / `shopify:shipping:write` | Read and preview / change the shipping rate rules and the carrier service |
 | `shopify:admin:identity-map` | Diagnostics, staff mappings, disconnect, webhook repair |
 | `shopify:admin:scope-seed` | Apply a reviewed scope-seed suggestion |
 | `shopify:approve` | Decide Shopify approvals |
@@ -184,7 +228,7 @@ Read tools never wait. Every tool marked "Always" files an approval and changes 
 | --- | --- | --- |
 | `home_load` | The Home dashboard | No |
 | `orders_search`, `orders_get`, `orders_invoice_links` | Find and read orders and their invoices | No |
-| `fulfillment_orders_get`, `fulfillments_get`, `refunds_get`, `returns_search` | Read fulfillment, refund and return records | No |
+| `fulfillment_orders_get`, `fulfillments_get`, `refunds_get`, `returns_search`, `returns_get` | Read fulfillment, refund and return records | No |
 | `abandoned_checkouts_list` | Abandoned checkouts with recovery links | No |
 | `customers_search`, `customers_segment_search`, `customers_get`, `customers_get_by_external_id`, `repeat_rate` | Find customers, spend segments, repeat purchase rate | No |
 | `draft_orders_list`, `draft_orders_get` | Read draft orders | No |
@@ -208,6 +252,8 @@ Read tools never wait. Every tool marked "Always" files an approval and changes 
 | `returns_request`, `returns_approve`, `returns_decline`, `returns_refund`, `returns_close` | Returns | Always |
 | `customers_update`, `customers_tag`, `customers_email_marketing_consent_update`, `customers_sms_marketing_consent_update` | Customers and consent | Always |
 | `metafields_set`, `metafields_delete` | Metafields | Always |
+| `shipping_rules_get`, `shipping_rates_preview`, `carrier_service_status` | Read the shipping rules, preview a cart's rates and why, see the carrier service | No |
+| `shipping_rules_set`, `carrier_service_register` | Set the shipping rules, register the carrier service | Always |
 | `connection_disconnect`, `staff_overrides_upsert`, `staff_overrides_delete`, `apply_seed_suggestion` | Admin actions | Always |
 
 `discounts_search` lists discount codes and automatic discounts (the ones Shopify applies at checkout with no code); each result says which. `discounts_get` reads one in full: its value, the products and collections it applies to by name, and its minimum purchase. A discount's approval card names the products it applies to, its minimum purchase, and, for a change, the discount as it is before the change. `discounts_create` also creates an automatic discount (a percentage or amount off products or the whole order, a minimum purchase, the dates, and which other discounts it combines with), and `discounts_update` and `discounts_delete` change or remove one. An automatic discount's approval card shows its title, value, products, minimum purchase and what it combines with. A discount, code or automatic, can be limited to some of your Shopify markets: its approval card names the markets, and `discounts_search` and `discounts_get` say who a discount is available to. A minimum purchase amount is always in the store currency, also for a market that sells in another one.

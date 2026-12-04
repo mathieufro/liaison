@@ -7,10 +7,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -53,7 +56,7 @@ class AppHostControllerTest {
     private fun controller(supported: Boolean) = AppHostController(
         context,
         FrameApp("parity-fixture", listOf("fixture.example"), "https://liaison.example.com"),
-        FrameInit("FixtureHome", emptyMap(), "en", "light", "", AppHostWebView.ORIGIN, "/parity-fixture", null),
+        FrameInit("FixtureHome", emptyMap(), "en", "light", 1.0, AppHostWebView.ORIGIN, "/parity-fixture", null),
         { "" },
         FrameHttpClient(
             ServerOrigin.parse("https://liaison.example.com")!!,
@@ -99,6 +102,28 @@ class AppHostControllerTest {
         assertEquals(AppHostPhase.FAILED, c.phase.value)
         c.prepareRetry()
         assertEquals(AppHostPhase.LOADING, c.phase.value)
+        c.close()
+    }
+
+    @Test
+    fun theFrameFollowsTheSystemThemeAndFontScaleLive() {
+        val c = controller(supported = true)
+        c.setAppearance("dark", 1.3)
+        c.start(WebView(context))
+        c.onHostMessage("""{"t":"frame","m":{"kind":"ready"}}""")
+        shadowOf(Looper.getMainLooper()).idle()
+        val kinds = posted.map { Json.parseToJsonElement(it).jsonObject["m"]!!.jsonObject }
+        val init = kinds.first { it["kind"]!!.jsonPrimitive.content == "init" }
+        assertEquals("the look of the moment, not the one the controller was made with", "dark", init["theme"]!!.jsonPrimitive.content)
+        assertEquals("", init["css"]!!.jsonPrimitive.content)
+        assertEquals(
+            """{"kind":"appearance","theme":"dark","fontScale":1.3}""",
+            kinds.last().toString(),
+        )
+        posted.clear()
+        c.setAppearance("light", 1.3)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(listOf("""{"t":"frame","m":{"kind":"appearance","theme":"light","fontScale":1.3}}"""), posted)
         c.close()
     }
 

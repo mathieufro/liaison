@@ -628,6 +628,7 @@ object Routes {
     val removeTrustedSender = RouteSpec("removeTrustedSender", "DELETE", "/api/trusted-senders/{id}", RouteAuth.BEARER, listOf(200))
     val getUserPreferences = RouteSpec("getUserPreferences", "GET", "/api/user/preferences", RouteAuth.BEARER, listOf(200))
     val getOwnProfile = RouteSpec("getOwnProfile", "GET", "/api/users/me", RouteAuth.BEARER, listOf(200))
+    val listSlotPanels = RouteSpec("listSlotPanels", "GET", "/api/v1/slots/{slot}", RouteAuth.BEARER, listOf(200))
 
     val all: List<RouteSpec> = listOf(
         getDimensionCatalog,
@@ -1230,5 +1231,6 @@ object Routes {
         removeTrustedSender,
         getUserPreferences,
         getOwnProfile,
+        listSlotPanels,
     )
 }

@@ -46,7 +46,7 @@ jobs:
   resolve:
     # Not on forks (they cannot push this image), and never from a branch: a
     # signature names the workflow's ref, and only main may publish a nightly.
-    if: github.repository == 'liaison-sh/liaison' && github.ref == 'refs/heads/main'
+    if: github.repository == 'mathieufro/liaison' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

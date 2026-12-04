@@ -1,6 +1,7 @@
 {
   "name": "gitlab",
-  "version": "1.2.4",
+  "displayName": "GitLab",
+  "version": "1.2.6",
   "kind": "connector",
   "iconName": "folder",
   "description": "GitLab connector: sync group manuals into the knowledge base and provide read-only access to projects, commits, MRs, issues, releases, and more.",
@@ -9,7 +10,7 @@
     "category": "Developer",
     "icon": "folder-git-2",
     "summary": "Sync GitLab manuals into Knowledge and read projects, merge requests and issues.",
-    "sourceRepository": "https://github.com/liaison-sh/liaison/tree/main/bundled-apps/gitlab"
+    "sourceRepository": "https://github.com/mathieufro/liaison/tree/main/bundled-apps/gitlab"
   },
   "packageFormat": 1,
   "license": "FSL-1.1-ALv2",

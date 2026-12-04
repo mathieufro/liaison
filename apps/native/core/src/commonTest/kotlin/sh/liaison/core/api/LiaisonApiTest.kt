@@ -941,6 +941,7 @@ class LiaisonApiTest {
             "patchAppSettingsUser" to { api.patchAppSettings("tickets", AppSettingsScope.USER, j.parseToJsonElement("""{"path":"a","value":1}""")) },
             "runAppSettingsTool" to { api.runAppSettingsTool("tickets", "categories.list") },
             "listAddonManifests" to { api.listAddonManifests() },
+            "listSlotPanels" to { api.listSlotPanels("ticket:detail:panel", forTool = "invoicing:run") },
             "listAppStoreCatalog" to { api.listAppStoreCatalog() },
             "getAppStoreInstallPermission" to { api.getAppStoreInstallPermission() },
             "installAppStoreApp" to { api.installAppStoreApp("ex1") },

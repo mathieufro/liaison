@@ -56,3 +56,9 @@ A desktop click on a task or ticket comment brings the comment into view -> apps
 A computer session notice opens the session -> apps/web/src/framework/bootstrap.ts:1406
 Windows and Linux report no click: the page offers Open -> apps/desktop/src-tauri/src/desktop_notifications.rs:468
 The Open label -> packages/shared/src/i18n/locales/en/kernel.json:3513
+Android push needs FCM_PROJECT_ID and FCM_SERVICE_ACCOUNT_PATH; a missing one is logged once and disables it -> apps/api/src/modules/push/sender.ts:95 ; apps/api/src/modules/push/sender.ts:637
+Android tokens go to FCM, iOS tokens to APNs -> apps/api/src/modules/push/sender.ts:629
+FCM service-account JSON under ./data, mounted at /var/lib/liaison -> deploy/docker-compose.yml:746 ; deploy/.env.example:153
+The Android app registers with Firebase only when built with a google-services.json -> apps/native/android/build.gradle.kts:14 ; apps/native/android/src/main/kotlin/sh/liaison/mobile/push/FirebasePush.kt:41
+The iOS app reads its APNs environment from its provisioning profile -> apps/native/ios/Liaison/Push/PushRules.swift:34
+A tap on a notification of another signed-in server switches to it; of an unknown server does nothing -> apps/native/core/src/commonMain/kotlin/sh/liaison/core/routing/Router.kt:55

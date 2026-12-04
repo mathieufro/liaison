@@ -203,7 +203,7 @@ export const InvoicingReceived: Component<{ entityId?: string }> = () => {
         </Match>
         <Match when={rows().length > 0}>
           <div class="min-h-0 flex-1 overflow-auto">
-            <table data-testid="received-table" class="w-full border-collapse">
+            <table data-testid="received-table" class="w-full min-w-[640px] border-collapse">
               <thead>
                 <tr class="text-left text-[11px] uppercase tracking-wide text-text-tertiary">
                   <th class="py-1.5 pr-3 font-medium">{tr("Supplier")}</th>

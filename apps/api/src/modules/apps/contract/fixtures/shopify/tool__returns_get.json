@@ -1,0 +1,27 @@
+{
+  "entry": "tool:returns_get",
+  "params": {
+    "id": "gid://shopify/Return/43025105062"
+  },
+  "recordedFrom": "a Shopify development store, record-shopify.recorder.ts",
+  "calls": [
+    {
+      "method": "db_findMany",
+      "args": ["install_metadata", "{\"limit\":1}"],
+      "reply": "[{\"id\":\"01672738-3a19-4232-9d27-c87360dbd0f4\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-12-02 14:17:19.590021+00\",\"updated_at\":\"2026-12-02 14:17:19.590021+00\",\"shop_domain\":\"contract-shop.myshopify.com\",\"installed_at\":\"2026-12-02 14:17:19.591+00\",\"granted_o_auth_scopes\":[\"read_all_orders\",\"read_customers\",\"read_discounts\",\"read_draft_orders\",\"read_fulfillments\",\"read_inventory\",\"read_locations\",\"read_markets\",\"read_merchant_managed_fulfillment_orders\",\"read_orders\",\"read_products\",\"read_publications\",\"read_reports\",\"read_returns\",\"write_customers\",\"write_discounts\",\"write_draft_orders\",\"write_fulfillments\",\"write_inventory\",\"write_merchant_managed_fulfillment_orders\",\"write_orders\",\"write_products\",\"write_publications\",\"write_returns\"],\"connection_id\":\"c9531aa4-261b-4921-9e0b-f45cec5ab4a1\",\"api_version\":\"2026-04\",\"api_base_url\":null,\"connection_status\":\"connected\",\"inventory_location_allowlist\":null,\"unfulfilled_threshold_hours\":24,\"consecutive_scope_mirror_failures\":0}]"
+    },
+    {
+      "method": "connections_getAccounts",
+      "args": ["shop"],
+      "reply": "[{\"id\":\"c9531aa4-261b-4921-9e0b-f45cec5ab4a1\",\"identifier\":\"contract-shop.myshopify.com\",\"displayName\":\"contract-shop.myshopify.com\",\"status\":\"active\"}]"
+    },
+    {
+      "method": "fetch",
+      "args": [
+        "https://contract-shop.myshopify.com/admin/api/2026-04/graphql.json",
+        "{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\\"query\\\":\\\"\\\\n  query ReturnGet($id: ID!) {\\\\n    return(id: $id) {\\\\n      id name status totalQuantity\\\\n      order { id name tags }\\\\n      returnLineItems(first: 50) {\\\\n        edges { node {\\\\n          id quantity returnReason\\\\n          ... on ReturnLineItem { fulfillmentLineItem { lineItem { title } } }\\\\n        } }\\\\n      }\\\\n    }\\\\n  }\\\\n\\\",\\\"variables\\\":{\\\"id\\\":\\\"gid://shopify/Return/43025105062\\\"}}\",\"auth\":{\"connection\":\"shop\",\"identifier\":\"contract-shop.myshopify.com\",\"scheme\":\"header:X-Shopify-Access-Token\"}}"
+      ],
+      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"return\\\":{\\\"id\\\":\\\"gid://shopify/Return/43025105062\\\",\\\"name\\\":\\\"#2816-R1\\\",\\\"status\\\":\\\"OPEN\\\",\\\"totalQuantity\\\":1,\\\"order\\\":{\\\"id\\\":\\\"gid://shopify/Order/19067795177638\\\",\\\"name\\\":\\\"#2816\\\",\\\"tags\\\":[\\\"contract-fixture\\\",\\\"recorded\\\"]},\\\"returnLineItems\\\":{\\\"edges\\\":[{\\\"node\\\":{\\\"id\\\":\\\"gid://shopify/ReturnLineItem/67655991462\\\",\\\"quantity\\\":1,\\\"returnReason\\\":\\\"DEFECTIVE\\\",\\\"fulfillmentLineItem\\\":{\\\"lineItem\\\":{\\\"title\\\":\\\"The Minimal Snowboard\\\"}}}}]}}},\\\"extensions\\\":{\\\"cost\\\":{\\\"requestedQueryCost\\\":25,\\\"actualQueryCost\\\":5,\\\"throttleStatus\\\":{\\\"maximumAvailable\\\":20000,\\\"currentlyAvailable\\\":19995,\\\"restoreRate\\\":1000}}}}\"}"
+    }
+  ]
+}

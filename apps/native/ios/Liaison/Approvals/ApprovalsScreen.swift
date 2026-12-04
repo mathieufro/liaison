@@ -313,10 +313,16 @@ struct ApprovalDetailScreen: View {
     let desk: AgentDesk
 
     var body: some View {
+        let toolName = desk.item(approvalId)?.toolName
         ScrollView {
-            InlineApprovalCard(approvalId: approvalId, desk: desk)
-                .padding(16)
+            LazyVStack(alignment: .leading, spacing: 16) {
+                InlineApprovalCard(approvalId: approvalId, desk: desk)
+                // The panels apps contribute for this tool (D30: each opens in a pushed screen).
+                if let toolName { AddOnSlotCards(slot: "approval:detail:panel", entityId: approvalId, forTool: toolName) }
+            }
+            .padding(16)
         }
+        .addOnSlot("approval:detail:panel", forTool: toolName)
         .navigationTitle("kernel.approvalsUi.approvalRequest")
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("approval-detail")

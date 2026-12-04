@@ -400,7 +400,7 @@ async function killUnreadLink(
     /** Why it was held back, for the trail. */
     why?: string
   },
-): Promise<void> {
+): Promise<boolean> {
   const { orgId, actionId, title, invitedName, senderUserId } = link
   const rows = extractRows<{ id: string }>(
     await tx.execute(sql`
@@ -413,7 +413,7 @@ async function killUnreadLink(
          RETURNING id
       `),
   )
-  if (rows.length === 0) return
+  if (rows.length === 0) return false
   await writeClientActionEvent(tx, {
     orgId,
     actionId,
@@ -436,6 +436,74 @@ async function killUnreadLink(
       actorType: "system",
       orgId,
     })
+  }
+  return true
+}
+
+/**
+ * Link mails that bounced after they left: a delivery report quoting their `X-Liaison-Action-Mail`
+ * id came back through a synced mailbox (synced-mail.ts). Each link is marked failed exactly as a
+ * send that failed at once (killUnreadLink: its token rotated out, `send_failed` on the trail, so
+ * its card offers a new link), and its sender hears it on Home (`client_action:send_failed`).
+ * Only while that very mail's link still stands: a link answered, withdrawn, opened or mailed again
+ * since the bounced mail is left as it is. Returns how many links were marked. Never throws.
+ */
+export async function failBouncedLinkMail(orgId: string, mailIds: string[]): Promise<number> {
+  if (mailIds.length === 0) return 0
+  try {
+    const bounced = await withPrivilegedDb(orgId, "client-action-bounce-read", async (tx) =>
+      extractRows<{
+        action_id: string
+        at: string
+        invited_name: string
+        target_app: string
+        target_type: string
+        target_id: string
+        created_by_user_id: string | null
+      }>(
+        await tx.execute(sql`
+          SELECT e.action_id::text AS action_id, e.at::text AS at, a.invited_name, a.target_app,
+                 a.target_type, a.target_id::text AS target_id,
+                 a.created_by_user_id::text AS created_by_user_id
+            FROM ${K()}.client_action_events e
+            JOIN ${K()}.client_actions a ON a.id = e.action_id AND a.org_id = e.org_id
+           WHERE e.org_id = ${orgId} AND e.event = 'sent'
+             AND e.mail_id = ANY(${`{${mailIds.join(",")}}`}::text[])
+             AND a.decided_at IS NULL AND a.revoked_at IS NULL`),
+      ),
+    )
+    let marked = 0
+    for (const b of bounced) {
+      const view = await viewTarget({
+        orgId,
+        targetApp: b.target_app,
+        targetType: b.target_type,
+        targetId: b.target_id,
+        actingUserId: b.created_by_user_id,
+      })
+      marked += await withPrivilegedDb(orgId, "client-action-bounced", async (tx) => {
+        const sender = await readSender(tx, orgId, b.created_by_user_id)
+        const killed = await killUnreadLink(tx, {
+          orgId,
+          actionId: b.action_id,
+          title: view === "down" ? sender.orgName : view.title,
+          invitedName: b.invited_name,
+          senderUserId: b.created_by_user_id,
+          // That mail's link, untouched since it left: not mailed again, opened or rotated.
+          only: sql`sent_at IS NOT NULL AND NOT EXISTS (
+            SELECT 1 FROM ${K()}.client_action_events l
+             WHERE l.action_id = ${b.action_id} AND l.org_id = ${orgId}
+               AND l.at > ${b.at}::timestamptz
+               AND l.event IN ('sent', 'rotated', 'link_loaded', 'opened', 'code_ok'))`,
+          why: "bounced",
+        })
+        return killed ? 1 : 0
+      })
+    }
+    return marked
+  } catch (err) {
+    log.error({ err, orgId }, "client action: a bounced link mail could not be marked")
+    return 0
   }
 }
 

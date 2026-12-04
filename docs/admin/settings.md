@@ -12,7 +12,7 @@ screenshotAlt: "The Settings landing page on the Profile section, with the setti
 | Page | What you change | Who sees it |
 |---|---|---|
 | **Profile** | **Profile picture** (PNG, JPEG, WEBP or GIF, up to 5 MB), **Display name**, **Language** (English, French or the organization default), **Theme** (System, Light or Dark), timezone. **Away** (its own box at the top of the page): the days you are away (first and last day) and your **Next in line**, who also gets what waits on you while you are away (approvals they can decide, client requests and tickets of the companies you manage as account manager, and your own tickets and tasks) and gets no new rights (your personal mail, direct conversations and personal agent stay private). As you pick someone, the box says how many companies name you account manager (client requests follow you only for those) and which approvals they cannot decide and who decides them instead. **Set away** saves at once, with **Undo** for a few seconds. **End early** asks once (**End now** or **Keep**) for days already running. When your away ends (**End early**, or its last day passing), every ticket or task your next in line took on from you, or for one of your clients, comes back to you, unless they passed it to someone else or closed it; your answer names what came back, and your next in line gets a Home line saying so. **Next in line by default** is saved as soon as you pick it and is used when a range names nobody. Your next in line's Home says that you are away and until when, and **Show what you cover** lists what they hold for you: approvals and the work passed on to them, such as a client's request from the portal. Days from your own calendar are marked **From your calendar**, and an event that looks like leave asks **Yes** or **No** first ([Calendar](../apps/calendar.md)). Only dates are kept, never why | everyone |
-| **Security** | **Change password**, two-factor authentication (**Enable 2FA**), **Delete my account**; for admins, **Sign-in methods** | everyone |
+| **Security** | **Change password**, two-factor authentication (**Enable 2FA**), **Delete my account** (confirmed by an emailed code, or by the account's password when it signs in with a password and no two-factor authentication); for admins, **Sign-in methods** | everyone |
 | **Notifications** | **How each kind reaches you**: each kind set to **Interrupt**, **Inbox only** or **Off** (muted on every channel, still in your inbox, unread but quiet, not on the badge). How each kind of notification reaches you per channel (in Liaison, on your computer, on your phone or by email), the **Email digest** cadence, and **Approval reminders**: how often your agent reminds you of your requests waiting for approval (daily by default, every 3 days, weekly or off). **Work hours** and time zone: outside them are your quiet hours, on by default from 20:00 to 08:00 on weekdays and all weekend, once your time zone is known (set by you, reported by your browser or app, or the organization's). **Muted conversations** with **Unmute**, and **Channels that notify you of every message** with **Mentions only**. **On call**: who incidents interrupt, the admins until an admin picks people. A routine run waiting for your private mailbox always reaches you in Liaison: no rule turns it off | everyone; **On call** edited by admins |
 | **Sidebar** | Which apps your sidebar shows: one **Show in the sidebar** switch per app, saved as you switch it | everyone |
 | **Computers** | Your computers, this computer's setup in the desktop app, and each computer's folders, agents and settings | everyone |
@@ -26,7 +26,7 @@ See [Invite and manage users](users.md#set-how-people-sign-in), [Connect a compu
 
 Hide the apps you never use, so your sidebar shows only the ones you need.
 
-- In **Settings › Sidebar**, switch an app off. It leaves the sidebar at once, on the computer and tablet and in the phone's **Work** list.
+- In **Settings › Sidebar**, switch an app off. It leaves the sidebar at once.
 - Or right-click an app in the sidebar and choose **Hide from sidebar**. With the keyboard, press Shift+F10 or the menu key on the app.
 - To bring an app back, switch it on again in **Settings › Sidebar**.
 
@@ -68,13 +68,13 @@ See [Choose models](../agents/models.md) and [Approve what agents do](../agents/
 | **App store** | Install apps and read each app's listing | `kernel:apps:admin` |
 | **System** | Version and health, **Dependencies**, migration head, **Update checks** | `kernel:org:admin` |
 
-The iPhone and iPad app has no **App store** page, no **View in store** in an app's menu and no **Add** on the **Connectors** page: apps are added from a browser or the desktop app. The apps already in the workspace keep their settings pages on the phone.
+The phone apps have no **Connectors** or **AI** pages yet: connect services and choose models in a browser or the desktop app. The iPhone and iPad app has no **App store** page either: apps are added from a browser, the desktop app or the Android app, which has an **App store** page for workspace admins under **You** > **Apps**. The apps already in the workspace keep their settings pages on the phone, under **You** > **App settings**.
 
 See [Invite and manage users](users.md), [Set up roles](roles.md) and [Control data visibility with dimensions](dimensions.md).
 
 ### Pay for a managed workspace
 
-On a managed instance, **Settings › Billing** holds everything about paying for the workspace. It is in the browser, the desktop app and the Android app, not in the iPhone app (see [Use Liaison on your phone](../getting-started/desktop-and-phone.md#use-liaison-on-your-phone)):
+On a managed instance, **Settings › Billing** holds everything about paying for the workspace. It is in the browser and the desktop app, not in the phone apps (see [Use Liaison on your phone](../getting-started/desktop-and-phone.md#use-liaison-on-your-phone)):
 
 - **Plan**: the current plan, when it renews and the next invoice. **Switch to** another plan: a larger plan applies once its prorated invoice is paid, a smaller one at the end of the period. A switch to a plan too small for what the workspace uses is refused, with the limits it would break.
 - **Payment card**: **Change card** opens a secure payment form inside the page. Card details and payment confirmations (such as a bank's 3-D Secure check) are only ever typed there.
@@ -87,7 +87,7 @@ On a managed instance, **Settings › Billing** holds everything about paying fo
 
 On a managed instance, the workspace follows the state of its subscription:
 
-- **Payment failed**: AI use (chat, titles, side calls), web search and dictation stop with a message to pay the open invoice in **Settings › Billing**; a conversation shows it with an **Open Billing** link (in the iPhone app, the sentence alone, without the link). Everything else keeps working. Once the invoice is paid they work again.
+- **Payment failed**: AI use (chat, titles, side calls), web search and dictation stop with a message to pay the open invoice in **Settings › Billing**; a conversation shows it with an **Open Billing** link in the browser and the desktop app. Everything else keeps working. Once the invoice is paid they work again.
 - **Suspended** (the invoice stayed unpaid, or the subscription ended): only admins can sign in, and only to use **Settings › Billing** and to export the organization, until the date the refusal names. Everyone else is refused, and so are apps connected through MCP or the API and live updates. The workspace's background jobs and incoming webhooks pause; exports and deletion still run. Paying the open invoice restores everything, and paused routines run again at their next time.
 - **Closed**: nobody can sign in, admins included. The workspace and its data are deleted afterwards, never sooner than 25 days after it was closed.
 
@@ -247,7 +247,7 @@ Some apps take a secret you copy from the provider's dashboard, such as the sign
 
 An app's page with changes you have not saved asks before you leave it, and before the desktop app reloads or other tabs close.
 
-In a desktop or phone app older than the server, a setting the app cannot show yet shows the app's own note about it with **Open in browser**, which opens that setting on the server in your browser. When the app gives no note, it says **This setting needs a newer version of Liaison. Update Liaison to change it.** Update the app, or change it from the browser.
+In a desktop app older than the server, a setting the app cannot show yet shows the app's own note about it with **Open in browser**, which opens that setting on the server in your browser. When the app gives no note, it says **This setting needs a newer version of Liaison. Update Liaison to change it.** Update the app, or change it from the browser. In a phone app older than the server, a setting the app cannot show shows the app's own note about it when the app gives one; otherwise the page shows what it can, with one row, **Update the app to see every setting**.
 
 ### Switch an app's features
 

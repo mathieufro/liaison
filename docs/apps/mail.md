@@ -96,6 +96,8 @@ A routine reads your transparent mailbox only if you set it up and nobody else c
 
 A routine started by new mail (the `mail:message:create` event) runs on mail that arrives, never on mail your organization sends, whether a person or another routine sent it.
 
+Owning a personal mailbox is enough to set, change or remove its password: no permission to manage mail accounts is needed, and nobody else, admins included, can do it for that mailbox. A role that cannot read mail is refused and told so (nothing is saved).
+
 A mail admin decides whether private mailboxes are allowed, with **Allow private mailboxes** in the same section. Turning it off makes new mailboxes transparent; mailboxes that are already private stay private.
 
 On a self-hosted Liaison, `MAILBOX_ENCRYPTION_DEFAULT` (`managed` or `private`) sets the default for people who have not chosen. It is a default, not a lock: people can still pick the other mode. Unset, it is decided once and kept: a Liaison where someone had already set up a private mailbox stays private, any other is transparent. `MAILBOX_ENCRYPTION_ALLOW_MANAGED=false` locks every personal mailbox to private. See [Docker](../self-hosting/docker.md#mail-encryption) and [Security](../security.md#mail-encryption).
@@ -194,7 +196,7 @@ Every commercial mail ends with that legal name and address, a link to stop comm
 
 A commercial mail goes to one person outside the organization, so each one gets their own link; colleagues may stay on copy. An agent's new message to someone who opted out is refused, commercial or not: it can still reply in that person's own conversation.
 
-The same rules hold for a mail you write yourself. When a recipient of your new message is a prospect, the composer shows the lines that will be added below your text; you cannot remove them, and they leave with the mail with its own opt-out link and headers. Your mail still needs no approval. If that prospect opted out, or the mail names more than one outside person, the composer says so and the mail is not sent. A new message to someone who opted out but is not a prospect, such as a supplier, goes, and the composer shows that they opted out.
+The same rules hold for a mail you write yourself. When a recipient of your new message is a prospect, the composer shows the lines that will be added below your text; you cannot remove them, and they leave with the mail with its own opt-out link and headers. Your mail still needs no approval. If that prospect opted out, or the mail names more than one outside person, the composer says so and the mail is not sent. A new message to someone who opted out but is not a prospect, such as a supplier, goes, and the composer shows that they opted out. Each address is its own opt-out: when the same person (a contact with the same name at the same company) opted out from another of their addresses, the composer and an agent mail's card say **Opted out from** that address **on** its day, and the mail to this address may still go.
 
 The footer is written in the recipient's language: the language recorded on their contact (`language` in its details), else the organization's language. English and French are available.
 

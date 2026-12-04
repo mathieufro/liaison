@@ -6,9 +6,9 @@
 // secret was saved elsewhere, the consent start of a connect card, and its
 // cancel. Only the submit carries a secret, and no answer ever does.
 import { z } from "zod"
-import { registerNativeRoute } from "~/lib/native-contract"
+import { nativeTimestamp, registerNativeRoute } from "~/lib/native-contract"
 
-const timestamp = z.string()
+const timestamp = nativeTimestamp
 
 /** One field of the card's form; `secret` fields are password inputs, cleared after a save. */
 const secretFormFieldSchema = z.object({

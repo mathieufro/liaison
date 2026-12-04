@@ -16,6 +16,9 @@ struct CallScreenActions {
     var onStopTranscription: () -> Void = {}
     var onRing: ([String]) -> Void = { _ in }
     var onInvite: (String, Bool) -> Void = { _, _ in }
+    /// The invite sheet opened: read the call's guest list.
+    var onLoadGuests: () -> Void = {}
+    var onWithdrawGuest: (String) -> Void = { _ in }
     var onOpenSettings: () -> Void = {}
 }
 
@@ -33,8 +36,14 @@ struct CallScreenFlags: Equatable {
     var stopFailed = false
     /// This device shares its screen (the presenting bar).
     var presenting = false
+    /// This phone can present its screen (the broadcast extension is in the app): Share
+    /// sits in the control bar; otherwise More says where sharing works.
+    var canShare = false
     var inviting = false
     var inviteOutcome: InviteOutcome?
+    /// The call's guests (the invite sheet's list) and those being withdrawn.
+    var guests: [CallGuest] = []
+    var withdrawing: Set<String> = []
 }
 
 /// The stage's own dark surface, whatever the app's appearance (the call view is a dark stage).
@@ -105,8 +114,11 @@ struct CallStageView: View {
             .environment(\.colorScheme, .dark)
         }
         .sheet(isPresented: $stage.inviteOpen) {
-            InviteGuestSheet(inviting: flags.inviting, outcome: flags.inviteOutcome, onInvite: actions.onInvite)
+            InviteGuestSheet(inviting: flags.inviting, outcome: flags.inviteOutcome, guests: flags.guests,
+                             withdrawing: flags.withdrawing, onInvite: actions.onInvite,
+                             onWithdraw: actions.onWithdrawGuest)
                 .environment(\.colorScheme, .dark)
+                .onAppear(perform: actions.onLoadGuests)
         }
         .task(id: live) {
             guard live else { return }
@@ -286,8 +298,8 @@ struct CallStageView: View {
         .accessibilityIdentifier("call.micOff")
     }
 
-    /// Mic, camera, more, and the red Leave, centred at the bottom (the web's order; this
-    /// phone cannot present its screen yet, so Share is in More, unavailable, with why).
+    /// Mic, camera, share, more, and the red Leave, centred at the bottom (the web's order).
+    /// A build without the broadcast extension has no Share here (More says where it works).
     private var controlBar: some View {
         HStack(spacing: 10) {
             RoundControl(symbol: call.micEnabled ? "mic.fill" : "mic.slash.fill",
@@ -301,6 +313,15 @@ struct CallStageView: View {
                          toggled: !call.cameraEnabled, id: "call.camera") {
                 stage.touched()
                 actions.onCamera(!call.cameraEnabled)
+            }
+            if flags.canShare {
+                RoundControl(symbol: flags.presenting ? "rectangle.on.rectangle.slash" : "rectangle.on.rectangle",
+                             label: flags.presenting ? LocalizedStringKey("native.calls.stopPresenting")
+                                 : LocalizedStringKey("calls.ui.shareScreen"),
+                             toggled: flags.presenting, id: "call.share") {
+                    stage.touched()
+                    actions.onShare(!flags.presenting)
+                }
             }
             RoundControl(symbol: "ellipsis", label: "calls.ui.moreCallOptions", toggled: false, id: "call.more") {
                 stage.touched()
@@ -391,16 +412,18 @@ struct CallStageView: View {
                     }
                     .accessibilityIdentifier("call.more.settings")
                 }
-                Section {
-                    // No broadcast extension yet: unavailable here, and says where it works.
-                    Label("calls.ui.shareScreen", systemImage: "rectangle.on.rectangle")
-                        .foregroundStyle(.secondary)
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isStaticText)
-                        .accessibilityHint(Text("calls.ui.shareFromWebApp"))
-                        .accessibilityIdentifier("call.more.share")
-                } footer: {
-                    Text("calls.ui.shareFromWebApp")
+                if !flags.canShare {
+                    Section {
+                        // No broadcast extension in this build: unavailable here, and says where it works.
+                        Label("calls.ui.shareScreen", systemImage: "rectangle.on.rectangle")
+                            .foregroundStyle(.secondary)
+                            .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(.isStaticText)
+                            .accessibilityHint(Text("calls.ui.shareFromWebApp"))
+                            .accessibilityIdentifier("call.more.share")
+                    } footer: {
+                        Text("calls.ui.shareFromWebApp")
+                    }
                 }
             }
             .navigationTitle(Text("calls.ui.moreCallOptions"))
@@ -1012,11 +1035,15 @@ struct RingPickerSheet: View {
     }
 }
 
-/// Invite a guest: a name or an address, and what the server answered.
+/// Invite a guest (ui:call-guests): a name or an address, what the server answered, and the
+/// call's guests with Withdraw. The join link is minted and mailed by the server only.
 struct InviteGuestSheet: View {
     let inviting: Bool
     let outcome: InviteOutcome?
+    var guests: [CallGuest] = []
+    var withdrawing: Set<String> = []
     let onInvite: (String, Bool) -> Void
+    var onWithdraw: (String) -> Void = { _ in }
     @State private var query = ""
     @State private var emailAfterCall = false
     @Environment(\.dismiss) private var dismiss
@@ -1040,6 +1067,15 @@ struct InviteGuestSheet: View {
                 if let outcome {
                     Text(verbatim: outcome.text).accessibilityIdentifier("call.invite.outcome")
                 }
+                if !guests.isEmpty {
+                    Section {
+                        ForEach(guests) { guest in
+                            GuestRow(guest: guest, withdrawing: withdrawing.contains(guest.id)) { onWithdraw(guest.id) }
+                        }
+                    } header: {
+                        Text("calls.guest.guestsTitle").accessibilityIdentifier("call.guests")
+                    }
+                }
             }
             .navigationTitle(Text("calls.guest.invite"))
             .navigationBarTitleDisplayMode(.inline)
@@ -1054,6 +1090,33 @@ struct InviteGuestSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
+    }
+}
+
+/// One guest: who, where they are (invited, in the call, left, withdrawn) and Withdraw.
+private struct GuestRow: View {
+    let guest: CallGuest
+    let withdrawing: Bool
+    let onWithdraw: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: guest.label)
+                Text(verbatim: guest.stateText).font(.footnote).foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: 8)
+            if guest.state != .withdrawn {
+                Button(role: .destructive, action: onWithdraw) { Text("calls.guest.withdraw") }
+                    .buttonStyle(.borderless)
+                    .disabled(withdrawing)
+                    .accessibilityIdentifier("call.guest.\(guest.id).withdraw")
+            }
+        }
+        .frame(minHeight: 44)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("call.guest.\(guest.id)")
     }
 }

@@ -10,6 +10,8 @@ import SwiftUI
 struct AppHostScreen: View {
     let controller: AppHostController
     let pool: AppHostPool
+    /// A calm line above the frame (the app needs a newer Liaison, S30), or nil.
+    var notice: LocalizedStringKey? = nil
 
     @State private var attempt = 0
 
@@ -43,18 +45,36 @@ struct AppHostScreen: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if let notice { AddOnUpdateRow(text: notice).background(Color(uiColor: .secondarySystemBackground)) }
+        }
         .background(Color(uiColor: .systemBackground))
-        .navigationTitle(controller.spec.title)
+        .navigationTitle(controller.frameTitle ?? controller.spec.title)
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("apphost-screen")
         .modifier(AppHostDecisionAlert(controller: controller))
+        .modifier(AppHostConfirmAlert(controller: controller))
         .toast($controller.toast)
         .quickLookPreview(Binding(get: { controller.preview }, set: { url in
             if url == nil { controller.previewClosed() }
         }))
         .sheet(item: $controller.externalPage) { page in
             AppHostSafariView(url: page.url).ignoresSafeArea()
+        }
+        .sheet(item: Binding(get: { controller.sharedFile }, set: { file in
+            if file == nil { controller.sharedFileClosed() }
+        })) { file in
+            AppHostShareSheet(url: file.url) { controller.sharedFileClosed() }
+                .presentationDetents([.medium, .large])
+                .ignoresSafeArea()
+        }
+        .onAppear {
+            // Back from a screen pushed over this one: the frame closed when it was covered.
+            if controller.isClosed {
+                controller.prepareRetry()
+                attempt += 1
+            }
         }
         .onDisappear { controller.close() }
     }
@@ -75,11 +95,61 @@ private struct AppHostSafariView: UIViewControllerRepresentable {
     func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
 }
 
+/// A file the frame handed over, in the system share sheet (Save to Files, AirDrop, Mail...):
+/// the person picks where it goes; its copy is deleted when the sheet closes.
+private struct AppHostShareSheet: UIViewControllerRepresentable {
+    let url: URL
+    let done: () -> Void
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        let controller = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        controller.completionWithItemsHandler = { _, _, _, _ in done() }
+        return controller
+    }
+
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+
+/// A frame's `confirm`: the host's own alert, which names the app that asks (web
+/// app-frame.confirm.*); the frame's text is the message, Cancel is always there.
+struct AppHostConfirmAlert: ViewModifier {
+    let controller: AppHostController
+
+    func body(content: Content) -> some View {
+        let prompt = controller.confirmation
+        content.alert(
+            Text("app-frame.confirm.title"),
+            isPresented: Binding(get: { controller.confirmation != nil }, set: { shown in
+                if !shown { controller.answerConfirm(false) }
+            }),
+            presenting: prompt
+        ) { prompt in
+            Button("app-frame.confirm.cancel", role: .cancel) { controller.answerConfirm(false) }
+                .accessibilityIdentifier("apphost-confirm-cancel")
+            Button(role: prompt.destructive ? .destructive : nil) { controller.answerConfirm(true) } label: {
+                if let label = prompt.confirmLabel { Text(verbatim: label) } else { Text("app-frame.confirm.ok") }
+            }
+            .accessibilityIdentifier("apphost-confirm-ok")
+        } message: { prompt in
+            Text(verbatim: AppHostConfirmText.message(prompt))
+        }
+    }
+}
+
+/// The confirm alert's text: the frame's question, then which app asks.
+enum AppHostConfirmText {
+    @MainActor
+    static func message(_ prompt: HostConfirm) -> String {
+        let asked = String(format: String(localized: "app-frame.confirm.askedBy"), prompt.app)
+        return [prompt.message, asked].filter { !$0.isEmpty }.joined(separator: "\n\n")
+    }
+}
+
 /// The host's own approve / deny confirm: the frame's button only asks, the person decides here.
 /// A sheet the host draws (not a system alert, whose buttons cannot wait): Confirm stays inert
 /// for the first half second after it appears (the core's gate also refuses an earlier tap),
 /// and a tap carries the fingerprint of what the sheet shows. Dismissing it cancels.
-private struct AppHostDecisionAlert: ViewModifier {
+struct AppHostDecisionAlert: ViewModifier {
     let controller: AppHostController
 
     func body(content: Content) -> some View {
@@ -140,7 +210,7 @@ enum AppHostDecisionAlertText {
 }
 
 /// The web view of one attempt: taken fresh from the pool, started, and destroyed when it leaves.
-private struct AppHostFrameView: UIViewRepresentable {
+struct AppHostFrameView: UIViewRepresentable {
     let controller: AppHostController
     let pool: AppHostPool
 
@@ -155,15 +225,44 @@ private struct AppHostFrameView: UIViewRepresentable {
         let view = pool.acquire()
         context.coordinator.view = view
         context.coordinator.pool = pool
+        controller.setAppearance(AppHostAppearance(context.environment))
         controller.start(in: view)
         return AppHostViewHost(view.webView)
     }
 
-    func updateUIView(_ host: AppHostViewHost, context: Context) {}
+    /// The system theme flipped or Dynamic Type changed: the frame follows, live.
+    func updateUIView(_ host: AppHostViewHost, context: Context) {
+        controller.setAppearance(AppHostAppearance(context.environment))
+    }
 
     static func dismantleUIView(_ host: AppHostViewHost, coordinator: Coordinator) {
         if let view = coordinator.view { coordinator.pool?.release(view) }
         coordinator.view = nil
+    }
+}
+
+/// How an add-on frame looks: the app's theme (`light` / `dark`, the frame stylesheet's
+/// `data-theme`) and Dynamic Type as a factor of the default body size (`--liaison-font-scale`).
+struct AppHostAppearance: Equatable {
+    var theme: String?
+    var fontScale: Double
+
+    init(theme: String?, fontScale: Double) {
+        self.theme = theme
+        self.fontScale = fontScale
+    }
+
+    /// The appearance of the screen drawing the frame.
+    init(_ environment: EnvironmentValues) {
+        theme = environment.colorScheme == .dark ? "dark" : "light"
+        fontScale = Self.scale(environment.dynamicTypeSize)
+    }
+
+    /// The body text size at [size] over its default size (1.0 at `.large`, ~2.8 at AX5).
+    static func scale(_ size: DynamicTypeSize) -> Double {
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size))
+        let body = UIFontMetrics(forTextStyle: .body).scaledValue(for: 17, compatibleWith: traits)
+        return (Double(body) / 17 * 100).rounded() / 100
     }
 }
 

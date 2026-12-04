@@ -83,4 +83,39 @@ class HomeRowsTest {
         compose.onNodeWithText("yesterday").assertExists()
         assertTrue("no raw date", compose.onAllNodesWithText("2026-11-28").fetchSemanticsNodes().isEmpty())
     }
+
+    @Test
+    fun aTimeTodayFollowsTheLocaleHourCycle() {
+        // P8 walk: Chats and Home printed "15:36" on an en-US phone while Tickets said "3:36 PM".
+        val later = "2026-11-28T15:36:00Z"
+        assertEquals(true, relativeTime(later, now, utc, Locale.US).let { it.startsWith("3:36") && it.contains("PM") })
+        assertEquals("15:36", relativeTime(later, now, utc, Locale.FRANCE))
+    }
+
+    @Test
+    fun aMessageTimeFollowsTheLocaleHourCycle() {
+        // P8 walk, second run: thread messages still said "21:45" under a list that said "9:45 PM".
+        val at = "2026-11-28T21:45:00Z"
+        assertEquals(true, sh.liaison.mobile.threads.clockTime(at, utc, Locale.US).let { it.startsWith("9:45") && it.contains("PM") })
+        assertEquals("21:45", sh.liaison.mobile.threads.clockTime(at, utc, Locale.FRANCE))
+    }
+
+    @Test
+    fun aPostgresTimestampReadsLikeIso() {
+        // Routes reading rows with raw SQL send Postgres text, not ISO.
+        assertEquals("19 minutes ago", rel("2026-11-28 09:41:00.000+00"))
+    }
+    @Test
+    fun anApprovalCardTimeReadsInTheDevicesWordsAndHourCycle() {
+        // P8-F32: the Home approval card said "Last message: 2026-12-02 19:15" as the server wrote it.
+        val paris = java.time.ZoneId.of("Europe/Paris")
+        val line = "Last message: 2026-12-02T19:15+01:00"
+        val label: (String) -> String = { "Dernier message : $it" }
+        val twelve = sh.liaison.core.approvals.SummaryLines.localTimes(line, sh.liaison.mobile.agent.summaryTimes(Locale.US, paris, false, label))
+        assertTrue(twelve, twelve.startsWith("Dernier message : ") && twelve.contains("7:15") && twelve.contains("PM") && "2026-12-02" !in twelve)
+        val day = sh.liaison.core.approvals.SummaryLines.localTimes(line, sh.liaison.mobile.agent.summaryTimes(Locale.US, paris, true, label))
+        assertTrue(day, day.contains("19:15") && "PM" !in day)
+        // An older card's bare time is UTC, as the web reads it.
+        assertEquals(day, sh.liaison.core.approvals.SummaryLines.localTimes("Last message: 2026-12-02 18:15", sh.liaison.mobile.agent.summaryTimes(Locale.US, paris, true, label)))
+    }
 }

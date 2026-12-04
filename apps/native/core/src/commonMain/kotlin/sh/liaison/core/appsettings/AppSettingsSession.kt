@@ -90,6 +90,8 @@ data class AppSettingsState(
 class AppSettingsSession(
     private val client: AppSettingsClient,
     val app: String,
+    /** An add-on's page: its custom blocks draw in its frame, its tools run through the ops route. */
+    val addOn: Boolean = false,
 ) {
     private val _state = MutableStateFlow(AppSettingsState.INITIAL)
     val state: StateFlow<AppSettingsState> = _state.asStateFlow()
@@ -102,7 +104,7 @@ class AppSettingsSession(
     suspend fun load() {
         _state.update { it.copy(loading = true) }
         val page = try {
-            client.page(app)
+            client.page(app, addOn)
         } catch (e: CancellationException) {
             throw e
         } catch (e: ApiError) {

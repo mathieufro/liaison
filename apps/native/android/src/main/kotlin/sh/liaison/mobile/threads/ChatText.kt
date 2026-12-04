@@ -178,11 +178,10 @@ fun dayLabel(date: LocalDate): String {
     }
 }
 
-/** The time of a message (`09:41`). */
-fun clockTime(iso: String, zone: ZoneId = ZoneId.systemDefault()): String {
+/** The time of a message in the locale's clock (`9:41 AM` in en-US, `09:41` in fr), like the list's. */
+fun clockTime(iso: String, zone: ZoneId = ZoneId.systemDefault(), locale: Locale = Locale.getDefault()): String {
     val ms = ChatLogic.epochMs(iso) ?: return ""
-    val locale = Locale.getDefault()
-    val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "Hm")
+    val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "jm")
     return DateTimeFormatter.ofPattern(pattern, locale).format(java.time.Instant.ofEpochMilli(ms).atZone(zone))
 }
 

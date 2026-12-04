@@ -63,7 +63,7 @@ final class ChatUITests: XCTestCase {
         let app = openThread("t2")
         let field = element(app, "composer.field")
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.tap()
+        field.takeFocus()
         field.typeText("Shelf space is booked")
         element(app, "composer.send").tap()
         let sent = app.staticTexts["Shelf space is booked"]
@@ -75,7 +75,7 @@ final class ChatUITests: XCTestCase {
         element(app, "action-edit").tap()
         XCTAssertTrue(element(app, "composer.save").waitForExistence(timeout: 5))
         let editField = element(app, "composer.field")
-        editField.tap()
+        editField.takeFocus()
         editField.typeText(" for Friday")
         element(app, "composer.save").tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'for Friday'")).firstMatch.waitForExistence(timeout: 5))
@@ -122,17 +122,56 @@ final class ChatUITests: XCTestCase {
         XCTAssertTrue(element(app, "replies-screen").waitForExistence(timeout: 5))
         XCTAssertTrue(element(app, "message-m2-r1").waitForExistence(timeout: 5))
         let field = element(app, "composer.field")
-        field.tap()
+        field.takeFocus()
         field.typeText("Tracking comes Thursday")
         element(app, "composer.send").tap()
         XCTAssertTrue(app.staticTexts["Tracking comes Thursday"].waitForExistence(timeout: 5))
+    }
+
+    /// P8-F42: the composer field takes the focus from anywhere on its pill, not only from its
+    /// one text line (184 x 22 pt on iPad, in a 44 pt pill): beside the line in the pill's
+    /// leading margin, below it, and above its trailing end; XCUITest's element tap, whose hit
+    /// point is the text view's corner, is `takeFocus` in the tests above. The composer's
+    /// controls pass the hit-region audit (the emoji button was a 17 pt glyph).
+    func testTheComposerFieldTakesTheFocusFromAnywhereOnItsPill() throws {
+        var app = openThread("t2")
+        var field = element(app, "composer.field")
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        let composerIssues = AuditIssues()
+        try app.performAccessibilityAudit(for: [.hitRegion]) { @Sendable issue in
+            nonisolated(unsafe) let issue = issue
+            MainActor.assumeIsolated {
+                let id = issue.element?.identifier ?? ""
+                if id.hasPrefix("composer") { composerIssues.list.append("\(id): \(issue.compactDescription)") }
+            }
+            return true
+        }
+        XCTAssertEqual(composerIssues.list, [], "the composer's controls are 44 pt targets")
+        let frame = field.frame
+        let points = [
+            CGVector(dx: frame.minX - 10, dy: frame.midY),
+            CGVector(dx: frame.midX, dy: frame.maxY + 8),
+            CGVector(dx: frame.maxX - 6, dy: frame.minY - 8),
+        ]
+        for (index, point) in points.enumerated() {
+            if index > 0 {
+                app = openThread("t2")
+                field = element(app, "composer.field")
+                XCTAssertTrue(field.waitForExistence(timeout: 5))
+            }
+            app.coordinate(withNormalizedOffset: .zero).withOffset(point).tap()
+            let focused = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: field)
+            XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: 5), .completed, "a tap at \(point) beside the field \(frame) gives it the focus")
+        }
+        field.typeText("Here")
+        XCTAssertEqual(field.value as? String, "Here")
     }
 
     func testAtOpensTheMentionPickerAndInsertsAChip() {
         let app = openThread("t2")
         let field = element(app, "composer.field")
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.tap()
+        field.takeFocus()
         field.typeText("Thanks @Lu")
         XCTAssertTrue(element(app, "mention-picker").waitForExistence(timeout: 5))
         element(app, "mention-u3").tap()
@@ -188,54 +227,73 @@ final class ChatUITests: XCTestCase {
     }
 
     /// S21 on the simulator (a stand-in: S21 is met only by the device check in the walk).
-    /// A 10 s fling over the 500-message thread (mention chips, reactions and pictures in
-    /// its rows) measured in the app by a 60 Hz display link (`hitch-probe`, Debug builds).
-    /// The simulator misses vsyncs on its own, so the idle ratio is measured first (5 s at
-    /// rest on the same screen): scrolling may add less than 5 ms/s, and neither figure may
-    /// pass an absolute ceiling, so a high baseline cannot hide a slow list.
+    /// A 10 s fling over the 500-message thread, fully paged in (mention chips, reactions and
+    /// pictures in its rows), measured in the app by a 60 Hz display link (`hitch-probe`,
+    /// Debug builds). The probe counts the app's hitch time: a late frame's lateness up to the
+    /// main thread's own CPU time past one frame in that interval, so a loaded build machine
+    /// keeping the simulator off the CPU is not counted (2026-12-03: 51 and 14 ms/s by the
+    /// wall clock at load 20-32), while a main-thread stall is.
+    /// The app drives the fling itself (`-LiaisonStubAutoFling`) while the test waits: every
+    /// XCTest press or query makes the app snapshot its whole accessibility tree on the main
+    /// thread (2026-12-04, iPad: 2,263 of 3,870 busy main-thread samples in the fling window,
+    /// about 200 ms a press), the test's own work, which the probe would count as the list's.
+    /// The idle ratio is measured first (5 s at rest on the same screen): scrolling may add
+    /// less than 5 ms/s, and neither figure may pass an absolute ceiling, so a high baseline
+    /// cannot hide a slow list.
     func testFiveHundredMessageFlingStaysInTheHitchBudget() throws {
-        let app = openThread("t-long", ["-LiaisonStubHitchProbe"])
-        let list = element(app, "thread-screen")
+        let (fling, idle, report) = try flingTheLongThread([])
+        XCTAssertLessThan(fling - idle, 5, report)
+        XCTAssertLessThan(idle, Self.simulatorHitchCeiling, report)
+        XCTAssertLessThan(fling, Self.simulatorHitchCeiling, report)
+    }
+
+    /// The fling test's mutation check: the same fling with every row that appears holding the
+    /// main thread for 30 ms (`-LiaisonStubHitchStall`) must break the budget, so the probe
+    /// counting only the app's own main-thread time still catches a list that stalls.
+    func testTheHitchProbeCatchesAListThatStalls() throws {
+        let (fling, idle, report) = try flingTheLongThread(["-LiaisonStubHitchStall"])
+        XCTAssertGreaterThan(fling - idle, 5, report)
+    }
+
+    /// Flings the 500-message thread for 10 s after 5 s at rest; returns the app's hitch
+    /// ratio flinging and at rest (ms per s) and a report that also gives the wall-clock ones.
+    /// The app pages the thread in, measures and flings on its own schedule
+    /// (`-LiaisonStubAutoFling`, the probe's doc); the test touches nothing until it is done.
+    private func flingTheLongThread(_ extra: [String]) throws -> (fling: Double, idle: Double, report: String) {
+        let app = openThread("t-long", ["-LiaisonStubHitchProbe", "-LiaisonStubAutoFling"] + extra)
         XCTAssertTrue(element(app, "message-long-499").waitForExistence(timeout: 10))
-        let probe = element(app, "hitch-probe")
-        XCTAssertTrue(probe.waitForExistence(timeout: 5))
-        func read() -> Double { Double((probe.value as? String) ?? probe.label) ?? .infinity }
-        probe.tap()
-        sleep(5)
-        let idle = read()
-        probe.tap()
-        let start = Date()
-        var up = true
-        while Date().timeIntervalSince(start) < 10 {
-            if up { list.swipeDown(velocity: .fast) } else { list.swipeUp(velocity: .fast) }
-            if Date().timeIntervalSince(start) > 6 { up = false }
-        }
-        let fling = read()
-        let report = "hitch ratio over a 10 s fling of 500 messages: \(fling) ms/s; at rest: \(idle) ms/s; added by scrolling: \(fling - idle) ms/s"
+        // Paging in (about 20 s), 5 s at rest, the 10 s fling: no query until then.
+        sleep(40)
+        XCTAssertTrue(element(app, "hitch-probe-done").waitForExistence(timeout: 60), "the probe finished its schedule")
+        func figure(_ id: String) -> String { element(app, id).label }
+        let fling = Double(figure("hitch-probe")) ?? .infinity
+        let idle = Double(figure("hitch-probe-idle")) ?? .infinity
+        let moved = figure("hitch-probe-fling").split(separator: " ").compactMap { Double($0) }
+        let wall = "wall clock: \(figure("hitch-probe-wall")) flinging, \(figure("hitch-probe-wall-idle")) at rest"
+        let report = "app hitch ratio over a 10 s fling of 500 messages: \(fling) ms/s; at rest: \(idle) ms/s; added by scrolling: \(fling - idle) ms/s (\(wall); fling \(moved): pt travelled, turns, paging-in s, all pages in; hitches at ms:ms \(figure("hitch-probe-frames")))\(extra.isEmpty ? "" : " with \(extra)")"
         let attachment = XCTAttachment(string: report)
         attachment.lifetime = .keepAlways
         add(attachment)
         print("HITCH_REPORT \(report)")
-        XCTAssertLessThan(fling - idle, 5, report)
-        XCTAssertLessThan(idle, Self.simulatorHitchCeiling, report)
-        XCTAssertLessThan(fling, Self.simulatorHitchCeiling, report)
-        XCTAssertTrue(element(app, "thread-screen").exists)
+        XCTAssertEqual(moved.count, 4, "the probe reported the fling: \(report)")
+        XCTAssertEqual(moved.last, 1, "the whole thread paged in before the fling: \(report)")
+        // 4,000 pt/s for 10 s, turning at the ends: the list moved the whole window.
+        XCTAssertGreaterThan(moved.first ?? 0, 30_000, "the fling scrolled the list: \(report)")
+        return (fling, idle, report)
     }
 
     /// P3I-7: an agent streaming a long answer into the 500-message thread (every fourth row
-    /// an agent's reply drawn as its turn): each delta redraws the live turn only. Measured at
-    /// rest for 10 s while it streams (about 30 deltas a second), by the same probe.
+    /// an agent's reply drawn as its turn): each delta redraws the live turn only. Measured by the probe at
+    /// rest for 9 s while it streams (about 30 deltas a second), on its own schedule.
     func testStreamingIntoTheLongThreadStaysInTheHitchBudget() throws {
-        let app = openThread("t-long", ["-LiaisonStubHitchProbe", "-LiaisonStubStreamLong"])
+        let app = openThread("t-long", ["-LiaisonStubHitchProbe", "-LiaisonStubHitchRest", "-LiaisonStubStreamLong"])
         XCTAssertTrue(element(app, "message-long-499").waitForExistence(timeout: 10))
         XCTAssertTrue(element(app, "agent-turn-a2").waitForExistence(timeout: 10), "the answer streams at the foot")
-        let probe = element(app, "hitch-probe")
-        XCTAssertTrue(probe.waitForExistence(timeout: 5))
-        func read() -> Double { Double((probe.value as? String) ?? probe.label) ?? .infinity }
-        probe.tap()
-        sleep(9)
-        let streaming = read()
-        let report = "hitch ratio while an agent streams into 500 messages (9 s at rest): \(streaming) ms/s"
+        // The probe measures 9 s at rest by itself (`-LiaisonStubHitchRest`): no query until then.
+        sleep(14)
+        XCTAssertTrue(element(app, "hitch-probe-done").waitForExistence(timeout: 20), "the probe finished its schedule")
+        let streaming = Double(element(app, "hitch-probe").label) ?? .infinity
+        let report = "hitch ratio while an agent streams into 500 messages (9 s at rest): \(streaming) ms/s (wall clock: \(element(app, "hitch-probe-wall").label))"
         let attachment = XCTAttachment(string: report)
         attachment.lifetime = .keepAlways
         add(attachment)
@@ -266,4 +324,9 @@ final class ChatUITests: XCTestCase {
             list.swipeUp(velocity: .fast)
         }
     }
+}
+
+/// The accessibility audit's issues the test keeps (the audit's handler is a sendable closure).
+private final class AuditIssues: @unchecked Sendable {
+    var list: [String] = []
 }

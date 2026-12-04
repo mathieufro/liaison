@@ -1,0 +1,1 @@
+A one-word signer name counts as named in the text only where the text writes it with a capital; a full name in any case; or the address -> bundled-apps/agreements/src/send.ts (textNames)

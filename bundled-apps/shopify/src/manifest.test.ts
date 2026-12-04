@@ -1235,3 +1235,26 @@ describe("stage-time preflights on the gated Shopify tools", () => {
     }
   })
 })
+
+// A screen calling a tool the manifest never declares fails on open with an empty panel: the
+// return detail view called `returns_get`, which did not exist. Every tool name the UI calls
+// (`invokeTool("x")` and the panels' `usePanelData("x")`) is a declared tool.
+describe("the UI calls only declared tools", () => {
+  it("every invokeTool / usePanelData name is in the manifest's tools", () => {
+    const { readdirSync } = require("node:fs") as typeof import("node:fs")
+    const uiDir = join(import.meta.dir, "ui")
+    const files = (readdirSync(uiDir, { recursive: true }) as string[]).filter(
+      (f) => /\.tsx?$/.test(f) && !/\.(test|vitest)\.tsx?$/.test(f),
+    )
+    const called = new Set<string>()
+    for (const f of files) {
+      const text = readFileSync(join(uiDir, f), "utf8")
+      for (const m of text.matchAll(/(?:invokeTool(?:<[^>()]*>)?|usePanelData)\(\s*"([a-z_]+)"/g)) {
+        called.add(m[1] as string)
+      }
+    }
+    const tools = Object.keys((loadManifest() as { tools: Record<string, unknown> }).tools)
+    expect(called.size).toBeGreaterThan(5)
+    expect([...called].filter((name) => !tools.includes(name)).sort()).toEqual([])
+  })
+})

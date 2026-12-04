@@ -1,6 +1,7 @@
 {
   "name": "github",
-  "version": "1.0.3",
+  "displayName": "GitHub",
+  "version": "1.0.5",
   "kind": "connector",
   "iconName": "folder",
   "description": "GitHub connector: read-only access to an organization's or a user's repositories, commits, pull requests, issues, releases and code.",
@@ -9,7 +10,7 @@
     "category": "Developer",
     "icon": "folder-git-2",
     "summary": "Read repositories, commits, pull requests and issues on GitHub, read-only.",
-    "sourceRepository": "https://github.com/liaison-sh/liaison/tree/main/bundled-apps/github"
+    "sourceRepository": "https://github.com/mathieufro/liaison/tree/main/bundled-apps/github"
   },
   "packageFormat": 1,
   "license": "FSL-1.1-ALv2",

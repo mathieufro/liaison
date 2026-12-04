@@ -36,12 +36,12 @@ final class KnowledgeUITests: XCTestCase {
         _ = e.waitForExistence(timeout: 3)
         var tries = 0
         while !(e.exists && e.isHittable) && tries < 6 {
-            app.swipeUp()
+            app.swipeUpColumns()
             tries += 1
         }
         // Above the screen: back up.
         while !(e.exists && e.isHittable) && tries < 12 {
-            app.swipeDown()
+            app.swipeDownColumns()
             tries += 1
         }
     }
@@ -113,6 +113,23 @@ final class KnowledgeUITests: XCTestCase {
         element(app, "knowledge.home.recent.\(doc)").tap()
         wait(element(app, "knowledge.document.noAccess.action"))
         XCTAssertTrue(app.staticTexts["You can't open this page"].exists || element(app, "knowledge.document.noAccess.title").exists)
+    }
+
+    /// P8-F25: a new page opened with no place to type its body.
+    func testANewPageHasABodyToTypeIn() {
+        let app = launch()
+        openKnowledge(app)
+        wait(element(app, "knowledge.home.newMenu"))
+        element(app, "knowledge.home.newMenu").tap()
+        wait(element(app, "knowledge.home.newPage"), 5)
+        element(app, "knowledge.home.newPage").tap()
+        wait(element(app, "knowledge.document.title"))
+        let body = app.textViews.matching(NSPredicate(format: "identifier BEGINSWITH 'editor.block.'")).firstMatch
+        wait(body)
+        body.tap()
+        body.typeText("Shipping notes")
+        XCTAssertEqual(body.value as? String, "Shipping notes")
+        shoot(app, "p8-new-page-body-light")
     }
 
     func testAConflictAsksWhatToKeepAndKeepMineSaves() {
@@ -269,7 +286,7 @@ final class KnowledgeUITests: XCTestCase {
             wait(element(app, "knowledge.document.meta"))
             sleep(1)
             shoot(app, "p5knowledge-document-\(name)")
-            app.navigationBars.buttons.firstMatch.tap()
+            app.backToList()
             wait(element(app, "knowledge.home"))
             reveal(app, "knowledge.tree.folder.\(folder)")
             element(app, "knowledge.tree.folder.\(folder)").tap()
@@ -283,14 +300,14 @@ final class KnowledgeUITests: XCTestCase {
             element(app, "knowledge.home.trash").tap()
             reveal(app, "knowledge.trash.row.t1")
             shoot(app, "p5knowledge-trash-\(name)")
-            app.navigationBars.buttons.firstMatch.tap()
+            app.backToList()
             reveal(app, "knowledge.home.syncedSources")
             element(app, "knowledge.home.syncedSources").tap()
             reveal(app, "knowledge.syncedSources.row.s1")
             shoot(app, "p5knowledge-synced-sources-\(name)")
             reveal(app, "knowledge.syncedSources.add")
             element(app, "knowledge.syncedSources.add").tap()
-            wait(element(app, "knowledge.addSource.folderId"))
+            wait(element(app, "knowledge.addSource")) // the screen: at the largest text its fields start below the fold
             shoot(app, "p5knowledge-add-source-\(name)")
             app.terminate()
 

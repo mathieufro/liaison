@@ -6,10 +6,10 @@
 // sealed to the person's own key, or `failed`. Locked or in the background, it
 // only lists them ("finishes on the desktop or web app").
 import { z } from "zod"
-import { registerNativeRoute } from "~/lib/native-contract"
+import { nativeTimestamp, registerNativeRoute } from "~/lib/native-contract"
 import { CLIENT_JOB_STATUSES } from "~/modules/mailbox-jobs/service"
 
-const isoTime = z.string().min(1)
+const isoTime = nativeTimestamp
 
 /** service.ts ClientJobView. `payload` is envelope only: ids, correspondents, labels, filenames, dates. */
 const clientJobView = z.object({

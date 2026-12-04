@@ -9,6 +9,10 @@
 // that matches no row of this org is ordinary mail, so a forged header is
 // stored as usual.
 //
+// A delivery report among them (a bounce of a link mail that left fine) is
+// not only dropped: the link it names is marked failed and its sender told on
+// Home, as when a send fails at once (mint.ts, failBouncedLinkMail).
+//
 // The lookup is privileged because the syncing actor holds no client action
 // scope (and a restricted action is hidden even from one who does); it reads
 // one indexed column of this org's trail and answers which ids exist, nothing
@@ -18,6 +22,7 @@ import { sql } from "drizzle-orm"
 import { extractRows } from "~/db"
 import { withPrivilegedDb } from "~/db/privileged"
 import { schemaRef } from "~/db/schema-ref"
+import { classifyInbound } from "~/modules/mail/classify-inbound"
 
 /** `ACTION_MAIL_HEADER` of mail.ts, kept literal so the page writer loads no mail sender. */
 const ACTION_MAIL_HEADER = "X-Liaison-Action-Mail"
@@ -29,6 +34,8 @@ const QUOTED_HEADER = new RegExp(`^[>\\s]*${ACTION_MAIL_HEADER}:\\s*([0-9a-f]{32
 interface MailLike {
   headers?: Record<string, unknown>
   textBody?: string | null
+  subject?: string | null
+  from?: { email?: string } | null
 }
 
 /** The action mail ids a message carries: its header, and the header quoted in its text. */
@@ -83,5 +90,22 @@ export async function withoutActionMail<T extends MailLike>(
   const known = await knownActionMailIds(orgId, all)
   if (known.size === 0) return { kept: messages, dropped: 0 }
   const kept = messages.filter((_, i) => !(idsByMessage[i] ?? []).some((id) => known.has(id)))
+  // A bounce quoting a link mail: that link did not reach its person.
+  const bounced = messages.flatMap((m, i) => {
+    const ids = (idsByMessage[i] ?? []).filter((id) => known.has(id))
+    if (ids.length === 0) return []
+    const kind = classifyInbound(
+      m.headers ?? {},
+      m.subject ?? null,
+      m.textBody ?? null,
+      m.from?.email ?? null,
+    )
+    return kind === "bounce" ? ids : []
+  })
+  if (bounced.length > 0) {
+    // Loaded only for a bounce, so the page writer loads no mail sender otherwise.
+    const { failBouncedLinkMail } = await import("./mint")
+    await failBouncedLinkMail(orgId, [...new Set(bounced)])
+  }
   return { kept, dropped: messages.length - kept.length }
 }

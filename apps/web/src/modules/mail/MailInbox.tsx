@@ -25,6 +25,7 @@ import {
   allAccounts,
   getAccount,
   loadAccounts,
+  ownMailboxNeedsUnlock,
 } from "~/modules/mail/mail-account-store"
 import {
   type MailCategory,
@@ -172,13 +173,20 @@ export const MailInbox: Component<MailInboxProps> = (props) => {
   // handles at startup; one that did not asks once per page load, right away.
   const anyRowLocked = () =>
     conversationStore.ids.some((id) => conversationStore.byId[id]?.encState === "locked")
+  // The keyring outlives "Make transparent", so the unlock also follows the
+  // person's mailboxes: none zero-access, nothing to unlock (P8-F40), unless a
+  // row on screen is still sealed and locked.
+  const needsUnlock = () => ownMailboxNeedsUnlock(userFromToken()?.userId ?? null)
   const mailboxLocked = () =>
-    mailboxStore.status === "locked" || (mailboxStore.status === "unknown" && anyRowLocked())
-  // The landing prompt waits for the lock state to be KNOWN: while the status
-  // is still "unknown" the startup restore may be about to open the mailbox,
-  // and a prompt raised now would ask for a password nobody needs.
+    (mailboxStore.status === "locked" && (needsUnlock() !== false || anyRowLocked())) ||
+    (mailboxStore.status === "unknown" && anyRowLocked())
+  // The landing prompt waits for the lock state AND the mailboxes' mode to be
+  // KNOWN: while the status is still "unknown" the startup restore may be about
+  // to open the mailbox, and before the account list arrives the mailbox may
+  // turn out transparent; a prompt raised then asks for a password nobody needs.
   createEffect(() => {
-    if (mailboxStore.status === "locked" && claimLandingUnlockPrompt()) requestMailboxUnlock()
+    if (mailboxStore.status === "locked" && needsUnlock() === true && claimLandingUnlockPrompt())
+      requestMailboxUnlock()
   })
   // While the mailbox is locked, a sealed row the browser has not opened has
   // no subject and no snippet to show. It is never listed as a blank row: the

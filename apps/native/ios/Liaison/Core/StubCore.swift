@@ -13,7 +13,10 @@ final class StubServerStore: ServerStore {
     private var clients: [String: StubServerClient] = [:]
     var signedInAtLaunch = false
 
-    static let stubHost = "stub.liaison.test"
+    /// `-LiaisonStubCloud`: the stand-in server on a Liaison Cloud host, so its universal links route.
+    static var stubHost: String {
+        ProcessInfo.processInfo.arguments.contains("-LiaisonStubCloud") ? "acme.liaison.sh" : "stub.liaison.test"
+    }
 
     /// Every call answers "no network"; the cached rows still show (screenshots of S17).
     let offline: Bool
@@ -21,7 +24,7 @@ final class StubServerStore: ServerStore {
     init(signedIn: Bool, offline: Bool = false) {
         self.offline = offline
         if signedIn {
-            let address = ServerAddress(origin: "https://\(Self.stubHost)", host: Self.stubHost, isLiaisonCloud: false)
+            let address = ServerAddress(origin: "https://\(Self.stubHost)", host: Self.stubHost, isLiaisonCloud: Self.stubHost.hasSuffix(".liaison.sh"))
             servers = [address]
             current = address
             let client = StubServerClient(address: address)
@@ -122,6 +125,12 @@ final class StubServerClient: ServerClient, AgentClientProvider {
     /// Agents (StubAgents.swift): `-LiaisonStubAgents*` flags shape it.
     private(set) lazy var stubAgents = StubAgentsService()
     var agents: AgentsService { stubAgents }
+    /// Workspace admin (StubAdmin.swift): `-LiaisonStubAdminMember` signs in a member without admin scopes.
+    private(set) lazy var stubAdmin = StubAdminService()
+    var admin: AdminService { stubAdmin }
+    /// Connections and AI (StubConnections.swift): `-LiaisonStubAdminMember` signs in a member.
+    private(set) lazy var stubConnections = StubConnectionsService()
+    var connections: ConnectionsService { stubConnections }
     /// Mail (StubMail.swift).
     let stubMail = StubMailService()
     private(set) lazy var mail = MailHandle(service: stubMail, mailbox: MailboxModel(backend: stubMail.mailbox))
@@ -230,7 +239,9 @@ final class StubCloudSignIn: CloudSignIn {
 
 /// The stub's content: the Resonant Audio Labs sample world (seed fixtures, fiction).
 enum StubFixtures {
-    static let profile = Profile(id: "u1", name: "Elodie Vasseur", email: "elodie@resonantaudiolabs.example", orgId: "o1", avatarUrl: nil)
+    static let profile = Profile(
+        id: "u1", name: "Elodie Vasseur", email: "elodie@resonantaudiolabs.example", orgId: "o1", avatarUrl: nil,
+        passwordConfirmsDeletion: true)
 
     static let workspaces = [
         CloudWorkspace(slug: "resonant", host: "resonant.liaison.sh", name: "Resonant Audio Labs"),

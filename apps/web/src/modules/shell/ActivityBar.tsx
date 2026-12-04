@@ -258,6 +258,7 @@ export const ActivityBar: Component<ActivityBarProps> = (props) => {
    *  goes back to "+N" rather than dropping to the page. */
   const closeRail = (returnFocus: boolean) => {
     clearTimers()
+    stopAfterDragWatch()
     if (!railOpen()) return
     const focusWasInRail = appsTrackRef?.contains(document.activeElement) ?? false
     setRailOpen(false)
@@ -297,10 +298,12 @@ export const ActivityBar: Component<ActivityBarProps> = (props) => {
   })
   // After a drag the browser may not send the rail a pointerleave at all: the
   // drag's start cancelled the pointer (pointercancel, with its own leave,
-  // ignored mid-drag), so the pointer's next move out of the rail can come as
-  // a plain move elsewhere. The first move after a drop that ended over the
-  // rail decides instead: outside the rail, it folds as if the pointer had
-  // just left; inside, the rail's own enter and leave take over again.
+  // ignored mid-drag), so the pointer's way out of the rail can come as plain
+  // moves elsewhere. After a drop that ended over the rail, the moves are
+  // watched until one lands outside it: that one folds it as if the pointer
+  // had just left. Moves inside the rail keep the watch: the browser itself
+  // sends one there once the reordered rail lays out again under a still
+  // pointer, and the leave after it is still missing.
   let afterDragMove: ((e: PointerEvent) => void) | undefined
   const stopAfterDragWatch = () => {
     if (afterDragMove) document.removeEventListener("pointermove", afterDragMove, true)
@@ -319,10 +322,14 @@ export const ActivityBar: Component<ActivityBarProps> = (props) => {
       return
     }
     afterDragMove = (e: PointerEvent) => {
-      stopAfterDragWatch()
+      if (e.pointerType === "touch") {
+        stopAfterDragWatch()
+        return
+      }
       const target = e.target
-      if (e.pointerType !== "touch" && !(target instanceof Node && railRef?.contains(target)))
-        scheduleClose()
+      if (target instanceof Node && railRef?.contains(target)) return
+      stopAfterDragWatch()
+      scheduleClose()
     }
     document.addEventListener("pointermove", afterDragMove, true)
   }

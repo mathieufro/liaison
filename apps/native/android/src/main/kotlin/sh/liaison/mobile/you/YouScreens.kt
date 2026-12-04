@@ -68,8 +68,14 @@ fun YouScreen(
     onSection: (String) -> Unit,
     onAppLock: (Boolean) -> Unit,
     onSignOut: () -> Unit,
+    /** You > Connections and AI: computers, connected tools, connectors, models, agent behavior. */
+    onConnections: (() -> Unit)? = null,
     onReportBug: (() -> Unit)? = null,
     onAppSettings: (() -> Unit)? = null,
+    /** You > Workspace admin: shown when the person holds an admin section's scope ([YouExtras.adminSections]). */
+    onAdmin: (() -> Unit)? = null,
+    /** You > Apps: the add-ons and their views (S32). */
+    onApps: (() -> Unit)? = null,
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
     TabPage(stringResource(R.string.kernel_youTitle), offline, AppTags.YOU) {
@@ -80,10 +86,13 @@ fun YouScreen(
             YouRow(stringResource(R.string.kernel_security), AppTags.YOU_SECURITY) { onSection(YouSectionRoute.SECURITY) }
             if (state.appLockAvailable) AppLockRow(state.appLockEnabled, onAppLock)
             YouRow(stringResource(R.string.kernel_youRowLanguage), AppTags.YOU_LANGUAGE) { onSection(YouSectionRoute.LANGUAGE) }
+            if (onApps != null) YouRow(stringResource(R.string.native_addons_appsRow), YouTags.APPS_ROW) { onApps() }
             if (onAppSettings != null) YouRow(stringResource(R.string.native_appSettings_title), YouTags.APP_SETTINGS_ROW) { onAppSettings() }
+            if (onAdmin != null && state.extras.adminSections) YouRow(stringResource(R.string.native_admin_title), sh.liaison.mobile.admin.AdminTags.YOU_ROW) { onAdmin() }
             if (state.extras.callsSettings) {
                 YouRow(stringResource(R.string.calls_settings_title), sh.liaison.mobile.calls.CallTags.SETTINGS_ROW) { onSection(YouSectionRoute.CALLS) }
             }
+            if (onConnections != null) YouRow(stringResource(R.string.native_connections_title), sh.liaison.mobile.connections.ConnectionsTags.YOU_ROW) { onConnections() }
             YouRow(stringResource(R.string.native_servers_row), YouTags.SERVERS_ROW) { onSection(YouSections.SERVERS) }
             YouRow(stringResource(R.string.native_you_about), AppTags.YOU_ABOUT) { onSection(YouSectionRoute.ABOUT) }
             if (onReportBug != null) YouRow(stringResource(R.string.kernel_bugReport_title), YOU_REPORT_BUG) { onReportBug() }

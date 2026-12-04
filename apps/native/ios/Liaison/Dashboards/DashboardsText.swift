@@ -9,6 +9,8 @@ typealias DT = SharedText
 enum DashIds {
     static let workRow = "work.dashboards"
     static let index = "dashboards.index"
+    /// The block grid, with the columns it draws.
+    static func grid(_ columns: Int) -> String { "dashboard.grid.\(columns)" }
     static let indexFailed = "dashboards.index.failed"
     static let indexEmpty = "dashboards.index.empty"
     static let indexNoMatch = "dashboards.index.noMatch"
@@ -185,12 +187,7 @@ enum DashFormat {
     }
 
     static func instant(_ iso: String) -> Date? {
-        let s = iso.replacingOccurrences(of: " ", with: "T")
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let d = f.date(from: s) { return d }
-        f.formatOptions = [.withInternetDateTime]
-        return f.date(from: s)
+        ISO8601.parse(iso)
     }
 
     private static func utcDate(_ y: Int, _ m: Int, _ d: Int) -> Date? {
