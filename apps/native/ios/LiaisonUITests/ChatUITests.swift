@@ -226,6 +226,20 @@ final class ChatUITests: XCTestCase {
         XCTAssertTrue(element(app, "archived-empty").waitForExistence(timeout: 5))
     }
 
+    /// A reader scrolling up the 500-message thread reaches its first message: the top's
+    /// loading row brings in every older page (ten of 50), not only the first.
+    func testScrollingUpPagesInTheWholeLongThread() {
+        let app = openThread("t-long")
+        let list = element(app, "thread-screen")
+        XCTAssertTrue(element(app, "message-long-499").waitForExistence(timeout: 10))
+        let first = element(app, "message-long-0")
+        for _ in 0..<40 where !first.exists {
+            list.swipeDown(velocity: .fast)
+        }
+        XCTAssertTrue(first.waitForExistence(timeout: 5), "the thread's first message, after every page came in")
+        XCTAssertFalse(element(app, "loading-older").exists, "no page left to load")
+    }
+
     /// S21 on the simulator (a stand-in: S21 is met only by the device check in the walk).
     /// A 10 s fling over the 500-message thread, fully paged in (mention chips, reactions and
     /// pictures in its rows), measured in the app by a 60 Hz display link (`hitch-probe`,
@@ -245,10 +259,6 @@ final class ChatUITests: XCTestCase {
         XCTAssertLessThan(fling - idle, 5, report)
         XCTAssertLessThan(idle, Self.simulatorHitchCeiling, report)
         XCTAssertLessThan(fling, Self.simulatorHitchCeiling, report)
-    }
-
-    func testHitchExperimentPause() throws {
-        _ = try flingTheLongThread(["-LiaisonStubFlingPause"])
     }
 
     /// The fling test's mutation check: the same fling with every row that appears holding the

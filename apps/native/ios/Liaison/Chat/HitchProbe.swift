@@ -51,7 +51,6 @@ extension View {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-LiaisonStubHitchStall") {
             onAppear {
-                HitchCount.appears += 1
                 guard HitchFlingReport.flinging else { return }
                 let until = CACurrentMediaTime() + 0.03
                 while CACurrentMediaTime() < until {}
@@ -69,13 +68,6 @@ extension View {
 extension Notification.Name {
     static let hitchAutoFlingReady = Notification.Name("LiaisonHitchAutoFlingReady")
     static let hitchAutoFlingStart = Notification.Name("LiaisonHitchAutoFlingStart")
-}
-
-/// EXPERIMENT counters (bodies, rows built, row appears, position changes, geometry writes).
-@MainActor
-enum HitchCount {
-    static var bodies = 0, rows = 0, appears = 0, positions = 0, geometry = 0, pagingRows = 0
-    static var snapshot: [Int] { [bodies, rows, appears, positions, geometry] }
 }
 
 /// What the auto fling did, for the probe to publish beside its figures.
@@ -111,11 +103,13 @@ private struct HitchAutoFling: ViewModifier {
         try? await Task.sleep(for: .seconds(4))
         guard let scroll = Self.listScrollView() else { return }
         driven.scroll = scroll
-        // Every page in (the model's own paging, as the top row asks for it), then once up
-        // to the top and back, so every row has been laid out once as a reader's scroll does.
-        let rows0 = HitchCount.rows
+        // Every page in through the model's own paging (what the top's loading row asks for),
+        // then once up to the top and back, so every row has been laid out once. Not by
+        // scrolling to that row: a driver parked at the top keeps it in the lazy stack, so it
+        // never appears again and paging stopped after one page (2026-12-04: 90 s, 1 of 10
+        // pages; the fling then measured page loads, 50-130 ms frames). A finger leaves the
+        // top and comes back: `testScrollingUpPagesInTheWholeLongThread` covers that paging.
         HitchFlingReport.loaded = await loadAll()
-        HitchCount.pagingRows = HitchCount.rows - rows0
         try? await Task.sleep(for: .milliseconds(500))
         let up = HitchFlingDriver(scroll, speed: 6000, upward: true, measured: false)
         await up.run(seconds: 20) { _ in abs(scroll.contentOffset.y - up.top) < 1 }
@@ -200,8 +194,6 @@ private final class HitchFlingDriver: NSObject {
             finished = nil
             return
         }
-        if measured, ProcessInfo.processInfo.arguments.contains("-LiaisonStubFlingPause"),
-           (4.0..<5.5).contains(link.timestamp - start) { last = link.timestamp; return }
         let y = scroll.contentOffset.y
         let next = y + direction * speed * (link.timestamp - last)
         last = link.timestamp
@@ -225,8 +217,7 @@ final class HitchMonitor {
     private(set) var wallHitchSeconds: Double = 0
     private(set) var elapsed: Double = 0
     /// The frames the app's hitch was counted on: (ms into the window, ms counted).
-    private(set) var counted: [(at: Double, ms: Double, note: String)] = []
-    private var lastCounts: [Int] = HitchCount.snapshot
+    private(set) var counted: [(at: Double, ms: Double)] = []
     var onUpdate: (() -> Void)?
 
     /// Milliseconds of the app's hitch per second of measured time.
@@ -262,7 +253,6 @@ final class HitchMonitor {
     fileprivate func tick(_ link: CADisplayLink) {
         let cpu = Self.threadCPU()
         defer {
-            lastCounts = HitchCount.snapshot
             lastTimestamp = link.timestamp
             lastCPU = cpu
         }
@@ -284,9 +274,7 @@ final class HitchMonitor {
             // not work through is the machine's, not the list's.
             let own = min(late, max(0, (cpu - lastCPU) - frame))
             hitchSeconds += own
-            let now = HitchCount.snapshot
-            let note = zip(now, lastCounts).map { String($0 - $1) }.joined(separator: ",")
-            if own > 0 || late > 0.012 { counted.append((elapsed * 1000, own * 1000, String(format: "w%.0f/", late * 1000) + note)) }
+            if own > 0 { counted.append((elapsed * 1000, own * 1000)) }
         }
         // Publishing redraws the probe: twice a second keeps it off the measured frames.
         if link.timestamp - lastPublished > 0.5 {
@@ -373,7 +361,7 @@ private struct HitchProbeView: View {
                 idle = String(format: "%.2f", rest.0)
                 wallIdle = String(format: "%.2f", rest.1)
                 flingDone = String(format: "%.0f %d %.1f %d", HitchFlingReport.travelled, HitchFlingReport.turns, HitchFlingReport.preloadSeconds, HitchFlingReport.loaded ? 1 : 0)
-                frames = "P\(HitchCount.pagingRows) " + monitor.counted.map { String(format: "%.0f:%.1f:", $0.at, $0.ms) + $0.note }.joined(separator: " ")
+                frames = monitor.counted.map { String(format: "%.0f:%.1f", $0.at, $0.ms) }.joined(separator: " ")
             } else {
                 try? await Task.sleep(for: .seconds(6))
                 monitor.reset()
