@@ -14,6 +14,7 @@ import { decideApproval } from "~/modules/approvals/decide"
 import { recordStarted, recordSucceeded } from "~/modules/approvals/handler-protocol"
 import { toolRegistry } from "~/modules/apps/app-registries"
 import { executeTool } from "~/modules/apps/execute-tool"
+import { insertSql, type RowValue } from "~/seed/factories/org/test-rows"
 import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
 
 // A failure cascade enqueues the agent re-invocation; kernel job workers only register in
@@ -69,22 +70,35 @@ function tool(name: string, handler: (p: Record<string, unknown>) => Promise<unk
 
 beforeAll(async () => {
   await acquireTestLock()
-  await sql`INSERT INTO kernel.organizations (id, name, slug)
-    VALUES (${ORG}, 'Run After Org', 'run-after-org') ON CONFLICT DO NOTHING`
-  await sql`INSERT INTO kernel.users (id, org_id, email, name, status, password_hash)
-    VALUES (${USER}, ${ORG}, 'run-after@test.com', 'Decider', 'active', 'hash') ON CONFLICT DO NOTHING`
+  const seed = (table: string, row: Record<string, RowValue>) =>
+    sql.unsafe(insertSql(table, row, { onConflictDoNothing: true }))
+  await seed("kernel.organizations", { id: ORG, name: "Run After Org", slug: "run-after-org" })
+  await seed("kernel.users", {
+    id: USER,
+    org_id: ORG,
+    email: "run-after@test.com",
+    name: "Decider",
+    status: "active",
+    password_hash: "hash",
+  })
   for (const thread of [THREAD, OTHER_THREAD]) {
-    await sql`INSERT INTO kernel.threads (id, org_id, handle, type, created_by)
-      VALUES (${thread}, ${ORG}, ${`run-after-${thread.slice(-2)}`}, 'agent_chat', ${USER})
-      ON CONFLICT DO NOTHING`
-    await sql`INSERT INTO kernel.thread_participants (thread_id, user_id, org_id, role)
-      VALUES (${thread}, ${USER}, ${ORG}, 'admin') ON CONFLICT DO NOTHING`
-    await sql`INSERT INTO kernel.user_thread_state (user_id, thread_id, org_id)
-      VALUES (${USER}, ${thread}, ${ORG}) ON CONFLICT DO NOTHING`
+    await seed("kernel.threads", {
+      id: thread,
+      org_id: ORG,
+      handle: `run-after-${thread.slice(-2)}`,
+      type: "agent_chat",
+      created_by: USER,
+    })
+    await seed("kernel.thread_participants", {
+      thread_id: thread,
+      user_id: USER,
+      org_id: ORG,
+      role: "admin",
+    })
+    await seed("kernel.user_thread_state", { user_id: USER, thread_id: thread, org_id: ORG })
   }
   for (const scope of ["seq_after:write", "seq_after:approve"]) {
-    await sql`INSERT INTO kernel.user_scope_grants (user_id, org_id, scope)
-      VALUES (${USER}, ${ORG}, ${scope}) ON CONFLICT DO NOTHING`
+    await seed("kernel.user_scope_grants", { user_id: USER, org_id: ORG, scope })
   }
   // The write: moves what one address holds to another. It returns no value a later step needs.
   tool("move", async () => {

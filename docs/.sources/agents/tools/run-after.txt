@@ -1,0 +1,1 @@
+A call with run_after (approvalRequestId or outputs token) joins the waiting call's request and runs after it; told in the gated result -> apps/api/src/modules/apps/run-after.ts (takeRunAfter) ; apps/api/src/modules/agent/tools/tool-bridge.ts (baseMessage) ; apps/api/src/modules/apps/ref-messages.ts (runAfterHint)

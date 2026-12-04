@@ -48,6 +48,8 @@ The **Approval** column in the tables below uses these values.
 | Only a change to autonomy | Model, level and effort changes go through the session's own owner confirmation. Switching a session to run on its own takes the same path as starting work on your computer. |
 | No | It runs directly, within the agent's access. |
 
+A call waiting for approval tells the agent it has not run. A later call that needs one of its values cites it with an `@ref` token from its `outputs`; a later call that needs no value but must come after it, such as a reply announcing what a write did, passes `run_after` with the waiting call's `approvalRequestId`. Either joins the same request and runs after it once a person approves, and never runs if it fails.
+
 A kernel tool's request is decided by anyone who holds the tool's own scope, the person who asked included: whoever holds `kernel:contacts:write` decides a contact edit. Administrative tools (roles, users, policies, routines, apps, configuration, connections and access to a computer) are decided by `kernel:approve`. See [Who can approve](../agents/approvals.md#who-can-approve).
 
 When an approved call fails (the tool answers with an error), its card says it failed, gives the reason and goes back to waiting for a decision. It never says the call ran.
