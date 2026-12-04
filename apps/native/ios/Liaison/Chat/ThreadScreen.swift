@@ -152,6 +152,7 @@ struct ThreadScreen: View {
                     case .day(let day): DaySeparator(day: day).id(item.id)
                     case .message(let message, let grouped):
                         row(message, grouped: grouped, showsReplies: !isReplies).id(item.id)
+                            .hitchStall()
                             .onAppear { if item.id == model.timeline.last?.id { newestShown = true } }
                     }
                 }
@@ -200,6 +201,7 @@ struct ThreadScreen: View {
         // overlays and the composer beneath it.
         .accessibilityIdentifier(isReplies ? "replies-screen" : "thread-screen")
         .hitchProbe()
+        .hitchAutoFling { [model] in !model.hasOlder }
     }
 
     @ViewBuilder
