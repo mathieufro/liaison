@@ -208,8 +208,10 @@ async function d(tx: Tx, o: string, p: string) { await tx.execute(sql\`SELECT \$
 async function e(tx: Tx, r: string) { await tx.execute(sql\`SELECT set_config('role', \${r}, true)\`) }
 async function f(tx: Tx, r: string) { await tx.execute(sql.raw(\`SET LOCAL ROLE \${r}\`)) }
 async function g(tx: Tx) { await tx.execute(sql.raw("SET LOCAL role TO liaison_admin")) }
+async function h(tx: Tx) { await tx.execute(sql.raw("SET LOCAL ROLE postgres")) }
+async function i(tx: Tx) { await tx.execute(sql.raw("BEGIN;\\nRESET ROLE")) }
 `
-    expect(fns(text)).toEqual(["a", "b", "c", "d", "e", "f", "g"])
+    expect(fns(text)).toEqual(["a", "b", "c", "d", "e", "f", "g", "h", "i"])
   })
 
   it("does not list a drop to the RLS or portal role", () => {

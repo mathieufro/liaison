@@ -17,16 +17,36 @@
 /** Roles a statement may switch DOWN to. */
 export const DROP_ROLES: ReadonlySet<string> = new Set(["liaison_rls", "liaison_portal"])
 
+// The guards read SQL both decoded (the enumerator: a string literal's text) and as
+// source (the sites test: a file's text, where a newline in a string is still `\n`).
+// A keyword therefore starts after a non-word character or an escape like `\n`, and
+// words are separated by whitespace or such escapes.
+const START = String.raw`(?<=^|[^A-Za-z0-9_]|\\[ntr])`
+const WS = String.raw`(?:\s|\\[ntr])`
+/** A SET ROLE target: a quoted name, or a bare word up to a space, a separator, an escape or a quote. */
+const TARGET = String.raw`("[^"]*"|'[^']*'|[^\s;,)\\"'\x60]*)`
+
 /** `SET [LOCAL|SESSION] ROLE [TO] <target>` (the target possibly empty). */
-const SET_ROLE = /\bSET\s+(?:LOCAL\s+|SESSION\s+)?ROLE\b(?!\s*=)(?:\s+TO\b)?\s*([^\s;,)]*)/gi
+const SET_ROLE = new RegExp(
+  String.raw`${START}SET${WS}+(?:(?:LOCAL|SESSION)${WS}+)?ROLE\b(?!${WS}*=)(?:${WS}+TO\b)?${WS}*${TARGET}`,
+  "gi",
+)
 /**
  * `SET [LOCAL|SESSION] role = <target>`, at the start of a statement or a string
  * only: `UPDATE ... SET role = ...` assigns a column named role.
  */
-const SET_ROLE_EQ = /(?:^|[;"'`(])\s*SET\s+(?:LOCAL\s+|SESSION\s+)?ROLE\s*=\s*([^\s;,)]*)/gim
+const SET_ROLE_EQ = new RegExp(
+  String.raw`(?:^|[;"'\x60(]|\\[ntr])${WS}*SET${WS}+(?:(?:LOCAL|SESSION)${WS}+)?ROLE${WS}*=${WS}*${TARGET}`,
+  "gim",
+)
 /** `set_config('role', <target>`; the target runs to the next comma or paren. */
-const SET_CONFIG_ROLE = /\bset_config\s*\(\s*'role'\s*,\s*([^,)]*)/gi
-const RESET_ROLE = /\bRESET\s+ROLE\b/i
+const SET_CONFIG_ROLE = new RegExp(
+  String.raw`${START}set_config${WS}*\(${WS}*'role'${WS}*,${WS}*([^,)]*)`,
+  "gi",
+)
+const RESET_ROLE = new RegExp(String.raw`${START}RESET${WS}+ROLE\b`, "i")
+/** A whole-line SQL comment inside a statement (`  -- ...`): prose, never run. */
+const SQL_LINE_COMMENT = /^[ \t]*--(?:[ \t].*)?$/gm
 
 /** A literal role name (bare, "quoted" or 'quoted'), or null when the target is not a literal. */
 function literalRole(target: string): string | null {
@@ -40,26 +60,28 @@ function literalRole(target: string): string | null {
 }
 
 /**
- * Whether a SET ROLE target reads as a role switch. `SET ROLE` also occurs in
- * prose (an error message saying "SET ROLE failed"): a bare word that is not a
- * liaison role and not NONE is prose, not SQL. Anything that is not a bare word
- * (an interpolation, `$1`, nothing) is a switch to an unknown role.
+ * Whether `code` switches the role to anything but a drop role (DROP_ROLES).
+ * Every SET ROLE target counts, whatever its name: a privileged login is a
+ * superuser on some deployments, so `SET ROLE postgres` (or the login's own
+ * name) is RESET ROLE by another name. Prose that says "SET ROLE" belongs in a
+ * comment: the sites test drops TypeScript comment lines, the enumerator reads
+ * string literals only, and whole-line SQL comments are dropped here.
+ *
+ * Not caught (deliberate obfuscation, by neither guard): a keyword split across
+ * string pieces ("SET LOCAL " + "ROLE x"), a 'role' name that is not a literal
+ * (set_config($1, $2, true), 'role'::text, a VALUES list), a block comment before
+ * the `=` form, and SET SESSION AUTHORIZATION.
  */
-function setRoleElevates(target: string): boolean {
-  const role = literalRole(target)
-  if (role === null) return true
-  if (role === "none") return true
-  if (!role.startsWith("liaison_")) return /^['"]/.test(target.trim())
-  return !DROP_ROLES.has(role)
-}
-
-/** Whether `code` switches the role to anything but a drop role (DROP_ROLES). */
 export function elevatesRole(code: string): boolean {
-  if (RESET_ROLE.test(code)) return true
+  const sql = code.replace(SQL_LINE_COMMENT, "")
+  if (RESET_ROLE.test(sql)) return true
   for (const re of [SET_ROLE, SET_ROLE_EQ]) {
-    for (const m of code.matchAll(re)) if (setRoleElevates(m[1] ?? "")) return true
+    for (const m of sql.matchAll(re)) {
+      const role = literalRole(m[1] ?? "")
+      if (role === null || !DROP_ROLES.has(role)) return true
+    }
   }
-  for (const m of code.matchAll(SET_CONFIG_ROLE)) {
+  for (const m of sql.matchAll(SET_CONFIG_ROLE)) {
     const role = literalRole(m[1] ?? "")
     // set_config takes a text value: only a single-quoted literal names a role.
     const quoted = /^'.*'$/.test((m[1] ?? "").trim())

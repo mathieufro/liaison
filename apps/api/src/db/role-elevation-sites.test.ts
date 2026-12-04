@@ -87,8 +87,20 @@ describe("role elevation sites", () => {
     ).toBe(true)
     // set_config takes text: an unquoted or double-quoted target is not a literal role.
     expect(elevates("set_config('role', liaison_rls, true)")).toBe(true)
-    // Prose that mentions SET ROLE is not a switch.
-    expect(elevates("the SET ROLE failed")).toBe(false)
+    // Any other target, whatever its name: on a superuser login, SET ROLE postgres is RESET ROLE.
+    expect(elevates("SET LOCAL ROLE postgres")).toBe(true)
+    expect(elevates("SET ROLE pg_write_all_data")).toBe(true)
+    expect(elevates("set_config('role', 'postgres', true)")).toBe(true)
+    // Source text, where a string's newline is still an escape (the sites test reads files).
+    expect(elevates(String.raw`"BEGIN;\nSET LOCAL ROLE liaison_admin"`)).toBe(true)
+    expect(elevates(String.raw`"\nset_config('role', 'liaison_admin', true)"`)).toBe(true)
+    expect(elevates(String.raw`"\nRESET ROLE"`)).toBe(true)
+    expect(elevates(String.raw`"x;\nSET role = 'liaison_admin'"`)).toBe(true)
+    expect(elevates(String.raw`"\nSET LOCAL ROLE liaison_rls"`)).toBe(false)
+    // Prose about SET ROLE in a whole-line SQL comment is not a switch.
+    expect(
+      elevates("BEGIN\n  -- the old SET ROLE design granted one\n  ALTER ROLE x NOINHERIT;"),
+    ).toBe(false)
     // A column named role is not the role.
     expect(elevates("ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role")).toBe(false)
     expect(elevates("UPDATE kernel.grants SET role = 'liaison_admin' WHERE id = $1")).toBe(false)
