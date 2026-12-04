@@ -37,7 +37,7 @@
   },
   "app_invoicing.counterparty_identities": {
     "rows": 7,
-    "digest": "e0db3a9c868d78a3"
+    "digest": "de3e27ec23e2c8b5"
   },
   "app_invoicing.document_lines": {
     "rows": 518,
@@ -53,7 +53,7 @@
   },
   "app_invoicing.recurring_schedules": {
     "rows": 2,
-    "digest": "c268b09b4b704b37"
+    "digest": "36a717120627963f"
   },
   "app_invoicing.tax_regimes": {
     "rows": 4,
