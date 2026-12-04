@@ -13,11 +13,13 @@ import { withPrivilegedDb } from "~/db/privileged"
 import { type UserContext, withRlsContext } from "~/db/rls"
 import { appDocuments, dashboardTableSyncLedger, dashboardTables } from "~/db/schema/kernel"
 import { cancelPendingApprovals } from "~/modules/approvals/withdraw-on-events"
+import { toolRegistry } from "~/modules/apps/app-registries"
 import { executeToolCore } from "~/modules/apps/execute-tool"
 import { awaitOrgApps } from "~/modules/apps/init"
 import type { Column } from "~/modules/dashboards/tables/columns"
 import {
   loadTable,
+  READ_SCOPE,
   TableError,
   tableCollection,
   WRITE_SCOPE,
@@ -187,6 +189,46 @@ async function checkRules(
 }
 
 // ---------------------------------------------------------------------------
+// The targets a rule may name
+// ---------------------------------------------------------------------------
+
+export interface SyncTargetOffer {
+  /** `<app>:<tool>`, what a rule's `target.tool` names. */
+  tool: string
+  app: string
+  description: string
+  /** The kinds of record a link column may name for it (`product`, ...). */
+  links: string[]
+  /** It checks the location (or another setting) when a rule is saved. */
+  checked: boolean
+  /** The caller holds its scopes: saving a rule on it needs them (A8). */
+  holdsScopes: boolean
+}
+
+/** The tools of the org's enabled apps that declare a sync contract, as a rule may name them. */
+export async function listSyncTargets(viewer: UserContext): Promise<SyncTargetOffer[]> {
+  if (!hasScope(READ_SCOPE, viewer.scopes)) {
+    throw new TableError("forbidden", "reading tables needs the dashboards read scope")
+  }
+  await awaitOrgApps(viewer.orgId)
+  const out: SyncTargetOffer[] = []
+  for (const [key, def] of toolRegistry.entriesOf(viewer.orgId)) {
+    if (key[0] !== viewer.orgId || !def.syncTarget) continue
+    const target = await syncTargetOf(viewer.orgId, `${key[1]}:${key[2]}`)
+    if (!target) continue
+    out.push({
+      tool: target.tool,
+      app: target.app,
+      description: def.description,
+      links: Object.keys(target.links),
+      checked: target.checkTool !== null,
+      holdsScopes: holdsAll(viewer.scopes, target.requiredScopes),
+    })
+  }
+  return out.sort((a, b) => a.tool.localeCompare(b.tool))
+}
+
+// ---------------------------------------------------------------------------
 // Preview: what an edit would move
 // ---------------------------------------------------------------------------
 
@@ -315,11 +357,16 @@ export interface SetSyncRulesInput {
   modes?: Record<string, SyncRuleEditMode>
 }
 
-export async function setSyncRules(
+/**
+ * Every check a save makes before it writes (owner, rules, target, scopes, the target's own check,
+ * the table's version, a mode for each edited rule): the REST route and the agent's tool both
+ * refuse with the same words, and the tool refuses before any approval is staged.
+ */
+export async function checkSyncRuleSet(
   viewer: UserContext,
   tableId: string,
   input: SetSyncRulesInput,
-): Promise<{ syncRules: SyncRule[]; version: number }> {
+): Promise<Checked> {
   const checked = await withRlsContext(viewer, (t) => checkRules(t, viewer, tableId, input.rules))
   if (checked.table.version !== input.ifVersion) {
     throw new TableError(
@@ -334,6 +381,15 @@ export async function setSyncRules(
       `the meaning of rule ${unchosen.map((id) => `'${id}'`).join(", ")} changed: choose "rebaseline" (what was applied stands for the new rule) or "apply_difference" (rows move by the difference; see the preview)`,
     )
   }
+  return checked
+}
+
+export async function setSyncRules(
+  viewer: UserContext,
+  tableId: string,
+  input: SetSyncRulesInput,
+): Promise<{ syncRules: SyncRule[]; version: number }> {
+  const checked = await checkSyncRuleSet(viewer, tableId, input)
   const owner: SyncActor = { kind: "person", userId: viewer.userId, agentId: null, changeId: null }
   // The ledger follows FIRST, while the new rule is not live yet: a rule never acts on a row
   // without its baseline.

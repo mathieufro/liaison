@@ -59,7 +59,15 @@ import {
   WRITE_SCOPE,
   writeRows,
 } from "~/modules/dashboards/tables/service"
+import {
+  checkSyncRuleSet,
+  listSyncTargets,
+  previewSyncRules,
+  type SetSyncRulesInput,
+  setSyncRules,
+} from "~/modules/dashboards/tables/sync-api"
 import { isLedgerCurrent } from "~/modules/dashboards/tables/sync-ledger"
+import { MAX_SYNC_RULES } from "~/modules/dashboards/tables/sync-rules"
 import { viewerOf } from "~/modules/dashboards/tools"
 import { ownerOnlyText } from "~/modules/permissions/refusal"
 
@@ -608,6 +616,70 @@ export function backingHint(orgId: string): string {
   return offered.length > 0 ? ` Backings offered here: ${offered.join(", ")}.` : ""
 }
 
+// ── Sync rules ──────────────────────────────────────────────────────────────
+
+const syncRulesSetParams = z.object({
+  tableId: z.string().uuid(),
+  ifVersion: z.number().int().min(1),
+  rules: z.array(z.record(z.string(), z.unknown())).max(MAX_SYNC_RULES),
+  modes: z.record(z.string(), z.enum(["rebaseline", "apply_difference"])).optional(),
+  dryRun: z.boolean().optional(),
+})
+type SyncRulesSetParams = z.infer<typeof syncRulesSetParams>
+
+const setInput = (p: SyncRulesSetParams): SetSyncRulesInput => ({
+  ifVersion: p.ifVersion,
+  rules: p.rules,
+  ...(p.modes ? { modes: p.modes } : {}),
+})
+
+/** One rule, as its card reads it: when it acts, what it moves, where. */
+export function syncRuleWords(raw: unknown, labels: Map<string, string>): string {
+  const r = (raw ?? {}) as {
+    id?: unknown
+    enabled?: unknown
+    when?: { column?: unknown; in?: unknown }
+    qty?: { column?: unknown; minus?: unknown }
+    target?: { link?: unknown; tool?: unknown; location?: unknown }
+  }
+  const col = (k: unknown) => `"${labels.get(String(k)) ?? String(k ?? "")}"`
+  const listed = r.when?.in
+  const values = Array.isArray(listed) ? listed.map(String).join(", ") : ""
+  const qty = r.qty?.minus ? `${col(r.qty?.column)} minus ${col(r.qty?.minus)}` : col(r.qty?.column)
+  const where = r.target?.location ? ` at ${String(r.target.location)}` : ""
+  const off = r.enabled === false ? " (off)" : ""
+  return `Rule ${r.id ? `'${String(r.id)}'` : "(new)"}${off}: when ${col(r.when?.column)} is ${values}, ${String(r.target?.tool ?? "")} receives ${qty} for the item in ${col(r.target?.link)}${where}`
+}
+
+const summarizeSyncRulesSet: ApprovalSummarizer = async (raw, ctx) => {
+  const p = (raw ?? {}) as Partial<SyncRulesSetParams>
+  const table = await cardTable(ctx.tx, p.tableId)
+  const labels = new Map(
+    ((table?.columns ?? []) as unknown as Column[]).map((c) => [c.key, c.label]),
+  )
+  const rules = Array.isArray(p.rules) ? p.rules : []
+  const modes = Object.entries(p.modes ?? {}).map(([id, m]) =>
+    m === "rebaseline"
+      ? `Rule '${id}' changed: what was applied stands for the new rule (nothing moves now)`
+      : `Rule '${id}' changed: rows move by the difference with what was applied`,
+  )
+  return {
+    kind: "dashboard_table_edit",
+    title: `Change the sync rules of the table "${table?.name ?? "a table"}"`.slice(0, 200),
+    subtitle: "A rule moves stock (or another app's records) when a row reaches a state.",
+    impact: "internal",
+    lines: [
+      ...(rules.length === 0 ? ["Remove every sync rule (nothing applied is reversed)"] : []),
+      ...rules.map((r) => syncRuleWords(r, labels)),
+      ...modes,
+    ]
+      .map((l, i) => `${i + 1}. ${l}`.slice(0, 500))
+      .slice(0, 50),
+  }
+}
+
+const SYNC_RULES_SET_DESCRIPTION = `Set the sync rules of a dashboard table you own (the whole list, up to ${MAX_SYNC_RULES}): a rule turns a row's state into a change in another app, such as stock received when a delivery row is marked arrived. Waits for a person's approval when an agent asks. Read the table, its current rules and the tools a rule may target with kernel__tables_sync_rules_get first. A rule: {id? (keep an existing rule's id to edit it), enabled?, when:{column:<a choice column>, in:[its values]}, qty:{column:<a number column>, minus?:<a number column of defects>}, target:{link:<a link column naming the item, or a link to another table's rows>, through?:<that other table's link column naming the item>, tool:<a target from tables_sync_rules_get>, location?:<the target's location id when the app has several>}}. A new or re-enabled rule records the rows already in state as its baseline (nothing moves for them); enabled:false freezes a rule; a rule left out is removed (nothing it applied is reversed). Changing a live rule's columns, values or target needs modes {<rule id>: "rebaseline" (what was applied stands for the new rule) | "apply_difference" (rows move by the difference)}: call with dryRun:true first to see, per rule, the rows that would move (applied vs desired); a dry run changes nothing and needs no approval. Refused in plain words when a column is missing or of the wrong type, the target is not offered, you do not hold its scopes, the app needs a location, or the table changed since ifVersion.`
+
 // ── Registration ────────────────────────────────────────────────────────────
 
 export function registerTableTools(orgId: string): void {
@@ -893,5 +965,84 @@ export function registerTableTools(orgId: string): void {
       params.action === "create"
         ? createDecider(ctx.orgId, params, ctx.requestedBy)
         : tableDecider(ctx.orgId, params.tableId, ctx.requestedBy),
+  })
+
+  toolRegistry.set([orgId, "kernel", "tables_sync_rules_get"], {
+    appName: "kernel",
+    name: "tables_sync_rules_get",
+    readOnly: true,
+    deferLoading: true,
+    description:
+      "Read a dashboard table's sync rules (a row reaching a state changes another app's records, such as stock received when a delivery is marked arrived): each rule {id, enabled, when, qty, target, enabledAt, suspended?}, the table's version and columns, and the tools a rule may target here (targets: {tool, app, links: the record kinds a link column may name, checked, holdsScopes}). Use it before kernel__tables_sync_rules_set, or to explain why a row's _sync cell (kernel__tables_query) says what it says. Also a dashboard source.",
+    searchKeywords: ["table", "sync", "rule", "stock", "receive", "réception", "règle"],
+    requiredScopes: [READ_SCOPE],
+    params: z.object({ tableId: z.string().uuid() }),
+    handler: (async (params: unknown, ctx: HandlerCtx) =>
+      guarded(async () => {
+        const viewer = await viewerOf(ctx)
+        const id = (params as { tableId: string }).tableId
+        const info = await getTable(viewer, id, ctx.db)
+        return {
+          tableId: id,
+          version: info.version,
+          myRole: info.myRole,
+          columns: info.columns.map((c) => ({
+            key: c.key,
+            label: c.label,
+            type: c.type,
+            ...(c.choices ? { choices: c.choices } : {}),
+            ...(c.linkTo ? { linkTo: c.linkTo } : {}),
+          })),
+          rules: info.syncRules,
+          targets: await listSyncTargets(viewer),
+        }
+      })) as Handler,
+  })
+
+  toolRegistry.set([orgId, "kernel", "tables_sync_rules_set"], {
+    appName: "kernel",
+    name: "tables_sync_rules_set",
+    deferLoading: true,
+    description: SYNC_RULES_SET_DESCRIPTION,
+    searchKeywords: ["table", "sync", "rule", "stock", "receive", "réception", "règle"],
+    requiredScopes: [WRITE_SCOPE],
+    params: syncRulesSetParams,
+    handler: (async (params: unknown, ctx: HandlerCtx) =>
+      guarded(async () => {
+        const p = syncRulesSetParams.parse(params)
+        const viewer = await viewerOf(ctx)
+        if (p.dryRun) {
+          return { dryRun: true, preview: await previewSyncRules(viewer, p.tableId, p.rules) }
+        }
+        const saved = await setSyncRules(viewer, p.tableId, setInput(p))
+        return { version: saved.version, rules: saved.syncRules }
+      })) as Handler,
+    writesToTable: TABLES_SINK,
+    // A rule moves another app's records on every later row change: an agent's rule set always
+    // waits for a person (as a column change does); a dry run reads only.
+    gatedWhen: async (params: unknown) => (params as { dryRun?: unknown } | null)?.dryRun !== true,
+    approveScope: ADMIN_SCOPE,
+    approvalImpact: "internal",
+    // The very checks the save makes (owner, columns, target, scopes, location, version, modes),
+    // so nobody approves a rule set the save would refuse.
+    refuseBeforeGate: async (params: unknown, ctx) => {
+      if (ctx.userId === "system") return null
+      const parsed = syncRulesSetParams.safeParse(params)
+      if (!parsed.success) return null
+      const p = parsed.data
+      // A dry run is the handler's own read: its refusal comes from it.
+      if (p.dryRun) return null
+      const ownerless = await ownerlessRefusal(ctx.orgId, p.tableId, true)
+      if (ownerless) return ownerless
+      const viewer = await viewerOf({ ...ctx, scopes: [...ctx.scopes] })
+      return guarded(async () => {
+        await checkSyncRuleSet(viewer, p.tableId, setInput(p))
+        return null
+      })
+    },
+  })
+  registerApprovalSummarizer(orgId, "kernel", "tables_sync_rules_set", summarizeSyncRulesSet)
+  approvalResourceOwnerRegistry.set([orgId, "kernel", "tables_sync_rules_set"], {
+    resolveOwner: (params, ctx) => tableDecider(ctx.orgId, params.tableId, ctx.requestedBy),
   })
 }

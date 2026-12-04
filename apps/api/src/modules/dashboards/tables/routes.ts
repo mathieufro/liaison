@@ -39,6 +39,7 @@ import {
 import {
   applyWaitingSync,
   confirmSyncChangeSet,
+  listSyncTargets,
   previewSyncRules,
   setSyncRules,
 } from "~/modules/dashboards/tables/sync-api"
@@ -139,6 +140,10 @@ tablesRoutes
         ),
       }
     }),
+  )
+  // The tools a sync rule may name (a sync contract, an enabled app), for the rule form.
+  .get("/sync-targets", (c) =>
+    run(c, async () => ({ targets: await listSyncTargets(extractRlsContext(c)) })),
   )
   .get("/:id", zValidator("param", idParam), (c) =>
     run(c, () => getTable(extractRlsContext(c), c.req.valid("param").id)),

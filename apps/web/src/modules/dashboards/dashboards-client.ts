@@ -1429,6 +1429,95 @@ export interface TableInfo {
   droppedKeys: string[]
   /** A table backed by an app's records (a project's tasks): its rows are those records. */
   backing?: TableBackingInfo
+  /** Its sync rules: a row reaching a state changes another app's records (stock received). */
+  syncRules?: TableSyncRule[]
+}
+
+/** A sync rule as the owner writes it (`PUT /dashboards/tables/:id/sync-rules`). */
+export interface TableSyncRuleInput {
+  id?: string
+  enabled: boolean
+  when: { column: string; in: string[] }
+  qty: { column: string; minus?: string }
+  target: { link: string; through?: string; tool: string; location?: string }
+}
+
+/** A saved sync rule: the kernel adds who saved it, when it was turned on, a suspension. */
+export interface TableSyncRule extends TableSyncRuleInput {
+  id: string
+  authorId?: string
+  enabledAt?: string
+  /** A column change made its meaning unsure: nothing applies until the owner saves it again. */
+  suspended?: { reason: string; at: string }
+}
+
+/** How a live rule whose meaning changed treats what it applied before. */
+export type TableSyncMode = "rebaseline" | "apply_difference"
+
+/** A tool a rule may target (a sync contract of an enabled app). */
+export interface TableSyncTarget {
+  tool: string
+  app: string
+  description: string
+  /** The record kinds a link column may name for it (`product`). */
+  links: string[]
+  /** It checks its settings (the location) when a rule is saved. */
+  checked: boolean
+  holdsScopes: boolean
+}
+
+/** One row an edited rule would move (applied now vs what it would ask for). */
+export interface TableSyncPreviewRow {
+  rowId: string
+  applied: { qty: number; defects: number; link: string | null }
+  desired: { qty: number; defects: number; link: string | null }
+  blocked?: string
+}
+
+export interface TableSyncPreview {
+  ruleId: string
+  change: "enable" | "edit" | "disable" | "remove" | "none"
+  rows: TableSyncPreviewRow[]
+}
+
+/** The sync states a row's `_sync` cell names, one per rule. */
+export type TableSyncState =
+  | "applied"
+  | "baseline"
+  | "pending"
+  | "in_flight"
+  | "waiting_scope"
+  | "waiting_approval"
+  | "waiting_confirmation"
+  | "refused"
+  | "error"
+  | "unknown"
+  | "suspended"
+  | "blocked"
+
+/** A row's sync state under one rule (the read-only `_sync` cell). */
+export interface TableSyncCell {
+  ruleId: string
+  state: TableSyncState | (string & {})
+  applied: number
+  appliedDefects: number
+  desired: number
+  desiredDefects: number
+  note: string | null
+  changeSet?: string
+}
+
+/** The system cell holding a row's sync state. */
+export const SYNC_CELL = "_sync"
+
+/** A row's sync cells (none when no rule follows it). */
+export function syncCellsOf(cells: TableCells): TableSyncCell[] {
+  const v = cells[SYNC_CELL]
+  if (!Array.isArray(v)) return []
+  return v.filter(
+    (c): c is TableSyncCell =>
+      isRecord(c) && typeof c.ruleId === "string" && typeof c.state === "string",
+  )
 }
 
 /** What a table is backed by: one parent record's records (e.g. a project's tasks). */
@@ -1776,6 +1865,85 @@ export async function searchTableLinks(
       typeof i.app === "string" &&
       typeof i.entityType === "string",
   )
+}
+
+/** The tools a sync rule may target here. */
+export async function listSyncTargets(api: Pick<TablesApi, "get">): Promise<TableSyncTarget[]> {
+  const body = await api.get<unknown>(`${tablesPath()}/sync-targets`, QUIET)
+  const rows = isRecord(body) && Array.isArray(body.targets) ? body.targets : []
+  return rows.filter(
+    (t): t is TableSyncTarget =>
+      isRecord(t) && typeof t.tool === "string" && Array.isArray(t.links),
+  )
+}
+
+/** A rule as sent back to the server: the kernel's own fields (author, dates) stay its own. */
+export function syncRuleInput(r: TableSyncRuleInput): TableSyncRuleInput {
+  return {
+    ...(r.id ? { id: r.id } : {}),
+    enabled: r.enabled,
+    when: { column: r.when.column, in: [...r.when.in] },
+    qty: { column: r.qty.column, ...(r.qty.minus ? { minus: r.qty.minus } : {}) },
+    target: {
+      link: r.target.link,
+      ...(r.target.through ? { through: r.target.through } : {}),
+      tool: r.target.tool,
+      ...(r.target.location ? { location: r.target.location } : {}),
+    },
+  }
+}
+
+/** What saving these rules would move, per rule (the owner's preview before a save). */
+export async function previewSyncRules(
+  api: Pick<TablesApi, "post">,
+  id: string,
+  rules: TableSyncRuleInput[],
+): Promise<TableSyncPreview[]> {
+  const body = await api.post<unknown>(
+    `${tablesPath(id)}/sync-rules/preview`,
+    { rules: rules.map(syncRuleInput) },
+    QUIET,
+  )
+  return isRecord(body) && Array.isArray(body.rules) ? (body.rules as TableSyncPreview[]) : []
+}
+
+/** Saves the table's rules at `ifVersion` (a mode for each live rule whose meaning changed). */
+export async function saveSyncRules(
+  api: { put: TablesApi["post"] },
+  id: string,
+  ifVersion: number,
+  rules: TableSyncRuleInput[],
+  modes?: Record<string, TableSyncMode>,
+): Promise<{ syncRules: TableSyncRule[]; version: number }> {
+  return (await api.put<unknown>(
+    `${tablesPath(id)}/sync-rules`,
+    { ifVersion, rules: rules.map(syncRuleInput), ...(modes ? { modes } : {}) },
+    QUIET,
+  )) as { syncRules: TableSyncRule[]; version: number }
+}
+
+/** Applies a row waiting for someone holding the target's scopes, as the caller. */
+export async function applyRowSync(
+  api: Pick<TablesApi, "post">,
+  id: string,
+  ruleId: string,
+  rowId: string,
+): Promise<void> {
+  await api.post<unknown>(`${tablesPath(id)}/sync/apply`, { ruleId, rowId }, QUIET)
+}
+
+/** The owner's answer to a change that moved many rows at once. */
+export async function confirmSyncChange(
+  api: Pick<TablesApi, "post">,
+  id: string,
+  changeSet: string,
+  decision: "apply" | "skip",
+): Promise<{ rows: number }> {
+  return (await api.post<unknown>(
+    `${tablesPath(id)}/sync/confirm`,
+    { changeSet, decision },
+    QUIET,
+  )) as { rows: number }
 }
 
 /** The sharing routes of a table (same shape as a dashboard's). */

@@ -110,10 +110,11 @@ export const KERNEL_DASHBOARD_SOURCES: ReadonlySet<string> = new Set([
   "sidebar_apps_get",
   "setup_state",
   // Dashboard tables (modules/dashboards/tables), under the viewer's RLS: the tables, one
-  // table's columns and counts, its rows.
+  // table's columns and counts, its rows, its sync rules.
   "tables_list",
   "tables_get",
   "tables_query",
+  "tables_sync_rules_get",
 ])
 
 /**

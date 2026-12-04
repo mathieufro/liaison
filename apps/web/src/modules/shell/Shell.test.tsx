@@ -724,6 +724,33 @@ describe("Shell — legacy agent chat routes", () => {
   })
 })
 
+describe("Shell - a table row's outside link", () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it("/tables/:id?row= opens the table's page with the row named", async () => {
+    resetRegistry()
+    resetBootstrap()
+    bootstrapKernelApps()
+    window.history.pushState({}, "", "/tables/t-9?row=r-3")
+
+    render(() => (
+      <Router>
+        <Route path="/*" component={Shell} />
+      </Router>
+    ))
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/dashboard-table/t-9")
+    })
+    expect(window.location.search).toBe("?row=r-3")
+    await waitFor(() => {
+      const tab = tabStore.tabs.find((t) => t.id === tabStore.activeTabId)
+      expect(tab?.entityId).toBe("t-9")
+      expect(tab?.routePath).toBe("/dashboard-table/t-9?row=r-3")
+    })
+  })
+})
+
 // P4c-T39: the flat agent screens are tabs of an agent's page now, so the
 // links that named no agent have to acquire one. A list screen was always the
 // VIEWER'S own, so it resolves to the viewer's personal agent; a profile link
