@@ -63,7 +63,7 @@ final class ChatUITests: XCTestCase {
         let app = openThread("t2")
         let field = element(app, "composer.field")
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.focusByTouch()
+        field.takeFocus()
         field.typeText("Shelf space is booked")
         element(app, "composer.send").tap()
         let sent = app.staticTexts["Shelf space is booked"]
@@ -75,7 +75,7 @@ final class ChatUITests: XCTestCase {
         element(app, "action-edit").tap()
         XCTAssertTrue(element(app, "composer.save").waitForExistence(timeout: 5))
         let editField = element(app, "composer.field")
-        editField.focusByTouch()
+        editField.takeFocus()
         editField.typeText(" for Friday")
         element(app, "composer.save").tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'for Friday'")).firstMatch.waitForExistence(timeout: 5))
@@ -122,17 +122,56 @@ final class ChatUITests: XCTestCase {
         XCTAssertTrue(element(app, "replies-screen").waitForExistence(timeout: 5))
         XCTAssertTrue(element(app, "message-m2-r1").waitForExistence(timeout: 5))
         let field = element(app, "composer.field")
-        field.focusByTouch()
+        field.takeFocus()
         field.typeText("Tracking comes Thursday")
         element(app, "composer.send").tap()
         XCTAssertTrue(app.staticTexts["Tracking comes Thursday"].waitForExistence(timeout: 5))
+    }
+
+    /// P8-F42: the composer field takes the focus from anywhere on its pill, not only from its
+    /// one text line (184 x 22 pt on iPad, in a 44 pt pill): beside the line in the pill's
+    /// leading margin, below it, and above its trailing end; XCUITest's element tap, whose hit
+    /// point is the text view's corner, is `takeFocus` in the tests above. The composer's
+    /// controls pass the hit-region audit (the emoji button was a 17 pt glyph).
+    func testTheComposerFieldTakesTheFocusFromAnywhereOnItsPill() throws {
+        var app = openThread("t2")
+        var field = element(app, "composer.field")
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        let composerIssues = AuditIssues()
+        try app.performAccessibilityAudit(for: [.hitRegion]) { @Sendable issue in
+            nonisolated(unsafe) let issue = issue
+            MainActor.assumeIsolated {
+                let id = issue.element?.identifier ?? ""
+                if id.hasPrefix("composer") { composerIssues.list.append("\(id): \(issue.compactDescription)") }
+            }
+            return true
+        }
+        XCTAssertEqual(composerIssues.list, [], "the composer's controls are 44 pt targets")
+        let frame = field.frame
+        let points = [
+            CGVector(dx: frame.minX - 10, dy: frame.midY),
+            CGVector(dx: frame.midX, dy: frame.maxY + 8),
+            CGVector(dx: frame.maxX - 6, dy: frame.minY - 8),
+        ]
+        for (index, point) in points.enumerated() {
+            if index > 0 {
+                app = openThread("t2")
+                field = element(app, "composer.field")
+                XCTAssertTrue(field.waitForExistence(timeout: 5))
+            }
+            app.coordinate(withNormalizedOffset: .zero).withOffset(point).tap()
+            let focused = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: field)
+            XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: 5), .completed, "a tap at \(point) beside the field \(frame) gives it the focus")
+        }
+        field.typeText("Here")
+        XCTAssertEqual(field.value as? String, "Here")
     }
 
     func testAtOpensTheMentionPickerAndInsertsAChip() {
         let app = openThread("t2")
         let field = element(app, "composer.field")
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.focusByTouch()
+        field.takeFocus()
         field.typeText("Thanks @Lu")
         XCTAssertTrue(element(app, "mention-picker").waitForExistence(timeout: 5))
         element(app, "mention-u3").tap()
@@ -266,4 +305,9 @@ final class ChatUITests: XCTestCase {
             list.swipeUp(velocity: .fast)
         }
     }
+}
+
+/// The accessibility audit's issues the test keeps (the audit's handler is a sendable closure).
+private final class AuditIssues: @unchecked Sendable {
+    var list: [String] = []
 }
