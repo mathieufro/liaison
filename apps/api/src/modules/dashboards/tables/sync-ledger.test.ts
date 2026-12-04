@@ -10,6 +10,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "bun:test"
 import { ToolError } from "@liaison/app-sdk"
 import { and, desc, sql as dsql, eq } from "drizzle-orm"
+import { Hono } from "hono"
+import type { AppEnv } from "~/app"
 import { sql } from "~/db"
 import { withPrivilegedDb, withSystemDb } from "~/db/privileged"
 import { type UserContext, withRlsContext } from "~/db/rls"
@@ -26,6 +28,7 @@ import { approvalPayloadHash } from "~/modules/approvals/payload-hash"
 import { toolRegistry } from "~/modules/apps/app-registries"
 import { executeToolCore } from "~/modules/apps/execute-tool"
 import { awaitOrgApps } from "~/modules/apps/init"
+import { tablesRoutes } from "~/modules/dashboards/tables/routes"
 import {
   createTable,
   getTable,
@@ -362,13 +365,17 @@ async function item(rowId: string, ref: string) {
   return (await entries(rowId)).find((e) => e.itemRef === ref)
 }
 
+/** A person's own click, as the REST route records it. */
+const PERSON = { via: { origin: "human-ui" as const } }
+const AGENT = { via: { origin: "in-app-agent" as const } }
+
 async function add(
   who: string,
   tableId: string,
   cells: Record<string, unknown>,
   via?: Parameters<typeof writeRows>[3],
 ): Promise<{ id: string; version: number }> {
-  const [r] = await writeRows(await asHeld(who), tableId, [{ op: "add", cells }], via)
+  const [r] = await writeRows(await asHeld(who), tableId, [{ op: "add", cells }], via ?? PERSON)
   if (!r || "deleted" in r) throw new Error("no row")
   return { id: r.id, version: r.version }
 }
@@ -384,7 +391,7 @@ async function edit(
     await asHeld(who),
     tableId,
     [{ op: "update", id: row.id, ifVersion: row.version, cells }],
-    via,
+    via ?? PERSON,
   )
   if (!r || "deleted" in r) throw new Error("no row")
   return { id: r.id, version: r.version }
@@ -547,9 +554,12 @@ describe("receiving (S3)", () => {
     const t = await syncedTable()
     const row = await add(ownerId, t.id, arrived(10, 0))
     await sync(t.id, row.id)
-    await writeRows(await asHeld(ownerId), t.id, [
-      { op: "delete", id: row.id, ifVersion: row.version },
-    ])
+    await writeRows(
+      await asHeld(ownerId),
+      t.id,
+      [{ op: "delete", id: row.id, ifVersion: row.version }],
+      PERSON,
+    )
     await sync(t.id, row.id)
     expect(level(I1).available).toBe(0)
     expect(shop.effects.map((e) => e.available)).toEqual([10, -10])
@@ -734,7 +744,8 @@ describe("who the rule acts for (D3, A3)", () => {
       approvalId: null,
       origin: null,
     }
-    expect(classifyChange(base).kind).toBe("person")
+    // A write that says nothing of where it came from fails closed (never a person's own).
+    expect(classifyChange(base).kind).toBe("system")
     expect(classifyChange({ ...base, origin: "human-ui" }).kind).toBe("person")
     expect(classifyChange({ ...base, origin: "in-app-agent" }).kind).toBe("agent")
     expect(classifyChange({ ...base, actorType: "agent", agentId: "a1" }).kind).toBe("agent")
@@ -743,6 +754,99 @@ describe("who the rule acts for (D3, A3)", () => {
     expect(classifyChange({ ...base, origin: "system" }).kind).toBe("system")
     expect(classifyChange({ ...base, op: "undo" }).kind).toBe("undo")
     expect(classifyChange(null).kind).toBe("system")
+  })
+
+  it("an agent's edit committed before the outbox reached a person's: never sent under the person's scopes (A3)", async () => {
+    const t = await syncedTable()
+    let row = await add(ownerId, t.id, {
+      status: "ordered",
+      delivered: 1,
+      defects: 0,
+      product: product("P1"),
+    })
+    await sync(t.id, row.id)
+    row = await edit(ownerId, t.id, row, { status: "arrived" })
+    const personEvent = await lastRowEvent(t.id, row.id)
+    row = await edit(ownerId, t.id, row, { delivered: 500 }, AGENT)
+    const agentEvent = await lastRowEvent(t.id, row.id)
+    // The person's event is delivered first, and reads the row that already holds the agent's 500.
+    await recordRowDesired(personEvent)
+    await runSyncRow({ orgId, ruleId: "receive", rowId: row.id })
+    expect(shop.sends).toBe(0)
+    const parked = await item(row.id, I1)
+    expect(parked).toMatchObject({ state: "waiting_approval", appliedQty: 0 })
+    await recordRowDesired(agentEvent)
+    await runSyncRow({ orgId, ruleId: "receive", rowId: row.id })
+    expect(shop.sends).toBe(0)
+    expect((await item(row.id, I1))?.approvalId).toBe(parked?.approvalId)
+  })
+
+  it("a later person's change of the rule's columns, after the agent's was recorded, runs as that person", async () => {
+    const t = await syncedTable()
+    let row = await add(ownerId, t.id, arrived(4, 0), AGENT)
+    await sync(t.id, row.id)
+    expect((await item(row.id, I1))?.state).toBe("waiting_approval")
+    row = await edit(ownerId, t.id, row, { delivered: 6 })
+    await sync(t.id, row.id)
+    expect(level(I1).available).toBe(6)
+  })
+
+  it("many single-row writes by one writer within minutes wait for the owner like one bulk write (A7)", async () => {
+    const t = await syncedTable()
+    const rows: Array<{ id: string; version: number }> = []
+    for (let i = 0; i < 21; i++) {
+      const row = await add(ownerId, t.id, arrived(1, 0))
+      rows.push(row)
+      await sync(t.id, row.id)
+    }
+    expect(level(I1).available).toBe(20)
+    const last = await rowEntry((rows[20] as { id: string }).id)
+    expect(last?.state).toBe("waiting_confirmation")
+    expect(last?.changeSet).toBeString()
+    await confirmSyncChangeSet(await asHeld(ownerId), t.id, last?.changeSet as string, "apply")
+    await runSyncRow({ orgId, ruleId: "receive", rowId: (rows[20] as { id: string }).id })
+    expect(level(I1).available).toBe(21)
+  })
+
+  it("over REST: a device-flow session's row write is a program's (a card); it cannot Apply, confirm or save rules", async () => {
+    const t = await syncedTable()
+    const owner = await asHeld(ownerId)
+    const restricted = new Hono<AppEnv>()
+    restricted.use("*", async (c, next) => {
+      c.set("userId", owner.userId)
+      c.set("orgId", orgId)
+      c.set("scopes", owner.scopes as never)
+      c.set("dimensionGrants", owner.dimensionGrants as never)
+      c.set("roles", owner.roles as never)
+      c.set("sessionRestricted", true as never)
+      await next()
+    })
+    restricted.route("/t", tablesRoutes)
+    const post = (path: string, body: unknown, method = "POST") =>
+      restricted.request(path, {
+        method,
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      })
+    const res = await post(`/t/${t.id}/rows`, { ops: [{ op: "add", cells: arrived(7, 0) }] })
+    expect(res.status).toBe(200)
+    const rowId = ((await res.json()) as { data: { rows: Array<{ id: string }> } }).data.rows[0]
+      ?.id as string
+    await sync(t.id, rowId)
+    expect(shop.sends).toBe(0)
+    expect((await item(rowId, I1))?.state).toBe("waiting_approval")
+    expect((await post(`/t/${t.id}/sync/apply`, { ruleId: "receive", rowId })).status).toBe(403)
+    expect(
+      (
+        await post(`/t/${t.id}/sync/confirm`, {
+          changeSet: "00000000-0000-4000-8000-000000000001",
+          decision: "apply",
+        })
+      ).status,
+    ).toBe(403)
+    expect(
+      (await post(`/t/${t.id}/sync-rules`, { ifVersion: t.version, rules: [] }, "PUT")).status,
+    ).toBe(403)
   })
 
   it("a person without the scope: nothing runs, the row waits; someone holding it applies it as themselves", async () => {
@@ -996,7 +1100,7 @@ describe("rule lifecycle (D9, A7)", () => {
   it("a change moving more than 20 rows waits for the owner; confirmed, each row moves", async () => {
     const t = await syncedTable()
     const ops = Array.from({ length: 21 }, () => ({ op: "add" as const, cells: arrived(1, 0) }))
-    const rows = await writeRows(await asHeld(ownerId), t.id, ops)
+    const rows = await writeRows(await asHeld(ownerId), t.id, ops, PERSON)
     for (const r of rows) await recordRowDesired(await lastRowEvent(t.id, r.id))
     const first = await rowEntry(rows[0]?.id as string)
     expect(first?.state).toBe("waiting_confirmation")

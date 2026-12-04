@@ -27,7 +27,7 @@
 // Every app failure is the item's own: retried with backoff, then the table's owner is told.
 
 import { createHash, randomUUID } from "node:crypto"
-import { and, desc, eq, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm"
+import { and, desc, eq, gte, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm"
 import { z } from "zod"
 import type { PrivilegedDb } from "~/db"
 import { withPrivilegedDb, withSystemDb } from "~/db/privileged"
@@ -138,7 +138,10 @@ export function classifyChange(
   if (change.actorType === "agent" || change.agentId || change.approvalId) {
     return { kind: "agent", ...base }
   }
-  if (change.origin !== null && change.origin !== "human-ui") return { kind: "agent", ...base }
+  // Only a write the REST route vouched for as a person's own click (origin "human-ui") is a
+  // person's: a write that says nothing of where it came from fails closed.
+  if (change.origin === null) return { kind: "system", ...base }
+  if (change.origin !== "human-ui") return { kind: "agent", ...base }
   return { kind: "person", ...base }
 }
 
@@ -352,20 +355,6 @@ export async function recordRowDesired(event: AppEvent): Promise<void> {
             .limit(1)
         )[0]
       : undefined
-    const actor = classifyChange(change ?? null)
-    let setSize = 1
-    if (change?.changeSet) {
-      const [c] = await tx
-        .select({ n: sql<number>`count(*)::int` })
-        .from(dashboardTableChanges)
-        .where(
-          and(
-            eq(dashboardTableChanges.orgId, orgId),
-            eq(dashboardTableChanges.changeSet, change.changeSet),
-          ),
-        )
-      setSize = Number(c?.n ?? 1)
-    }
     const cells = await storedCells(tx, orgId, tableId, rowId)
     const kicked: string[] = []
     for (const rule of rules) {
@@ -379,21 +368,179 @@ export async function recordRowDesired(event: AppEvent): Promise<void> {
             defects: 0,
             blocked: `not applied: ${rule.target.tool} is not available (its app is off or gone)`,
           }
+      const who = await whoAsked(tx, { orgId, tableId, rowId, rule, event: change ?? null })
       const moved = await writeRowDesired(tx, {
         orgId,
         tableId,
         ruleId: rule.id,
         rowId,
         desired,
-        actor,
-        changeSet: change?.changeSet ?? null,
-        holdForConfirmation: setSize > BULK_CONFIRM_ROWS,
+        actor: who.actor,
+        mark: who.mark,
+        changeSet: who.holdSet,
+        holdForConfirmation: who.holdSet !== null,
       })
       if (moved) kicked.push(rule.id)
     }
     return kicked
   })
   for (const ruleId of kick) await kickSyncJob(orgId, ruleId, rowId)
+}
+
+type ChangeRow = typeof dashboardTableChanges.$inferSelect
+
+/** The columns a rule reads on its own table: a change touching none of them asks for nothing. */
+function ruleColumns(rule: SyncRule): Set<string> {
+  return new Set(
+    [rule.when.column, rule.qty.column, rule.qty.minus, rule.target.link].filter(
+      (c): c is string => typeof c === "string",
+    ),
+  )
+}
+
+function touches(change: ChangeRow, columns: Set<string>): boolean {
+  if (change.op !== "update") return true
+  const keys = [...Object.keys(change.before ?? {}), ...Object.keys(change.after ?? {})]
+  return keys.some((k) => columns.has(k))
+}
+
+/** Stricter first: one of these among the changes a row's state comes from decides for all. */
+const STRICTNESS: SyncActorKind[] = ["undo", "system", "mcp", "routine", "agent", "person"]
+
+/** A burst id shared by one writer's single-row writes within a 5 minute window (A7). */
+function burstSet(tableId: string, change: ChangeRow): string {
+  const bucket = Math.floor(new Date(change.at).getTime() / BURST_WINDOW_MS)
+  const writer = [change.actorId, change.agentId, change.routineId, change.origin].join("/")
+  const h = createHash("sha256").update(`${tableId}|${writer}|${bucket}`).digest("hex")
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`
+}
+
+const BURST_WINDOW_MS = 5 * 60_000
+
+/**
+ * Who a row's state under a rule comes from, and whether it waits for the owner (A3, A7).
+ *
+ * The consumer reads the CURRENT row, which may already hold later changes than the event's own
+ * (an agent's edit committed before the outbox reached a person's). So every change of the row
+ * since the one the ledger last recorded, that touches the rule's columns, counts: when any of
+ * them is not a person's own, the strictest decides (an agent's write never runs under a
+ * person's scopes); otherwise the newest person's change does. The same changes decide the bulk
+ * confirmation: one of them in a write call moving more than 20 rows, or its writer having moved
+ * more than 20 rows of the table within 5 minutes in single calls, holds the row.
+ */
+async function whoAsked(
+  tx: PrivilegedDb,
+  a: {
+    orgId: string
+    tableId: string
+    rowId: string
+    rule: SyncRule
+    event: ChangeRow | null
+  },
+): Promise<{ actor: SyncActor; holdSet: string | null; mark: string | null }> {
+  const [entry] = await tx
+    .select({
+      changeId: dashboardTableSyncLedger.changeId,
+      createdAt: dashboardTableSyncLedger.createdAt,
+    })
+    .from(dashboardTableSyncLedger)
+    .where(entryKey(a.orgId, a.rule.id, a.rowId, ROW_ENTRY))
+    .limit(1)
+  let since: Date | null =
+    entry?.createdAt ?? (a.rule.enabledAt ? new Date(a.rule.enabledAt) : null)
+  if (entry?.changeId) {
+    const [recorded] = await tx
+      .select({ at: dashboardTableChanges.at })
+      .from(dashboardTableChanges)
+      .where(
+        and(eq(dashboardTableChanges.id, entry.changeId), eq(dashboardTableChanges.orgId, a.orgId)),
+      )
+      .limit(1)
+    if (recorded) since = recorded.at
+  }
+  const recent = await tx
+    .select()
+    .from(dashboardTableChanges)
+    .where(
+      and(
+        eq(dashboardTableChanges.orgId, a.orgId),
+        eq(dashboardTableChanges.tableId, a.tableId),
+        eq(dashboardTableChanges.rowId, a.rowId),
+        ...(since ? [gte(dashboardTableChanges.at, since)] : []),
+      ),
+    )
+    .orderBy(desc(dashboardTableChanges.at), desc(dashboardTableChanges.id))
+    .limit(200)
+  const columns = ruleColumns(a.rule)
+  const byId = new Map<string, ChangeRow>()
+  for (const c of recent) if (c.id !== entry?.changeId && touches(c, columns)) byId.set(c.id, c)
+  // The event's own change always counts (committed later than a newer-stamped one).
+  if (a.event && a.event.id !== entry?.changeId) byId.set(a.event.id, a.event)
+  const changes = [...byId.values()].sort(
+    (x, y) => new Date(y.at).getTime() - new Date(x.at).getTime(),
+  )
+  if (changes.length === 0) {
+    return { actor: classifyChange(a.event), holdSet: null, mark: a.event?.id ?? null }
+  }
+  const classified = changes.map((c) => ({ change: c, actor: classifyChange(c) }))
+  // Newest first, so the first of the strictest kind is the newest of it.
+  const decided = [...classified].sort(
+    (x, y) => STRICTNESS.indexOf(x.actor.kind) - STRICTNESS.indexOf(y.actor.kind),
+  )[0] as { change: ChangeRow; actor: SyncActor }
+  return {
+    actor: decided.actor,
+    holdSet: await bulkSetOf(tx, a.orgId, a.tableId, changes),
+    // The newest change counted: the next event counts only what came after it.
+    mark: (changes[0] as ChangeRow).id,
+  }
+}
+
+/** The change set (or burst) among these changes that moved more than BULK_CONFIRM_ROWS rows. */
+async function bulkSetOf(
+  tx: PrivilegedDb,
+  orgId: string,
+  tableId: string,
+  changes: ChangeRow[],
+): Promise<string | null> {
+  for (const c of changes) {
+    if (c.changeSet) {
+      const [n] = await tx
+        .select({ n: sql<number>`count(DISTINCT ${dashboardTableChanges.rowId})::int` })
+        .from(dashboardTableChanges)
+        .where(
+          and(
+            eq(dashboardTableChanges.orgId, orgId),
+            eq(dashboardTableChanges.changeSet, c.changeSet),
+          ),
+        )
+      if (Number(n?.n ?? 0) > BULK_CONFIRM_ROWS) return c.changeSet
+    }
+    // Many single-row calls by one writer (a script): the same count over a short window.
+    const from = new Date(new Date(c.at).getTime() - BURST_WINDOW_MS)
+    const [burst] = await tx
+      .select({ n: sql<number>`count(DISTINCT ${dashboardTableChanges.rowId})::int` })
+      .from(dashboardTableChanges)
+      .where(
+        and(
+          eq(dashboardTableChanges.orgId, orgId),
+          eq(dashboardTableChanges.tableId, tableId),
+          gte(dashboardTableChanges.at, from),
+          // `at` is microseconds in the database, milliseconds here: the change itself counts.
+          or(lte(dashboardTableChanges.at, c.at), eq(dashboardTableChanges.id, c.id)),
+          c.actorId === null
+            ? isNull(dashboardTableChanges.actorId)
+            : eq(dashboardTableChanges.actorId, c.actorId),
+          c.agentId === null
+            ? isNull(dashboardTableChanges.agentId)
+            : eq(dashboardTableChanges.agentId, c.agentId),
+          c.origin === null
+            ? isNull(dashboardTableChanges.origin)
+            : eq(dashboardTableChanges.origin, c.origin),
+        ),
+      )
+    if (Number(burst?.n ?? 0) > BULK_CONFIRM_ROWS) return burstSet(tableId, c)
+  }
+  return null
 }
 
 /** Upserts the row entry; true when the job has something to do. */
@@ -406,6 +553,8 @@ async function writeRowDesired(
     rowId: string
     desired: RowDesired
     actor: SyncActor
+    /** The newest change counted for this state (the ledger's high-water mark of changes). */
+    mark?: string | null
     changeSet: string | null
     holdForConfirmation: boolean
   },
@@ -448,7 +597,7 @@ async function writeRowDesired(
     ...(changed
       ? {
           actor: a.actor as unknown as Record<string, unknown>,
-          changeId: a.actor.changeId,
+          changeId: a.mark !== undefined ? a.mark : a.actor.changeId,
           changeSet: a.changeSet,
         }
       : {}),

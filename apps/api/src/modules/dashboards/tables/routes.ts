@@ -46,6 +46,20 @@ import {
 
 export const tablesRoutes = new Hono<AppEnv>()
 
+/**
+ * What a sync rule moves is decided by a person: a program on a capped (device-flow) session never
+ * saves rules, applies a row that waits for someone holding the target's scopes, confirms a bulk
+ * change or settles an unknown receipt. Its row writes go through, judged as an MCP client's.
+ */
+function personSession(c: Context<AppEnv>): void {
+  if (c.get("sessionRestricted") === true) {
+    throw new TableError(
+      "forbidden",
+      "a device sign-in cannot change what a table's sync rules apply; a person does it in the app",
+    )
+  }
+}
+
 const idParam = z.object({ id: z.string().uuid() })
 const changeParam = z.object({ id: z.string().uuid(), changeId: z.string().uuid() })
 // Sync rules (sync-api.ts): each rule is checked by the service, so the body takes it as sent.
@@ -167,10 +181,15 @@ tablesRoutes
     zValidator("json", tableRowsBody),
     (c) =>
       run(c, async () => ({
+        // Where the write came from: a person's own click, or a program on a capped
+        // (device-flow) session, which a table sync rule treats as an MCP client's (A3).
         rows: await writeRows(
           extractRlsContext(c),
           c.req.valid("param").id,
           c.req.valid("json").ops,
+          {
+            via: { origin: (await restToolCall(c)).origin },
+          },
         ),
       })),
   )
@@ -178,14 +197,19 @@ tablesRoutes
     run(c, () => listChanges(extractRlsContext(c), c.req.valid("param").id, c.req.valid("query"))),
   )
   .post("/:id/changes/:changeId/undo", zValidator("param", changeParam), (c) =>
-    run(c, () => {
+    run(c, async () => {
       const p = c.req.valid("param")
-      return undoChange(extractRlsContext(c), p.id, p.changeId)
+      return undoChange(extractRlsContext(c), p.id, p.changeId, {
+        via: { origin: (await restToolCall(c)).origin },
+      })
     }),
   )
   // The owner's sync rules: saved (baseline on enable; an edit names its mode), and previewed.
   .put("/:id/sync-rules", zValidator("param", idParam), zValidator("json", syncRulesBody), (c) =>
-    run(c, () => setSyncRules(extractRlsContext(c), c.req.valid("param").id, c.req.valid("json"))),
+    run(c, () => {
+      personSession(c)
+      return setSyncRules(extractRlsContext(c), c.req.valid("param").id, c.req.valid("json"))
+    }),
   )
   .post(
     "/:id/sync-rules/preview",
@@ -203,6 +227,7 @@ tablesRoutes
   // A row waiting for someone holding the target's scopes: applied as the caller.
   .post("/:id/sync/apply", zValidator("param", idParam), zValidator("json", syncApplyBody), (c) =>
     run(c, () => {
+      personSession(c)
       const b = c.req.valid("json")
       return applyWaitingSync(extractRlsContext(c), c.req.valid("param").id, b.ruleId, b.rowId)
     }),
@@ -214,6 +239,7 @@ tablesRoutes
     zValidator("json", syncConfirmBody),
     (c) =>
       run(c, () => {
+        personSession(c)
         const b = c.req.valid("json")
         return confirmSyncChangeSet(
           extractRlsContext(c),
