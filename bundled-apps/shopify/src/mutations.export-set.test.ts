@@ -9,7 +9,20 @@
 import { describe, expect, it } from "bun:test"
 import * as mutations from "./mutations"
 
+// Non-function exports (constants), pinned with the functions.
+const EXPECTED_CONSTANTS: ReadonlyArray<string> = ["SYNC_CHECK_TARGET"]
+
 const EXPECTED_EXPORTS: ReadonlyArray<string> = [
+  "adjustKey",
+  "buildReceiveRequest",
+  "inventory_receive",
+  "inventory_receive_check",
+  "inventory_receive_preflight",
+  "inventory_receive_prepare",
+  "parseItemRef",
+  "parsePreparedReceive",
+  "receiveItemRef",
+  "receiveMutation",
   "cancelExternalOrder",
   "canonicaliseAutomaticBasicDiscount",
   "canonicaliseBasicCodeDiscount",
@@ -106,7 +119,13 @@ const EXPECTED_EXPORTS: ReadonlyArray<string> = [
 
 describe("shopify mutations export set", () => {
   it("exports exactly the pinned names", () => {
-    expect(Object.keys(mutations).sort()).toEqual([...EXPECTED_EXPORTS].sort())
+    expect(Object.keys(mutations).sort()).toEqual([...EXPECTED_EXPORTS, ...EXPECTED_CONSTANTS].sort())
+  })
+
+  it("every pinned constant is a string", () => {
+    for (const name of EXPECTED_CONSTANTS) {
+      expect(typeof (mutations as Record<string, unknown>)[name], name).toBe("string")
+    }
   })
 
   it("every pinned export is a function", () => {
