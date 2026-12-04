@@ -108,7 +108,7 @@ if (!suite) {
     "Usage: bun scripts/test-run.ts <suite> [--test NAME] [--file PATH] [--mode first-fail|collect-all]",
   )
   console.error(
-    "Suites: all, unit, integration, e2e, e2e-parallel, cell, playwright, web-unit, full, worker-env, unsplit-logins, guards, root, desktop, desktop-ui, mobile, native, native-ios",
+    "Suites: all, unit, integration, e2e, e2e-parallel, cell, playwright, web-unit, full, worker-env, unsplit-logins, guards, root, desktop, desktop-ui, native, native-ios",
   )
   process.exit(1)
 }
@@ -993,7 +993,7 @@ const SUITES: Record<string, { cmd: string[]; cwd: string; env?: Record<string, 
             "scripts/api-test-support-boundary.test.ts",
             // Compose DB pools fit max_connections through a rolling deploy's overlap. Pure file reads.
             "scripts/compose-db-connection-budget.test.ts",
-            // The iOS, Android and desktop icons are the favicon mark: every
+            // The desktop icons are the favicon mark: every
             // rendered PNG decoded and sampled. Pure file reads.
             "scripts/render-app-icons.test.ts",
             // The local permission modes agree across the desktop sidecar,
@@ -2317,15 +2317,6 @@ const SUITES: Record<string, { cmd: string[]; cwd: string; env?: Record<string, 
     ],
     cwd: path.join(ROOT, "bundled-apps/agreements"),
   },
-  // The Capacitor shell. Discovery is bun's own rather than a hand written
-  // list: apps/mobile has no JSX of its own (it wraps apps/web's build), so
-  // every test here is a plain bun file and a new one must not be able to land
-  // in a directory no suite reaches. The generated ios/ and android/ projects
-  // hold no tests.
-  mobile: {
-    cmd: ["bun", "test", "--timeout", "120000", ...bailBun, ...bunTestFlags, ...fileArg],
-    cwd: path.join(ROOT, "apps/mobile"),
-  },
   // The native apps (apps/native). Gradle: the shared core's JVM tests and the
   // Android app's unit tests; needs a JDK 21 (JAVA_HOME) and the Android SDK
   // (ANDROID_HOME). No --file: Gradle selects its own tests.
@@ -2445,7 +2436,7 @@ applySuiteExtras(SUITES, readSuiteExtras(), fileArg.length > 0)
 // 91-minute sweep produced 435 failures of which 307 were nothing but that
 // default. Setting it here rather than in each entry means a new suite cannot
 // be added without it. Entries that already name their own cap (desktop 600 s,
-// demo-seed 180 s, mobile 120 s) keep it.
+// demo-seed 180 s) keep it.
 const BUN_TEST_TIMEOUT_MS = 60000
 for (const config of Object.values(SUITES)) {
   if (config.cmd[0] !== "bun" || config.cmd[1] !== "test") continue
@@ -2512,7 +2503,6 @@ const FULL_ORDER = [
   "root",
   "desktop",
   "desktop-ui",
-  "mobile",
   "native",
   "native-ios",
   "demo-seed",

@@ -106,8 +106,8 @@ describe("createPushNav", () => {
   })
 
   it("a conversation opened from a push tap goes back to the Chats list, cold or warm", () => {
-    // The mobile shell routes a tap by pushing the route with no state of ours
-    // and firing popstate (apps/mobile/src/deep-link.ts, historyNavigator):
+    // The 1.x mobile shell routes a tap by pushing the route with no state of ours
+    // and firing popstate:
     // cold, over the boot entry; warm, over whatever screen was open.
     for (const before of ["/", "/work"]) {
       navigateSpy.mockClear()

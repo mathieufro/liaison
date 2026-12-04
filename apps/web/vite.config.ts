@@ -25,12 +25,12 @@ const devProxy = devProxyFor(apiTarget, {
 })
 
 /**
- * `vite build --mode native` is the build the mobile app wraps
- * (apps/mobile/scripts/build-mobile.ts). It differs from the web build in one
+ * `vite build --mode native` is the build the 1.x phone shell runs once it
+ * has fetched and verified it from the server. It differs from the web build in one
  * module: the legacy passphrase KDF (Argon2id through hash-wasm) is replaced by
  * a stand-in that carries none, so the iOS bundle holds only the cryptography
  * the operating system provides (WebCrypto, TLS), which is what keeps it exempt
- * from export documentation (apps/mobile/STORE_CHECKLIST.md). A legacy password
+ * from export documentation. A legacy password
  * row is then refused on the device with its own message. It writes to
  * `dist-native`, never `dist`: the desktop shell embeds `dist`, and it must keep
  * the legacy KDF that converts those rows.

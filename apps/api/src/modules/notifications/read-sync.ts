@@ -15,8 +15,8 @@
 // coalesce into one), which sends each of the person's iPhones the new badge
 // in a badge-only push (`sendBadgeSync`: no banner, no sound). The delivered
 // banners themselves are withdrawn by the phone on its next foreground
-// (apps/mobile push-client.ts asks `GET /notifications/badge` which
-// conversations are still unread).
+// (the app asks `GET /notifications/badge` which conversations are still
+// unread).
 
 //
 // Reads are not the only way the badge drops. Another approver decides an

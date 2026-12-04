@@ -262,7 +262,7 @@ describe("the push's deep link on the phone (P4-T12)", () => {
       </Router>
     ))
     await waitFor(() => expect(tabStore.activeTabId).toBe("kernel:home:home"))
-    // historyNavigator (apps/mobile deep-link.ts): push the route, tell the router.
+    // a phone deep link: push the route, tell the router.
     window.history.pushState({}, "", `/sessions/${SID}`)
     window.dispatchEvent(new PopStateEvent("popstate"))
     await waitFor(() => expect(tabStore.activeTabId).toBe(`kernel:session:${SID}`))

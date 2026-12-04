@@ -11,12 +11,12 @@
 # Prints one "file:line: message" line per parse error and exits 1 if there was
 # any; prints "ok <file>" per clean file and exits 0 otherwise.
 #
-# Usage: pwsh apps/desktop/ci/parse-powershell.ps1 -Path apps/desktop,apps/mobile
+# Usage: pwsh apps/desktop/ci/parse-powershell.ps1 -Path apps/desktop
 
 param(
     # Every root to sweep, comma separated (pwsh -File binds a bare space
     # separated list positionally and refuses it):
-    #   -Path apps/desktop,apps/mobile
+    #   -Path apps/desktop
     [Parameter(Mandatory = $true)]
     [string[]]$Path
 )

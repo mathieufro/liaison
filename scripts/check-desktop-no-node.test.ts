@@ -24,19 +24,15 @@ interface Dependency {
   missing?: boolean
 }
 
-function fixture(
-  dependency: Dependency | null,
-  manifest: Record<string, unknown> = {},
-  app: "desktop" | "mobile" = "desktop",
-): string {
+function fixture(dependency: Dependency | null, manifest: Record<string, unknown> = {}): string {
   const root = mkdtempSync(path.join(tmpdir(), "desktop-no-node-"))
   roots.push(root)
-  const pkg = path.join(root, "apps", app)
+  const pkg = path.join(root, "apps", "desktop")
   mkdirSync(pkg, { recursive: true })
   writeFileSync(
     path.join(pkg, "package.json"),
     JSON.stringify({
-      name: `@liaison/${app}-fixture`,
+      name: "@liaison/desktop-fixture",
       [dependency?.kind ?? "dependencies"]: dependency ? { [dependency.name]: "1.0.0" } : {},
       ...manifest,
     }),
@@ -136,25 +132,6 @@ describe("check-desktop-no-node", () => {
     const result = run(fixture({ name: "bun-ok", engines: { node: ">=20", bun: ">=1" } }))
     expect(result.exitCode).toBe(0)
     expect(result.stdout.toString()).toMatch(/bun-ok: inspected/)
-  })
-
-  it("exits 1 when apps/mobile declares a dependency that needs node", () => {
-    // The mobile shell ships the same way the desktop one does: a webview and
-    // native code, no Node runtime. A gate that only ever looked at
-    // apps/desktop would have vouched for nothing here.
-    const result = run(fixture({ name: "needs-node", engines: { node: ">=20" } }, {}, "mobile"))
-    expect(result.exitCode).toBe(1)
-    expect(result.stdout.toString()).toContain("needs-node")
-  })
-
-  it("exits 0 against the real apps/mobile tree", () => {
-    const result = Bun.spawnSync(["bun", SCRIPT], {
-      cwd: path.resolve(import.meta.dir, ".."),
-      stdout: "pipe",
-      stderr: "pipe",
-    })
-    expect(result.stdout.toString() + result.stderr.toString()).toContain("apps/mobile")
-    expect(result.exitCode).toBe(0)
   })
 
   it("exits 0 against the real apps/desktop tree", () => {

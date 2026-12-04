@@ -111,8 +111,7 @@ const BRIDGE_FLAG = "__liaisonRefreshBridge__"
  *
  * It is installed HERE because the overlay is an initialization script, the
  * only code of ours that runs in that page before apps/web's own modules, and
- * apps/web is wrapped unmodified (S15). The mobile shell does the same thing
- * from its boot bundle (apps/mobile/src/auth/refresh-bridge.ts).
+ * apps/web is wrapped unmodified (S15).
  *
  * Narrow by construction: one header, on one path, on the ORIGIN this install
  * is bound to and no other, with the response handed back untouched.

@@ -101,7 +101,6 @@ export const GATE_LANES: Record<string, number> = {
   "bundled-agreements-ui": 1,
   "bundled-social-ui": 1,
   "desktop-ui": 1,
-  mobile: 1,
 }
 
 /**

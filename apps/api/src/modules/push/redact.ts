@@ -36,7 +36,7 @@ export function buildDeepLink(threadId: string): string {
 
 /**
  * The deep link of a thread-less attention item: `liaison://attention/<app>/<type>/<id>`,
- * the one other shape the mobile router accepts (apps/mobile/src/deep-link.ts).
+ * the one other shape the phone apps' router accepts.
  */
 export function buildAttentionDeepLink(route: string): string {
   return `liaison://${route}`

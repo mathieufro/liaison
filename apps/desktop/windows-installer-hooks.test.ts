@@ -632,10 +632,7 @@ describe("the EnVar plugin the hooks depend on", () => {
   })
 
   it("never reads the runner context from a job level env block, in any workflow", () => {
-    for (const file of [
-      "apps/desktop/ci/desktop-release.workflow.yml",
-      "apps/mobile/ci/mobile-release.workflow.yml",
-    ]) {
+    for (const file of ["apps/desktop/ci/desktop-release.workflow.yml"]) {
       const doc = Bun.YAML.parse(readFileSync(path.join(REPO_ROOT, file), "utf8")) as {
         jobs: Record<string, { env?: Record<string, string> }>
       }

@@ -9,7 +9,7 @@
 // visual viewport, `innerHeight` and `100dvh` all keep their full height while
 // the keyboard sits over the bottom third of the page. The shell is told
 // instead, and publishes the keyboard's height on the bridge
-// (`onKeyboardInset`, apps/mobile/src/native/keyboard.ts).
+// (`onKeyboardInset`).
 //
 // ONE LIFT, IN THE LAYOUT, NOT PER SCREEN. The height lands on the root as
 // `--keyboard-inset`, and the few things that are measured from the bottom

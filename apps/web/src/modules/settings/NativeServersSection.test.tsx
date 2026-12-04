@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// The phone's saved servers, in the settings root. The shell (apps/mobile)
+// The phone's saved servers, in the settings root. The shell
 // publishes them on the native bridge; a browser has none and renders nothing.
 
 import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library"

@@ -56,7 +56,7 @@ The server's computer-channel precedence would otherwise send notifications to i
 
 ### iOS (simulator, `ios`)
 
-Uses `xcrun simctl`. The app is a Debug build of `apps/mobile` with the notification service extension.
+Uses `xcrun simctl`. The app is a Debug build of the iOS app (`apps/native/ios`) with the notification service extension.
 
 | variable | default |
 |-|-|

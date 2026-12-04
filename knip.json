@@ -14,8 +14,6 @@
     "**/node_modules/**",
     "**/dist/**",
     "**/migrations/**",
-    "apps/mobile/ios/**",
-    "apps/mobile/android/**",
     "apps/native/**",
     "apps/desktop/src-tauri/target/**",
     "apps/web/src/modules/sessions/__fixtures__/**",
@@ -94,12 +92,6 @@
     "apps/desktop/sidecar": {
       "entry": [
         "claude-auth.fixture.ts"
-      ]
-    },
-    "apps/mobile": {
-      "entry": [
-        "src/boot-entry.ts",
-        "ci/*.ts"
       ]
     },
     "packages/app-ui": {

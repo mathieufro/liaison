@@ -45,7 +45,7 @@ import { attentionSettleKey, PUSH_BODY_MAX } from "~/modules/push/redact"
 
 const log = rootLogger.child({ module: "node-session-push" })
 
-/** The deep link a session push opens (apps/mobile deep-link.ts `SESSION_LINK_PREFIX`). */
+/** The deep link a session push opens (the phone apps' deep link router). */
 export const NODE_SESSION_LINK_PREFIX = "liaison://session/"
 
 /** The request that opened the wait, reduced to what a push may say. */
