@@ -24,9 +24,12 @@ function freshEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
   return {
     TEST_SLOT_DIR: path.join(dir, "slots"),
     TEST_LOCK_PATH: path.join(dir, "legacy.lock"),
-    // The load gate reads the machine's real load average; these tests are about
-    // slot order, so the gate is off (machine-slots.test.ts covers it with an injected load).
+    // The load and memory gates read the machine's real load average, free memory, swap and
+    // kernel pressure; these tests are about slot order, so the gates are off (machine-slots.test.ts
+    // covers them with injected samples). Left on, a busy machine held a test past its timeout.
     LIAISON_SLOT_MAX_LOAD: "off",
+    LIAISON_SLOT_MIN_FREE_MB: "off",
+    LIAISON_SLOT_MAX_SWAP_MB: "off",
     ...extra,
   }
 }
