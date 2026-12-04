@@ -17,6 +17,21 @@
   "recordedFrom": "the Boxtal sandbox, in a seeded demo org, record-boxtal.recorder.test.ts",
   "calls": [
     {
+      "method": "hasScope",
+      "args": [
+        "kernel:products:write"
+      ],
+      "reply": true
+    },
+    {
+      "method": "db_findMany",
+      "args": [
+        "app_config",
+        "{\"where\":{\"key\":{\"in\":[\"product_code_aliases\",\"product_code_aliases_unmigrated\"]}},\"limit\":10}"
+      ],
+      "reply": "[]"
+    },
+    {
       "method": "executeTool",
       "args": [
         "kernel:product_code_rules_set",

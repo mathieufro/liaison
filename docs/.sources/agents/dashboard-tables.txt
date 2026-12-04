@@ -83,6 +83,7 @@ Lookup tool checked as a dashboard source the saver may run; match.on a column -
 Lookup cannot filter or sort -> apps/api/src/modules/dashboards/tables/service.ts:678
 Join by link id or text, case-insensitive; sum or distinct texts -> apps/api/src/modules/dashboards/tables/lookup.ts:51
 Runs as the reader, cached 60 s, failure 30 s, budget, taint -> apps/api/src/modules/dashboards/tables/lookup.ts:154
+A lookup read cut short (pages left past 10 pages or 2,000 rows, a list the tool says it cut) fails the column -> apps/api/src/modules/dashboards/tables/lookup.ts:168 ; apps/api/src/modules/dashboards/execute.ts:92 ; apps/api/src/modules/dashboards/execute.ts:173
 Grid header Not available, hover for why -> apps/web/src/modules/dashboards/blocks/EditableTableBlock.tsx:789
 Formula column type, its expr, horizon and emphasis -> apps/api/src/modules/dashboards/tables/columns.ts:126
 Operands: number, amount, number lookup, months, formula; functions incl. cumsum; typographic operators -> apps/api/src/modules/dashboards/tables/formula.ts:29

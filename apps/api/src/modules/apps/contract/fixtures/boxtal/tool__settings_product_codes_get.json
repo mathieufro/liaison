@@ -9,7 +9,15 @@
         "kernel:product_code_rules_get",
         "{}"
       ],
-      "reply": "{\"status\":\"completed\",\"result\":{\"strip_prefixes\":[\"RAL-\"],\"strip_suffixes\":[\"-B2B\"],\"aliases\":[{\"sku\":\"SKU-3EF9C8BD\",\"code\":\"HC\"}],\"ranks\":[],\"configured\":true}}"
+      "reply": "{\"status\":\"completed\",\"result\":{\"strip_prefixes\":[],\"strip_suffixes\":[],\"aliases\":[],\"ranks\":[],\"configured\":false}}"
+    },
+    {
+      "method": "db_findMany",
+      "args": [
+        "app_config",
+        "{\"where\":{\"key\":{\"in\":[\"product_code_aliases\",\"product_code_aliases_unmigrated\"]}},\"limit\":10}"
+      ],
+      "reply": "[]"
     }
   ]
 }
