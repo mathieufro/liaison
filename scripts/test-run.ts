@@ -28,7 +28,6 @@ import {
   resolveTestCoordinates,
 } from "../packages/test-helpers/src/test-namespace"
 import { apiE2eScenarioFiles, apiE2eTestFiles } from "./lib/api-e2e-files"
-import demoSeedSeconds from "./lib/demo-seed-timings.json"
 import { computeMemBudget, formatMemBudget } from "./lib/mem-budget"
 import {
   collectTree,
@@ -43,6 +42,8 @@ import {
   sumRss,
 } from "./lib/mem-guard"
 import {
+  cpuBusyPercent,
+  cpuTotals,
   entryCost,
   failedBunTestFiles,
   NIGHTLY_MARGIN_MB,
@@ -67,6 +68,7 @@ import { namedTestFiles, pendingSuiteReason } from "./lib/pending-suites"
 import playwrightSeconds from "./lib/playwright-timings.json"
 import { installRunDeathLogging, shouldContinueFullRun } from "./lib/run-death"
 import { applySuiteExtras, readSuiteExtras } from "./lib/suite-extras"
+import suiteSeconds from "./lib/suite-timings.json"
 import { acquireNamespaceLock, acquireTestLock, leasePortBlock, slotCount } from "./lib/test-lock"
 import { sweepRedisPrefix } from "./lib/test-redis-flush"
 import {
@@ -2603,6 +2605,8 @@ if (suite === "nightly") {
     worker: number
     code: number
     seconds: number
+    /** CPU time of the suite's process tree (user + system), seconds. */
+    cpuSeconds: number
     peakMb: number
     /** Files that failed beside the other suites and passed when rerun alone. */
     passedAlone?: string[]
@@ -2628,6 +2632,18 @@ if (suite === "nightly") {
     }
   }
   const sampler = setInterval(sample, 2_000)
+  // The machine's CPU, once a minute: how busy every core was and what ran, so a
+  // run's log shows where it was CPU-bound and where workers idled at the end.
+  const cpuAtStart = cpuTotals(os.cpus())
+  let cpuLast = cpuAtStart
+  const cpuStarted = Date.now()
+  const cpuTicker = setInterval(() => {
+    const now = cpuTotals(os.cpus())
+    console.log(
+      `  · +${((Date.now() - cpuStarted) / 1000).toFixed(0)}s cpu ${cpuBusyPercent(cpuLast, now)}% busy, running: ${[...running.keys()].join(" ") || "none"}`,
+    )
+    cpuLast = now
+  }, 60_000)
 
   // Each suite's own knobs (Playwright and e2e workers, sandbox pools) from an equal share of
   // the machine per worker, as the lanes had them; the plan's knobs win.
@@ -2709,11 +2725,16 @@ if (suite === "nightly") {
     await Promise.all([pump(proc.stdout), pump(proc.stderr)])
     const code = await proc.exited
     nightlyChildPids.delete(proc.pid)
+    // The child's rusage covers the processes it waited for: bun test, Playwright and
+    // its browsers, vitest's workers. Not the substrate's containers (the summary's
+    // machine total has those).
+    // Bun reports microseconds as a bigint.
+    const cpuSeconds = Number(proc.resourceUsage()?.cpuTime.total ?? 0) / 1e6
     const peakMb = running.get(name)?.peakMb ?? 0
     running.delete(name)
     await new Promise<void>((resolve) => out.end(resolve))
     if (code !== 0 && keep) failedFiles.set(name, failedBunTestFiles(text))
-    return { suite: name, worker: w, code, seconds: (Date.now() - t) / 1000, peakMb }
+    return { suite: name, worker: w, code, seconds: (Date.now() - t) / 1000, cpuSeconds, peakMb }
   }
 
   const pending = [...queue]
@@ -2752,13 +2773,15 @@ if (suite === "nightly") {
       results.push(r)
       const at = ((Date.now() - started) / 1000).toFixed(0)
       console.log(
-        `  ${r.code === 0 ? "✓" : "✗"} ${name.padEnd(22)} exit ${r.code}, ${r.seconds.toFixed(0)}s, peak ${r.peakMb} MB (worker ${w}, +${at}s)`,
+        `  ${r.code === 0 ? "✓" : "✗"} ${name.padEnd(22)} exit ${r.code}, ${r.seconds.toFixed(0)}s, cpu ${r.cpuSeconds.toFixed(0)}s, peak ${r.peakMb} MB (worker ${w}, +${at}s)`,
       )
     }
   }
 
   const printSummary = (infra: boolean) => {
     clearInterval(sampler)
+    clearInterval(cpuTicker)
+    const cpuEnd = cpuTotals(os.cpus())
     const wall = (Date.now() - started) / 1000
     const failed = results.filter((r) => r.code !== 0)
     const mb = (b: number) => `${Math.round(b / MIB)} MB`
@@ -2774,7 +2797,7 @@ if (suite === "nightly") {
     console.log("══════════════════════════════════════════")
     for (const r of [...results].sort((a, b) => b.seconds - a.seconds)) {
       console.log(
-        `  ${r.code === 0 ? "✓" : "✗"} ${r.suite.padEnd(22)} exit ${r.code}, ${r.seconds.toFixed(0).padStart(5)}s, peak ${String(r.peakMb).padStart(5)} MB`,
+        `  ${r.code === 0 ? "✓" : "✗"} ${r.suite.padEnd(22)} exit ${r.code}, ${r.seconds.toFixed(0).padStart(5)}s, cpu ${r.cpuSeconds.toFixed(0).padStart(5)}s, peak ${String(r.peakMb).padStart(5)} MB`,
       )
       if (r.passedAlone) {
         console.log(
@@ -2787,6 +2810,11 @@ if (suite === "nightly") {
       const notRun = entries.map((e) => e.label).filter((s) => !done.has(s))
       if (notRun.length) console.log(`  not run or killed: ${notRun.join(", ")}`)
     }
+    const suitesCpu = results.reduce((sum, r) => sum + r.cpuSeconds, 0)
+    const machineCpu = (cpuEnd.busyMs - cpuAtStart.busyMs) / 1000
+    console.log(
+      `  cpu: machine ${machineCpu.toFixed(0)}s busy over ${cpus} cores (${cpuBusyPercent(cpuAtStart, cpuEnd)}% of the wall clock), suites ${suitesCpu.toFixed(0)}s, the rest (substrate, runner) ${Math.max(0, machineCpu - suitesCpu).toFixed(0)}s`,
+    )
     console.log(
       `  peak memory: run tree ${mb(peakTreeBytes)}, lowest available ${Number.isFinite(minAvailBytes) ? mb(minAvailBytes) : "n/a"}; ${waits} wait(s) for memory`,
     )
@@ -2937,15 +2965,16 @@ if (shardArg) {
     config.cmd = [...config.cmd.filter((a) => !named.includes(a)), ...mine]
     if (mine.length === 0) config.cmd = []
   } else if (config.cmd[0] === "bun" && config.cmd[1] === "test") {
-    // demo-seed's files run from milliseconds (pure guards) to minutes (three
-    // worlds seeded): dealt round robin, one shard drew a third more time than
-    // the others, so they are dealt by the seconds measured on a test box
-    // (scripts/lib/demo-seed-timings.json, seconds per file as the suite names it).
+    // A split suite's files run from milliseconds (pure guards) to minutes (worlds
+    // seeded, a cell booted): dealt round robin, one shard drew most of the long
+    // ones (cell 519 s and 856 s), so they are dealt by the seconds a nightly box
+    // measured (scripts/lib/suite-timings.json, per suite, seconds per file as the
+    // suite names it; scripts/suite-timings-refresh.ts rewrites it).
     const sharded = shardBunTestCmd(
       config.cmd,
       config.cwd,
       shardArg,
-      suite === "demo-seed" ? (demoSeedSeconds as Record<string, number>) : undefined,
+      (suiteSeconds as Record<string, Record<string, number>>)[suite],
     )
     config.cmd = sharded.files.length > 0 ? sharded.cmd : []
   } else {

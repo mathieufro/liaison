@@ -52,24 +52,24 @@ export interface SuiteCost {
 export const DEFAULT_COST: SuiteCost = { mb: 900, seconds: 60 }
 
 /**
- * Measured peaks and wall clocks alone (one nightly on an 8 vCPU / 16 GB Linux
- * box, four suites side by side, 2026-12-02 on be811aab77; playwright then one
- * run of two workers, cell in two shards summed). The unit entry's memory is its
- * shards' (suiteCost); the unit run peaked at 5 GB on four.
+ * Measured peaks and wall clocks (a nightly on a 16 vCPU / 32 GB Linux box, four
+ * suites side by side, 2026-12-03 on 2c704eec49; split suites summed over their
+ * shards, playwright three shards of two workers). The unit entry's memory is its
+ * shards' (suiteCost); the unit run peaked at 7.4 GB on eight.
  */
 export const SUITE_COSTS: Readonly<Record<string, SuiteCost>> = {
-  unit: { mb: 0, seconds: 1980 },
-  playwright: { mb: 6000, seconds: 2790 },
-  "demo-seed": { mb: 2000, seconds: 940 },
-  cell: { mb: 1700, seconds: 1650 },
-  "web-unit": { mb: 2500, seconds: 1130 },
-  integration: { mb: 2400, seconds: 780 },
-  "e2e-parallel": { mb: 2500, seconds: 350 },
-  security: { mb: 1300, seconds: 340 },
-  "integration-extra": { mb: 1500, seconds: 1460 },
-  relations: { mb: 900, seconds: 320 },
+  unit: { mb: 0, seconds: 1175 },
+  playwright: { mb: 6000, seconds: 3380 },
+  "demo-seed": { mb: 2000, seconds: 915 },
+  cell: { mb: 1700, seconds: 1375 },
+  "web-unit": { mb: 2500, seconds: 615 },
+  integration: { mb: 2400, seconds: 800 },
+  "e2e-parallel": { mb: 2500, seconds: 300 },
+  security: { mb: 1300, seconds: 250 },
+  "integration-extra": { mb: 1500, seconds: 1490 },
+  relations: { mb: 900, seconds: 250 },
   desktop: { mb: 3400, seconds: 130 },
-  "worker-env": { mb: 1000, seconds: 125 },
+  "worker-env": { mb: 1000, seconds: 90 },
   "api-guards": { mb: 2300, seconds: 60 },
   guards: { mb: 900, seconds: 50 },
   root: { mb: 1000, seconds: 56 },
@@ -93,9 +93,12 @@ const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n
  */
 export const NIGHTLY_SPLITS: Readonly<Record<string, number>> = {
   "demo-seed": 3,
-  cell: 2,
-  // A whole run of either was most of a 30 min target (1460 s and 1130 s alone).
-  "integration-extra": 2,
+  // Dealt by measured seconds (scripts/lib/suite-timings.json): each one's longest
+  // file (cell 250 s, integration-extra 375 s, integration 290 s) bounds a shard,
+  // and beside seven other suites a shard runs about twice its time alone.
+  cell: 3,
+  "integration-extra": 3,
+  integration: 2,
   "web-unit": 2,
   // Its files dealt by measured seconds (test-run.ts --shard); each shard builds, serves and
   // writes its results in its own namespace (pw-lanes.ts, playwright.config.ts).
@@ -377,4 +380,31 @@ export function failedBunTestFiles(output: string): string[] {
     if (current && FAILED_TEST.test(line.trimStart())) failed.add(current)
   }
   return [...failed]
+}
+
+/** One core's times as `os.cpus()` gives them, milliseconds. */
+export interface CpuTimes {
+  times: { user: number; nice: number; sys: number; idle: number; irq: number }
+}
+
+/** All cores' CPU time so far, milliseconds: busy (everything but idle) and in all. */
+export function cpuTotals(cpus: readonly CpuTimes[]): { busyMs: number; totalMs: number } {
+  let busyMs = 0
+  let totalMs = 0
+  for (const { times: t } of cpus) {
+    const all = t.user + t.nice + t.sys + t.idle + t.irq
+    busyMs += all - t.idle
+    totalMs += all
+  }
+  return { busyMs, totalMs }
+}
+
+/** How busy the cores were between two readings, percent of their capacity (0..100). */
+export function cpuBusyPercent(
+  from: { busyMs: number; totalMs: number },
+  to: { busyMs: number; totalMs: number },
+): number {
+  const total = to.totalMs - from.totalMs
+  if (!(total > 0)) return 0
+  return Math.round((100 * (to.busyMs - from.busyMs)) / total)
 }
