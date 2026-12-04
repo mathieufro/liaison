@@ -144,7 +144,7 @@ describe("summarizeDraftOrderCreate — order-level discount in the gated approv
             {
               id: "gid://shopify/ProductVariant/9",
               title: "Tessera Sound",
-              sku: "EMB-SOUND",
+              sku: "ACME-HC",
               price: "79.00",
               requiresShipping: false,
             },
@@ -628,7 +628,7 @@ describe("update summarizers never claim 'no changes' while payload fields exist
       undefined,
       {
         connectionIdentifier: "demo.myshopify.com",
-        context: { title: "Tessera Sound - Default Title", sku: "EMB-SOUND" },
+        context: { title: "Tessera Sound - Default Title", sku: "ACME-HC" },
       },
     )
     const joined = s.lines.join("\n")

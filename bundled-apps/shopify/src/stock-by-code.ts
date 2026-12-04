@@ -21,6 +21,16 @@
 // - `available` is Shopify's own available quantity: on_hand minus committed, and minus the units
 //   Shopify holds in another state (damaged, reserved, safety stock, quality control). With no such
 //   units it is exactly on_hand - committed.
+// - Codes merge case-insensitively ("K1" and "k1" are one shelf product); a row shows the first
+//   spelling read.
+// - Bounded before it spends anything. The read is throttle-bound: about 7 actual cost points per
+//   variant (measured on the dev store, T3), and a standard Shopify plan holds 2000 points and
+//   restores 100 per second, so about 1000 variants fit the tool's 60 s budget with time left for
+//   the kernel calls (2000 + 50 s x 100 = 7000 points / 7). The read first asks Shopify how many
+//   variants the shop has (one cheap count) and refuses at once, TOO_MANY_VARIANTS, above
+//   STOCK_BY_CODE_MAX_VARIANTS: a large shop gets a clear refusal in a second, never a generic
+//   timeout after a minute. (Beyond the bound the path is a Shopify bulk operation, async, which
+//   a synchronous read and dashboard source cannot wait on; not built while no shop needs it.)
 
 import { type AppContext, ToolError } from "@liaison/app-sdk"
 import { getShopifyClient } from "./lib/get-client"
@@ -29,12 +39,20 @@ import { getShopifyClient } from "./lib/get-client"
 const VARIANT_PAGE = 40
 const LEVEL_PAGE = 5
 const LEVEL_FOLLOWUP_PAGE = 50
-/** Most variants one read scans. Beyond it the read refuses: never a partial sum. */
-export const STOCK_BY_CODE_MAX_VARIANTS = 5000
+/**
+ * Most variants one read scans (archived included): what the 60 s budget covers on a standard
+ * plan (see the header). Above it the read refuses before paging: never a partial sum.
+ */
+export const STOCK_BY_CODE_MAX_VARIANTS = 1000
 /** Most SKUs one kernel call takes (product_codes_resolve and product_attributes_list). */
 const KERNEL_BATCH = 500
 const SKU_MAX = 255
 const EXCLUDE_KEY = "stock_exclude"
+
+const COUNT_QUERY = `
+  query StockByCodeCount {
+    productVariantsCount { count precision }
+  }`
 
 const VARIANTS_QUERY = `
   query StockByCode($first: Int!, $after: String, $levels: Int!) {
@@ -97,6 +115,9 @@ interface VariantsPage {
     nodes?: VariantNode[] | null
     pageInfo?: { hasNextPage?: boolean | null; endCursor?: string | null } | null
   } | null
+}
+interface CountPage {
+  productVariantsCount?: { count?: number | null; precision?: string | null } | null
 }
 interface MoreLevelsPage {
   inventoryItem?: { id?: string | null; inventoryLevels?: LevelsConnection | null } | null
@@ -235,7 +256,9 @@ export function aggregateStockByCode(
 ): StockByCode {
   // A raw SKU counts under a code only when that exact code is one some mapped SKU resolved to.
   const mappedCodes = new Set<string>()
-  for (const answer of codes.values()) if (answer.source !== "raw") mappedCodes.add(answer.code)
+  for (const answer of codes.values()) {
+    if (answer.source !== "raw") mappedCodes.add(answer.code.toUpperCase())
+  }
 
   const byCode = new Map<
     string,
@@ -263,11 +286,12 @@ export function aggregateStockByCode(
     }
     const answer = codes.get(sku)
     if (!answer) throw new Error(`stock_by_code: no code answer for SKU ${sku}`)
-    if (answer.source === "raw" && !mappedCodes.has(answer.code)) {
+    const key = answer.code.toUpperCase()
+    if (answer.source === "raw" && !mappedCodes.has(key)) {
       unmapped.push({ ...out, reason: "no_code_rule" })
       continue
     }
-    let entry = byCode.get(answer.code)
+    let entry = byCode.get(key)
     if (!entry) {
       entry = {
         row: {
@@ -283,7 +307,7 @@ export function aggregateStockByCode(
         sellable: [],
         at: new Map(),
       }
-      byCode.set(answer.code, entry)
+      byCode.set(key, entry)
     }
     if (entry.row.rank === null && answer.rank !== null) entry.row.rank = answer.rank
     entry.row.variants.push(out)
@@ -337,17 +361,49 @@ function incomplete(message: string): ToolError {
   return new ToolError(message, { code: "INCOMPLETE_READ", retryable: true })
 }
 
-type Client = Awaited<ReturnType<typeof getShopifyClient>>
+type CrossAppEnvelope =
+  | { status: "completed"; result: unknown }
+  | { status: "pending_approval"; approval_id: string }
+  | { status: "error"; error: { code: string; message: string; retryable?: boolean } }
+
+/** What the read talks to: Shopify's Admin GraphQL API and the kernel's cross-app tools. */
+export interface StockByCodeIo {
+  /** One Admin GraphQL query; its `data`, or a throw on a transport or GraphQL error. */
+  query<T>(query: string, variables: Record<string, unknown>): Promise<T>
+  /** One cross-app call (a declared `cross_app_calls` target). */
+  executeTool(target: string, args: Record<string, unknown>): Promise<CrossAppEnvelope>
+}
+
+function tooMany(count: string): ToolError {
+  return new ToolError(
+    `The shop has ${count} variants (archived products included); one stock read covers at most ${STOCK_BY_CODE_MAX_VARIANTS} within Shopify's rate limit. Nothing was read and no partial totals are given. For one product's stock use inventory_levels_list; archiving or deleting unused variants does not help, they count too.`,
+    { code: "TOO_MANY_VARIANTS", retryable: false },
+  )
+}
+
+/** Asks Shopify how many variants the shop has and refuses above the bound, before any page. */
+async function checkVariantCount(io: StockByCodeIo): Promise<void> {
+  const data = await io.query<CountPage>(COUNT_QUERY, {})
+  const count = data.productVariantsCount?.count
+  if (typeof count !== "number" || !Number.isFinite(count)) {
+    throw incomplete("Shopify answered no variant count: try again")
+  }
+  // A count Shopify capped (precision AT_LEAST) is far above the bound anyway.
+  const exact = data.productVariantsCount?.precision !== "AT_LEAST"
+  if (count > STOCK_BY_CODE_MAX_VARIANTS || !exact) {
+    throw tooMany(exact ? String(count) : `at least ${count}`)
+  }
+}
 
 async function readMoreLevels(
-  client: Client,
+  io: StockByCodeIo,
   itemId: string,
   after: string,
   into: Map<string, LocationQuantities>,
 ): Promise<void> {
   let cursor: string | null = after
   while (cursor !== null) {
-    const data: MoreLevelsPage = await client.query<MoreLevelsPage>(MORE_LEVELS_QUERY, {
+    const data: MoreLevelsPage = await io.query<MoreLevelsPage>(MORE_LEVELS_QUERY, {
       id: itemId,
       first: LEVEL_FOLLOWUP_PAGE,
       after: cursor,
@@ -363,12 +419,11 @@ async function readMoreLevels(
 }
 
 /** Every variant of the shop (archived products included) with its quantities over all locations. */
-async function readAllVariants(ctx: AppContext): Promise<StockVariantInput[]> {
-  const client = await getShopifyClient(ctx)
+async function readAllVariants(io: StockByCodeIo): Promise<StockVariantInput[]> {
   const seen = new Map<string, StockVariantInput>()
   let cursor: string | null = null
   for (;;) {
-    const data: VariantsPage = await client.query<VariantsPage>(VARIANTS_QUERY, {
+    const data: VariantsPage = await io.query<VariantsPage>(VARIANTS_QUERY, {
       first: VARIANT_PAGE,
       after: cursor,
       levels: LEVEL_PAGE,
@@ -393,7 +448,7 @@ async function readAllVariants(ctx: AppContext): Promise<StockVariantInput[]> {
       if (more?.hasNextPage) {
         if (!more.endCursor)
           throw incomplete("Shopify answered a level page with no cursor: try again")
-        await readMoreLevels(client, item.id, more.endCursor, at)
+        await readMoreLevels(io, item.id, more.endCursor, at)
       }
       const locations = [...at.values()].sort(byName)
       const quantities = zero()
@@ -410,12 +465,9 @@ async function readAllVariants(ctx: AppContext): Promise<StockVariantInput[]> {
         locations,
       })
     }
-    if (seen.size > STOCK_BY_CODE_MAX_VARIANTS) {
-      throw new ToolError(
-        `The shop has more than ${STOCK_BY_CODE_MAX_VARIANTS} variants, more than one stock read covers. No partial totals are given.`,
-        { code: "TOO_MANY_VARIANTS", retryable: false },
-      )
-    }
+    // Variants created while the read pages: the count said fewer, the pages say more.
+    if (seen.size > STOCK_BY_CODE_MAX_VARIANTS)
+      throw tooMany(`more than ${STOCK_BY_CODE_MAX_VARIANTS}`)
     const pageInfo = conn.pageInfo
     if (!pageInfo?.hasNextPage) break
     if (!pageInfo.endCursor)
@@ -427,11 +479,7 @@ async function readAllVariants(ctx: AppContext): Promise<StockVariantInput[]> {
 
 // ── Kernel reads ────────────────────────────────────────────────────────────
 
-type CrossAppEnvelope =
-  | { status: "completed"; result: unknown }
-  | { status: "pending_approval"; approval_id: string }
-  | { status: "error"; error: { code: string; message: string; retryable?: boolean } }
-
+/** `AppContext` does not declare `executeTool`: the host adds it for apps with cross_app_calls. */
 type CrossAppCtx = AppContext & {
   executeTool: (target: string, args: Record<string, unknown>) => Promise<CrossAppEnvelope>
 }
@@ -443,13 +491,13 @@ function envelopeProblem(env: CrossAppEnvelope): string {
 }
 
 async function kernelCall(
-  ctx: CrossAppCtx,
+  io: StockByCodeIo,
   target: string,
   args: Record<string, unknown>,
 ): Promise<unknown> {
   let env: CrossAppEnvelope
   try {
-    env = await ctx.executeTool(target, args)
+    env = await io.executeTool(target, args)
   } catch (err) {
     const why = err instanceof Error ? err.message : String(err)
     throw new ToolError(`Stock by code could not be read: ${target} failed (${why})`, {
@@ -475,12 +523,12 @@ function malformed(target: string): ToolError {
 
 const SOURCES = new Set<CodeAnswer["source"]>(["attribute", "alias", "rule", "raw"])
 
-async function resolveCodes(ctx: CrossAppCtx, skus: string[]): Promise<Map<string, CodeAnswer>> {
+async function resolveCodes(io: StockByCodeIo, skus: string[]): Promise<Map<string, CodeAnswer>> {
   const target = "kernel:product_codes_resolve"
   const out = new Map<string, CodeAnswer>()
   for (let i = 0; i < skus.length; i += KERNEL_BATCH) {
     const batch = skus.slice(i, i + KERNEL_BATCH)
-    const result = (await kernelCall(ctx, target, { skus: batch })) as { rows?: unknown } | null
+    const result = (await kernelCall(io, target, { skus: batch })) as { rows?: unknown } | null
     if (!result || !Array.isArray(result.rows)) throw malformed(target)
     for (const raw of result.rows as Array<Record<string, unknown>>) {
       const source = raw.source as CodeAnswer["source"]
@@ -503,12 +551,12 @@ async function resolveCodes(ctx: CrossAppCtx, skus: string[]): Promise<Map<strin
   return out
 }
 
-async function excludedSkusOf(ctx: CrossAppCtx, skus: string[]): Promise<Set<string>> {
+async function excludedSkusOf(io: StockByCodeIo, skus: string[]): Promise<Set<string>> {
   const target = "kernel:product_attributes_list"
   const out = new Set<string>()
   for (let i = 0; i < skus.length; i += KERNEL_BATCH) {
     const batch = skus.slice(i, i + KERNEL_BATCH)
-    const result = (await kernelCall(ctx, target, {
+    const result = (await kernelCall(io, target, {
       skus: batch,
       keys: [EXCLUDE_KEY],
       limit: 2000,
@@ -529,11 +577,10 @@ async function excludedSkusOf(ctx: CrossAppCtx, skus: string[]): Promise<Set<str
   return out
 }
 
-export async function stock_by_code(
-  _params: Record<string, unknown>,
-  ctx: AppContext,
-): Promise<StockByCode> {
-  const variants = await readAllVariants(ctx)
+/** The whole read: count, pages, code and exclusion lookups, then the sums per code. */
+export async function readStockByCode(io: StockByCodeIo): Promise<StockByCode> {
+  await checkVariantCount(io)
+  const variants = await readAllVariants(io)
   const skus = [
     ...new Set(
       variants
@@ -541,13 +588,25 @@ export async function stock_by_code(
         .filter((s): s is string => s !== null && s.length <= SKU_MAX),
     ),
   ]
-  const crossCtx = ctx as CrossAppCtx
-  const codes = skus.length > 0 ? await resolveCodes(crossCtx, skus) : new Map<string, CodeAnswer>()
-  const excluded = skus.length > 0 ? await excludedSkusOf(crossCtx, skus) : new Set<string>()
+  const codes = skus.length > 0 ? await resolveCodes(io, skus) : new Map<string, CodeAnswer>()
+  const excluded = skus.length > 0 ? await excludedSkusOf(io, skus) : new Set<string>()
   // A SKU too long to resolve reads as itself, never as a mapped code.
   for (const v of variants) {
     const sku = trimmedSku(v.sku)
     if (sku !== null && !codes.has(sku)) codes.set(sku, { code: sku, source: "raw", rank: null })
   }
   return aggregateStockByCode(variants, codes, excluded)
+}
+
+export async function stock_by_code(
+  _params: Record<string, unknown>,
+  ctx: AppContext,
+): Promise<StockByCode> {
+  const client = await getShopifyClient(ctx)
+  const crossCtx = ctx as CrossAppCtx
+  return readStockByCode({
+    query: <T>(query: string, variables: Record<string, unknown>) =>
+      client.query<T>(query, variables),
+    executeTool: (target, args) => crossCtx.executeTool(target, args),
+  })
 }

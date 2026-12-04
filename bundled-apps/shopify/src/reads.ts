@@ -1790,12 +1790,23 @@ const PRODUCTS_GET_QUERY = `
   }
 `
 
-/** A product node the query asked a total inventory for and got none: the read is incomplete. */
-function assertInventoryRead(node: ProductNode): void {
-  if (typeof node.totalInventory === "number") return
+/**
+ * Product nodes the query asked a total inventory for and got none: the whole read fails, naming
+ * every such product. Decided over "the good products plus a per-item error" (review fix 1):
+ * - A dashboard lookup reads one value path per row (`attributes.totalInventory`) and knows no
+ *   per-item error: a product kept with a null total shows an empty cell, and `ifempty` then
+ *   falls through to a typed figure as if the shop had none. A lookup must see a failure (D7).
+ * - It costs the other callers nothing real: `Product.totalInventory` is non-null (`Int!`) in the
+ *   Admin API and the app holds read_inventory, so Shopify never leaves it out of one product
+ *   alone; a scope or field denial is a GraphQL error that fails the query anyway. A node without
+ *   it is a broken answer, and a retry is the fix.
+ */
+function assertInventoryRead(nodes: readonly ProductNode[]): void {
+  const missing = nodes.filter((n) => typeof n.totalInventory !== "number").map((n) => n.id)
+  if (missing.length === 0) return
   throw makeReadError(
     "INCOMPLETE_READ",
-    `Shopify answered product ${node.id} without its inventory total: the read is incomplete, so it gives no stock figure (try again)`,
+    `Shopify answered ${missing.length === 1 ? "product" : "products"} ${missing.join(", ")} without ${missing.length === 1 ? "its inventory total" : "their inventory totals"}: the read is incomplete, so it gives no product and no stock figure (try again)`,
   )
 }
 
@@ -1818,7 +1829,7 @@ export async function products_search(
     throw makeReadError("INCOMPLETE_READ", "Shopify answered no product list: try again")
   }
   const edges = data.products.edges ?? []
-  for (const e of edges) assertInventoryRead(e.node)
+  assertInventoryRead(edges.map((e) => e.node))
   return {
     results: edges.map((e) => normalizeProduct(e.node)),
     nextCursor: data.products?.pageInfo?.endCursor ?? null,
@@ -1836,7 +1847,7 @@ export async function products_get(
   const client = await getShopifyClient(ctx)
   const data = await client.query<{ product?: ProductNode }>(PRODUCTS_GET_QUERY, { id })
   if (!data.product) throw makeReadError("NOT_FOUND", `product ${id} not found`)
-  assertInventoryRead(data.product)
+  assertInventoryRead([data.product])
   return normalizeProduct(data.product)
 }
 

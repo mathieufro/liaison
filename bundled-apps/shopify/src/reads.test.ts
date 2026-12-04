@@ -2349,6 +2349,29 @@ describe("products_search: a failed read is an error, never a stock of 0", () =>
     await expect(products_search({}, ctx)).rejects.toThrow(/Product\/8.*inventory total/)
   })
 
+  it("names every product answered without its total, and gives none of the others", async () => {
+    const { ctx } = makeCtx({
+      fetchResponses: [
+        {
+          data: {
+            products: {
+              edges: [
+                { node: node({ totalInventory: 4 }) },
+                { node: node({ id: "gid://shopify/Product/8", totalInventory: null }) },
+                { node: node({ id: "gid://shopify/Product/9" }) },
+              ],
+              pageInfo: {},
+            },
+          },
+        },
+      ],
+    })
+    await expect(products_search({}, ctx)).rejects.toMatchObject({
+      code: "INCOMPLETE_READ",
+      message: expect.stringMatching(/Product\/8, gid:\/\/shopify\/Product\/9 without their/),
+    })
+  })
+
   it("passes a Shopify GraphQL error on as an error", async () => {
     const { ctx } = makeCtx({
       fetchResponses: [{ errors: [{ message: "Access denied for totalInventory field." }] }],

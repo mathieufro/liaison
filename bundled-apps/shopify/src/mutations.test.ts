@@ -917,7 +917,7 @@ describe("variants_* use the API-2026 productVariantsBulk* mutations", () => {
       {
         input: {
           id: "gid://shopify/ProductVariant/9",
-          sku: "EMB-ET2",
+          sku: "ACME-K1",
           hs_code: "854370",
           country_of_origin: "FR",
         },
@@ -929,7 +929,7 @@ describe("variants_* use the API-2026 productVariantsBulk* mutations", () => {
     }
     const inv = update.variables.variants[0]!.inventoryItem as Record<string, string>
     // All three land together — sku normalization must not drop the customs keys.
-    expect(inv.sku).toBe("EMB-ET2")
+    expect(inv.sku).toBe("ACME-K1")
     expect(inv.harmonizedSystemCode).toBe("854370")
     expect(inv.countryCodeOfOrigin).toBe("FR")
   })

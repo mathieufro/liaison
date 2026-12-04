@@ -1112,7 +1112,7 @@ describe("webhooks — orders/create tax + address + shipping enrichment (invoic
       {
         id: 9_101,
         variant_id: 8_101,
-        sku: "EMB-ET2",
+        sku: "ACME-K1",
         title: "Tessera 2",
         quantity: 1,
         price: "949.00",
@@ -1123,7 +1123,7 @@ describe("webhooks — orders/create tax + address + shipping enrichment (invoic
       {
         id: 9_102,
         variant_id: 8_102,
-        sku: "EMB-SOUND",
+        sku: "ACME-HC",
         title: "Tessera Sound",
         quantity: 1,
         price: "79.00",
