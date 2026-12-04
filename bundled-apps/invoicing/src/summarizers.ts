@@ -1268,26 +1268,62 @@ const TAX_MODE_LABEL: Record<string, string> = {
 }
 
 export function summarizeDeferredTaxOverride(
-  params: { deferred_id?: string; mode?: string },
+  params: { deferred_id?: string; mode?: string; remember_for_product?: boolean },
   _ctx?: unknown,
   meta?: SummarizerMeta,
 ): Promise<ApprovalSummaryShape> {
   const items = ((meta?.context as { items?: Array<Record<string, unknown>> } | null)?.items ??
     []) as Array<Record<string, unknown>>
   const row = items.find((r) => String(r.id) === String(params.deferred_id)) ?? null
+  const blocked = (row?.blocked_on ?? null) as Record<string, unknown> | null
+  const stripeInvoice =
+    typeof blocked?.stripe_invoice_id === "string" ? blocked.stripe_invoice_id : null
+  const reason = text(row?.reason, 120)
+  const parked = reason ? [`Parked because: ${reason.replace(/_/g, " ")}`] : []
+  if (stripeInvoice) {
+    const mode =
+      params.mode === "shopify_reported"
+        ? "the tax Stripe charged on each line"
+        : (TAX_MODE_LABEL[String(params.mode)] ?? shown(params.mode))
+    // `remember_for_product`: what the approver also decides for the products' next invoices.
+    const remembered =
+      params.remember_for_product === true
+        ? ((blocked?.lines ?? []) as Array<Record<string, unknown>>)
+            .filter(
+              (l) =>
+                typeof l.product_ref === "string" &&
+                typeof l.liaison_rate_bp === "number" &&
+                typeof l.tax_rate_bp === "number",
+            )
+            .map(
+              (l) =>
+                `Remember: ${text(l.description, 80) || String(l.product_ref)} (${String(l.product_ref)}) takes ${Number(l.tax_rate_bp) / 100} %, so its next invoices at that rate issue without a review`,
+            )
+        : []
+    return done({
+      kind: "deferred_tax_override",
+      title: `Issue the invoice for Stripe invoice ${stripeInvoice} with ${mode}`,
+      subtitle:
+        "The Stripe invoice was parked for a tax review; approving reads it from Stripe again and issues its invoice now",
+      lines: [
+        `Stripe invoice: ${stripeInvoice}`,
+        `Tax used: ${mode}`,
+        ...parked,
+        ...remembered.slice(0, 4),
+        // A remembered rate is an invoicing settings change: said before the approver decides.
+        ...(remembered.length > 0
+          ? ["Remembering needs invoicing settings access: without it, only the invoice is issued"]
+          : []),
+      ],
+    })
+  }
   const order = orderName(row?.order_number)
   const mode = TAX_MODE_LABEL[String(params.mode)] ?? shown(params.mode)
   return done({
     kind: "deferred_tax_override",
     title: `Issue the invoice for ${order ? `order ${order}` : "the parked Shopify order"} with ${mode}`,
     subtitle: "The order was parked for a tax review; approving issues its invoice now",
-    lines: [
-      ...(order ? [`Order: ${order}`] : []),
-      `Tax used: ${mode}`,
-      ...(text(row?.reason, 120)
-        ? [`Parked because: ${text(row?.reason, 120)!.replace(/_/g, " ")}`]
-        : []),
-    ],
+    lines: [...(order ? [`Order: ${order}`] : []), `Tax used: ${mode}`, ...parked],
   })
 }
 

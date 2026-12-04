@@ -101,6 +101,8 @@ export interface IssuerProfile {
   timezone?: string | null
   /** Defaults the `vat_on_debits` flag recorded on each issued document. */
   vat_on_debits_default?: boolean | null
+  /** Under the EUR 10 000 EU-wide threshold, not in the OSS: EU consumers pay the seller's VAT. */
+  vat_eu_b2c_below_threshold?: boolean
   /** Days a customer has to pay, for an invoice with no due date of its own (`payment-terms.ts`). */
   default_payment_terms_days?: number | string | null
   /** Structured seller address and e-invoicing routing (Factur-X BT-34..BT-40). */

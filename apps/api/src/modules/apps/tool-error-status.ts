@@ -343,6 +343,10 @@ export const APP_TOOL_ERROR_STATUS: Readonly<Record<string, number>> = {
   // deferred_tax_override on a park already resolved, or parked on something other than a tax review.
   already_resolved: 409,
   not_a_tax_review: 409,
+  // deferred_tax_override issuing a parked card-processor invoice: a host context without that
+  // issue path (501, nothing was issued), or the processor could not be read for it (502, retry).
+  not_available: 501,
+  payment_source_unreachable: 502,
   over_credit: 422,
   draft_order_sync_skipped: 422,
   // E-invoicing issue gate: buyer data the regime needs is missing or unconfirmed.

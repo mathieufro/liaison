@@ -4200,5 +4200,21 @@
     "say": "Boxtal refuse le code postal de cette commande, propose une adresse corrigée",
     "typed": ["corriger adresse", "code postal refusé", "adresse refusée", "fix refused address"],
     "any": ["boxtal__prep_propose_address_fix"]
+  },
+  {
+    "id": "C198",
+    "set": "seed",
+    "lang": "fr",
+    "say": "quels produits Stripe gardent un taux réduit de TVA ?",
+    "typed": ["taux réduit produit", "taux de TVA mémorisé", "reduced rate product"],
+    "any": ["invoicing__stripe_product_rates_list"]
+  },
+  {
+    "id": "C199",
+    "set": "seed",
+    "lang": "fr",
+    "say": "oublie le taux réduit retenu pour ce produit Stripe",
+    "typed": ["oublier taux réduit", "supprimer taux TVA produit", "forget product rate"],
+    "any": ["invoicing__stripe_product_rate_delete"]
   }
 ]

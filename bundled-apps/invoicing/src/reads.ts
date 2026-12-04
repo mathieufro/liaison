@@ -1730,9 +1730,7 @@ export async function deferredList(
         blocked_on: (r.blocked_on as Record<string, unknown> | null) ?? null,
         created_at: r.created_at != null ? String(r.created_at) : null,
         ...((needsHumanReview(r.blocked_on as Record<string, unknown> | null) ||
-          (isViesWait(r.blocked_on as Record<string, unknown> | null) &&
-            typeof (r.blocked_on as Record<string, unknown> | null)?.stripe_invoice_id !==
-              "string")) &&
+          isViesWait(r.blocked_on as Record<string, unknown> | null)) &&
         r.status !== "resolved" &&
         r.status !== "permanent_failure"
           ? {
@@ -1756,7 +1754,12 @@ export async function deferredList(
  *  matching write tools require; a ctx without `hasScope` answers false (the safe side). */
 export async function viewerAccess(
   ctx: ReadsCtx & { hasScope?(scope: string): Promise<boolean> },
-): Promise<{ documents_write: boolean; settings_read: boolean; approve: boolean }> {
+): Promise<{
+  documents_write: boolean
+  settings_read: boolean
+  settings_write: boolean
+  approve: boolean
+}> {
   const holds = async (scope: string): Promise<boolean> => {
     if (typeof ctx.hasScope !== "function") return false
     try {
@@ -1765,13 +1768,19 @@ export async function viewerAccess(
       return false
     }
   }
-  const [documentsWrite, settingsRead, approve] = await Promise.all([
+  const [documentsWrite, settingsRead, settingsWrite, approve] = await Promise.all([
     holds("invoicing:documents:write"),
     holds("invoicing:settings:read"),
+    holds("invoicing:settings:write"),
     // The approver scope: who may decide the approvals the gated tools raise.
     holds("invoicing:approve"),
   ])
-  return { documents_write: documentsWrite, settings_read: settingsRead, approve }
+  return {
+    documents_write: documentsWrite,
+    settings_read: settingsRead,
+    settings_write: settingsWrite,
+    approve,
+  }
 }
 
 /** settings_issuer_profile_list — issuer profiles for the Settings page. Money

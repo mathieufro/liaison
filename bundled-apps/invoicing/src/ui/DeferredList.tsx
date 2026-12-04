@@ -3,10 +3,12 @@
 // The Deferred tab (/invoicing/deferred, the sidebar's "Deferred" row): Shopify orders whose
 // invoice did not issue automatically, with why. A TAX REVIEW park never clears on its own, so its
 // row offers the two decisions `deferred_tax_override` takes; both are gated, so a click files an
-// approval and the row says so.
+// approval and the row says so. Keeping Stripe's rate for a product also remembers it, an invoicing
+// settings change: a viewer without that access sees the button disabled, with the reason.
 
 import { app } from "@liaison/host"
 import { type Component, createResource, createSignal, For, Show } from "solid-js"
+import { loadViewerAccess } from "./access"
 import { tr } from "./i18n"
 import { Button } from "./kit"
 
@@ -28,6 +30,26 @@ export function visibleDeferredItems(items: DeferredItem[]): DeferredItem[] {
   const open = items.filter((i) => i.status !== "resolved" && i.status !== "permanent_failure")
   return [...open].sort(
     (a, b) => Number(!!b.resolution_options?.length) - Number(!!a.resolution_options?.length),
+  )
+}
+
+/**
+ * A Stripe invoice parked on a line's rate whose line names its Stripe product: a person may keep
+ * Stripe's rate and remember it for the product (`remember_for_product`).
+ */
+export function rememberableProduct(item: DeferredItem): boolean {
+  const blocked = item.blocked_on ?? {}
+  if (item.reason !== "stripe_tax_mismatch" || typeof blocked.stripe_invoice_id !== "string")
+    return false
+  const lines = Array.isArray(blocked.lines)
+    ? (blocked.lines as Array<Record<string, unknown>>)
+    : []
+  return lines.some(
+    (l) =>
+      typeof l.product_ref === "string" &&
+      l.product_ref !== "" &&
+      typeof l.liaison_rate_bp === "number" &&
+      l.liaison_rate_bp !== l.tax_rate_bp,
   )
 }
 
@@ -134,13 +156,19 @@ async function loadDeferred(): Promise<DeferredItem[]> {
 
 export const InvoicingDeferred: Component<{ entityId?: string }> = () => {
   const [items, { refetch }] = createResource(loadDeferred)
+  const [access] = createResource(loadViewerAccess)
+  const canRemember = () => access()?.settings_write === true
   const [notes, setNotes] = createSignal<Record<string, { text: string; isError: boolean }>>({})
 
-  const decide = async (id: string, mode: "shopify_reported" | "as_computed") => {
+  const decide = async (id: string, mode: "shopify_reported" | "as_computed", remember = false) => {
     let note: { text: string; isError: boolean }
     try {
       note = taxOverrideNote(
-        await app.invokeTool<unknown>("deferred_tax_override", { deferred_id: id, mode }),
+        await app.invokeTool<unknown>("deferred_tax_override", {
+          deferred_id: id,
+          mode,
+          ...(remember ? { remember_for_product: true } : {}),
+        }),
       )
     } catch (e) {
       note = { text: e instanceof Error ? e.message : tr("The action failed."), isError: true }
@@ -188,7 +216,26 @@ export const InvoicingDeferred: Component<{ entityId?: string }> = () => {
                     <Button onClick={() => void decide(item.id, "as_computed")}>
                       {tr("Issue as computed")}
                     </Button>
+                    <Show when={rememberableProduct(item)}>
+                      <Button
+                        testid={`deferred-remember-${item.id}`}
+                        disabled={!canRemember()}
+                        onClick={() => void decide(item.id, "shopify_reported", true)}
+                      >
+                        {tr("Keep Stripe's rate for this product")}
+                      </Button>
+                    </Show>
                   </div>
+                  <Show when={rememberableProduct(item) && access() && !canRemember()}>
+                    <div
+                      data-testid={`deferred-remember-why-${item.id}`}
+                      class="text-text-tertiary"
+                    >
+                      {tr(
+                        "Remembering a product's rate changes the invoicing settings: ask an admin for that access.",
+                      )}
+                    </div>
+                  </Show>
                 </Show>
                 <Show when={notes()[item.id]}>
                   {(n) => (

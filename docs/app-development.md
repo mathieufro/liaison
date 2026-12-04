@@ -292,7 +292,10 @@ The agent gets the message as the tool's error. The server answers with a
 and logs it as a warning, not as an error. A refusal can never be a 5xx. Use it
 only for refusals: a crash or an unexpected failure is thrown, and an
 unclassified one stays a 500 logged as an error. To pass a message safely
-when you throw, use `ToolError`.
+when you throw, use `ToolError`. An error that is not a refusal takes its
+code's status from the server's map, and a failure outside the caller's hands
+keeps a 5xx there: `not_available` (501) when this server cannot do it at all,
+`payment_source_unreachable` (502) when the payment provider did not answer.
 
 **Amounts in minor units.** A field named `*_minor` holds a whole number: 41940
 for 419.40. Read one with `readMinorAmount` from `@liaison/app-sdk`, which

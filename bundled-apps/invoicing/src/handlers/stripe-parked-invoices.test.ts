@@ -30,6 +30,7 @@ import {
 } from "./stripe-payment-unmatched"
 import { onStripeRefundCreated } from "./stripe-refund-created"
 import { invoicesLinkedTo, isSaleTaken } from "./stripe-sale"
+import { deferredTaxOverride, deferredTaxOverridePreflight } from "./tax-override"
 
 type Any = any
 type Db = ReturnType<typeof stripeDb>
@@ -1856,6 +1857,50 @@ describe("a Stripe invoice under the reverse charge while VIES cannot be reached
     await sweep(stripeCtx(db, { executeTool: app, fetch: answers(true) }), 30)
     expect(invoices(db).map((d) => d.tax_treatment)).toEqual(["eu_reverse_charge"])
     expect(parks(db).every((p) => p.status === "resolved")).toBe(true)
+  })
+
+  test("a VAT number VIES does not confirm: deferred_tax_override as_computed issues it without the number, at the buyer's country's VAT taken out of what Stripe collected", async () => {
+    const db = stripeDb()
+    const app = stripeApp({ invoice: de() })
+    const ctx = stripeCtx(db, { executeTool: app, fetch: answers(false) })
+    await onStripeInvoiceFinalized({ data: de() }, ctx)
+    const park = parks(db)[0] as Any
+    expect(park.reason).toBe("vat_id_unverified")
+    expect(park.blocked_on.detail).toContain("deferred_tax_override mode as_computed")
+    const host = { ...ctx, resolveContact: async () => ({ id: "contact-stripe" }) }
+    const refused: Any = await deferredTaxOverridePreflight(host, {
+      deferred_id: park.id,
+      mode: "shopify_reported",
+    })
+    expect(refused.error.code).toBe("invalid_params")
+    const res: Any = await deferredTaxOverride(host, { deferred_id: park.id, mode: "as_computed" })
+    expect(res.status).toBe("completed")
+    const [doc] = invoices(db) as Any[]
+    expect(doc.counterparty_vat_id ?? null).toBeNull()
+    expect(doc.tax_treatment).toBe("eu_b2c_oss")
+    // 100.00 collected, German VAT 19 % taken out of it: 84.03 + 15.97.
+    expect(String(doc.grand_total_minor)).toBe("10000")
+    expect(String(doc.tax_total_minor)).toBe("1597")
+    expect(parks(db).every((p) => p.status === "resolved")).toBe(true)
+  })
+
+  test("waiting for VIES: a person who will not wait issues it with as_computed, without the number", async () => {
+    const db = stripeDb()
+    const app = stripeApp({ invoice: de() })
+    const ctx = stripeCtx(db, { executeTool: app, fetch: down })
+    await onStripeInvoiceFinalized({ data: de() }, ctx)
+    const park = parks(db)[0] as Any
+    expect(park.reason).toBe("vies_unavailable")
+    expect(park.blocked_on.detail).toContain("deferred_tax_override mode as_computed")
+    const host = { ...ctx, resolveContact: async () => ({ id: "contact-stripe" }) }
+    const res: Any = await deferredTaxOverride(host, { deferred_id: park.id, mode: "as_computed" })
+    expect(res.status).toBe("completed")
+    const [doc] = invoices(db) as Any[]
+    expect(doc.counterparty_vat_id ?? null).toBeNull()
+    expect(String(doc.grand_total_minor)).toBe("10000")
+    expect(ctx.emitted.filter((e) => e.action === "vies_wait").at(-1)?.data).toMatchObject({
+      resolved: true,
+    })
   })
 
   test("VIES rejects the number as written: a person's tax review, not an outage", async () => {

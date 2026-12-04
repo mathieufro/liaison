@@ -353,10 +353,16 @@ function connectorDeclaredNames(): { bare: string[]; quoted: string[] } {
   }
   const named = (v: unknown): v is string =>
     typeof v === "string" && v.toLowerCase().includes(FORBIDDEN)
-  const schemaNames = [manifest.schema, ...otherAppSchemas()]
+  const schemaNames = [manifest.schema, ...otherApps().map((m) => m.schema)]
     .flatMap((schema) => [...JSON.stringify(schema ?? {}).matchAll(/"([a-z_]+)"/g)])
     .map((m) => m[1] as string)
     .filter((n) => n !== FORBIDDEN && n.includes(FORBIDDEN))
+  // Another app's tools named for the connector they serve
+  // (`invoice_from_<app>_payment`, `<app>_product_rates_list` in invoicing): the
+  // tool names its manifest declares, each matched whole.
+  const toolNames = otherApps()
+    .flatMap((m) => Object.keys(m.tools ?? {}))
+    .filter((n) => n.includes(FORBIDDEN))
   const hosts = Object.values(manifest.connections ?? {})
     .flatMap((c) => c.allowedDomains ?? [])
     .filter(named)
@@ -376,7 +382,9 @@ function connectorDeclaredNames(): { bare: string[]; quoted: string[] } {
   }
   if (existsSync(path.join(appDir, "src"))) walk(path.join(appDir, "src"))
   // The components its views, slots, contributions and settings blocks name, and its
-  // slot panels' ids: what the native parity manifest lists the bundle by.
+  // slot panels' ids: what the native parity manifest lists the bundle by. Another
+  // app's own surfaces named for the connector they serve (invoicing's settings
+  // section for the connector's product rates) are listed there the same way.
   const embeds: string[] = []
   const collect = (v: unknown, key = ""): void => {
     if (Array.isArray(v)) for (const x of v) collect(x, key)
@@ -385,27 +393,38 @@ function connectorDeclaredNames(): { bare: string[]; quoted: string[] } {
     else if ((key === "component" || key === "id") && named(v)) embeds.push(v)
   }
   const raw = manifest as Record<string, unknown>
-  for (const part of [raw.views, raw.slots, raw.contributions, raw.settings]) collect(part)
+  for (const app of [raw, ...otherApps()])
+    for (const part of [app.views, app.slots, app.contributions, app.settings]) collect(part)
   return {
-    bare: [...new Set([...schemaNames, ...hosts, ...embeds])],
+    bare: [...new Set([...schemaNames, ...toolNames, ...hosts, ...embeds])],
     quoted: [...new Set([...views, ...testIds])],
   }
 }
 
 /**
- * The schemas the other bundled apps declare. A table another app keeps for the
- * connector it feeds (`<app>_streams` in invoicing) is already an identifier in
- * its qualified form (`app_invoicing.<app>_streams`); read from the manifests,
- * its bare name is one too, and a name no manifest declares is still caught.
+ * The schemas and tools the other bundled apps declare. A table another app keeps
+ * for the connector it feeds (`<app>_streams` in invoicing) is already an
+ * identifier in its qualified form (`app_invoicing.<app>_streams`), and its tools
+ * in their qualified form (`invoicing__...`); read from the manifests, their bare
+ * names are identifiers too, and a name no manifest declares is still caught.
  */
-function otherAppSchemas(): unknown[] {
+type OtherApp = {
+  schema?: unknown
+  tools?: Record<string, unknown>
+  views?: unknown
+  slots?: unknown
+  contributions?: unknown
+  settings?: unknown
+}
+
+function otherApps(): OtherApp[] {
   const root = path.join(REPO_ROOT, "bundled-apps")
   if (!existsSync(root)) return []
   return readdirSync(root, { withFileTypes: true })
     .filter((d) => d.isDirectory() && d.name !== FORBIDDEN)
     .map((d) => path.join(root, d.name, "app.manifest.json"))
     .filter((p) => existsSync(p))
-    .map((p) => (JSON.parse(readFileSync(p, "utf8")) as { schema?: unknown }).schema)
+    .map((p) => JSON.parse(readFileSync(p, "utf8")) as OtherApp)
 }
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
@@ -800,6 +819,11 @@ describe("extracted billing surface stays out of the repo", () => {
       `  | "${FORBIDDEN_UPPER[0]}${FORBIDDEN.slice(1)}"`,
       `anchor: "${FORBIDDEN}-home",`,
       `const READS = "saas/${FORBIDDEN}-world-reads.saas.integration.test.ts"`,
+      // Another app's tool named for the connector, as its manifest declares it.
+      `    "${FORBIDDEN}_product_rates_list",`,
+      `    "invoice_from_${FORBIDDEN}_payment",`,
+      // Another app's settings section named for the connector, as the parity manifest lists it.
+      `      "id": "addon-settings:invoicing:${FORBIDDEN}-product-rates",`,
     ]) {
       expect(nameViolation(other, line), line).toBe(false)
     }
@@ -812,6 +836,8 @@ describe("extracted billing surface stays out of the repo", () => {
       `"apps/api/src/billing/${FORBIDDEN}-refund.ts"`,
       // Not declared by the bundle: a made-up column, host, test id or label.
       `row.${FORBIDDEN}_secret_key`,
+      `    "${FORBIDDEN}_product_rates_purge",`,
+      `      "id": "addon-settings:invoicing:${FORBIDDEN}-payouts",`,
       `fetch("https://dashboard.${FORBIDDEN}.com")`,
       `anchor: "${FORBIDDEN}-checkout-button",`,
       `It reads ${FORBIDDEN_UPPER[0]}${FORBIDDEN.slice(1)}, invoices and deals`,

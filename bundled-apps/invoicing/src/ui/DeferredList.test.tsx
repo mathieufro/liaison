@@ -6,6 +6,7 @@ import { describe, expect, it } from "bun:test"
 import {
   deferredReason,
   deferredSubject,
+  rememberableProduct,
   taxOverrideNote,
   visibleDeferredItems,
 } from "./DeferredList"
@@ -78,5 +79,35 @@ describe("why a deferred row waits", () => {
     expect(deferredSubject({ document_number: "F-0012", order_id: null, order_number: null })).toBe(
       "Document F-0012",
     )
+  })
+})
+
+describe("remembering a Stripe product's rate", () => {
+  it("is offered on a Stripe rate review whose line names its product, never elsewhere", () => {
+    const park = (blocked_on: Record<string, unknown>, reason = "stripe_tax_mismatch") => ({
+      id: "p",
+      status: "awaiting_data",
+      reason,
+      order_id: null,
+      order_number: null,
+      resolution_options: ["shopify_reported", "as_computed"] as Array<
+        "shopify_reported" | "as_computed"
+      >,
+      blocked_on,
+    })
+    const line = { tax_rate_bp: 550, liaison_rate_bp: 2000, product_ref: "prod_PRESS" }
+    expect(rememberableProduct(park({ stripe_invoice_id: "in_1", lines: [line] }))).toBe(true)
+    // No product named by Stripe, a Shopify order, or another park: nothing to remember.
+    expect(
+      rememberableProduct(
+        park({ stripe_invoice_id: "in_1", lines: [{ ...line, product_ref: undefined }] }),
+      ),
+    ).toBe(false)
+    expect(rememberableProduct(park({ lines: [line] }))).toBe(false)
+    expect(
+      rememberableProduct(
+        park({ stripe_invoice_id: "in_1", lines: [line] }, "stripe_total_mismatch"),
+      ),
+    ).toBe(false)
   })
 })

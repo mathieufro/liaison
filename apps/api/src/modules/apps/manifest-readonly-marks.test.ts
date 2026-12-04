@@ -343,6 +343,8 @@ const READ_ONLY: Record<string, string[]> = {
     // Renders each sale as an unnumbered, watermarked preview PDF (as documents_preview_pdf):
     // the issue path on a context that writes nothing, no document, number or mail.
     "sales_preview_pdfs",
+    // The VAT rates people remembered per card-processor product, and their issuers' names; writes nothing.
+    "stripe_product_rates_list",
   ],
   monitoring: ["incidents_list", "incidents_get", "incidents_summary", "webhook_info"],
   stripe: [

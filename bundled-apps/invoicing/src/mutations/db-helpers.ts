@@ -137,6 +137,7 @@ export async function findIssuerProfile(
     mail_account_id: (row.mail_account_id as string | null) ?? null,
     shopify_shop_id: (row.shopify_shop_id as string | null) ?? null,
     prices_include_tax: !!row.prices_include_tax,
+    vat_eu_b2c_below_threshold: row.vat_eu_b2c_below_threshold === true,
     vat_on_debits_default:
       typeof row.vat_on_debits_default === "boolean" ? row.vat_on_debits_default : null,
     default_payment_terms_days:
