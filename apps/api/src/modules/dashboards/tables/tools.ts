@@ -85,6 +85,8 @@ interface HandlerCtx {
   approvalRequestId?: string
   /** Where the call came from (execute-tool.ts sets it on every kernel handler's ctx). */
   origin?: ToolOrigin
+  /** The app that made this call app-to-app (execute-tool.ts), when one did. */
+  callerApp?: string
 }
 
 type Handler = (params: unknown, ctx: any) => Promise<unknown>
@@ -685,7 +687,8 @@ const SYNC_RULES_SET_DESCRIPTION = `Set the sync rules of a dashboard table you 
 export function registerTableTools(orgId: string): void {
   // The read a sync target makes before sending a change a table sync rule asked for
   // (contract `stock_receive` v1, sync-ledger.ts): is that ledger entry still at this version?
-  // Read for the org whoever the caller acts as, and answers one boolean, nothing of the row.
+  // Answered only to the app a rule targets, about that rule's own entries: anyone else (a
+  // person, an agent, another app) would read it as an oracle on tables it may not read.
   toolRegistry.set([orgId, "kernel", "table_sync_check"], {
     appName: "kernel",
     name: "table_sync_check",
@@ -703,7 +706,12 @@ export function registerTableTools(orgId: string): void {
     }),
     handler: (async (params: unknown, ctx: HandlerCtx) => {
       const p = params as { ruleId: string; rowId: string; itemRef: string; ledgerVersion: number }
-      return { current: await isLedgerCurrent(ctx.orgId, p) }
+      if (!ctx.callerApp) {
+        return asToolError(
+          new TableError("forbidden", "table_sync_check answers only the app a sync rule targets"),
+        )
+      }
+      return { current: await isLedgerCurrent(ctx.orgId, p, ctx.callerApp) }
     }) as Handler,
   })
 

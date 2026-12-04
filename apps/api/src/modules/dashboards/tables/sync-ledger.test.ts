@@ -226,7 +226,10 @@ async function receive(params: Record<string, unknown>) {
   const c = params.syncCorrelation as
     | { ruleId: string; rowId: string; itemRef: string; ledgerVersion: number }
     | undefined
-  if (c && !(await isLedgerCurrent(orgId, c))) return { outcome: "stale", syncCorrelation: c }
+  // As the kernel tool answers the target app (kernel:table_sync_check).
+  if (c && !(await isLedgerCurrent(orgId, c, "stockapp"))) {
+    return { outcome: "stale", syncCorrelation: c }
+  }
   if (params.request) return send(params.request as Request, params.replay === true)
   return send(build(params), false)
 }
@@ -620,6 +623,19 @@ describe("receiving (S3)", () => {
     const page = await listRows(await asHeld(ownerId), t.id)
     const cell = page.rows.find((r) => r.id === noQty.id)?.cells._sync as SyncCell[]
     expect(cell[0]).toMatchObject({ ruleId: "receive", state: "blocked", applied: 0 })
+    // The app's own words reach the owner (and holders of the app's access), not every reader.
+    const multiState = (await rowEntry(multi.id))?.state as string
+    const ownerNote = (
+      (await listRows(await asHeld(ownerId), t.id)).rows.find((r) => r.id === multi.id)?.cells
+        ._sync as SyncCell[]
+    )[0]?.note
+    const clerkNote = (
+      (await listRows(await asHeld(clerkId), t.id)).rows.find((r) => r.id === multi.id)?.cells
+        ._sync as SyncCell[]
+    )[0]?.note
+    expect(ownerNote).toContain("several variants")
+    expect(clerkNote).not.toContain("several variants")
+    expect(["pending", "error"]).toContain(multiState)
   })
 
   it("the same event twice, or two edits before the job runs, end on the right total (E8)", async () => {
@@ -1034,6 +1050,20 @@ describe("who the rule acts for (D3, A3)", () => {
     expect(level(I1).available).toBe(14)
   })
 
+  it("a newer change cancels a card left deferred too, instead of waiting on it forever", async () => {
+    const t = await syncedTable()
+    let row = await add(ownerId, t.id, arrived(10, 0), AGENT)
+    await sync(t.id, row.id)
+    const first = (await item(row.id, I1))?.approvalId as string
+    await sql`UPDATE kernel.approval_requests SET status = 'deferred' WHERE id = ${first}`
+    row = await edit(ownerId, t.id, row, { delivered: 12 }, AGENT)
+    await sync(t.id, row.id)
+    expect(await approvalStatus(first)).toBe("cancelled")
+    const second = (await item(row.id, I1))?.approvalId as string
+    expect(second).toBeString()
+    expect(second).not.toBe(first)
+  })
+
   it("a card approved after its row changed again is a no-op; the job applies the new difference (A2)", async () => {
     const t = await syncedTable()
     let row = await add(ownerId, t.id, arrived(10, 0), { via: { origin: "in-app-agent" } })
@@ -1312,6 +1342,24 @@ describe("rule lifecycle (D9, A7)", () => {
     expect(saved.version).toBeGreaterThan(0)
   })
 
+  it("an author who lost the target's scopes suspends the rule: nothing moves, not even a card (A8)", async () => {
+    const t = await syncedTable()
+    await sql`DELETE FROM kernel.user_scope_grants
+      WHERE user_id = ${ownerId} AND org_id = ${orgId} AND scope = ${SCOPE}`
+    try {
+      const row = await add(ownerId, t.id, arrived(4, 0), AGENT)
+      await sync(t.id, row.id)
+      expect(shop.sends).toBe(0)
+      expect((await item(row.id, I1))?.approvalId ?? null).toBeNull()
+      const info = await getTable(await asHeld(ownerId), t.id)
+      expect(info.syncRules?.[0]?.suspended?.reason).toContain("no longer holds")
+      expect((await attentionEvents()).some((d) => d.tableId === t.id)).toBe(true)
+    } finally {
+      await sql`INSERT INTO kernel.user_scope_grants (user_id, org_id, scope)
+        VALUES (${ownerId}, ${orgId}, ${SCOPE}) ON CONFLICT DO NOTHING`
+    }
+  })
+
   it("renaming the state's choice suspends the rule: nothing reverses, the owner is told", async () => {
     const t = await syncedTable()
     const row = await add(ownerId, t.id, arrived(7, 0))
@@ -1407,6 +1455,19 @@ describe("isolation (A9)", () => {
         ledgerVersion: entry?.version as number,
       }),
     ).toBe(true)
+    // The kernel tool answers only the app the rule targets: a person or another app gets
+    // nothing (it would be a yes/no oracle on tables they may not read).
+    const check = toolRegistry.get([orgId, "kernel", "table_sync_check"])
+    const args = { ruleId: "receive", rowId: row.id, itemRef: I1, ledgerVersion: entry?.version }
+    const asked = (callerApp?: string) =>
+      (check?.handler as (p: unknown, c: unknown) => Promise<unknown>)(args, {
+        orgId,
+        userId: ownerId,
+        ...(callerApp ? { callerApp } : {}),
+      })
+    expect(await asked()).toMatchObject({ error: { code: "forbidden" } })
+    expect(await asked("otherapp")).toEqual({ current: false })
+    expect(await asked("stockapp")).toEqual({ current: true })
     // A member the table is not shared with reads no sync state either.
     const stranger = (await minimal.person(orgId, { name: "Sync Stranger" })).id
     const strangerSees = await withRlsContext(await asHeld(stranger), (tx) =>
@@ -1452,12 +1513,16 @@ function realCtx(kctx: Record<string, unknown> | undefined): AppContext {
     executeTool: async (_target: string, args: Record<string, unknown>) => ({
       status: "completed",
       result: {
-        current: await isLedgerCurrent(orgId, {
-          ruleId: String(args.ruleId),
-          rowId: String(args.rowId),
-          itemRef: String(args.itemRef),
-          ledgerVersion: Number(args.ledgerVersion),
-        }),
+        current: await isLedgerCurrent(
+          orgId,
+          {
+            ruleId: String(args.ruleId),
+            rowId: String(args.rowId),
+            itemRef: String(args.itemRef),
+            ledgerVersion: Number(args.ledgerVersion),
+          },
+          REAL,
+        ),
       },
     }),
     ...(protocol

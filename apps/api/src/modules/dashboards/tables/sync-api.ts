@@ -42,6 +42,7 @@ import {
   ruleMeaning,
   type SyncRule,
   type SyncRuleEditMode,
+  splitTool,
   storedSyncRules,
   syncRuleInputSchema,
 } from "~/modules/dashboards/tables/sync-rules"
@@ -891,6 +892,17 @@ export interface SyncCell {
   changeSet?: string
 }
 
+/** What a reader without the target's access reads for a state whose note is the app's own. */
+const GENERIC_NOTE: Record<string, string> = {
+  pending: "waiting to be applied",
+  in_flight: "being applied",
+  waiting_scope: "waiting for someone with access to the app to apply it",
+  waiting_approval: "waiting for approval",
+  refused: "refused",
+  error: "not applied; the table's owner was told",
+  unknown: "to check in the app's history; the table's owner was told",
+}
+
 /** The rows' sync state under the reader's RLS (a reader of the table reads it, nobody else). */
 export async function readSyncCells(
   t: RlsClient,
@@ -898,9 +910,25 @@ export async function readSyncCells(
   tableId: string,
   rowIds: string[],
   rules: SyncRule[],
+  reader?: { userId: string; scopes: readonly string[]; ownerUserId: string | null },
 ): Promise<Map<string, SyncCell[]>> {
   const out = new Map<string, SyncCell[]>()
   if (rowIds.length === 0 || rules.length === 0) return out
+  // The app's own words (its errors name items, locations and its messages) reach only the
+  // table's owner and the readers holding the target's access; the other readers of the table
+  // read what state the row is in.
+  const detailed = new Map(
+    rules.map((r) => {
+      const { app, name } = splitTool(r.target.tool)
+      const required = toolRegistry.get([orgId, app, name])?.requiredScopes ?? []
+      return [
+        r.id,
+        !reader ||
+          reader.userId === reader.ownerUserId ||
+          (required.length > 0 && holdsAll(reader.scopes, required)),
+      ] as const
+    }),
+  )
   const entries = await t
     .select()
     .from(dashboardTableSyncLedger)
@@ -925,7 +953,11 @@ export async function readSyncCells(
         appliedDefects: row.appliedDefects + items.reduce((n, i) => n + i.appliedDefects, 0),
         desired: row.desiredQty,
         desiredDefects: row.desiredDefects,
-        note: rule.suspended ? `rule suspended: ${rule.suspended.reason}` : (row.note ?? itemNote),
+        note: rule.suspended
+          ? `rule suspended: ${rule.suspended.reason}`
+          : detailed.get(rule.id) || !(row.state in GENERIC_NOTE)
+            ? (row.note ?? itemNote)
+            : (GENERIC_NOTE[row.state] ?? null),
         ...(row.state === "waiting_confirmation" && row.changeSet
           ? { changeSet: row.changeSet }
           : {}),

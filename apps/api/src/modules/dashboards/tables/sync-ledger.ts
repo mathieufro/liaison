@@ -891,6 +891,19 @@ async function syncPass(
     return true
   }
   const ctx: PassCtx = { orgId, table, rule, target, row, actor: readActor(row.actor) }
+  // A8, decided strictly: the rule acts within what its author may do NOW, not only when it was
+  // saved. An author deactivated or no longer holding the target's scopes suspends the rule (told
+  // to the owner once); nothing moves until the owner saves it again (which checks again).
+  const author = await authorContext(ctx)
+  if (!author || !holdsAll(author.scopes, target.requiredScopes)) {
+    await suspendRule(
+      ctx,
+      author
+        ? `its author no longer holds ${target.requiredScopes.join(", ")}`
+        : "its author is no longer an active member",
+    )
+    return true
+  }
   let items = all.filter((e) => e.itemRef !== ROW_ENTRY)
 
   // 1. Approvals decided since: settle them first (what they applied is applied).
@@ -1280,7 +1293,19 @@ async function supersede(ctx: PassCtx, item: Entry): Promise<boolean> {
     await patch(ctx.orgId, item.id, { approvalId: null })
     return true
   }
-  await patch(ctx.orgId, item.id, { nextAttemptAt: new Date(Date.now() + 30_000) })
+  // Being approved right now: the decision lands within seconds and its event wakes the row.
+  // A card that stays undecided past a few tries is told to the owner once, not re-armed forever.
+  const tries = item.attempts + 1
+  if (tries >= MAX_SYNC_ATTEMPTS) {
+    await patch(ctx.orgId, item.id, { attempts: tries, nextAttemptAt: null })
+    await tellOwners(
+      ctx,
+      item,
+      "A stock change of a synced table is held by an approval that is neither decided nor cancellable; decide or withdraw it.",
+    )
+    return false
+  }
+  await patch(ctx.orgId, item.id, { attempts: tries, nextAttemptAt: backoff(tries) })
   return false
 }
 
@@ -1879,6 +1904,42 @@ async function tellOwners(ctx: PassCtx, entry: Entry, summary: string): Promise<
   }
 }
 
+/** Suspends one rule of the pass's table (once) and tells the owner; its rows show why. */
+async function suspendRule(ctx: PassCtx, reason: string): Promise<void> {
+  const at = new Date().toISOString()
+  const done = await withPrivilegedDb(ctx.orgId, "table-sync-suspend", async (tx) => {
+    const [t] = await tx
+      .select({ syncRules: dashboardTables.syncRules })
+      .from(dashboardTables)
+      .where(eq(dashboardTables.id, ctx.table.id))
+      .for("update")
+    const rules = storedSyncRules(t?.syncRules)
+    const rule = rules.find((r) => r.id === ctx.rule.id)
+    if (!rule || rule.suspended) return false
+    await tx
+      .update(dashboardTables)
+      .set({
+        syncRules: rules.map((r) => (r.id === rule.id ? { ...r, suspended: { reason, at } } : r)),
+        version: sql`${dashboardTables.version} + 1`,
+        updatedAt: sql`now()`,
+      })
+      .where(eq(dashboardTables.id, ctx.table.id))
+    return true
+  })
+  await patch(ctx.orgId, ctx.row.id, {
+    state: "suspended",
+    note: `rule suspended: ${reason}`,
+    nextAttemptAt: null,
+  })
+  if (done) {
+    await tellOwners(
+      ctx,
+      ctx.row,
+      `A sync rule of a table is suspended: ${reason}. Nothing is applied until its owner saves it again.`,
+    )
+  }
+}
+
 // ---------------------------------------------------------------------------
 // A linked table's column change suspends the rules that go through it (A7, A10)
 // ---------------------------------------------------------------------------
@@ -1955,18 +2016,31 @@ export async function suspendRulesThrough(
 // kernel:table_sync_check (the contract's read: is a ledger entry still current?)
 // ---------------------------------------------------------------------------
 
+/**
+ * Whether a ledger entry is still at `ledgerVersion`. With `callerApp` (the kernel tool's answer to
+ * an app), only about an entry of a rule targeting that app's own tool: anything else is "not
+ * current" (a stale check makes the target do nothing, so a refusal is the safe answer).
+ */
 export async function isLedgerCurrent(
   orgId: string,
   c: { ruleId: string; rowId: string; itemRef: string; ledgerVersion: number },
+  callerApp?: string,
 ): Promise<boolean> {
   const [e] = await withPrivilegedDb(orgId, "table-sync-check", (tx) =>
     tx
-      .select({ version: dashboardTableSyncLedger.version })
+      .select({
+        version: dashboardTableSyncLedger.version,
+        rules: dashboardTables.syncRules,
+      })
       .from(dashboardTableSyncLedger)
+      .innerJoin(dashboardTables, eq(dashboardTables.id, dashboardTableSyncLedger.tableId))
       .where(entryKey(orgId, c.ruleId, c.rowId, c.itemRef))
       .limit(1),
   )
-  return Boolean(e) && e?.version === c.ledgerVersion
+  if (!e || e.version !== c.ledgerVersion) return false
+  if (callerApp === undefined) return true
+  const rule = storedSyncRules(e.rules).find((r) => r.id === c.ruleId)
+  return rule !== undefined && splitTool(rule.target.tool).app === callerApp
 }
 
 // ---------------------------------------------------------------------------

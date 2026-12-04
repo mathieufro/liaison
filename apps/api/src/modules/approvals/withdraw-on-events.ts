@@ -173,10 +173,11 @@ export async function withdrawDraftsForClosedRecord(
 }
 
 /**
- * Cancel these PENDING approvals of `orgId` with `reason` (a caller that raised them and knows they
- * are superseded: a table sync rule whose row changed since, dashboards/tables/sync-ledger.ts).
- * Only rows still `pending` move, under the row lock, so a card being approved right now stays as
- * it is; returns the ids cancelled. The routines waiting on them carry on after the commit.
+ * Cancel these undecided approvals of `orgId` with `reason` (a caller that raised them and knows
+ * they are superseded: a table sync rule whose row changed since, dashboards/tables/sync-ledger.ts).
+ * Only rows still `pending`, or `deferred` (a step waiting on its bundle head: the head's approval
+ * then finds it no longer deferred and skips it), move, under the row lock, so a card being
+ * approved right now stays as it is; returns the ids cancelled. The routines waiting on them carry on after the commit.
  */
 export async function cancelPendingApprovals(
   orgId: string,
@@ -190,7 +191,7 @@ export async function cancelPendingApprovals(
       await tx.execute(drizzleSql`
         UPDATE ${K}.approval_requests
            SET status = 'cancelled', decided_at = now(), reason = ${opts.reason}
-         WHERE org_id = ${orgId}::uuid AND status = 'pending'
+         WHERE org_id = ${orgId}::uuid AND status IN ('pending', 'deferred')
            AND id = ANY(${`{${valid.join(",")}}`}::uuid[])
         RETURNING id::text AS id`),
     ).map((r) => r.id)

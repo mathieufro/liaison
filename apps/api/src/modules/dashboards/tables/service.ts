@@ -911,6 +911,7 @@ export async function listRows(
         id,
         linked.rows.map((r) => r.id),
         rules,
+        { userId: viewer.userId, scopes: viewer.scopes, ownerUserId: loaded.row.ownerUserId },
       )
       for (const r of linked.rows) {
         const cell = sync.get(r.id)
