@@ -5,10 +5,7 @@
   "calls": [
     {
       "method": "executeTool",
-      "args": [
-        "kernel:product_code_rules_get",
-        "{}"
-      ],
+      "args": ["kernel:product_code_rules_get", "{}"],
       "reply": "{\"status\":\"completed\",\"result\":{\"strip_prefixes\":[],\"strip_suffixes\":[],\"aliases\":[],\"ranks\":[],\"configured\":false}}"
     },
     {

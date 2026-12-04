@@ -5,10 +5,7 @@
   "calls": [
     {
       "method": "db_findMany",
-      "args": [
-        "app_config",
-        "{\"where\":{\"key\":\"product_code_aliases\"},\"limit\":10}"
-      ],
+      "args": ["app_config", "{\"where\":{\"key\":\"product_code_aliases\"},\"limit\":10}"],
       "reply": "[]"
     }
   ]

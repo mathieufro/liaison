@@ -1,12 +1,8 @@
 {
   "entry": "tool:settings_product_codes_set",
   "params": {
-    "strip_prefixes": [
-      "RAL-"
-    ],
-    "strip_suffixes": [
-      "-B2B"
-    ],
+    "strip_prefixes": ["RAL-"],
+    "strip_suffixes": ["-B2B"],
     "aliases": [
       {
         "sku": "SKU-3EF9C8BD",
@@ -18,9 +14,7 @@
   "calls": [
     {
       "method": "hasScope",
-      "args": [
-        "kernel:products:write"
-      ],
+      "args": ["kernel:products:write"],
       "reply": true
     },
     {

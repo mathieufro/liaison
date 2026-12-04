@@ -119,7 +119,9 @@ const EXPECTED_EXPORTS: ReadonlyArray<string> = [
 
 describe("shopify mutations export set", () => {
   it("exports exactly the pinned names", () => {
-    expect(Object.keys(mutations).sort()).toEqual([...EXPECTED_EXPORTS, ...EXPECTED_CONSTANTS].sort())
+    expect(Object.keys(mutations).sort()).toEqual(
+      [...EXPECTED_EXPORTS, ...EXPECTED_CONSTANTS].sort(),
+    )
   })
 
   it("every pinned constant is a string", () => {

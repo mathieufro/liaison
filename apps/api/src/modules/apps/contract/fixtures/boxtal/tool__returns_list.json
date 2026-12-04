@@ -13,10 +13,7 @@
     },
     {
       "method": "executeTool",
-      "args": [
-        "kernel:product_codes_resolve",
-        "{\"skus\":[\"SKU-139CD264\",\"SKU-12CBA77F\"]}"
-      ],
+      "args": ["kernel:product_codes_resolve", "{\"skus\":[\"SKU-139CD264\",\"SKU-12CBA77F\"]}"],
       "reply": "{\"status\":\"completed\",\"result\":{\"rows\":[{\"sku\":\"SKU-139CD264\",\"code\":\"SKU-139CD264\",\"source\":\"raw\",\"rank\":null},{\"sku\":\"SKU-12CBA77F\",\"code\":\"SKU-12CBA77F\",\"source\":\"raw\",\"rank\":null}]}}"
     },
     {

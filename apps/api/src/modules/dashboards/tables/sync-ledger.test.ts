@@ -625,14 +625,13 @@ describe("receiving (S3)", () => {
     expect(cell[0]).toMatchObject({ ruleId: "receive", state: "blocked", applied: 0 })
     // The app's own words reach the owner (and holders of the app's access), not every reader.
     const multiState = (await rowEntry(multi.id))?.state as string
-    const ownerNote = (
-      (await listRows(await asHeld(ownerId), t.id)).rows.find((r) => r.id === multi.id)?.cells
-        ._sync as SyncCell[]
-    )[0]?.note
-    const clerkNote = (
-      (await listRows(await asHeld(clerkId), t.id)).rows.find((r) => r.id === multi.id)?.cells
-        ._sync as SyncCell[]
-    )[0]?.note
+    const noteSeenBy = async (userId: string): Promise<string | null | undefined> => {
+      const row = (await listRows(await asHeld(userId), t.id)).rows.find((r) => r.id === multi.id)
+      const cells = (row?.cells._sync ?? []) as SyncCell[]
+      return cells[0]?.note
+    }
+    const ownerNote = await noteSeenBy(ownerId)
+    const clerkNote = await noteSeenBy(clerkId)
     expect(ownerNote).toContain("several variants")
     expect(clerkNote).not.toContain("several variants")
     expect(["pending", "error"]).toContain(multiState)
@@ -1459,8 +1458,12 @@ describe("isolation (A9)", () => {
     // nothing (it would be a yes/no oracle on tables they may not read).
     const check = toolRegistry.get([orgId, "kernel", "table_sync_check"])
     const args = { ruleId: "receive", rowId: row.id, itemRef: I1, ledgerVersion: entry?.version }
+    const checkHandler = check?.handler as
+      | ((p: unknown, c: unknown) => Promise<unknown>)
+      | undefined
+    if (!checkHandler) throw new Error("table_sync_check is not registered")
     const asked = (callerApp?: string) =>
-      (check?.handler as (p: unknown, c: unknown) => Promise<unknown>)(args, {
+      checkHandler(args, {
         orgId,
         userId: ownerId,
         ...(callerApp ? { callerApp } : {}),

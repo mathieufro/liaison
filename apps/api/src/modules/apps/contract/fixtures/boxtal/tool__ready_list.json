@@ -13,10 +13,7 @@
     },
     {
       "method": "db_findMany",
-      "args": [
-        "attention_rule",
-        "{\"limit\":200}"
-      ],
+      "args": ["attention_rule", "{\"limit\":200}"],
       "reply": "[{\"id\":\"40b2e864-c3cb-4957-a6ea-d5d811f2e736\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-05-19T12:00:00Z\",\"updated_at\":\"2026-05-19T12:00:00Z\",\"name\":\"Aluminium declaration for US imports\",\"enabled\":true,\"conditions\":[{\"op\":\"eq\",\"field\":\"destination\",\"value\":\"US\"}],\"documents\":[{\"name\":\"Smelt and cast declaration\",\"note\":\"Country of smelt for the chassis. Customs asks for it at the border, not before.\"},{\"name\":\"Commercial invoice, three copies\",\"note\":\"One in the pouch, two inside the carton.\"}],\"knowledge_ref\":null},{\"id\":\"035d1d64-5ef3-412d-96b0-e9900d1b6397\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-05-19T12:00:00Z\",\"updated_at\":\"2026-05-19T12:00:00Z\",\"name\":\"Two person lift over 15 kg\",\"enabled\":true,\"conditions\":[{\"op\":\"gte\",\"field\":\"weight\",\"value\":15}],\"documents\":[{\"name\":\"Heavy parcel label\",\"note\":\"Yellow label on the two long faces.\"}],\"knowledge_ref\":null}]"
     },
     {
@@ -45,10 +42,7 @@
     },
     {
       "method": "db_findMany",
-      "args": [
-        "prep_order_state",
-        "{\"limit\":1000}"
-      ],
+      "args": ["prep_order_state", "{\"limit\":1000}"],
       "reply": "[{\"id\":\"db1847b8-1901-4ab2-8f40-fa25fbd6e9d9\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-12-04T15:22:47.669088Z\",\"updated_at\":\"2026-12-04T15:24:49.389646Z\",\"order_key\":\"doc:be57ffad-caa4-41cf-a20c-ee1bc5e190fa\",\"shopify_order_id\":null,\"status\":\"validated\",\"status_note\":\"Waiting for the customer's door code.\",\"status_changed_at\":\"2026-01-01T00:00:00Z\",\"category\":\"sale\",\"excluded\":false,\"proforma_document_ref\":null,\"proforma_number\":null,\"proforma_pending_approval_id\":null,\"proforma_requested_at\":null,\"recipient\":null,\"items\":null,\"address_choice\":null,\"address_fix\":null},{\"id\":\"4ea9d674-0cc1-4798-842e-3152024c1d8d\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-12-04T15:22:53.284286Z\",\"updated_at\":\"2026-12-04T15:24:54.172543Z\",\"order_key\":\"pending:mjuohs00mkorf9\",\"shopify_order_id\":null,\"status\":\"to_prepare\",\"status_note\":\"Back from repair\",\"status_changed_at\":null,\"category\":\"repair\",\"excluded\":false,\"proforma_document_ref\":null,\"proforma_number\":null,\"proforma_pending_approval_id\":\"aa7cf077-3576-4246-828c-5c20304bede1\",\"proforma_requested_at\":\"2026-01-01T00:00:00Z\",\"recipient\":{\"city\":\"Lyon\",\"name\":\"Customer f429e88c\",\"email\":\"alex@example.com\",\"phone\":\"+15550100000\",\"street\":\"3 rue Test\",\"postalCode\":\"69002\",\"countryIsoCode\":\"FR\"},\"items\":[{\"name\":\"Repaired controller\",\"quantity\":1}],\"address_choice\":null,\"address_fix\":null}]"
     },
     {

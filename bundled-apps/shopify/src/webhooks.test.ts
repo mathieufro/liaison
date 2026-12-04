@@ -1373,7 +1373,7 @@ describe("orders/create and orders/updated queue the order's canonical-variant c
     )
     await ordersUpdatedHandler(open, ctx, HDR("wh-check-6"))
     const updated = spy.emits.filter((e) => e.action === "updated")
-    expect((updated[0]?.data as { variantSwaps?: unknown }).variantSwaps).toEqual([
+    expect((updated[0]?.data as { variantSwaps?: unknown } | undefined)?.variantSwaps).toEqual([
       { from: "8001", fromSku: "K1-OLD", to: "8002", toSku: "ACME-K1", qty: 1 },
     ])
     expect(updated[1]?.data).not.toHaveProperty("variantSwaps")
@@ -1397,7 +1397,7 @@ describe("a mirrored channel order carries its sales channel on the order events
       HDR("wh-channel-2"),
     )
     const created = spy.emits.filter((e) => e.action === "created")
-    expect((created[0]?.data as { salesChannel?: unknown }).salesChannel).toEqual({
+    expect((created[0]?.data as { salesChannel?: unknown } | undefined)?.salesChannel).toEqual({
       channel: "amazon",
       externalOrderId: "402-1",
       fulfilledBy: "marketplace",
