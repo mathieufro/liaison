@@ -28,6 +28,10 @@ import { loadCodeCatalog, resolveVariantInput, type ShopIo, shopIo } from "../ca
 import { markExternalEffect } from "./shared"
 
 export const MIRROR_TAG = "liaison-mirror"
+/** Who ships a mirrored order: `fulfilled-by:merchant` or `fulfilled-by:marketplace`. Read by
+ *  Invoicing (a marketplace invoices its buyer) and Boxtal (only merchant orders are shipping work)
+ *  through `salesChannel` on the order events (webhooks.ts salesChannelOf). */
+export const FULFILLED_BY_TAG_PREFIX = "fulfilled-by:"
 export const CHANNEL_LOCATIONS_CONFIG_KEY = "channelLocations"
 export const MIRROR_CLAIMS_COLLECTION = "channel_mirrors"
 /** A claim older than this, with no order behind it in Shopify, belongs to a call that died. */
@@ -401,7 +405,7 @@ export async function mirrorExternalOrder(
   const order: Record<string, unknown> = {
     currency,
     financialStatus: "PAID",
-    tags: tagsFor(channel, externalOrderId),
+    tags: [...tagsFor(channel, externalOrderId), `${FULFILLED_BY_TAG_PREFIX}${fulfilledBy}`],
     note: `${channel} order ${externalOrderId}`,
     lineItems: resolved.map(({ line, variant }) => ({
       variantId: variant.variantId,

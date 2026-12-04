@@ -1379,3 +1379,30 @@ describe("orders/create and orders/updated queue the order's canonical-variant c
     expect(updated[1]?.data).not.toHaveProperty("variantSwaps")
   })
 })
+
+describe("a mirrored channel order carries its sales channel on the order events", () => {
+  it("reads channel, external id and who ships from the mirror tags; nothing on other orders", async () => {
+    const { ctx, spy } = makeCtx()
+    await ordersCreateHandler(
+      {
+        ...FIXTURE_ORDER,
+        tags: "liaison-mirror, channel:amazon, external:402-1, fulfilled-by:marketplace",
+      },
+      ctx,
+      HDR("wh-channel-1"),
+    )
+    await ordersCreateHandler(
+      { ...FIXTURE_ORDER, tags: "channel:amazon" },
+      ctx,
+      HDR("wh-channel-2"),
+    )
+    const created = spy.emits.filter((e) => e.action === "created")
+    expect((created[0]?.data as { salesChannel?: unknown }).salesChannel).toEqual({
+      channel: "amazon",
+      externalOrderId: "402-1",
+      fulfilledBy: "marketplace",
+    })
+    // A shop's own "channel:" tag without Liaison's mirror tag is not a mirrored order.
+    expect(created[1]?.data).not.toHaveProperty("salesChannel")
+  })
+})

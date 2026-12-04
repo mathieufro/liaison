@@ -30,6 +30,7 @@ import { connectedShopDomains, ensureInstallMetadata } from "./lib/get-client"
 import { shopifyWebhookVerifier } from "./lib/hmac"
 import { loadInstallMetadata } from "./lib/install-metadata"
 import { parseSwapMarker, SWAP_MARKER_KEY } from "./mutations/order-edit-swap"
+import { FULFILLED_BY_TAG_PREFIX, MIRROR_TAG } from "./mutations/orders-mirror"
 import { forgetSaleSnapshotsOf, recordSaleSnapshot } from "./sales"
 
 export { shopifyWebhookVerifier }
@@ -166,6 +167,8 @@ interface ShopifyTaxLinePayload {
 interface ShopifyOrderPayload {
   id: number | string
   name?: string
+  /** Comma-separated, as the REST webhook spells them ("a, b"). */
+  tags?: string | null
   email?: string | null
   // Internal staff note (the staff's Boxtal "To prepare" contract). Same field as
   // the GraphQL Order node's `note` selected in reads.ts.
@@ -505,6 +508,10 @@ function normalizeOrder(p: ShopifyOrderPayload, headers: WebhookHeaders | undefi
     // The same-price variant swaps Liaison made on the order (order_edit_swap_variant): Invoicing
     // reads a line change they explain as no billable change. Present only on a swapped order.
     ...(variantSwapsOf(p).length > 0 ? { variantSwaps: variantSwapsOf(p) } : {}),
+    // An order another sales channel took, mirrored here (orders_mirror_external): Invoicing does
+    // not invoice it unless the channel is turned on there, Boxtal ships only merchant ones.
+    // Present only on a mirrored order.
+    ...(salesChannelOf(p.tags) ? { salesChannel: salesChannelOf(p.tags) } : {}),
     note: p.note ?? null,
     totalPrice: pickMoneyBag(p.total_price_set, p.total_price ?? "0", currency),
     // Whether the line/shipping prices above already CONTAIN tax (EU-style
@@ -664,6 +671,27 @@ async function queueLineCheck(ctx: AppContext, p: ShopifyOrderPayload): Promise<
     (li) => li.variant_id != null && (li.fulfillable_quantity ?? 0) > 0,
   )
   if (open) await ctx.enqueueJob("check-order-lines", { orderId: String(p.id) })
+}
+
+/** The sales channel a mirrored order came from (orders-mirror.ts tags), or null. */
+export function salesChannelOf(tags: string | string[] | null | undefined): {
+  channel: string
+  externalOrderId: string | null
+  fulfilledBy: "merchant" | "marketplace"
+} | null {
+  const list = (Array.isArray(tags) ? tags : (tags ?? "").split(","))
+    .map((t) => t.trim())
+    .filter((t) => t !== "")
+  if (!list.includes(MIRROR_TAG)) return null
+  const value = (prefix: string) =>
+    list.find((t) => t.startsWith(prefix))?.slice(prefix.length) ?? null
+  const channel = value("channel:")
+  if (!channel) return null
+  return {
+    channel,
+    externalOrderId: value("external:"),
+    fulfilledBy: value(FULFILLED_BY_TAG_PREFIX) === "marketplace" ? "marketplace" : "merchant",
+  }
 }
 
 /** The variant swaps Liaison made on the order (order_edit_swap_variant's marker), if any. */

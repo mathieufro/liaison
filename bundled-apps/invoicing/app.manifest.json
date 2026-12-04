@@ -8683,6 +8683,13 @@
       "enabledByDefault": false
     }
   },
+  "configKeys": [
+    {
+      "key": "invoiceChannels",
+      "type": "string",
+      "label": "Invoiced sales channels"
+    }
+  ],
   "settings": {
     "sections": [
       {

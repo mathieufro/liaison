@@ -54,6 +54,8 @@ An agent can propose an issuer profile too. Its approval card lists every legal 
 
 Invoicing issues the invoice of a Shopify order as soon as the order is paid, at any amount and with no approval card: a paid order is a business event, not a document an agent drafted, so the profile's approval threshold (`invoiceApprovalThresholdMinor`) does not apply to it. You do not need a routine for this: it is configuration on the issuer profile.
 
+An order another sales channel took and the Shopify app mirrored into the shop (a marketplace order, tagged `channel:<name>` by `orders_mirror_external`) is not invoiced here: the marketplace invoices its buyer. To invoice a channel's orders in Liaison as well, list the channel in the Invoicing app setting `invoiceChannels` (for example `amazon, ebay`). Such an order still reaches the Boxtal shipping worklist when the merchant ships it.
+
 1. Connect your shop in the [Store app](store.md).
 2. Map the shop to an issuer profile. In a config file, set `shopifyShop: auto` on the issuer profile (it uses the shop domain of your active Shopify connection) and run `liaison config apply`.
 3. Set `autoEmail: true` if the invoice should be emailed to the customer when it issues.

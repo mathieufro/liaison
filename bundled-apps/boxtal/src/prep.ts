@@ -68,6 +68,8 @@ import {
   summaryTokens,
 } from "./products-summary"
 import {
+  type ChannelSaleLine,
+  ensureChannelProforma,
   ensureNominalProforma,
   type NominalCategory,
   type ProformaCounterparty,
@@ -82,6 +84,7 @@ import {
 import { businessDaysBetween } from "./quote-batch"
 import type { Parcel } from "./resolver"
 import { quote, shipmentDraftCreate } from "./shipment"
+import { toShopifyOrderGid } from "./shopify-ref"
 
 export type {
   PrepExcludeInput,
@@ -953,6 +956,9 @@ export async function prepSync(
     if (wantKeys) return wantKeys.has(c.order_key)
     return true
   })
+  // A channel order the merchant ships has no invoice (the marketplace invoices its buyer): give it
+  // its shipping proforma first, so it is anchored and synced like any other row.
+  await issueChannelProformas(ctx, scoped)
   // Anchored rows only: a row with no document has nothing to resolve or quote yet.
   const anchored = scoped.filter((c) => c.anchor_ref != null)
   const totalCount = anchored.length
@@ -1152,6 +1158,123 @@ export async function prepSync(
  * A ref no local table can map returns null for the whole set, which falls back to the full scan --
  * correct, merely not cheap, and rare (a document the worklist has never listed).
  */
+/** Channel proformas issued per sync at most: each costs an order read and a gated issue. */
+export const CHANNEL_PROFORMAS_PER_SYNC = 5
+
+interface ChannelOrderLine {
+  title?: string | null
+  quantity?: number | null
+  currentQuantity?: number | null
+  variant?: { id?: string | null; sku?: string | null } | null
+  discountedUnitPriceSet?: { amount?: string | null; currencyCode?: string | null } | null
+}
+
+/** The order's lines at what the buyer paid per unit, from a live `orders_get` (the scan's search
+ *  hit carries no prices). Null when the order cannot be read or a line has no price. */
+async function channelSaleLines(
+  ctx: BoxtalToolCtx,
+  shopifyOrderId: string,
+): Promise<{ lines: ChannelSaleLine[]; currency: string } | null> {
+  let env: Awaited<ReturnType<BoxtalToolCtx["executeTool"]>>
+  try {
+    env = await ctx.executeTool("shopify:orders_get", { id: toShopifyOrderGid(shopifyOrderId) })
+  } catch {
+    return null
+  }
+  if (env.status !== "completed" || env.result == null) return null
+  const items = (env.result as { lineItems?: ChannelOrderLine[] }).lineItems ?? []
+  let currency: string | null = null
+  const lines: ChannelSaleLine[] = []
+  for (const l of items) {
+    const qty = Number(
+      (typeof l.currentQuantity === "number" ? l.currentQuantity : l.quantity) ?? 0,
+    )
+    if (!(qty > 0)) continue
+    const price = l.discountedUnitPriceSet
+    const amount = Number.parseFloat(String(price?.amount ?? ""))
+    if (!price?.currencyCode || !Number.isFinite(amount)) return null
+    currency = currency ?? price.currencyCode
+    lines.push({
+      name: l.title ?? l.variant?.sku ?? "Item",
+      quantity: qty,
+      unit_price_minor: toMinor(amount, price.currencyCode),
+      external_id: l.variant?.id ?? l.variant?.sku ?? null,
+    })
+  }
+  return currency ? { lines, currency } : null
+}
+
+/**
+ * Issue the shipping proforma of each channel order in `candidates` that has no document yet (no
+ * invoice, no proforma, none waiting for approval), at most CHANNEL_PROFORMAS_PER_SYNC per call,
+ * and anchor the candidate on it in place. A failure is the row's reason, never the sync's.
+ */
+async function issueChannelProformas(
+  ctx: BoxtalToolCtx,
+  candidates: OrderCandidate[],
+): Promise<void> {
+  const due = candidates
+    .filter(
+      (c) =>
+        c.sales_channel &&
+        c.shopify_order_id &&
+        !c.anchor_ref &&
+        !c.goods_invoice &&
+        !c.proforma_pending_approval_id &&
+        !c.state?.proforma_document_ref &&
+        c.category === "sale",
+    )
+    .slice(0, CHANNEL_PROFORMAS_PER_SYNC)
+  for (const c of due) {
+    const channel = c.sales_channel ?? ""
+    const sale = await channelSaleLines(ctx, c.shopify_order_id ?? "")
+    if (!sale) {
+      c.no_anchor_reason = `Sold on ${channel}: the order's prices could not be read from Shopify, so its shipping proforma waits for the next sync`
+      continue
+    }
+    const issued = await ensureChannelProforma(ctx, {
+      order_key: c.order_key,
+      channel,
+      counterparty: counterpartyFor(c),
+      lines: sale.lines,
+      currency: sale.currency,
+      ...(c.shopify_order_id ? { shopify_order_id: c.shopify_order_id } : {}),
+      ...(c.order_name ? { shopify_order_number: c.order_name } : {}),
+    })
+    const anchor = { anchorRef: null, shopifyOrderId: c.shopify_order_id }
+    if (issued.status === "completed") {
+      c.state = await upsertPrepOrderState(
+        ctx,
+        c.order_key,
+        {
+          proforma_document_ref: issued.document_id,
+          proforma_number: issued.number,
+          proforma_pending_approval_id: null,
+        } as Partial<PrepOrderStateRow>,
+        anchor,
+      )
+      c.anchor_ref = issued.document_id
+      c.anchor_kind = "proforma"
+      c.anchor_number = issued.number
+      c.no_anchor_reason = null
+    } else if (issued.status === "pending_approval") {
+      c.state = await upsertPrepOrderState(
+        ctx,
+        c.order_key,
+        {
+          proforma_pending_approval_id: issued.approval_id,
+          proforma_requested_at: new Date().toISOString(),
+        },
+        anchor,
+      )
+      c.proforma_pending_approval_id = issued.approval_id
+      c.no_anchor_reason = null
+    } else {
+      c.no_anchor_reason = `Sold on ${channel}: ${issued.message}`
+    }
+  }
+}
+
 async function orderKeysForDocumentRefs(
   ctx: BoxtalToolCtx,
   refs: string[],

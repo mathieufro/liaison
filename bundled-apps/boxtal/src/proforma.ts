@@ -273,6 +273,110 @@ export async function ensureNominalProforma(
         "Set nominal_proforma_value_minor with boxtal__settings_packaging_policy_set, then set the category again.",
     }
   }
+  return issueRowProforma(ctx, {
+    order_key: input.order_key,
+    counterparty: input.counterparty,
+    lines: buildNominalLines(input.items, input.category, nominalMinor),
+    reason: `${NOMINAL_REASON_LABEL[input.category]} ${prepProformaToken(input.order_key)}`,
+    declared_value_minor: nominalMinor,
+    currency: "EUR",
+    shopify_order_id: input.shopify_order_id ?? null,
+    shopify_order_number: input.shopify_order_number ?? null,
+  })
+}
+
+/** One line of a channel order, at what the buyer paid for each unit (after discounts). */
+export interface ChannelSaleLine {
+  name: string
+  quantity: number
+  unit_price_minor: number
+  external_id?: string | null
+}
+
+export interface EnsureChannelProformaInput {
+  order_key: string
+  /** The sales channel that took the order and invoices its buyer ("amazon"). */
+  channel: string
+  counterparty: ProformaCounterparty
+  lines: ChannelSaleLine[]
+  currency: string
+  shopify_order_id?: string | null
+  shopify_order_number?: string | null
+}
+
+/** The wording on every line of a channel order's proforma. */
+export function channelWording(channel: string): string {
+  const name = channel.toUpperCase()
+  return `SOLD ON ${name} - INVOICED BY ${name}`
+}
+
+/**
+ * The SHIPPING PROFORMA of an order another sales channel took (a marketplace order the Shopify
+ * app mirrored, fulfilled by the merchant). The marketplace invoices its buyer, so Liaison issues
+ * no invoice for it (invoicing's `invoiceChannels` setting), yet the parcel still needs a document
+ * for its lines, parcels and customs: this proforma declares the real sale, one line per order line
+ * at the unit price the buyer paid, and anchors the row like the invoice would.
+ */
+export async function ensureChannelProforma(
+  ctx: BoxtalToolCtx,
+  input: EnsureChannelProformaInput,
+): Promise<EnsureNominalProformaResult> {
+  const lines = input.lines.filter((l) => l.quantity > 0)
+  if (lines.length === 0) {
+    return {
+      status: "error",
+      code: "no_items",
+      message: "The order has no line left to ship, so no shipping document is needed.",
+    }
+  }
+  const missing = missingRecipientFields(input.counterparty)
+  if (missing.length > 0) {
+    return {
+      status: "error",
+      code: "recipient_incomplete",
+      message:
+        `This ${input.channel} order has no ${missing.join(", ")} for the recipient, so no shipping ` +
+        `document can be issued for it. Complete the customer on the Shopify order, then sync again.`,
+    }
+  }
+  const wording = channelWording(input.channel)
+  const proformaLines: ProformaLine[] = lines.map((l) => {
+    const quantity = Math.max(1, Math.floor(l.quantity))
+    return {
+      description: `${quantity}x ${l.name}: ${wording}`,
+      quantity,
+      unit_price_minor: Math.max(0, Math.round(l.unit_price_minor)),
+      ...(l.external_id ? { external_id: l.external_id, product_source: "shopify" } : {}),
+    }
+  })
+  return issueRowProforma(ctx, {
+    order_key: input.order_key,
+    counterparty: input.counterparty,
+    lines: proformaLines,
+    reason: `${wording} ${prepProformaToken(input.order_key)}`,
+    declared_value_minor: proformaLines.reduce((s, l) => s + l.quantity * l.unit_price_minor, 0),
+    currency: input.currency,
+    shopify_order_id: input.shopify_order_id ?? null,
+    shopify_order_number: input.shopify_order_number ?? null,
+  })
+}
+
+interface RowProformaRequest {
+  order_key: string
+  counterparty: ProformaCounterparty
+  lines: ProformaLine[]
+  reason: string
+  declared_value_minor: number
+  currency: string
+  shopify_order_id?: string | null
+  shopify_order_number?: string | null
+}
+
+/** Issue a row's proforma through invoicing, stamped with the row's correlation reference. */
+async function issueRowProforma(
+  ctx: BoxtalToolCtx,
+  input: RowProformaRequest,
+): Promise<EnsureNominalProformaResult> {
   const issuer = await resolveIssuerProfileId(ctx)
   if ("error" in issuer) {
     return {
@@ -296,10 +400,10 @@ export async function ensureNominalProforma(
       ...(input.counterparty.contact_id ? { contact_id: input.counterparty.contact_id } : {}),
       ...(input.counterparty.vat_id ? { vat_id: input.counterparty.vat_id } : {}),
     },
-    items: buildNominalLines(input.items, input.category, nominalMinor),
-    reason: `${NOMINAL_REASON_LABEL[input.category]} ${prepProformaToken(input.order_key)}`,
-    declared_value_minor: nominalMinor,
-    currency: "EUR",
+    items: input.lines,
+    reason: input.reason,
+    declared_value_minor: input.declared_value_minor,
+    currency: input.currency,
     incoterm: "DAP",
     issuer_profile_id: issuerProfileId,
     shipment_ref: prepProformaShipmentRef(input.order_key),

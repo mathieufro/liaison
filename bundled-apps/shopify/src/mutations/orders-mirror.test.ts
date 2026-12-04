@@ -158,6 +158,7 @@ describe("orders_mirror_external", () => {
       "liaison-mirror",
       "channel:amazon",
       `external:${BASE.externalOrderId}`,
+      "fulfilled-by:merchant",
     ])
     expect(call.order.lineItems).toEqual([
       {
