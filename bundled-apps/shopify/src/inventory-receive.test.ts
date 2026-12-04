@@ -56,6 +56,8 @@ interface ShopFake {
   effects: number
   /** Next mutation: apply it, then lose the answer (a transport failure after Shopify ran it). */
   loseNextAnswer: boolean
+  /** Next mutation: refused before anything ran (no `data`, an access error). */
+  refuseNextMutation: boolean
   /** Keys answered as still in progress. */
   busyKeys: Set<string>
   groupSeq: number
@@ -73,6 +75,7 @@ function newShop(over: Partial<ShopFake> = {}): ShopFake {
     requests: [],
     effects: 0,
     loseNextAnswer: false,
+    refuseNextMutation: false,
     busyKeys: new Set(),
     groupSeq: 0,
     productVariants: 1,
@@ -197,6 +200,10 @@ function respond(shop: ShopFake, query: string, variables: Record<string, unknow
   }
   if (query.includes("mutation")) {
     shop.mutations.push({ query, variables })
+    if (shop.refuseNextMutation) {
+      shop.refuseNextMutation = false
+      return { errors: [{ message: "Access denied", extensions: { code: "ACCESS_DENIED" } }] }
+    }
     const data: Record<string, unknown> = {}
     // Every aliased field carries its own @idempotent key; one per quantity name.
     for (const m of query.matchAll(
@@ -311,11 +318,17 @@ function makeCtx(
 
 const level = (shop: ShopFake, loc = LOC_A): Level => shop.levels[`${ITEM}@${loc}`] as Level
 
-async function errorOf(p: Promise<unknown>): Promise<{ code?: string; message: string }> {
+async function errorOf(
+  p: Promise<unknown>,
+): Promise<{ code?: string; message: string; retryable?: boolean | undefined }> {
   try {
     await p
   } catch (err) {
-    return { code: (err as { code?: string }).code, message: (err as Error).message }
+    return {
+      code: (err as { code?: string }).code,
+      message: (err as Error).message,
+      retryable: (err as { retryable?: boolean }).retryable,
+    }
   }
   throw new Error("expected a refusal")
 }
@@ -502,7 +515,10 @@ describe("inventory_receive", () => {
     const { ctx } = makeCtx(shop)
     const { request } = await inventory_receive_prepare(receipt(), ctx)
     shop.loseNextAnswer = true
-    await errorOf(inventory_receive({ request }, ctx))
+    const lost = await errorOf(inventory_receive({ request }, ctx))
+    // A lost answer is never a plain failure: retryable SEND_UNCERTAIN, replay the same request.
+    expect(lost.code).toBe("SEND_UNCERTAIN")
+    expect(lost.retryable).toBe(true)
     expect(level(shop)).toEqual({ available: 127, damaged: 3, on_hand: 130 })
     // An order takes a unit meanwhile: the replay is still answered from the key, not re-applied.
     level(shop).available -= 1
@@ -510,6 +526,23 @@ describe("inventory_receive", () => {
     expect(out.outcome).toBe("applied")
     expect(shop.effects).toBe(2) // one available + one damaged adjustment, never repeated
     expect(level(shop)).toEqual({ available: 126, damaged: 3, on_hand: 130 })
+  })
+
+  it("a lost answer or an execution error is SEND_UNCERTAIN (may have landed); a refusal that ran nothing passes as is", async () => {
+    const shop = newShop()
+    const { ctx } = makeCtx(shop)
+    const { request } = await inventory_receive_prepare(receipt({ defects: 0 }), ctx)
+    shop.refuseNextMutation = true
+    const refused = await errorOf(inventory_receive({ request }, ctx))
+    expect(refused.code).not.toBe("SEND_UNCERTAIN")
+    expect(shop.effects).toBe(0)
+    shop.loseNextAnswer = true
+    const lost = await errorOf(inventory_receive({ request }, ctx))
+    expect(lost).toMatchObject({ code: "SEND_UNCERTAIN", retryable: true })
+    expect(shop.effects).toBe(1)
+    // The replay of the same request is answered from the key: still one effect.
+    expect((await inventory_receive({ request, replay: true }, ctx)).outcome).toBe("applied")
+    expect(shop.effects).toBe(1)
   })
 
   it("a replay refused as stale (the key expired, the stock moved) is OUTCOME_UNKNOWN, never re-read and re-applied", async () => {

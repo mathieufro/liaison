@@ -554,10 +554,18 @@ export async function sendPreparedReceive(
   try {
     data = await client.query<Record<string, PartAnswer | undefined>>(query, variables)
   } catch (err) {
-    // Sent: unless Shopify refused it before running anything, it may have landed. The caller
-    // resends the same request (replay) to learn which.
-    if (!isNotExecutedError(err)) markExternalEffect(ctx)
-    throw err
+    // A refusal Shopify ran nothing for (token, scope, throttle, a document it rejected) is
+    // passed on as is: nothing landed.
+    if (isNotExecutedError(err)) throw err
+    // Sent, and no answer to read (a lost connection, an HTTP or GraphQL execution error): it may
+    // have landed. Always a retryable SEND_UNCERTAIN, never a plain failure a caller could read as
+    // "not applied": the caller resends this same request (replay) to learn which.
+    markExternalEffect(ctx)
+    throw fail(
+      "SEND_UNCERTAIN",
+      `inventory_receive: the request was sent but its answer was lost (${err instanceof Error ? err.message : String(err)}); whether it was applied is not known yet. Send the same request again (replay) to find out; never prepare a new one.`,
+      true,
+    )
   }
   const groups: string[] = []
   const refusals: Array<{ part: ReceivePartName; code: string; message: string }> = []
