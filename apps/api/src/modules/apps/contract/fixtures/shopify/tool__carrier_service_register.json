@@ -67,7 +67,11 @@
     },
     {
       "method": "store_set",
-      "args": ["shipping", "carrier", "{\"id\":\"gid://shopify/DeliveryCarrierService/2\",\"name\":\"Liaison shipping rates\"}"],
+      "args": [
+        "shipping",
+        "carrier",
+        "{\"id\":\"gid://shopify/DeliveryCarrierService/2\",\"name\":\"Liaison shipping rates\"}"
+      ],
       "reply": "{\"id\":\"carrier\",\"data\":{\"id\":\"gid://shopify/DeliveryCarrierService/2\",\"name\":\"Liaison shipping rates\"},\"version\":1,\"updatedAt\":\"2026-11-12T08:17:35.500Z\"}"
     }
   ]
