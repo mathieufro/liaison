@@ -376,6 +376,10 @@ export const IMPORT_COVERAGE: Readonly<Record<string, CoverageEntry>> = {
     exempt: "sync",
     reason: "social sync state and watch configuration",
   },
+  "app_stripe.customer_links": {
+    exempt: "sync",
+    reason: "links the payments mirror's customers keep through a reconnect",
+  },
   "app_stripe.install_metadata": { exempt: "sync", reason: "payments mirror and sync state" },
   "app_stripe.stripe_customers": { exempt: "sync", reason: "payments mirror and sync state" },
   "app_stripe.stripe_disputes": { exempt: "sync", reason: "payments mirror and sync state" },

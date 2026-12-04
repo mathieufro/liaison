@@ -26,7 +26,7 @@ const PAN = "4917484589897107"
 
 /** The tables with inserts and conditional updates, as the mirror writes them. */
 class Tables extends MemDb {
-  async insert(entity: string, data: Record<string, unknown>): Promise<{ id: string }> {
+  override async insert(entity: string, data: Record<string, unknown>): Promise<{ id: string }> {
     const key =
       entity === "webhook_deliveries"
         ? "event_id"

@@ -14,9 +14,11 @@
 // PRUNE (`prune-webhook-deliveries`, nightly). Ledger rows older than 30 days
 // are removed (Stripe stops retrying after 3 days); held and failed rows stay.
 //
-// DISCONNECT. Every `app_stripe` row of the org goes, the connection's row
-// first, so nothing is written for it any more; no invoicing document is
-// touched (the app cannot reach them). A removal cut short by its time budget
+// DISCONNECT. Every mirror row of the org goes, the connection's row first, so
+// nothing is written for it any more; no invoicing document is touched (the app
+// cannot reach them). The customers' links (`customer_links`, link-record.ts)
+// stay: they are Liaison's own record of who a customer is, put back when the
+// customer is imported again. A removal cut short by its time budget
 // is carried on by `purge-mirror`, which stops as soon as Stripe is connected
 // again.
 import { handleStripeEvent, type IngestCtx } from "../dispatch"
@@ -111,7 +113,7 @@ export async function runPrune(ctx: SyncCtx, opts: SyncOptions = {}): Promise<{ 
   return { pruned }
 }
 
-/** Every app table, the connection's row first. */
+/** Every mirror table, the connection's row first. Not `customer_links` (link-record.ts). */
 export const PURGE_ORDER = [
   "install_metadata",
   "sync_state",
