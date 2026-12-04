@@ -12,24 +12,14 @@ import {
   type CarrierRequest,
   type CartEnrichment,
   CONFIG_DOC,
-  cartFromCarrierRequest,
-  enrichCart,
-  enrichmentNeeds,
   lazyClient,
   loadShippingConfig,
-  readCartHints,
+  quoteRequest,
   readProperties,
   SHOPIFY_CHANNEL,
   toCarrierRates,
 } from "./carrier"
-import {
-  cartHintNames,
-  configForChannel,
-  countsNonShipping,
-  type GridSource,
-  parseShippingConfig,
-} from "./config"
-import { quote } from "./engine"
+import { configForChannel, type GridSource, parseShippingConfig } from "./config"
 import {
   fetchProfile,
   GRID_CACHE_DOC,
@@ -173,29 +163,28 @@ export async function previewRates(
   const req = previewRequest(params, grid.grid.currency)
   if (typeof req === "string") return { error: { code: "invalid_cart", message: req } }
 
-  const warnings: string[] = []
-  const hints = countsNonShipping(rules) ? readCartHints(req, cartHintNames(loaded.config)) : null
-  for (const p of hints?.problems ?? []) warnings.push(`non-shipping hint counted as 0: ${p}`)
-  const nonShipping = hints?.hint ?? undefined
+  // The buyer's prices may be given (a cart's subtotal in its currency); else they are read
+  // from Shopify like at checkout: the same path, so a preview never says what checkout will not.
   const presentCurrency = str(params.presentment_currency)
-  const presentRate = typeof params.presentment_rate === "number" ? params.presentment_rate : null
-  const given: CartEnrichment = {
-    ...(presentCurrency && presentRate
-      ? { presentment: { currency: presentCurrency.toUpperCase(), perShopUnit: presentRate } }
-      : {}),
-    ...(nonShipping ? { nonShipping } : {}),
-  }
-  const needs = enrichmentNeeds(rules, (nonShipping?.subtotal ?? 0) > 0)
-  let extra: CartEnrichment = given
-  const missing = { prices: needs.prices && !given.presentment, tags: needs.tags }
-  if (missing.prices || missing.tags) {
-    try {
-      extra = { ...given, ...(await enrichCart(await client(), req, missing)) }
-    } catch (err) {
-      warnings.push(`product tags and the buyer's currency could not be read: ${String(err)}`)
-    }
-  }
-  const result = quote(grid.grid, rules, cartFromCarrierRequest(req, extra))
+  const presentSubtotal =
+    typeof params.presentment_subtotal === "number" ? params.presentment_subtotal : null
+  const sent = req.items.reduce((n, i) => n + (i.price / 100) * i.quantity, 0)
+  const given: CartEnrichment =
+    presentCurrency && presentSubtotal !== null
+      ? {
+          presentment: {
+            currency: presentCurrency.toUpperCase(),
+            subtotal: presentSubtotal,
+            perShopUnit: sent > 0 ? presentSubtotal / sent : 0,
+          },
+        }
+      : {}
+  const quoted = await quoteRequest(grid.grid, rules, loaded.config, req, client, given)
+  const result = quoted.quote
+  const warnings = [
+    ...(quoted.hints?.problems ?? []).map((p) => `non-shipping hint counted as 0: ${p}`),
+    ...quoted.warnings,
+  ]
   return {
     channel,
     currency: result.currency,

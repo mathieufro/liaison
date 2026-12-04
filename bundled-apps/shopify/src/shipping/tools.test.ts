@@ -153,7 +153,7 @@ describe("shipping_rates_preview", () => {
         country: "US",
         lines: [{ price: 190 }],
         presentment_currency: "usd",
-        presentment_rate: 1.1,
+        presentment_subtotal: 209,
       },
       noClient,
     )
@@ -188,7 +188,7 @@ describe("shipping_rates_preview: non-shipping hints", () => {
       },
     ],
   }
-  const EUR = { presentment_currency: "EUR", presentment_rate: 1 }
+  const EUR = { presentment_currency: "EUR", presentment_subtotal: 60 }
   const ctx = () => fakeShippingCtx({ config: HINT_CONFIG }).ctx
   const device = { price: 60, grams: 1500 }
   const hinted = { _nonshipping_items: "1", _nonshipping_subtotal: "79.00" }

@@ -134,8 +134,12 @@ const RULES: ShippingRule[] = [
   },
 ]
 
-const USD = { currency: "USD", perShopUnit: 1.11 }
-const JPY = { currency: "JPY", perShopUnit: 165 }
+// The market's price lists are not the exchange rate: the instrument lists at 999 USD and the
+// add-on at 89 USD, while Shopify sends both converted to EUR at 1.17 (853.85 and 76.07).
+const usd = (subtotal: number | null) => ({ currency: "USD", subtotal, perShopUnit: 1.17 })
+const USD_INSTRUMENT = usd(999)
+const USD_INSTRUMENT_ADDON = usd(1088)
+const JPY_INSTRUMENT_ADDON = { currency: "JPY", subtotal: 165000, perShopUnit: 165 }
 
 function cart(country: string, lines: CartLine[], extra: Partial<Cart> = {}): Cart {
   return { lines, destination: { country }, ...extra }
@@ -180,26 +184,33 @@ describe("shipping engine: the acceptance table", () => {
   })
 
   it("instrument alone to US, 999 USD: the grid (in shop currency)", () => {
-    const r = only(cart("US", [INSTRUMENT], { presentment: USD }))
+    const r = only(cart("US", [INSTRUMENT], { presentment: USD_INSTRUMENT }))
     expect(r).toMatchObject({ price: 67.9, rule: null })
   })
 
-  it("instrument and add-on to US, 1087.80 USD: free", () => {
-    expect(only(cart("US", [INSTRUMENT, ADDON], { presentment: USD })).rule).toBe("world-free")
+  it("instrument and add-on to US, 1088 USD in the market's prices: free", () => {
+    expect(only(cart("US", [INSTRUMENT, ADDON], { presentment: USD_INSTRUMENT_ADDON })).rule).toBe(
+      "world-free",
+    )
   })
 
   it("instrument and the stand to US, over the bound: the grid's 5-8 kg price", () => {
-    const r = only(cart("US", [INSTRUMENT, STAND], { presentment: USD }))
+    const r = only(cart("US", [INSTRUMENT, STAND], { presentment: usd(1098) }))
     expect(r).toMatchObject({ price: 89.9, rule: null })
   })
 
   it("instrument and add-on to JP in JPY: free", () => {
-    expect(only(cart("JP", [INSTRUMENT, ADDON], { presentment: JPY })).price).toBe(0)
+    expect(only(cart("JP", [INSTRUMENT, ADDON], { presentment: JPY_INSTRUMENT_ADDON })).price).toBe(
+      0,
+    )
   })
 
   it("a wholesale buyer is never free", () => {
     const r = only(
-      cart("US", [INSTRUMENT, ADDON, ADDON], { presentment: USD, customerTags: ["Wholesale"] }),
+      cart("US", [INSTRUMENT, ADDON, ADDON], {
+        presentment: usd(1177),
+        customerTags: ["Wholesale"],
+      }),
     )
     expect(r.rule).toBeNull()
   })
@@ -243,9 +254,11 @@ describe("shipping engine: conditions", () => {
         action: { type: "free" },
       },
     ]
-    const gbp = { currency: "GBP", perShopUnit: 0.85 }
+    const gbp = { currency: "GBP", subtotal: 850, perShopUnit: 0.85 }
     expect(only(cart("GB", [INSTRUMENT, ADDON], { presentment: gbp }), rules).rule).toBe("big")
-    expect(only(cart("US", [INSTRUMENT, ADDON], { presentment: USD }), rules).rule).toBeNull()
+    expect(
+      only(cart("US", [INSTRUMENT, ADDON], { presentment: USD_INSTRUMENT_ADDON }), rules).rule,
+    ).toBeNull()
   })
 
   it("matches provinces and postal-code prefixes", () => {
@@ -439,7 +452,8 @@ describe("shipping config", () => {
 // Shopify's rate request lists only the lines that ship: the storefront describes the
 // non-shipping ones (a device with a licence, the licence left out) as cart hints.
 describe("shipping engine: non-shipping hints", () => {
-  const EUR = { currency: "EUR", perShopUnit: 1 }
+  const EUR = { currency: "EUR", subtotal: null, perShopUnit: 1 }
+  const USD = { currency: "USD", subtotal: null, perShopUnit: 1.11 }
 
   it("counts the hinted units as items for a countNonShipping rule", () => {
     expect(only(cart("FR", [INSTRUMENT])).rule).toBeNull()
@@ -530,5 +544,53 @@ describe("shipping engine: non-shipping hints", () => {
     )
     expect(q.rates[0]?.rule).toBeNull()
     expect(q.nonShippingHints).toBeNull()
+  })
+})
+
+// Shopify sends prices converted to the shop's currency at an exchange rate; a market prices from
+// its own list. A 108 GBP cart arrives as 125.58 EUR: per-currency bounds read the 108.
+describe("shipping engine: per-currency bounds read the market's prices", () => {
+  const GBP_100: ShippingRule[] = [
+    {
+      name: "gb-free",
+      when: { minSubtotal: { perCurrency: { GBP: 100 } } },
+      action: { type: "free" },
+    },
+  ]
+  const sentAtFx = line({ productId: "201", unitGrams: 500, unitPrice: 125.58 })
+  const gbp = (subtotal: number | null) => ({ currency: "GBP", subtotal, perShopUnit: 0.86 })
+
+  it("compares the buyer's subtotal, never a conversion of the sent prices", () => {
+    expect(only(cart("GB", [sentAtFx], { presentment: gbp(108) }), GBP_100).rule).toBe("gb-free")
+    const q = quote(GRID, GBP_100, cart("GB", [sentAtFx], { presentment: gbp(99) }))
+    expect(q.explanation[0]?.checked[0]?.failed).toBe("subtotal 99 GBP is below 100")
+  })
+
+  it("fails closed when a line has no price for the destination, and says so", () => {
+    const q = quote(GRID, GBP_100, cart("GB", [sentAtFx], { presentment: gbp(null) }))
+    expect(q.rates[0]?.rule).toBeNull()
+    expect(q.explanation[0]?.checked[0]?.failed).toBe(
+      "minSubtotal: the cart's GBP prices for the destination are not all known",
+    )
+    expect(q.notes.join(" ")).toContain("no GBP price for the destination")
+  })
+
+  it("adds the hinted non-shipping subtotal as written, in the buyer's currency", () => {
+    const rules: ShippingRule[] = [
+      {
+        name: "gb-free",
+        when: { countNonShipping: true, minSubtotal: { perCurrency: { GBP: 100 } } },
+        action: { type: "free" },
+      },
+    ]
+    const c = (hint: number) =>
+      cart("GB", [sentAtFx], {
+        presentment: { currency: "GBP", subtotal: 60, perShopUnit: 0.5 },
+        nonShipping: { items: 1, subtotal: hint },
+      })
+    expect(only(c(40), rules).rule).toBe("gb-free")
+    expect(quote(GRID, rules, c(39)).explanation[0]?.checked[0]?.failed).toBe(
+      "subtotal 99 GBP is below 100",
+    )
   })
 })

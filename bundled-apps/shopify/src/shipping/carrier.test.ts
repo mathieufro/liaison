@@ -4,6 +4,7 @@ import { ShopifyClient } from "../lib/shopify-client"
 import {
   type CarrierRequest,
   carrierCallSummary,
+  carrierRates,
   cartFromCarrierRequest,
   enrichCart,
   loadShippingConfig,
@@ -21,6 +22,7 @@ import {
   type ProfileGridData,
 } from "./grid-source"
 import { fakeShippingCtx as fakeCtx } from "./store.testutil"
+import { previewRates } from "./tools"
 
 /** A Shopify client whose Admin API answers come from `answer` (or a status to fail with). */
 function fakeClient(answer: (query: string, vars: Record<string, unknown>) => unknown | number) {
@@ -543,5 +545,139 @@ describe("non-shipping hints in a rate request", () => {
     expect(out.hints).toBeNull()
     expect(out.quote.nonShippingHints).toBeNull()
     expect(calls).toHaveLength(0)
+  })
+})
+
+// A shop in EUR selling to US and GB markets with their own price lists. Shopify sends the
+// cart's prices converted to EUR at the exchange rate (1.17 USD, 0.86 GBP), which the price
+// lists do not follow: per-currency bounds must read the lists.
+describe("per-currency bounds at checkout and in the preview", () => {
+  const MARKETS = {
+    grid: {
+      source: "config",
+      currency: "EUR",
+      services: [
+        {
+          name: "Standard",
+          zones: [{ name: "Abroad", countries: ["US", "GB"], brackets: [{ price: 40 }] }],
+        },
+      ],
+    },
+    rules: [
+      {
+        name: "us-free",
+        when: { minSubtotal: { perCurrency: { USD: 1080 } } },
+        action: { type: "free" },
+      },
+      {
+        name: "gb-free",
+        when: { minSubtotal: { perCurrency: { GBP: 100 } } },
+        action: { type: "free" },
+      },
+    ],
+  }
+  // Device 999 USD and accessory 89 USD in the US list; sent at 1.17: 853.85 and 76.07 EUR.
+  const usItems = [
+    {
+      sku: "DEVICE",
+      quantity: 1,
+      grams: 1500,
+      price: 85385,
+      requires_shipping: true,
+      product_id: 1,
+      variant_id: 11,
+    },
+    {
+      sku: "ACCESSORY",
+      quantity: 1,
+      grams: 100,
+      price: 7607,
+      requires_shipping: true,
+      product_id: 2,
+      variant_id: 12,
+    },
+  ]
+  const usPrices = (accessory: string | null) =>
+    fakeClient(() => ({
+      variants: [
+        {
+          id: "gid://shopify/ProductVariant/11",
+          contextualPricing: { price: { amount: "999.00", currencyCode: "USD" } },
+        },
+        accessory === null
+          ? { id: "gid://shopify/ProductVariant/12", contextualPricing: null }
+          : {
+              id: "gid://shopify/ProductVariant/12",
+              contextualPricing: { price: { amount: accessory, currencyCode: "USD" } },
+            },
+      ],
+    }))
+  const payload = (country: string, items: unknown[]) => ({
+    rate: { destination: { country }, items, currency: "EUR" },
+  })
+  const ratesOf = async (country: string, items: unknown[], client: ShopifyClient) => {
+    const { ctx } = fakeCtx({ config: MARKETS })
+    const out = await carrierRates(payload(country, items), ctx, async () => client)
+    expect(out.status).toBe(200)
+    return (out.body as { rates: Array<{ total_price: string }> }).rates
+  }
+
+  it("a 1088 USD cart is free although its sent prices convert below the bound", async () => {
+    expect(await ratesOf("US", usItems, usPrices("89.00").client)).toMatchObject([
+      { total_price: "0" },
+    ])
+    expect(await ratesOf("US", usItems, usPrices("80.00").client)).toMatchObject([
+      { total_price: "4000" },
+    ])
+  })
+
+  it("a 108 GBP cart is free: 125.58 EUR sent, the list's 108 compared", async () => {
+    const { client } = fakeClient(() => ({
+      variants: [
+        {
+          id: "gid://shopify/ProductVariant/21",
+          contextualPricing: { price: { amount: "108.00", currencyCode: "GBP" } },
+        },
+      ],
+    }))
+    const item = {
+      quantity: 1,
+      grams: 500,
+      price: 12558,
+      requires_shipping: true,
+      product_id: 3,
+      variant_id: 21,
+    }
+    expect(await ratesOf("GB", [item], client)).toMatchObject([{ total_price: "0" }])
+  })
+
+  it("a line without a price for the destination gives the grid price and a logged warning", async () => {
+    const { ctx, logged } = fakeCtx({ config: MARKETS })
+    const { client } = usPrices(null)
+    const out = await carrierRates(payload("US", usItems), ctx, async () => client)
+    expect(out.body).toMatchObject({ rates: [{ total_price: "4000" }] })
+    expect(logged).toContain("carrier rates: degraded quote")
+  })
+
+  it("the preview answers what checkout answers, on the same cart", async () => {
+    for (const accessory of ["89.00", "80.00", null]) {
+      const { client } = usPrices(accessory)
+      const live = await ratesOf("US", usItems, client)
+      const preview = (await previewRates(
+        fakeCtx({ config: MARKETS }).ctx,
+        {
+          country: "US",
+          lines: usItems.map((i) => ({
+            variant_id: String(i.variant_id),
+            product_id: String(i.product_id),
+            quantity: i.quantity,
+            grams: i.grams,
+            price: i.price / 100,
+          })),
+        },
+        async () => client,
+      )) as { carrierResponse: { rates: unknown[] } }
+      expect(preview.carrierResponse.rates).toEqual(live)
+    }
   })
 })

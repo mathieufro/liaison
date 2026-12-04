@@ -4607,7 +4607,7 @@
           "config": {
             "type": "object",
             "additionalProperties": true,
-            "description": "The whole shipping policy (replaces the stored one). Amounts are major units in the shop's currency, weights in grams, countries ISO two-letter codes. grid: where prices come from, either {source:'shopify_profile', profileId?, services:[{methodName:'Standard', name?, code?, description?}]} (the rates named methodName in each zone of the delivery profile, the default profile when profileId is unset; they may be inactive) or {source:'config', currency:'EUR', services:[{name, code?, description?, zones:[{name, countries:[..], restOfWorld?, brackets:[{minGrams?, maxGrams?, minSubtotal?, maxSubtotal?, price}]}]}]}. rules: ordered list; per service the FIRST rule whose conditions all hold applies, later ones are not tried. A rule is {name (unique), services?:[service name or code; all when unset], when:{destination?:{countries?|restOfWorld?:true, excludeCountries?, provinces?, zipPrefixes?}, minItems?, maxItems?, countNonShipping?, minSubtotal?|maxSubtotal?:{shopCurrency?, perCurrency?:{USD:..}}, minWeightGrams?, maxWeightGrams?, anyLine?|noLine?|onlyLines?:{productIds?, variantIds?, skus?, tags?}, excludeCustomerTags?}, action:{type:'free'}|{type:'fixed',price}|{type:'cap',price}|{type:'percent_off',percent}|{type:'surcharge',amount}|{type:'hide'}, title?, description?, deliveryDays?:{min,max}}. restOfWorld means a country no rule names in destination.countries. Subtotal is the cart's merchandise before discounts. channels?: {<channel>:{grid?, rules?}} replaces the shared grid or rules for one sales channel (shopify for checkout). countNonShipping counts lines that need no shipping in the items and subtotal; Shopify leaves them out of its rate request, so the storefront describes them as line item properties on every shipped line: cartHints?: {nonShippingItems?: property name (default _nonshipping_items, a whole number of units), nonShippingSubtotal?: property name (default _nonshipping_subtotal, their subtotal in the cart's currency, e.g. 79.00)}. An invalid config is refused with every field at fault named (e.g. rules.1.action.price).",
+            "description": "The whole shipping policy (replaces the stored one). Amounts are major units in the shop's currency, weights in grams, countries ISO two-letter codes. grid: where prices come from, either {source:'shopify_profile', profileId?, services:[{methodName:'Standard', name?, code?, description?}]} (rates named methodName per zone of the profile, default profile when unset; may be inactive) or {source:'config', currency:'EUR', services:[{name, code?, description?, zones:[{name, countries:[..], restOfWorld?, brackets:[{minGrams?, maxGrams?, minSubtotal?, maxSubtotal?, price}]}]}]}. rules: ordered; per service the FIRST rule whose conditions all hold applies. A rule is {name (unique), services?:[service name or code; all when unset], when:{destination?:{countries?|restOfWorld?:true, excludeCountries?, provinces?, zipPrefixes?}, minItems?, maxItems?, countNonShipping?, minSubtotal?|maxSubtotal?:{shopCurrency?, perCurrency?:{USD:..}}, minWeightGrams?, maxWeightGrams?, anyLine?|noLine?|onlyLines?:{productIds?, variantIds?, skus?, tags?}, excludeCustomerTags?}, action:{type:'free'}|{type:'fixed',price}|{type:'cap',price}|{type:'percent_off',percent}|{type:'surcharge',amount}|{type:'hide'}, title?, description?, deliveryDays?:{min,max}}. restOfWorld means a country no rule names in destination.countries. Subtotal: merchandise before discounts; perCurrency compares the market's prices. channels?: {<channel>:{grid?, rules?}} replaces the shared grid or rules for one sales channel (shopify for checkout). countNonShipping also counts no-shipping lines, which a storefront describes on shipped lines as properties _nonshipping_items and _nonshipping_subtotal (cart currency); cartHints?:{nonShippingItems?, nonShippingSubtotal?} renames them. An invalid config is refused naming each field at fault.",
             "properties": {
               "grid": {
                 "type": "object",
@@ -4627,11 +4627,6 @@
                 "type": "object",
                 "additionalProperties": true,
                 "description": "Per sales channel overrides (see config)."
-              },
-              "cartHints": {
-                "type": "object",
-                "additionalProperties": true,
-                "description": "Line item property names describing the non-shipping lines (see config)."
               }
             },
             "required": [
@@ -4645,7 +4640,7 @@
       }
     },
     "shipping_rates_preview": {
-      "description": "Compute the shipping rates a cart would get at checkout, exactly as the carrier endpoint answers Shopify, with the grid price, the zone and the rule that fired (or why each rule did not) for every service. Read-only: test the policy without a checkout. The buyer's currency is read from Shopify for the variants given, or set it with presentment_currency and presentment_rate.",
+      "description": "Compute the shipping rates a cart would get at checkout, exactly as the carrier endpoint answers Shopify, with the grid price, the zone and the rule that fired (or why each rule did not) for every service. Read-only: test the policy without a checkout. The buyer's prices are read from Shopify for the variants given, like at checkout, or set with presentment_currency and presentment_subtotal.",
       "searchKeywords": [
         "shipping",
         "livraison",
@@ -4736,11 +4731,11 @@
           },
           "presentment_currency": {
             "type": "string",
-            "description": "The buyer's currency (USD), with presentment_rate."
+            "description": "The buyer's currency (USD), with presentment_subtotal."
           },
-          "presentment_rate": {
+          "presentment_subtotal": {
             "type": "number",
-            "description": "Units of the buyer's currency per unit of the shop's."
+            "description": "The lines' subtotal at the buyer's prices (the market's price list), in presentment_currency."
           },
           "channel": {
             "type": "string",
