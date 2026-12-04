@@ -674,6 +674,22 @@
       }
     },
     {
+      "id": "addon-settings:invoicing:stripe-product-rates",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/invoicing/app.manifest.json:8836",
+      "phase": "P6",
+      "ios": {
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
+      }
+    },
+    {
       "id": "addon-settings:invoicing:tax-regimes",
       "kind": "addon-settings-section",
       "source": "bundled-apps/invoicing/app.manifest.json:8682",
