@@ -19,19 +19,32 @@ function fakeSocket() {
   }
 }
 
+/** Waits for `done`, polling; a watch that never gets there fails the test at 5 s. */
+async function until(done: () => boolean): Promise<void> {
+  const deadline = Date.now() + 5_000
+  while (!done()) {
+    if (Date.now() > deadline) throw new Error("timed out waiting for the watch")
+    await Bun.sleep(5)
+  }
+}
+
 describe("node link liveness (walk D9)", () => {
   it("pings while the peer answers, and cuts the socket once it stays silent past the deadline", async () => {
     const ws = fakeSocket()
-    let heard = Date.now()
-    const stop = watchNodeLink(ws, () => heard, { intervalMs: 10, deadlineMs: 60 })
-    const answering = setInterval(() => {
-      heard = Date.now()
-    }, 5)
-    await Bun.sleep(80)
-    expect(ws.pings).toBeGreaterThan(3)
+    // The peer answers every ping at once while it is there; then it goes silent. Read at each
+    // check, so no timer of the test's own races the watch's when the event loop runs late.
+    let silentSince: number | null = null
+    const stop = watchNodeLink(ws, () => silentSince ?? Date.now(), {
+      intervalMs: 10,
+      deadlineMs: 60,
+    })
+    // While it answers, the watch keeps pinging and never cuts, however late its timer runs.
+    await until(() => ws.pings > 3)
     expect(ws.terminated).toBe(0)
-    clearInterval(answering)
-    await Bun.sleep(120)
+    silentSince = Date.now()
+    await until(() => ws.terminated > 0)
+    // Cut only once the silence passed the deadline.
+    expect(Date.now() - silentSince).toBeGreaterThanOrEqual(60)
     expect(ws.terminated).toBe(1)
     const pings = ws.pings
     await Bun.sleep(40)
