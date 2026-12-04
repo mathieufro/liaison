@@ -3,14 +3,16 @@ import { describe, expect, it } from "bun:test"
 import { ShopifyClient } from "../lib/shopify-client"
 import {
   type CarrierRequest,
+  carrierCallSummary,
   cartFromCarrierRequest,
   enrichCart,
   loadShippingConfig,
   parseCarrierRequest,
   quoteCarrierRequest,
+  readCartHints,
   toCarrierRates,
 } from "./carrier"
-import { parseShippingConfig, type ShippingConfig } from "./config"
+import { DEFAULT_CART_HINTS, parseShippingConfig, type ShippingConfig } from "./config"
 import { quote } from "./engine"
 import {
   GRID_CACHE_MAX_AGE_MS,
@@ -424,5 +426,122 @@ describe("the delivery-profile grid", () => {
   it("has no grid to give when Shopify fails and nothing is cached", async () => {
     const { client } = fakeClient(() => 503)
     await expect(loadGrid(fakeCtx().ctx, PROFILE_SOURCE, async () => client)).rejects.toThrow()
+  })
+})
+
+// A device ships; its licence does not, so Shopify leaves it out: the storefront writes the
+// licence's units and subtotal on the device's line as private properties.
+describe("non-shipping hints in a rate request", () => {
+  const device = (properties: unknown, extra: Record<string, unknown> = {}) => ({
+    sku: "DEVICE-1",
+    quantity: 1,
+    grams: 1500,
+    price: 6000,
+    requires_shipping: true,
+    product_id: 1,
+    variant_id: 11,
+    properties,
+    ...extra,
+  })
+  const request = (items: unknown[]): CarrierRequest => {
+    const req = parseCarrierRequest({
+      rate: { destination: { country: "CA" }, items, currency: "USD" },
+    })
+    if (typeof req === "string") throw new Error(req)
+    return req
+  }
+  const HINTED = { _nonshipping_items: "1", _nonshipping_subtotal: "79.00" }
+  const FREE_FROM_TWO = {
+    ...CONFIG_GRID,
+    rules: [
+      {
+        name: "two-and-100",
+        when: { minItems: 2, countNonShipping: true, minSubtotal: { shopCurrency: 100 } },
+        action: { type: "free" },
+      },
+    ],
+  }
+  const sameCurrency = () =>
+    fakeClient(() => ({
+      variants: [
+        {
+          id: "gid://shopify/ProductVariant/11",
+          price: "60.00",
+          contextualPricing: { price: { amount: "60.00", currencyCode: "USD" } },
+        },
+      ],
+    }))
+
+  it("keeps line item properties, an object or a name/value list", () => {
+    expect(request([device(HINTED)]).items[0]?.properties).toEqual(HINTED)
+    const listed = request([device([{ name: "_nonshipping_items", value: 2 }])])
+    expect(listed.items[0]?.properties).toEqual({ _nonshipping_items: "2" })
+    expect(request([device(null)]).items[0]?.properties).toBeUndefined()
+  })
+
+  it("reads the hints, the largest across lines, under the default or configured names", () => {
+    const req = request([device(HINTED), device({ _nonshipping_items: "2" }, { sku: "CASE" })])
+    expect(readCartHints(req, DEFAULT_CART_HINTS)).toEqual({
+      hint: { items: 2, subtotal: 79 },
+      problems: [],
+    })
+    const named = request([device({ licences: "3", licence_total: "12.5" })])
+    expect(
+      readCartHints(named, { nonShippingItems: "licences", nonShippingSubtotal: "licence_total" }),
+    ).toEqual({ hint: { items: 3, subtotal: 12.5 }, problems: [] })
+    expect(readCartHints(request([device(null)]), DEFAULT_CART_HINTS)).toEqual({
+      hint: null,
+      problems: [],
+    })
+  })
+
+  it("counts an unreadable hint as 0 and names it", () => {
+    const req = request([device({ _nonshipping_items: "one", _nonshipping_subtotal: "79,00" })])
+    const read = readCartHints(req, DEFAULT_CART_HINTS)
+    expect(read.hint).toBeNull()
+    expect(read.problems).toEqual([
+      "items[0] _nonshipping_items is not a whole number",
+      "items[0] _nonshipping_subtotal is not an amount like 79.00",
+    ])
+  })
+
+  it("makes device + licence free, converting the licence subtotal with the buyer's currency", async () => {
+    const { ctx } = fakeCtx()
+    const { client, calls } = sameCurrency()
+    const cfg = config(FREE_FROM_TWO)
+    const paid = await quoteCarrierRequest(ctx, cfg, request([device(null)]), async () => client)
+    expect(paid.quote.rates[0]).toMatchObject({ price: 12.95, rule: null })
+    expect(calls).toHaveLength(0)
+    const free = await quoteCarrierRequest(ctx, cfg, request([device(HINTED)]), async () => client)
+    expect(free.quote.rates[0]).toMatchObject({ price: 0, rule: "two-and-100" })
+    expect(free.quote.nonShippingHints).toEqual({ items: 1, subtotal: 79 })
+    expect(calls).toHaveLength(1)
+    const summary = carrierCallSummary(request([device(HINTED)]), free, 12)
+    expect(summary).toEqual({
+      country: "CA",
+      lines: 1,
+      units: 1,
+      hints: { items: 1, subtotal: 79 },
+      hintsCounted: { items: 1, subtotal: 79 },
+      services: { standard: "two-and-100" },
+      rates: 1,
+      degraded: false,
+      durationMs: 12,
+    })
+  })
+
+  it("reads no hint when no rule counts non-shipping lines", async () => {
+    const { ctx } = fakeCtx()
+    const { client, calls } = sameCurrency()
+    const plain = { ...CONFIG_GRID, rules: [] }
+    const out = await quoteCarrierRequest(
+      ctx,
+      config(plain),
+      request([device(HINTED)]),
+      async () => client,
+    )
+    expect(out.hints).toBeNull()
+    expect(out.quote.nonShippingHints).toBeNull()
+    expect(calls).toHaveLength(0)
   })
 })

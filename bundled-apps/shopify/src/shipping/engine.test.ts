@@ -435,3 +435,100 @@ describe("shipping config", () => {
     expect(configForChannel(config, "shopify").rules).toHaveLength(1)
   })
 })
+
+// Shopify's rate request lists only the lines that ship: the storefront describes the
+// non-shipping ones (a device with a licence, the licence left out) as cart hints.
+describe("shipping engine: non-shipping hints", () => {
+  const EUR = { currency: "EUR", perShopUnit: 1 }
+
+  it("counts the hinted units as items for a countNonShipping rule", () => {
+    expect(only(cart("FR", [INSTRUMENT])).rule).toBeNull()
+    const q = quote(
+      GRID,
+      RULES,
+      cart("FR", [INSTRUMENT], { nonShipping: { items: 1, subtotal: 0 } }),
+    )
+    expect(q.rates[0]).toMatchObject({ price: 0, rule: "europe-free" })
+    expect(q.nonShippingHints).toEqual({ items: 1, subtotal: 0 })
+  })
+
+  it("adds the hinted subtotal to a countNonShipping rule's subtotal bound", () => {
+    const withHint = (subtotal: number) =>
+      only(cart("FR", [CABLE], { presentment: EUR, nonShipping: { items: 1, subtotal } }))
+    expect(withHint(80)).toMatchObject({ price: 0, rule: "europe-free" })
+    const q = quote(GRID, RULES, cart("FR", [CABLE], { nonShipping: { items: 1, subtotal: 0 } }))
+    expect(q.rates[0]?.rule).toBeNull()
+    expect(q.explanation[0]?.checked[0]?.failed).toBe("subtotal 25 shop currency is below 100")
+  })
+
+  it("converts the hinted subtotal from the buyer's currency with the presentment rate", () => {
+    const usd = (subtotal: number) =>
+      quote(
+        GRID,
+        RULES,
+        cart("FR", [CABLE], { presentment: USD, nonShipping: { items: 1, subtotal } }),
+      )
+    const free = usd(88.8)
+    expect(free.nonShippingHints).toEqual({ items: 1, subtotal: 80 })
+    expect(free.rates[0]?.rule).toBe("europe-free")
+    // 50 USD is 45.05 in shop currency: 70.05 with the cable, below 100.
+    const paid = usd(50)
+    expect(paid.rates[0]?.rule).toBeNull()
+    expect(paid.explanation[0]?.checked[0]?.failed).toBe(
+      "subtotal 70.05 shop currency is below 100",
+    )
+  })
+
+  it("leaves the hinted subtotal out when the buyer's currency is unknown, and says so", () => {
+    const q = quote(GRID, RULES, cart("FR", [CABLE], { nonShipping: { items: 1, subtotal: 80 } }))
+    expect(q.rates[0]?.rule).toBeNull()
+    expect(q.nonShippingHints).toEqual({ items: 1, subtotal: null })
+    expect(q.notes.join(" ")).toContain("hinted non-shipping subtotal is not counted")
+  })
+
+  it("never counts a hinted line twice: a cart listing its non-shipping line ignores the hints", () => {
+    const rules: ShippingRule[] = [
+      { name: "three", when: { minItems: 3, countNonShipping: true }, action: { type: "free" } },
+    ]
+    const q = quote(
+      GRID,
+      rules,
+      cart("FR", [INSTRUMENT, ADDON], { nonShipping: { items: 1, subtotal: 80 } }),
+    )
+    expect(q.rates[0]?.rule).toBeNull()
+    expect(q.nonShippingHints).toBeNull()
+    expect(q.notes.join(" ")).toContain("hints are ignored")
+  })
+
+  it("takes the channel's subtotal when it already covers the hinted lines", () => {
+    const rules: ShippingRule[] = [
+      {
+        name: "over-150",
+        when: { countNonShipping: true, minSubtotal: { shopCurrency: 150 } },
+        action: { type: "free" },
+      },
+    ]
+    // The channel's 105 already holds the 80 of the licence: 105, not 185.
+    const q = quote(
+      GRID,
+      rules,
+      cart("FR", [CABLE], {
+        subtotal: 105,
+        presentment: EUR,
+        nonShipping: { items: 1, subtotal: 80 },
+      }),
+    )
+    expect(q.explanation[0]?.checked[0]?.failed).toBe("subtotal 105 shop currency is below 150")
+  })
+
+  it("is read by countNonShipping rules only", () => {
+    const rules: ShippingRule[] = [{ name: "two", when: { minItems: 2 }, action: { type: "free" } }]
+    const q = quote(
+      GRID,
+      rules,
+      cart("FR", [INSTRUMENT], { nonShipping: { items: 1, subtotal: 80 } }),
+    )
+    expect(q.rates[0]?.rule).toBeNull()
+    expect(q.nonShippingHints).toBeNull()
+  })
+})

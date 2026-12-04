@@ -116,7 +116,11 @@ export const ruleConditionsSchema = z.strictObject({
   destination: destinationSchema.optional(),
   minItems: z.number().int().nonnegative().optional(),
   maxItems: z.number().int().nonnegative().optional(),
-  /** Count lines that need no shipping (digital goods) too, when the channel sends them. */
+  /**
+   * Count lines that need no shipping (digital goods) too: in the item count and the subtotal
+   * bounds. Shopify leaves such lines out of its rate request; the storefront can then describe
+   * them on the shipped lines (see `cartHints`).
+   */
   countNonShipping: z.boolean().optional(),
   minSubtotal: moneyBoundSchema.optional(),
   maxSubtotal: moneyBoundSchema.optional(),
@@ -156,6 +160,25 @@ export const shippingRuleSchema = z.strictObject({
     .optional(),
 })
 
+/** A line item property name, as the storefront writes it (a leading `_` hides it at checkout). */
+const propertyName = z.string().min(1).max(255)
+
+/**
+ * The names of the line item properties through which a storefront describes the cart's lines
+ * that need no shipping, written on every line that does (the channel only sends those).
+ */
+export const cartHintsSchema = z.strictObject({
+  /** Units of non-shipping lines in the cart, an integer ("1"). */
+  nonShippingItems: propertyName.optional(),
+  /** Their subtotal in the cart's currency, major units with a dot decimal ("79.00"). */
+  nonShippingSubtotal: propertyName.optional(),
+})
+
+export const DEFAULT_CART_HINTS = {
+  nonShippingItems: "_nonshipping_items",
+  nonShippingSubtotal: "_nonshipping_subtotal",
+} as const
+
 const channelOverrideSchema = z.strictObject({
   grid: gridSourceSchema.optional(),
   rules: z.array(shippingRuleSchema).optional(),
@@ -167,6 +190,8 @@ export const shippingConfigSchema = z
     rules: z.array(shippingRuleSchema).default([]),
     /** Per sales channel (e.g. `shopify`): a grid or rule list that replaces the shared one. */
     channels: z.record(z.string().regex(/^[a-z][a-z0-9_-]*$/), channelOverrideSchema).optional(),
+    /** Line item property names for the non-shipping lines (read only by `countNonShipping` rules). */
+    cartHints: cartHintsSchema.optional(),
   })
   .superRefine((config, issue) => {
     const names = new Set<string>()
@@ -190,6 +215,7 @@ export type ShippingRule = z.infer<typeof shippingRuleSchema>
 export type RuleConditions = z.infer<typeof ruleConditionsSchema>
 export type RuleAction = z.infer<typeof ruleActionSchema>
 export type ShippingConfig = z.infer<typeof shippingConfigSchema>
+export type CartHints = z.infer<typeof cartHintsSchema>
 
 /** A resolved grid: services with prices in `currency`. */
 export interface Grid {
@@ -236,4 +262,21 @@ export function serviceCode(service: { name: string; code?: string }): string {
 /** Whether any rule bounds a subtotal per presentment currency (the channel must then say the cart's). */
 export function usesPresentmentCurrency(rules: ShippingRule[]): boolean {
   return rules.some((r) => r.when.minSubtotal?.perCurrency || r.when.maxSubtotal?.perCurrency)
+}
+
+/** The property names to read, the defaults filling what the config leaves unset. */
+export function cartHintNames(config: Pick<ShippingConfig, "cartHints">): {
+  nonShippingItems: string
+  nonShippingSubtotal: string
+} {
+  return {
+    nonShippingItems: config.cartHints?.nonShippingItems ?? DEFAULT_CART_HINTS.nonShippingItems,
+    nonShippingSubtotal:
+      config.cartHints?.nonShippingSubtotal ?? DEFAULT_CART_HINTS.nonShippingSubtotal,
+  }
+}
+
+/** Whether any rule counts the lines that need no shipping (the only reader of the cart hints). */
+export function countsNonShipping(rules: ShippingRule[]): boolean {
+  return rules.some((r) => r.when.countNonShipping === true)
 }

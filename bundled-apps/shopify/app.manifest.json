@@ -282,7 +282,7 @@
       }
     ]
   },
-  "version": "0.4.42",
+  "version": "0.4.43",
   "network": {
     "imageHosts": ["cdn.shopify.com"],
     "linkHosts": ["admin.shopify.com"]
@@ -4607,7 +4607,7 @@
           "config": {
             "type": "object",
             "additionalProperties": true,
-            "description": "The whole shipping policy (replaces the stored one). Amounts are major units in the shop's currency, weights in grams, countries ISO two-letter codes. grid: where prices come from, either {source:'shopify_profile', profileId?, services:[{methodName:'Standard', name?, code?, description?}]} (the rates named methodName in each zone of the delivery profile, the default profile when profileId is unset; they may be inactive) or {source:'config', currency:'EUR', services:[{name, code?, description?, zones:[{name, countries:[..], restOfWorld?, brackets:[{minGrams?, maxGrams?, minSubtotal?, maxSubtotal?, price}]}]}]}. rules: ordered list; per service the FIRST rule whose conditions all hold applies, later ones are not tried. A rule is {name (unique), services?:[service name or code; all when unset], when:{destination?:{countries?|restOfWorld?:true, excludeCountries?, provinces?, zipPrefixes?}, minItems?, maxItems?, countNonShipping?, minSubtotal?|maxSubtotal?:{shopCurrency?, perCurrency?:{USD:..}}, minWeightGrams?, maxWeightGrams?, anyLine?|noLine?|onlyLines?:{productIds?, variantIds?, skus?, tags?}, excludeCustomerTags?}, action:{type:'free'}|{type:'fixed',price}|{type:'cap',price}|{type:'percent_off',percent}|{type:'surcharge',amount}|{type:'hide'}, title?, description?, deliveryDays?:{min,max}}. restOfWorld means a country no rule names in destination.countries. Subtotal is the cart's merchandise before discounts. channels?: {<channel>:{grid?, rules?}} replaces the shared grid or rules for one sales channel (shopify for checkout). An invalid config is refused with every field at fault named (e.g. rules.1.action.price).",
+            "description": "The whole shipping policy (replaces the stored one). Amounts are major units in the shop's currency, weights in grams, countries ISO two-letter codes. grid: where prices come from, either {source:'shopify_profile', profileId?, services:[{methodName:'Standard', name?, code?, description?}]} (the rates named methodName in each zone of the delivery profile, the default profile when profileId is unset; they may be inactive) or {source:'config', currency:'EUR', services:[{name, code?, description?, zones:[{name, countries:[..], restOfWorld?, brackets:[{minGrams?, maxGrams?, minSubtotal?, maxSubtotal?, price}]}]}]}. rules: ordered list; per service the FIRST rule whose conditions all hold applies, later ones are not tried. A rule is {name (unique), services?:[service name or code; all when unset], when:{destination?:{countries?|restOfWorld?:true, excludeCountries?, provinces?, zipPrefixes?}, minItems?, maxItems?, countNonShipping?, minSubtotal?|maxSubtotal?:{shopCurrency?, perCurrency?:{USD:..}}, minWeightGrams?, maxWeightGrams?, anyLine?|noLine?|onlyLines?:{productIds?, variantIds?, skus?, tags?}, excludeCustomerTags?}, action:{type:'free'}|{type:'fixed',price}|{type:'cap',price}|{type:'percent_off',percent}|{type:'surcharge',amount}|{type:'hide'}, title?, description?, deliveryDays?:{min,max}}. restOfWorld means a country no rule names in destination.countries. Subtotal is the cart's merchandise before discounts. channels?: {<channel>:{grid?, rules?}} replaces the shared grid or rules for one sales channel (shopify for checkout). countNonShipping counts lines that need no shipping in the items and subtotal; Shopify leaves them out of its rate request, so the storefront describes them as line item properties on every shipped line: cartHints?: {nonShippingItems?: property name (default _nonshipping_items, a whole number of units), nonShippingSubtotal?: property name (default _nonshipping_subtotal, their subtotal in the cart's currency, e.g. 79.00)}. An invalid config is refused with every field at fault named (e.g. rules.1.action.price).",
             "properties": {
               "grid": {
                 "type": "object",
@@ -4627,6 +4627,11 @@
                 "type": "object",
                 "additionalProperties": true,
                 "description": "Per sales channel overrides (see config)."
+              },
+              "cartHints": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "Line item property names describing the non-shipping lines (see config)."
               }
             },
             "required": [
@@ -4707,6 +4712,11 @@
                   "type": "boolean",
                   "default": true,
                   "description": "false for a digital or service line."
+                },
+                "properties": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "Line item properties as the storefront sets them, e.g. {\"_nonshipping_items\": \"1\", \"_nonshipping_subtotal\": \"79.00\"} on a shipped line to stand for the non-shipping lines Shopify leaves out; ignored when the preview lists a requires_shipping:false line itself."
                 }
               },
               "required": [
