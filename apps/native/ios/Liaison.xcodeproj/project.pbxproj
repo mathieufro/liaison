@@ -587,7 +587,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/Liaison-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Liaison;
-				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Liaison uses the camera only when you choose to take a photo, for example for your profile picture or an attachment, or turn on your video in a call.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Liaison uses Face ID only if you turn on the app lock, to unlock the app.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Liaison uses the microphone only while you dictate a message, to turn your speech into text, or while you speak in a call.";
@@ -626,7 +626,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/Liaison-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Liaison;
-				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Liaison uses the camera only when you choose to take a photo, for example for your profile picture or an attachment, or turn on your video in a call.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Liaison uses Face ID only if you turn on the app lock, to unlock the app.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Liaison uses the microphone only while you dictate a message, to turn your speech into text, or while you speak in a call.";
