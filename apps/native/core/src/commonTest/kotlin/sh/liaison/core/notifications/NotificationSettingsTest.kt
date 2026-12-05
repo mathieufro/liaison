@@ -62,7 +62,7 @@ class NotificationSettingsTest {
             when (seen.path) {
                 "/api/notifications/settings" -> json("""{"data":$settingsJson}""")
                 "/api/notifications/on-call" -> json("""{"data":{"source":"list","onCall":[],"canEdit":true,"members":[]}}""")
-                else -> json("""{"data":{"success":true}}""")
+                else -> json("""{"data":{"ok":true}}""")
             }
         }
         val api = server.api(this)

@@ -106,7 +106,7 @@ class MailAccountsSettingsTest {
 
     @Test
     fun theResetAsksForItsOwnCodeAndNamesItsRefusals() = kotlinx.coroutines.test.runTest {
-        val answer = """{"data":{"accountIds":["m1"],"counts":{"accounts":1,"approvalEventsCleared":0,"approvalEventsDeleted":0},"searchDocumentsDeleted":true}}"""
+        val answer = """{"data":{"accountIds":["m1"],"counts":{"accounts":1,"approvalEventsCleared":0,"approvalEventsDeleted":0,"approvalPayloadsCleared":0,"approvalsCancelled":0,"clientJobs":0,"conversations":0,"drafts":0,"files":0,"identities":0,"messages":0,"threadsDeleted":0,"threadsNeutralised":0,"ticketLinksCleared":0,"wraps":0},"searchDocumentsDeleted":true}}"""
         val server = sh.liaison.core.api.FakeServer { seen ->
             when (seen.path) {
                 "/api/auth/totp/step-up" -> json("""{"data":{"sent":true}}""")
