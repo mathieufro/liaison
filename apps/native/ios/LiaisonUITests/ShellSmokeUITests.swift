@@ -136,17 +136,18 @@ final class ShellScreenshotUITests: XCTestCase {
         }
     }
 
-    func testTheOfflineLineSitsBelowTheIPadsTabBar() throws {
-        try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .pad, "the floating tab bar is the iPad's")
+    func testTheOfflineLineSitsBelowTheIPadsTabBar() {
+        // The floating tab bar is the iPad's; a phone keeps its bar at the bottom.
+        guard UIDevice.current.userInterfaceIdiom == .pad else { return }
         let app = launch(["-LiaisonStubSignedIn", "-LiaisonStubOffline"])
         let banner = app.descendants(matching: .any)["offline-banner"]
         XCTAssertTrue(banner.waitForExistence(timeout: 10))
-        let bar = app.tabBars.firstMatch
-        XCTAssertTrue(bar.exists)
-        XCTAssertGreaterThanOrEqual(banner.frame.minY, bar.frame.maxY - 1, "Home's offline line is not under the tab bar")
-        app.tabBars.buttons["Threads"].tap()
+        let home = app.descendants(matching: .any)["tab-home"]
+        XCTAssertTrue(home.exists)
+        XCTAssertGreaterThanOrEqual(banner.frame.minY, home.frame.maxY, "Home's offline line is not under the tab bar")
+        app.descendants(matching: .any)["tab-threads"].tap()
         XCTAssertTrue(banner.waitForExistence(timeout: 5))
-        XCTAssertGreaterThanOrEqual(banner.frame.minY, bar.frame.maxY - 1, "Threads' offline line is not under the tab bar")
+        XCTAssertGreaterThanOrEqual(banner.frame.minY, home.frame.maxY, "Threads' offline line is not under the tab bar")
         app.terminate()
     }
 
