@@ -60,8 +60,17 @@ import sh.liaison.mobile.platform.BrowserPages
 
 /** Connect an account of [app]'s [connection]. */
 /** [org]: the account's ownership chosen by the page that opened the form (null: the form's default). */
-/** [prefillFrom]: a connected account whose stored settings (never a secret) fill the form (Edit credentials). */
-@Serializable data class ConnectAccountRoute(val app: String, val connection: String, val org: Boolean? = null, val prefillFrom: String? = null)
+/**
+ * Edit credentials: [prefillFrom] is the connected account whose stored settings (never a secret)
+ * fill the form, [prefillEmail] the mailbox's address (the settings read never sends the email back).
+ */
+@Serializable data class ConnectAccountRoute(
+    val app: String,
+    val connection: String,
+    val org: Boolean? = null,
+    val prefillFrom: String? = null,
+    val prefillEmail: String? = null,
+)
 
 fun isConnectionsDestination(d: NavDestination): Boolean =
     d.hasRoute(ConnectionsIndexRoute::class) || d.hasRoute(ConnectionsRoute::class) || d.hasRoute(McpAddRoute::class) || d.hasRoute(ConnectAccountRoute::class)
@@ -269,7 +278,12 @@ fun NavGraphBuilder.connectionsGraph(
         Noticed { notify ->
             val model = remember(workspace, route) { ConnectFormModel(
                     ConnectionsDeps.of(workspace, offline, context), route.app, route.connection, scope, notify, route.org,
-                    prefill = route.prefillFrom?.let { id -> { sh.liaison.core.mail.MailAccountsClient(workspace.connection.api).credentialSettings(id) } },
+                    prefill = if (route.prefillFrom == null && route.prefillEmail == null) null else {
+                        {
+                            val stored = route.prefillFrom?.let { sh.liaison.core.mail.MailAccountsClient(workspace.connection.api).credentialSettings(it) }
+                            sh.liaison.core.mail.MailAccountsSettings.credentialsPrefill(stored.orEmpty(), route.prefillEmail)
+                        }
+                    },
                 )
             }
             LaunchedEffect(model) { model.start() }

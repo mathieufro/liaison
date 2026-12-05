@@ -229,8 +229,10 @@ struct MailAccountsScreen: View {
         }
     }
 
-    private func connect(_ o: MailConnectOption, prefillFrom: String? = nil) {
-        app.push(.connectAccount(app: MailAccountsSettings.shared.APP, connection: o.connection, org: o.shared, prefillFrom: prefillFrom), on: .you)
+    private func connect(_ o: MailConnectOption, prefillFrom: String? = nil, prefillEmail: String? = nil) {
+        app.push(
+            .connectAccount(app: MailAccountsSettings.shared.APP, connection: o.connection, org: o.shared, prefillFrom: prefillFrom, prefillEmail: prefillEmail),
+            on: .you)
     }
 
     private func act(_ r: MailAccountRow, _ a: MailAccountAction) {
@@ -252,7 +254,7 @@ struct MailAccountsScreen: View {
         case .mailboxSecurity: app.push(.mailboxSecurity(accountId: r.id, address: r.address), on: .you)
         case .manageAccess: app.push(.mailboxAccess(mailboxId: r.id, address: r.address), on: .you)
         // The form opens with what the account stores (never the password).
-        case .editCredentials: connect(MailAccountsSettings.shared.editCredentialsOption(row: r), prefillFrom: r.connectionId)
+        case .editCredentials: connect(MailAccountsSettings.shared.editCredentialsOption(row: r), prefillFrom: r.connectionId, prefillEmail: r.address)
         case .resetMailbox: resetting = r
         case .disconnect:
             confirm = ConnConfirm(

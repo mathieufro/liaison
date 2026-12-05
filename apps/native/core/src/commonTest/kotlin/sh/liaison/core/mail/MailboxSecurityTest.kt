@@ -86,6 +86,17 @@ class MailboxSecurityTest {
     }
 
     @Test
+    fun editCredentialsOpensWithTheMailboxAddressWhenTheStoredSettingsNameNone() {
+        // Nothing readable stored (or the read failed): the address still fills the form, as on the web.
+        assertEquals(mapOf("email" to "support@acme.example"), MailAccountsSettings.credentialsPrefill(emptyMap(), "support@acme.example"))
+        val stored = mapOf("imapHost" to "imap.acme.example", "imapPort" to "993", "username" to "support")
+        assertEquals(stored + ("email" to "support@acme.example"), MailAccountsSettings.credentialsPrefill(stored, "support@acme.example"))
+        // A stored email wins; no address adds nothing.
+        assertEquals(mapOf("email" to "kept@acme.example"), MailAccountsSettings.credentialsPrefill(mapOf("email" to "kept@acme.example"), "other@acme.example"))
+        assertEquals(stored, MailAccountsSettings.credentialsPrefill(stored, null))
+    }
+
+    @Test
     fun turningOnArmsOnlyWhenTheKeyringHasAnActiveIdentity() = runTest {
         var identities = "[]"
         val server = FakeServer { seen ->

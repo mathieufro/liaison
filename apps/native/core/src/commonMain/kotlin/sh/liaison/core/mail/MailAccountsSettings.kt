@@ -292,6 +292,16 @@ object MailAccountsSettings {
     /** The dimension an organization mailbox's readers are granted (value: the mailbox id). */
     const val INBOX_DIMENSION = "mail:inbox"
 
+    /** The credential field naming the mailbox: never sent back by the settings read (not `readable`). */
+    const val EMAIL_FIELD = "email"
+
+    /**
+     * What "Edit credentials" opens with (web MailAccounts): the account's [stored] settings, and
+     * the mailbox's [address] as its email when they hold none, so the form never opens blank.
+     */
+    fun credentialsPrefill(stored: Map<String, String>, address: String?): Map<String, String> =
+        if (stored[EMAIL_FIELD].isNullOrBlank() && !address.isNullOrBlank()) stored + (EMAIL_FIELD to address) else stored
+
     private fun millisOf(iso: String): Long? = runCatching { Instant.parse(iso).toEpochMilliseconds() }.getOrNull()
 }
 
