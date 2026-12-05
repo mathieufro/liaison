@@ -22,6 +22,8 @@
 #                          LIAISON_IOS_P12, LIAISON_IOS_P12_PASSWORD_FILE, LIAISON_IOS_PROFILES
 #                          (a directory of .mobileprovision), RCODESIGN (default: rcodesign);
 #                          the IPA is validated (export) or uploaded (upload) with altool.
+#   LIAISON_IOS_EXPORT_COMPLIANCE_PENDING=1   export mode only: a validation failing on the
+#                          export compliance code alone (documentation awaiting Apple) passes
 #
 # The export keeps the stamped number (manageAppVersionAndBuildNumber false):
 # App Store Connect would otherwise renumber the upload and the build would no
@@ -102,8 +104,25 @@ if [ "$signing" = p12 ]; then
   # Not set this way: the nightly's internal-only flag (an Xcode export option); the train
   # never adds a nightly to an external group.
   action=--validate-app; [ "$mode" = upload ] && action=--upload-app
-  run env API_PRIVATE_KEYS_DIR="$(dirname "$ASC_KEY_PATH")" xcrun altool "$action" -f "$ipa" -t ios \
-    --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+  # altool can print "Failed to validate package." and still exit 0: the verdict is its JSON output.
+  altool=(env API_PRIVATE_KEYS_DIR="$(dirname "$ASC_KEY_PATH")" xcrun altool "$action" -f "$ipa" -t ios
+    --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" --output-format json)
+  if [ "${LIAISON_TRAIN_PLAN:-}" = 1 ]; then run "${altool[@]}"; else
+    verdict="$out/altool.json"
+    rc=0; "${altool[@]}" > "$verdict" 2> "$out/altool.err" || rc=$?
+    cat "$out/altool.err" >&2; cat "$verdict"
+    if [ "$rc" -ne 0 ] || grep -q '"product-errors"' "$verdict" || ! grep -q '"success-message"' "$verdict"; then
+      # While the app's encryption documentation awaits Apple's code (ITSEncryptionExportComplianceCode
+      # not in the plist yet), a validation whose ONLY error is "Invalid Export Compliance Code" proves everything else
+      # and passes with a warning. Never for an upload: that build could not be submitted.
+      only_compliance=$(bun -e 'const j = JSON.parse(await Bun.file(process.argv[1]).text()); const e = j["product-errors"] ?? []; console.log(e.length > 0 && e.every((x) => JSON.stringify(x).includes("Invalid Export Compliance Code")) ? "yes" : "no")' "$verdict" 2>/dev/null || echo no)
+      if [ "$mode" = export ] && [ "${LIAISON_IOS_EXPORT_COMPLIANCE_PENDING:-}" = 1 ] && [ "$only_compliance" = yes ]; then
+        echo "::warning title=export compliance::validation passed except the export compliance code (pending documentation)"
+      else
+        echo "ios-train: altool $action failed (exit $rc)" >&2; exit 1
+      fi
+    fi
+  fi
   echo "ios-train: $mode done for $LIAISON_RELEASE_TAG (build $LIAISON_BUILD_NUMBER, p12 signing, altool $action)"
   exit 0
 fi
