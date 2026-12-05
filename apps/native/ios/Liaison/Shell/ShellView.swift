@@ -138,6 +138,10 @@ struct ShellView: View {
                         DestinationScreen(model: model, destination: destination)
                     }
                 }
+                // A new list or item from the path starts a fresh detail stack: a screen the menu
+                // opened as a view (App settings, Security) is otherwise left on top of it, and
+                // the row just chosen never shows (P8-F49).
+                .id(DetailStackKey(list: columns.list, detail: columns.detail))
                 .decisionChrome(model.desk)
                 // Inside the column: a split view's own inset does not reach its columns.
                 .safeAreaInset(edge: .top, spacing: 0) { offlineBanner }
@@ -221,6 +225,7 @@ struct DestinationScreen: View {
             }) { ElsewhereScreen(model: model, webPath: "/\(app)") }
             .id("\(app)/\(component)/\(entityId)")
         case .appsIndex: AppsIndexScreen(app: model)
+        case .youPage(let page): YouPageScreen(model: model, page: page)
         case .attentionEntity: ElsewhereScreen(model: model, webPath: "/")
         case .contactsList: ContactsListScreen(app: model)
         case .contact(let id): ContactDetailScreen(app: model, contactId: id).id(id)
@@ -351,4 +356,10 @@ struct SelectableList<Content: View>: View {
             List { content }
         }
     }
+}
+
+/// The detail column's identity on a regular width: its list and its root item.
+private struct DetailStackKey: Hashable {
+    let list: [AppDestination]
+    let detail: AppDestination?
 }

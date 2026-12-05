@@ -35,6 +35,8 @@ final class ListDetailLayoutTests: XCTestCase {
         XCTAssertEqual(L.visibility(of: L.columns(of: [])), .all, "the menu")
         XCTAssertEqual(L.visibility(of: L.columns(of: [.mail])), .all)
         XCTAssertEqual(L.visibility(of: L.columns(of: [.ticketsInbox, .ticket(id: "t")])), .all)
+        XCTAssertEqual(L.visibility(of: L.columns(of: [.youPage(.security)])), .all, "You's page sits beside its menu")
+        XCTAssertEqual(L.columns(of: [.youPage(.appSettings)]).detail, .youPage(.appSettings), "a path value: the next row replaces it")
     }
 
     func testEveryWorkAndYouIndexIsAList() {
