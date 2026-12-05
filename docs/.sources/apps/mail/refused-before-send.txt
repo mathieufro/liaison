@@ -1,0 +1,1 @@
+An approved mail from a mailbox with no stored credentials or no connected account is recorded no effect and returns to pending with the reconnect step -> apps/api/src/apps/mail/handlers.ts (mailboxNotConnected) ; apps/api/src/modules/apps/run-approved-handler.ts (refusedBeforeEffect, throwPersistedHandlerOutcome)
