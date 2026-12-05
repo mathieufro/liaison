@@ -174,6 +174,7 @@ fun NavGraphBuilder.projectsGraph(nav: NavController, workspace: WorkspaceModel,
                     onAddItem = model::addChecklistItem,
                     onSetState = model::setState,
                     onRemoveItem = model::removeChecklistItem,
+                    onSetField = model::setField,
                 ),
             )
         }

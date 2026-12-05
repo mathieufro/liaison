@@ -22,6 +22,7 @@ import sh.liaison.core.contract.ListProjectReleasesDataItem
 import sh.liaison.core.contract.MoveTaskRequest
 import sh.liaison.core.contract.RouteSpec
 import sh.liaison.core.contract.Routes
+import sh.liaison.core.contract.UpdateTaskRequest
 
 /** What a projects write answered: done, or parked for approval (nothing ran yet). */
 sealed interface ProjectWrite {
@@ -150,6 +151,14 @@ class ProjectsClient(private val api: LiaisonApi) {
         put("taskId", taskId)
         edit.apply(this)
     }
+
+    /**
+     * Sets one of the task's field values (web TaskFieldsSection: the task PATCH with only the
+     * changed key, [TaskFields.change]); a value the project's field refuses answers 422 naming it.
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun setField(projectId: String, taskId: String, change: UpdateTaskRequest): ProjectTask =
+        api.updateTask(projectId, taskId, change)
 
     /** Soft delete: the task and its subtasks go to Trash. */
     @Throws(ApiError::class, CancellationException::class)

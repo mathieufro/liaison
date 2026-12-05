@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonElement
 import sh.liaison.core.api.ApiError
 import sh.liaison.core.api.RequestKeys
 import sh.liaison.core.contract.ListProjectReleasesDataItem
@@ -39,6 +40,7 @@ import sh.liaison.core.projects.ProjectsHomeSnapshot
 import sh.liaison.core.projects.ReconcileCard
 import sh.liaison.core.projects.TaskChecklist
 import sh.liaison.core.projects.TaskEdit
+import sh.liaison.core.projects.TaskFields
 import sh.liaison.core.projects.TaskFilter
 import sh.liaison.core.projects.TaskSnapshot
 import sh.liaison.core.projects.Timesheet
@@ -611,6 +613,26 @@ class TaskModel(
                 throw e
             } catch (e: Exception) {
                 keys.failed(action, e)
+                notify(if (e.isUnreachable()) ProjectNotice.Offline else ProjectNotice.UpdateFailed)
+            } finally {
+                _state.update { it.copy(busy = false) }
+            }
+        }
+    }
+
+    /** One task field set (web TaskFieldsSection): only that key is sent; the same value sends nothing. */
+    fun setField(key: String, value: JsonElement) {
+        if (!canWrite()) return
+        val projectId = projectId ?: return
+        val change = TaskFields.change(key, _state.value.task.value?.task?.fields?.get(key), value) ?: return
+        _state.update { it.copy(busy = true) }
+        scope.launch {
+            try {
+                deps.client.setField(projectId, taskId, change)
+                load()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
                 notify(if (e.isUnreachable()) ProjectNotice.Offline else ProjectNotice.UpdateFailed)
             } finally {
                 _state.update { it.copy(busy = false) }

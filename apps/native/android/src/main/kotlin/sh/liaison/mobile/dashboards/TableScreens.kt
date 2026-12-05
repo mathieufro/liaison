@@ -332,16 +332,40 @@ private fun GridCell(table: TableInfo, column: TableColumn, row: TableRow, actio
 /** "Edit {column}": the typed editor for one cell, its validation copy, Save and Clear. */
 @Composable
 private fun CellEditorSheet(column: TableColumn, before: JsonElement?, actions: TableActions, onDismiss: () -> Unit, onSave: (JsonElement) -> Unit) {
+    LiaisonBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag(DashTags.CELL_EDITOR)) {
+        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.kernel_dashboards_tables_editCell, column.label), style = MaterialTheme.typography.titleMedium)
+            CellEditorFields(column, before, actions.people, actions.linkTargets, onDismiss, onSave)
+        }
+    }
+}
+
+/**
+ * The typed editor of one cell (a table cell, a task field): its input, the validation copy, Save
+ * and Clear. [onUnchanged] runs when the value is the one held already (nothing to send).
+ */
+@Composable
+internal fun CellEditorFields(
+    column: TableColumn,
+    before: JsonElement?,
+    people: () -> List<Pair<String, String>>,
+    linkTargets: suspend (TableColumn, String) -> List<SearchDashboardTableLinksDataItemsItem>,
+    onUnchanged: () -> Unit,
+    /** The refusal lines, when the surface has its own (a task field: "This field is required."). */
+    requiredLine: String? = null,
+    numberLine: String? = null,
+    onSave: (JsonElement) -> Unit,
+) {
     var text by remember { mutableStateOf((before as? JsonPrimitive)?.contentOrNull.orEmpty()) }
     var many by remember { mutableStateOf<List<String>>((before as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList()) }
     var problem by remember { mutableStateOf<String?>(null) }
     var linkQuery by remember { mutableStateOf("") }
     var links by remember { mutableStateOf<List<SearchDashboardTableLinksDataItemsItem>>(emptyList()) }
-    val requiredText = stringResource(R.string.kernel_dashboards_tables_required, column.label)
-    val numberText = stringResource(R.string.kernel_dashboards_tables_notANumber, column.label)
+    val requiredText = requiredLine ?: stringResource(R.string.kernel_dashboards_tables_required, column.label)
+    val numberText = numberLine ?: stringResource(R.string.kernel_dashboards_tables_notANumber, column.label)
     fun submit(input: CellInput) {
         when (val p = TableCells.parse(column, input)) {
-            is ParsedCell.Ok -> if (TableCells.unchanged(before, p.value)) onDismiss() else onSave(p.value)
+            is ParsedCell.Ok -> if (TableCells.unchanged(before, p.value)) onUnchanged() else onSave(p.value)
             ParsedCell.Required -> problem = requiredText
             ParsedCell.NotANumber -> problem = numberText
         }
@@ -349,65 +373,60 @@ private fun CellEditorSheet(column: TableColumn, before: JsonElement?, actions: 
     if (column.type == ColType.LINK) {
         LaunchedEffect(linkQuery) {
             delay(250)
-            links = actions.linkTargets(column, linkQuery)
+            links = linkTargets(column, linkQuery)
         }
     }
-    LiaisonBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag(DashTags.CELL_EDITOR)) {
-        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.kernel_dashboards_tables_editCell, column.label), style = MaterialTheme.typography.titleMedium)
-            when (column.type) {
-                ColType.CHECKBOX -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    val checked = (before as? JsonPrimitive)?.contentOrNull == "true"
-                    Switch(checked = checked, onCheckedChange = { submit(CellInput.Check(it)) }, modifier = Modifier.testTag(DashTags.CELL_INPUT))
-                    Text(column.label, modifier = Modifier.padding(start = 8.dp))
-                }
-                ColType.CHOICE -> Column {
-                    column.choices.orEmpty().forEach { c ->
-                        Row(Modifier.fillMaxWidth().clickable { submit(CellInput.Text(c)) }.testTag(DashTags.CELL_INPUT + ".$c"), verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = text == c, onClick = null)
-                            Text(c, modifier = Modifier.padding(start = 8.dp))
-                        }
-                    }
-                }
-                ColType.CHOICES -> Column {
-                    column.choices.orEmpty().forEach { c ->
-                        Row(Modifier.fillMaxWidth().clickable { many = if (c in many) many - c else many + c }.testTag(DashTags.CELL_INPUT + ".$c"), verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = c in many, onCheckedChange = null)
-                            Text(c, modifier = Modifier.padding(start = 8.dp))
-                        }
-                    }
-                }
-                ColType.PERSON -> LazyColumn(Modifier.heightIn(max = 320.dp)) {
-                    items(actions.people(), key = { it.first }) { (id, name) ->
-                        Row(Modifier.fillMaxWidth().clickable { submit(CellInput.Text(id)) }.padding(vertical = 8.dp).testTag(DashTags.CELL_INPUT + ".$id"), verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = text == id, onClick = null)
-                            Text(name, modifier = Modifier.padding(start = 8.dp))
-                        }
-                    }
-                }
-                ColType.LINK -> Column {
-                    OutlinedTextField(linkQuery, { linkQuery = it.take(100) }, label = { Text(stringResource(R.string.kernel_dashboards_tables_search)) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag(DashTags.CELL_INPUT))
-                    links.forEach { l -> ListRow(l.label, onClick = { submit(CellInput.LinkTo(l.app, l.entityType, l.id, l.label)) }, testTag = DashTags.CELL_INPUT + ".${l.id}") }
-                    if (links.isEmpty()) Text(stringResource(R.string.kernel_dashboards_tables_noResults), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                else -> OutlinedTextField(
-                    text,
-                    { text = it; problem = null },
-                    label = { Text(column.label + if (column.type == ColType.DATE) " (YYYY-MM-DD)" else "") },
-                    singleLine = column.type != ColType.TEXT,
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                        keyboardType = if (column.type == ColType.NUMBER || column.type == ColType.AMOUNT) androidx.compose.ui.text.input.KeyboardType.Decimal else androidx.compose.ui.text.input.KeyboardType.Text,
-                    ),
-                    modifier = Modifier.fillMaxWidth().testTag(DashTags.CELL_INPUT),
-                )
-            }
-            problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (column.type != ColType.CHECKBOX && column.required != true) SecondaryButton(stringResource(R.string.kernel_dashboards_tables_clear), { submit(CellInput.Clear) }, testTag = DashTags.CELL_CLEAR)
-                if (column.type !in setOf(ColType.CHECKBOX, ColType.CHOICE, ColType.PERSON, ColType.LINK)) {
-                    PrimaryButton(stringResource(R.string.kernel_dashboards_tables_save), { submit(if (column.type == ColType.CHOICES) CellInput.Many(many) else CellInput.Text(text)) }, testTag = DashTags.CELL_SAVE)
+    when (column.type) {
+        ColType.CHECKBOX -> Row(verticalAlignment = Alignment.CenterVertically) {
+            val checked = (before as? JsonPrimitive)?.contentOrNull == "true"
+            Switch(checked = checked, onCheckedChange = { submit(CellInput.Check(it)) }, modifier = Modifier.testTag(DashTags.CELL_INPUT))
+            Text(column.label, modifier = Modifier.padding(start = 8.dp))
+        }
+        ColType.CHOICE -> Column {
+            column.choices.orEmpty().forEach { c ->
+                Row(Modifier.fillMaxWidth().clickable { submit(CellInput.Text(c)) }.testTag(DashTags.CELL_INPUT + ".$c"), verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = text == c, onClick = null)
+                    Text(c, modifier = Modifier.padding(start = 8.dp))
                 }
             }
+        }
+        ColType.CHOICES -> Column {
+            column.choices.orEmpty().forEach { c ->
+                Row(Modifier.fillMaxWidth().clickable { many = if (c in many) many - c else many + c }.testTag(DashTags.CELL_INPUT + ".$c"), verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = c in many, onCheckedChange = null)
+                    Text(c, modifier = Modifier.padding(start = 8.dp))
+                }
+            }
+        }
+        ColType.PERSON -> LazyColumn(Modifier.heightIn(max = 320.dp)) {
+            items(people(), key = { it.first }) { (id, name) ->
+                Row(Modifier.fillMaxWidth().clickable { submit(CellInput.Text(id)) }.padding(vertical = 8.dp).testTag(DashTags.CELL_INPUT + ".$id"), verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = text == id, onClick = null)
+                    Text(name, modifier = Modifier.padding(start = 8.dp))
+                }
+            }
+        }
+        ColType.LINK -> Column {
+            OutlinedTextField(linkQuery, { linkQuery = it.take(100) }, label = { Text(stringResource(R.string.kernel_dashboards_tables_search)) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag(DashTags.CELL_INPUT))
+            links.forEach { l -> ListRow(l.label, onClick = { submit(CellInput.LinkTo(l.app, l.entityType, l.id, l.label)) }, testTag = DashTags.CELL_INPUT + ".${l.id}") }
+            if (links.isEmpty()) Text(stringResource(R.string.kernel_dashboards_tables_noResults), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        else -> OutlinedTextField(
+            text,
+            { text = it; problem = null },
+            label = { Text(column.label + if (column.type == ColType.DATE) " (YYYY-MM-DD)" else "") },
+            singleLine = column.type != ColType.TEXT,
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                keyboardType = if (column.type == ColType.NUMBER || column.type == ColType.AMOUNT) androidx.compose.ui.text.input.KeyboardType.Decimal else androidx.compose.ui.text.input.KeyboardType.Text,
+            ),
+            modifier = Modifier.fillMaxWidth().testTag(DashTags.CELL_INPUT),
+        )
+    }
+    problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (column.type != ColType.CHECKBOX && column.required != true) SecondaryButton(stringResource(R.string.kernel_dashboards_tables_clear), { submit(CellInput.Clear) }, testTag = DashTags.CELL_CLEAR)
+        if (column.type !in setOf(ColType.CHECKBOX, ColType.CHOICE, ColType.PERSON, ColType.LINK)) {
+            PrimaryButton(stringResource(R.string.kernel_dashboards_tables_save), { submit(if (column.type == ColType.CHOICES) CellInput.Many(many) else CellInput.Text(text)) }, testTag = DashTags.CELL_SAVE)
         }
     }
 }
