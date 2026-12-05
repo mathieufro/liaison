@@ -341,6 +341,8 @@ class ProjectActions(
     val onTimesheet: () -> Unit,
     val onSaveLostReason: (String, String) -> Unit,
     val onDismissLostReason: () -> Unit,
+    /** Project settings: name, description, statuses, fields. */
+    val onSettings: () -> Unit = {},
 )
 
 /**
@@ -372,6 +374,7 @@ fun ProjectScreen(state: ProjectState, releases: List<String>, offline: Boolean,
                     LiaisonDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         fun item(name: String, text: @Composable () -> String, run: () -> Unit) = Triple(name, text, run)
                         val entries = buildList {
+                            add(item("settings", { stringResource(R.string.projects_editProject) }, actions.onSettings))
                             add(item("automations", { stringResource(R.string.projects_automations_title) }, actions.onAutomations))
                             if (project.timeBudgets == true && state.permissions.datedSheetRead) add(item("timesheet", { stringResource(R.string.projects_timesheet_tab) }, actions.onTimesheet))
                             add(item("trash", { stringResource(R.string.projects_trash) }, actions.onOpenTrash))
