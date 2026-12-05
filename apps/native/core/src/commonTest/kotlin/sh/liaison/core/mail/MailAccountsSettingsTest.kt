@@ -80,7 +80,7 @@ class MailAccountsSettingsTest {
                 "connectionHealth":{"status":"needs_reconnect","reason":"missing_scopes"}"""),
             now,
         )
-        assertEquals(listOf(MailAccountAction.RETRY_SYNC, MailAccountAction.REAUTHORIZE, MailAccountAction.DISCONNECT), failed.actions)
+        assertEquals(listOf(MailAccountAction.MAILBOX_SECURITY, MailAccountAction.RETRY_SYNC, MailAccountAction.REAUTHORIZE, MailAccountAction.DISCONNECT), failed.actions)
         assertEquals(MailAccountBadge.REAUTHORIZATION_REQUIRED, failed.badge)
         assertEquals(MailEncryptionMode.PRIVATE, failed.encryption)
 
@@ -95,7 +95,7 @@ class MailAccountsSettingsTest {
 
         // No sync before the keys exist.
         val setup = MailAccountsSettings.row(account("d", "d@example.test", extra = ""","encryptionState":"none","connectedAccountId":"c""""), now)
-        assertEquals(listOf(MailAccountAction.DISCONNECT), setup.actions)
+        assertEquals(listOf(MailAccountAction.CHOOSE_MAILBOX_PASSWORD, MailAccountAction.DISCONNECT), setup.actions)
         assertEquals(MailAccountBadge.SETUP_NEEDED, setup.badge)
 
         val stopped = MailAccountsSettings.row(account("e", "e@example.test", extra = ""","encryptionState":"blocked""""), now)

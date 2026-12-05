@@ -153,8 +153,9 @@ registerNativeRoute({
     "starting a move to transparent (POST /api/mailbox/encryption/accounts/:accountId/make-transparent). A " +
     "code confirms only its own purpose. Within the purpose's cooldown no new code is sent.",
   auth: "bearer",
-  requestBody: z
-    .object({ purpose: z.enum(["account_delete", "mailbox_reset", "mailbox_transparent"]).optional() }),
+  requestBody: z.object({
+    purpose: z.enum(["account_delete", "mailbox_reset", "mailbox_transparent"]).optional(),
+  }),
   response: z.object({
     sent: z.boolean(),
     /** Seconds before another code can be sent. */

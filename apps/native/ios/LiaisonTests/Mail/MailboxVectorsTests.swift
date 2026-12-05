@@ -217,6 +217,60 @@ final class MailboxVectorsTests: XCTestCase {
         XCTAssertEqual(got, "MAILBOX_LOCKED")
     }
 
+    /// What a phone WRITES (setup, a new password, a passkey) on the Swift primitives: the
+    /// deterministic wraps are the web's bytes, fresh CryptoKit keys frame, wrap, unwrap and
+    /// attest as the core expects (the core's framing is held to WebCrypto's exports on the JVM).
+    func testMintsWhatTheWebWrites() throws {
+        let mint = MailboxKeyMint(crypto: crypto)
+        let userId = str(v, "userId")
+        let accountKey = b64(v, "accountKey")
+        let wraps = obj(v["wraps"])
+        let password = obj(wraps["passphrase"])
+        let passwordParams = obj(password["kdfParams"])
+        let minted = mint.wrapWithPassphrase(
+            accountKey: k(accountKey), passphrase: str(v, "passphrase"), salt: k(b64(passwordParams, "salt")), userId: userId)
+        XCTAssertEqual(minted.wrappedAccountKey, str(password, "wrappedAccountKey"), "the web's password wrap, byte for byte")
+        XCTAssertEqual(minted.kdfParams.kdf, "pbkdf2-sha256")
+        XCTAssertEqual(minted.kdfParams.iterations?.int64Value, 600_000)
+
+        let passkey = obj(wraps["passkey"])
+        let passkeyParams = obj(passkey["kdfParams"])
+        let prf = mint.provenPasskeyWrap(
+            accountKey: k(accountKey), prfSecret: k(b64(v, "prfSecret")), salt: k(b64(passkeyParams, "salt")), userId: userId,
+            credentialId: k(b64(v, "credentialId")))
+        XCTAssertEqual(prf.wrappedAccountKey, str(passkey, "wrappedAccountKey"), "the web's passkey wrap, byte for byte")
+
+        // The web's Ed25519 seed gives the web's public key on CryptoKit.
+        let entry = obj(list(v["keyring"]).first)
+        let keyId = Int32(entry["keyId"] as? Int ?? 0)
+        let aad = MailboxBlob.shared.aad(
+            header: MailboxBlob.shared.header(version: 1, keyId: keyId),
+            context: MailboxAad.shared.keyringWrap(userId: userId, keyId: keyId, part: "sign"))
+        let signPkcs8 = try XCTUnwrap(d(crypto.aesGcmDecrypt(
+            key: k(accountKey), iv: k(b64(entry, "signWrapIv")), aad: aad, ciphertextWithTag: k(b64(entry, "wrappedSignPrivate")))))
+        XCTAssertEqual(d(crypto.ed25519PublicKey(seed: k(Data(signPkcs8.suffix(32))))), Data(b64(entry, "signSpki").suffix(32)))
+
+        // Fresh keys: P-256 from CryptoKit in the web's PKCS#8 framing, unwrapped again by the core.
+        let fresh = mint.generateAccountKey()
+        let a = mint.generateIdentity(accountKey: fresh, userId: userId, keyId: 1, status: "active")
+        let b = mint.generateIdentity(accountKey: fresh, userId: userId, keyId: 2, status: "active")
+        XCTAssertTrue(crypto.p256PrivateKeyIsValid(pkcs8: a.identity.ecdhPkcs8))
+        let ab = d(crypto.p256Agree(privatePkcs8: a.identity.ecdhPkcs8, publicXy: k(Data(Data(base64Encoded: b.entry.ecdhSpki)!.suffix(64)))))
+        let ba = d(crypto.p256Agree(privatePkcs8: b.identity.ecdhPkcs8, publicXy: k(Data(Data(base64Encoded: a.entry.ecdhSpki)!.suffix(64)))))
+        XCTAssertNotNil(ab)
+        XCTAssertEqual(ab, ba)
+        let protocol_ = MailboxProtocol(crypto: crypto)
+        let identities = [
+            AttestedIdentity(
+                keyId: 1, status: "active", ecdhSpki: k(Data(base64Encoded: a.entry.ecdhSpki)!), signSpki: k(Data(base64Encoded: a.entry.signSpki)!))
+        ]
+        let attestation = mint.signKeyringAttestation(signSeed: a.identity.signSeed, userId: userId, identities: identities)
+        XCTAssertTrue(protocol_.verifyKeyringAttestation(
+            signPublicSpki: k(Data(base64Encoded: a.entry.signSpki)!), userId: userId, identities: identities, attestation: attestation))
+        a.identity.wipe()
+        b.identity.wipe()
+    }
+
     func testAttestationAndAckVerifyAsOnTheWeb() async throws {
         let protocol_ = MailboxProtocol(crypto: crypto)
         let a = obj(v["attestation"])
