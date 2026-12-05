@@ -41,6 +41,7 @@ struct RootView: View {
             OnboardingView(model: model.onboarding)
         case .signedIn:
             ShellView(model: model, lock: lock)
+                .environment(lock)
                 .environment(\.unreachableWorkspace, model.unreachableHost.map { host in
                     UnreachableWorkspace(host: host) { Task { await model.refreshAll() } }
                 })

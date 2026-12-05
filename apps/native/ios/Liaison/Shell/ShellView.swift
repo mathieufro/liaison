@@ -225,6 +225,7 @@ struct DestinationScreen: View {
             }) { ElsewhereScreen(model: model, webPath: "/\(app)") }
             .id("\(app)/\(component)/\(entityId)")
         case .appsIndex: AppsIndexScreen(app: model)
+        case .youPage(let page): YouPageScreen(model: model, page: page)
         case .attentionEntity: ElsewhereScreen(model: model, webPath: "/")
         case .contactsList: ContactsListScreen(app: model)
         case .contact(let id): ContactDetailScreen(app: model, contactId: id).id(id)

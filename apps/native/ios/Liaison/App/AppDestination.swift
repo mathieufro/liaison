@@ -31,6 +31,9 @@ enum AppDestination: Hashable, Sendable {
     case addOnSlot(app: String, component: String, label: String, entityId: String, hostKey: String?)
     /// You > Apps: the add-ons and their views (S32).
     case appsIndex
+    /// One of You's own settings pages. A path value, not a view the row pushes: on the iPad a
+    /// page the menu opened as a view stayed in the detail over the next row chosen (P8-F49).
+    case youPage(YouPage)
     /// An app's settings page, or one of its sections (web `/settings/apps/<app>?section=<id>`).
     case appSettings(app: String, section: String?)
     /// Chats' own pushed screens (no core link points at them).
@@ -255,4 +258,9 @@ enum CoreRouting {
             return .confirmServer(target: LiveServerStore.address(c.target), known: c.known, then: then)
         }
     }
+}
+
+/// You's own settings pages (You > Settings).
+enum YouPage: String, Hashable, Sendable {
+    case notifications, security, appSettings, servers, about
 }
