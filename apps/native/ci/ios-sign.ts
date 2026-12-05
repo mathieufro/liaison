@@ -156,6 +156,8 @@ try {
   mkdirSync(path.join(stage, "Payload"), { recursive: true })
   run("ditto", [app, path.join(stage, "Payload", path.basename(app))])
   const dsyms = path.join(archive, "dSYMs")
+  // `xcrun symbols` refuses a -symbolsPackageDir that does not exist yet.
+  mkdirSync(path.join(stage, "Symbols"), { recursive: true })
   for (const d of existsSync(dsyms) ? readdirSync(dsyms).filter((f) => f.endsWith(".dSYM")) : []) {
     run("xcrun", ["symbols", "-noTextInSOD", "-noDaemon", "-arch", "all", "-symbolsPackageDir", path.join(stage, "Symbols"), path.join(dsyms, d)], { quiet: true })
   }
