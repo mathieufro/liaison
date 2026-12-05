@@ -139,6 +139,10 @@ class FakeServerClient: ServerClient {
     func openRealtime() { if hasSession { isRealtimeOpen = true } }
     func closeRealtime() { isRealtimeOpen = false }
     func setOnline(_ online: Bool) { self.online = online }
+    var suspension: OrgSuspensionInfo?
+    private(set) var suspensionCleared = 0
+    func orgSuspension() async -> OrgSuspensionInfo? { suspension }
+    func clearOrgSuspension() { suspensionCleared += 1 }
 
     /// The core ended the session by itself (refresh refused).
     func endSessionRemotely() {
