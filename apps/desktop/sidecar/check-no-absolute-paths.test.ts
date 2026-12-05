@@ -6,6 +6,7 @@ import path from "node:path"
 import {
   buildRootPrefixes,
   firstMatchContext,
+  occurrences,
   type PrefixHit,
   scanFiles,
   subtractHits,
@@ -137,5 +138,20 @@ describe("failure message", () => {
     const result = run(file, "/Volumes/ci-build")
     expect(result.exitCode).toBe(1)
     expect(result.stdout.toString()).toContain("/Volumes/ci-build/checkout/app")
+  })
+})
+
+describe("occurrences", () => {
+  it("counts what split counts: non-overlapping, adjacent ones included, none for an empty needle", () => {
+    for (const [haystack, needle] of [
+      ["/home/runner/a/home/runner/b", "/home/runner"],
+      ["/home/runner/home/runner", "/home/runner"],
+      ["aaaa", "aa"],
+      ["no match here", "/Users/x"],
+      ["", "/Users/x"],
+    ] as const) {
+      expect(occurrences(haystack, needle)).toBe(haystack.split(needle).length - 1)
+    }
+    expect(occurrences("abc", "")).toBe(0)
   })
 })
