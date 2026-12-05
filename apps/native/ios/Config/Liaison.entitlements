@@ -17,9 +17,18 @@
 		refresh tokens, KeychainSecureStore) lands in the first one, which the extension's
 		entitlements do not name. The second is shared with the extension and holds only the
 		receipt credentials (ReceiptStore).
+
+		Associated domains: universal links of Liaison Cloud workspace hosts (the same
+		`*.liaison.sh` hosts the Android app verifies), so a link to a workspace view, an
+		invitation or an add-on view in Apps opens here (App Store 4.7.4). Each server's
+		apple-app-site-association lists the paths; a self-hosted server's links open the browser.
 	-->
 	<key>aps-environment</key>
 	<string>development</string>
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:*.liaison.sh</string>
+	</array>
 	<key>com.apple.security.application-groups</key>
 	<array>
 		<string>group.sh.liaison.mobile</string>

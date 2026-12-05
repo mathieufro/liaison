@@ -250,6 +250,9 @@ final class NotificationServiceTargetTests: XCTestCase {
         XCTAssertEqual(app["com.apple.security.application-groups"] as? [String], ["group.sh.liaison.mobile"])
         XCTAssertEqual(nse["com.apple.security.application-groups"] as? [String], ["group.sh.liaison.mobile"])
         XCTAssertNil(nse["aps-environment"])
+        XCTAssertEqual(app["com.apple.developer.associated-domains"] as? [String], ["applinks:*.liaison.sh"],
+                       "the Apps index's universal links open the app (4.7.4)")
+        XCTAssertNil(nse["com.apple.developer.associated-domains"])
         let project = try read("Liaison.xcodeproj/project.pbxproj")
         let teamPattern = try NSRegularExpression(pattern: "DEVELOPMENT_TEAM = ([A-Z0-9]{10});")
         let teams = teamPattern.matches(in: project, range: NSRange(project.startIndex..., in: project))
