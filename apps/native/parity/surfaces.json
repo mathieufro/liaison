@@ -2092,7 +2092,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "No web caller: the web has no group delete; nothing to build until it does."
     },
     {
       "id": "api:DELETE /api/dashboards/:id",
@@ -3718,10 +3719,14 @@
       "source": "apps/native/contract/routes.json:751",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PortalAdminClient.signInRequired",
+        "testId": "portal-sign-in"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PortalAdminClient.signInRequired",
+        "testId": "company.portal.signIn"
       }
     },
     {
@@ -3792,7 +3797,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "No web caller: the web lists a group's members through the contacts list filter (groupId), which both apps have."
     },
     {
       "id": "api:GET /api/contacts/portal-settings",
@@ -5950,7 +5956,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "No web caller: the web has no company details edit; nothing to build until it does."
     },
     {
       "id": "api:PATCH /api/contacts/groups/:id",
@@ -5962,7 +5969,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "No web caller: the web has no group rename (contact-groups-store); nothing to build until it does."
     },
     {
       "id": "api:PATCH /api/dashboards/:id",
@@ -6174,11 +6182,16 @@
       "source": "apps/native/contract/routes.json:921",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.setField",
+        "testId": "task-field-editor"
       },
       "android": {
-        "status": "planned"
-      }
+        "status": "implemented",
+        "symbol": "ProjectsClient.setField",
+        "testId": "projects.task.fieldEditor"
+      },
+      "note": "Task field values (web TaskFieldsSection): core TaskFields + ProjectsClient.setField, one key per PATCH; person and link fields read-only on the phone."
     },
     {
       "id": "api:PATCH /api/projects/:projectId/tasks/:taskId/checklist/:itemId",
@@ -8903,11 +8916,13 @@
       "phase": "P4",
       "ios": {
         "status": "implemented",
-        "symbol": "LiveContactsClient.endPortalAccess",
-        "testId": "portal-end"
+        "symbol": "PortalAdminClient.end",
+        "testId": "portal-end-confirm"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PortalAdminClient.end",
+        "testId": "company.portal.end.confirm"
       }
     },
     {
@@ -8916,11 +8931,13 @@
       "source": "apps/native/contract/routes.json:731",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PortalAdminClient.invite",
+        "testId": "portal-invite-send"
       },
       "android": {
         "status": "implemented",
-        "symbol": "LiaisonApi.invitePortalPerson",
+        "symbol": "PortalAdminClient.invite",
         "testId": "company.portal.inviteSheet.send"
       }
     },
@@ -8930,12 +8947,14 @@
       "source": "apps/native/contract/routes.json:736",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PortalAdminClient.remove",
+        "testId": "portal-remove-"
       },
       "android": {
         "status": "implemented",
-        "symbol": "LiaisonApi.removePortalPerson",
-        "testId": "company.portal.end.confirm"
+        "symbol": "PortalAdminClient.remove",
+        "testId": "company.portal.person."
       }
     },
     {
@@ -8956,10 +8975,14 @@
       "source": "apps/native/contract/routes.json:746",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PortalAdminClient.resetTotp",
+        "testId": "portal-reset-"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PortalAdminClient.resetTotp",
+        "testId": "company.portal.person."
       }
     },
     {
@@ -8968,10 +8991,14 @@
       "source": "apps/native/contract/routes.json:776",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PortalAdminClient.restore",
+        "testId": "portal-restore"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PortalAdminClient.restore",
+        "testId": "company.portal.restore"
       }
     },
     {
@@ -8992,10 +9019,14 @@
       "source": "apps/native/contract/routes.json:756",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PortalAdminClient.setRequireTotp",
+        "testId": "portal-sign-in"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PortalAdminClient.setRequireTotp",
+        "testId": "company.portal.signIn"
       }
     },
     {
@@ -9036,11 +9067,16 @@
       "source": "apps/native/contract/routes.json:606",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.toggleGroup",
+        "testId": "contact-group-toggle-"
       },
       "android": {
-        "status": "planned"
-      }
+        "status": "implemented",
+        "symbol": "ContactGroupsClient.toggle",
+        "testId": "contacts.groupSheet."
+      },
+      "note": "Web AddToGroupMenu: a ticked group leaves it (core ContactGroupsClient)."
     },
     {
       "id": "api:POST /api/contacts/merge",
