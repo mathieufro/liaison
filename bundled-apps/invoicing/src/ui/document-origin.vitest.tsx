@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
 // An invoice's page names where it came from: the project it bills (by name, a link that opens the
-// project), the recurring schedule that made it (a link that opens the schedule) and its customer.
+// project), the recurring schedule that made it (a link that opens the schedule), its customer and
+// its Stripe customer. Another app's record opens through the host, never by moving the frame.
 import { cleanup, fireEvent, render, screen, waitFor } from "@solidjs/testing-library"
 import { createResource } from "solid-js"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -74,7 +75,9 @@ describe("where an invoice came from", () => {
     await waitFor(() => expect(project.textContent).toContain(PROJECT_NAME))
     fireEvent.click(project)
     fireEvent.click(screen.getByTestId("document-detail-open-schedule"))
-    expect(navigated).toEqual([`/projects/${PROJECT}`, `/invoicing/schedule/${SCHEDULE}`])
+    // The project is another app's record: the host opens it; the schedule is this app's page.
+    expect(opened).toEqual([["projects", "project", PROJECT]])
+    expect(navigated).toEqual([`/invoicing/schedule/${SCHEDULE}`])
   })
 
   it("a project the reader cannot read still opens, by a plain label", async () => {
@@ -92,6 +95,17 @@ describe("where an invoice came from", () => {
     render(() => <DocumentDetail documentId={String(doc.id)} />)
     fireEvent.click(await screen.findByTestId("document-detail-open-contact"))
     expect(opened).toEqual([["kernel", "contact", contact]])
+    expect(navigated).toEqual([])
+  })
+
+  it("opens its Stripe customer through the host, never by moving the frame out of the app", async () => {
+    doc = invoice({
+      status: "issued",
+      external_refs: { stripe_invoice_id: "in_1", stripe_customer_id: "cus_1" },
+    })
+    render(() => <DocumentDetail documentId={String(doc.id)} />)
+    fireEvent.click(await screen.findByTestId("document-detail-open-stripe"))
+    expect(opened).toEqual([["stripe", "customer", "cus_1"]])
     expect(navigated).toEqual([])
   })
 

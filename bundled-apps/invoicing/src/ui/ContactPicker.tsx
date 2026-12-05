@@ -9,7 +9,7 @@
 // Pure helpers (`contactLabel`, `pickedContactPatch`) are exported for the
 // bun:test suite; the component is thin glue around them.
 
-import { fetch as hostFetch, navigate } from "@liaison/host"
+import { app, fetch as hostFetch, navigate } from "@liaison/host"
 import { type Component, createResource, createSignal, For, Show } from "solid-js"
 import { tr } from "./i18n"
 import { cx, inputClass } from "./kit"
@@ -179,7 +179,7 @@ export const ContactPicker: Component<{
             href={`/contacts/${encodeURIComponent(id())}`}
             onClick={(e) => {
               e.preventDefault()
-              navigate(`/contacts/${encodeURIComponent(id())}`)
+              app.openRecord("kernel", "contact", id())
             }}
           >
             {linked.loading

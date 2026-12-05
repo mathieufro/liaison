@@ -1220,7 +1220,9 @@ function ProjectLink(p: { projectId: string }): JSX.Element {
       href={`/projects/${encodeURIComponent(p.projectId)}`}
       onClick={(e) => {
         e.preventDefault()
-        navigate(`/projects/${encodeURIComponent(p.projectId)}`)
+        // The project is another app's record: the host opens it (a frame may only move
+        // within its own app).
+        app.openRecord("projects", "project", p.projectId)
       }}
     >
       {name() ? tr("Project {{name}}", { name: name() ?? "" }) : tr("Open the project")}
@@ -1737,7 +1739,8 @@ export const DocumentDetail: Component<DocumentDetailProps> = (props) => {
                               href={`/stripe/customers/${encodeURIComponent(customerId())}`}
                               onClick={(e) => {
                                 e.preventDefault()
-                                navigate(`/stripe/customers/${encodeURIComponent(customerId())}`)
+                                // Stripe's customer, outside this app: the host opens it.
+                                app.openRecord("stripe", "customer", customerId())
                               }}
                             >
                               {stripe().invoiceId}
