@@ -24,6 +24,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -394,21 +395,26 @@ class ConversationModel(
         val id = data.str("id") ?: entityId ?: return
         when (action) {
             "create" -> {
-                val m = decodeFrame(data) ?: run {
+                val frame = decodeFrame(data) ?: run {
                     scope.launch { load() }
                     return
                 }
-                if (m.threadId != threadId) return
+                if (frame.threadId != threadId) return
                 if (replyRootId == null) {
-                    val reply = m.replyRootId != null && m.replyRootId != m.id && !m.alsoInChannel
+                    val reply = frame.replyRootId != null && frame.replyRootId != frame.id && !frame.alsoInChannel
                     if (reply) {
-                        updateMessage(m.replyRootId!!) { root -> root.copy(replyCount = root.replyCount + 1, lastReplyAt = m.createdAt) }
+                        updateMessage(frame.replyRootId!!) { root -> root.copy(replyCount = root.replyCount + 1, lastReplyAt = frame.createdAt) }
                         return
                     }
-                } else if (m.replyRootId != replyRootId) {
+                } else if (frame.replyRootId != replyRootId) {
                     return
                 }
                 val correlationId = data.str("correlationId")
+                // The same row can arrive twice: an agent reply's outbox copy (written before the
+                // turn's metadata) races its low-latency copy (with the timeline and tool cards).
+                // Whichever lands second must not drop what the first carried.
+                val m = _state.value.messages?.firstOrNull { it.item.id == frame.id }
+                    ?.let { held -> frame.copy(metadata = mergeMetadata(held.item.metadata, frame.metadata)) } ?: frame
                 _state.update { s ->
                     val pending = correlationId?.let { c -> s.messages.orEmpty().firstOrNull { it.localKey == c && it.item.id != m.id } }
                     if (pending != null) {
@@ -952,6 +958,10 @@ class ConversationModel(
         /** A message as the agent stream reads it (its author, turn and timeline). */
         fun landed(item: ListThreadMessagesDataItem): LandedMessage =
             LandedMessage.fromJson(ContractJson.encodeToJsonElement(ListThreadMessagesDataItem.serializer(), item) as JsonObject)
+
+        /** Two copies of one row's metadata: every key either carried, the later copy's value on a clash. */
+        fun mergeMetadata(held: Map<String, JsonElement>?, incoming: Map<String, JsonElement>?): Map<String, JsonElement>? =
+            if (held == null) incoming else if (incoming == null) held else held + incoming
 
         fun decodeFrame(data: JsonObject): ListThreadMessagesDataItem? {
             if (data.str("id") == null || data.str("threadId") == null || data.str("createdAt") == null) return null
