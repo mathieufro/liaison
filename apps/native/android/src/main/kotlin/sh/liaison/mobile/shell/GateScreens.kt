@@ -50,6 +50,43 @@ fun ServerUpdateScreen(host: String, onBack: (() -> Unit)?) {
 }
 
 /**
+ * The workspace is suspended or closed for billing (web OrgSuspendedPage): one sentence,
+ * the billing contact the server sent, and for an admin while access remains the date
+ * until which the data can be exported (on the web). No Billing and nothing about paying
+ * (S14). Retry asks the server again; Sign out leaves this server.
+ */
+@Composable
+fun OrgSuspendedScreen(
+    contact: String?,
+    adminUntil: String?,
+    onContact: (String) -> Unit,
+    onRetry: () -> Unit,
+    onSignOut: () -> Unit,
+) {
+    PageScaffold(testTag = AppTags.ORG_SUSPENDED) {
+        PageTitle(stringResource(R.string.cloud_limits_suspended_title))
+        BodyText(stringResource(R.string.cloud_limits_suspended_sentence))
+        if (adminUntil != null) {
+            BodyText(stringResource(R.string.cloud_limits_native_adminUntil, adminUntil), Modifier.testTag(AppTags.ORG_SUSPENDED_UNTIL))
+        }
+        if (contact != null) {
+            BodyText(stringResource(R.string.cloud_limits_suspended_contact))
+            QuietAction(contact, { onContact(contact) }, AppTags.ORG_SUSPENDED_CONTACT)
+        }
+        PrimaryButton(stringResource(R.string.native_kit_retry), onRetry, testTag = AppTags.ORG_SUSPENDED_RETRY)
+        QuietAction(stringResource(R.string.cloud_limits_suspended_signOut), onSignOut, AppTags.ORG_SUSPENDED_SIGN_OUT)
+    }
+}
+
+/** An ISO time as the person's long date ("10 January 2027"); null when it is not one. */
+fun longDate(iso: String, locale: java.util.Locale = java.util.Locale.getDefault()): String? =
+    runCatching {
+        java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.LONG)
+            .withLocale(locale)
+            .format(java.time.Instant.parse(iso).atZone(java.time.ZoneId.systemDefault()))
+    }.getOrNull()
+
+/**
  * A link named another server (S12): the host, plainly, and the "not a Liaison Cloud
  * address" hint outside `*.liaison.sh`. Never a silent switch.
  */

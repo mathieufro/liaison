@@ -15,6 +15,8 @@ object KitTags {
     const val EMPTY_STATE = "kit.emptyState"
     const val EMPTY_STATE_ACTION = "kit.emptyState.action"
     const val OFFLINE_BANNER = "kit.offlineBanner"
+    const val WORKSPACE_UNREACHABLE = "kit.workspaceUnreachable"
+    const val WORKSPACE_UNREACHABLE_RETRY = "kit.workspaceUnreachable.retry"
     const val ERROR_STATE = "kit.errorState"
     const val ERROR_STATE_RETRY = "kit.errorState.retry"
     const val APPROVAL_CARD = "kit.approvalCard"

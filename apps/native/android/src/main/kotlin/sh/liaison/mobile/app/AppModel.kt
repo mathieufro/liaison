@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
 import sh.liaison.core.api.ApiError
 import sh.liaison.core.auth.AuthState
 import sh.liaison.core.auth.SignOutReason
+import sh.liaison.core.auth.grants
 import sh.liaison.core.contract.SyncBadgeRequest
 import sh.liaison.core.contract.WsClientFrameHelloNotificationPermission
 import sh.liaison.core.contract.WsClientFrameHelloViewing
@@ -40,6 +41,16 @@ import sh.liaison.mobile.signin.SignInFlow
 import sh.liaison.mobile.signin.SignInHost
 import sh.liaison.mobile.signin.SignInStep
 
+/** The scope that keeps an admin's export while the workspace is suspended (server suspension.ts). */
+internal const val ORG_ADMIN_SCOPE = "kernel:org:admin"
+
+/** The export window's end to show: for an admin, while it is still ahead; else null. */
+internal fun suspensionAdminUntil(suspension: sh.liaison.core.api.OrgSuspension, admin: Boolean, nowMs: Long): String? {
+    val until = suspension.accessUntil ?: return null
+    val at = runCatching { java.time.Instant.parse(until).toEpochMilli() }.getOrNull() ?: return null
+    return if (admin && at > nowMs) until else null
+}
+
 /** Which whole-screen state the app is in. */
 sealed interface AppPhase {
     /** Launch, before the saved servers are read (one frame). */
@@ -56,12 +67,23 @@ sealed interface AppPhase {
 
     /** The server predates the native token channel (S11): "This server needs an update". */
     data class ServerUpdateRequired(val host: String) : AppPhase
+
+    /**
+     * The workspace on [server] is suspended or closed for billing (403 `org_suspended`).
+     * [adminUntil]: the export window's end, only for an admin while it is ahead.
+     */
+    data class OrgSuspended(val server: ServerOrigin, val contact: String?, val adminUntil: String?) : AppPhase
 }
 
 data class AppUiState(
     val phase: AppPhase = AppPhase.Starting,
     /** The calm offline line: no network, or the server did not answer (S17). */
     val offline: Boolean = false,
+    /**
+     * Signed in, the network is up, but the workspace's server does not answer: its host
+     * (web WorkspaceUnreachable). The offline line names it and offers Retry.
+     */
+    val unreachableHost: String? = null,
     /** The app lock covers everything until the user unlocks. */
     val locked: Boolean = false,
     val appLockEnabled: Boolean = false,
@@ -342,6 +364,13 @@ class AppModel(
             conn.api.clientUpdateRequired.filterNotNull().collect { setPhase(AppPhase.ClientUpdateRequired(it.message.takeIf { m -> m.isNotBlank() })) }
         }
         scope.launch {
+            conn.api.orgSuspended.filterNotNull().collect { suspension ->
+                if (_workspace.value?.server != conn.origin) return@collect
+                val admin = runCatching { conn.api.auth.grants(ORG_ADMIN_SCOPE) }.getOrDefault(false)
+                setPhase(AppPhase.OrgSuspended(conn.origin, suspension.contact, suspensionAdminUntil(suspension, admin, nowMs = System.currentTimeMillis())))
+            }
+        }
+        scope.launch {
             conn.auth.state.collect { state ->
                 if (state is AuthState.SignedOut && state.reason == SignOutReason.SESSION_ENDED) sessionEnded(conn.origin)
             }
@@ -518,11 +547,30 @@ class AppModel(
     /** "This server needs an update": back to the sign-in to pick another server. */
     fun backToSignIn() = enterOnboarding(SignInStep.SelfHosted)
 
+    /** Retry on the suspended screen: forget the refusal and open the workspace; a new 403 brings it back. */
+    fun retrySuspended() {
+        val ws = _workspace.value ?: return
+        ws.connection.api.clearOrgSuspension()
+        setPhase(AppPhase.Signed(ws.server))
+        ws.refreshHome()
+    }
+
     private fun setPhase(phase: AppPhase) = _state.update { it.copy(phase = phase) }
 
     private fun updateOffline() {
         val signedIn = _state.value.phase is AppPhase.Signed || _workspace.value != null
-        _state.update { it.copy(offline = !networkOnline.value || (signedIn && serverUnreachable.value)) }
+        val unreachable = networkOnline.value && signedIn && serverUnreachable.value
+        _state.update {
+            it.copy(
+                offline = !networkOnline.value || (signedIn && serverUnreachable.value),
+                unreachableHost = if (unreachable) _workspace.value?.server?.host.orEmpty() else null,
+            )
+        }
+    }
+
+    /** Retry on the "Can't reach your workspace" line: ask the server now. */
+    fun retryServer() {
+        _workspace.value?.refreshHome()
     }
 
     private fun signInServer(): ServerOrigin? =

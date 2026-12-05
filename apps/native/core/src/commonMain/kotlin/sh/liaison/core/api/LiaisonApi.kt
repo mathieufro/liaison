@@ -643,6 +643,14 @@ data class RetryPolicy(
 /** A 426 the server answered: the app shows "Update required" until it is updated. */
 data class ClientUpdateRequired(val minimum: String?, val message: String)
 
+/**
+ * A managed workspace suspended or closed for billing (web `lib/org-suspended.ts`): the
+ * server refused this org's credentials with 403 `org_suspended`. [accessUntil] (ISO
+ * time; admins may still export until then, null once closed) and [contact] (the billing
+ * contact the control plane pushed) come from the refusal; the app holds neither.
+ */
+data class OrgSuspension(val accessUntil: String?, val contact: String?)
+
 /** One server-sent event: its `event:` name and its `data:` text (JSON for the turn events). */
 data class SseEvent(val event: String, val data: String)
 
@@ -688,6 +696,20 @@ class LiaisonApi(
 
     /** Set by the first 426 from this server; the app shows the update screen while it is set. */
     val clientUpdateRequired: StateFlow<ClientUpdateRequired?> = updateRequired.asStateFlow()
+
+    private val suspension = MutableStateFlow<OrgSuspension?>(null)
+
+    /**
+     * Set by the first 403 `org_suspended` from this server (a REST call or the token
+     * refresh); the app shows the suspended screen while it is set. [clearOrgSuspension]
+     * lets a retry ask again.
+     */
+    val orgSuspended: StateFlow<OrgSuspension?> = suspension.asStateFlow()
+
+    /** Forget the suspension so the next call asks the server again (Retry on the screen). */
+    fun clearOrgSuspension() {
+        suspension.value = null
+    }
 
     private val refresher = Refresher { refreshToken, traceId -> presentRefreshToken(refreshToken, traceId) }
 
@@ -4582,12 +4604,22 @@ class LiaisonApi(
         }
         if (status == 429) throw ApiError.RateLimited(retryAfterSeconds(response), traceId, envelope?.code)
         logger.log(LogLevel.INFO, "$status ${route.method} ${route.path}: ${envelope?.code ?: "error"}", traceId)
+        if (status == 403 && envelope?.code == ORG_SUSPENDED_CODE && suspension.value == null) {
+            suspension.value = suspensionFrom(text)
+        }
         val timing = when (val w = envelope?.workspaceDeletion) {
             is ErrorEnvelopeErrorWorkspaceDeletionDeferred -> WorkspaceDeletionTiming.Deferred(w.afterDays.toInt())
             ErrorEnvelopeErrorWorkspaceDeletionImmediate -> WorkspaceDeletionTiming.Immediate
             null -> null
         }
         throw ApiError.Http(status, envelope?.code, message, traceId, timing, errorDetails(text))
+    }
+
+    /** `error.accessUntil` and `error.contact` of an `org_suspended` refusal; unknown shapes give nulls. */
+    private fun suspensionFrom(text: String): OrgSuspension {
+        val error = runCatching { ContractJson.parseToJsonElement(text).jsonObject["error"]?.jsonObject }.getOrNull()
+        fun field(name: String): String? = (error?.get(name) as? JsonPrimitive)?.takeIf { it.isString }?.content
+        return OrgSuspension(accessUntil = field("accessUntil"), contact = field("contact"))
     }
 
     /** `error.details`' text values (a refusal naming who holds an account), else none. */
@@ -4903,6 +4935,8 @@ class LiaisonApi(
         /** A write's idempotency key (a uuid): the same key answers the first answer. */
         const val IDEMPOTENCY_KEY_HEADER: String = "Idempotency-Key"
         private const val APP_TOOLS_PREFIX: String = "/api/app-tools/"
+        /** The 403 `error.code` of a suspended or closed workspace (shared ORG_SUSPENDED_CODE). */
+        const val ORG_SUSPENDED_CODE: String = "org_suspended"
         private const val HttpTimeoutInfinite: Long = Long.MAX_VALUE
     }
 }

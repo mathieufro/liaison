@@ -133,14 +133,27 @@ private fun StateLayout(
 }
 
 /**
+ * A signed-in workspace whose server does not answer while the device is online (web
+ * WorkspaceUnreachable): its host and a retry. Provided once by the shell, so every
+ * [OfflineBanner] says "Can't reach your workspace" instead of "offline" then.
+ */
+class UnreachableWorkspace(val host: String, val retry: () -> Unit)
+
+val LocalUnreachableWorkspace = androidx.compose.runtime.staticCompositionLocalOf<UnreachableWorkspace?> { null }
+
+/**
  * Shown above content while the device has no connection: a quiet tonal
- * strip, announced politely once by TalkBack. No red, no motion.
+ * strip, announced politely once by TalkBack. No red, no motion. When the
+ * network is up but the workspace's server does not answer
+ * ([LocalUnreachableWorkspace]), it names the host, says the person is still
+ * signed in, and offers Retry.
  */
 @Composable
 fun OfflineBanner(
     modifier: Modifier = Modifier,
     testTag: String = KitTags.OFFLINE_BANNER,
 ) {
+    val unreachable = LocalUnreachableWorkspace.current
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -156,7 +169,22 @@ fun OfflineBanner(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(LiaisonIcons.Cloud, contentDescription = null, modifier = Modifier.size(20.dp))
-            Text(stringResource(R.string.native_kit_offline), style = MaterialTheme.typography.bodyMedium)
+            if (unreachable == null) {
+                Text(stringResource(R.string.native_kit_offline), style = MaterialTheme.typography.bodyMedium)
+            } else {
+                Column(Modifier.weight(1f).testTag(KitTags.WORKSPACE_UNREACHABLE), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.kernel_workspaceUnreachable_title), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        if (unreachable.host.isNotBlank()) stringResource(R.string.kernel_workspaceUnreachable_body, unreachable.host)
+                        else stringResource(R.string.kernel_workspaceUnreachable_bodyNoHost),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                androidx.compose.material3.TextButton(
+                    onClick = unreachable.retry,
+                    modifier = Modifier.testTag(KitTags.WORKSPACE_UNREACHABLE_RETRY),
+                ) { Text(stringResource(R.string.native_kit_retry)) }
+            }
         }
     }
 }

@@ -13,6 +13,8 @@ enum AppPhase: Equatable, Sendable {
     case clientUpdateRequired(minimum: String?)
     /// The server predates native mode (S11): it needs an update.
     case serverUpdateRequired(host: String)
+    /// 403 `org_suspended`: the workspace is suspended or closed for billing (web OrgSuspendedPage).
+    case orgSuspended(OrgSuspensionInfo)
 }
 
 /// A list screen's state: the rows shown, where they came from, and the last failure.
@@ -44,6 +46,15 @@ final class AppModel {
 
     private(set) var phase: AppPhase = .launching
     private(set) var isOffline = false
+    /// The device's own network (NWPathMonitor); `isOffline` also covers a server that does not answer.
+    private(set) var networkOnline = true
+
+    /// Signed in, the network up, but the server does not answer: its host (web
+    /// WorkspaceUnreachable). The offline line names it and offers Retry.
+    var unreachableHost: String? {
+        guard isOffline, networkOnline, phase == .signedIn else { return nil }
+        return current?.host ?? ""
+    }
     private(set) var current: ServerAddress?
     private(set) var profile: Profile?
     var selectedTab: AppTab = .home
@@ -429,6 +440,15 @@ final class AppModel {
         case .serverUpdateRequired:
             phase = .serverUpdateRequired(host: host ?? "")
             return true
+        case .orgSuspended:
+            if case .orgSuspended = phase { return true }
+            phase = .orgSuspended(OrgSuspensionInfo())
+            let client = client
+            Task { [weak self] in
+                guard let info = await client?.orgSuspension(), let self, case .orgSuspended = self.phase else { return }
+                self.phase = .orgSuspended(info)
+            }
+            return true
         case .offline:
             isOffline = true
             return false
@@ -441,6 +461,7 @@ final class AppModel {
 
     /// The device's network changed (NWPathMonitor).
     func setOnline(_ online: Bool) {
+        networkOnline = online
         for address in servers.servers { servers.client(for: address).setOnline(online) }
         if online {
             let wasOffline = isOffline
@@ -453,6 +474,13 @@ final class AppModel {
     }
 
     private func markOnline() { isOffline = false }
+
+    /// Retry on the suspended screen: forget the refusal and open the tabs; a new 403 brings it back.
+    func retrySuspended() {
+        client?.clearOrgSuspension()
+        phase = .signedIn
+        Task { await refreshAll() }
+    }
 
     /// The scene became active or went to the background.
     /// `background`: the scene went to the background (`.background`), not merely inactive
