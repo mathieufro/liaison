@@ -237,7 +237,10 @@ struct AppSettingsSectionScreen: View {
             .accessibilityIdentifier("settings-calendar-choices")
         case .custom(let component, _) where model.app == "mail" && component == "MailAccounts":
             // The mailboxes, Sync Now, Disconnect and Connect live on the native mail accounts page.
-            NavigationLink(value: AppDestination.mailAccounts) {
+            // A destination view, not a path value: the section was pushed as a view (P8-F48).
+            NavigationLink {
+                if let app = model.appModel { DestinationScreen(model: app, destination: .mailAccounts) }
+            } label: {
                 Label("native.connections.manageAccounts", systemImage: "envelope")
             }
             .accessibilityIdentifier("settings-mail-accounts")
