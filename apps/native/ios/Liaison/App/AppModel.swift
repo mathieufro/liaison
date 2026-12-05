@@ -293,17 +293,15 @@ final class AppModel {
     /// items show up, and one still refreshing after the grace counts as failed.
     private func splitSources(_ fresh: Rows<AttentionRow>) -> [String] {
         let errors = fresh.sourceErrors.isEmpty
-            ? fresh.failedApps.map { AttentionSources.SourceError(app: $0, message: "") }
-            : fresh.sourceErrors.map { AttentionSources.SourceError(app: $0.app, message: $0.message) }
-        let since = attentionUpdatingSince.mapValues { KotlinLong(value: $0) }
-        let now = Int64(Date().timeIntervalSince1970 * 1000)
-        let split = AttentionSources.shared.split(errors: errors, since: since, nowMillis: now)
-        attentionUpdatingSince = split.since.mapValues { $0.int64Value }
+            ? fresh.failedApps.map { AttentionSourceError(app: $0, message: "") }
+            : fresh.sourceErrors
+        let split = AttentionSourceSplit.of(errors, since: attentionUpdatingSince)
+        attentionUpdatingSince = split.since
         attentionRecheck?.cancel()
         attentionRecheck = nil
         if !split.updating.isEmpty {
             attentionRecheck = Task { [weak self] in
-                try? await Task.sleep(for: .milliseconds(AttentionSources.shared.UPDATING_RECHECK_MS))
+                try? await Task.sleep(for: AttentionSourceSplit.recheck)
                 guard !Task.isCancelled else { return }
                 await self?.refreshHome()
             }
