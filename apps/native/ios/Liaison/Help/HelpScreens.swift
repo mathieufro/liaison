@@ -20,6 +20,15 @@ final class HelpModel {
         self.client = client ?? origin.map { HelpDocsClient(origin: $0) }
     }
 
+    #if DEBUG
+    /// Test seam: a model whose index is already read.
+    init(index: HelpDocsIndex) {
+        origin = nil
+        client = nil
+        self.index = index
+    }
+    #endif
+
     var hits: [HelpSearchHit] {
         guard let index, !query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
         return HelpDocs.shared.search(index: index, query: query, limit: 20)

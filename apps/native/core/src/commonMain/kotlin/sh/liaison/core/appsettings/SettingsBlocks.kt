@@ -139,6 +139,9 @@ enum class NativeCustomBlock(val component: String) {
 
     /** Tickets: the field whose value prefixes ticket ids, and a code per value. */
     TICKETS_ID_SEGMENTS("TicketsIdSegments"),
+
+    /** Calendar: which calendars of the connected accounts are imported, Retry for a failed import (the native Calendars screen). */
+    CALENDAR_CHOICES("CalendarChoices"),
     ;
 
     companion object {

@@ -160,7 +160,9 @@ object Routes {
     /** The tab a destination lives in. */
     fun tabOf(destination: Destination): AppTab =
         when (destination) {
-            Destination.Home, is Destination.Approval, Destination.ApprovalsList, is Destination.AttentionEntity, Destination.Help, is Destination.AppView, is Destination.Join -> AppTab.HOME
+            Destination.Home, is Destination.Approval, Destination.ApprovalsList, is Destination.AttentionEntity, is Destination.AppView, is Destination.Join -> AppTab.HOME
+            // The user docs open from Work, as on the web phone.
+            Destination.Help -> AppTab.WORK
             Destination.ThreadsList, is Destination.Thread -> AppTab.THREADS
             Destination.Work, Destination.SessionsList, is Destination.Session, Destination.TicketsInbox, is Destination.Ticket,
             Destination.Calendar, is Destination.CalendarEvent -> AppTab.WORK
@@ -286,6 +288,7 @@ object Routes {
             WorkRoute, SessionsRoute, NewSessionRoute, is SessionRoute, TicketsRoute, is TicketRoute, NewTicketRoute, CalendarRoute, is CalendarEventRoute, is CalendarEditRoute, CalendarsRoute -> AppTab.WORK
             ContactsRoute, is ContactRoute, is EditContactRoute, is MergeContactRoute, CompaniesRoute, is CompanyRoute, NewCompanyRoute -> AppTab.WORK
             sh.liaison.mobile.mail.MailRoute, is sh.liaison.mobile.mail.MailConversationRoute, is sh.liaison.mobile.mail.MailComposeRoute -> AppTab.WORK
+            sh.liaison.mobile.help.HelpRoute, is sh.liaison.mobile.help.HelpPageRoute -> AppTab.WORK
             SearchRoute -> AppTab.SEARCH
             YouRoute, is YouSectionRoute, BugReportRoute, AppSettingsIndexRoute, is AppSettingsRoute,
             sh.liaison.mobile.apphost.AppsIndexRoute, sh.liaison.mobile.apphost.AppStoreRoute -> AppTab.YOU

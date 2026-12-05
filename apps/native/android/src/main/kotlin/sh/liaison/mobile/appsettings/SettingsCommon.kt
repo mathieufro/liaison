@@ -249,6 +249,7 @@ object SettingsTags {
     const val TREE_SAVE = "settings-tree-save"
     const val TREE_DISCARD = "settings-tree-discard"
     const val CONNECTIONS = "settings-connections"
+    const val CALENDAR_CHOICES = "settings-calendar-choices"
     const val ID_SEGMENTS = "tickets-id-segment-settings"
     const val ID_SEGMENTS_BY = "tickets-id-segment-by"
     fun idSegmentCode(key: String) = "tickets-id-segment-code-$key"

@@ -61,6 +61,11 @@ object HelpDocs {
     const val BASE = "/help-docs/"
     const val SITE = "https://liaison.sh/docs/"
 
+    private val json = Json { ignoreUnknownKeys = true }
+
+    /** An index in the bundle's JSON (the apps' tests and stand-ins decode it, never hand-build). */
+    fun indexOfJson(text: String): HelpDocsIndex = json.decodeFromString(HelpDocsIndex.serializer(), text)
+
     /** The bundle file of the page at [url] ("" is the landing page). */
     fun pageFile(url: String): String = "${BASE}pages/${if (url == "") "index" else url}.json"
 

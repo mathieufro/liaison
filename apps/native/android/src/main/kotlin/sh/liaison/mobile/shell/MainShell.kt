@@ -146,6 +146,7 @@ private fun ownTab(entry: NavBackStackEntry): AppTab? {
             d.hasRoute(sh.liaison.mobile.contacts.CompaniesRoute::class) || d.hasRoute(sh.liaison.mobile.contacts.CompanyRoute::class) ||
             d.hasRoute(sh.liaison.mobile.contacts.NewCompanyRoute::class) -> AppTab.WORK
         sh.liaison.mobile.projects.isProjectsDestination(d) -> AppTab.WORK
+        d.hasRoute(sh.liaison.mobile.help.HelpRoute::class) || d.hasRoute(sh.liaison.mobile.help.HelpPageRoute::class) -> AppTab.WORK
         sh.liaison.mobile.admin.isAdminDestination(d) -> AppTab.YOU
         sh.liaison.mobile.dashboards.isDashboardsDestination(d) -> AppTab.WORK
         sh.liaison.mobile.agents.isAgentsDestination(d) -> AppTab.WORK
@@ -535,6 +536,7 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
             AppSettingsHost(
                 workspace, route.app, route.section, offline, onBack = { navController.popBackStack() }, nav = navController,
                 onOpenAccounts = { navController.navigate(sh.liaison.mobile.connections.ConnectionsRoute(sh.liaison.core.connections.ConnectionsSection.CONNECTORS.id, route.app)) },
+                onOpenCalendars = { navController.navigate(CalendarsRoute) },
             )
         }
         composable<YouSectionRoute> { e ->
