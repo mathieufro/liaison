@@ -216,6 +216,11 @@ const LISTED = new Map<string, string>([
   ["shopify:variants_market_price", `the store's prices: ${NONE}`],
   ["shopify:inventory_levels_list", `stock counts: ${NONE}`],
   ["shopify:inventory_value", `a stock value: ${NONE}`],
+  ["shopify:stock_by_code", `stock counts per product code: ${NONE}`],
+  [
+    "shopify:orders_noncanonical_lines",
+    `order numbers, the store's own line titles and SKUs, and the swap to make: ${NONE}`,
+  ],
   ["shopify:repeat_rate", `an aggregate rate: ${NONE}`],
   ["shopify:shipping_rules_get", `the shipping policy the org set: ${NONE}`],
   [

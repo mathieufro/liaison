@@ -1032,13 +1032,21 @@ async function authorContext(ctx: PassCtx): Promise<UserContext | null> {
   return loadRequesterContext(ctx.orgId, id, "table-sync-author")
 }
 
+/** An active member of the org (never an external user): the only people a sync acts for. */
 export async function isActiveMember(orgId: string, userId: string): Promise<boolean> {
   if (!UUID_RE.test(userId)) return false
   const [u] = await withPrivilegedDb(orgId, "table-sync-member", (tx) =>
     tx
       .select({ id: users.id })
       .from(users)
-      .where(and(eq(users.id, userId), eq(users.orgId, orgId), eq(users.status, "active")))
+      .where(
+        and(
+          eq(users.id, userId),
+          eq(users.orgId, orgId),
+          eq(users.status, "active"),
+          eq(users.userType, "member"),
+        ),
+      )
       .limit(1),
   )
   return Boolean(u)
