@@ -47,13 +47,13 @@ final class AppSettingsTests: XCTestCase {
     func testAConnectionsSecretsBlockOpensItsWebSectionInsteadOfAskingForAnUpdate() {
         let json = JSONValue.parse(#"""
         {"sections":[{"id":"webhook","title":"Webhook","scope":"org","blocks":[
-          {"block":"appSecrets","connection":"stripe"},
-          {"block":"appSecrets","connection":"stripe","fallback":{"text":"Set the secret on the web.","href":"/settings/apps/stripe"}}]}]}
+          {"block":"appSecrets","connection":"payments"},
+          {"block":"appSecrets","connection":"payments","fallback":{"text":"Set the secret on the web.","href":"/settings/apps/payments"}}]}]}
         """#)!
-        let blocks = SettingsMapping.page(app: "stripe", json: json).first!.blocks
-        XCTAssertEqual(blocks[0], .appSecrets(connection: "stripe", fallback: nil),
+        let blocks = SettingsMapping.page(app: "payments", json: json).first!.blocks
+        XCTAssertEqual(blocks[0], .appSecrets(connection: "payments", fallback: nil),
                        "a block every server sends is never shown as one that needs a newer app")
-        XCTAssertEqual(blocks[1], .appSecrets(connection: "stripe", fallback: SettingsFallback(text: "Set the secret on the web.", href: "/settings/apps/stripe")))
+        XCTAssertEqual(blocks[1], .appSecrets(connection: "payments", fallback: SettingsFallback(text: "Set the secret on the web.", href: "/settings/apps/payments")))
     }
 
     func testOrgSectionsShowOnlyWithTheirAdminScope() async throws {

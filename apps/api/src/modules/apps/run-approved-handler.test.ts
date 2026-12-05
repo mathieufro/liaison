@@ -13,6 +13,9 @@ import {
   refusedBeforeEffect,
   runApprovedToolHandler,
 } from "~/modules/apps/run-approved-handler"
+import { seedContext } from "~/seed/context"
+import { seedApprovalRequests } from "~/seed/factories/approvals/requests"
+import * as minimal from "~/seed/tiers/minimal"
 
 function user(scopes: string[], dimensionGrants: Record<string, string[]> = {}): UserContext {
   return { actorType: "user", userId: "u1", orgId: "o1", scopes, dimensionGrants }
@@ -102,10 +105,12 @@ describe("runApprovedToolHandler authorizes on the tool's resolved scope set", (
   // single `scope`, which such a tool does not have, so every approval of it was
   // refused ("neither the requester nor the approver holds scope undefined"),
   // whoever approved: every Boxtal shipment stopped at its approval.
-  const ORG = crypto.randomUUID()
-  const APP = `rq${ORG.slice(0, 6)}`
+  // The tool is registered per run under a fixed app name; the org and requester are a real
+  // workspace's (the factories), so the execution row the handler writes has its approval.
+  const APP = `rq${crypto.randomUUID().slice(0, 6)}`
   const TOOL = "ship_it"
-  const REQUESTER = crypto.randomUUID()
+  let ORG = ""
+  let REQUESTER = ""
 
   function ctx(userId: string, scopes: string[]): UserContext {
     return { actorType: "user", userId, orgId: ORG, scopes, dimensionGrants: {} }
@@ -113,21 +118,23 @@ describe("runApprovedToolHandler authorizes on the tool's resolved scope set", (
 
   /** A real approval of the tool, as a parked card holds it: its execution row needs one. */
   async function approvalRow(): Promise<{ approvalRequestId: string; threadId: string }> {
-    const [thread] =
-      await sql`INSERT INTO kernel.threads (id, org_id, handle, title, type, created_by)
-      VALUES (gen_random_uuid(), ${ORG}, ${`approval-${crypto.randomUUID()}`}, 'Approval', 'approval', ${REQUESTER})
-      RETURNING id`
-    const [approval] = await sql`INSERT INTO kernel.approval_requests (
-        id, org_id, handle, thread_id, originating_thread_id, tool_name,
-        tool_params, current_payload, expires_at, notify_user_ids, requested_by, status, summary,
-        proposing_turn_scopes
-      ) VALUES (
-        gen_random_uuid(), ${ORG}, ${`APR-${crypto.randomUUID().slice(0, 8)}`}, ${thread!.id},
-        ${thread!.id}, ${`${APP}:${TOOL}`}, '{}'::jsonb, '{}'::jsonb, now() + INTERVAL '30 minutes',
-        ARRAY[${REQUESTER}::uuid], ${REQUESTER}, 'approving', '{}'::jsonb,
-        '{}'::text[]
-      ) RETURNING id`
-    return { approvalRequestId: approval!.id, threadId: thread!.id }
+    const threadId = await minimal.thread(ORG, REQUESTER, { title: "Approval" })
+    const approvalRequestId = crypto.randomUUID()
+    await seedApprovalRequests(seedContext({ orgId: ORG, now: new Date() }), [
+      {
+        id: approvalRequestId,
+        handle: `APR-${approvalRequestId.slice(0, 8)}`,
+        threadId,
+        toolName: `${APP}:${TOOL}`,
+        payload: {},
+        requestedBy: REQUESTER,
+        agentId: null,
+        notifyUserIds: [REQUESTER],
+        status: "pending",
+        createdAt: new Date(),
+      },
+    ])
+    return { approvalRequestId, threadId }
   }
 
   async function run(requesterScopes: string[], deciderScopes?: string[]) {
@@ -145,10 +152,9 @@ describe("runApprovedToolHandler authorizes on the tool's resolved scope set", (
   }
 
   beforeAll(async () => {
-    await sql`INSERT INTO kernel.organizations (id, name, slug)
-      VALUES (${ORG}, 'Approved scope set', ${`approved-scope-${ORG.slice(0, 8)}`})`
-    await sql`INSERT INTO kernel.users (id, org_id, email, name, status, password_hash, auth_version, permission_version)
-      VALUES (${REQUESTER}, ${ORG}, ${`requester-${ORG.slice(0, 8)}@test.com`}, 'Requester', 'active', 'hash', 1, 1)`
+    const org = await minimal.secondOrg({ name: "Approved scope set" })
+    ORG = org.orgId
+    REQUESTER = org.adminUserId
     toolRegistry.set([ORG, APP, TOOL], {
       appName: APP,
       name: TOOL,
@@ -157,14 +163,7 @@ describe("runApprovedToolHandler authorizes on the tool's resolved scope set", (
       handler: async () => ({ ok: true }),
     } as never)
   })
-  afterAll(async () => {
-    toolRegistry.deleteByPrefix([ORG])
-    await sql`DELETE FROM kernel.approved_handler_executions WHERE org_id = ${ORG}`
-    await sql`DELETE FROM kernel.approval_requests WHERE org_id = ${ORG}`
-    await sql`DELETE FROM kernel.threads WHERE org_id = ${ORG}`
-    await sql`DELETE FROM kernel.users WHERE org_id = ${ORG}`
-    await sql`DELETE FROM kernel.organizations WHERE id = ${ORG}`
-  })
+  afterAll(() => toolRegistry.deleteByPrefix([ORG]))
 
   const succeeded = async () =>
     (
