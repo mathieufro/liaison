@@ -192,6 +192,11 @@ data class CompanyDetailActions(
     val searchPeople: suspend (String) -> List<ListContactsDataItem> = { emptyList() },
     val onInvite: (String, String) -> Unit = { _, _ -> },
     val onEndAccess: (ListPortalPeopleDataItem) -> Unit = {},
+    /** Client portal (web CompanyPortalSection): reset a person's second step, the sign-in rule, end and restore. */
+    val onResetTotp: (ListPortalPeopleDataItem) -> Unit = {},
+    val onRequireTotp: (Boolean) -> Unit = {},
+    val onEndPortal: (String) -> Unit = {},
+    val onRestorePortal: () -> Unit = {},
     val onDelete: () -> Unit = {},
     val onShare: () -> Unit = {},
     val onMergeWith: () -> Unit = {},
@@ -298,6 +303,7 @@ private fun CompanyOverview(c: ListCompaniesDataItem, state: CompanyDetailState,
     var adding by remember { mutableStateOf(false) }
     var inviting by remember { mutableStateOf(false) }
     var ending by remember { mutableStateOf<ListPortalPeopleDataItem?>(null) }
+    var endingAll by remember { mutableStateOf(false) }
     LazyColumn(Modifier.fillMaxSize()) {
         item(key = "duplicate") { DuplicatePanel(state, can, actions) }
         item(key = "visibility") {
@@ -339,7 +345,12 @@ private fun CompanyOverview(c: ListCompaniesDataItem, state: CompanyDetailState,
             item(key = "portal.head") { SectionTitle(stringResource(R.string.portal_staff_title), Modifier.testTag(ContactsTags.COMPANY_PORTAL)) }
             val people = state.portal.people
             when {
-                c.portalEndedAt != null -> item(key = "portal.ended") { QuietLine(stringResource(R.string.portal_staff_endedState)) }
+                c.portalEndedAt != null -> item(key = "portal.ended") {
+                    QuietLine(stringResource(R.string.portal_staff_endedState))
+                    TextButton(onClick = actions.onRestorePortal, modifier = Modifier.padding(horizontal = 8.dp).testTag(ContactsTags.COMPANY_PORTAL_RESTORE)) {
+                        Text(stringResource(R.string.portal_staff_restore))
+                    }
+                }
                 people == null && state.portal.failed -> item(key = "portal.failed") { QuietLine(stringResource(R.string.native_shell_loadFailed)) }
                 people == null -> item(key = "portal.loading") { QuietLine(stringResource(R.string.contacts_companies_loading)) }
                 else -> {
@@ -354,6 +365,11 @@ private fun CompanyOverview(c: ListCompaniesDataItem, state: CompanyDetailState,
                                         overline = stringResource(if (p.lastSignInAt != null) R.string.portal_staff_hasSignedIn else R.string.portal_staff_invitedState),
                                     )
                                 }
+                                if (p.lastSignInAt != null) {
+                                    TextButton(onClick = { actions.onResetTotp(p) }, modifier = Modifier.testTag(ContactsTags.portalResetTotp(p.userId))) {
+                                        Text(stringResource(R.string.portal_staff_resetTotp))
+                                    }
+                                }
                                 TextButton(onClick = { ending = p }, modifier = Modifier.testTag(ContactsTags.portalEnd(p.userId))) {
                                     Text(stringResource(if (p.lastSignInAt != null) R.string.portal_staff_remove else R.string.portal_staff_cancelInvite))
                                 }
@@ -363,6 +379,19 @@ private fun CompanyOverview(c: ListCompaniesDataItem, state: CompanyDetailState,
                     item(key = "portal.invite") {
                         TextButton(onClick = { inviting = true }, modifier = Modifier.padding(horizontal = 8.dp).testTag(ContactsTags.COMPANY_PORTAL_INVITE)) { Text(stringResource(R.string.portal_staff_invite)) }
                         QuietLine(stringResource(R.string.portal_staff_sameForAll))
+                    }
+                    state.portal.signInRequired?.let { required ->
+                        item(key = "portal.signIn") {
+                            SectionTitle(stringResource(R.string.portal_staff_signInOptions))
+                            TextButton(onClick = { actions.onRequireTotp(!required) }, modifier = Modifier.padding(horizontal = 8.dp).testTag(ContactsTags.COMPANY_PORTAL_SIGN_IN)) {
+                                Text(stringResource(if (required) R.string.portal_staff_optionalTotp else R.string.portal_staff_requireTotp))
+                            }
+                        }
+                    }
+                    item(key = "portal.end") {
+                        TextButton(onClick = { endingAll = true }, modifier = Modifier.padding(horizontal = 8.dp).testTag(ContactsTags.COMPANY_PORTAL_END)) {
+                            Text(stringResource(R.string.portal_staff_end), color = MaterialTheme.colorScheme.error)
+                        }
                     }
                 }
             }
@@ -394,6 +423,25 @@ private fun CompanyOverview(c: ListCompaniesDataItem, state: CompanyDetailState,
     }
     if (adding) AddPersonSheet(search = actions.searchPeople, onDismiss = { adding = false }, onPick = { adding = false; actions.onAddPerson(it) })
     if (inviting) InviteSheet(onDismiss = { inviting = false }, onSend = { n, e -> inviting = false; actions.onInvite(n, e) })
+    if (endingAll) {
+        var reason by remember { mutableStateOf("") }
+        LiaisonAlertDialog(
+            onDismissRequest = { endingAll = false },
+            title = { Text(stringResource(R.string.portal_staff_end)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.portal_staff_endExplain))
+                    OutlinedTextField(
+                        reason, { reason = it.take(500) },
+                        label = { Text(stringResource(R.string.portal_staff_endReason)) },
+                        modifier = Modifier.fillMaxWidth().testTag(ContactsTags.COMPANY_PORTAL_END_REASON),
+                    )
+                }
+            },
+            confirmButton = { TextButton(onClick = { endingAll = false; actions.onEndPortal(reason) }, modifier = Modifier.testTag(ContactsTags.COMPANY_PORTAL_END_CONFIRM)) { Text(stringResource(R.string.portal_staff_endConfirm)) } },
+            dismissButton = { TextButton(onClick = { endingAll = false }) { Text(stringResource(R.string.portal_staff_cancel)) } },
+        )
+    }
     ending?.let { p ->
         LiaisonAlertDialog(
             onDismissRequest = { ending = null },

@@ -188,6 +188,37 @@ class ContactsUiTest {
     }
 
     @Test
+    fun theClientPortalControlsAreTheWebs() {
+        val asked = mutableListOf<String>()
+        val people = ContactsFixtures.portalPeople
+        val signedIn = people.first { it.lastSignInAt != null }
+        var state by androidx.compose.runtime.mutableStateOf(
+            CompanyDetailState(company = ContactsFixtures.company("co1", "Halden Studio"), loading = false, portal = PortalState(people, signInRequired = false)),
+        )
+        val actions = sh.liaison.mobile.contacts.CompanyDetailActions(
+            onResetTotp = { asked += "reset:${it.userId}" },
+            onRequireTotp = { asked += "require:$it" },
+            onEndPortal = { asked += "end:$it" },
+            onRestorePortal = { asked += "restore" },
+        )
+        set { CompanyDetailScreen(state, offline = false, can = CompanyAbilities(write = true, portalAdmin = true), actions = actions) }
+        scrollTo(ContactsTags.portalResetTotp(signedIn.userId))
+        compose.onNodeWithTag(ContactsTags.portalResetTotp(signedIn.userId)).performClick()
+        scrollTo(ContactsTags.COMPANY_PORTAL_SIGN_IN)
+        compose.onNodeWithText("Require it").performClick()
+        scrollTo(ContactsTags.COMPANY_PORTAL_END)
+        compose.onNodeWithTag(ContactsTags.COMPANY_PORTAL_END).performClick()
+        compose.onNodeWithTag(ContactsTags.COMPANY_PORTAL_END_REASON).performTextInput("Contract over")
+        compose.onNodeWithTag(ContactsTags.COMPANY_PORTAL_END_CONFIRM).performClick()
+        assertEquals(listOf("reset:${signedIn.userId}", "require:true", "end:Contract over"), asked)
+        // Ended: the one act left is to give access again.
+        state = state.copy(company = ContactsFixtures.company("co1", "Halden Studio").copy(portalEndedAt = "2026-12-01T10:00:00Z"))
+        scrollTo(ContactsTags.COMPANY_PORTAL_RESTORE)
+        compose.onNodeWithTag(ContactsTags.COMPANY_PORTAL_RESTORE).performClick()
+        assertEquals("restore", asked.last())
+    }
+
+    @Test
     fun theDuplicatePanelMergesOrKeepsApartAndSaysWhatWillHappen() {
         val dup = sh.liaison.core.contacts.CompanyDuplicate("co2", "Halden", sh.liaison.core.contacts.DuplicateSignal.SAME_DOMAIN)
         var state by androidx.compose.runtime.mutableStateOf(CompanyDetailState(company = ContactsFixtures.company("co1", "Halden Studio"), loading = false, duplicates = listOf(dup)))

@@ -234,8 +234,7 @@ private fun CompanyNotices(model: CompanyDetailModel, toasts: SnackbarHostState)
                     CompanyNotice.Offline -> res.getString(R.string.native_contacts_offlineRefused)
                     CompanyNotice.Failed -> res.getString(R.string.native_contacts_actionFailed)
                     is CompanyNotice.PersonAdded -> res.getString(R.string.contacts_companies_addPersonDone, n.name, n.company)
-                    is CompanyNotice.Invited -> res.getString(R.string.portal_staff_invited, n.name, n.email)
-                    is CompanyNotice.Removed -> res.getString(R.string.portal_staff_removed, n.name)
+                    is CompanyNotice.Portal -> res.getString(portalLineRes(n.line.key), *n.line.values.values.toTypedArray())
                     is CompanyNotice.Merged -> res.getString(R.string.contacts_companies_mergeDone, n.source, n.target)
                     CompanyNotice.MergeFailed -> res.getString(R.string.contacts_companies_mergeFailed)
                     CompanyNotice.MergePending -> res.getString(R.string.native_appSettings_pending)
@@ -458,6 +457,10 @@ private fun CompanyHost(nav: NavController, workspace: WorkspaceModel, companyId
             searchPeople = model::peopleCandidates,
             onInvite = model::invite,
             onEndAccess = model::endAccess,
+            onResetTotp = model::resetTotp,
+            onRequireTotp = model::setRequireTotp,
+            onEndPortal = model::endPortal,
+            onRestorePortal = model::restorePortal,
             onDelete = model::delete,
             onShare = { sharing = true },
             onMergeWith = { nav.navigate(MergeCompanyRoute(companyId)) },
@@ -469,4 +472,16 @@ private fun CompanyHost(nav: NavController, workspace: WorkspaceModel, companyId
             mergeKeeps = { model.mergePlan()?.second?.name },
         ),
     )
+}
+
+/** The string of a Client portal line (core PortalLine keys; values in the English order). */
+private fun portalLineRes(key: String): Int = when (key) {
+    "portal.staff.invited" -> R.string.portal_staff_invited
+    "portal.staff.removed" -> R.string.portal_staff_removed
+    "portal.staff.totpReset" -> R.string.portal_staff_totpReset
+    "portal.staff.totpRequired" -> R.string.portal_staff_totpRequired
+    "portal.staff.totpOptional" -> R.string.portal_staff_totpOptional
+    "portal.staff.ended" -> R.string.portal_staff_ended
+    "portal.staff.restored" -> R.string.portal_staff_restored
+    else -> R.string.portal_staff_failed
 }

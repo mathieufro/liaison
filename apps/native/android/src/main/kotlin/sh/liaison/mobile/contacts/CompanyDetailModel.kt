@@ -21,7 +21,8 @@ import sh.liaison.core.contacts.CompanyDuplicatesClient
 import sh.liaison.core.contacts.CompanyMerge
 import sh.liaison.core.contacts.CompanyWrite
 import sh.liaison.core.contacts.MergeCandidate
-import sh.liaison.core.contract.InvitePortalPersonRequest
+import sh.liaison.core.contacts.PortalAdminClient
+import sh.liaison.core.contacts.PortalLine
 import sh.liaison.core.contract.ListCompaniesDataItem
 import sh.liaison.core.contract.ListContactGroupMembersDataItem
 import sh.liaison.core.contract.ListContactsDataItem
@@ -35,6 +36,8 @@ data class PortalState(
     val people: List<ListPortalPeopleDataItem>? = null,
     val failed: Boolean = false,
     val log: List<ListPortalAccessLogDataItem>? = null,
+    /** The company's sign-in rule: a second step required (true), optional (false), or not read. */
+    val signInRequired: Boolean? = null,
 )
 
 data class CompanyDetailState(
@@ -256,7 +259,8 @@ class CompanyDetailModel(
             try {
                 val people = api.listPortalPeople(companyId)
                 val log = if (logs) runCatching { api.listPortalAccessLog(companyId) }.getOrNull() else null
-                _state.update { it.copy(portal = PortalState(people, false, log)) }
+                val signIn = portal.signInRequired(companyId)
+                _state.update { it.copy(portal = PortalState(people, false, log, signIn)) }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: ApiError) {
@@ -299,20 +303,32 @@ class CompanyDetailModel(
             emptyList()
         }
 
-    fun invite(name: String, email: String) =
+    private val portal get() = PortalAdminClient(api)
+
+    /** A Client portal act (web CompanyPortalSection): the server's answer said as the web says it. */
+    private fun portalAct(reloadCompany: Boolean = false, block: suspend () -> PortalLine) =
         write {
-            val invited = api.invitePortalPerson(companyId, InvitePortalPersonRequest(email = email.trim(), name = name.trim()))
-            _notices.tryEmit(CompanyNotice.Invited(invited.name, invited.email))
+            _notices.tryEmit(CompanyNotice.Portal(block()))
+            if (reloadCompany) load()
             loadPortal(portalLogs)
         }
 
-    /** Ends one person's portal access (web "Remove" / "End access" for a person). */
-    fun endAccess(person: ListPortalPeopleDataItem) =
-        write {
-            api.removePortalPerson(companyId, person.userId)
-            _notices.tryEmit(CompanyNotice.Removed(person.name))
-            loadPortal(portalLogs)
-        }
+    fun invite(name: String, email: String) = portalAct { portal.invite(companyId, name, email) }
+
+    /** Ends one person's portal access (web "Remove", or "Cancel invitation" before they signed in). */
+    fun endAccess(person: ListPortalPeopleDataItem) = portalAct { portal.remove(companyId, person.userId, person.name) }
+
+    /** "Reset second step": they set it up again at their next sign-in. */
+    fun resetTotp(person: ListPortalPeopleDataItem) = portalAct { portal.resetTotp(companyId, person.userId, person.name) }
+
+    /** The company's sign-in rule: "Require it" / "Make it optional". */
+    fun setRequireTotp(require: Boolean) = portalAct { portal.setRequireTotp(companyId, require) }
+
+    /** "End access" for the whole company, with an optional reason. */
+    fun endPortal(reason: String) = portalAct(reloadCompany = true) { portal.end(companyId, reason) }
+
+    /** "Give access again" after an end. */
+    fun restorePortal() = portalAct(reloadCompany = true) { portal.restore(companyId) }
 
     fun delete() =
         write {
@@ -351,8 +367,8 @@ sealed interface CompanyNotice {
     data object Offline : CompanyNotice
     data object Failed : CompanyNotice
     data class PersonAdded(val name: String, val company: String) : CompanyNotice
-    data class Invited(val name: String, val email: String) : CompanyNotice
-    data class Removed(val name: String) : CompanyNotice
+    /** A Client portal act's line (`portal.staff.*`, with its values). */
+    data class Portal(val line: PortalLine) : CompanyNotice
 
     data class Merged(val source: String, val target: String) : CompanyNotice
 
