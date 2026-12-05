@@ -221,6 +221,12 @@ struct AppSettingsSectionScreen: View {
         case .connections(let c):
             // The app's accounts on the native connector page (T5.7), with Connect and Disconnect.
             ConnectionsBlockRow(app: model.app, fallback: c.fallback, id: id) { openPath(c.fallback?.href ?? "/settings/apps/\(model.app)") }
+        case .custom(let component, _) where model.app == "calendar" && component == "CalendarChoices":
+            // The calendars to sync and Retry live on the native Calendars screen.
+            NavigationLink(value: AppDestination.calendarSettings) {
+                Label("calendar.calendarsToSync", systemImage: "calendar")
+            }
+            .accessibilityIdentifier("settings-calendar-choices")
         case .custom(let component, _) where model.app == "tickets" && component == "TicketsIdSegments":
             TicketsIdSegmentsView(model: TicketsIdSegmentsModel(service: model.service, isOffline: { [model] in model.isOffline }))
         case .custom(let component, _) where model.app == "tickets" && component == "TicketsInboxRouting":

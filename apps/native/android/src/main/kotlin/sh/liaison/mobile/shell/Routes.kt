@@ -160,7 +160,9 @@ object Routes {
     /** The tab a destination lives in. */
     fun tabOf(destination: Destination): AppTab =
         when (destination) {
-            Destination.Home, is Destination.Approval, Destination.ApprovalsList, is Destination.AttentionEntity, Destination.Help, is Destination.AppView, is Destination.Join -> AppTab.HOME
+            Destination.Home, is Destination.Approval, Destination.ApprovalsList, is Destination.AttentionEntity, is Destination.AppView, is Destination.Join -> AppTab.HOME
+            // The user docs open from Work, as on the web phone.
+            Destination.Help -> AppTab.WORK
             Destination.ThreadsList, is Destination.Thread -> AppTab.THREADS
             Destination.Work, Destination.SessionsList, is Destination.Session, Destination.TicketsInbox, is Destination.Ticket,
             Destination.Calendar, is Destination.CalendarEvent -> AppTab.WORK
@@ -206,7 +208,7 @@ object Routes {
             is Destination.Ticket -> ElsewhereRoute("ticket", AppTab.WORK, destination.ticketId, webPath = "/tickets/${destination.ticketId}")
             // The web's Home lists the item and opens it: Open in browser goes there.
             is Destination.AttentionEntity -> ElsewhereRoute("attention", AppTab.HOME, "${destination.app}/${destination.entityType}/${destination.entityId}", webPath = "/")
-            Destination.Help -> ElsewhereRoute("help", AppTab.HOME)
+            Destination.Help -> sh.liaison.mobile.help.HelpRoute
             is Destination.AppView -> sh.liaison.mobile.apphost.AddOnViewRoute(destination.path)
             // Never pushed: AppModel opens the server's join page in the browser instead.
             is Destination.Join -> ElsewhereRoute("join", AppTab.HOME)
@@ -225,9 +227,7 @@ object Routes {
             Destination.ProjectsCapacity -> sh.liaison.mobile.projects.CapacityRoute
             is Destination.ProjectTimesheet -> sh.liaison.mobile.projects.TimesheetRoute(destination.projectId)
             is Destination.ProjectReconcile -> sh.liaison.mobile.projects.ReconcileRoute(destination.reconciliationId)
-            // The automations list reads the routine routes, which land with P5: the web meanwhile.
-            is Destination.ProjectAutomations ->
-                ElsewhereRoute("automations", AppTab.WORK, destination.projectId, webPath = "/projects/automations/${destination.projectId}")
+            is Destination.ProjectAutomations -> sh.liaison.mobile.projects.AutomationsRoute(destination.projectId)
             is Destination.Agent -> sh.liaison.mobile.agents.AgentRoute(destination.handle, destination.tab)
             Destination.KnowledgeHome -> sh.liaison.mobile.knowledge.KnowledgeHomeRoute
             is Destination.KnowledgeDocument -> sh.liaison.mobile.knowledge.KnowledgeDocumentRoute(destination.documentId)
@@ -288,6 +288,7 @@ object Routes {
             WorkRoute, SessionsRoute, NewSessionRoute, is SessionRoute, TicketsRoute, is TicketRoute, NewTicketRoute, CalendarRoute, is CalendarEventRoute, is CalendarEditRoute, CalendarsRoute -> AppTab.WORK
             ContactsRoute, is ContactRoute, is EditContactRoute, is MergeContactRoute, CompaniesRoute, is CompanyRoute, NewCompanyRoute -> AppTab.WORK
             sh.liaison.mobile.mail.MailRoute, is sh.liaison.mobile.mail.MailConversationRoute, is sh.liaison.mobile.mail.MailComposeRoute -> AppTab.WORK
+            sh.liaison.mobile.help.HelpRoute, is sh.liaison.mobile.help.HelpPageRoute -> AppTab.WORK
             SearchRoute -> AppTab.SEARCH
             YouRoute, is YouSectionRoute, BugReportRoute, AppSettingsIndexRoute, is AppSettingsRoute,
             sh.liaison.mobile.apphost.AppsIndexRoute, sh.liaison.mobile.apphost.AppStoreRoute -> AppTab.YOU
