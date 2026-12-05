@@ -7165,10 +7165,14 @@
       "source": "apps/native/contract/routes.json:1586",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names days_off_list)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names days_off_list)"
       }
     },
     {
@@ -7177,10 +7181,14 @@
       "source": "apps/native/contract/routes.json:1591",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names days_off_remove)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names days_off_remove)"
       }
     },
     {
@@ -7189,10 +7197,14 @@
       "source": "apps/native/contract/routes.json:1596",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names days_off_set)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names days_off_set)"
       }
     },
     {
@@ -7245,10 +7257,14 @@
       "source": "apps/native/contract/routes.json:1601",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names labels.archive)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names labels.archive)"
       }
     },
     {
@@ -7257,10 +7273,14 @@
       "source": "apps/native/contract/routes.json:1606",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names labels.create)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names labels.create)"
       }
     },
     {
@@ -7285,10 +7305,14 @@
       "source": "apps/native/contract/routes.json:1611",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names labels.reorder)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names labels.reorder)"
       }
     },
     {
@@ -7297,10 +7321,14 @@
       "source": "apps/native/contract/routes.json:1616",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names labels.tree)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names labels.tree)"
       }
     },
     {
@@ -7309,10 +7337,14 @@
       "source": "apps/native/contract/routes.json:1621",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names labels.update)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names labels.update)"
       }
     },
     {
@@ -7373,10 +7405,14 @@
       "source": "apps/native/contract/routes.json:1566",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names time_settings_get)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names time_settings_get)"
       }
     },
     {
@@ -7449,10 +7485,14 @@
       "source": "apps/native/contract/routes.json:1366",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names apiKeys.create)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names apiKeys.create)"
       }
     },
     {
@@ -7461,10 +7501,14 @@
       "source": "apps/native/contract/routes.json:1371",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names apiKeys.list)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names apiKeys.list)"
       }
     },
     {
@@ -7473,10 +7517,14 @@
       "source": "apps/native/contract/routes.json:1376",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names apiKeys.revoke)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names apiKeys.revoke)"
       }
     },
     {
@@ -7501,10 +7549,14 @@
       "source": "apps/native/contract/routes.json:1381",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names categories.archive)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names categories.archive)"
       }
     },
     {
@@ -7513,10 +7565,14 @@
       "source": "apps/native/contract/routes.json:1386",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names categories.create)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names categories.create)"
       }
     },
     {
@@ -7541,10 +7597,14 @@
       "source": "apps/native/contract/routes.json:1391",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names categories.reorder)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names categories.reorder)"
       }
     },
     {
@@ -7553,10 +7613,14 @@
       "source": "apps/native/contract/routes.json:1396",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names categories.tree)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names categories.tree)"
       }
     },
     {
@@ -7565,10 +7629,14 @@
       "source": "apps/native/contract/routes.json:1401",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names categories.update)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names categories.update)"
       }
     },
     {
@@ -7717,10 +7785,14 @@
       "source": "apps/native/contract/routes.json:1406",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller ios code names idSegment.get"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller android code names idSegment.get"
       }
     },
     {
@@ -7729,10 +7801,14 @@
       "source": "apps/native/contract/routes.json:1411",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller ios code names idSegment.set"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller android code names idSegment.set"
       }
     },
     {
@@ -7757,10 +7833,14 @@
       "source": "apps/native/contract/routes.json:1416",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller ios code names inboxes.create"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller android code names inboxes.create"
       }
     },
     {
@@ -7769,10 +7849,14 @@
       "source": "apps/native/contract/routes.json:1421",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller ios code names inboxes.disconnect"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller android code names inboxes.disconnect"
       }
     },
     {
@@ -7797,10 +7881,14 @@
       "source": "apps/native/contract/routes.json:1296",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller ios code names inboxes.update"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller android code names inboxes.update"
       }
     },
     {
@@ -11035,7 +11123,7 @@
           "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
         ]
       },
-      "note": "Both apps: the S30 fallback (the section's line + Open in browser), as the charter's finding allows. The read-only source and client-id lines need GET /api/settings/integrations/google in the native contract: blocked by the product freeze (ops freeze 2026-12-05): apps/api registration."
+      "note": "Both apps: the S30 fallback (the section's line + Open in browser), as the charter's finding allows. The read-only source and client-id lines need GET /api/settings/integrations/google in the native contract: blocked while apps/api is frozen (2026-12-05): apps/api registration."
     },
     {
       "id": "app-settings:mail:providers",
@@ -12406,7 +12494,7 @@
       "android": {
         "status": "planned"
       },
-      "note": "BLOCKED by the product freeze (ops freeze 2026-12-05): POST /api/auth/totp/setup and /totp/confirm are not in the native contract (apps/api registration needed). Security shows the 2FA state read-only. Not built."
+      "note": "BLOCKED while apps/api is frozen (2026-12-05): POST /api/auth/totp/setup and /totp/confirm are not in the native contract (apps/api registration needed). Security shows the 2FA state read-only. Not built."
     },
     {
       "id": "gate:server-update-required",
@@ -13797,7 +13885,7 @@
           "The waiting screen offers a way to pay or names a plan"
         ]
       },
-      "note": "iOS join: no invite-accept route is in the native contract (apps/api registration needed); join opens the web. BLOCKED by the product freeze (ops freeze 2026-12-05):"
+      "note": "iOS join: no invite-accept route is in the native contract (apps/api registration needed); join opens the web. BLOCKED while apps/api is frozen (2026-12-05)."
     },
     {
       "id": "route:/reset-password",
@@ -13810,7 +13898,7 @@
       "android": {
         "status": "planned"
       },
-      "note": "BLOCKED by the product freeze (ops freeze 2026-12-05): no password-reset route is in the native contract (apps/api registration needed). Not built."
+      "note": "BLOCKED while apps/api is frozen (2026-12-05): no password-reset route is in the native contract (apps/api registration needed). Not built."
     },
     {
       "id": "route:/reset-password/confirm",
@@ -13823,7 +13911,7 @@
       "android": {
         "status": "planned"
       },
-      "note": "BLOCKED by the product freeze (ops freeze 2026-12-05): no password-reset route is in the native contract (apps/api registration needed). Not built."
+      "note": "BLOCKED while apps/api is frozen (2026-12-05): no password-reset route is in the native contract (apps/api registration needed). Not built."
     },
     {
       "id": "settings:kernel:agent-behavior",
@@ -14020,7 +14108,7 @@
           "The row says on while the system permission is denied"
         ]
       },
-      "note": "T2.9: device permission state + system settings link on both; the web's notification groups (grid, digest, work hours, app rules) need routes the native contract does not carry yet -> P5 settings. BLOCKED by the product freeze (ops freeze 2026-12-05): /api/notifications/settings, /devices, /on-call and /api/attention/subscriptions are not in the native contract."
+      "note": "T2.9: device permission state + system settings link on both; the web's notification groups (grid, digest, work hours, app rules) need routes the native contract does not carry yet -> P5 settings. BLOCKED while apps/api is frozen (2026-12-05): /api/notifications/settings, /devices, /on-call and /api/attention/subscriptions are not in the native contract."
     },
     {
       "id": "settings:kernel:org",
@@ -14141,7 +14229,7 @@
       "android": {
         "status": "planned"
       },
-      "note": "BLOCKED by the product freeze (ops freeze 2026-12-05): the write PUT /api/user/preferences/hidden-apps is not in the native contract (apps/api registration needed); GET /api/user/preferences is. Not built."
+      "note": "BLOCKED while apps/api is frozen (2026-12-05): the write PUT /api/user/preferences/hidden-apps is not in the native contract (apps/api registration needed); GET /api/user/preferences is. Not built."
     },
     {
       "id": "settings:kernel:store",
