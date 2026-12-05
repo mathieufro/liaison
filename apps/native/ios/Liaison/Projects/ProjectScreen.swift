@@ -318,6 +318,15 @@ struct BoardView: View {
         .background(LiaisonColor.screenBackground)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("project-board")
+        .onAppear { shown = BoardView.openingLane(lanes, wide: wide, shown: shown) }
+        .onChange(of: lanes.map(\.tasks.count)) { _, _ in shown = BoardView.openingLane(model.lanes, wide: wide, shown: shown) }
+    }
+
+    /// The phone opens on the first lane that holds work: a board whose first status is empty
+    /// (no backlog yet) read as an empty project. A lane the person picked is kept.
+    static func openingLane(_ lanes: [BoardLane], wide: Bool, shown: String?) -> String? {
+        guard !wide, shown == nil, lanes.first?.tasks.isEmpty == true else { return shown }
+        return lanes.first(where: { !$0.tasks.isEmpty })?.id ?? shown
     }
 
     /// The phone's status picker: one chip per lane with its count; swiping moves it too.

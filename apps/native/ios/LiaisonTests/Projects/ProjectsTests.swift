@@ -68,6 +68,22 @@ final class ProjectsTests: XCTestCase {
 
     // ---- board ---------------------------------------------------------------------
 
+    /// The phone board opens on the first lane holding work (a walk opened a 10-task project on an
+    /// empty first status: "No task"); a lane the person picked, or the iPad's columns, stay as they are.
+    func testPhoneBoardOpensOnTheFirstLaneWithWork() async {
+        let model = ProjectModel(client: stub(), projectId: "p-app")
+        await model.start()
+        var lanes = model.lanes
+        lanes[0].tasks = []
+        let busy = lanes.first { !$0.tasks.isEmpty }?.id
+        XCTAssertNotNil(busy)
+        XCTAssertEqual(BoardView.openingLane(lanes, wide: false, shown: nil), busy)
+        XCTAssertEqual(BoardView.openingLane(lanes, wide: false, shown: lanes[0].id), lanes[0].id, "a picked lane stays")
+        XCTAssertNil(BoardView.openingLane(lanes, wide: true, shown: nil), "iPad shows every column")
+        XCTAssertNil(BoardView.openingLane(model.lanes.filter { !$0.tasks.isEmpty }, wide: false, shown: nil), "a first lane with work: left as is")
+        model.stop()
+    }
+
     func testLanesFollowStatusOrderAndKeepSubtasksOffTheBoard() async {
         let model = ProjectModel(client: stub(), projectId: "p-app")
         await model.start()
