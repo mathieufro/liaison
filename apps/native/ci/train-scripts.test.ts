@@ -42,6 +42,20 @@ describe("ios-train.sh", () => {
     expect(plan("ios-train.sh", { LIAISON_TRAIN_MODE: "submit" }).code).not.toBe(0)
   })
 
+  it("with p12 signing, archives unsigned, signs without the keychain and validates or uploads with altool", () => {
+    const p12 = { LIAISON_IOS_SIGNING: "p12", LIAISON_IOS_P12: "/tmp/d.p12", LIAISON_IOS_P12_PASSWORD_FILE: "/tmp/pw", LIAISON_IOS_PROFILES: "/tmp/profiles" }
+    const r = plan("ios-train.sh", p12)
+    expect(r.code).toBe(0)
+    expect(r.out).toContain("CODE_SIGNING_ALLOWED=NO")
+    expect(r.out).not.toContain("-allowProvisioningUpdates")
+    expect(r.out).toContain("ios-sign.ts --archive")
+    expect(r.out).toContain("altool --validate-app")
+    expect(r.out).not.toContain("-exportArchive")
+    expect(plan("ios-train.sh", { ...p12, LIAISON_TRAIN_MODE: "upload" }).out).toContain("altool --upload-app")
+    expect(plan("ios-train.sh", { LIAISON_IOS_SIGNING: "p12" }).code).not.toBe(0)
+    expect(plan("ios-train.sh", { LIAISON_IOS_SIGNING: "keychain" }).code).not.toBe(0)
+  })
+
   it("keeps the stamped number and marks a nightly internal only", () => {
     const source = Bun.file(path.join(import.meta.dir, "ios-train.sh"))
     return source.text().then((text) => {

@@ -14,6 +14,14 @@
 #   LIAISON_TRAIN_OUT      the work directory (archive, DerivedData, IPA); the caller deletes it
 #   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH   the API key (a .p8 file), for signing and upload
 #   LIAISON_TRAIN_PLAN=1   print the commands instead of running them
+#   LIAISON_IOS_SIGNING    automatic (default): Xcode signs, cloud managed distribution
+#                          p12: archive unsigned, then ios-sign.ts signs with a distribution
+#                          identity and App Store profiles, no keychain involved (a runner
+#                          started as a launchd daemon cannot codesign with a WWDR-issued
+#                          identity: its codesign never sees the intermediate). Needs
+#                          LIAISON_IOS_P12, LIAISON_IOS_P12_PASSWORD_FILE, LIAISON_IOS_PROFILES
+#                          (a directory of .mobileprovision), RCODESIGN (default: rcodesign);
+#                          the IPA is validated (export) or uploaded (upload) with altool.
 #
 # The export keeps the stamped number (manageAppVersionAndBuildNumber false):
 # App Store Connect would otherwise renumber the upload and the build would no
@@ -25,11 +33,18 @@ set -euo pipefail
 : "${LIAISON_TRAIN_OUT:?a work directory}"
 mode="${LIAISON_TRAIN_MODE:-export}"
 case "$mode" in export | upload) ;; *) echo "LIAISON_TRAIN_MODE is '$mode': export or upload" >&2; exit 2 ;; esac
+signing="${LIAISON_IOS_SIGNING:-automatic}"
+case "$signing" in automatic | p12) ;; *) echo "LIAISON_IOS_SIGNING is '$signing': automatic or p12" >&2; exit 2 ;; esac
 [[ "$LIAISON_RELEASE_TAG" =~ ^(nightly-[0-9]{8}|v[0-9]+\.[0-9]+\.[0-9]+)$ ]] || { echo "not a train tag: $LIAISON_RELEASE_TAG" >&2; exit 2; }
 [[ "$LIAISON_BUILD_NUMBER" =~ ^[0-9]{10}$ ]] || { echo "not a build number: $LIAISON_BUILD_NUMBER" >&2; exit 2; }
 : "${ASC_KEY_ID:?the App Store Connect API key id}"
 : "${ASC_ISSUER_ID:?the App Store Connect issuer id}"
 : "${ASC_KEY_PATH:?the App Store Connect API key file}"
+if [ "$signing" = p12 ]; then
+  : "${LIAISON_IOS_P12:?the distribution identity (.p12)}"
+  : "${LIAISON_IOS_P12_PASSWORD_FILE:?a file holding the .p12 password}"
+  : "${LIAISON_IOS_PROFILES:?a directory of App Store provisioning profiles}"
+fi
 
 run() {
   if [ "${LIAISON_TRAIN_PLAN:-}" = 1 ]; then printf '%q ' "$@"; printf '\n'; else "$@"; fi
@@ -41,6 +56,9 @@ auth=(-allowProvisioningUpdates
   -authenticationKeyPath "$ASC_KEY_PATH"
   -authenticationKeyID "$ASC_KEY_ID"
   -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+# p12 signing archives unsigned; ios-sign.ts signs afterwards.
+archive_signing=("${auth[@]}")
+[ "$signing" = p12 ] && archive_signing=(CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO)
 run mkdir -p "$out"
 
 run xcodebuild archive \
@@ -51,7 +69,7 @@ run xcodebuild archive \
   -archivePath "$archive" \
   -derivedDataPath "$out/DerivedData" \
   -clonedSourcePackagesDirPath "$out/SourcePackages" \
-  "${auth[@]}" \
+  "${archive_signing[@]}" \
   CURRENT_PROJECT_VERSION="$LIAISON_BUILD_NUMBER" \
   LIAISON_RELEASE_TAG="$LIAISON_RELEASE_TAG" \
   COMPILATION_CACHE_ENABLE_CACHING=NO
@@ -66,6 +84,28 @@ if [ "${LIAISON_TRAIN_PLAN:-}" != 1 ]; then
     want="$LIAISON_BUILD_NUMBER"; [ "$key" = LiaisonReleaseTag ] && want="$LIAISON_RELEASE_TAG"
     [ "$got" = "$want" ] || { echo "$key is '$got' in the archive, expected '$want'" >&2; exit 1; }
   done
+fi
+
+if [ "$signing" = p12 ]; then
+  # Each embedded bundle's entitlements file, from the same build settings the archive used.
+  settings="$out/build-settings.json"
+  if [ "${LIAISON_TRAIN_PLAN:-}" = 1 ]; then echo "write $settings (xcodebuild -showBuildSettings -json)"; else
+    xcodebuild -showBuildSettings -json -project apps/native/ios/Liaison.xcodeproj -alltargets \
+      -configuration Release -sdk iphoneos > "$settings"
+  fi
+  ipa="$out/export/Liaison.ipa"
+  run bun apps/native/ci/ios-sign.ts --archive "$archive" --settings "$settings" \
+    --profiles "$LIAISON_IOS_PROFILES" --p12 "$LIAISON_IOS_P12" --p12-password-file "$LIAISON_IOS_P12_PASSWORD_FILE" \
+    --rcodesign "${RCODESIGN:-rcodesign}" --out "$ipa"
+  # altool finds the key as AuthKey_<id>.p8 in API_PRIVATE_KEYS_DIR. Export mode validates the
+  # IPA with App Store Connect (signature, profiles, entitlements) without uploading it.
+  # Not set this way: the nightly's internal-only flag (an Xcode export option); the train
+  # never adds a nightly to an external group.
+  action=--validate-app; [ "$mode" = upload ] && action=--upload-app
+  run env API_PRIVATE_KEYS_DIR="$(dirname "$ASC_KEY_PATH")" xcrun altool "$action" -f "$ipa" -t ios \
+    --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+  echo "ios-train: $mode done for $LIAISON_RELEASE_TAG (build $LIAISON_BUILD_NUMBER, p12 signing, altool $action)"
+  exit 0
 fi
 
 destination=export; [ "$mode" = upload ] && destination=upload
