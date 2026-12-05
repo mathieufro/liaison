@@ -1673,6 +1673,9 @@ describe("context-assembler - effective-scope filtering of injected memory", () 
   const FINANCE = "pennylane:payouts:read"
   const CRM = "crm:contacts:read"
   const SALES = "shopify:orders:read"
+  // Every turn here holds the memory tools' scope: without it no memory is injected at all
+  // (memory-pointers-scope.test.ts), and these cases are about the rows' own tags.
+  const MEMORY = "kernel:agent:memory"
 
   const finActor: UserContext = {
     actorType: "user",
@@ -1718,7 +1721,7 @@ describe("context-assembler - effective-scope filtering of injected memory", () 
       threadId: FIN_THREAD,
       orgId: FIN_ORG,
       actor: finActor,
-      effectiveScope: [CRM],
+      effectiveScope: [MEMORY, CRM],
       turnScopeAccumulator: accumulator,
     })
     const text = fullText(result)
@@ -1756,7 +1759,7 @@ describe("context-assembler - effective-scope filtering of injected memory", () 
         orgId: FIN_ORG,
         actor: finActor,
         agentId: IDX_AGENT,
-        effectiveScope: [CRM, FINANCE, SALES],
+        effectiveScope: [MEMORY, CRM, FINANCE, SALES],
         turnScopeAccumulator: accumulator,
       })
       expect(fullText(result)).toContain("A narrow note")
@@ -1776,7 +1779,7 @@ describe("context-assembler - effective-scope filtering of injected memory", () 
       threadId: FIN_THREAD,
       orgId: FIN_ORG,
       actor: finActor,
-      effectiveScope: [FINANCE],
+      effectiveScope: [MEMORY, FINANCE],
       turnScopeAccumulator: accumulator,
     })
     expect(fullText(result)).toContain("MEMORY_INDEX_MARKER")
@@ -1795,7 +1798,7 @@ describe("context-assembler - effective-scope filtering of injected memory", () 
       threadId: FIN_THREAD,
       orgId: FIN_ORG,
       actor: finActor,
-      effectiveScope: [CRM],
+      effectiveScope: [MEMORY, CRM],
       turnScopeAccumulator: accumulator,
     })
     const history = historyMessages(result)
@@ -1811,7 +1814,7 @@ describe("context-assembler - effective-scope filtering of injected memory", () 
       threadId: FIN_THREAD,
       orgId: FIN_ORG,
       actor: finActor,
-      effectiveScope: [CRM, SALES],
+      effectiveScope: [MEMORY, CRM, SALES],
       turnScopeAccumulator: accumulator,
     })
     const history = historyMessages(result)
@@ -1838,7 +1841,7 @@ describe("context-assembler - effective-scope filtering of injected memory", () 
         agentId: FIN_AGENT,
         requestingActor: finActor,
         orgId: FIN_ORG,
-        effectiveScope: [CRM],
+        effectiveScope: [MEMORY, CRM],
       })
       expect(narrow.skillIndex.map((b) => b.name)).toContain("crm-playbook")
       expect(narrow.skillIndex.map((b) => b.name)).not.toContain("payout-playbook")
@@ -1848,7 +1851,7 @@ describe("context-assembler - effective-scope filtering of injected memory", () 
         agentId: FIN_AGENT,
         requestingActor: finActor,
         orgId: FIN_ORG,
-        effectiveScope: [CRM, FINANCE],
+        effectiveScope: [MEMORY, CRM, FINANCE],
       })
       expect(wide.skillIndex.map((b) => b.name)).toContain("payout-playbook")
       // Visible or not, no body ever rides: the index is pointers only.
@@ -1872,7 +1875,7 @@ describe("context-assembler - effective-scope filtering of injected memory", () 
         agentId: FIN_AGENT,
         requestingActor: finActor,
         orgId: FIN_ORG,
-        effectiveScope: [CRM],
+        effectiveScope: [MEMORY, CRM],
         turnScopeAccumulator: accumulator,
       })
       // FX1 item 4 (invariants I2 and I6): scopedMemory carries MEMORY.md INDEX
@@ -1893,7 +1896,7 @@ describe("context-assembler - effective-scope filtering of injected memory", () 
         agentId: FIN_AGENT,
         requestingActor: finActor,
         orgId: FIN_ORG,
-        effectiveScope: [CRM, FINANCE],
+        effectiveScope: [MEMORY, CRM, FINANCE],
       })
       expect(wide.scopedMemory.map((m) => m.line).join("\n")).toContain("project/payout-note.md")
       expect(JSON.stringify(wide)).not.toContain("PAYOUT_ROW")

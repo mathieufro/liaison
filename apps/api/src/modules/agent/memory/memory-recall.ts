@@ -26,6 +26,7 @@ import { threads } from "~/db/schema/kernel"
 import { rootLogger } from "~/lib/logger"
 import { estimateTokens } from "~/modules/agent/context/compaction"
 import type { MemorySearchHit } from "~/modules/agent/memory/memory-search"
+import { hasScope } from "~/modules/permissions/permissions"
 
 const log = rootLogger.child({ module: "agent-memory-recall" })
 
@@ -52,6 +53,18 @@ export interface RecalledMemory {
   tokens: number
 }
 
+/** The scope the memory tools require: without it a turn reads no memory and is pointed at none. */
+export const AGENT_MEMORY_SCOPE = "kernel:agent:memory"
+
+/**
+ * Whether a turn holding `scopes` can use its memory: read MEMORY.md's files, search, open an
+ * episode. A turn that cannot is given no recall, no index and no charter lines pointing at them,
+ * so it never plans a read whose tool is locked to it.
+ */
+export function turnHoldsMemory(scopes: readonly string[]): boolean {
+  return hasScope(AGENT_MEMORY_SCOPE, [...scopes])
+}
+
 export interface AutoRecallParams {
   agentId?: string
   threadId: string
@@ -67,20 +80,36 @@ export interface AutoRecallParams {
   tainted?: boolean
 }
 
-function renderHit(hit: MemorySearchHit): string {
+/**
+ * One recalled hit as a line. `pointers` is whether the turn can follow one (`turnHoldsMemory`):
+ * without the memory tools, a thread handle, a message id or a file path only invites a read the
+ * turn cannot make, so the line carries the fact alone (its date and author, or its description).
+ */
+export function renderRecalledHit(hit: MemorySearchHit, pointers: boolean): string {
   if (hit.kind === "transcript") {
-    return `- ${hit.threadHandle ?? "thread"}, ${hit.date ?? ""}, ${hit.author ?? ""} (message ${hit.messageId}): ${hit.snippet}`
+    return pointers
+      ? `- ${hit.threadHandle ?? "thread"}, ${hit.date ?? ""}, ${hit.author ?? ""} (message ${hit.messageId}): ${hit.snippet}`
+      : `- ${hit.date ?? ""}, ${hit.author ?? ""}: ${hit.snippet}`
   }
-  return `- ${hit.path}: ${hit.description ?? ""} ${hit.snippet}`.trim()
+  return pointers
+    ? `- ${hit.path}: ${hit.description ?? ""} ${hit.snippet}`.trim()
+    : `- ${hit.description ?? ""} ${hit.snippet}`.trim()
+}
+
+/** The whole recalled block for `hits`, markers included. */
+export function renderRecalledBlock(hits: readonly MemorySearchHit[], pointers: boolean): string {
+  return `${RECALLED_MEMORY_MARKER}\n${hits.map((h) => renderRecalledHit(h, pointers)).join("\n")}\n${RECALLED_MEMORY_CLOSE}`
 }
 
 /**
  * Trim to the budget by DROPPING whole hits from the bottom, never by cutting a
  * hit in half: a half sentence recalled as fact is worse than one fewer hit.
  */
-function withinBudget(hits: MemorySearchHit[]): { text: string; kept: MemorySearchHit[] } {
-  const render = (kept: MemorySearchHit[]) =>
-    `${RECALLED_MEMORY_MARKER}\n${kept.map(renderHit).join("\n")}\n${RECALLED_MEMORY_CLOSE}`
+function withinBudget(
+  hits: MemorySearchHit[],
+  pointers: boolean,
+): { text: string; kept: MemorySearchHit[] } {
+  const render = (kept: MemorySearchHit[]) => renderRecalledBlock(kept, pointers)
   const kept = [...hits]
   while (kept.length > 0 && estimateTokens(render(kept)) > AUTO_RECALL_TOKEN_CAP) kept.pop()
   return { text: render(kept), kept }
@@ -135,7 +164,7 @@ export async function autoRecall(params: AutoRecallParams): Promise<RecalledMemo
     if (hits.length === 0) {
       return { text: "", injectedScopes: [], hits: [], hitCount: 0, tokens: 0 }
     }
-    const { text, kept } = withinBudget(hits)
+    const { text, kept } = withinBudget(hits, turnHoldsMemory(scopes))
     if (kept.length === 0) {
       return { text: "", injectedScopes: [], hits: [], hitCount: 0, tokens: 0 }
     }

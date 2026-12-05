@@ -107,7 +107,11 @@ import {
   memoryIndexFill,
   renderIndexLineForPath,
 } from "~/modules/agent/memory/memory"
-import { AUTO_RECALL_TOKEN_CAP, RECALLED_MEMORY_MARKER } from "~/modules/agent/memory/memory-recall"
+import {
+  AUTO_RECALL_TOKEN_CAP,
+  renderRecalledBlock,
+  turnHoldsMemory,
+} from "~/modules/agent/memory/memory-recall"
 import { memoryRoot, pathForRow } from "~/modules/agent/memory/memory-tree"
 import {
   ANTHROPIC_CACHE_TTL_MS,
@@ -331,11 +335,23 @@ export async function renderAgentCharter(params: {
   handle: string
   purpose: string
   orgName: string
+  /**
+   * Whether the turn holds the memory tools' scope (`turnHoldsMemory`). Without it the
+   * paragraphs that point at memory (where it lives, how to read and write it) are left out:
+   * they named tools locked to the turn. Default true.
+   */
+  memory?: boolean
 }): Promise<string> {
   const template = await getAgentCharterTemplate()
   if (!template) return ""
+  const body =
+    params.memory === false
+      ? template
+          .replace(/\n\nMemory\.[\s\S]*?(?=\n\n)/, "")
+          .replace(/\n\nWrite memory only[^\n]*/, "")
+      : template
   return (
-    template
+    body
       .replaceAll("{{displayName}}", params.displayName)
       // The ROOT is the real one, `@` stripped, so every absolute path the
       // charter teaches the model to write survives `resolvePath`. `{{handle}}`
@@ -1159,8 +1175,10 @@ export function formatResumeGap(ms: number): string {
  * rather than reconstructs. It is per turn by construction, which is exactly
  * why it may never appear before the moving cache breakpoint.
  */
-export function resumeLine(gapMs: number): string {
-  return RESUME_LINE.replace("{duration}", formatResumeGap(gapMs))
+export function resumeLine(gapMs: number, memory = true): string {
+  const line = RESUME_LINE.replace("{duration}", formatResumeGap(gapMs))
+  // Without the memory tools there is no transcript search to point at: the line says the gap only.
+  return memory ? line : line.replace(/; search the transcript for exact wording\.$/, ".")
 }
 
 /**
@@ -1200,14 +1218,8 @@ export async function coldRecall(params: {
     )
     if (hits.length === 0) return null
 
-    const render = (kept: typeof hits) =>
-      `${RECALLED_MEMORY_MARKER}\n${kept
-        .map((h) =>
-          h.kind === "transcript"
-            ? `- ${h.threadHandle ?? "thread"}, ${h.date ?? ""}, ${h.author ?? ""} (message ${h.messageId}): ${h.snippet}`
-            : `- ${h.path}: ${h.description ?? ""} ${h.snippet}`.trim(),
-        )
-        .join("\n")}\n</recalled-memory>`
+    const pointers = turnHoldsMemory(params.scopes)
+    const render = (kept: typeof hits) => renderRecalledBlock(kept, pointers)
     const kept = [...hits]
     while (kept.length > 0 && estimateTokens(render(kept)) > COLD_RECALL_TOKEN_BUDGET) kept.pop()
     if (kept.length === 0) return null
@@ -1399,6 +1411,7 @@ export async function assembleContext(
           charterAgent as { systemPrompt?: string | null; purpose?: string | null },
         ),
         orgName,
+        memory: turnHoldsMemory(contextViewer.grants),
       })
       if (charter) stableParts.push({ role: "system", content: charter })
       const identity = renderPersonalAgentIdentity(charterAgent)
@@ -2192,67 +2205,71 @@ Write numbers, amounts and dates the way that language writes them, never as a r
   const memoryOwnerFilter = agentId
     ? eq(agentMemory.ownerAgentId, agentId)
     : eq(agentMemory.userId, actor.userId)
-  const memoryBlock = await withRlsContext(actor, async (tx) => {
-    const rows = await tx
-      .select({
-        type: agentMemory.type,
-        name: agentMemory.name,
-        path: agentMemory.path,
-        content: agentMemory.content,
-        requiredScopes: agentMemory.requiredScopes,
+  // A turn without the memory tools' scope gets no index: its lines point at files it cannot open.
+  const memoryBlock = !turnHoldsMemory(contextViewer.grants)
+    ? null
+    : await withRlsContext(actor, async (tx) => {
+        const rows = await tx
+          .select({
+            type: agentMemory.type,
+            name: agentMemory.name,
+            path: agentMemory.path,
+            content: agentMemory.content,
+            requiredScopes: agentMemory.requiredScopes,
+          })
+          .from(agentMemory)
+          .where(and(eq(agentMemory.orgId, orgId), memoryOwnerFilter))
+        const indexRow = rows.find((r) => r.type === "_index")
+        if (!indexRow) return null
+        const fileRows = rows.filter((r) => r.type !== "_index")
+        // The read is RLS-scoped to the ACTOR; this second pass is the turn's own
+        // floor, which RLS knows nothing about. Kept rows taint the turn.
+        const indexVisible = filterByVisibility([indexRow], contextViewer).length > 0
+        const visiblePaths = new Map(
+          filterByVisibility(fileRows, contextViewer).map((r) => [pathForRow(r), r]),
+        )
+        const knownPaths = new Set(fileRows.map((r) => pathForRow(r)))
+        const lines = indexRow.content.split("\n").filter((l) => l.trim() !== "")
+        const kept: string[] = []
+        let hidden = 0
+        /** A kept line with no row of its own, which rides on the index's tag. */
+        let orphanKept = false
+        for (const line of lines) {
+          const match = line.match(/\]\(([^)]+)\)/)
+          const linePath = match?.[1]
+          const row = linePath ? visiblePaths.get(linePath) : undefined
+          // A line whose row this turn may read is always kept. A line pointing at
+          // a row it may NOT read is always dropped. A line pointing at nothing
+          // (an entry written before the tree, or one whose row is gone) follows
+          // the index row's own tag: it is quoted content with no row of its own
+          // to decide it.
+          const keep = row ? true : linePath && knownPaths.has(linePath) ? false : indexVisible
+          if (!keep) {
+            hidden++
+            continue
+          }
+          kept.push(line)
+          // A memory line is org data the turn read, whatever its stamp (readInternalData).
+          turnScopeAccumulator?.markInternalRead()
+          if (row) turnScopeAccumulator?.recordInjected(row.requiredScopes)
+          else orphanKept = true
+        }
+        // THE INDEX IS A CONTAINER, NOT CONTENT. Every line that has a row of its
+        // own already tainted the turn with THAT row's tag, above. Recording the
+        // index row's whole union on top re-added the tags of lines this very turn
+        // DROPPED, which is the leak the per-row rule exists to prevent, and it
+        // made a one tool turn carry every scope the tree had ever touched.
+        // An ORPHAN line (an entry written before the tree, or one whose row is
+        // gone) has no row to decide it and is quoted under the index's own tag, so
+        // that is the one case the index row still taints the turn.
+        if (indexVisible && orphanKept)
+          turnScopeAccumulator?.recordInjected(indexRow.requiredScopes)
+        if (kept.length === 0 && hidden === 0) return null
+        return {
+          text: hidden > 0 ? [...kept, `${hidden} entries hidden`].join("\n") : kept.join("\n"),
+          fill: memoryIndexFill(indexRow.content),
+        }
       })
-      .from(agentMemory)
-      .where(and(eq(agentMemory.orgId, orgId), memoryOwnerFilter))
-    const indexRow = rows.find((r) => r.type === "_index")
-    if (!indexRow) return null
-    const fileRows = rows.filter((r) => r.type !== "_index")
-    // The read is RLS-scoped to the ACTOR; this second pass is the turn's own
-    // floor, which RLS knows nothing about. Kept rows taint the turn.
-    const indexVisible = filterByVisibility([indexRow], contextViewer).length > 0
-    const visiblePaths = new Map(
-      filterByVisibility(fileRows, contextViewer).map((r) => [pathForRow(r), r]),
-    )
-    const knownPaths = new Set(fileRows.map((r) => pathForRow(r)))
-    const lines = indexRow.content.split("\n").filter((l) => l.trim() !== "")
-    const kept: string[] = []
-    let hidden = 0
-    /** A kept line with no row of its own, which rides on the index's tag. */
-    let orphanKept = false
-    for (const line of lines) {
-      const match = line.match(/\]\(([^)]+)\)/)
-      const linePath = match?.[1]
-      const row = linePath ? visiblePaths.get(linePath) : undefined
-      // A line whose row this turn may read is always kept. A line pointing at
-      // a row it may NOT read is always dropped. A line pointing at nothing
-      // (an entry written before the tree, or one whose row is gone) follows
-      // the index row's own tag: it is quoted content with no row of its own
-      // to decide it.
-      const keep = row ? true : linePath && knownPaths.has(linePath) ? false : indexVisible
-      if (!keep) {
-        hidden++
-        continue
-      }
-      kept.push(line)
-      // A memory line is org data the turn read, whatever its stamp (readInternalData).
-      turnScopeAccumulator?.markInternalRead()
-      if (row) turnScopeAccumulator?.recordInjected(row.requiredScopes)
-      else orphanKept = true
-    }
-    // THE INDEX IS A CONTAINER, NOT CONTENT. Every line that has a row of its
-    // own already tainted the turn with THAT row's tag, above. Recording the
-    // index row's whole union on top re-added the tags of lines this very turn
-    // DROPPED, which is the leak the per-row rule exists to prevent, and it
-    // made a one tool turn carry every scope the tree had ever touched.
-    // An ORPHAN line (an entry written before the tree, or one whose row is
-    // gone) has no row to decide it and is quoted under the index's own tag, so
-    // that is the one case the index row still taints the turn.
-    if (indexVisible && orphanKept) turnScopeAccumulator?.recordInjected(indexRow.requiredScopes)
-    if (kept.length === 0 && hidden === 0) return null
-    return {
-      text: hidden > 0 ? [...kept, `${hidden} entries hidden`].join("\n") : kept.join("\n"),
-      fill: memoryIndexFill(indexRow.content),
-    }
-  })
   if (memoryBlock) {
     // The memory index is agent-scoped recall data, but its CONTENT can be
     // poisoned: a tainted turn can write an injected entry, and that entry is
@@ -2549,7 +2566,9 @@ Write numbers, amounts and dates the way that language writes them, never as a r
     }
   }
   if (coldResume && lastAgentTurnAt) {
-    recallSlotLines.push(resumeLine(Date.now() - lastAgentTurnAt.getTime()))
+    recallSlotLines.push(
+      resumeLine(Date.now() - lastAgentTurnAt.getTime(), turnHoldsMemory(contextViewer.grants)),
+    )
   }
   if (recallSlotLines.length > 0) tailLines.splice(recallSlotIndex, 0, ...recallSlotLines)
 
@@ -3999,7 +4018,10 @@ export async function composeAgentDefinition(
         ),
       ),
   )
-  const visibleMemory = filterByVisibility(memoryRows, definitionViewer)
+  // No memory scope, no index: the lines would point at files the session cannot open.
+  const visibleMemory = turnHoldsMemory(effectiveScope)
+    ? filterByVisibility(memoryRows, definitionViewer)
+    : []
   // Only the KEPT rows taint the turn. Recording a dropped row would leak its
   // scope names into the reply's own tag; not recording a kept one would let
   // the answer launder scoped data into an untagged sink. A LINE still quotes
@@ -4056,6 +4078,7 @@ export async function composeAgentDefinition(
     handle: agent.handle ?? "",
     purpose: deriveAgentPurpose(agent as { systemPrompt?: string | null; purpose?: string | null }),
     orgName,
+    memory: turnHoldsMemory(effectiveScope),
   })
   if (charter) promptParts.push(charter)
   // WHOSE AGENT THIS IS (a personal agent only), the same block the in-app
