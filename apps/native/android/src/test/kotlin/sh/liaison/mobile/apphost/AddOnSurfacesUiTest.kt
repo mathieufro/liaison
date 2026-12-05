@@ -107,6 +107,7 @@ class AddOnSurfacesUiTest {
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
         val heightModes = mutableListOf<Int>()
         val heights = mutableListOf<Int>()
+        val widths = mutableListOf<Int>()
         val made = mutableListOf<android.webkit.WebView>()
         val started = mutableListOf<android.webkit.WebView>()
         val pool = WebViewPool({
@@ -114,6 +115,7 @@ class AddOnSurfacesUiTest {
                 override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
                     heightModes += android.view.View.MeasureSpec.getMode(heightMeasureSpec)
                     heights += android.view.View.MeasureSpec.getSize(heightMeasureSpec)
+                    widths += android.view.View.MeasureSpec.getSize(widthMeasureSpec)
                     super.onMeasure(widthMeasureSpec, heightMeasureSpec)
                 }
             }.also { made += it }
@@ -130,6 +132,7 @@ class AddOnSurfacesUiTest {
         reported = 240.0
         compose.waitForIdle()
         assertEquals("then the reported height", (240 * density).toInt(), heights.last())
+        assertEquals("inset 16 dp on each side, like the section text", ((300 - 32) * density).toInt(), widths.last())
         assertTrue(heightModes.isNotEmpty())
         assertTrue("measured exactly, not at its content height", heightModes.all { it == android.view.View.MeasureSpec.EXACTLY })
         assertEquals(android.view.ViewGroup.LayoutParams.MATCH_PARENT, made.single().layoutParams.height)

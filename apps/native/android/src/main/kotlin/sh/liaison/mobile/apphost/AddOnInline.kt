@@ -74,14 +74,15 @@ fun AddOnInlineFrame(workspace: WorkspaceModel, view: AddOnView, nav: NavControl
 }
 
 /**
- * The inline frame's box: as tall as the frame reports (48 dp until it does), its web view
- * filling it through [FrameWebView]. A web view left at the interop's wrap-content size lays the
- * host page out 0 tall, so the `height: 100%` frame inside never painted: every settings block
- * drawn by an add-on stayed blank (walk finding P8-F50, the inline twin of P8-F8).
+ * The inline frame's box: as tall as the frame reports (48 dp until it does), inset like the
+ * section text around it, its web view filling it through [FrameWebView]. A web view left at the
+ * interop's wrap-content size lays the host page out 0 tall, so the `height: 100%` frame inside
+ * never painted: every settings block drawn by an add-on stayed blank (walk finding P8-F50, the
+ * inline twin of P8-F8).
  */
 @Composable
 internal fun InlineFrameBox(pool: WebViewPool, height: Double, loading: Boolean, tag: String, start: (android.webkit.WebView) -> Unit) {
-    Box(Modifier.fillMaxWidth().height(height.coerceIn(48.0, 4000.0).dp).testTag(tag)) {
+    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(height.coerceIn(48.0, 4000.0).dp).testTag(tag)) {
         FrameWebView(pool, start)
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
     }
