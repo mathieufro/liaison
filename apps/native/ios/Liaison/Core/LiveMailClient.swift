@@ -479,7 +479,7 @@ extension LiveMailboxBackend: MailboxKeysBackend {
 
     func enrollmentPasskey(userName: String) async -> MailboxKeyResult {
         guard let draft = enrollment else { return .failed }
-        let salt = controller.newPasskeySalt()
+        let salt = controller.freshPasskeySalt()
         let registered: (String, String)?
         do {
             registered = try await MailboxPasskey().register(rpId: rpId, userId: userId, userName: userName, saltBase64: salt)
@@ -535,10 +535,12 @@ extension LiveMailboxBackend: MailboxKeysBackend {
 
     func makeTransparent(accountId: String, code: String?, progress: @escaping @MainActor (Int64) -> Void) async -> MailboxTransparentResult {
         do {
-            let outcome = try await transparentMove.run(accountId: accountId, stepUpCode: code) { n in
+            // The core calls this from its own thread: the count hops to the main actor.
+            nonisolated(unsafe) let report: (KotlinLong) -> Void = { n in
                 let count = n.int64Value
                 Task { @MainActor in progress(count) }
             }
+            let outcome = try await transparentMove.run(accountId: accountId, stepUpCode: code, onProgress: report)
             switch onEnum(of: outcome) {
             case .moved(let m): return .moved(done: m.result.done, converted: m.result.converted, remaining: m.result.remaining)
             case .needsUnlock: return .needsUnlock

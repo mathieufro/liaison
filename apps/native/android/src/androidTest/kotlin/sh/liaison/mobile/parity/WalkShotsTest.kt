@@ -34,7 +34,8 @@ import sh.liaison.mobile.MainActivity
  * - `walkServer`  the box's origin as the device reaches it (`http://localhost:<port>`, `adb reverse`)
  * - `walkSession` a refresh token minted on the box (`walk:session`), never a password
  * - `walkSteps`   `name=path|tap>tap;…`: a tap is a test tag (resource id) or `text:<label>`;
- *   `type:<tag>:<text>` types into a field, `wait:<seconds>` waits (a key derivation)
+ *   `type:<tag>:<text>` types into a field, `wait:<seconds>` waits (a key derivation); a path of `-`
+ *   stays on the screen the previous step left (a sheet, a form part way)
  *
  * The PNGs go to `<external files>/walk/<name>.png` (pulled with `adb pull`).
  */
@@ -59,7 +60,7 @@ class WalkShotsTest {
         for (spec in steps!!.split(';').filter { it.isNotBlank() }) {
             val (name, rest) = spec.split('=', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
             val path = rest.substringBefore('|')
-            instrumentation.targetContext.startActivity(
+            if (path != "-") instrumentation.targetContext.startActivity(
                 Intent(Intent.ACTION_VIEW, Uri.parse(origin.origin + path))
                     .setClass(instrumentation.targetContext, MainActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),

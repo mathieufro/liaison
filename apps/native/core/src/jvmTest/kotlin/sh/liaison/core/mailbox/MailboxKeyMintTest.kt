@@ -193,6 +193,8 @@ class MailboxKeyMintTest {
         assertEquals(MailboxPasswordProblem.TOO_COMMON, MailboxPasswordCheck.check(crypto, "abcabcabcabcabc"))
         assertEquals(MailboxPasswordProblem.TOO_COMMON, MailboxPasswordCheck.check(crypto, "aaaabbbbaaaabbbb"))
         assertNull(MailboxPasswordCheck.check(crypto, "correct horse field batterie 7"))
+        // An emoji is neither letter nor digit, as `[^\p{L}\p{N}]` on the web.
+        assertEquals(MailboxPasswordProblem.TOO_COMMON, MailboxPasswordCheck.check(crypto, "password1234\uD83D\uDE42"))
         // NFKC first: the ligature counts as two letters, as in the browser.
         assertNull(MailboxPasswordCheck.check(crypto, v["passphrase"]!!.jsonPrimitive.content))
     }

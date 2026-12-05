@@ -50,6 +50,7 @@ enum MailboxKeyIds {
     static let enrollSkipPasskey = "mailbox-enrollment.skip-passkey"
     static let enrollError = "mailbox-enrollment.error"
     static let enrollDone = "mailbox-enrollment.done"
+    static let enrollClose = "mailbox-enrollment.close"
     static let security = "mailbox-security"
     static let securityMethods = "mailbox-security.unlock-methods"
     static let securityChange = "mailbox-security.change-password"
@@ -65,6 +66,7 @@ enum MailboxKeyIds {
     static let transparentSendCode = "mail-account-mode-switch-send-code"
     static let transparentCode = "mail-account-mode-switch-code"
     static let transparentConfirm = "mail-account-mode-switch-confirm"
+    static let transparentUnlock = "mail-account-mode-switch-unlock"
     static func removePasskey(_ id: String) -> String { "mailbox-security.remove-passkey.\(id)" }
 }
 
@@ -173,7 +175,7 @@ struct MailboxEnrollmentSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     if step == .done {
-                        Button("native.mail.dismiss") { onDone(); dismiss() }
+                        Button("native.mail.dismiss") { onDone(); dismiss() }.accessibilityIdentifier(MailboxKeyIds.enrollClose)
                     } else {
                         Button("kernel.common.cancel") { keys.discardEnrollment(); dismiss() }.disabled(busy)
                     }
@@ -268,6 +270,8 @@ struct MailboxSetPasswordSheet: View {
         .interactiveDismissDisabled(true)
         .mailPrivacy(true)
         .accessibilityIdentifier(MailboxKeyIds.setPasswordSheet)
+        // However the sheet goes (saved, Not now, the screen behind it closing), the window closes.
+        .onDisappear { keys.endMinting() }
     }
 
     private func close() {
@@ -489,6 +493,7 @@ struct MakeTransparentSheet: View {
                     Section {
                         Text("native.mail.transparentNeedsUnlock").fixedSize(horizontal: false, vertical: true)
                         Button("kernel.mailboxEncryption.unlock.submit") { unlocking = true }
+                            .accessibilityIdentifier(MailboxKeyIds.transparentUnlock)
                     }
                 }
                 if !resume {

@@ -153,7 +153,7 @@ class MailboxKeyFlowsTest {
     }
 
     /** The vectors' keyring as GET /api/mailbox-keys/me lists it, plus whatever rows were added. */
-    private fun keyringServer(added: MutableList<JsonObject>, deleted: MutableList<String>) = FakeServer { seen ->
+    private fun keyringServer(added: MutableList<JsonObject>, deleted: MutableList<String>, withPassword: Boolean = true) = FakeServer { seen ->
         val keyring = v["keyring"]!!.jsonArray
         when {
             seen.path == "/api/mailbox-keys/me" -> {
@@ -172,7 +172,7 @@ class MailboxKeyFlowsTest {
                     }
                 }
                 val wraps = buildJsonArray {
-                    if ("wrap-passphrase" !in deleted) add(buildJsonObject { put("id", "wrap-passphrase"); put("type", "passphrase"); put("createdAt", "2026-12-01T00:00:00.000Z") })
+                    if (withPassword && "wrap-passphrase" !in deleted) add(buildJsonObject { put("id", "wrap-passphrase"); put("type", "passphrase"); put("createdAt", "2026-12-01T00:00:00.000Z") })
                     if ("wrap-passkey" !in deleted) add(buildJsonObject { put("id", "wrap-passkey"); put("type", "passkey_prf"); put("createdAt", "2026-12-01T00:00:00.000Z") })
                     added.forEachIndexed { i, w -> add(buildJsonObject { put("id", "wrap-new-$i"); put("type", w["wrapType"]!!); put("createdAt", now) }) }
                 }
@@ -191,8 +191,30 @@ class MailboxKeyFlowsTest {
                 deleted += seen.path.removePrefix("/api/mailbox-keys/wraps/")
                 json("""{"data":{"deleted":true}}""")
             }
+            seen.path == "/api/mailbox-keys/integrity-alarm-cleared" ->
+                json("""{"data":{"recorded":true,"clearedAt":"$now"}}""")
             else -> json("{}")
         }
+    }
+
+    @Test
+    fun aPasskeyOnlyKeyringGainsAPasswordRightAfterItsUnlockAndOnlyThen() = runTest {
+        val added = mutableListOf<JsonObject>()
+        val c = controller(keyringServer(added, mutableListOf(), withPassword = false), this)
+        c.load()
+        val passkey = c.state.value.options.single()
+        val prf = v["prfSecret"]!!.jsonPrimitive.content
+        // Clearing the alarm proves ownership but offers no set-password step: no window.
+        c.clearAlarm(passkey) { prf }
+        assertEquals(MailboxKeyChange.FAILED, c.setPassword("a new mailbox password 2026"))
+        assertTrue(added.isEmpty())
+        c.lock()
+        assertTrue(c.unlock(passkey) { prf })
+        assertEquals(MailboxKeyChange.TOO_SHORT, c.setPassword("short"))
+        assertTrue(c.unlock(passkey) { prf })
+        assertEquals(MailboxKeyChange.DONE, c.setPassword("a new mailbox password 2026"))
+        assertEquals("passphrase", added.single()["wrapType"]!!.jsonPrimitive.content)
+        assertEquals(MailboxErrorCode.MAILBOX_LOCKED, assertFailsWith<MailboxCryptoException> { c.session.mintWrap(MintWrapRequest.Passphrase("x")) }.code)
     }
 
     @Test
@@ -256,6 +278,11 @@ class MailboxKeyFlowsTest {
         val message = v["messages"]!!.jsonArray[0].jsonObject
         val sealed = message["sealed"]!!.jsonObject
         val expected = message["expected"]!!.jsonObject
+        // A row whose subject does not authenticate is never handed over.
+        val tampered = buildJsonObject {
+            sealed.forEach { (k, value) -> put(k, value) }
+            put("id", "22222222-2222-4222-8222-222222222222")
+        }
         val batches = mutableListOf<JsonObject>()
         var started: JsonObject? = null
         val added = mutableListOf<JsonObject>()
@@ -269,7 +296,7 @@ class MailboxKeyFlowsTest {
                 }
                 p == "/api/mailbox/encryption/accounts/acc/make-transparent/pending" -> {
                     val entity = seen.data.url.parameters["entity"]
-                    if (entity == "messages" && batches.isEmpty()) json("""{"data":{"items":[$sealed],"next":null}}""") else json("""{"data":{"items":[],"next":null}}""")
+                    if (entity == "messages" && batches.isEmpty()) json("""{"data":{"items":[$sealed,$tampered],"next":null}}""") else json("""{"data":{"items":[],"next":null}}""")
                 }
                 p == "/api/mailbox/encryption/accounts/acc/make-transparent/batch" -> {
                     batches += seen.json
@@ -291,6 +318,7 @@ class MailboxKeyFlowsTest {
         assertTrue(result.done)
         assertEquals(1L, result.converted)
         val item = batches.single()["messages"]!!.jsonArray.single().jsonObject
+        assertEquals(1, batches.single()["messages"]!!.jsonArray.size, "the row that does not open under its own id stays out")
         assertEquals(sealed["id"], item["id"])
         assertEquals(sealed["contentKeyWrapped"], item["contentKeyWrapped"])
         assertEquals(expected["subject"], item["subject"])

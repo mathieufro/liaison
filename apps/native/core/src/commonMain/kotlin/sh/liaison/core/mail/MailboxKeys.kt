@@ -18,11 +18,15 @@ class MailboxEnrollmentDraft internal constructor(
 ) {
     internal var passkeyWrap: MintedWrap? = null
 
+    /** [MailboxController.finishEnrollment] is running: it owns the keys, a discard waits for it. */
+    internal var finishing = false
+
     /** True once a passkey for this device joined the setup. */
     val hasPasskey: Boolean get() = passkeyWrap != null
 
     /** Zero what the draft holds. Idempotent. */
     fun discard() {
+        if (finishing) return
         accountKey?.fill(0)
         accountKey = null
         generated.identity.wipe()
@@ -33,6 +37,9 @@ class MailboxEnrollmentDraft internal constructor(
 enum class MailboxEnrollmentProblem(val key: String) {
     /** MailboxEnrollment `alreadyEnrolled`. */
     ALREADY_SET_UP("kernel.mailboxEncryption.enrollment.existingKeyring"),
+
+    /** The keyring could not be read: nothing is made until it can. */
+    UNAVAILABLE("kernel.mailboxEncryption.enrollment.saveFailed"),
     EMPTY("kernel.mailboxEncryption.enrollment.emptyPassword"),
     TOO_SHORT("kernel.mailboxEncryption.enrollment.passwordTooShort"),
     TOO_COMMON("kernel.mailboxEncryption.enrollment.passwordTooCommon"),
@@ -121,9 +128,15 @@ object MailboxPasswordCheck {
     private fun canonical(normalized: String): String =
         codePoints(normalized.lowercase()).filter { isLetterOrDigit(it) }.joinToString("")
 
+    /**
+     * `\p{L}` or `\p{N}`. Outside the BMP: the symbol, emoji and tag blocks and the private
+     * use planes are neither; every other supplementary code point (historic scripts, CJK
+     * extensions) counts as a letter.
+     */
     private fun isLetterOrDigit(cp: String): Boolean {
-        val c = cp[0]
-        return if (cp.length == 1) c.isLetterOrDigit() else c.isHighSurrogate()
+        if (cp.length == 1) return cp[0].isLetterOrDigit()
+        val code = ((cp[0].code - 0xD800) shl 10) + (cp[1].code - 0xDC00) + 0x10000
+        return code !in 0x1F000..0x1FBFF && code < 0xE0000
     }
 
     private fun codePoints(value: String): List<String> {

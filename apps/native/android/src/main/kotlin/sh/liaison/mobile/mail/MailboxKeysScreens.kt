@@ -80,6 +80,7 @@ object MailboxKeysTags {
     const val ENROLL_SKIP_PASSKEY = "mailbox-enrollment.skip-passkey"
     const val ENROLL_ERROR = "mailbox-enrollment.error"
     const val ENROLL_DONE = "mailbox-enrollment.done"
+    const val ENROLL_CLOSE = "mailbox-enrollment.close"
     const val SECURITY = "mailbox-security"
     const val SECURITY_METHODS = "mailbox-security.unlock-methods"
     const val SECURITY_CHANGE = "mailbox-security.change-password"
@@ -95,6 +96,7 @@ object MailboxKeysTags {
     const val TRANSPARENT_SEND_CODE = "mail-account-mode-switch-send-code"
     const val TRANSPARENT_CODE = "mail-account-mode-switch-code"
     const val TRANSPARENT_CONFIRM = "mail-account-mode-switch-confirm"
+    const val TRANSPARENT_UNLOCK = "mail-account-mode-switch-unlock"
 
     fun removePasskey(wrapId: String) = "mailbox-security.remove-passkey.$wrapId"
 }
@@ -127,6 +129,7 @@ private fun problemText(p: MailboxEnrollmentProblem): Int = when (p) {
     MailboxEnrollmentProblem.EMPTY -> R.string.kernel_mailboxEncryption_enrollment_emptyPassword
     MailboxEnrollmentProblem.TOO_SHORT -> R.string.kernel_mailboxEncryption_enrollment_passwordTooShort
     MailboxEnrollmentProblem.TOO_COMMON -> R.string.kernel_mailboxEncryption_enrollment_passwordTooCommon
+    MailboxEnrollmentProblem.UNAVAILABLE -> R.string.kernel_mailboxEncryption_enrollment_saveFailed
 }
 
 private fun changeText(c: MailboxKeyChange, notSaved: Int): Int = when (c) {
@@ -184,7 +187,7 @@ fun MailboxEnrollmentSheet(workspace: WorkspaceModel, address: String, onDone: (
             when {
                 done -> {
                     Text(stringResource(R.string.kernel_mailboxEncryption_enrollment_done), style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag(MailboxKeysTags.ENROLL_DONE))
-                    Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.native_mail_dismiss)) }
+                    Button(onClick = onDone, modifier = Modifier.fillMaxWidth().testTag(MailboxKeysTags.ENROLL_CLOSE)) { Text(stringResource(R.string.native_mail_dismiss)) }
                 }
                 draft != null -> {
                     Text(stringResource(R.string.kernel_mailboxEncryption_enrollment_passkeyOffer), style = MaterialTheme.typography.titleMedium)
@@ -196,7 +199,7 @@ fun MailboxEnrollmentSheet(workspace: WorkspaceModel, address: String, onDone: (
                             busy = true
                             error = null
                             scope.launch {
-                                val salt = controller.newPasskeySalt()
+                                val salt = controller.freshPasskeySalt()
                                 val result = try {
                                     passkeyCeremony(activity, workspace, address, salt)
                                 } catch (e: CancellationException) {
@@ -279,6 +282,8 @@ fun MailboxSetPasswordSheet(controller: MailboxController, onDone: () -> Unit) {
         controller.endMinting()
         onDone()
     }
+    // However the sheet goes (saved, Not now, the screen behind it closing), the window closes.
+    DisposableEffect(controller) { onDispose { controller.endMinting() } }
     LiaisonBottomSheet(onDismissRequest = { if (!busy) close() }, modifier = Modifier.testTag(MailboxKeysTags.SET_PASSWORD_SHEET)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.kernel_mailboxEncryption_unlock_setPasswordTitle), style = MaterialTheme.typography.titleLarge)
@@ -492,7 +497,7 @@ fun MakeTransparentDialog(
                 Text(stringResource(R.string.native_mail_makeTransparentConfirm))
                 if (mailbox.status != MailboxStatus.UNLOCKED) {
                     Text(stringResource(R.string.native_mail_transparentNeedsUnlock))
-                    TextButton(onClick = onUnlock) { Text(stringResource(R.string.kernel_mailboxEncryption_unlock_submit)) }
+                    TextButton(onClick = onUnlock, modifier = Modifier.testTag(MailboxKeysTags.TRANSPARENT_UNLOCK)) { Text(stringResource(R.string.kernel_mailboxEncryption_unlock_submit)) }
                 }
                 if (!resume) {
                     Text(stringResource(R.string.mail_encryption_stepUpPrompt))

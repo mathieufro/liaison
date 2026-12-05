@@ -193,7 +193,11 @@ struct MailboxUnlockSheet: View {
                 }
                 MailboxSecretForm(mailbox: mailbox, submitTitle: "kernel.mailboxEncryption.unlock.submit") { option, secret in
                     guard await mailbox.unlock(option, secret: secret) else { return }
-                    if mailbox.keys != nil && !mailbox.snapshot.hasPassphrase { settingPassword = true } else { dismiss() }
+                    if let keys = mailbox.keys {
+                        if !mailbox.snapshot.hasPassphrase { settingPassword = true; return }
+                        keys.endMinting()
+                    }
+                    dismiss()
                 }
             }
             .navigationTitle("kernel.mailboxEncryption.unlock.title")
