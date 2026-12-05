@@ -81,7 +81,7 @@ const LIVE = new Set(["active", "trialing", "past_due", "unpaid", "paused"])
 /**
  * A list row's link state, by the rule the customer page and the Not linked filter use: linked to a
  * company OR to a contact. A row that read only the company said "Not linked" for a customer the
- * page showed as "Linked to a contact" (walk P8-F46).
+ * page showed as "Linked to a contact".
  */
 export function linkLabel(c: { companyId: string | null; contactId: string | null }): string {
   return c.companyId || c.contactId ? tr("Linked") : tr("Not linked")

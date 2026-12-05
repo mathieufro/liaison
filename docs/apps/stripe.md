@@ -161,6 +161,8 @@ A company whose web domain matches the customer's email domain is only a suggest
 
 To link by hand, ask the agent (it uses `customer_link`, which needs `stripe:customers:write`). It links only a company or a contact you can open, changes Liaison only and never Stripe, and says so. `undo` puts back the link it replaced, and `unlink` clears it.
 
+In **Customers**, a row says **Linked** when the customer names a company or a contact, and **Not linked** when it names neither; the **Not linked** filter follows the same rule.
+
 When two companies or two contacts are merged, every Stripe customer that named the merged one names the one you keep, in the same step, even while the Stripe app is turned off.
 
 ## Read customers, subscriptions and payments
