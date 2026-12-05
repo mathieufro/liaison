@@ -11,6 +11,7 @@ import { describe, expect, it, vi } from "vitest"
 import {
   getPulseUpdated,
   handleKnowledgeDocumentUpdate,
+  knowledgePageSaved,
   knowledgeSocketConnected,
   knowledgeStore,
   noteKnowledgePageOpen,
@@ -129,5 +130,30 @@ describe("knowledge-store: the socket's first connect", () => {
     two()
     await knowledgeSocketConnected()
     expect(get).toHaveBeenCalledTimes(1)
+  })
+
+  it("an autosave frame reads again only an open page older than that save", async () => {
+    resetKnowledgeStore()
+    let revision = 2
+    const get = vi.fn(async (path: string) => ({
+      id: path.split("/").pop(),
+      title: "Onboarding",
+      body: `rev ${revision}`,
+      revision,
+    }))
+    const api = { get } as unknown as Parameters<typeof noteKnowledgePageOpen>[1]
+    // Not open here: nothing is read.
+    await knowledgePageSaved({ id: "p", revision: 2 })
+    expect(get).not.toHaveBeenCalled()
+    const close = noteKnowledgePageOpen("p", api)
+    await knowledgePageSaved({ id: "p", revision: 2 })
+    expect(knowledgeStore.documentsById["p"]?.body).toBe("rev 2")
+    // The same save again (its update event came too): the page already holds it.
+    await knowledgePageSaved({ id: "p", revision: 2 })
+    expect(get).toHaveBeenCalledTimes(1)
+    revision = 3
+    await knowledgePageSaved({ id: "p", revision: 3 })
+    expect(knowledgeStore.documentsById["p"]?.body).toBe("rev 3")
+    close()
   })
 })

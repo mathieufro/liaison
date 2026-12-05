@@ -18,10 +18,15 @@ let limit: ReturnType<typeof setTimeout> | undefined
 const isField = (t: EventTarget | null): boolean =>
   t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))
 
-/** Start holding the keys that reach no field (the editor typed in is about to leave). */
-export function holdTypedKeys(): void {
+/**
+ * Start holding the keys that reach no field (the editor typed in is about to leave).
+ * `before`: text the leaving editor showed at its end that its markdown drops (the space
+ * just typed: markdown is trimmed, so "What we " handed over as "What we" and the next
+ * word ran into it, "wepromise"); it is typed into the new editor ahead of the held keys.
+ */
+export function holdTypedKeys(before = ""): void {
   if (held) return
-  const keys: string[] = []
+  const keys: string[] = [...before]
   held = keys
   onKey = (e) => {
     if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return
@@ -34,6 +39,11 @@ export function holdTypedKeys(): void {
   }
   document.addEventListener("keydown", onKey, true)
   limit = setTimeout(() => void takeTypedKeys(), HOLD_LIMIT_MS)
+}
+
+/** The spaces a field shows at the end of its text (a no-break space counts as one). */
+export function trailingSpaces(text: string): string {
+  return (/[ \u00a0]+$/.exec(text)?.[0] ?? "").replace(/\u00a0/g, " ")
 }
 
 /** Stop holding; answers the keys held meanwhile, as text ("" when none, or not holding). */

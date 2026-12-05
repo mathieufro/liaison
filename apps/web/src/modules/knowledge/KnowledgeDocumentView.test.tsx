@@ -355,6 +355,20 @@ describe("KnowledgeDocumentView: an editor", () => {
     expect(api.patch).not.toHaveBeenCalled()
   })
 
+  it("every remote save is taken in place, not only the first one the store holds", async () => {
+    // The store merges a page read again into the row it holds (same object): a view that
+    // watched the row itself saw the first save only (a reloaded tab whose socket connect
+    // read the page kept that text, and the next save never showed).
+    const api = makeApi()
+    renderView(api)
+    const field = await bodyField()
+    setKnowledgeStoreDocument(api.theyWrite("Their first save."))
+    await waitFor(() => expect(field.textContent).toContain("Their first save."))
+    setKnowledgeStoreDocument(api.theyWrite("Their second save."))
+    await waitFor(() => expect(field.textContent).toContain("Their second save."))
+    expect(api.patch).not.toHaveBeenCalled()
+  })
+
   it("a save that lands while the drafts are still opening is the text the page opens on", async () => {
     // A tab reloaded while someone types: their save reaches the store before this view
     // has a saver (its drafts store is slow to answer), and no later change re-offers it.

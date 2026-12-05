@@ -9,9 +9,11 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test"
 import { sql } from "~/db/connection"
 import { withRlsContext } from "~/db/rls"
+import { HandlerNoEffectError } from "~/modules/approvals/handler-protocol"
 import { initializedOrgRuntimes, registeredApps, toolRegistry } from "~/modules/apps/app-registries"
 import { executeTool } from "~/modules/apps/execute-tool"
 import { ensureAppsForOrg } from "~/modules/apps/init"
+import { runApprovedToolHandler } from "~/modules/apps/run-approved-handler"
 import { initSandboxPool, shutdownSandboxPool } from "~/modules/apps/sandbox/pool"
 import { sendReply } from "~/modules/mail/service"
 import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
@@ -97,6 +99,9 @@ describe("sending from a mailbox without stored credentials", () => {
     registeredApps.delete(`${orgId}:mail`)
     initializedOrgRuntimes.delete(orgId)
     await sql`DELETE FROM kernel.pending_events WHERE org_id = ${orgId}`
+    await sql`DELETE FROM kernel.approved_handler_executions WHERE org_id = ${orgId}`
+    await sql`DELETE FROM kernel.approval_requests WHERE org_id = ${orgId}`
+    await sql`DELETE FROM kernel.threads WHERE org_id = ${orgId}`
     await sql`DELETE FROM kernel.user_dimension_grants WHERE org_id = ${orgId}`
     await sql`DELETE FROM kernel.user_scope_grants WHERE org_id = ${orgId}`
     await sql`DELETE FROM app_mail.messages WHERE org_id = ${orgId}`
@@ -131,6 +136,46 @@ describe("sending from a mailbox without stored credentials", () => {
       (e: unknown) => e,
     )) as Typed | null
     expectCredentialsMissing(err)
+  })
+
+  it("an approved reply from it is recorded no effect with the mailbox's next step, never ambiguous", async () => {
+    // The mail handler marks the send dispatched just before the bridge call; the bridge then
+    // refuses before connecting (no credentials). Nothing left: no effect, back to pending, and
+    // the person reads what to do, never a bare handler_ambiguous parked at approving.
+    const payload = { conversationId, textBody: "It ships tomorrow." }
+    const [thread] =
+      await sql`INSERT INTO kernel.threads (id, org_id, handle, title, type, created_by)
+      VALUES (gen_random_uuid(), ${orgId}, ${`approval-${crypto.randomUUID()}`}, 'Approval', 'approval', ${userId})
+      RETURNING id`
+    const [approval] = await sql`INSERT INTO kernel.approval_requests (
+        id, org_id, handle, thread_id, originating_thread_id, tool_name,
+        tool_params, current_payload, expires_at, notify_user_ids, requested_by, status, summary
+      ) VALUES (
+        gen_random_uuid(), ${orgId}, ${`APR-${crypto.randomUUID().slice(0, 8)}`}, ${thread!.id},
+        ${thread!.id}, 'mail:reply', ${JSON.stringify(payload)}::jsonb, ${JSON.stringify(payload)}::jsonb,
+        now() + INTERVAL '30 minutes', ARRAY[${userId}::uuid], ${userId}, 'approving', '{}'::jsonb
+      ) RETURNING id`
+    const err = await runApprovedToolHandler({
+      orgId,
+      requesterContext: actor,
+      deciderId: userId,
+      toolName: "mail:reply",
+      payload,
+      approvalRequestId: approval!.id,
+      threadId: thread!.id,
+    }).then(
+      () => null,
+      (e: unknown) => e,
+    )
+    expect(err).toBeInstanceOf(HandlerNoEffectError)
+    const details = (err as HandlerNoEffectError).details as { code?: string; message?: string }
+    expect(details.code).toBe("connection_credentials_missing")
+    expect(details.message).toContain(`The mailbox ${MAILBOX} has no stored credentials`)
+    expect(details.message).toContain("Reconnect it in Settings → Connections")
+    expect(details.message).not.toContain("connection_credentials_missing:")
+    const [row] = await sql`SELECT status FROM kernel.approved_handler_executions
+      WHERE approval_request_id = ${approval!.id}`
+    expect(row?.status).toBe("failed_no_effect")
   })
 
   it("the web's draft send (mail service sendReply) answers the same", async () => {

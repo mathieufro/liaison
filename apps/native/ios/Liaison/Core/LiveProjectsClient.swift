@@ -22,6 +22,8 @@ final class LiveProjectsClient: ProjectsClient {
     private var namesTotal = 0
     private var namesAsked: Set<String> = []
 
+    private(set) lazy var settings: ProjectSettingsService = CoreProjectSettingsService(api: connection.api)
+
     init(connection: ServerConnection, chat: ChatClient) {
         self.connection = connection
         self.chat = chat

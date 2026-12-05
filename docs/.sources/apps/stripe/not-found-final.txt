@@ -1,0 +1,2 @@
+Stripe's no such object (404, or 400 resource_missing) is a final charge_not_found refusal that closes the request; only no answer stays retryable -> bundled-apps/stripe/src/http.ts (isStripeNotFound) ; bundled-apps/stripe/src/tools/refunds.ts (readRefusal) ; apps/api/src/modules/approvals/decide.ts (revertToPending)
+A reminder about an invoice Stripe does not hold is not sent and its request closes -> bundled-apps/stripe/src/tools/send-state.ts (invoiceSendState) ; apps/api/src/modules/mail/send-guard.ts (evaluateAs)

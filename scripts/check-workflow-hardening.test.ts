@@ -254,7 +254,7 @@ describe("workflow hardening", () => {
 
   it("the compose pin both publishing workflows rewrite is in the compose file", () => {
     const compose = readFileSync(join(ROOT, "deploy/docker-compose.yml"), "utf8")
-    expect(compose).toContain(`\${LIAISON_IMAGE:-ghcr.io/liaison-sh/liaison:v0.1.0}`)
+    expect(compose).toContain(`\${LIAISON_IMAGE:-ghcr.io/mathieufro/liaison:v0.1.0}`)
     expect(compose).toContain(`\${LIAISON_RELEASE_CHANNEL:-release}`)
     for (const f of PUBLISHING) {
       expect(readFileSync(join(WORKFLOW_DIR, f), "utf8")).toContain("s#liaison:v0.1.0}#liaison:")

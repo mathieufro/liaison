@@ -1,0 +1,1 @@
+The send re-checks the card's pinned check before writing or mailing: reply or bounce closes the card, an automatic reply holds it, a check that cannot run waits; the report stays a draft -> apps/api/src/apps/projects/service/client-reports.ts (clientReportSend, reportStopMessage) ; apps/api/src/modules/apps/sandbox/bridge/projects.ts (isFinalRefusal)
