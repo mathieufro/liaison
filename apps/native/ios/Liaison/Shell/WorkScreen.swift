@@ -9,87 +9,104 @@ struct WorkScreen: View {
     /// Knowledge is listed only with its read scope (permission is absence).
     @State private var canKnowledge = false
 
+    /// A row the person did not hide in Settings > Sidebar.
+    private func shows(_ id: String) -> Bool { !SidebarStore.shared.hides(id, origin: model.current?.origin) }
+
     var body: some View {
         List {
             Section {
-                Button {
-                    model.select(.sessionsList, in: nil, on: .work)
-                } label: {
-                    ListRow(id: "work-sessions", title: String(localized: "kernel.nodeSessions.phone.back")) {
-                        Image(systemName: "desktopcomputer")
-                            .font(.title3)
-                            .foregroundStyle(LiaisonColor.accent)
-                            .frame(width: 32)
+                if shows("sessions") {
+                    Button {
+                        model.select(.sessionsList, in: nil, on: .work)
+                    } label: {
+                        ListRow(id: "work-sessions", title: String(localized: "kernel.nodeSessions.phone.back")) {
+                            Image(systemName: "desktopcomputer")
+                                .font(.title3)
+                                .foregroundStyle(LiaisonColor.accent)
+                                .frame(width: 32)
+                        }
                     }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
-                Button {
-                    model.select(.contactsList, in: nil, on: .work)
-                } label: {
-                    ListRow(id: "work-contacts", title: String(localized: "contacts.contacts")) {
-                        Image(systemName: "person.2")
-                            .font(.title3)
-                            .foregroundStyle(LiaisonColor.accent)
-                            .frame(width: 32)
+                if shows("contacts") {
+                    Button {
+                        model.select(.contactsList, in: nil, on: .work)
+                    } label: {
+                        ListRow(id: "work-contacts", title: String(localized: "contacts.contacts")) {
+                            Image(systemName: "person.2")
+                                .font(.title3)
+                                .foregroundStyle(LiaisonColor.accent)
+                                .frame(width: 32)
+                        }
                     }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
-                Button {
-                    model.select(.ticketsInbox, in: nil, on: .work)
-                } label: {
-                    ListRow(id: "work-tickets", title: String(localized: "native.tickets.title")) {
-                        Image(systemName: "tray.full")
-                            .font(.title3)
-                            .foregroundStyle(LiaisonColor.accent)
-                            .frame(width: 32)
+                if shows("tickets") {
+                    Button {
+                        model.select(.ticketsInbox, in: nil, on: .work)
+                    } label: {
+                        ListRow(id: "work-tickets", title: String(localized: "native.tickets.title")) {
+                            Image(systemName: "tray.full")
+                                .font(.title3)
+                                .foregroundStyle(LiaisonColor.accent)
+                                .frame(width: 32)
+                        }
                     }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
-                Button {
-                    model.select(.mail, in: nil, on: .work)
-                } label: {
-                    ListRow(id: "work-mail", title: String(localized: "kernel.nav.mail")) {
-                        Image(systemName: "envelope")
-                            .font(.title3)
-                            .foregroundStyle(LiaisonColor.accent)
-                            .frame(width: 32)
+                if shows("mail") {
+                    Button {
+                        model.select(.mail, in: nil, on: .work)
+                    } label: {
+                        ListRow(id: "work-mail", title: String(localized: "kernel.nav.mail")) {
+                            Image(systemName: "envelope")
+                                .font(.title3)
+                                .foregroundStyle(LiaisonColor.accent)
+                                .frame(width: 32)
+                        }
                     }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
-                Button {
-                    model.select(.calendar, in: nil, on: .work)
-                } label: {
-                    ListRow(id: "work-calendar", title: String(localized: "kernel.nav.calendar")) {
-                        Image(systemName: "calendar")
-                            .font(.title3)
-                            .foregroundStyle(LiaisonColor.accent)
-                            .frame(width: 32)
+                if shows("calendar") {
+                    Button {
+                        model.select(.calendar, in: nil, on: .work)
+                    } label: {
+                        ListRow(id: "work-calendar", title: String(localized: "kernel.nav.calendar")) {
+                            Image(systemName: "calendar")
+                                .font(.title3)
+                                .foregroundStyle(LiaisonColor.accent)
+                                .frame(width: 32)
+                        }
                     }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
-                Button {
-                    model.select(.projects, in: nil, on: .work)
-                } label: {
-                    ListRow(id: "work-projects", title: String(localized: "projects.projects")) {
-                        Image(systemName: "square.grid.3x2")
-                            .font(.title3)
-                            .foregroundStyle(LiaisonColor.accent)
-                            .frame(width: 32)
+                if shows("projects") {
+                    Button {
+                        model.select(.projects, in: nil, on: .work)
+                    } label: {
+                        ListRow(id: "work-projects", title: String(localized: "projects.projects")) {
+                            Image(systemName: "square.grid.3x2")
+                                .font(.title3)
+                                .foregroundStyle(LiaisonColor.accent)
+                                .frame(width: 32)
+                        }
                     }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
-                Button {
-                    model.select(.dashboards, in: nil, on: .work)
-                } label: {
-                    ListRow(id: DashIds.workRow, title: String(localized: "kernel.nav.dashboards")) {
-                        Image(systemName: "chart.bar.xaxis")
-                            .font(.title3)
-                            .foregroundStyle(LiaisonColor.accent)
-                            .frame(width: 32)
+                if shows("dashboards") {
+                    Button {
+                        model.select(.dashboards, in: nil, on: .work)
+                    } label: {
+                        ListRow(id: DashIds.workRow, title: String(localized: "kernel.nav.dashboards")) {
+                            Image(systemName: "chart.bar.xaxis")
+                                .font(.title3)
+                                .foregroundStyle(LiaisonColor.accent)
+                                .frame(width: 32)
+                        }
                     }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
-                if canKnowledge {
+                if canKnowledge, shows("knowledge") {
                     Button {
                         model.select(.knowledgeHome, in: nil, on: .work)
                     } label: {
@@ -102,17 +119,19 @@ struct WorkScreen: View {
                     }
                     .buttonStyle(.plain)
                 }
-                Button {
-                    model.select(.agent(handle: "self", tab: nil), in: nil, on: .work)
-                } label: {
-                    ListRow(id: "work.row.agents", title: String(localized: "kernel.nav.agents")) {
-                        Image(systemName: "wand.and.stars")
-                            .font(.title3)
-                            .foregroundStyle(LiaisonColor.accent)
-                            .frame(width: 32)
+                if shows("agents") {
+                    Button {
+                        model.select(.agent(handle: "self", tab: nil), in: nil, on: .work)
+                    } label: {
+                        ListRow(id: "work.row.agents", title: String(localized: "kernel.nav.agents")) {
+                            Image(systemName: "wand.and.stars")
+                                .font(.title3)
+                                .foregroundStyle(LiaisonColor.accent)
+                                .frame(width: 32)
+                        }
                     }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             }
             Section {
                 // The user docs (tab:kernel:help), as the web phone's Work screen opens them.
@@ -131,7 +150,13 @@ struct WorkScreen: View {
         }
         .listStyle(.insetGrouped)
         .navigationTitle("kernel.shellUi.work")
-        .task(id: model.current) { canKnowledge = await model.knowledge?.service.permissions().read ?? false }
+        .task(id: model.current) {
+            canKnowledge = await model.knowledge?.service.permissions().read ?? false
+            // Settings > Sidebar: the rows the person hid (read once per server this session).
+            if let service = model.youSettings, let origin = model.current?.origin, SidebarStore.shared.hidden[origin] == nil {
+                await SidebarStore.shared.load(origin: origin, service: service)
+            }
+        }
         .accessibilityIdentifier("work-list")
     }
 }

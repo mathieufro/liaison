@@ -10,6 +10,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
+import sh.liaison.core.auth.JoinOutcome
+import sh.liaison.core.auth.PasswordResetLink
+import sh.liaison.core.auth.PasswordResetOutcome
+import sh.liaison.core.auth.PasswordResetRequest
 import sh.liaison.core.api.ApiError
 import sh.liaison.core.auth.TotpRefusalCodes
 import sh.liaison.core.auth.Pkce
@@ -51,6 +55,21 @@ sealed interface SignInStep {
     data class Totp(val server: ServerOrigin, val challengeToken: String, val recovery: Boolean = false) : SignInStep
 
     /** A handoff sign-in: show the workspace and account, then repeat the verify with confirm. */
+    /** An invitation (S13a): the name to join [server] with; [valid] null while the link is checked. */
+    data class Join(val server: ServerOrigin, val token: String, val valid: Boolean? = null) : SignInStep
+
+    /** Forgot password: the email a reset link goes to. */
+    data class ResetRequest(val server: ServerOrigin, val email: String) : SignInStep
+
+    /** The reset link was sent: the link from the email pasted here (the server's mail says where it goes). */
+    data class ResetLink(val server: ServerOrigin, val email: String) : SignInStep
+
+    /** A new password for the reset [token]. */
+    data class ResetConfirm(val server: ServerOrigin, val email: String, val token: String) : SignInStep
+
+    /** The password was reset: sign in with the new one. */
+    data class ResetDone(val server: ServerOrigin, val email: String) : SignInStep
+
     data class Confirm(
         val server: ServerOrigin,
         val workspaceName: String,
@@ -109,6 +128,9 @@ sealed interface SignInError {
 
     /** No device proof and the spam check did not finish: try again. */
     data object CheckNotFinished : SignInError
+
+    /** A refusal the core names by its catalog key (join, password reset). */
+    data class Problem(val key: String) : SignInError
 }
 
 data class SignInState(
@@ -130,8 +152,6 @@ interface SignInHost {
     /** A 426 or a pre-native server: the app shows its update screen. */
     fun updateRequired(error: ApiError)
 
-    /** An invitation's join page (S13a), opened in the browser: the account is made there. */
-    fun openJoinPage(url: String)
 }
 
 /**
@@ -265,8 +285,79 @@ class SignInFlow(
             } catch (_: ApiError.Offline) {
                 return@run fail(SignInError.Unreachable)
             }
-            invite?.let { host.openJoinPage(it.joinPage) }
             push(SignInStep.ServerEmail(server))
+            // A pasted invitation link (S13a): its join screen, over that server's sign-in.
+            invite?.let { push(SignInStep.Join(server, it.token, host.connection(server).signIn.inviteIsValid(it.token))) }
+        }
+    }
+
+    // ---- Join an invitation, reset a password -----------------------------------------------
+
+    /** A tapped invitation link (S13a): its join screen, over that server's sign-in. */
+    fun startJoin(server: ServerOrigin, token: String) {
+        _state.value = SignInState(stack = listOf(SignInStep.CloudEmail, SignInStep.ServerEmail(server), SignInStep.Join(server, token)))
+        run {
+            val valid = host.connection(server).signIn.inviteIsValid(token)
+            (_state.value.step as? SignInStep.Join)?.takeIf { it.token == token }?.let { replaceTop(it.copy(valid = valid)) }
+        }
+    }
+
+    /** Join with [name]: the account is made (passwordless) and its session stored. */
+    fun submitJoin(name: String) {
+        val step = _state.value.step as? SignInStep.Join ?: return
+        run {
+            when (val r = host.connection(step.server).signIn.join(step.token, name)) {
+                JoinOutcome.Joined -> host.signedIn(step.server)
+                is JoinOutcome.Refused -> fail(SignInError.Problem(r.problem.key))
+            }
+        }
+    }
+
+    /** "Forgot password?" on the password screen. */
+    fun forgotPassword(email: String) {
+        val step = _state.value.step as? SignInStep.ServerPassword ?: return
+        push(SignInStep.ResetRequest(step.server, email.trim()))
+    }
+
+    fun submitResetRequest(email: String) {
+        val step = _state.value.step as? SignInStep.ResetRequest ?: return
+        val e = email.trim()
+        if (!looksLikeEmail(e)) return fail(SignInError.InvalidEmail)
+        run {
+            when (val r = host.connection(step.server).signIn.requestPasswordReset(e)) {
+                PasswordResetRequest.Sent -> push(SignInStep.ResetLink(step.server, e))
+                else -> fail(SignInError.Problem(r.key))
+            }
+        }
+    }
+
+    /** The link from the reset email (or its token), pasted. */
+    fun submitResetLink(text: String) {
+        val step = _state.value.step as? SignInStep.ResetLink ?: return
+        val token = PasswordResetLink.token(text) ?: return fail(SignInError.Problem("kernel.invalidResetLink"))
+        push(SignInStep.ResetConfirm(step.server, step.email, token))
+    }
+
+    fun submitNewPassword(password: String, confirm: String) {
+        val step = _state.value.step as? SignInStep.ResetConfirm ?: return
+        run {
+            when (val r = host.connection(step.server).signIn.confirmPasswordReset(step.token, password, confirm)) {
+                PasswordResetOutcome.Done -> _state.update { s ->
+                    // The reset screens leave the stack: back from here is the password screen.
+                    val kept = s.stack.filterNot { it is SignInStep.ResetRequest || it is SignInStep.ResetLink || it is SignInStep.ResetConfirm }
+                    s.copy(stack = kept + SignInStep.ResetDone(step.server, step.email), error = null)
+                }
+                is PasswordResetOutcome.Refused -> fail(SignInError.Problem(r.problem.key))
+            }
+        }
+    }
+
+    /** After a reset: the password screen again, with the email. */
+    fun signInAfterReset() {
+        val step = _state.value.step as? SignInStep.ResetDone ?: return
+        _state.update { s ->
+            val kept = s.stack.dropLast(1).dropLastWhile { it is SignInStep.ServerPassword }
+            s.copy(stack = kept + SignInStep.ServerPassword(step.server, step.email), error = null)
         }
     }
 

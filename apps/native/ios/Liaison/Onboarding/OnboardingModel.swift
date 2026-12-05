@@ -25,6 +25,16 @@ enum OnboardingStep: Hashable, Sendable, CaseIterable {
     case totp
     /// A handoff answer: the workspace and account, then Continue.
     case confirmAccount
+    /// An invitation (S13a): the new member's name, then the account.
+    case join
+    /// Forgot password: the email a reset link goes to.
+    case resetRequest
+    /// The reset link was sent: pasted here from the email.
+    case resetLink
+    /// A new password, typed twice.
+    case resetConfirm
+    /// The password was reset: sign in with it.
+    case resetDone
 }
 
 /// What a screen says went wrong, as a catalog key (always a next step in the copy).
@@ -78,8 +88,17 @@ final class OnboardingModel {
     var workspaceInput = ""
     /// An address a link offered: prefilled with the confirm line, never applied by itself.
     private(set) var offeredAddress: ServerAddress?
-    /// A pasted invitation's join page, for the view to open in the browser (then [joinPageOpened]).
-    private(set) var joinPage: URL?
+    /// The invitation being accepted, and whether its link is still good (nil: being checked).
+    private(set) var inviteToken: String?
+    private(set) var inviteValid: Bool?
+    var joinName = ""
+    // Password reset: the pasted link, its token and the new password.
+    var resetLinkInput = ""
+    private(set) var resetToken: String?
+    var newPassword = ""
+    var newPasswordAgain = ""
+    /// A refusal the core names by its catalog key (join, password reset).
+    private(set) var problem: String?
 
     // Flow state
     /// The server being signed in to (self-hosted, or the Cloud workspace once chosen).
@@ -176,11 +195,10 @@ final class OnboardingModel {
     }
 
     func submitAddress() async {
-        // An invitation link pasted here (S13a): the account is made on its server's join page in
-        // the browser; the app waits on that server's sign-in for the new member.
-        if let invite = servers.inviteLink(addressInput) {
+        // An invitation link pasted here (S13a): its join screen, over that server's sign-in.
+        if let invite = servers.invite(addressInput) {
             await connect(to: invite.address)
-            if server == invite.address { joinPage = invite.joinPage }
+            if server == invite.address { await openJoin(invite.token) }
             return
         }
         guard let address = servers.parse(addressInput) else {
@@ -190,8 +208,90 @@ final class OnboardingModel {
         await connect(to: address)
     }
 
-    /// The view opened [joinPage].
-    func joinPageOpened() { joinPage = nil }
+    // ---- join an invitation, reset a password ----------------------------------------
+
+    private var recovery: AccountRecovering? { server.map(servers.client(for:)) as? AccountRecovering }
+
+    /// A tapped invitation link (S13a): that server's sign-in, then its join screen.
+    func beginJoin(_ address: ServerAddress, token: String) async {
+        reset(for: address)
+        servers.add(address, name: nil)
+        await openJoin(token)
+    }
+
+    private func openJoin(_ token: String) async {
+        inviteToken = token
+        inviteValid = nil
+        joinName = ""
+        problem = nil
+        push(.join)
+        inviteValid = (try? await recovery?.inviteIsValid(token: token)) ?? false
+    }
+
+    func submitJoin() async {
+        guard let recovery, let token = inviteToken, let address = server else { return }
+        problem = nil
+        var refused: String?
+        await run { [self] () throws(CoreFailure) in refused = try await recovery.join(token: token, name: joinName) }
+        if let refused { problem = refused } else if notice == nil { onSignedIn?(address) }
+    }
+
+    /// "Forgot password?" on the password screen.
+    func forgotPassword() {
+        problem = nil
+        push(.resetRequest)
+    }
+
+    func submitResetRequest() async {
+        guard let recovery else { return }
+        guard Self.isEmail(email) else {
+            notice = .emailInvalid
+            return
+        }
+        problem = nil
+        var refused: String?
+        let address = normalizedEmail
+        await run { [self] () throws(CoreFailure) in refused = try await recovery.requestPasswordReset(email: address) }
+        if let refused { problem = refused } else if notice == nil {
+            resetLinkInput = ""
+            push(.resetLink)
+        }
+    }
+
+    func submitResetLink() {
+        guard let token = PasswordResetLink.shared.token(link: resetLinkInput) else {
+            problem = "kernel.invalidResetLink"
+            return
+        }
+        problem = nil
+        resetToken = token
+        newPassword = ""
+        newPasswordAgain = ""
+        push(.resetConfirm)
+    }
+
+    func submitNewPassword() async {
+        guard let recovery, let token = resetToken else { return }
+        problem = nil
+        var refused: String?
+        let (pw, again) = (newPassword, newPasswordAgain)
+        await run { [self] () throws(CoreFailure) in refused = try await recovery.confirmPasswordReset(token: token, password: pw, confirm: again) }
+        if let refused { problem = refused; return }
+        guard notice == nil else { return }
+        // The reset screens leave the stack: back from here is the password screen.
+        newPassword = ""
+        newPasswordAgain = ""
+        resetToken = nil
+        path.removeAll { $0 == .resetRequest || $0 == .resetLink || $0 == .resetConfirm }
+        path.append(.resetDone)
+    }
+
+    /// After a reset: the password screen again, with the email.
+    func signInAfterReset() {
+        path.removeAll { $0 == .resetDone }
+        password = ""
+        if path.last != .password { path.append(.password) }
+    }
 
     /// The address is good only once the server behind it answers (then it is saved).
     private func connect(to address: ServerAddress) async {

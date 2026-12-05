@@ -56,6 +56,15 @@ struct AppHostScreen: View {
         .background(Color(uiColor: .systemBackground))
         .navigationTitle(controller.frameTitle ?? controller.spec.title)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            // The record's discussion the frame shows (a discussion anchor).
+            if controller.discussion != nil {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("native.discussion.open") { Task { await controller.openDiscussion() } }
+                        .accessibilityIdentifier("apphost-discussion")
+                }
+            }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("apphost-screen")
         .modifier(AppHostDecisionAlert(controller: controller))

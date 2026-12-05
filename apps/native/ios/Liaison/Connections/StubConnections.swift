@@ -28,6 +28,7 @@ enum ConnFixtures {
     }
 
     /// Mail accounts: a synced personal Gmail, a personal one needing re-authorization, the team's shared inbox.
+    static let stoppedMailJSON = #"{"id":"ma000000-0000-4000-8000-000000000004","emailAddress":"ada.private@acme.example","ownerType":"user","provider":"imap","syncStatus":"idle","unreadCount":0,"messagesSynced":12,"allowedImageSenderDomains":[],"encryptionState":"blocked","connectedAccountId":"ca000000-0000-4000-8000-000000000004"},{"id":"ma000000-0000-4000-8000-000000000005","emailAddress":"sales@acme.example","ownerType":"org","provider":"imap","syncStatus":"error","lastSyncError":"auth failed","unreadCount":0,"messagesSynced":0,"allowedImageSenderDomains":[],"encryptionState":"managed","connectedAccountId":"ca000000-0000-4000-8000-000000000005"}"#
     static let mailAccountsJSON = #"[{"id":"ma000000-0000-4000-8000-000000000001","emailAddress":"ada@acme.example","ownerType":"user","provider":"gmail","syncStatus":"idle","unreadCount":3,"messagesSynced":120,"allowedImageSenderDomains":[],"encryptionState":"managed","connectedAccountId":"ca000000-0000-4000-8000-000000000001","lastSyncAt":"2026-12-05T09:00:00Z"},{"id":"ma000000-0000-4000-8000-000000000002","emailAddress":"ada.old@acme.example","ownerType":"user","provider":"gmail","syncStatus":"error","lastSyncError":"invalid_grant","unreadCount":0,"messagesSynced":0,"allowedImageSenderDomains":[],"encryptionState":"managed","connectedAccountId":"ca000000-0000-4000-8000-000000000002","connectionHealth":{"status":"needs_reconnect","reason":"missing_scopes"}},{"id":"ma000000-0000-4000-8000-000000000003","emailAddress":"support@acme.example","ownerType":"org","provider":"imap","syncStatus":"idle","unreadCount":5,"messagesSynced":40,"allowedImageSenderDomains":[],"encryptionState":"managed","connectedAccountId":"ca000000-0000-4000-8000-000000000003","lastSyncAt":"2026-12-05T08:30:00Z"}]"#
     static let gitlabConnectionsJSON = #"[{"name":"api","purpose":"Read projects, issues and merge requests","type":"credentials","optional":false,"adminScope":"gitlab:accounts:admin","accounts":{"active":1,"error":0},"credentialFields":[{"name":"baseUrl","label":"Base URL","type":"text","readable":true,"required":true},{"name":"token","label":"Access token","type":"password","required":true}],"templateVars":[]}]"#
     static let driveConnectionsJSON = #"[{"name":"google","purpose":"Read and import Drive files","type":"oauth2","optional":false,"adminScope":"google-drive:accounts:admin","accounts":{"active":0,"error":0},"credentialFields":[],"templateVars":[]}]"#
@@ -272,7 +273,11 @@ final class StubConnectionsService: ConnectionsService {
         return .removed
     }
 
-    var mailRows = ConnFixtures.mailAccountsJSON
+    /// `-LiaisonStubMailStopped`: a personal mailbox whose mail stopped (Reset mailbox) and a shared
+    /// IMAP one whose sync failed (Edit credentials).
+    var mailRows = ProcessInfo.processInfo.arguments.contains("-LiaisonStubMailStopped")
+        ? String(ConnFixtures.mailAccountsJSON.dropLast()) + "," + ConnFixtures.stoppedMailJSON + "]"
+        : ConnFixtures.mailAccountsJSON
     private var disconnectedMail: Set<String> = []
 
     func mailAccounts() async throws -> [ListMailAccountsDataItem] {
@@ -297,6 +302,23 @@ final class StubConnectionsService: ConnectionsService {
     func makeMailboxPrivate(_ id: String) async throws -> ConnMakePrivate {
         try call("makePrivate:\(id)")
         return .converted(6)
+    }
+
+    /// The stored settings Edit credentials starts from (never a secret).
+    var storedSettings: [String: String] = ["imapHost": "imap.acme.example", "imapPort": "993", "username": "support@acme.example"]
+
+    func requestMailResetCode() async -> ConnResetCode {
+        (try? call("mailResetCode")) == nil ? .failed : .sent
+    }
+
+    /// `123456` resets; any other code is a bad code.
+    func resetMailbox(code: String) async -> ConnMailReset {
+        guard (try? call("mailReset:\(code)")) != nil else { return .refused(key: MailResetProblem.network.key) }
+        return code == "123456" ? .reset : .refused(key: MailResetProblem.badCode.key)
+    }
+
+    func credentialSettings(_ connectionId: String) async -> [String: String] {
+        (try? read("credentialSettings:\(connectionId)")) == nil ? [:] : storedSettings
     }
 
     var accessRows: [MailboxAccessRow] = [
