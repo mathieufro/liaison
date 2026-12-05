@@ -109,7 +109,7 @@ export const InvoicingBillingPlan: Component<{ entityId?: string }> = (props) =>
                   {(projectId) => (
                     <Button
                       testid="billing-plan-open-project"
-                      onClick={() => navigate(`/projects/${encodeURIComponent(projectId())}`)}
+                      onClick={() => app.openRecord("projects", "project", projectId())}
                     >
                       {tr("Open the project")}
                     </Button>
