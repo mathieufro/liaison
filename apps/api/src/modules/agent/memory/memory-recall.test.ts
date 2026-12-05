@@ -4,7 +4,7 @@
 // actually injects taints the turn (A2).
 import { afterAll, afterEach, beforeAll, describe, expect, it, spyOn } from "bun:test"
 import { sql } from "~/db"
-import { type UserContext, withRlsContext } from "~/db/rls"
+import type { UserContext } from "~/db/rls"
 
 const ORG_ID = crypto.randomUUID()
 const USER_A = crypto.randomUUID()
@@ -227,6 +227,34 @@ describe("auto recall", () => {
       incomingText: "what is the petrel margin",
     })
     expect(admin?.hitCount).toBe(1)
+  })
+
+  it("a turn without the memory scope carries no MEMORY.md index and no charter pointer to memory", async () => {
+    const { assembleContext } = await import("~/modules/agent/context/context")
+    await seedFile("osprey", "the osprey contract", "The osprey contract renews in May.", [])
+    await sql`INSERT INTO kernel.agent_memory
+      (org_id, user_id, owner_agent_id, type, name, description, content, path, required_scopes)
+      VALUES (${ORG_ID}, ${USER_A}, ${AGENT_A}, '_index', 'MEMORY', 'index',
+        '- [Osprey](project/osprey.md) the osprey contract', 'MEMORY.md', '{}'::text[])`
+    const full = await assembleContext({
+      threadId: THREAD_ID,
+      orgId: ORG_ID,
+      actor: actorA,
+      agentId: AGENT_A,
+    })
+    expect(tailText(full)).toContain("<user-memory")
+    expect(systemText(full)).toContain("kernel__memory_view")
+
+    const narrow = await assembleContext({
+      threadId: THREAD_ID,
+      orgId: ORG_ID,
+      actor: { ...actorA, scopes: ["kernel:threads:read", "kernel:threads:write"] },
+      agentId: AGENT_A,
+    })
+    expect(tailText(narrow)).not.toContain("<user-memory")
+    expect(tailText(narrow)).not.toContain("project/osprey.md")
+    expect(systemText(narrow)).not.toContain("kernel__memory_view")
+    expect(systemText(narrow)).not.toContain("episodes/")
   })
 
   it("a routine tick recalls its own prior episode before the general query", async () => {
