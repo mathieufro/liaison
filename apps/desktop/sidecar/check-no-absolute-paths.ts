@@ -145,7 +145,11 @@ export function forEachHaystack(
 export function occurrences(haystack: string, needle: string): number {
   if (needle.length === 0) return 0
   let count = 0
-  for (let at = haystack.indexOf(needle); at !== -1; at = haystack.indexOf(needle, at + needle.length))
+  for (
+    let at = haystack.indexOf(needle);
+    at !== -1;
+    at = haystack.indexOf(needle, at + needle.length)
+  )
     count++
   return count
 }
