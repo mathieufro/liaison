@@ -43,6 +43,9 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.toRoute
+import androidx.navigation.NavController
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
 import sh.liaison.core.api.LiaisonApi
 import sh.liaison.core.contract.ListRoutineTemplatesDataItem
 import sh.liaison.core.contract.ListRoutinesDataItem
@@ -308,13 +311,13 @@ fun NewAutomationScreen(
 }
 
 /** The Automations screens in the projects graph. */
-fun androidx.navigation.NavGraphBuilder.automationsGraph(
-    nav: androidx.navigation.NavController,
+fun NavGraphBuilder.automationsGraph(
+    nav: NavController,
     workspace: sh.liaison.mobile.app.WorkspaceModel,
     offline: () -> Boolean,
     onOpenRoutine: (ListRoutinesDataItem) -> Unit,
 ) {
-    androidx.navigation.compose.composable<AutomationsRoute> { e ->
+    composable<AutomationsRoute> { e ->
         val route = e.toRoute<AutomationsRoute>()
         val model = rememberAutomations(workspace, route.projectId)
         androidx.compose.runtime.LaunchedEffect(model) { model.load() }
@@ -324,7 +327,7 @@ fun androidx.navigation.NavGraphBuilder.automationsGraph(
             onNew = { nav.navigate(NewAutomationRoute(route.projectId)) }, onRetry = model::load, onBack = { nav.popBackStack() },
         )
     }
-    androidx.navigation.compose.composable<NewAutomationRoute> { e ->
+    composable<NewAutomationRoute> { e ->
         val route = e.toRoute<NewAutomationRoute>()
         val model = rememberAutomations(workspace, route.projectId)
         androidx.compose.runtime.LaunchedEffect(model) {

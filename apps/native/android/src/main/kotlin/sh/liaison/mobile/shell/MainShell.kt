@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.shell
 
+import sh.liaison.mobile.help.helpGraph
 import sh.liaison.mobile.agents.agentsGraph
 import sh.liaison.core.auth.grants
 import sh.liaison.mobile.knowledge.knowledgeGraph

@@ -60,7 +60,7 @@ class ProjectAutomationsTest {
         assertEquals("", d.eventFilter!!["toStatusId"]!!.jsonPrimitive.content)
         val ids = d.flow["steps"]!!.jsonArray[0].jsonObject["statusIds"]!!.jsonArray
         assertEquals(listOf("s-done"), ids.map { it.jsonPrimitive.content }, "the entry for a missing status is dropped")
-        assertEquals(listOf("In progress", "Review"), ProjectAutomations.missingStatuses(d))
+        assertEquals(listOf("Review", "In progress"), ProjectAutomations.missingStatuses(d), "the flow first, then the event filter")
         assertEquals(AutomationProblem.MISSING_STATUSES, ProjectAutomations.problem(d))
         assertEquals("When a status is reached, assign · Website", d.title)
         assertTrue(d.name.startsWith("assign-on-status-website-"))
