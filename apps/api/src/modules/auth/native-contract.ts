@@ -149,10 +149,12 @@ registerNativeRoute({
   summary:
     "Email a 6-digit confirmation code for a sensitive action: no purpose for a two-step " +
     "verification change (POST /api/auth/totp/setup), `account_delete` " +
-    "for account and workspace deletion, `mailbox_reset` for POST /api/mailbox-keys/reset. A " +
+    "for account and workspace deletion, `mailbox_reset` for POST /api/mailbox-keys/reset, `mailbox_transparent` for " +
+    "starting a move to transparent (POST /api/mailbox/encryption/accounts/:accountId/make-transparent). A " +
     "code confirms only its own purpose. Within the purpose's cooldown no new code is sent.",
   auth: "bearer",
-  requestBody: z.object({ purpose: z.enum(["account_delete", "mailbox_reset"]).optional() }),
+  requestBody: z
+    .object({ purpose: z.enum(["account_delete", "mailbox_reset", "mailbox_transparent"]).optional() }),
   response: z.object({
     sent: z.boolean(),
     /** Seconds before another code can be sent. */

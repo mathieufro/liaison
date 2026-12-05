@@ -74,7 +74,29 @@ interface MailboxCrypto {
 
     /** Ed25519 verification under the 32 byte public key. False on any malformed input. */
     fun ed25519Verify(publicKey: ByteArray, message: ByteArray, signature: ByteArray): Boolean
+
+    /**
+     * A fresh P-256 key pair from the platform's own key generator (WebCrypto
+     * `generateKey({name: "ECDH", namedCurve: "P-256"})`): the private scalar and
+     * the public point. The caller builds the PKCS#8 and SPKI framings
+     * ([MailboxDer]) and zeroes [P256KeyPair.privateScalar].
+     */
+    fun p256GenerateKeyPair(): P256KeyPair
+
+    /**
+     * The 32 byte Ed25519 public key of a 32 byte private seed (RFC 8032 section
+     * 5.1.5). An Ed25519 key pair is a CSPRNG seed and this derivation, exactly
+     * what WebCrypto's `generateKey({name: "Ed25519"})` does.
+     */
+    fun ed25519PublicKey(seed: ByteArray): ByteArray
 }
+
+/**
+ * A generated P-256 key pair: [privateScalar] is `d`, 32 bytes big endian (the
+ * caller zeroes it), [publicXy] the uncompressed point without its 0x04 prefix,
+ * `x || y`, 64 bytes.
+ */
+class P256KeyPair(val privateScalar: ByteArray, val publicXy: ByteArray)
 
 /** The platform has no working implementation of [primitive]: MAILBOX_RUNTIME_FAILED, not a refusal. */
 class MailboxPrimitiveUnavailable(val primitive: String, cause: Throwable? = null) :

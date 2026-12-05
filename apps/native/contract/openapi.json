@@ -34120,7 +34120,8 @@
                   "purpose": {
                     "enum": [
                       "account_delete",
-                      "mailbox_reset"
+                      "mailbox_reset",
+                      "mailbox_transparent"
                     ],
                     "type": "string"
                   }
@@ -34175,7 +34176,7 @@
             "bearer": []
           }
         ],
-        "summary": "Email a 6-digit confirmation code for a sensitive action: no purpose for a two-step verification change (POST /api/auth/totp/setup), `account_delete` for account and workspace deletion, `mailbox_reset` for POST /api/mailbox-keys/reset. A code confirms only its own purpose. Within the purpose's cooldown no new code is sent."
+        "summary": "Email a 6-digit confirmation code for a sensitive action: no purpose for a two-step verification change (POST /api/auth/totp/setup), `account_delete` for account and workspace deletion, `mailbox_reset` for POST /api/mailbox-keys/reset, `mailbox_transparent` for starting a move to transparent (POST /api/mailbox/encryption/accounts/:accountId/make-transparent). A code confirms only its own purpose. Within the purpose's cooldown no new code is sent."
       }
     },
     "/api/auth/totp/verify": {
@@ -88890,6 +88891,749 @@
           }
         ],
         "summary": "Start making one of the caller's private mailboxes transparent (needs a step-up proof), or resume a move under way (none needed). The conversion itself runs in an unlocked desktop or web app; answers what is still private."
+      }
+    },
+    "/api/mailbox/encryption/accounts/{accountId}/make-transparent/batch": {
+      "post": {
+        "operationId": "applyMailboxTransparentBatch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "accountId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "conversations": {
+                    "items": {
+                      "properties": {
+                        "contentKeyWrapped": {
+                          "maxLength": 4096,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "fieldKeys": {
+                          "properties": {
+                            "htmlBody": {
+                              "maxLength": 64,
+                              "type": "string"
+                            },
+                            "rawHeaders": {
+                              "maxLength": 64,
+                              "type": "string"
+                            },
+                            "snippet": {
+                              "maxLength": 64,
+                              "type": "string"
+                            },
+                            "subject": {
+                              "maxLength": 64,
+                              "type": "string"
+                            },
+                            "textBody": {
+                              "maxLength": 64,
+                              "type": "string"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "htmlBody": {
+                          "anyOf": [
+                            {
+                              "maxLength": 2000000,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        },
+                        "rawHeaders": {
+                          "anyOf": [
+                            {
+                              "maxLength": 2000000,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "snippet": {
+                          "anyOf": [
+                            {
+                              "maxLength": 2000000,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "subject": {
+                          "anyOf": [
+                            {
+                              "maxLength": 2000000,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "textBody": {
+                          "anyOf": [
+                            {
+                              "maxLength": 2000000,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "contentKeyWrapped"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 50,
+                    "type": "array"
+                  },
+                  "drafts": {
+                    "items": {
+                      "properties": {
+                        "contentKeyWrapped": {
+                          "maxLength": 4096,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "fieldKeys": {
+                          "properties": {
+                            "htmlBody": {
+                              "maxLength": 64,
+                              "type": "string"
+                            },
+                            "rawHeaders": {
+                              "maxLength": 64,
+                              "type": "string"
+                            },
+                            "snippet": {
+                              "maxLength": 64,
+                              "type": "string"
+                            },
+                            "subject": {
+                              "maxLength": 64,
+                              "type": "string"
+                            },
+                            "textBody": {
+                              "maxLength": 64,
+                              "type": "string"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "htmlBody": {
+                          "anyOf": [
+                            {
+                              "maxLength": 2000000,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        },
+                        "rawHeaders": {
+                          "anyOf": [
+                            {
+                              "maxLength": 2000000,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "snippet": {
+                          "anyOf": [
+                            {
+                              "maxLength": 2000000,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "subject": {
+                          "anyOf": [
+                            {
+                              "maxLength": 2000000,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "textBody": {
+                          "anyOf": [
+                            {
+                              "maxLength": 2000000,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "contentKeyWrapped"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 50,
+                    "type": "array"
+                  },
+                  "messages": {
+                    "items": {
+                      "properties": {
+                        "contentKeyWrapped": {
+                          "maxLength": 4096,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "fieldKeys": {
+                          "properties": {
+                            "htmlBody": {
+                              "maxLength": 64,
+                              "type": "string"
+                            },
+                            "rawHeaders": {
+                              "maxLength": 64,
+                              "type": "string"
+                            },
+                            "snippet": {
+                              "maxLength": 64,
+                              "type": "string"
+                            },
+                            "subject": {
+                              "maxLength": 64,
+                              "type": "string"
+                            },
+                            "textBody": {
+                              "maxLength": 64,
+                              "type": "string"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "htmlBody": {
+                          "anyOf": [
+                            {
+                              "maxLength": 2000000,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        },
+                        "rawHeaders": {
+                          "anyOf": [
+                            {
+                              "maxLength": 2000000,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "snippet": {
+                          "anyOf": [
+                            {
+                              "maxLength": 2000000,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "subject": {
+                          "anyOf": [
+                            {
+                              "maxLength": 2000000,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "textBody": {
+                          "anyOf": [
+                            {
+                              "maxLength": 2000000,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "contentKeyWrapped"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 50,
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "resealed": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        "skipped": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "resealed",
+                        "skipped"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "During a move to transparent: rows the owner's unlocked app opened, each with the field keys it opened under; the server keeps only what re-seals to the stored row and seals it under the mailbox key."
+      }
+    },
+    "/api/mailbox/encryption/accounts/{accountId}/make-transparent/files/{fileId}": {
+      "post": {
+        "operationId": "applyMailboxTransparentFile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "accountId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ck",
+            "required": true,
+            "schema": {
+              "maxLength": 4096,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fk",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "format": "binary",
+                "maxLength": 26214400,
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "resealed": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "resealed"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "During a move to transparent: one attachment the owner's unlocked app opened, as raw bytes, with its content key (`ck`) and the field key it opened under (`fk`); written only when the bytes re-seal to the stored object."
+      }
+    },
+    "/api/mailbox/encryption/accounts/{accountId}/make-transparent/finish": {
+      "post": {
+        "operationId": "finishMailboxTransparent",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "accountId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "counts": {
+                          "properties": {
+                            "conversations": {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer"
+                            },
+                            "drafts": {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer"
+                            },
+                            "files": {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer"
+                            },
+                            "messages": {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "messages",
+                            "drafts",
+                            "conversations",
+                            "files"
+                          ],
+                          "type": "object"
+                        },
+                        "done": {
+                          "type": "boolean"
+                        },
+                        "remaining": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "done",
+                        "remaining",
+                        "counts"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "During a move to transparent: flip the mailbox once nothing is sealed to the owner alone any more; otherwise answers what remains."
+      }
+    },
+    "/api/mailbox/encryption/accounts/{accountId}/make-transparent/pending": {
+      "get": {
+        "operationId": "listMailboxTransparentPending",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "accountId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "entity",
+            "required": true,
+            "schema": {
+              "enum": [
+                "messages",
+                "drafts",
+                "conversations",
+                "files"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "additionalProperties": {},
+                            "properties": {
+                              "bodyCiphertext": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "contentKeyEpk": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "contentKeyWrapped": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "encKeyId": {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer"
+                              },
+                              "encVersion": {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer"
+                              },
+                              "htmlBodyCiphertext": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "rawHeadersCiphertext": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "snippetCiphertext": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "sourceMessageId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "subjectCiphertext": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "textBodyCiphertext": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "items",
+                        "next"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "During a move to transparent: one page of what is still sealed to the owner alone (messages, drafts, conversations: their sealed fields; files: their ids), for the owner's unlocked app to open."
       }
     },
     "/api/mailbox/encryption/policy": {

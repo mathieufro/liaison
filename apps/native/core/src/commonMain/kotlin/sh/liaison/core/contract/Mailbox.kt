@@ -16,6 +16,49 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonElement
 
 @Serializable
+data class ApplyMailboxTransparentBatchData(
+    val resealed: Long,
+    val skipped: List<String>,
+)
+
+@Serializable
+data class ApplyMailboxTransparentBatchRequest(
+    val conversations: List<ApplyMailboxTransparentBatchRequestConversationsItem>? = null,
+    val drafts: List<ApplyMailboxTransparentBatchRequestConversationsItem>? = null,
+    val messages: List<ApplyMailboxTransparentBatchRequestConversationsItem>? = null,
+)
+
+@Serializable
+data class ApplyMailboxTransparentBatchRequestConversationsItem(
+    val contentKeyWrapped: String,
+    val fieldKeys: ApplyMailboxTransparentBatchRequestConversationsItemFieldKeys? = null,
+    val htmlBody: String? = null,
+    val id: String,
+    val rawHeaders: String? = null,
+    val snippet: String? = null,
+    val subject: String? = null,
+    val textBody: String? = null,
+)
+
+@Serializable
+data class ApplyMailboxTransparentBatchRequestConversationsItemFieldKeys(
+    val htmlBody: String? = null,
+    val rawHeaders: String? = null,
+    val snippet: String? = null,
+    val subject: String? = null,
+    val textBody: String? = null,
+)
+
+typealias ApplyMailboxTransparentBatchResponse = Envelope<ApplyMailboxTransparentBatchData>
+
+@Serializable
+data class ApplyMailboxTransparentFileData(
+    val resealed: Boolean,
+)
+
+typealias ApplyMailboxTransparentFileResponse = Envelope<ApplyMailboxTransparentFileData>
+
+@Serializable
 data class ClaimMailboxClientJobData(
     val accountId: String? = null,
     val attempts: Long,
@@ -61,6 +104,15 @@ object CompleteMailboxClientJobRequestStatusSerializer : EnumFallbackSerializer<
 )
 
 typealias CompleteMailboxClientJobResponse = Envelope<ListMailboxClientJobsDataItem>
+
+@Serializable
+data class FinishMailboxTransparentData(
+    val counts: GetMailboxTransparentProgressDataCounts,
+    val done: Boolean,
+    val remaining: Long,
+)
+
+typealias FinishMailboxTransparentResponse = Envelope<FinishMailboxTransparentData>
 
 @Serializable
 data class GetMailboxEncryptionSettingsData(
@@ -171,6 +223,30 @@ object ListMailboxClientJobsDataItemStatusSerializer : EnumFallbackSerializer<Li
 )
 
 typealias ListMailboxClientJobsResponse = Envelope<List<ListMailboxClientJobsDataItem>>
+
+@Serializable
+data class ListMailboxTransparentPendingData(
+    val items: List<ListMailboxTransparentPendingDataItemsItem>,
+    val next: String? = null,
+)
+
+@Serializable
+data class ListMailboxTransparentPendingDataItemsItem(
+    val bodyCiphertext: String? = null,
+    val contentKeyEpk: String? = null,
+    val contentKeyWrapped: String? = null,
+    val encKeyId: Long? = null,
+    val encVersion: Long? = null,
+    val htmlBodyCiphertext: String? = null,
+    val id: String,
+    val rawHeadersCiphertext: String? = null,
+    val snippetCiphertext: String? = null,
+    val sourceMessageId: String? = null,
+    val subjectCiphertext: String? = null,
+    val textBodyCiphertext: String? = null,
+)
+
+typealias ListMailboxTransparentPendingResponse = Envelope<ListMailboxTransparentPendingData>
 
 @Serializable
 data class ListSealedMailboxMessagesData(

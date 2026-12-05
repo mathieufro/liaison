@@ -189,6 +189,42 @@ internal object MailboxDer {
     fun ed25519Public(spki: ByteArray): ByteArray? = strip(spki, ED25519_SPKI_PREFIX, 32)
 
     fun ed25519Seed(pkcs8: ByteArray): ByteArray? = strip(pkcs8, ED25519_PKCS8_PREFIX, 32)
+
+    // The framings below are the exact bytes WebCrypto's `exportKey` writes, so a
+    // key minted on a phone is stored, wrapped and attested byte for byte like a
+    // key minted in a browser (the vectors check each against a web export).
+
+    /**
+     * WebCrypto's P-256 `exportKey("pkcs8")`, 138 bytes: PrivateKeyInfo with the
+     * named curve in the algorithm, an RFC 5915 ECPrivateKey (version 1, `d`, the
+     * public key in `[1]`, no `[0]` parameters).
+     */
+    fun p256Pkcs8(privateScalar: ByteArray, publicXy: ByteArray): ByteArray {
+        require(privateScalar.size == 32) { "a P-256 private scalar is 32 bytes" }
+        require(publicXy.size == 64) { "a P-256 public point is 64 bytes" }
+        return MailboxBytes.concat(P256_PKCS8_PREFIX, privateScalar, P256_PKCS8_PUBLIC, publicXy)
+    }
+
+    /** WebCrypto's P-256 `exportKey("spki")`: the uncompressed point, 91 bytes. */
+    fun p256Spki(publicXy: ByteArray): ByteArray {
+        require(publicXy.size == 64) { "a P-256 public point is 64 bytes" }
+        return MailboxBytes.concat(P256_SPKI_PREFIX, publicXy)
+    }
+
+    /** WebCrypto's Ed25519 `exportKey("pkcs8")`, RFC 8410, 48 bytes. */
+    fun ed25519Pkcs8(seed: ByteArray): ByteArray {
+        require(seed.size == 32) { "an Ed25519 seed is 32 bytes" }
+        return MailboxBytes.concat(ED25519_PKCS8_PREFIX, seed)
+    }
+
+    /** WebCrypto's Ed25519 `exportKey("spki")`, RFC 8410, 44 bytes. */
+    fun ed25519Spki(publicKey: ByteArray): ByteArray {
+        require(publicKey.size == 32) { "an Ed25519 public key is 32 bytes" }
+        return MailboxBytes.concat(ED25519_SPKI_PREFIX, publicKey)
+    }
+
+    private val P256_PKCS8_PREFIX = hex("308187020100301306072a8648ce3d020106082a8648ce3d030107046d306b0201010420")
+    private val P256_PKCS8_PUBLIC = hex("a14403420004")
 }
 
 /** The protocol operations, each a port of one TS function, over [MailboxCrypto]. */

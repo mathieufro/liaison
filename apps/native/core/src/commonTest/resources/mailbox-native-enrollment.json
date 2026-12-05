@@ -1,0 +1,40 @@
+{
+    "format": 1,
+    "note": "Written by MailboxKeyMintTest (JcaMailboxCrypto, fresh platform keys) with -Pliaison.writeNativeEnrollment; opened by the web code in apps/web/src/modules/mailbox/native-enrollment-vectors.test.ts. Test keys only.",
+    "userId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    "passphrase": "native ﬁeld password 2026",
+    "prfSecret": "yJ6ybkagN8hpDNcchdanA9xUTd2wTPn7pBR/Nblbnlg=",
+    "credentialId": "RpSrcRfaTEkJC2w/OzPhuzEJBKY=",
+    "keyring": [
+        {
+            "keyId": 1,
+            "status": "active",
+            "ecdhSpki": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEm4Lwtj5hFXvjIv0KygtpCV42KzFqmzLQJWmj8/aKMZ39bVsFlmcLq2jFWX/wbw5cEphYwh9uH59lO9uf1TSnzA==",
+            "signSpki": "MCowBQYDK2VwAyEA60daMliIr1hDzeFXsPQ90nz+QYaBbmM0zajLi6VLYJo=",
+            "wrappedEcdhPrivate": "LW4Eyo3v5PRUaLV4Ixh3qYVo4kZzkCwt0wEWmX/N0jcD3gzAFwwkiDfBTZWVDmioVc0RksLZSDL4JuXsrcj8a/Dimtf054Xru8cOOkwYtsCl8FvBDMu41Et61k813Mu7YFxL8obDnU8jzvsaFMfZ4XHShuXCKwSEEfxunY/PHiVg4aUTG32fKkJdrxLyvHEJaJegaA5iLki/Fg==",
+            "wrappedSignPrivate": "bxWVifSQf3IFSN49+5I+H7KzWMtd6BqOIFGlq05NCSr7ypG4WXtYuuYLSUZco3kX2cAmGWpDpYwmNyGC+gCQyA==",
+            "ecdhWrapIv": "NYwG6Ww4Jj3sIKnP",
+            "signWrapIv": "bb6TXDVzR2wWH9p4"
+        }
+    ],
+    "attestation": "Gt7+ugrUtCPC22ldIH4oIGwnVp1kBI30crvUevMqS0W91uKWPiojN/XHZFx2o4I/2tvtGmCY4hJb2wyRltyIBA==",
+    "wraps": {
+        "passphrase": {
+            "wrapType": "passphrase",
+            "wrappedAccountKey": "7anpgEg24MaLv0+rbAUMgleY5BtOcPTG49YCrK+5syqK9FQ5luT2Kw==",
+            "kdfParams": {
+                "salt": "wtDbK9rfxSQboo1/nuvtnw==",
+                "kdf": "pbkdf2-sha256",
+                "iterations": 600000
+            }
+        },
+        "passkey": {
+            "wrapType": "passkey_prf",
+            "wrappedAccountKey": "5qYucsk9YxZ0IJ7RTDqaqeQhfuHd/qvHjAPHCsmeXlFTxw07lJr7LA==",
+            "kdfParams": {
+                "salt": "DJ6cE6PSALlMYOfD4CRUBMn7u1mdUw0Ze4q0hxjjFGY=",
+                "credentialId": "RpSrcRfaTEkJC2w/OzPhuzEJBKY="
+            }
+        }
+    }
+}
