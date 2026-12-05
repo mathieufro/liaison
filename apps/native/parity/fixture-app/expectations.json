@@ -79,6 +79,7 @@
     {
       "method": "navigate",
       "view": "FixtureCalls",
+      "leavesView": true,
       "args": [
         "/parity-fixture/calls"
       ],
@@ -90,6 +91,7 @@
     {
       "method": "openTab",
       "view": "FixtureCalls",
+      "leavesView": true,
       "args": [
         "parity-fixture:home",
         "home",
@@ -213,6 +215,7 @@
     {
       "method": "openRecord",
       "view": "FixtureCalls",
+      "leavesView": true,
       "args": [
         "parity-fixture",
         "item",
@@ -226,6 +229,7 @@
     {
       "method": "openApprovals",
       "view": "FixtureCalls",
+      "leavesView": true,
       "args": [],
       "expect": {
         "ok": true,
