@@ -23,6 +23,13 @@ final class AccountSettingsUITests: XCTestCase {
         (app.tabBars.buttons["You"].exists ? app.tabBars.buttons["You"] : app.buttons["tab-you"].firstMatch).tap()
     }
 
+    /// Back to You's menu from one of its screens. On the iPad the menu stays beside the screen
+    /// (the bar's first button there hides the sidebar instead).
+    private func backToYou(_ app: XCUIApplication) {
+        guard UIDevice.current.userInterfaceIdiom != .pad else { return }
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+    }
+
     private func scrollTo(_ app: XCUIApplication, _ e: XCUIElement, _ tries: Int = 8) {
         var n = 0
         while !e.isHittable && n < tries { app.swipeUp(); n += 1 }
@@ -53,13 +60,13 @@ final class AccountSettingsUITests: XCTestCase {
         XCTAssertTrue(off.waitForExistence(timeout: 5))
         off.tap()
         XCTAssertTrue(off.isSelected)
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        backToYou(app)
 
         element(app, "you.row.sidebar").tap()
         let tickets = app.switches["you.sidebar.switch.tickets"]
         XCTAssertTrue(tickets.waitForExistence(timeout: 5))
         tickets.switches.firstMatch.exists ? tickets.switches.firstMatch.tap() : tickets.tap()
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        backToYou(app)
         (app.tabBars.buttons["Work"].exists ? app.tabBars.buttons["Work"] : app.buttons["tab-work"].firstMatch).tap()
         XCTAssertTrue(element(app, "work-contacts").waitForExistence(timeout: 5))
         XCTAssertFalse(element(app, "work-tickets").exists, "a hidden row leaves the Work list")

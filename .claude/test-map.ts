@@ -337,6 +337,9 @@ export const TEST_MAP: { glob: string; suites: string[] }[] = [
   // Gradle build feed both (the iOS app links the core through Gradle).
   // The contract document is checked by the root suite and compiled by both apps.
   { glob: "apps/native/contract/**", suites: ["root", "native", "native-ios"] },
+  // The UI test runner's selection check (Bun only, reads the UI test sources).
+  { glob: "apps/native/ios/scripts/ui-tests*.ts", suites: ["root"] },
+  { glob: "apps/native/ios/LiaisonUITests/**", suites: ["native-ios", "root"] },
   { glob: "apps/native/ios/**", suites: ["native-ios"] },
   { glob: "apps/native/android/**", suites: ["native"] },
   // The Android call engine (Gradle module `calls`): Android only.

@@ -26,15 +26,25 @@ final class AddOnsUITests: XCTestCase {
         XCTAssertTrue(found, "\(e) never appeared", file: file, line: line)
     }
 
+    /// Scrolls until [id] can take a tap: hittable, and clear of the bars over the content. On
+    /// the iPad a row scrolled under the floating tab bar still reports hittable, and a tap on it
+    /// lands on the tab bar (a ticket's stream opens at its foot, its slot cards at its head).
     private func reveal(_ app: XCUIApplication, _ id: String) {
         let e = element(app, id)
         _ = e.waitForExistence(timeout: 3)
+        func clear() -> Bool {
+            guard e.exists, e.isHittable else { return false }
+            let bars = [app.descendants(matching: .any)["tab-home"].firstMatch, app.navigationBars.firstMatch]
+            // Only bars across the top (the iPhone's tab bar sits at the foot).
+            let top = bars.filter { $0.exists && $0.frame.minY < app.frame.midY }.map { $0.frame.maxY }.max() ?? 0
+            return e.frame.midY > top && e.frame.midY < app.frame.maxY * 0.85
+        }
         var tries = 0
-        while !(e.exists && e.isHittable) && tries < 8 {
+        while !clear() && tries < 8 {
             app.swipeUp()
             tries += 1
         }
-        while !(e.exists && e.isHittable) && tries < 18 {
+        while !clear() && tries < 18 {
             app.swipeDown()
             tries += 1
         }

@@ -90,10 +90,11 @@ final class ShellSmokeUITests: XCTestCase {
         let app = launch(["-LiaisonStubSignedIn", "-LiaisonStubOffline"])
         let banner = app.descendants(matching: .any)["offline-banner"]
         XCTAssertTrue(banner.waitForExistence(timeout: 10))
-        let home = app.descendants(matching: .any)["tab-home"]
+        // The tab bar nests two elements with this identifier: the first is the tab.
+        let home = app.descendants(matching: .any)["tab-home"].firstMatch
         XCTAssertTrue(home.exists)
         XCTAssertGreaterThanOrEqual(banner.frame.minY, home.frame.maxY, "Home's offline line is not under the tab bar")
-        app.descendants(matching: .any)["tab-threads"].tap()
+        app.descendants(matching: .any)["tab-threads"].firstMatch.tap()
         XCTAssertTrue(banner.waitForExistence(timeout: 5))
         XCTAssertGreaterThanOrEqual(banner.frame.minY, home.frame.maxY, "Threads' offline line is not under the tab bar")
         app.terminate()
