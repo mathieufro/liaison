@@ -156,6 +156,8 @@ protocol AdminService: AnyObject {
     func templates() async throws -> [ListDocumentTemplatesDataItem]
     func template(_ id: String) async throws -> GetDocumentTemplateData
     func rules(recordType: String?) async throws -> [ListDocumentTemplateRulesDataItem]
+    /// The record types that print documents, with their labels.
+    func recordTypes() async throws -> [ListDocumentRecordTypesDataItem]
     /// The template rendered with sample values, saved as a PDF in this server's file folder.
     func previewTemplate(_ id: String) async throws -> URL
     func archiveTemplate(_ id: String) async throws
@@ -322,6 +324,7 @@ final class LiveAdminService: AdminService {
     func templates() async throws -> [ListDocumentTemplatesDataItem] { try await client.templates() }
     func template(_ id: String) async throws -> GetDocumentTemplateData { try await client.template(id: id) }
     func rules(recordType: String?) async throws -> [ListDocumentTemplateRulesDataItem] { try await client.rules(recordType: recordType) }
+    func recordTypes() async throws -> [ListDocumentRecordTypesDataItem] { try await client.recordTypes() }
 
     func previewTemplate(_ id: String) async throws -> URL {
         // The PDF comes in the answer (never a storage URL): written to this server's file folder.

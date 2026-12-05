@@ -478,6 +478,8 @@ final class StubAdminService: AdminService {
         return SwiftAdminJson.shared.template(json: AdminFixtures.templateJSON)
     }
 
+    func recordTypes() async throws -> [ListDocumentRecordTypesDataItem] { [] }
+
     func rules(recordType: String?) async throws -> [ListDocumentTemplateRulesDataItem] {
         try read("rules")
         return SwiftAdminJson.shared.rules(json: "[" + rules.map(ruleJSON).joined(separator: ",") + "]")
