@@ -233,11 +233,17 @@ object Routes {
     val markAttentionUnread = RouteSpec("markAttentionUnread", "POST", "/api/attention-items/mark-unread", RouteAuth.BEARER, listOf(200))
     val deleteAccount = RouteSpec("deleteAccount", "POST", "/api/auth/account/delete", RouteAuth.BEARER, listOf(200))
     val deleteWorkspaceAndAccount = RouteSpec("deleteWorkspaceAndAccount", "POST", "/api/auth/account/delete-workspace", RouteAuth.BEARER, listOf(200))
+    val validateInvite = RouteSpec("validateInvite", "GET", "/api/auth/invites/{token}/validate", RouteAuth.NONE, listOf(200))
     val login = RouteSpec("login", "POST", "/api/auth/login", RouteAuth.NONE, listOf(200))
     val logout = RouteSpec("logout", "POST", "/api/auth/logout", RouteAuth.NONE, listOf(200))
     val requestMagicLink = RouteSpec("requestMagicLink", "POST", "/api/auth/magic-link/request", RouteAuth.NONE, listOf(200))
     val verifyMagicLink = RouteSpec("verifyMagicLink", "POST", "/api/auth/magic-link/verify", RouteAuth.NONE, listOf(200))
+    val confirmPasswordReset = RouteSpec("confirmPasswordReset", "POST", "/api/auth/password-reset/confirm", RouteAuth.NONE, listOf(200))
+    val requestPasswordReset = RouteSpec("requestPasswordReset", "POST", "/api/auth/password-reset/request", RouteAuth.NONE, listOf(200))
     val refreshSession = RouteSpec("refreshSession", "POST", "/api/auth/refresh", RouteAuth.NONE, listOf(200))
+    val joinWithInvite = RouteSpec("joinWithInvite", "POST", "/api/auth/register", RouteAuth.NONE, listOf(200))
+    val confirmTotp = RouteSpec("confirmTotp", "POST", "/api/auth/totp/confirm", RouteAuth.BEARER, listOf(200))
+    val setupTotp = RouteSpec("setupTotp", "POST", "/api/auth/totp/setup", RouteAuth.BEARER, listOf(200))
     val requestStepUpCode = RouteSpec("requestStepUpCode", "POST", "/api/auth/totp/step-up", RouteAuth.BEARER, listOf(200))
     val verifyTotp = RouteSpec("verifyTotp", "POST", "/api/auth/totp/verify", RouteAuth.NONE, listOf(200))
     val createWsTicket = RouteSpec("createWsTicket", "POST", "/api/auth/ws-ticket", RouteAuth.BEARER, listOf(200))
@@ -276,6 +282,7 @@ object Routes {
     val setConnectionOAuthClient = RouteSpec("setConnectionOAuthClient", "PUT", "/api/connections/{appName}/{connectionName}/oauth-client", RouteAuth.BEARER, listOf(200))
     val reconcileConnection = RouteSpec("reconcileConnection", "POST", "/api/connections/{appName}/{connectionName}/reconcile", RouteAuth.BEARER, listOf(200))
     val disconnectConnectionAccount = RouteSpec("disconnectConnectionAccount", "DELETE", "/api/connections/{id}", RouteAuth.BEARER, listOf(200))
+    val getConnectionSettings = RouteSpec("getConnectionSettings", "GET", "/api/connections/{id}/settings", RouteAuth.BEARER, listOf(200))
     val listContacts = RouteSpec("listContacts", "GET", "/api/contacts", RouteAuth.BEARER, listOf(200))
     val listCompanies = RouteSpec("listCompanies", "GET", "/api/contacts/companies", RouteAuth.BEARER, listOf(200))
     val createCompany = RouteSpec("createCompany", "POST", "/api/contacts/companies", RouteAuth.BEARER, listOf(201))
@@ -522,7 +529,12 @@ object Routes {
     val revokeComputer = RouteSpec("revokeComputer", "DELETE", "/api/nodes/{id}", RouteAuth.BEARER, listOf(200))
     val getBadge = RouteSpec("getBadge", "GET", "/api/notifications/badge", RouteAuth.BEARER, listOf(200))
     val syncBadge = RouteSpec("syncBadge", "POST", "/api/notifications/badge", RouteAuth.BEARER, listOf(200))
+    val getNotificationConversations = RouteSpec("getNotificationConversations", "GET", "/api/notifications/conversations", RouteAuth.BEARER, listOf(200))
+    val getOnCall = RouteSpec("getOnCall", "GET", "/api/notifications/on-call", RouteAuth.BEARER, listOf(200))
+    val setOnCall = RouteSpec("setOnCall", "PUT", "/api/notifications/on-call", RouteAuth.BEARER, listOf(200))
     val postNotificationReceipt = RouteSpec("postNotificationReceipt", "POST", "/api/notifications/receipts", RouteAuth.RECEIPT, listOf(200))
+    val getNotificationSettings = RouteSpec("getNotificationSettings", "GET", "/api/notifications/settings", RouteAuth.BEARER, listOf(200))
+    val updateNotificationSettings = RouteSpec("updateNotificationSettings", "PATCH", "/api/notifications/settings", RouteAuth.BEARER, listOf(200))
     val getOrg = RouteSpec("getOrg", "GET", "/api/org", RouteAuth.BEARER, listOf(200))
     val updateOrg = RouteSpec("updateOrg", "PATCH", "/api/org", RouteAuth.BEARER, listOf(200))
     val listOrgApps = RouteSpec("listOrgApps", "GET", "/api/org/apps", RouteAuth.BEARER, listOf(200))
@@ -603,11 +615,14 @@ object Routes {
     val setTranscriptionModel = RouteSpec("setTranscriptionModel", "PATCH", "/api/settings/ai/transcription", RouteAuth.BEARER, listOf(200))
     val getCallSettings = RouteSpec("getCallSettings", "GET", "/api/settings/calls", RouteAuth.BEARER, listOf(200))
     val updateCallSettings = RouteSpec("updateCallSettings", "PATCH", "/api/settings/calls", RouteAuth.BEARER, listOf(200))
+    val removeGoogleIntegration = RouteSpec("removeGoogleIntegration", "DELETE", "/api/settings/integrations/google", RouteAuth.BEARER, listOf(200))
+    val getGoogleIntegration = RouteSpec("getGoogleIntegration", "GET", "/api/settings/integrations/google", RouteAuth.BEARER, listOf(200))
     val listShareMembers = RouteSpec("listShareMembers", "GET", "/api/sharing/members", RouteAuth.BEARER, listOf(200))
     val listShareRoles = RouteSpec("listShareRoles", "GET", "/api/sharing/roles", RouteAuth.BEARER, listOf(200))
     val listThreads = RouteSpec("listThreads", "GET", "/api/threads", RouteAuth.BEARER, listOf(200))
     val createThread = RouteSpec("createThread", "POST", "/api/threads", RouteAuth.BEARER, listOf(200))
     val createAgentDm = RouteSpec("createAgentDm", "POST", "/api/threads/dm", RouteAuth.BEARER, listOf(200, 201))
+    val openEntityDiscussion = RouteSpec("openEntityDiscussion", "POST", "/api/threads/entity-discussion", RouteAuth.BEARER, listOf(200))
     val getThreadsUnreadCount = RouteSpec("getThreadsUnreadCount", "GET", "/api/threads/unread-count", RouteAuth.BEARER, listOf(200))
     val getThread = RouteSpec("getThread", "GET", "/api/threads/{threadId}", RouteAuth.BEARER, listOf(200))
     val startCall = RouteSpec("startCall", "POST", "/api/threads/{threadId}/calls", RouteAuth.BEARER, listOf(200, 201))
@@ -627,6 +642,7 @@ object Routes {
     val addTrustedSender = RouteSpec("addTrustedSender", "POST", "/api/trusted-senders", RouteAuth.BEARER, listOf(201))
     val removeTrustedSender = RouteSpec("removeTrustedSender", "DELETE", "/api/trusted-senders/{id}", RouteAuth.BEARER, listOf(200))
     val getUserPreferences = RouteSpec("getUserPreferences", "GET", "/api/user/preferences", RouteAuth.BEARER, listOf(200))
+    val setOwnHiddenApps = RouteSpec("setOwnHiddenApps", "PUT", "/api/user/preferences/hidden-apps", RouteAuth.BEARER, listOf(200))
     val getOwnProfile = RouteSpec("getOwnProfile", "GET", "/api/users/me", RouteAuth.BEARER, listOf(200))
     val listSlotPanels = RouteSpec("listSlotPanels", "GET", "/api/v1/slots/{slot}", RouteAuth.BEARER, listOf(200))
 
@@ -836,11 +852,17 @@ object Routes {
         markAttentionUnread,
         deleteAccount,
         deleteWorkspaceAndAccount,
+        validateInvite,
         login,
         logout,
         requestMagicLink,
         verifyMagicLink,
+        confirmPasswordReset,
+        requestPasswordReset,
         refreshSession,
+        joinWithInvite,
+        confirmTotp,
+        setupTotp,
         requestStepUpCode,
         verifyTotp,
         createWsTicket,
@@ -879,6 +901,7 @@ object Routes {
         setConnectionOAuthClient,
         reconcileConnection,
         disconnectConnectionAccount,
+        getConnectionSettings,
         listContacts,
         listCompanies,
         createCompany,
@@ -1125,7 +1148,12 @@ object Routes {
         revokeComputer,
         getBadge,
         syncBadge,
+        getNotificationConversations,
+        getOnCall,
+        setOnCall,
         postNotificationReceipt,
+        getNotificationSettings,
+        updateNotificationSettings,
         getOrg,
         updateOrg,
         listOrgApps,
@@ -1206,11 +1234,14 @@ object Routes {
         setTranscriptionModel,
         getCallSettings,
         updateCallSettings,
+        removeGoogleIntegration,
+        getGoogleIntegration,
         listShareMembers,
         listShareRoles,
         listThreads,
         createThread,
         createAgentDm,
+        openEntityDiscussion,
         getThreadsUnreadCount,
         getThread,
         startCall,
@@ -1230,6 +1261,7 @@ object Routes {
         addTrustedSender,
         removeTrustedSender,
         getUserPreferences,
+        setOwnHiddenApps,
         getOwnProfile,
         listSlotPanels,
     )

@@ -16,6 +16,21 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonElement
 
 @Serializable
+data class ConfirmPasswordResetRequest(
+    val newPassword: String,
+    val token: String,
+)
+
+typealias ConfirmPasswordResetResponse = Envelope<LogoutData>
+
+@Serializable
+data class ConfirmTotpRequest(
+    val code: String,
+)
+
+typealias ConfirmTotpResponse = Envelope<LogoutData>
+
+@Serializable
 data class CreateWsTicketData(
     val ticket: String,
 )
@@ -57,6 +72,17 @@ data class DeleteWorkspaceAndAccountDataDeleting(
 typealias DeleteWorkspaceAndAccountRequest = DeleteAccountRequest
 
 typealias DeleteWorkspaceAndAccountResponse = Envelope<DeleteWorkspaceAndAccountData>
+
+@Serializable
+data class JoinWithInviteRequest(
+    val email: String? = null,
+    val inviteToken: String? = null,
+    val name: String,
+    val password: String? = null,
+    val setupToken: String? = null,
+)
+
+typealias JoinWithInviteResponse = Envelope<RefreshSessionData>
 
 @Serializable
 data class LoginRequest(
@@ -107,6 +133,10 @@ data class RequestMagicLinkRequest(
 
 typealias RequestMagicLinkResponse = Envelope<RequestMagicLinkData>
 
+typealias RequestPasswordResetRequest = RequestMagicLinkRequest
+
+typealias RequestPasswordResetResponse = Envelope<LogoutData>
+
 @Serializable
 data class RequestStepUpCodeData(
     val demoCode: String? = null,
@@ -122,6 +152,7 @@ data class RequestStepUpCodeRequest(
 @Serializable(with = RequestStepUpCodeRequestPurposeSerializer::class)
 enum class RequestStepUpCodeRequestPurpose(val wire: String) {
     @SerialName("account_delete") ACCOUNT_DELETE("account_delete"),
+    @SerialName("mailbox_reset") MAILBOX_RESET("mailbox_reset"),
     UNKNOWN(""),
 }
 
@@ -133,6 +164,24 @@ object RequestStepUpCodeRequestPurposeSerializer : EnumFallbackSerializer<Reques
 )
 
 typealias RequestStepUpCodeResponse = Envelope<RequestStepUpCodeData>
+
+@Serializable
+data class SetupTotpData(
+    val otpauthUri: String,
+    val recoveryCodes: List<String>? = null,
+    val secret: String,
+)
+
+typealias SetupTotpRequest = DeleteAccountRequest
+
+typealias SetupTotpResponse = Envelope<SetupTotpData>
+
+@Serializable
+data class ValidateInviteData(
+    val valid: Boolean,
+)
+
+typealias ValidateInviteResponse = Envelope<ValidateInviteData>
 
 @Serializable
 data class VerifyMagicLinkRequest(

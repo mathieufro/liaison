@@ -423,11 +423,37 @@ class AppHostDispatchTest {
         s.onPageMessage(anchor(3, visible = true, entity = null))
         s.onPageMessage(frame("""{"kind":"anchor","id":4,"rect":{"top":0,"left":0,"width":1,"height":1},"visible":true,"target":"discussion","entityType":"x","entityId":"y"}"""))
         s.onPageMessage(anchor(5, visible = true, slot = "bad slot name"))
-        assertEquals(1, opened.size, "another app's slot, no record, a discussion, a bad name: nothing")
+        assertEquals(1, opened.size, "another app's slot, no record, a discussion, a bad name: no slot opened")
         // The tab shown again: its component unmounted, a new anchor opens it again.
         s.onPageMessage(frame("""{"kind":"anchorRemove","id":1}"""))
         s.onPageMessage(anchor(6, visible = true))
         assertEquals(2, opened.size)
+        assertTrue(out.isEmpty(), "nothing is posted back for an anchor")
+    }
+
+    @Test
+    fun aDiscussionAnchorOffersTheRecordsDiscussionUntilItGoes() = runTest {
+        val out = mutableListOf<Posted>()
+        val offered = mutableListOf<DiscussionAnchor?>()
+        val s = session(out = out, listener = object : FrameSessionListener {
+            override fun onDiscussionAnchor(anchor: DiscussionAnchor?) { offered += anchor }
+        })
+        fun discussion(id: Int, visible: Boolean, type: String = "document", entity: String = "doc-1") = frame(
+            """{"kind":"anchor","id":$id,"rect":{"top":0,"left":0,"width":1,"height":1},"visible":$visible,""" +
+                """"target":"discussion","entityType":"$type","entityId":"$entity"}""",
+        )
+        s.onPageMessage(discussion(1, visible = false))
+        assertEquals(emptyList(), offered, "a hidden anchor offers nothing")
+        s.onPageMessage(discussion(1, visible = true))
+        s.onPageMessage(discussion(1, visible = true))
+        assertEquals(listOf<DiscussionAnchor?>(DiscussionAnchor(app, "document", "doc-1")), offered, "offered once")
+        s.onPageMessage(discussion(2, visible = true, type = "bad type!"))
+        s.onPageMessage(discussion(3, visible = true, entity = ""))
+        assertEquals(1, offered.size, "a bad kind or an empty id is no anchor")
+        s.onPageMessage(frame("""{"kind":"anchorRemove","id":9}"""))
+        assertEquals(1, offered.size, "another anchor's removal leaves it")
+        s.onPageMessage(frame("""{"kind":"anchorRemove","id":1}"""))
+        assertEquals(null, offered.last(), "its removal withdraws it")
         assertTrue(out.isEmpty(), "nothing is posted back for an anchor")
     }
 

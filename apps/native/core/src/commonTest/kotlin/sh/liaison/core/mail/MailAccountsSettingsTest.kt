@@ -99,6 +99,28 @@ class MailAccountsSettingsTest {
 
         val stopped = MailAccountsSettings.row(account("e", "e@example.test", extra = ""","encryptionState":"blocked""""), now)
         assertEquals(MailAccountBadge.MAIL_STOPPED, stopped.badge)
+        assertTrue(MailAccountAction.RESET_MAILBOX in stopped.actions, "a stopped personal mailbox offers the reset")
+        assertFalse(MailAccountAction.RESET_MAILBOX in ok.actions)
+    }
+
+    @Test
+    fun theResetAsksForItsOwnCodeAndNamesItsRefusals() = kotlinx.coroutines.test.runTest {
+        var answer = """{"data":{"accountIds":["m1"],"counts":{"accounts":1,"approvalEventsCleared":0,"approvalEventsDeleted":0},"searchDocumentsDeleted":true}}"""
+        val server = sh.liaison.core.api.FakeServer { seen ->
+            when (seen.path) {
+                "/api/auth/totp/step-up" -> sh.liaison.core.api.json("""{"data":{"sent":true}}""")
+                "/api/connections/c1/settings" -> sh.liaison.core.api.json("""{"data":{"settings":{"imapHost":"imap.example.test","username":"a"}}}""")
+                else -> sh.liaison.core.api.json(answer)
+            }
+        }
+        val client = MailAccountsClient(server.api(this))
+        assertEquals(MailResetCode.Sent(null), client.requestResetCode())
+        assertEquals("mailbox_reset", server.seen("/api/auth/totp/step-up").single().bodyString("purpose"))
+        assertEquals(MailResetOutcome.Refused(MailResetProblem.BAD_CODE), client.reset("12"))
+        assertTrue(server.seen("/api/mailbox-keys/reset").isEmpty(), "a malformed code is not sent")
+        assertEquals(MailResetOutcome.Reset(1), client.reset("123456"))
+        assertEquals("123456", server.seen("/api/mailbox-keys/reset").single().bodyString("stepUpCode"))
+        assertEquals(mapOf("imapHost" to "imap.example.test", "username" to "a"), client.credentialSettings("c1"))
     }
 
     @Test

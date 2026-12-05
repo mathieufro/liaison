@@ -150,6 +150,8 @@ object GetCallSettingsDataTranscriptionReasonsItemSerializer : EnumFallbackSeria
 
 typealias GetCallSettingsResponse = Envelope<GetCallSettingsData>
 
+typealias GetGoogleIntegrationResponse = Envelope<RemoveGoogleIntegrationData>
+
 @Serializable
 data class GetHistorySettingsData(
     val budgetTokens: Long? = null,
@@ -225,6 +227,16 @@ object ListOpenRouterCatalogueDataModelsItemReasoningEffortsItemSerializer : Enu
 )
 
 typealias ListOpenRouterCatalogueResponse = Envelope<ListOpenRouterCatalogueData>
+
+@Serializable
+data class RemoveGoogleIntegrationData(
+    val clientIdHint: String? = null,
+    val configurationSource: ListMailProvidersDataItemConfigurationSource? = null,
+    val configured: Boolean,
+    val provider: String,
+)
+
+typealias RemoveGoogleIntegrationResponse = Envelope<RemoveGoogleIntegrationData>
 
 @Serializable
 data class RevalidateAiKeyData(

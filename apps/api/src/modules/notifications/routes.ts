@@ -8,11 +8,9 @@
  * conversations and the channels they set to every post; GET/PUT /on-call
  * reads and (admins only) sets who is on call for incidents (on-call.ts).
  */
-import { APPROVAL_REMINDER_FREQUENCIES } from "@liaison/shared"
 import { sql } from "drizzle-orm"
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import { z } from "zod"
 import type { AppEnv } from "~/app"
 import { withPrivilegedDb } from "~/db/privileged"
 import { schemaRef } from "~/db/schema-ref"
@@ -21,40 +19,14 @@ import { success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
 import { hasScope } from "~/modules/permissions/permissions"
 import { readBadge } from "~/modules/push/badge-count"
-// The badge routes' request schema and native contract (lib/native-contract.ts).
-import { badgeSettleSchema } from "./native-contract"
+// The request schemas and native contract of these routes (lib/native-contract.ts).
+import { badgeSettleSchema, notificationSettingsPatchSchema, onCallSchema } from "./native-contract"
 import { loadOnCall, ON_CALL_DEFAULT_SCOPE, ON_CALL_SETTINGS_KEY } from "./on-call"
 import {
-  DIGEST_CADENCES,
   getNotificationSettings,
   NotificationSettingsError,
   updateNotificationSettings,
 } from "./settings"
-
-// Shape only: group and channel names, in_app, days and timezones are checked
-// by `validatePatch` so the error names the offending key.
-const patchSchema = z
-  .object({
-    grid: z.record(z.string(), z.record(z.string(), z.boolean())).optional(),
-    workHours: z
-      .object({
-        start: z.string().optional(),
-        end: z.string().optional(),
-        days: z.array(z.number().int()).max(7).optional(),
-        timezone: z.string().optional(),
-        explicit: z.boolean().optional(),
-      })
-      .strict()
-      .optional(),
-    digestCadence: z.enum(DIGEST_CADENCES).optional(),
-    approvalReminder: z.enum(APPROVAL_REMINDER_FREQUENCIES).optional(),
-    timezone: z.string().optional(),
-    mutedGroups: z.record(z.string(), z.boolean()).optional(),
-    detectedTimezone: z.string().optional(),
-  })
-  .strict()
-
-const onCallSchema = z.object({ userIds: z.array(z.string().uuid()).max(200) }).strict()
 
 const K = sql.raw(schemaRef("kernel"))
 
@@ -86,22 +58,26 @@ notificationSettingsRoutes.get("/settings", async (c) => {
   return success(c, result)
 })
 
-notificationSettingsRoutes.patch("/settings", zValidator("json", patchSchema), async (c) => {
-  const userId = c.get("userId")
-  const orgId = c.get("orgId")
-  const patch = c.req.valid("json")
-  try {
-    const result = await withRequestRls(c, (tx) =>
-      updateNotificationSettings(userId, orgId, patch, tx),
-    )
-    return success(c, result)
-  } catch (err) {
-    if (err instanceof NotificationSettingsError) {
-      return c.json({ error: { message: err.message, code: "VALIDATION_ERROR" } }, 400)
+notificationSettingsRoutes.patch(
+  "/settings",
+  zValidator("json", notificationSettingsPatchSchema),
+  async (c) => {
+    const userId = c.get("userId")
+    const orgId = c.get("orgId")
+    const patch = c.req.valid("json")
+    try {
+      const result = await withRequestRls(c, (tx) =>
+        updateNotificationSettings(userId, orgId, patch, tx),
+      )
+      return success(c, result)
+    } catch (err) {
+      if (err instanceof NotificationSettingsError) {
+        return c.json({ error: { message: err.message, code: "VALIDATION_ERROR" } }, 400)
+      }
+      throw err
     }
-    throw err
-  }
-})
+  },
+)
 
 interface ConversationRow {
   thread_id: string

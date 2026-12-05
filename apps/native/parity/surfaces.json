@@ -15932,6 +15932,198 @@
         "reason": "web onboarding tours: native onboarding and first-run hints replace them",
         "decision": "G4"
       }
+    },
+    {
+      "id": "api:DELETE /api/settings/integrations/google",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3086",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/auth/invites/:token/validate",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3011",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/connections/:id/settings",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3071",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/notifications/conversations",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3051",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/notifications/on-call",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3056",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/notifications/settings",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3041",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/settings/integrations/google",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3081",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:PATCH /api/notifications/settings",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3046",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/auth/password-reset/confirm",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3026",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/auth/password-reset/request",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3021",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/auth/register",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3016",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/auth/totp/confirm",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3036",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/auth/totp/setup",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3031",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/threads/entity-discussion",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3076",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:PUT /api/notifications/on-call",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3061",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:PUT /api/user/preferences/hidden-apps",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3066",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
     }
   ]
 }
