@@ -129,7 +129,8 @@ enum AppDestination: Hashable, Sendable {
     case connection(section: String, itemId: String?)
     case mcpAdd(org: Bool)
     /// [org]: the ownership the opening page chose (Connect Gmail vs Connect shared Gmail); nil: the form's default.
-    case connectAccount(app: String, connection: String, org: Bool? = nil)
+    /// [prefillFrom]: a connected account whose stored settings (never a secret) fill the form (Edit credentials).
+    case connectAccount(app: String, connection: String, org: Bool? = nil, prefillFrom: String? = nil)
     /// Mail > Your email accounts (app-settings:mail:accounts): the mailboxes, Sync Now, Disconnect, Connect.
     case mailAccounts
     /// "Manage access" of an organization mailbox (its id, its address for the page).
@@ -269,5 +270,5 @@ enum CoreRouting {
 
 /// You's own settings pages (You > Settings).
 enum YouPage: String, Hashable, Sendable {
-    case notifications, security, appSettings, servers, about
+    case notifications, security, appSettings, servers, about, sidebar, twoFactor
 }

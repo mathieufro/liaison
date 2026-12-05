@@ -131,6 +131,8 @@ final class StubServerClient: ServerClient, AgentClientProvider {
     /// Connections and AI (StubConnections.swift): `-LiaisonStubAdminMember` signs in a member.
     private(set) lazy var stubConnections = StubConnectionsService()
     var connections: ConnectionsService { stubConnections }
+    /// You's in-place settings (You/StubYouSettings.swift).
+    private(set) lazy var stubYou = StubYouSettings()
     /// Mail (StubMail.swift).
     let stubMail = StubMailService()
     private(set) lazy var mail = MailHandle(service: stubMail, mailbox: MailboxModel(backend: stubMail.mailbox))

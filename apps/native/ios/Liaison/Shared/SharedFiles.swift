@@ -9,6 +9,12 @@ import UniformTypeIdentifiers
 enum SharedText {
     static func text(_ key: String) -> String { NSLocalizedString(key, comment: "") }
 
+    /// [key]'s copy, or [fallback] when the catalog has no such key (a label the server names).
+    static func textOr(_ key: String, _ fallback: String) -> String {
+        let found = NSLocalizedString(key, comment: "")
+        return found == key ? fallback : found
+    }
+
     static func format(_ key: String, _ args: String...) -> String {
         String(format: NSLocalizedString(key, comment: ""), arguments: args.map { $0 as CVarArg })
     }

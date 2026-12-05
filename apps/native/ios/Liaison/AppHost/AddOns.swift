@@ -53,10 +53,12 @@ final class LiveAddOnsService: AddOnsService {
 
     func controller(view: AddOnView, navigation: AppHostNavigation?, theme: String, locale: String, contextText: String?,
                     storage: AppHostStorage?) -> AppHostController {
-        AppHostController(
+        let made = AppHostController(
             spec: AddOnSpecs.spec(view, origin: serverOrigin, theme: theme, locale: locale, contextText: contextText, storage: storage,
                                   bundle: SwiftAddOns.shared.bundle(cache: cache, app: view.app)),
             http: http, kernel: kernel, entityChanges: entityChanges, navigation: navigation)
+        made.discussions = client
+        return made
     }
 }
 

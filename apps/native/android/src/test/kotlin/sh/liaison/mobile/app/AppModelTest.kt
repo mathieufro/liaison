@@ -258,20 +258,17 @@ class AppModelTest {
     }
 
     @Test
-    fun anInviteLinkAsksForItsWorkspaceThenOpensItsJoinPageAndItsSignIn() {
+    fun anInviteLinkAsksForItsWorkspaceThenOpensItsJoinScreen() {
         val w = world()
         val token = "invite_" + "0".repeat(36)
         val routed = w.onModel { w.app.handleLink("https://acme.liaison.sh/register?token=$token") }
         assertTrue(routed)
         assertNotNull("a link naming a server always asks first", w.app.state.value.confirm)
-        assertNull(w.app.webPage.value)
         w.onModel { w.app.confirmSwitch() }
-        assertEquals("the workspace's own join page", "https://acme.liaison.sh/register?token=$token", w.app.webPage.value)
         val acme = ServerOrigin.parse("https://acme.liaison.sh")!!
-        assertEquals("then the sign-in on that workspace", SignInStep.ServerEmail(acme), w.app.signIn.value!!.state.value.step)
+        assertEquals(AppPhase.Onboarding, w.app.state.value.phase)
+        eventually { (w.app.signIn.value!!.state.value.step as? SignInStep.Join)?.let { it.server == acme && it.token == token } == true }
         assertNull("not a tab destination", w.app.navigation.value)
-        w.onModel { w.app.consumeWebPage() }
-        assertNull(w.app.webPage.value)
     }
 
     @Test

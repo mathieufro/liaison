@@ -82,6 +82,8 @@ object YouSettingsTags {
     const val TWO_FACTOR_CODE = "you.twoFactor.code"
     const val TWO_FACTOR_CONFIRM = "you.twoFactor.confirm"
     const val TWO_FACTOR_DONE = "you.twoFactor.done"
+    const val TWO_FACTOR_GATE = "you.twoFactor.gate"
+    const val TWO_FACTOR_GATE_SIGN_OUT = "you.twoFactor.gate.signOut"
 }
 
 /**
@@ -337,5 +339,15 @@ fun TwoFactorSection(api: LiaisonApi, gated: Boolean = false, onDone: () -> Unit
             TwoFactorStep.DONE -> Padded { BodyText(stringResource(R.string.kernel_twoFactorAuthenticationIsEnabled), Modifier.testTag(YouSettingsTags.TWO_FACTOR_DONE)) }
         }
         state.error?.let { Muted(text(it.key)) }
+    }
+}
+
+/** Before the tabs, for an admin whose workspace requires two-step verification (web ProtectedRoute's gate). */
+@Composable
+fun SecondFactorGateScreen(api: LiaisonApi, onDone: () -> Unit, onSignOut: () -> Unit) {
+    sh.liaison.mobile.ui.PageScaffold(onBack = null, testTag = YouSettingsTags.TWO_FACTOR_GATE) {
+        sh.liaison.mobile.ui.PageTitle(stringResource(R.string.kernel_secondFactorRequired_title))
+        TwoFactorSection(api, gated = true, onDone = onDone)
+        QuietAction(stringResource(R.string.kernel_servers_signOut), onSignOut, YouSettingsTags.TWO_FACTOR_GATE_SIGN_OUT)
     }
 }

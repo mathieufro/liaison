@@ -15,6 +15,9 @@ enum AppPhase: Equatable, Sendable {
     case serverUpdateRequired(host: String)
     /// 403 `org_suspended`: the workspace is suspended or closed for billing (web OrgSuspendedPage).
     case orgSuspended(OrgSuspensionInfo)
+    /// Signed in on [address], whose admins must use two-step verification and this one has not
+    /// set it up yet (the session's `secondFactorRequired`): its setup comes before the tabs.
+    case secondFactorRequired(ServerAddress)
 }
 
 /// A list screen's state: the rows shown, where they came from, and the last failure.
@@ -170,6 +173,43 @@ final class AppModel {
 
     private func didSignIn(on address: ServerAddress) {
         servers.add(address, name: nil)
+        if let gate = servers.client(for: address) as? AccountRecovering {
+            Task {
+                // The web's gate: nothing else opens until two-step verification is on.
+                if await gate.secondFactorRequired() {
+                    phase = .secondFactorRequired(address)
+                } else {
+                    finishSignIn(on: address)
+                }
+            }
+        } else {
+            finishSignIn(on: address)
+        }
+    }
+
+    /// Two-step verification is on (the session was refreshed): the tabs open.
+    func secondFactorDone(on address: ServerAddress) async {
+        guard case .secondFactorRequired(address) = phase else { return }
+        if let gate = servers.client(for: address) as? AccountRecovering, await gate.secondFactorRequired() { return }
+        finishSignIn(on: address)
+    }
+
+    /// Sign out from the two-step gate: the session ends and that server's sign-in opens again.
+    func leaveSecondFactorGate(on address: ServerAddress) async {
+        await servers.client(for: address).signOut()
+        phase = .onboarding
+        onboarding.reset(for: address)
+    }
+
+    /// A tapped invitation link (S13a): the join screen of the workspace it names.
+    private func join(_ invite: (address: ServerAddress, token: String)) {
+        if phase == .signedIn { leaveToSignIn() }
+        phase = .onboarding
+        onboarding.canCancel = !signedInServers.isEmpty
+        Task { await onboarding.beginJoin(invite.address, token: invite.token) }
+    }
+
+    private func finishSignIn(on address: ServerAddress) {
         push.noteSignedIn()
         enter(address)
         Task {
@@ -270,6 +310,12 @@ final class AppModel {
         }
         await refreshHome()
         await refreshThreads()
+    }
+
+    /// The profile again (two-step verification turned on, the Security line follows).
+    func refreshProfile() async {
+        guard let client, phase == .signedIn, let fresh = try? await client.loadProfile() else { return }
+        profile = fresh
     }
 
     func refreshHome() async {
@@ -545,6 +591,10 @@ final class AppModel {
         // session redeems it when it started that flow, else it is dropped. Never routed.
         if ConnectionsSession.isOAuthLink(link) {
             if let connections { Task { await connections.complete(link) } }
+            return
+        }
+        if let invite = servers.invite(link) {
+            join(invite)
             return
         }
         let route = CoreRouting.route(link: link, current: current, signedIn: signedInServers)

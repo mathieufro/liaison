@@ -4,7 +4,6 @@ import SwiftUI
 /// Onboarding and sign-in: pushed screens in one stack (cognitive work is never a popup).
 struct OnboardingView: View {
     @Bindable var model: OnboardingModel
-    @Environment(\.openURL) private var openURL
 
     var body: some View {
         NavigationStack(path: $model.path) {
@@ -34,16 +33,15 @@ struct OnboardingView: View {
                 case .password: PasswordScreen(model: model, askWorkspace: false)
                 case .totp: TotpScreen(model: model)
                 case .confirmAccount: ConfirmAccountScreen(model: model)
+                case .join: JoinScreen(model: model)
+                case .resetRequest: ResetRequestScreen(model: model)
+                case .resetLink: ResetLinkScreen(model: model)
+                case .resetConfirm: ResetConfirmScreen(model: model)
+                case .resetDone: ResetDoneScreen(model: model)
                 }
             }
         }
         .accessibilityIdentifier("onboarding")
-        // A pasted invitation link (S13a): its join page in the browser, the server's sign-in here.
-        .onChange(of: model.joinPage) { _, page in
-            guard let page else { return }
-            openURL(page)
-            model.joinPageOpened()
-        }
     }
 }
 
@@ -393,7 +391,150 @@ struct PasswordScreen: View {
                 await model.submitPassword()
             }
             LinkAction(title: "kernel.auth.signInWithEmailCode", id: "onboarding-use-code") { dismiss() }
+            if !askWorkspace {
+                LinkAction(title: "kernel.auth.forgotPassword", id: "onboarding-forgot-password") { model.forgotPassword() }
+            }
         }
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// A refusal the core names (join, password reset), calm like the other notices.
+private struct ProblemLine: View {
+    let key: String?
+
+    var body: some View {
+        if let key {
+            Label(CNT.text(key), systemImage: "exclamationmark.circle")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("onboarding-problem")
+        }
+    }
+}
+
+private struct LabelledField: View {
+    let label: LocalizedStringKey
+    @Binding var text: String
+    let id: String
+    var secure = false
+    var content: UITextContentType?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label).font(.subheadline.weight(.semibold))
+            Group {
+                if secure { SecureField(label, text: $text) } else { TextField(label, text: $text) }
+            }
+            .textContentType(content)
+            .textInputAutocapitalization(secure ? .never : .words)
+            .autocorrectionDisabled(secure)
+            .fieldWell()
+            .accessibilityIdentifier(id)
+        }
+    }
+}
+
+/// An invitation (S13a, web Register with a token): the new member's name, then the account.
+struct JoinScreen: View {
+    @Bindable var model: OnboardingModel
+
+    var body: some View {
+        OnboardingPage(id: "onboarding-join") {
+            Text("kernel.createYourAccount").font(.title2.weight(.semibold))
+            if let host = model.server?.label {
+                Label { BreakableText(host) } icon: { Image(systemName: "server.rack") }
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+            switch model.inviteValid {
+            case false?:
+                Text("kernel.thisInvitationLinkIsInvalidOr").accessibilityIdentifier("onboarding-join-invalid")
+            case nil:
+                ProgressView()
+            case true?:
+                LabelledField(label: "kernel.yourName", text: $model.joinName, id: "onboarding-join-name", content: .name)
+                ProblemLine(key: model.problem)
+                NoticeLine(notice: model.notice, retryAfter: model.retryAfterSeconds)
+                BusyPrimary(title: "kernel.auth.createAccount", id: "onboarding-join-submit", busy: model.busy) { await model.submitJoin() }
+                    .disabled(model.joinName.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        }
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Forgot password (web ResetPassword): the email a reset link goes to.
+struct ResetRequestScreen: View {
+    @Bindable var model: OnboardingModel
+
+    var body: some View {
+        OnboardingPage(id: "onboarding-reset-request") {
+            Text("kernel.resetPassword").font(.title2.weight(.semibold))
+            EmailField(email: $model.email) { Task { await model.submitResetRequest() } }
+            ProblemLine(key: model.problem)
+            NoticeLine(notice: model.notice, retryAfter: model.retryAfterSeconds)
+            BusyPrimary(title: "kernel.auth.sendResetLink", id: "onboarding-reset-send", busy: model.busy) { await model.submitResetRequest() }
+        }
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// The reset link was sent: pasted here from the email (opening it on the web works too).
+struct ResetLinkScreen: View {
+    @Bindable var model: OnboardingModel
+
+    var body: some View {
+        OnboardingPage(id: "onboarding-reset-link") {
+            Text("kernel.resetPassword").font(.title2.weight(.semibold))
+            Text("kernel.auth.resetSent").fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("native.passwordReset.linkLabel").font(.subheadline.weight(.semibold))
+                TextField("native.passwordReset.linkLabel", text: $model.resetLinkInput)
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .onSubmit { model.submitResetLink() }
+                    .fieldWell()
+                    .accessibilityIdentifier("onboarding-reset-link-input")
+            }
+            ProblemLine(key: model.problem)
+            PrimaryButton(title: "kernel.common.continue", id: "onboarding-reset-link-continue", fullWidth: true) { model.submitResetLink() }
+                .disabled(model.resetLinkInput.trimmingCharacters(in: .whitespaces).isEmpty)
+        }
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// A new password, typed twice (web ResetPasswordConfirm).
+struct ResetConfirmScreen: View {
+    @Bindable var model: OnboardingModel
+
+    var body: some View {
+        OnboardingPage(id: "onboarding-reset-confirm") {
+            Text("kernel.setNewPassword").font(.title2.weight(.semibold))
+            LabelledField(label: "kernel.auth.newPassword", text: $model.newPassword, id: "onboarding-reset-password", secure: true, content: .newPassword)
+            LabelledField(label: "kernel.auth.confirmPassword", text: $model.newPasswordAgain, id: "onboarding-reset-password-again", secure: true, content: .newPassword)
+            ProblemLine(key: model.problem)
+            NoticeLine(notice: model.notice, retryAfter: model.retryAfterSeconds)
+            BusyPrimary(title: "kernel.resetPassword", id: "onboarding-reset-save", busy: model.busy) { await model.submitNewPassword() }
+                .disabled(model.newPassword.isEmpty || model.newPasswordAgain.isEmpty)
+        }
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// The password was reset (web passwordResetDone): back to the password screen.
+struct ResetDoneScreen: View {
+    @Bindable var model: OnboardingModel
+
+    var body: some View {
+        OnboardingPage(id: "onboarding-reset-done") {
+            Text("kernel.resetPassword").font(.title2.weight(.semibold))
+            Text("kernel.passwordResetDone").fixedSize(horizontal: false, vertical: true)
+            PrimaryButton(title: "kernel.auth.signIn", id: "onboarding-reset-sign-in", fullWidth: true) { model.signInAfterReset() }
+        }
+        .navigationBarBackButtonHidden()
         .navigationBarTitleDisplayMode(.inline)
     }
 }

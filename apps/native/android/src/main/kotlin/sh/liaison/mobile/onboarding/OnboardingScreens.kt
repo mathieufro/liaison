@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import kotlinx.coroutines.delay
@@ -82,7 +83,12 @@ fun OnboardingHost(flow: SignInFlow, onExit: (() -> Unit)? = null) {
             onDifferentEmail = { flow.back() },
             onPassword = { flow.usePassword(step.email) },
         )
-        is SignInStep.ServerPassword -> PasswordScreen(step.server.label, step.email, error, busy, onBack, flow::submitPassword, flow::useCodeInstead)
+        is SignInStep.ServerPassword -> PasswordScreen(step.server.label, step.email, error, busy, onBack, flow::submitPassword, flow::useCodeInstead, flow::forgotPassword)
+        is SignInStep.Join -> JoinScreen(step.server.label, step.valid, error, busy, onBack, flow::submitJoin)
+        is SignInStep.ResetRequest -> ResetRequestScreen(step.email, error, busy, onBack, flow::submitResetRequest)
+        is SignInStep.ResetLink -> ResetLinkScreen(error, busy, onBack, flow::submitResetLink)
+        is SignInStep.ResetConfirm -> ResetConfirmScreen(error, busy, onBack, flow::submitNewPassword)
+        is SignInStep.ResetDone -> ResetDoneScreen(onBack, flow::signInAfterReset)
         is SignInStep.Totp -> TotpScreen(step.recovery, error, busy, onBack, flow::submitTotp, flow::toggleRecovery)
         is SignInStep.Confirm -> ConfirmSignInScreen(step.workspaceName, step.accountEmail, error, busy, onBack, flow::confirm)
         SignInStep.Signup -> SignupScreen(error, busy, onBack, flow::submitSignup)
@@ -294,6 +300,7 @@ fun PasswordScreen(
     onBack: (() -> Unit)?,
     onSignIn: (String, String) -> Unit,
     onUseCode: () -> Unit,
+    onForgot: ((String) -> Unit)? = null,
 ) {
     var email by rememberSaveable(initialEmail) { mutableStateOf(initialEmail) }
     var password by rememberSaveable { mutableStateOf("") }
@@ -320,6 +327,106 @@ fun PasswordScreen(
         )
         PrimaryButton(stringResource(R.string.kernel_auth_signIn), { onSignIn(email, password) }, enabled = !busy && password.isNotEmpty(), testTag = AppTags.SIGN_IN)
         QuietAction(stringResource(R.string.kernel_auth_signInWithEmailCode), onUseCode, AppTags.USE_CODE)
+        if (onForgot != null) QuietAction(stringResource(R.string.kernel_auth_forgotPassword), { onForgot(email) }, AppTags.FORGOT_PASSWORD)
+    }
+}
+
+/** An invitation (S13a, web Register with a token): the new member's name, then the account. */
+@Composable
+fun JoinScreen(host: String, valid: Boolean?, error: String?, busy: Boolean, onBack: (() -> Unit)?, onJoin: (String) -> Unit) {
+    var name by rememberSaveable { mutableStateOf("") }
+    PageScaffold(onBack = onBack, testTag = AppTags.JOIN) {
+        PageTitle(stringResource(R.string.kernel_createYourAccount))
+        BodyText(host)
+        when (valid) {
+            false -> BodyText(stringResource(R.string.kernel_thisInvitationLinkIsInvalidOr), Modifier.testTag(AppTags.JOIN_INVALID))
+            else -> {
+                Field(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = stringResource(R.string.kernel_yourName),
+                    kind = FieldKind.Text,
+                    testTag = AppTags.JOIN_NAME,
+                    error = error,
+                    onImeAction = { onJoin(name) },
+                    enabled = !busy && valid == true,
+                )
+                PrimaryButton(stringResource(R.string.kernel_auth_createAccount), { onJoin(name) }, enabled = !busy && valid == true && name.isNotBlank(), testTag = AppTags.JOIN_SUBMIT)
+            }
+        }
+    }
+}
+
+/** Forgot password (web ResetPassword): the email a reset link goes to. */
+@Composable
+fun ResetRequestScreen(initialEmail: String, error: String?, busy: Boolean, onBack: (() -> Unit)?, onSend: (String) -> Unit) {
+    var email by rememberSaveable(initialEmail) { mutableStateOf(initialEmail) }
+    PageScaffold(onBack = onBack, testTag = AppTags.RESET_REQUEST) {
+        PageTitle(stringResource(R.string.kernel_resetPassword))
+        Field(
+            value = email,
+            onValueChange = { email = it },
+            label = stringResource(R.string.kernel_auth_email),
+            kind = FieldKind.Email,
+            testTag = AppTags.RESET_EMAIL,
+            error = error,
+            onImeAction = { onSend(email) },
+            enabled = !busy,
+        )
+        PrimaryButton(stringResource(R.string.kernel_auth_sendResetLink), { onSend(email) }, enabled = !busy && email.isNotBlank(), testTag = AppTags.RESET_SEND)
+    }
+}
+
+/** The reset link was sent: paste it from the email (or open it on the web, which works too). */
+@Composable
+fun ResetLinkScreen(error: String?, busy: Boolean, onBack: (() -> Unit)?, onContinue: (String) -> Unit) {
+    var link by rememberSaveable { mutableStateOf("") }
+    PageScaffold(onBack = onBack, testTag = AppTags.RESET_LINK) {
+        PageTitle(stringResource(R.string.kernel_resetPassword))
+        BodyText(stringResource(R.string.kernel_auth_resetSent))
+        Field(
+            value = link,
+            onValueChange = { link = it },
+            label = stringResource(R.string.native_passwordReset_linkLabel),
+            kind = FieldKind.Url,
+            testTag = AppTags.RESET_LINK_FIELD,
+            error = error,
+            onImeAction = { onContinue(link) },
+            enabled = !busy,
+        )
+        PrimaryButton(stringResource(R.string.kernel_common_continue), { onContinue(link) }, enabled = !busy && link.isNotBlank(), testTag = AppTags.RESET_LINK_CONTINUE)
+    }
+}
+
+/** A new password, typed twice (web ResetPasswordConfirm). */
+@Composable
+fun ResetConfirmScreen(error: String?, busy: Boolean, onBack: (() -> Unit)?, onSave: (String, String) -> Unit) {
+    var password by rememberSaveable { mutableStateOf("") }
+    var again by rememberSaveable { mutableStateOf("") }
+    PageScaffold(onBack = onBack, testTag = AppTags.RESET_CONFIRM) {
+        PageTitle(stringResource(R.string.kernel_setNewPassword))
+        Field(password, { password = it }, stringResource(R.string.kernel_auth_newPassword), FieldKind.Password, AppTags.RESET_PASSWORD, imeAction = ImeAction.Next, enabled = !busy)
+        Field(
+            value = again,
+            onValueChange = { again = it },
+            label = stringResource(R.string.kernel_auth_confirmPassword),
+            kind = FieldKind.Password,
+            testTag = AppTags.RESET_PASSWORD_AGAIN,
+            error = error,
+            onImeAction = { onSave(password, again) },
+            enabled = !busy,
+        )
+        PrimaryButton(stringResource(R.string.kernel_resetPassword), { onSave(password, again) }, enabled = !busy && password.isNotEmpty() && again.isNotEmpty(), testTag = AppTags.RESET_SAVE)
+    }
+}
+
+/** The password was reset (web passwordResetDone): back to the password screen. */
+@Composable
+fun ResetDoneScreen(onBack: (() -> Unit)?, onSignIn: () -> Unit) {
+    PageScaffold(onBack = onBack, testTag = AppTags.RESET_DONE) {
+        PageTitle(stringResource(R.string.kernel_resetPassword))
+        BodyText(stringResource(R.string.kernel_passwordResetDone))
+        PrimaryButton(stringResource(R.string.kernel_auth_signIn), onSignIn, testTag = AppTags.RESET_SIGN_IN)
     }
 }
 

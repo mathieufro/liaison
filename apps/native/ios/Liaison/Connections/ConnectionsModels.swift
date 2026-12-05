@@ -631,12 +631,15 @@ final class ConnectFormModel: ConnLoading {
 
     /// The ownership the opening page chose; nil: an organization account when allowed.
     private let orgPreset: Bool?
+    /// A connected account whose stored settings (never a secret) start the form (Edit credentials).
+    private let prefillFrom: String?
 
-    init(session: ConnectionsSession, app: String, connection: String, org: Bool? = nil) {
+    init(session: ConnectionsSession, app: String, connection: String, org: Bool? = nil, prefillFrom: String? = nil) {
         self.session = session
         self.app = app
         self.connection = connection
         orgPreset = org
+        self.prefillFrom = prefillFrom
     }
 
     private var service: ConnectionsService { session.service }
@@ -650,6 +653,11 @@ final class ConnectFormModel: ConnLoading {
         })
         if let f = form.value, f.isOAuth {
             clientConfigured = (try? await service.oauthClientConfigured(app, connection: connection)) ?? true
+        }
+        if let id = prefillFrom, form.value != nil {
+            // What the account stores fills the form; what the person already typed wins.
+            let stored = await service.credentialSettings(id)
+            plain = stored.merging(plain) { _, typed in typed }
         }
     }
 

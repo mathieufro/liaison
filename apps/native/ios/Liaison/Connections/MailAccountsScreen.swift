@@ -95,6 +95,12 @@ final class MailAccountsModel: ConnLoading {
     }
 }
 
+/// The row a reset sheet is up for (a sheet item needs an id).
+private struct ResettingRow: Identifiable {
+    let row: MailAccountRow
+    var id: String { row.id }
+}
+
 enum MailAccountIds {
     static let page = "mail-accounts"
     static let shared = "mail-accounts.shared"
@@ -104,10 +110,10 @@ enum MailAccountIds {
 }
 
 struct MailAccountsScreen: View {
-    @Environment(\.openURL) private var openURL
     let app: AppModel
     @State var model: MailAccountsModel
     @State private var confirm: ConnConfirm?
+    @State private var resetting: MailAccountRow?
 
     var body: some View {
         List {
@@ -144,6 +150,12 @@ struct MailAccountsScreen: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(MailAccountIds.page)
         .connConfirm($confirm)
+        .sheet(item: Binding(get: { resetting.map(ResettingRow.init) }, set: { resetting = $0?.row })) { item in
+            MailboxResetSheet(service: model.session.service, address: item.row.address) {
+                resetting = nil
+                Task { await model.start() }
+            }
+        }
         .task { await model.start() }
         .onChange(of: model.session.completions) { Task { await model.onCompleted() } }
     }
@@ -187,8 +199,8 @@ struct MailAccountsScreen: View {
         }
     }
 
-    private func connect(_ o: MailConnectOption) {
-        app.push(.connectAccount(app: MailAccountsSettings.shared.APP, connection: o.connection, org: o.shared), on: .you)
+    private func connect(_ o: MailConnectOption, prefillFrom: String? = nil) {
+        app.push(.connectAccount(app: MailAccountsSettings.shared.APP, connection: o.connection, org: o.shared, prefillFrom: prefillFrom), on: .you)
     }
 
     private func act(_ r: MailAccountRow, _ a: MailAccountAction) {
@@ -202,10 +214,9 @@ struct MailAccountsScreen: View {
                 id: r.id, title: r.address, message: CNT.text("mail.encryption.makePrivateConfirm"), action: CNT.text("mail.encryption.makePrivate")
             ) { Task { await model.makePrivate(r) } }
         case .manageAccess: app.push(.mailboxAccess(mailboxId: r.id, address: r.address), on: .you)
-        case .editCredentials: connect(MailAccountsSettings.shared.editCredentialsOption(row: r))
-        // The reset (emailed code, then the reset) is native on Android; here it opens this page on the web.
-        case .resetMailbox:
-            if let url = URL(string: "\(model.session.service.origin)/settings/apps/mail?section=accounts") { openURL(url) }
+        // The form opens with what the account stores (never the password).
+        case .editCredentials: connect(MailAccountsSettings.shared.editCredentialsOption(row: r), prefillFrom: r.connectionId)
+        case .resetMailbox: resetting = r
         case .disconnect:
             confirm = ConnConfirm(
                 id: r.id, title: CNT.format("native.appSettings.disconnectTitle", r.address),

@@ -198,6 +198,10 @@ final class AppHostController {
     private(set) var confirmation: HostConfirm?
     /// A file the frame handed over to save or share (the share sheet), or nil.
     var sharedFile: SharedFile?
+    /// The record's discussion the frame shows (a discussion anchor): the bar's Discussion action.
+    private(set) var discussion: DiscussionTarget?
+    /// Opens a record's discussion; nil: an anchor offers nothing.
+    @ObservationIgnored var discussions: DiscussionOpening?
     /// The last navigations, requests and posts the container refused (parity gate, tests): the
     /// newest [refusedKept], with the total in [refusedCount] (ACS-6: never an unbounded list).
     private(set) var refused: [String] = []
@@ -340,6 +344,18 @@ final class AppHostController {
     fileprivate func setHeight(_ value: Double) { height = value }
 
     fileprivate func setEmpty(_ value: Bool) { empty = value }
+
+    /// A discussion anchor came or went (core FrameSession.onDiscussionAnchor).
+    func setDiscussion(_ target: DiscussionTarget?) { discussion = discussions == nil ? nil : target }
+
+    /// The Discussion action: the record's thread opens (made the first time); a refusal is a toast.
+    func openDiscussion() async {
+        guard let target = discussion, let discussions else { return }
+        switch await discussions.openDiscussion(app: target.app, entityType: target.entityType, entityId: target.entityId) {
+        case .thread(let id): navigation?.navigate("/threads/\(id)")
+        case .refused(let key): showToast(CNT.text(key), "error")
+        }
+    }
 
     fileprivate func missingExport() { phase = .missingExport }
 
@@ -502,8 +518,11 @@ private final class AppHostProxy: NSObject, SwiftAppHostChrome, SwiftFrameListen
     func onLoadFailed(message: String) { onMain(()) { $0.loadFailed() } }
     func onCloseRequested() { onMain(()) { $0.closeRequested() } }
     func onSlotAnchor(anchor: SlotAnchor) { onMain(()) { $0.slotAnchor(anchor) } }
-    /// A discussion anchor: not offered on iOS yet (Android shows the Discussion action).
-    func onDiscussionAnchor(anchor: DiscussionAnchor?) {}
+    func onDiscussionAnchor(anchor: DiscussionAnchor?) {
+        // Plain strings across to the main thread (a Kotlin object is not Sendable).
+        let target = anchor.map { DiscussionTarget(app: $0.app, entityType: $0.entityType, entityId: $0.entityId) }
+        onMain(()) { $0.setDiscussion(target) }
+    }
 
     // SwiftAppHostChrome
     func navigate(path: String) { onMain(()) { $0.navigate(path) } }

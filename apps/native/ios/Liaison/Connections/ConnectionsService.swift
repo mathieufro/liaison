@@ -113,6 +113,19 @@ enum ConnMakePrivate: Equatable {
     case refused(String)
 }
 
+/// "Reset mailbox": whether the emailed code (purpose `mailbox_reset`) went out.
+enum ConnResetCode: Equatable {
+    case sent
+    case rateLimited
+    case failed
+}
+
+/// "Reset mailbox" with the code: done, or the catalog key of why not (core MailResetProblem).
+enum ConnMailReset: Equatable {
+    case reset
+    case refused(key: String)
+}
+
 @MainActor
 protocol ConnectionsService: AnyObject {
     var origin: String { get }
@@ -167,6 +180,12 @@ protocol ConnectionsService: AnyObject {
     func mailboxAccess(_ mailboxId: String) async throws -> [MailboxAccessRow]
     /// Grants or revokes the mailbox to one person; their row after it.
     func setMailboxAccess(userId: String, mailboxId: String, on: Bool) async throws -> MailboxAccessRow
+    /// "Reset mailbox" of a stopped personal mailbox: the emailed code.
+    func requestMailResetCode() async -> ConnResetCode
+    /// The reset with the emailed code (core MailAccountsClient.reset).
+    func resetMailbox(code: String) async -> ConnMailReset
+    /// "Edit credentials": the account's stored non-secret settings, to start the form from (empty on any failure).
+    func credentialSettings(_ connectionId: String) async -> [String: String]
 
     /// Redeems a `liaison://oauth-complete` link when this session waits for it (nil: ignored).
     func completeOAuth(_ link: String) async -> ConnCompletion?
@@ -382,6 +401,28 @@ final class LiveConnectionsService: ConnectionsService {
         case .needsMailboxPassword: .refused("")
         case .refused(let r): .refused(r.message)
         }
+    }
+
+    func requestMailResetCode() async -> ConnResetCode {
+        guard let sent = try? await MailAccountsClient(api: connection.api).requestResetCode() else { return .failed }
+        return switch onEnum(of: sent) {
+        case .sent: .sent
+        case .rateLimited: .rateLimited
+        }
+    }
+
+    func resetMailbox(code: String) async -> ConnMailReset {
+        guard let r = try? await MailAccountsClient(api: connection.api).reset(code: code) else {
+            return .refused(key: MailResetProblem.network.key)
+        }
+        return switch onEnum(of: r) {
+        case .reset: .reset
+        case .refused(let x): .refused(key: x.problem.key)
+        }
+    }
+
+    func credentialSettings(_ connectionId: String) async -> [String: String] {
+        (try? await MailAccountsClient(api: connection.api).credentialSettings(connectionId: connectionId)) ?? [:]
     }
 
     private lazy var access = MailboxAccessClient(api: connection.api)

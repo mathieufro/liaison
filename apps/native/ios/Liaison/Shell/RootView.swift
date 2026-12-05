@@ -51,6 +51,8 @@ struct RootView: View {
             ServerUpdateRequiredView(host: host) { model.chooseAnotherServer() }
         case .orgSuspended(let info):
             OrgSuspendedView(info: info, retry: { model.retrySuspended() }, signOut: { Task { await model.signOut() } })
+        case .secondFactorRequired(let address):
+            SecondFactorGateView(model: model, address: address)
         }
     }
 }
@@ -206,4 +208,28 @@ struct ServerSwitchConfirmView: View {
 enum AppStore {
     static let appID = "6812669320"
     static let pageURL = URL(string: "https://apps.apple.com/app/id\(appID)")!
+}
+
+/// Before the tabs, for an admin whose workspace requires two-step verification (web
+/// ProtectedRoute's gate): its setup, and a way out.
+struct SecondFactorGateView: View {
+    let model: AppModel
+    let address: ServerAddress
+
+    var body: some View {
+        NavigationStack {
+            if let gate = model.servers.client(for: address) as? AccountRecovering {
+                TwoFactorSetupView(model: TwoFactorSetupModel(flow: gate.gateTwoFactorFlow()), gated: true) {
+                    Task { await model.secondFactorDone(on: address) }
+                }
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("kernel.servers.signOut") { Task { await model.leaveSecondFactorGate(on: address) } }
+                            .accessibilityIdentifier("you.twoFactor.gate.signOut")
+                    }
+                }
+            }
+        }
+        .accessibilityIdentifier("you.twoFactor.gate")
+    }
 }
