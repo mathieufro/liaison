@@ -1,0 +1,98 @@
+{
+  "entry": "tool:order_edit_swap_variant",
+  "params": {
+    "orderId": "gid://shopify/Order/19075069477030",
+    "lineItemId": "gid://shopify/LineItem/51058912952486",
+    "variantId": "gid://shopify/ProductVariant/58876613427366"
+  },
+  "recordedFrom": "a Shopify development store, record-shopify.recorder.ts",
+  "calls": [
+    {
+      "method": "db_findMany",
+      "args": [
+        "install_metadata",
+        "{\"limit\":1}"
+      ],
+      "reply": "[{\"id\":\"56bccb4e-02e4-46f4-8d12-6e2fe4a02d90\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-12-05T15:28:12.224439Z\",\"updated_at\":\"2026-12-05T15:28:12.224439Z\",\"shop_domain\":\"contract-shop.myshopify.com\",\"installed_at\":\"2026-12-05T15:28:12.225Z\",\"granted_o_auth_scopes\":[\"read_all_orders\",\"read_locations\",\"read_markets\",\"read_reports\",\"write_customers\",\"write_discounts\",\"write_draft_orders\",\"write_fulfillments\",\"write_inventory\",\"write_merchant_managed_fulfillment_orders\",\"write_orders\",\"write_products\",\"write_publications\",\"write_order_edits\",\"write_returns\",\"read_customers\",\"read_discounts\",\"read_draft_orders\",\"read_fulfillments\",\"read_inventory\",\"read_merchant_managed_fulfillment_orders\",\"read_orders\",\"read_products\",\"read_publications\",\"read_order_edits\",\"read_returns\"],\"connection_id\":\"7e2075fe-2d7d-4aa8-a36b-022493965f2b\",\"api_version\":\"2026-04\",\"api_base_url\":null,\"connection_status\":\"connected\",\"inventory_location_allowlist\":null,\"unfulfilled_threshold_hours\":24,\"consecutive_scope_mirror_failures\":0}]"
+    },
+    {
+      "method": "connections_getAccounts",
+      "args": [
+        "shop"
+      ],
+      "reply": "[{\"id\":\"7e2075fe-2d7d-4aa8-a36b-022493965f2b\",\"identifier\":\"contract-shop.myshopify.com\",\"displayName\":\"contract-shop.myshopify.com\",\"status\":\"active\"}]"
+    },
+    {
+      "method": "fetch",
+      "args": [
+        "https://contract-shop.myshopify.com/admin/api/2026-04/graphql.json",
+        "{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\\"query\\\":\\\"\\\\n  query SwapOrder($id: ID!) {\\\\n    order(id: $id) {\\\\n      id name cancelledAt closed\\\\n      currentTotalPriceSet { presentmentMoney { amount currencyCode } }\\\\n      lineItems(first: 250) {\\\\n        nodes {\\\\n          id name sku quantity currentQuantity unfulfilledQuantity\\\\n          variant { id sku product { id title status } }\\\\n          originalUnitPriceSet { presentmentMoney { amount currencyCode } }\\\\n          discountAllocations { allocatedAmountSet { presentmentMoney { amount currencyCode } } }\\\\n          discountedUnitPriceAfterAllDiscountsSet { presentmentMoney { amount currencyCode } }\\\\n        }\\\\n        pageInfo { hasNextPage }\\\\n      }\\\\n    }\\\\n  }\\\",\\\"variables\\\":{\\\"id\\\":\\\"gid://shopify/Order/19075069477030\\\"}}\",\"auth\":{\"connection\":\"shop\",\"identifier\":\"contract-shop.myshopify.com\",\"scheme\":\"header:X-Shopify-Access-Token\"}}"
+      ],
+      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"order\\\":{\\\"id\\\":\\\"gid://shopify/Order/19075069477030\\\",\\\"name\\\":\\\"#2862\\\",\\\"cancelledAt\\\":null,\\\"closed\\\":false,\\\"currentTotalPriceSet\\\":{\\\"presentmentMoney\\\":{\\\"amount\\\":\\\"69.0\\\",\\\"currencyCode\\\":\\\"USD\\\"}},\\\"lineItems\\\":{\\\"nodes\\\":[{\\\"id\\\":\\\"gid://shopify/LineItem/51058912952486\\\",\\\"name\\\":\\\"Contract Fixture Receiver - Receiver\\\",\\\"sku\\\":\\\"CF-RECV-1\\\",\\\"quantity\\\":3,\\\"currentQuantity\\\":3,\\\"unfulfilledQuantity\\\":3,\\\"variant\\\":{\\\"id\\\":\\\"gid://shopify/ProductVariant/58876613165222\\\",\\\"sku\\\":\\\"CF-RECV-1\\\",\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/16346659750054\\\",\\\"title\\\":\\\"Contract Fixture Receiver\\\",\\\"status\\\":\\\"ACTIVE\\\"}},\\\"originalUnitPriceSet\\\":{\\\"presentmentMoney\\\":{\\\"amount\\\":\\\"24.0\\\",\\\"currencyCode\\\":\\\"USD\\\"}},\\\"discountAllocations\\\":[{\\\"allocatedAmountSet\\\":{\\\"presentmentMoney\\\":{\\\"amount\\\":\\\"3.0\\\",\\\"currencyCode\\\":\\\"USD\\\"}}}],\\\"discountedUnitPriceAfterAllDiscountsSet\\\":{\\\"presentmentMoney\\\":{\\\"amount\\\":\\\"23.0\\\",\\\"currencyCode\\\":\\\"USD\\\"}}}],\\\"pageInfo\\\":{\\\"hasNextPage\\\":false}}}},\\\"extensions\\\":{\\\"cost\\\":{\\\"requestedQueryCost\\\":47,\\\"actualQueryCost\\\":4,\\\"throttleStatus\\\":{\\\"maximumAvailable\\\":20000,\\\"currentlyAvailable\\\":19996,\\\"restoreRate\\\":1000}}}}\"}"
+    },
+    {
+      "method": "fetch",
+      "args": [
+        "https://contract-shop.myshopify.com/admin/api/2026-04/graphql.json",
+        "{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\\"query\\\":\\\"\\\\n  query CanonicalLineFacts($ids: [ID!]!) {\\\\n    nodes(ids: $ids) {\\\\n      ... on ProductVariant { id sku product { id title status } }\\\\n    }\\\\n  }\\\",\\\"variables\\\":{\\\"ids\\\":[\\\"gid://shopify/ProductVariant/58876613427366\\\"]}}\",\"auth\":{\"connection\":\"shop\",\"identifier\":\"contract-shop.myshopify.com\",\"scheme\":\"header:X-Shopify-Access-Token\"}}"
+      ],
+      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"nodes\\\":[{\\\"id\\\":\\\"gid://shopify/ProductVariant/58876613427366\\\",\\\"sku\\\":\\\"CF-RECV-2\\\",\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/16346659750054\\\",\\\"title\\\":\\\"Contract Fixture Receiver\\\",\\\"status\\\":\\\"ACTIVE\\\"}}]},\\\"extensions\\\":{\\\"cost\\\":{\\\"requestedQueryCost\\\":2,\\\"actualQueryCost\\\":2,\\\"throttleStatus\\\":{\\\"maximumAvailable\\\":20000,\\\"currentlyAvailable\\\":19998,\\\"restoreRate\\\":1000}}}}\"}"
+    },
+    {
+      "method": "fetch",
+      "args": [
+        "https://contract-shop.myshopify.com/admin/api/2026-04/graphql.json",
+        "{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\\"query\\\":\\\"\\\\n  mutation SwapBegin($id: ID!) {\\\\n    orderEditBegin(id: $id) {\\\\n      calculatedOrder { id lineItems(first: 250) { nodes { id quantity } } }\\\\n      userErrors { field message }\\\\n    }\\\\n  }\\\",\\\"variables\\\":{\\\"id\\\":\\\"gid://shopify/Order/19075069477030\\\"}}\",\"auth\":{\"connection\":\"shop\",\"identifier\":\"contract-shop.myshopify.com\",\"scheme\":\"header:X-Shopify-Access-Token\"}}"
+      ],
+      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"orderEditBegin\\\":{\\\"calculatedOrder\\\":{\\\"id\\\":\\\"gid://shopify/CalculatedOrder/257999536294\\\",\\\"lineItems\\\":{\\\"nodes\\\":[{\\\"id\\\":\\\"gid://shopify/CalculatedLineItem/51058912952486\\\",\\\"quantity\\\":3}]}},\\\"userErrors\\\":[]}},\\\"extensions\\\":{\\\"cost\\\":{\\\"requestedQueryCost\\\":23,\\\"actualQueryCost\\\":12,\\\"throttleStatus\\\":{\\\"maximumAvailable\\\":20000,\\\"currentlyAvailable\\\":19988,\\\"restoreRate\\\":1000}}}}\"}"
+    },
+    {
+      "method": "fetch",
+      "args": [
+        "https://contract-shop.myshopify.com/admin/api/2026-04/graphql.json",
+        "{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\\"query\\\":\\\"\\\\n  mutation SwapAddVariant($id: ID!, $variantId: ID!, $quantity: Int!) {\\\\n    orderEditAddVariant(id: $id, variantId: $variantId, quantity: $quantity, allowDuplicates: true) {\\\\n      calculatedLineItem { id originalUnitPriceSet { presentmentMoney { amount currencyCode } } }\\\\n      userErrors { field message }\\\\n    }\\\\n  }\\\",\\\"variables\\\":{\\\"id\\\":\\\"gid://shopify/CalculatedOrder/257999536294\\\",\\\"variantId\\\":\\\"gid://shopify/ProductVariant/58876613427366\\\",\\\"quantity\\\":3}}\",\"auth\":{\"connection\":\"shop\",\"identifier\":\"contract-shop.myshopify.com\",\"scheme\":\"header:X-Shopify-Access-Token\"}}"
+      ],
+      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"orderEditAddVariant\\\":{\\\"calculatedLineItem\\\":{\\\"id\\\":\\\"gid://shopify/CalculatedLineItem/ae14fa8a-adb2-4b2f-8bbe-791c4c30e8c0\\\",\\\"originalUnitPriceSet\\\":{\\\"presentmentMoney\\\":{\\\"amount\\\":\\\"24.0\\\",\\\"currencyCode\\\":\\\"USD\\\"}}},\\\"userErrors\\\":[]}},\\\"extensions\\\":{\\\"cost\\\":{\\\"requestedQueryCost\\\":10,\\\"actualQueryCost\\\":10,\\\"throttleStatus\\\":{\\\"maximumAvailable\\\":20000,\\\"currentlyAvailable\\\":19990,\\\"restoreRate\\\":1000}}}}\"}"
+    },
+    {
+      "method": "fetch",
+      "args": [
+        "https://contract-shop.myshopify.com/admin/api/2026-04/graphql.json",
+        "{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\\"query\\\":\\\"\\\\n  mutation SwapDiscount($id: ID!, $lineItemId: ID!, $discount: OrderEditAppliedDiscountInput!) {\\\\n    orderEditAddLineItemDiscount(id: $id, lineItemId: $lineItemId, discount: $discount) {\\\\n      calculatedLineItem { id discountedUnitPriceSet { presentmentMoney { amount currencyCode } } }\\\\n      userErrors { field message }\\\\n    }\\\\n  }\\\",\\\"variables\\\":{\\\"id\\\":\\\"gid://shopify/CalculatedOrder/257999536294\\\",\\\"lineItemId\\\":\\\"gid://shopify/CalculatedLineItem/ae14fa8a-adb2-4b2f-8bbe-791c4c30e8c0\\\",\\\"discount\\\":{\\\"description\\\":\\\"Price kept from the replaced line\\\",\\\"fixedValue\\\":{\\\"amount\\\":\\\"1.00\\\",\\\"currencyCode\\\":\\\"USD\\\"}}}}\",\"auth\":{\"connection\":\"shop\",\"identifier\":\"contract-shop.myshopify.com\",\"scheme\":\"header:X-Shopify-Access-Token\"}}"
+      ],
+      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"orderEditAddLineItemDiscount\\\":{\\\"calculatedLineItem\\\":{\\\"id\\\":\\\"gid://shopify/CalculatedLineItem/ae14fa8a-adb2-4b2f-8bbe-791c4c30e8c0\\\",\\\"discountedUnitPriceSet\\\":{\\\"presentmentMoney\\\":{\\\"amount\\\":\\\"23.0\\\",\\\"currencyCode\\\":\\\"USD\\\"}}},\\\"userErrors\\\":[]}},\\\"extensions\\\":{\\\"cost\\\":{\\\"requestedQueryCost\\\":10,\\\"actualQueryCost\\\":10,\\\"throttleStatus\\\":{\\\"maximumAvailable\\\":20000,\\\"currentlyAvailable\\\":19990,\\\"restoreRate\\\":1000}}}}\"}"
+    },
+    {
+      "method": "fetch",
+      "args": [
+        "https://contract-shop.myshopify.com/admin/api/2026-04/graphql.json",
+        "{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\\"query\\\":\\\"\\\\n  mutation SwapSetQuantity($id: ID!, $lineItemId: ID!, $quantity: Int!) {\\\\n    orderEditSetQuantity(id: $id, lineItemId: $lineItemId, quantity: $quantity, restock: true) {\\\\n      calculatedOrder { id totalPriceSet { presentmentMoney { amount currencyCode } } }\\\\n      userErrors { field message }\\\\n    }\\\\n  }\\\",\\\"variables\\\":{\\\"id\\\":\\\"gid://shopify/CalculatedOrder/257999536294\\\",\\\"lineItemId\\\":\\\"gid://shopify/CalculatedLineItem/51058912952486\\\",\\\"quantity\\\":0}}\",\"auth\":{\"connection\":\"shop\",\"identifier\":\"contract-shop.myshopify.com\",\"scheme\":\"header:X-Shopify-Access-Token\"}}"
+      ],
+      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"orderEditSetQuantity\\\":{\\\"calculatedOrder\\\":{\\\"id\\\":\\\"gid://shopify/CalculatedOrder/257999536294\\\",\\\"totalPriceSet\\\":{\\\"presentmentMoney\\\":{\\\"amount\\\":\\\"69.0\\\",\\\"currencyCode\\\":\\\"USD\\\"}}},\\\"userErrors\\\":[]}},\\\"extensions\\\":{\\\"cost\\\":{\\\"requestedQueryCost\\\":10,\\\"actualQueryCost\\\":10,\\\"throttleStatus\\\":{\\\"maximumAvailable\\\":20000,\\\"currentlyAvailable\\\":19990,\\\"restoreRate\\\":1000}}}}\"}"
+    },
+    {
+      "method": "store_set",
+      "args": [
+        "variant_swaps",
+        "19075069477030:51058912952486:257999536294",
+        "{\"lineItemId\":\"51058912952486\",\"from\":\"58876613165222\",\"fromSku\":\"CF-RECV-1\",\"to\":\"58876613427366\",\"toSku\":\"CF-RECV-2\",\"qty\":3,\"keptOnOldLine\":0,\"orderId\":\"19075069477030\",\"state\":\"pending\",\"createdAt\":\"2026-01-01T00:00:00.000Z\"}",
+        "{\"ifVersion\":0}"
+      ],
+      "reply": "{\"id\":\"19075069477030:51058912952486:257999536294\",\"data\":{\"to\":\"58876613427366\",\"qty\":3,\"from\":\"58876613165222\",\"state\":\"pending\",\"toSku\":\"CF-RECV-2\",\"fromSku\":\"CF-RECV-1\",\"orderId\":\"19075069477030\",\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"lineItemId\":\"51058912952486\",\"keptOnOldLine\":0},\"version\":1,\"updatedAt\":\"2026-12-05T15:29:40.524Z\"}"
+    },
+    {
+      "method": "fetch",
+      "args": [
+        "https://contract-shop.myshopify.com/admin/api/2026-04/graphql.json",
+        "{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\\"query\\\":\\\"\\\\n  mutation SwapCommit($id: ID!, $staffNote: String) {\\\\n    orderEditCommit(id: $id, notifyCustomer: false, staffNote: $staffNote) {\\\\n      order { id name }\\\\n      userErrors { field message }\\\\n    }\\\\n  }\\\",\\\"variables\\\":{\\\"id\\\":\\\"gid://shopify/CalculatedOrder/257999536294\\\",\\\"staffNote\\\":\\\"Liaison: 3 x CF-RECV-1 moved to CF-RECV-2 at the same price\\\"}}\",\"auth\":{\"connection\":\"shop\",\"identifier\":\"contract-shop.myshopify.com\",\"scheme\":\"header:X-Shopify-Access-Token\"}}"
+      ],
+      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"orderEditCommit\\\":{\\\"order\\\":{\\\"id\\\":\\\"gid://shopify/Order/19075069477030\\\",\\\"name\\\":\\\"#2862\\\"},\\\"userErrors\\\":[]}},\\\"extensions\\\":{\\\"cost\\\":{\\\"requestedQueryCost\\\":10,\\\"actualQueryCost\\\":10,\\\"throttleStatus\\\":{\\\"maximumAvailable\\\":20000,\\\"currentlyAvailable\\\":19990,\\\"restoreRate\\\":1000}}}}\"}"
+    },
+    {
+      "method": "emit",
+      "args": [
+        "{\"entity\":\"order\",\"action\":\"edited\",\"entityId\":\"gid://shopify/Order/19075069477030\",\"data\":{\"edit\":\"variant_swap\",\"orderId\":\"gid://shopify/Order/19075069477030\",\"orderName\":\"#2862\",\"lineItemId\":\"gid://shopify/LineItem/51058912952486\",\"fromVariantId\":\"gid://shopify/ProductVariant/58876613165222\",\"fromSku\":\"CF-RECV-1\",\"toVariantId\":\"gid://shopify/ProductVariant/58876613427366\",\"toSku\":\"CF-RECV-2\",\"quantity\":3,\"unitPrice\":\"23.00\",\"currency\":\"USD\",\"total\":\"69.00\"}}"
+      ]
+    }
+  ]
+}
