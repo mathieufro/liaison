@@ -15,6 +15,8 @@ struct ApprovalCardView: View {
 
     @State private var denying = false
     @State private var showPayload = false
+    /// The decide row's width: a narrow column (the iPad Home sidebar) stacks the buttons.
+    @State private var rowWidth: CGFloat = .infinity
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var testId: String { "approval-\(item.id)" }
@@ -191,13 +193,24 @@ struct ApprovalCardView: View {
 
     private var decideRow: some View {
         let isSequence = desk.steps(of: item).count > 1
-        // Side by side, stacked at the accessibility text sizes. One layout per size (no
-        // ViewThatFits): a size that depends on the measuring pass loops a lazy list's layout.
-        let stacked = typeSize.isAccessibilitySize
+        // Side by side, stacked at the accessibility text sizes and in a column too narrow for
+        // three buttons (side by side there, Approve was squeezed into a tall pill with no word).
+        // One layout per size (no ViewThatFits): a size that depends on the measuring pass loops
+        // a lazy list's layout. The row's width is set by its parent, so stacking leaves it as is.
+        let stacked = Self.stacksDecideRow(typeSize: typeSize, width: rowWidth)
         let layout = stacked ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
         // No GlassEffectContainer here: inside a scrolling conversation it re-resolves on
         // every scroll geometry change and kept the layout from settling.
         return layout { decideButtons(isSequence: isSequence, stacked: stacked) }
+            .frame(maxWidth: .infinity)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
+    }
+
+    /// Below this width Approve, Edit and Reject do not fit side by side with their words.
+    static let decideRowMinWidth: CGFloat = 320
+
+    static func stacksDecideRow(typeSize: DynamicTypeSize, width: CGFloat) -> Bool {
+        typeSize.isAccessibilitySize || width < decideRowMinWidth
     }
 
     @ViewBuilder
