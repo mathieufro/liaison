@@ -179,6 +179,14 @@ export * from "./secret-redaction"
 export { isValidServerAddress, normalizeServerAddress } from "./server-address"
 export * from "./setup-guides"
 export * from "./status-lines"
+export {
+  guessTextLanguage,
+  localeTextLanguage,
+  TEXT_LANGUAGE_MIN_HITS,
+  type TextLanguage,
+  type TextLanguageEvidence,
+  textLanguageEvidence,
+} from "./text-language"
 export { relabelAgentMentions } from "./threads/agent-mention-labels"
 export type { AgentNoticeCode, ProviderNoticeCode } from "./threads/agent-notice"
 export {

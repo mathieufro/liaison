@@ -818,6 +818,53 @@ describe("mail agent handlers", () => {
     expect(result.messages[1].textBody).not.toContain(FENCE_OPEN)
   })
 
+  it("agentMailRead and agentMailSearch return the language the correspondent writes in, as data", async () => {
+    const german =
+      "Guten Tag, wir möchten das Angebot nächste Woche besprechen. Mit freundlichen Grüßen."
+    const base = makeAgentBridge()
+    const findOne = base.db_findOne
+    const read = (await runMail({
+      exportName: "agentMailRead",
+      params: { conversationId: "conv-1" },
+      bridge: {
+        ...base,
+        db_findMany: async (entity: string, optsJson: string) => {
+          const rows = JSON.parse(await base.db_findMany(entity, optsJson))
+          return JSON.stringify(
+            entity === "messages"
+              ? rows.map((r: any) => (r.direction === "inbound" ? { ...r, text_body: german } : r))
+              : rows,
+          )
+        },
+        db_findOne: findOne,
+      },
+    })) as any
+    expect(read.conversation.lastInboundLanguage).toBe("German")
+    expect(read.messages.find((m: any) => m.direction === "inbound").language).toBe("German")
+    expect(read.messages.find((m: any) => m.direction === "outbound").language).toBeUndefined()
+
+    const plain = (await runMail({
+      exportName: "agentMailSearch",
+      params: { query: "Pricing" },
+      bridge: makeSearchRpcBridge(),
+    })) as any
+    // "Hello" tells no language: no field rather than a guess.
+    expect(plain.items[0].language).toBeUndefined()
+    const searched = (await runMail({
+      exportName: "agentMailSearch",
+      params: { query: "Pricing" },
+      bridge: makeSearchRpcBridge({
+        mail_search: async () =>
+          JSON.stringify({
+            items: [{ id: "conv-1", subject: "Unser Projekt", snippet: german, is_read: true }],
+            totalCount: 1,
+            nextOffset: null,
+          }),
+      }),
+    })) as any
+    expect(searched.items[0].language).toBe("German")
+  })
+
   it("agentMailSearch fences the conversation snippet as untrusted external content", async () => {
     const FENCE_OPEN = '<external-content source="untrusted">'
     const result = (await runMail({

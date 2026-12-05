@@ -69,7 +69,8 @@ describe("mail app manifest validation", () => {
       "smtpPort",
       "username",
     ])
-    expect(mailManifest.version).toBe("1.14.1")
+    // 1.15.0: search and read return the language a correspondent writes in.
+    expect(mailManifest.version).toBe("1.15.0")
   })
 
   it("passes manifest validation", () => {
