@@ -775,12 +775,13 @@ final class AppModel {
     func makeAssist(getText: @escaping () -> String, setText: @escaping (String) -> Void) -> ComposerAssist? {
         guard let client else { return nil }
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("dictation-\(UUID().uuidString)", isDirectory: true)
+        // The stubs live in a Debug-only file: a Release build must not name them.
         #if DEBUG
         let stub = AppEnvironment.isStub
-        #else
-        let stub = false
-        #endif
         let permission: MicrophonePermission = stub ? StubMicrophonePermission() : SystemMicrophonePermission()
+        #else
+        let permission: MicrophonePermission = SystemMicrophonePermission()
+        #endif
         let dictation = DictationController(workspace: client.workspace, permission: permission, workDir: dir) {
             #if DEBUG
             if stub { return StubAudioCapture() }
