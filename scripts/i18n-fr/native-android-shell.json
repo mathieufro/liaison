@@ -28,7 +28,7 @@
     "native.you.openSystemSettings": "Ouvrir les réglages du système",
     "native.you.notificationsOn": "Les notifications sont activées sur cet appareil.",
     "native.you.notificationsOff": "Les notifications sont désactivées sur cet appareil. Activez-les dans les réglages du système.",
-    "native.you.twoFactorOff": "L'authentification à deux facteurs est désactivée. Vous pouvez l'activer dans Liaison sur le web.",
+    "native.you.twoFactorOff": "L'authentification à deux facteurs est désactivée. Configurez-la avec une application d'authentification.",
     "native.you.signOutTitle": "Se déconnecter de {{host}} ?",
     "native.you.signOutBody": "Cet appareil oublie votre session sur ce serveur. Vos données restent sur le serveur.",
     "native.lock.promptTitle": "Déverrouiller Liaison",

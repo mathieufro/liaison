@@ -104,6 +104,8 @@ struct TwoFactorSetupView: View {
             }
         }
         .navigationTitle("kernel.secondFactorRequired.title")
+        // A large title cut this one ("Set up two-step verifi…") on a phone; the body explains it.
+        .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier(YouSettingsIds.twoFactor)
         .onChange(of: model.state.step) { if model.state.step == .done { onDone() } }
     }
