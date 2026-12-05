@@ -270,7 +270,7 @@ final class AppModel {
         do {
             let fresh = try await client.fetchAttention()
             attention = ListState(rows: fresh.rows, fromCache: false, loaded: true)
-            attentionFailedApps = fresh.failedApps
+            attentionFailedApps = splitSources(fresh)
             home?.noteUpdated()
             markOnline()
             if !homeSettled {
@@ -282,6 +282,31 @@ final class AppModel {
             attention.loaded = true
             _ = handle(error)
         }
+    }
+
+    /// When each attention source was first seen being recomputed (AttentionSources.split).
+    private var attentionUpdatingSince: [String: Int64] = [:]
+    private var attentionRecheck: Task<Void, Never>?
+
+    /// The feed's failed sources, leaving out those the server is recomputing (a reader back
+    /// after a while gets them at once); while any is, the feed is read again shortly so its
+    /// items show up, and one still refreshing after the grace counts as failed.
+    private func splitSources(_ fresh: Rows<AttentionRow>) -> [String] {
+        let errors = fresh.sourceErrors.isEmpty
+            ? fresh.failedApps.map { AttentionSourceError(app: $0, message: "") }
+            : fresh.sourceErrors
+        let split = AttentionSourceSplit.of(errors, since: attentionUpdatingSince)
+        attentionUpdatingSince = split.since
+        attentionRecheck?.cancel()
+        attentionRecheck = nil
+        if !split.updating.isEmpty {
+            attentionRecheck = Task { [weak self] in
+                try? await Task.sleep(for: AttentionSourceSplit.recheck)
+                guard !Task.isCancelled else { return }
+                await self?.refreshHome()
+            }
+        }
+        return split.failed
     }
 
     func refreshThreads() async {
@@ -735,6 +760,9 @@ final class AppModel {
         search = nil
         sessions = nil
         attentionFailedApps = []
+        attentionUpdatingSince = [:]
+        attentionRecheck?.cancel()
+        attentionRecheck = nil
         bugReportShown = false
     }
 
