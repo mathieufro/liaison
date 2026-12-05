@@ -53,6 +53,7 @@ import {
   encryptionPreferenceSchema,
   makeTransparentBeginSchema,
   transparentBatchSchema,
+  transparentFileFields,
   transparentPendingQuery,
 } from "~/modules/mailbox-keys/native-contract"
 import { PermissionDeniedError } from "~/modules/permissions/errors"
@@ -81,6 +82,42 @@ function toHttp(err: unknown): never {
 
 /** One attachment, opened by the owner's browser: at most what it may open. */
 const MAX_FILE_BYTES = 25 * 1024 * 1024
+
+/**
+ * POST .../make-transparent/files/:fileId reads a multipart/form-data body:
+ * `ck` and `fk` text fields and one `file` part. Anything else is a 400 that
+ * names the field, never its value.
+ */
+async function readTransparentFileForm(
+  request: Request,
+): Promise<{ contentKeyWrapped: string; fieldKey: string; file: Blob }> {
+  if (
+    !(request.headers.get("content-type") ?? "").toLowerCase().startsWith("multipart/form-data")
+  ) {
+    throw new HTTPException(400, {
+      message: "a multipart/form-data body (ck, fk, file) is required",
+    })
+  }
+  let form: Awaited<ReturnType<Request["formData"]>>
+  try {
+    form = await request.formData()
+  } catch {
+    throw new HTTPException(400, { message: "the multipart body could not be read" })
+  }
+  const parsed = transparentFileFields.safeParse({ ck: form.get("ck"), fk: form.get("fk") })
+  if (!parsed.success) {
+    const field =
+      parsed.error.issues[0]?.path[0] === "fk"
+        ? "fk (the opened file's field key)"
+        : "ck (the opened file's content key)"
+    throw new HTTPException(400, { message: `${field} is required` })
+  }
+  const file = form.get("file")
+  if (!(file instanceof Blob)) {
+    throw new HTTPException(400, { message: "file (the opened attachment's bytes) is required" })
+  }
+  return { contentKeyWrapped: parsed.data.ck, fieldKey: parsed.data.fk, file }
+}
 
 function accountInput(c: {
   get(key: "orgId"): string
@@ -257,27 +294,21 @@ export const mailboxEncryptionRoutes = new Hono<AppEnv>()
   )
   .post("/accounts/:accountId/make-transparent/files/:fileId", async (c) => {
     const fileId = z.string().uuid().parse(c.req.param("fileId"))
-    // The content key the browser opened, so a stale copy is refused.
-    const contentKeyWrapped = c.req.query("ck") ?? ""
-    if (!contentKeyWrapped || contentKeyWrapped.length > 4096) {
-      throw new HTTPException(400, { message: "ck (the opened file's content key) is required" })
-    }
-    // The D5 subkey the browser opened the file with: the server writes the
-    // bytes only when they re-seal to the stored object under it.
-    const streamKey = c.req.query("fk") ?? ""
-    if (!streamKey || streamKey.length > 128) {
-      throw new HTTPException(400, { message: "fk (the opened file's field key) is required" })
-    }
-    const bytes = new Uint8Array(await c.req.arrayBuffer())
-    if (bytes.byteLength > MAX_FILE_BYTES) {
+    // A multipart body: the opened bytes (`file`), the content key the app
+    // opened (`ck`, so a stale copy is refused) and the D5 subkey it opened the
+    // file with (`fk`: the server writes the bytes only when they re-seal to
+    // the stored object under it). The keys ride in the body, never the URL,
+    // so no access log or proxy that records request lines ever holds them.
+    const { contentKeyWrapped, fieldKey, file } = await readTransparentFileForm(c.req.raw)
+    if (file.size > MAX_FILE_BYTES) {
       throw new HTTPException(413, { message: "attachment too large to convert here" })
     }
     const result = await applyTransparentFile({
       ...accountInput(c),
       fileId,
       contentKeyWrapped,
-      fieldKey: streamKey,
-      bytes,
+      fieldKey,
+      bytes: new Uint8Array(await file.arrayBuffer()),
     }).catch(toHttp)
     return success(c, result)
   })

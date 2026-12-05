@@ -197,12 +197,18 @@ function post(app: Hono<AppEnv>, path: string, body?: unknown) {
   })
 }
 
-function postBytes(app: Hono<AppEnv>, path: string, bytes: Uint8Array) {
-  return app.request(path, {
-    method: "POST",
-    headers: { "content-type": "application/octet-stream" },
-    body: bytes,
-  })
+/** The route's multipart body: `ck` and `fk` fields (each only when given) and the `file` part. */
+function postFile(
+  app: Hono<AppEnv>,
+  path: string,
+  fields: { ck?: string; fk?: string },
+  bytes: Uint8Array,
+) {
+  const form = new FormData()
+  if (fields.ck !== undefined) form.set("ck", fields.ck)
+  if (fields.fk !== undefined) form.set("fk", fields.fk)
+  form.set("file", new Blob([new Uint8Array(bytes)], { type: "application/octet-stream" }), "file")
+  return app.request(path, { method: "POST", body: form })
 }
 
 function b64(bytes: Uint8Array): string {
@@ -251,7 +257,7 @@ describe("making a private mailbox transparent: attachments", () => {
     await begin(app, owner, base)
 
     const [row] = await readFile(fileId)
-    const ck = encodeURIComponent(b64(row?.content_key_wrapped as Buffer))
+    const ck = b64(row?.content_key_wrapped as Buffer)
     // Same length as the original, so only the proof can tell them apart.
     const forged = new Uint8Array(REAL_BYTES.byteLength).fill(0x41)
     const random = b64(crypto.getRandomValues(new Uint8Array(32)))
@@ -259,28 +265,29 @@ describe("making a private mailbox transparent: attachments", () => {
     const tampered = REAL_BYTES.slice()
     tampered[CHUNK * 2 + 3] ^= 0x01
 
-    const attempts = [
+    const path = `${base}/files/${fileId}`
+    const attempts: Array<{ fields: { ck?: string; fk?: string }; bytes: Uint8Array }> = [
       // No proof at all.
-      `${base}/files/${fileId}?ck=${ck}`,
+      { fields: { ck }, bytes: forged },
       // A key the session made up.
-      `${base}/files/${fileId}?ck=${ck}&fk=${encodeURIComponent(random)}`,
+      { fields: { ck, fk: random }, bytes: forged },
+      // The real key, over invented bytes, and over the real bytes with one byte changed.
+      { fields: { ck, fk: realKey }, bytes: forged },
+      { fields: { ck, fk: realKey }, bytes: tampered },
     ]
     const results: Array<{ status: number; resealed: unknown }> = []
-    for (const path of attempts) {
-      const res = await postBytes(app, path, forged)
+    for (const attempt of attempts) {
+      const res = await postFile(app, path, attempt.fields, attempt.bytes)
       const body = (await res.json().catch(() => ({}))) as { data?: { resealed?: boolean } }
       results.push({ status: res.status, resealed: body.data?.resealed })
     }
-    // The real key, over invented bytes, and over the real bytes with one byte changed.
-    for (const bytes of [forged, tampered]) {
-      const res = await postBytes(
-        app,
-        `${base}/files/${fileId}?ck=${ck}&fk=${encodeURIComponent(realKey)}`,
-        bytes,
-      )
-      const body = (await res.json().catch(() => ({}))) as { data?: { resealed?: boolean } }
-      results.push({ status: res.status, resealed: body.data?.resealed })
-    }
+    // The keys as query parameters (the retired form): refused, never read.
+    const queryForm = await app.request(
+      `${path}?ck=${encodeURIComponent(ck)}&fk=${encodeURIComponent(realKey)}`,
+      { method: "POST", headers: { "content-type": "application/octet-stream" }, body: REAL_BYTES },
+    )
+    expect(queryForm.status).toBe(400)
+    results.push({ status: queryForm.status, resealed: undefined })
     console.log("forged attachment attempts", JSON.stringify(results))
     for (const r of results) expect(r.resealed === true).toBe(false)
 
@@ -298,9 +305,9 @@ describe("making a private mailbox transparent: attachments", () => {
     await begin(app, owner, base)
 
     const [row] = await readFile(fileId)
-    const ck = encodeURIComponent(b64(row?.content_key_wrapped as Buffer))
-    const fk = encodeURIComponent(await ownerFileKey(owner, fileId))
-    const res = await postBytes(app, `${base}/files/${fileId}?ck=${ck}&fk=${fk}`, REAL_BYTES)
+    const ck = b64(row?.content_key_wrapped as Buffer)
+    const fk = await ownerFileKey(owner, fileId)
+    const res = await postFile(app, `${base}/files/${fileId}`, { ck, fk }, REAL_BYTES)
     expect(res.status).toBe(200)
     expect(((await res.json()) as { data: { resealed: boolean } }).data.resealed).toBe(true)
     const [after] = await readFile(fileId)

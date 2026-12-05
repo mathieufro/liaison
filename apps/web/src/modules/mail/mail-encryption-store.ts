@@ -330,12 +330,19 @@ async function convertFile(api: TransparentApi, base: string, fileId: string): P
     const [opened] = await opener([fileId])
     if (!opened?.fieldKey) return false
     const bytes = base64ToBytes(opened.bytesBase64)
-    // `fk`: the file's key the bytes were opened with, the server's proof that
-    // they are the stored attachment's own.
-    const result = await api.post<{ resealed: boolean }>(
-      `${base}/files/${fileId}?ck=${encodeURIComponent(contentKeyWrapped)}&fk=${encodeURIComponent(opened.fieldKey)}`,
+    // A multipart body: `ck`, the content key opened, and `fk`, the file's key
+    // the bytes were opened with (the server's proof that they are the stored
+    // attachment's own), with the bytes. Never in the URL, where access logs
+    // and proxies keep them.
+    const form = new FormData()
+    form.set("ck", contentKeyWrapped)
+    form.set("fk", opened.fieldKey)
+    form.set(
+      "file",
       new Blob([bytes as unknown as BlobPart], { type: "application/octet-stream" }),
+      "file",
     )
+    const result = await api.post<{ resealed: boolean }>(`${base}/files/${fileId}`, form)
     return result.resealed === true
   } catch {
     return false
