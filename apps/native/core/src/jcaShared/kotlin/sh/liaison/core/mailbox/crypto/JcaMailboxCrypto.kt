@@ -208,6 +208,10 @@ class JcaMailboxCrypto(
                 update(message)
                 sign()
             }
+        } catch (_: GeneralSecurityException) {
+            // Android resolves "Ed25519" to the Android Keystore, which imports no PKCS#8
+            // (InvalidKeySpecException): Tink's RFC 8032 signer gives the same deterministic bytes.
+            return Ed25519Sign(seed).sign(message)
         } finally {
             pkcs8.fill(0)
         }
@@ -220,11 +224,21 @@ class JcaMailboxCrypto(
                 Ed25519Verify(publicKey).verify(signature, message)
                 true
             } else {
-                val key = KeyFactory.getInstance("Ed25519").generatePublic(X509EncodedKeySpec(ED25519_SPKI_PREFIX + publicKey))
-                java.security.Signature.getInstance("Ed25519").run {
-                    initVerify(key)
-                    update(message)
-                    verify(signature)
+                val key = try {
+                    KeyFactory.getInstance("Ed25519").generatePublic(X509EncodedKeySpec(ED25519_SPKI_PREFIX + publicKey))
+                } catch (_: GeneralSecurityException) {
+                    // The Android Keystore imports no SPKI either: verify with Tink.
+                    null
+                }
+                if (key == null) {
+                    Ed25519Verify(publicKey).verify(signature, message)
+                    true
+                } else {
+                    java.security.Signature.getInstance("Ed25519").run {
+                        initVerify(key)
+                        update(message)
+                        verify(signature)
+                    }
                 }
             }
         } catch (_: GeneralSecurityException) {

@@ -87,6 +87,8 @@ class WalkShotsTest {
             SystemClock.sleep(SETTLE_MS)
             val shot = instrumentation.uiAutomation.takeScreenshot()
             File(out, "$name.png").outputStream().use { shot.compress(android.graphics.Bitmap.CompressFormat.PNG, 90, it) }
+            // A secure window (opened mail, a password sheet) screenshots black: its text is in the hierarchy.
+            runCatching { File(out, "$name.xml").outputStream().use { device.dumpWindowHierarchy(it) } }
         }
         assertTrue("taps not found: $missed", missed.isEmpty())
     }
