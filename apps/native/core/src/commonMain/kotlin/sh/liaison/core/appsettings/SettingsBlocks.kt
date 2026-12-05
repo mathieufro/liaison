@@ -142,6 +142,9 @@ enum class NativeCustomBlock(val component: String) {
 
     /** Calendar: which calendars of the connected accounts are imported, Retry for a failed import (the native Calendars screen). */
     CALENDAR_CHOICES("CalendarChoices"),
+
+    /** Mail: the mailboxes with their sync state, Sync Now, Re-authorize, Disconnect and Connect (the native mail accounts page). */
+    MAIL_ACCOUNTS("MailAccounts"),
     ;
 
     companion object {

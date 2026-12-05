@@ -115,6 +115,9 @@ interface SwiftFrameListener {
     fun onLoadFailed(message: String)
 
     fun onCloseRequested()
+
+    /** A slot anchor of the frame (an invoicing document's Shipment tab): its contribution as a pushed screen. */
+    fun onSlotAnchor(anchor: SlotAnchor)
 }
 
 /**
@@ -189,6 +192,7 @@ class SwiftFrameHost(
                 override fun onMissingExport() = listener.onMissingExport()
                 override fun onLoadFailed(message: String) = listener.onLoadFailed(message)
                 override fun onCloseRequested() = listener.onCloseRequested()
+                override fun onSlotAnchor(anchor: SlotAnchor) = listener.onSlotAnchor(anchor = anchor)
             },
         )
     }

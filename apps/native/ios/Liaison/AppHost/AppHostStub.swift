@@ -220,6 +220,7 @@ final class StubAppHostNavigation: AppHostNavigation {
     func openRecord(app: String, entity: String, id: String) { paths.append("record:\(app):\(entity):\(id)") }
     func openApprovals() { paths.append("approvals") }
     func setOpenRecord(tabType: String, entityId: String?) {}
+    func openSlot(_ anchor: SlotAnchor) { paths.append("slot:\(anchor.app):\(anchor.contribution):\(anchor.entityId)") }
     func close() { closed = true }
 }
 

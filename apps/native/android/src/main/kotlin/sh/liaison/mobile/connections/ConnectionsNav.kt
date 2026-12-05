@@ -59,7 +59,8 @@ import sh.liaison.mobile.platform.BrowserPages
 @Serializable data class McpAddRoute(val org: Boolean)
 
 /** Connect an account of [app]'s [connection]. */
-@Serializable data class ConnectAccountRoute(val app: String, val connection: String)
+/** [org]: the account's ownership chosen by the page that opened the form (null: the form's default). */
+@Serializable data class ConnectAccountRoute(val app: String, val connection: String, val org: Boolean? = null)
 
 fun isConnectionsDestination(d: NavDestination): Boolean =
     d.hasRoute(ConnectionsIndexRoute::class) || d.hasRoute(ConnectionsRoute::class) || d.hasRoute(McpAddRoute::class) || d.hasRoute(ConnectAccountRoute::class)
@@ -265,7 +266,7 @@ fun NavGraphBuilder.connectionsGraph(
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
         Noticed { notify ->
-            val model = remember(workspace, route) { ConnectFormModel(ConnectionsDeps.of(workspace, offline, context), route.app, route.connection, scope, notify) }
+            val model = remember(workspace, route) { ConnectFormModel(ConnectionsDeps.of(workspace, offline, context), route.app, route.connection, scope, notify, route.org) }
             LaunchedEffect(model) { model.start() }
             val state by model.state.collectAsStateWithLifecycle()
             val completed by model.completed.collectAsStateWithLifecycle()

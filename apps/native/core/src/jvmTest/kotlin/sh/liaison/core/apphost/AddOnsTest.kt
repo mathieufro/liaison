@@ -175,6 +175,20 @@ class AddOnsTest {
     }
 
     @Test
+    fun aFramesSlotAnchorOpensTheMatchingCardOnly() {
+        fun panel(id: String) = ListSlotPanelsDataPanelsItem(app = "parity-fixture", component = "FixtureShipmentTab", id = id, label = "Shipment")
+        val cards = dir.slotCards(listOf(panel("shipment"), panel("returns")))
+        val anchor = SlotAnchor("invoicing.document_detail.tabs", "parity-fixture", "shipment", "doc-1")
+        val card = dir.slotAnchorCard(anchor, cards)
+        assertEquals("shipment", card?.id)
+        assertEquals("FixtureShipmentTab", card?.component)
+        assertEquals(JsonPrimitive("doc-1"), dir.slotView(card!!, anchor.entityId).props["entityId"])
+        // Not among the person's panels (no scope, another app): nothing opens.
+        assertEquals(null, dir.slotAnchorCard(anchor.copy(contribution = "labels"), cards))
+        assertEquals(null, dir.slotAnchorCard(anchor.copy(app = "boxtal"), cards))
+    }
+
+    @Test
     fun slotCardLabelsAreTheCatalogsInTheReadersLanguageNeverABareKey() {
         val catalogs = mapOf(
             "en" to mapOf("kernel.nav.tickets" to "Tickets"),

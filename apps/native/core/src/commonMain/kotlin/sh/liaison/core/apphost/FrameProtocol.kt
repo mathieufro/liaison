@@ -40,14 +40,27 @@ sealed interface FrameMessage {
     /** An error the frame runtime caught (host API 1.6), counted in [AppHostMetrics.frameErrors]. */
     data class FrameError(val message: String) : FrameMessage
 
-    /** `anchor` / `anchorRemove` (host API 1.6): a slot the page draws over the frame; not drawn on the phone yet. */
-    data object Anchor : FrameMessage
+    /**
+     * `anchor` (host API 1.6): a place in the frame where the page draws what the frame cannot.
+     * [slot]: another app's contribution to one of the frame app's slots (the phone opens it as a
+     * pushed screen, D30); null: the record's discussion, not drawn on the phone yet.
+     */
+    data class Anchor(val id: Long, val visible: Boolean, val slot: FrameSlotTarget?) : FrameMessage
+
+    /** `anchorRemove`: the anchor is gone (its component unmounted). */
+    data class AnchorRemove(val id: Long) : FrameMessage
 
     /** The `@liaison/app-ui` string bridge (`ctx-iframe.ts`): toast and openTab are calls, closeTab chrome. */
     data class Legacy(val method: HostMethod?, val args: List<JsonElement>, val closeTab: Boolean = false) : FrameMessage
 }
 
+/** What a slot anchor names: [app]'s contribution [contribution] to [slot], for the record [entityId]. */
+data class FrameSlotTarget(val slot: String, val app: String, val contribution: String, val entityId: String?)
+
 object FrameProtocol {
+    /** The web's `ANCHOR_NAME` (protocol.ts): a slot, app or contribution name. */
+    private val ANCHOR_NAME = Regex("^[A-Za-z0-9][\\w.:-]{0,199}$")
+
     /** JavaScript's `Number.MAX_SAFE_INTEGER`: an id above it is not one the runtime made. */
     private const val MAX_SAFE_INTEGER = 9_007_199_254_740_991L
     private const val LEGACY_MAX_CHARS = 10_000
@@ -89,7 +102,20 @@ object FrameProtocol {
                 if (height.isFinite()) FrameMessage.Height(height) else null
             }
             "frameError" -> FrameMessage.FrameError(obj.string("message")?.take(500) ?: return null)
-            "anchor", "anchorRemove" -> if (obj.safeInteger("id") != null) FrameMessage.Anchor else null
+            "anchor" -> {
+                val id = obj.safeInteger("id") ?: return null
+                val visible = (obj["visible"] as? JsonPrimitive)?.takeIf { !it.isString }?.content == "true"
+                val slot = if (obj.string("target") == "slot") {
+                    val slot = obj.string("slot")?.takeIf { ANCHOR_NAME.matches(it) } ?: return null
+                    val app = obj.string("app")?.takeIf { ANCHOR_NAME.matches(it) } ?: return null
+                    val contribution = obj.string("contribution")?.takeIf { ANCHOR_NAME.matches(it) } ?: return null
+                    FrameSlotTarget(slot, app, contribution, obj.string("entityId")?.take(200))
+                } else {
+                    null
+                }
+                FrameMessage.Anchor(id, visible, slot)
+            }
+            "anchorRemove" -> FrameMessage.AnchorRemove(obj.safeInteger("id") ?: return null)
             else -> null
         }
     }

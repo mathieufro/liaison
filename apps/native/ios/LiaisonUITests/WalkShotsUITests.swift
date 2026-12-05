@@ -6,6 +6,9 @@ import XCTest
 /// Liaison/Parity/ParityGateRun.swift); while a path is on screen this test saves a screenshot,
 /// then it can tap on to screens that have no link (`WALK_TAPS`, `<name>=<id>>…>`).
 ///
+/// A plan view with `holdMs` stays on screen (`holding i/n`): `WALK_HOLD_TAPS`
+/// (`<name>@<i>=<id>>…`, `;`-separated) taps on from it, then saves `<name>`.
+///
 /// The values come from the test runner's environment (`TEST_RUNNER_WALK_SERVER=...` reaches
 /// this process as `WALK_SERVER`): `WALK_SERVER`, `WALK_SESSION`, `WALK_PLAN` (a gate plan whose
 /// views carry `path`), `WALK_OUT` (a host folder for the PNGs) and optionally `WALK_TAPS`.
@@ -39,6 +42,14 @@ final class WalkShotsUITests: XCTestCase {
         let status = app.descendants(matching: .any)["parity-gate-status"].firstMatch
         XCTAssertTrue(status.waitForExistence(timeout: 120), "the app started a run")
         var shot = Set<String>()
+        // Taps made while a held view is on screen: index -> (name, ids).
+        var holdTaps: [String: (String, [String])] = [:]
+        for spec in (env["WALK_HOLD_TAPS"] ?? "").split(separator: ";") {
+            let parts = spec.split(separator: "=", maxSplits: 1)
+            let head = parts.first?.split(separator: "@") ?? []
+            guard parts.count == 2, head.count == 2 else { continue }
+            holdTaps[String(head[1])] = (String(head[0]), parts[1].split(separator: ">").map(String.init))
+        }
         let deadline = Date().addingTimeInterval(20 * 60)
         var last = ""
         while Date() < deadline, app.state != .notRunning {
@@ -49,6 +60,19 @@ final class WalkShotsUITests: XCTestCase {
                 let index = last.dropFirst("running ".count).split(separator: "/").first.map(String.init) ?? "0"
                 save(app, out, "view-\(index)")
                 shot.insert(last)
+            }
+            if last.hasPrefix("holding "), !shot.contains(last) {
+                shot.insert(last)
+                let index = last.dropFirst("holding ".count).split(separator: "/").first.map(String.init) ?? "0"
+                if let (name, ids) = holdTaps[index] {
+                    for id in ids {
+                        let element = app.descendants(matching: .any)[id].firstMatch
+                        if element.waitForExistence(timeout: 30) { element.tap() } else { XCTFail("\(name): no \(id)") }
+                        Thread.sleep(forTimeInterval: 2)
+                    }
+                    Thread.sleep(forTimeInterval: 6)
+                    save(app, out, name)
+                }
             }
             if last == "done" || last.hasPrefix("failed") { break }
             Thread.sleep(forTimeInterval: 1)

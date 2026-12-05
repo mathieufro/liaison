@@ -142,7 +142,16 @@ interface FrameSessionListener {
     fun onLoadFailed(message: String) {}
 
     fun onCloseRequested() {}
+
+    /**
+     * The frame showed another app's contribution to one of its own slots (an invoicing document's
+     * Shipment tab): the phone opens it as a pushed screen (D30), once per anchor.
+     */
+    fun onSlotAnchor(anchor: SlotAnchor) {}
 }
+
+/** A slot anchor the frame showed: [app]'s contribution [contribution] to [slot], for [entityId]. */
+data class SlotAnchor(val slot: String, val app: String, val contribution: String, val entityId: String)
 
 /**
  * One add-on frame on the device: everything between the host page's posts and the answers it
@@ -187,6 +196,24 @@ class FrameSession(
     private var initSent = false
     private var closed = false
 
+    /** The slot anchors already opened (an anchor opens its contribution once, while it lives). */
+    private val anchorsOpened = mutableSetOf<Long>()
+
+    /**
+     * A visible slot anchor opens its contribution once: only a contribution to one
+     * of this app's own slots (as the web page draws), for a record, at most [MAX_ANCHORS] live.
+     * A discussion anchor is not drawn on the phone yet.
+     */
+    private fun anchor(message: FrameMessage.Anchor) {
+        val target = message.slot ?: return
+        if (!message.visible || message.id in anchorsOpened) return
+        if (!target.slot.startsWith("${frame.app}.")) return
+        val entityId = target.entityId?.takeIf { it.isNotBlank() } ?: return
+        if (anchorsOpened.size >= MAX_ANCHORS) return
+        anchorsOpened.add(message.id)
+        listener.onSlotAnchor(SlotAnchor(target.slot, target.app, target.contribution, entityId))
+    }
+
     /** One post of the host page, as the web view handed it over. */
     fun onPageMessage(raw: String) {
         if (closed) return
@@ -208,10 +235,10 @@ class FrameSession(
             is FrameMessage.Legacy -> legacy(message)
             is FrameMessage.Subscribe -> subscribe(message)
             is FrameMessage.Unsubscribe -> subscriptions.remove(message.subscription)?.invoke()
-            // Host API 1.6: an error the frame caught is counted; anchors (slots drawn by the
-            // page over the frame) are not drawn on the phone yet.
+            // Host API 1.6: an error the frame caught is counted.
             is FrameMessage.FrameError -> metrics.frameErrors++
-            FrameMessage.Anchor -> Unit
+            is FrameMessage.Anchor -> anchor(message)
+            is FrameMessage.AnchorRemove -> anchorsOpened.remove(message.id)
             is FrameMessage.Height -> {
                 val height = message.height.coerceIn(0.0, 20_000.0)
                 metrics.height = height
@@ -435,5 +462,8 @@ class FrameSession(
 
         /** How long a closed frame's calls in flight may still take before they are dropped. */
         const val CLOSE_GRACE_MS: Long = 15_000
+
+        /** The most slot anchors one frame opens (the web page's `MAX_ANCHORS`). */
+        const val MAX_ANCHORS: Int = 20
     }
 }

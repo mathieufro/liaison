@@ -538,7 +538,11 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
                 workspace, route.app, route.section, offline, onBack = { navController.popBackStack() }, nav = navController,
                 onOpenAccounts = { navController.navigate(sh.liaison.mobile.connections.ConnectionsRoute(sh.liaison.core.connections.ConnectionsSection.CONNECTORS.id, route.app)) },
                 onOpenCalendars = { navController.navigate(CalendarsRoute) },
+                onOpenMailAccounts = { navController.navigate(sh.liaison.mobile.mail.MailAccountsRoute) },
             )
+        }
+        composable<sh.liaison.mobile.mail.MailAccountsRoute> {
+            sh.liaison.mobile.mail.MailAccountsHost(workspace, navController) { offlineNow }
         }
         composable<YouSectionRoute> { e ->
             val route = e.toRoute<YouSectionRoute>()
