@@ -174,7 +174,7 @@ registerNativeRoute({
   response: z.object({ muted: z.array(conversationRef), allPosts: z.array(conversationRef) }),
 })
 
-const onCallResponse = z.object({
+const onCallAnswerSchema = z.object({
   /** `list`: the people set here; `admins`: nobody set, the admins are on call; `nobody`: no admin either. */
   source: z.enum(["list", "admins", "nobody"]),
   onCall: z.array(z.object({ id: z.string(), name: z.string() })),
@@ -190,7 +190,7 @@ registerNativeRoute({
   operationId: "getOnCall",
   summary: "Who is on call for incidents. Every member may read it.",
   auth: "bearer",
-  response: onCallResponse,
+  response: onCallAnswerSchema,
 })
 
 registerNativeRoute({
@@ -202,5 +202,5 @@ registerNativeRoute({
     "call. 400: someone is not an active member.",
   auth: "bearer",
   requestBody: onCallSchema,
-  response: onCallResponse,
+  response: onCallAnswerSchema,
 })
