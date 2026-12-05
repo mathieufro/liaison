@@ -64,6 +64,8 @@ describe("ios-train.sh", () => {
       // altool can say "Failed to validate package." and exit 0: the JSON verdict decides.
       expect(text).toContain("--output-format json")
       expect(text).toContain(`grep -q '"product-errors"' "$verdict"`)
+      // The pending-compliance allowance is for validation only, never an upload.
+      expect(text).toContain('[ "$mode" = export ] && [ "${LIAISON_IOS_EXPORT_COMPLIANCE_PENDING:-}" = 1 ]')
     })
   })
 })
