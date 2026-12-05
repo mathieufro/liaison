@@ -111,7 +111,8 @@ final class ProjectsUITests: XCTestCase {
         input.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + "3")
         element(app, "dashboards.cell.save").tap()
         XCTAssertTrue(element(app, "task-screen").waitForExistence(timeout: 5), "back on the task")
-        XCTAssertTrue(app.staticTexts["3"].waitForExistence(timeout: 5) || app.staticTexts["3.0"].waitForExistence(timeout: 1), "the task shows it")
+        let saved = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'task-field.estimate' AND label CONTAINS '3'")).firstMatch
+        XCTAssertTrue(saved.waitForExistence(timeout: 5), "the task shows it")
     }
 
     func testALinkOpensTheTaskWithTheProjectsHomeUnderneathColdAndWarm() {
