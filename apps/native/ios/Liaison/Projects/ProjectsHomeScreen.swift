@@ -214,12 +214,47 @@ struct ProjectIcon: View {
 
     var body: some View {
         let tint = ProjectColors.color(color) ?? LiaisonColor.accent
-        Text(icon?.isEmpty == false ? icon! : String(key.prefix(2)))
+        Group {
+            switch ProjectIcon.glyph(icon) {
+            case let .emoji(text): Text(verbatim: text)
+            case let .symbol(name): Image(systemName: name)
+            case .none: Text(verbatim: String(key.prefix(2)))
+            }
+        }
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(tint)
             .frame(minWidth: 36, minHeight: 36)
             .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .accessibilityHidden(true)
+    }
+}
+
+extension ProjectIcon {
+    enum Glyph: Equatable {
+        case emoji(String)
+        case symbol(String)
+    }
+
+    /// The web's icon picker (lucide names, `project-appearance.ts`) as SF Symbols. A stored name is
+    /// matched without case or separators ("ListChecks", "list-checks", "globe").
+    private static let symbols: [String: String] = [
+        "folderkanban": "folder", "listchecks": "checklist", "messagesquare": "bubble.left", "ticket": "ticket",
+        "mail": "envelope", "shieldcheck": "checkmark.shield", "calendardays": "calendar", "flag": "flag",
+        "star": "star", "globe": "globe", "inbox": "tray", "archive": "archivebox", "search": "magnifyingglass",
+        "hourglass": "hourglass", "belloff": "bell.slash", "send": "paperplane", "pencil": "pencil",
+        "trash2": "trash", "check": "checkmark", "x": "xmark", "user": "person", "plus": "plus",
+        "chevrondown": "chevron.down",
+    ]
+
+    /// What a stored icon shows: an emoji as itself, a picker name as its symbol, any other name as
+    /// the default project glyph (as on the web, never the name as text), nothing as the key's initials.
+    static func glyph(_ icon: String?) -> Glyph? {
+        guard let icon, !icon.isEmpty else { return nil }
+        if icon.unicodeScalars.contains(where: { $0.properties.isEmojiPresentation || ($0.properties.isEmoji && $0.value > 0xFF) }) {
+            return .emoji(icon)
+        }
+        let key = icon.lowercased().filter { $0.isLetter || $0.isNumber }
+        return .symbol(symbols[key] ?? "folder")
     }
 }
 
