@@ -187,9 +187,12 @@ final class PushCoordinator {
 
     // ---- tokens and registrations --------------------------------------------------
 
-    /// APNs answered with this device's token.
+    /// APNs answered with this device's token, as upper-case hex: the form 1.0 (Capacitor's push
+    /// plugin) registered. The server keeps one row per token text, so after a 1.0 -> 2.0 update
+    /// the same handset re-registers onto 1.0's row (now `app: native`) instead of adding a second
+    /// row for the same device, which would deliver every alert twice (S28 walk, 2026-12-05).
     func didReceiveToken(_ token: Data) async {
-        await didReceiveToken(hex: token.map { String(format: "%02x", $0) }.joined())
+        await didReceiveToken(hex: token.map { String(format: "%02X", $0) }.joined())
     }
 
     func didReceiveToken(hex: String) async {
