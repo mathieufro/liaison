@@ -279,6 +279,30 @@
       {
         "tools": ["customers_segment_search"],
         "text": "`customers_segment_search`: This is how you segment a large store without enumerating it: do NOT page `customers_search` over thousands of customers and filter by hand (you would only reach a sampled subset within one turn, then be tempted to over-claim a sweep you never did). Each page returns `totalCount` — the server-side count of ALL customers over the threshold across every page. GROUND your coverage in it: if `totalCount` fits in the page(s) you read (nextCursor=null), you have the COMPLETE high-value set and may say so; if nextCursor is still set you have a partial page — say 'reviewed N of totalCount' and page on. Each result carries the customer's `amountSpent` ({ amount, currencyCode }), email, name, and numberOfOrders. CURRENCY: the threshold is compared against each customer's NATIVE lifetime spend in its own `currencyCode` (e.g. USD). If the user stated the threshold in a DIFFERENT currency (e.g. 'over 1000 EUR'), you have NO authorized FX rate — the segment is computed against the native figure, so SAY SO ('amountSpent is in USD; the >1000 cut was applied in USD, not converted to EUR — confirm a rate for a strict EUR threshold'); never assume 1:1 parity, never fabricate a rate. To LABEL these customers (so marketing can target them), match each to a kernel contact by the EXACT email returned here (contacts_search by email) and apply a tag via contacts_write(tags=['high-value']); that produces a filterable TAG (contacts_search(tag='high-value')), NOT a persisted named spend-segment object — there is no agent tool to create a stored Shopify/kernel segment, so describe what you built as a tag, never claim a named segment was saved. Report ONLY customers this tool returned; never invent or extrapolate a customer or a spend figure."
+      },
+      {
+        "tools": ["inventory_receive", "inventory_receive_prepare", "inventory_receive_check"],
+        "text": "A stock receipt (inventory_receive) grows on hand by everything delivered and makes only the good units sellable; its reference shows in Shopify's inventory history. A negative delta reverses a receipt and may take available below zero. An item whose quantity Shopify does not track, or that is not stocked at the location, is refused with the fix: tracking is never turned on for you. Table sync rules call it on their own: inventory_receive_check says whether a receipt finds its location, inventory_receive_prepare builds the exact request, which the rule stores, sends with {request} and, after a lost answer, sends again with replay: true. To record a receipt yourself, just call inventory_receive."
+      },
+      {
+        "tools": ["order_edit_swap_variant", "order_edit_swap_variant_preview", "orders_noncanonical_lines"],
+        "text": "Line swaps: find the open orders selling a legacy or archived variant with orders_noncanonical_lines (each line carries `fix`, the order_edit_swap_variant call to make), check one with order_edit_swap_variant_preview, then propose the swap. The swap keeps the unit price the customer pays (the line's price after all its discounts) with a discount on the new line spread in whole cents (two lines of the new variant when it does not divide by the units); the edit is checked before it is committed and refused otherwise. The old line's unshipped units are restocked on the old variant, so the product code's stock counts them once, on the new variant. Invoicing makes no credit note and no reissue for it. The preview needs the same write access as the swap: it opens a real order edit session in Shopify, one per call, and drops it uncommitted; it is not a read and never a dashboard source. It answers from, to, quantity, unitPrice, movedTotal, newVariantPrice, discountPerUnit, orderTotal and totalAfter, or refuses exactly as the swap would (Shopify's own refusal, such as an order it cannot edit, quoted verbatim)."
+      },
+      {
+        "tools": ["stock_by_code"],
+        "text": "stock_by_code: one product code is one physical thing on a shelf. Each SKU resolves to its code with the organisation's product-code rules (kernel product_codes_resolve, the codes every app shows); codes merge case-insensitively. `available` is on_hand minus committed, and minus any units Shopify holds as damaged, reserved, safety stock or quality control. `excluded` gives the same three for SKUs marked with the product attribute stock_exclude = true (demo or replacement units), never in the totals. `locations` gives the totals per Shopify location by id and name: a marketplace-held stock such as Amazon FBA, kept as its own Shopify location, is its own entry and counts in the totals. `variants` lists each variant's sku, product, product status and quantities, also per location. `canonical_variant` is the one variant of an ACTIVE or UNLISTED product that sells the code (null when there is none or several; `ambiguous` then lists the candidates). `unmapped` lists the variants it could not place, with their quantities: no SKU, or a SKU no code rule or short_code attribute names (fix the rules with product_code_rules_set, never guess). Untracked items are listed and add nothing. If Shopify or the code lookup fails, the call fails: never partial totals. It reads at most 1000 variants (its 60 s budget under Shopify's rate limit); a larger shop is refused at once with TOO_MANY_VARIANTS. One inventory item's levels per location: inventory_levels_list; stock VALUE: inventory_value."
+      },
+      {
+        "tools": ["products_search"],
+        "text": "products_search: each result's attributes.totalInventory is Shopify's product total, the AVAILABLE (sellable) units summed over its tracked variants at every location, i.e. on hand minus units committed to unfulfilled orders, NOT the units on the shelf; per-location on_hand and committed come from inventory_levels_list, and stock per physical product from stock_by_code. A read Shopify answers incompletely is an error, never a total of 0."
+      },
+      {
+        "tools": ["inventory_adjust"],
+        "text": "inventory_adjust takes an optional idempotencyKey (1-200 printable characters, no spaces): the same adjust sent again with the same key never applies twice (Shopify keeps a key 24 hours); leave it out for a one-off adjust. A supplier delivery is a receipt (inventory_receive, idempotent, with its reference), not an adjust."
+      },
+      {
+        "tools": ["draft_orders_create"],
+        "text": "draft_orders_create: a line's variantId must be the variant that sells its product code (the canonical one, see stock_by_code): a line on a legacy or archived variant of a code that has a canonical variant is refused, naming the one to use. Demo units (stock_exclude) are accepted. Instead of variantId a line may give `code` (a product code) or `sku` alone: it resolves to the code's canonical variant (an ambiguous code is refused with its candidates)."
       }
     ]
   },
@@ -1264,7 +1288,7 @@
   "outsideTextFields": ["customer", "email", "note", "shipping_address", "billing_address", "po_number", "reason", "value"],
   "tools": {
     "orders_noncanonical_lines": {
-      "description": "OPEN ORDERS SELLING THE WRONG VARIANT: the open, not fully shipped orders with a line whose variant is not the one that sells its product code (a legacy or archived variant of a code that has a canonical variant, see stock_by_code). Such a line draws stock from an item nobody restocks. Each order lists its lines: sku, product status, unfulfilledQuantity, code, the canonical variant to sell instead (or `candidates` when the code is ambiguous) and `fix`, the order_edit_swap_variant call that moves the line's unfulfilled units onto the canonical variant at the same price. Demo units (SKUs marked stock_exclude) are never listed. Pages over the open orders, newest first: `first` (1-50, default 25) and `after` (the previous page's pageInfo.endCursor); `scanned` is how many open orders this page read. A failed read fails the call, never a partial list.",
+      "description": "OPEN ORDERS SELLING THE WRONG VARIANT: open, not fully shipped orders with a line on a legacy or archived variant of a product code that has a canonical variant (see stock_by_code); such a line draws stock nobody restocks. Each line: sku, product status, unfulfilledQuantity, code, the canonical variant (or `candidates` when ambiguous) and `fix`, the order_edit_swap_variant call. Demo units (stock_exclude) are never listed. Pages newest first: `first` (1-50, default 25), `after` (pageInfo.endCursor); `scanned` counts the orders read. A failed read fails the call.",
       "searchKeywords": [
         "variante",
         "variant",
@@ -1301,7 +1325,7 @@
       }
     },
     "order_edit_swap_variant_preview": {
-      "description": "DRY RUN of order_edit_swap_variant (needs the same write access: it opens a real, never committed, order edit session in Shopify, one per call; not a read and never a dashboard source): begins the same order edit in Shopify, stages it (the new variant for the line's unfulfilled units, a per-unit discount so the customer keeps paying the line's current unit price after all discounts, the old line down to its shipped units) and compares the edited total with the order's, then drops the edit: nothing changes on the order. Answers what the swap would do (from, to, quantity, unitPrice, movedTotal, newVariantPrice, discountPerUnit, orderTotal, totalAfter) or refuses exactly as the swap would (cancelled or closed order, nothing unfulfilled, a new variant cheaper than the kept price, a different total, Shopify's own refusal such as an order it cannot edit, quoted verbatim). Use it before proposing a swap.",
+      "description": "DRY RUN of order_edit_swap_variant: stages the same Shopify order edit (the new variant for the line's unfulfilled units, a per-unit discount keeping the customer's unit price, the old line down to its shipped units), compares the edited total with the order's, then drops it: nothing changes. Needs the same write access (a real, never committed edit session per call; not a dashboard source). Answers what the swap would do (from, to, quantity, unitPrice, movedTotal, totalAfter...) or refuses exactly as the swap would. Use it before proposing a swap.",
       "searchKeywords": [
         "variante",
         "variant",
@@ -1343,7 +1367,7 @@
       }
     },
     "order_edit_swap_variant": {
-      "description": "SWAP AN ORDER LINE ONTO THE RIGHT VARIANT, same price: moves a line's UNFULFILLED units onto another variant (by default the canonical variant of the line's product code, the one stock is counted on) through a Shopify order edit, keeping the unit price the customer pays (the line's price after all its discounts) with a discount on the new line spread in whole cents (two lines of the new variant when it does not divide by the units), so the order total does not change; the edit is checked before it is committed and refused otherwise. Shipped units stay on the old line. The old line's unshipped units go back to the old variant's stock (restock), so the product code's stock counts them once, on the new variant; the customer is not notified. Refused on a cancelled or closed order, when nothing is left to ship, when the new variant sells below the kept price (that would need a surcharge), when the edited total would differ, and when Shopify refuses the edit (quoted verbatim). Invoicing reads it as no billable change: no credit note, no reissue. Find the lines with orders_noncanonical_lines; check one with order_edit_swap_variant_preview first.",
+      "description": "SWAP AN ORDER LINE ONTO THE RIGHT VARIANT, same price: moves a line's UNFULFILLED units onto another variant (by default the canonical variant of its product code) through a Shopify order edit, keeping the unit price the customer pays, so the order total does not change; shipped units stay. The old variant gets its units back in stock; the customer is not notified; Invoicing sees no billable change. Refused on a cancelled or closed order, nothing left to ship, a new variant cheaper than the kept price, a different total, or Shopify's refusal. Check first with order_edit_swap_variant_preview.",
       "searchKeywords": [
         "variante",
         "variant",
@@ -1398,7 +1422,7 @@
       }
     },
     "orders_mirror_external": {
-      "description": "SALES CHANNEL CONTRACT: record an order taken on another sales channel (a marketplace app such as Amazon) as a Shopify order, so Shopify's stock (the one stock every channel drains) goes down. For marketplace apps, not for people. Each line names a product by `code` (product code) or `sku`, resolved to the canonical variant of its code (an ambiguous or unknown code is refused). The order is tagged channel:<channel> and external:<externalOrderId> and looked up first: mirroring the same order again returns the existing one (`created:false`). fulfilledBy `merchant`: the units are reserved at the shop's own locations and shipped as usual. fulfilledBy `marketplace`: the order is recorded as already fulfilled from the marketplace's own location (the app setting channelLocations maps a channel to a Shopify location id, e.g. 'amazon=gid://shopify/Location/123'), refused with the fix when none is mapped. Refused when the shop already receives that channel's orders through another connector (an order with that source name, or with that external id, not made by this tool), so stock is never drawn twice. Money: `unitPrice` and `currency` are what the buyer paid on the channel; in another currency than the shop's, give each line's `shopUnitPrice` (shop currency) or the call's `exchangeRate` (shop currency per 1 unit), else CURRENCY_RATE_NEEDED: Shopify records both amounts. `taxesIncluded` (required) says whether those prices include tax (EU marketplaces: true), and each line's `taxLines` carry the tax as the channel reports it. A channel cancellation that arrives while the order is being mirrored is honoured (orders_mirror_external_cancel). No email goes to the customer.",
+      "description": "SALES CHANNEL CONTRACT, for marketplace apps (not people): records an order taken on another channel as a Shopify order, so the one shared stock goes down. Lines name a product by `code` or `sku` (resolved to the code's canonical variant). Tagged channel:<channel> and external:<externalOrderId>: mirroring again returns the existing order (`created:false`). fulfilledBy `merchant` reserves the units at the shop's locations; `marketplace` records it fulfilled from the channel's mapped location. Money, currency, taxes and refusals: the Store app's sales channel contract. No customer email.",
       "searchKeywords": [
         "marketplace",
         "amazon",
@@ -1558,7 +1582,7 @@
       }
     },
     "orders_mirror_external_cancel": {
-      "description": "SALES CHANNEL CONTRACT: cancel the Shopify order that mirrors an order cancelled on another sales channel (orders_mirror_external), putting its units back in stock. Found by its channel:<channel> and external:<externalOrderId> tags; an order already cancelled answers `cancelled:false, alreadyCancelled:true`. While the order is still being mirrored it answers MIRROR_IN_PROGRESS (retryable) and the mirror is cancelled as soon as it exists; refused (NOT_MIRRORED) when no mirror exists, and then a later mirror of that order makes none. No refund is made in Shopify (the channel refunds its buyer) and no email goes to the customer.",
+      "description": "SALES CHANNEL CONTRACT: cancel the Shopify order mirroring an order cancelled on another channel (orders_mirror_external), its units back in stock. Found by its channel:<channel> and external:<externalOrderId> tags; one already cancelled answers `cancelled:false, alreadyCancelled:true`. While it is being mirrored: MIRROR_IN_PROGRESS (retryable), and the mirror is cancelled once made; NOT_MIRRORED when none exists, and a later mirror of that order then makes none. No Shopify refund (the channel refunds its buyer), no customer email.",
       "searchKeywords": [
         "marketplace",
         "amazon",
@@ -2049,7 +2073,7 @@
     },
     "products_search": {
       "focusCore": true,
-      "description": "Search Shopify products. Each result's attributes.totalInventory is Shopify's product total: the AVAILABLE (sellable) units summed over its tracked variants at every location, i.e. on hand minus units committed to unfulfilled orders, NOT the units on the shelf; per-location on_hand and committed come from inventory_levels_list. A read Shopify answers incompletely is an error, never a total of 0.",
+      "description": "Search Shopify products",
       "searchKeywords": ["produit", "produits", "catalogue", "article", "chercher", "rechercher", "trouver", "find"],
       "requiredScopes": ["shopify:products:read"],
       "handler": "products_search",
@@ -2304,7 +2328,7 @@
       "readOnly": true
     },
     "stock_by_code": {
-      "description": "PHYSICAL STOCK PER PRODUCT CODE: how many units of each physical product the shop has, can sell, and has promised. Use it, never a sum of inventory_levels_list or variant counts, for 'how many units of X do we have', 'how many can we still sell', 'what is our stock per product', or as a dashboard source (rowsPath `rows`, match on `code`, read `on_hand`, `committed` or `available`). One product code is one physical thing on a shelf: the read pages EVERY variant of the shop, archived products included, resolves each SKU to its code with the organisation's product-code rules (kernel product_codes_resolve, the same codes every app shows) and adds the quantities up over every location. Each row: `code`, `on_hand` (units physically in stock), `committed` (units promised to open, unfulfilled orders), `available` (units still sellable: on_hand minus committed, and minus any units Shopify holds as damaged, reserved, safety stock or quality control), `excluded` (the same three for SKUs marked with the product attribute stock_exclude = true, demo or replacement units, never in the totals), `locations` (the totals per Shopify location, by location id and name: a marketplace-held stock such as Amazon FBA, kept as its own Shopify location, shows up as its own entry, and the totals include it), `variants` (each variant's sku, product, product status and quantities, also per location), `canonical_variant` (the one variant of an ACTIVE or UNLISTED product that sells the code; null when there is none or several, and `ambiguous` then lists the candidates) and `rank` (display order). `unmapped` lists the variants it could not place under a code, with their quantities: no SKU, or a SKU no code rule or short_code attribute names (fix the rules with product_code_rules_set, never guess). Untracked items are listed and add nothing. Codes merge case-insensitively. All or nothing: if Shopify or the code lookup fails, the call fails; it never answers partial totals. Bounded: it reads at most 1000 variants (archived included; what its 60 s budget covers under Shopify's rate limit) and a larger shop is refused at once with TOO_MANY_VARIANTS, before any stock is read. Read only. For one inventory item's levels per location use inventory_levels_list; for stock VALUE use inventory_value.",
+      "description": "PHYSICAL STOCK PER PRODUCT CODE: the units of each physical product the shop has (`on_hand`), has promised to open orders (`committed`) and can still sell (`available`), over every variant (archived included) and every location, each SKU read under its product code. Use it, never a sum of inventory_levels_list or variants, for 'how many X do we have / can we sell', or as a dashboard source (rowsPath `rows`, match on `code`). Rows also give `locations`, `variants`, `canonical_variant`, `excluded` and `rank`; `unmapped` lists SKUs no code rule names. All or nothing. Read only.",
       "searchKeywords": [
         "stock",
         "inventaire",
@@ -2767,7 +2791,7 @@
                   "properties": {
                     "variantId": {
                       "type": "string",
-                      "description": "ProductVariant gid. It must be the variant that sells its product code (the canonical one, see stock_by_code): a line on a legacy or archived variant of a code that has a canonical variant is refused, naming the one to use. Demo units (stock_exclude) are accepted. Instead of variantId a line may give `code` (a product code) or `sku` alone: it resolves to the code's canonical variant (an ambiguous code is refused with its candidates)."
+                      "description": "ProductVariant gid of the canonical variant of its product code; or give `code` or `sku` instead."
                     },
                     "quantity": {
                       "type": "integer"
@@ -3461,7 +3485,7 @@
       }
     },
     "inventory_adjust": {
-      "description": "Apply a RELATIVE delta to inventory per (item, location) — e.g. -3 damaged, +2 found. Relative changes ONLY. NOT for a supplier delivery: record that with inventory_receive (a receipt, idempotent, with its reference). To SET a final/absolute count (e.g. after a physical count → 47 on hand) use inventory_set_on_hand, NOT this. Pass a signed delta per change.",
+      "description": "Apply a RELATIVE delta to inventory per (item, location), e.g. -3 damaged, +2 found. A supplier delivery is inventory_receive; to SET an absolute count (a physical count → 47 on hand) use inventory_set_on_hand, NOT this. Pass a signed delta per change.",
       "searchKeywords": ["stock", "ajuster", "inventaire", "quantité"],
       "requiredScopes": ["shopify:inventory:write"],
       "handler": "inventory_adjust",
@@ -3521,7 +3545,7 @@
           },
           "idempotencyKey": {
             "type": "string",
-            "description": "Optional. Your own key for this intended change (1-200 printable characters, no spaces): sending the same adjust again with the same key never applies it twice (Shopify keeps a key 24 hours). Leave it out for a one-off adjust."
+            "description": "Optional key: a resend never applies twice."
           }
         },
         "required": [
@@ -3530,13 +3554,14 @@
       }
     },
     "inventory_receive": {
-      "description": "RECORD A STOCK RECEIPT: units delivered by a supplier arrive at a location. Moves Shopify `available` up by the units received (reason 'received', with the receipt's URL as reference, visible in Shopify's inventory history); defective units among them go to `damaged` instead, so on hand grows by everything delivered and only the good units become sellable. Pass variantId (or productId for a product with one variant, or inventoryItemId), delta (the change of units delivered, negative to reverse a receipt: available may then go below zero), defects (optional, the change of defective units), referenceDocumentUri (the receipt's URL) and idempotencyKey (your key for this receipt: sending it again never applies twice). locationId is needed only when the shop has several locations. An item whose quantity Shopify does not track, or that is not stocked at the location, is refused with the fix: tracking is never turned on for you. Table sync rules call it on their own (with a request prepared by inventory_receive_prepare). For any other kind of change use inventory_adjust; for a physical count use inventory_set_on_hand.",
+      "description": "RECORD A STOCK RECEIPT: units a supplier delivered arrive at a location. Moves Shopify `available` up by the good units (reason 'received', the receipt's URL as reference) and the defective ones to `damaged`. Pass variantId (or productId, or inventoryItemId), delta (units delivered; negative reverses a receipt), defects (optional), referenceDocumentUri and idempotencyKey (sent again, it never applies twice); locationId only when the shop has several. An untracked or unstocked item is refused with the fix. Any other change: inventory_adjust; a physical count: inventory_set_on_hand.",
       "searchKeywords": [
         "stock",
         "réception",
         "arrivage",
         "livraison",
         "reçu",
+        "fournisseur",
         "inventaire",
         "received"
       ],
@@ -3645,6 +3670,7 @@
       }
     },
     "inventory_receive_prepare": {
+      "agentVisible": false,
       "description": "Read only. Builds, without sending anything, the exact request inventory_receive would send now for a receipt (same params as inventory_receive): the item and location, the live available and damaged quantities it compares against, and the keys. A caller that must survive a crash stores it, then sends it with inventory_receive {request}, and after a lost answer sends the same stored request again with replay: true. Used by table sync rules; to record a receipt yourself just call inventory_receive.",
       "searchKeywords": [
         "stock",
@@ -3695,6 +3721,7 @@
       }
     },
     "inventory_receive_check": {
+      "agentVisible": false,
       "description": "Read only. Says whether a stock receipt would find its location: with locationId it is taken as given; without, the shop must have exactly one location (several: refused LOCATION_REQUIRED, naming them). Table sync rules ask it when a rule is saved; you rarely need it.",
       "searchKeywords": [
         "stock",

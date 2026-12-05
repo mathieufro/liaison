@@ -926,7 +926,7 @@
     },
     "invoicing__proforma_create_and_issue": {
       "desc": 818,
-      "schema": 1161
+      "schema": 1215
     },
     "invoicing__proforma_issue": {
       "desc": 45,
@@ -2310,7 +2310,7 @@
     },
     "shopify__draft_orders_create": {
       "desc": 3107,
-      "schema": 1386
+      "schema": 1406
     },
     "shopify__draft_orders_delete": {
       "desc": 155,
@@ -2358,7 +2358,7 @@
     },
     "shopify__inventory_adjust": {
       "desc": 254,
-      "schema": 174
+      "schema": 198
     },
     "shopify__inventory_levels_list": {
       "desc": 390,

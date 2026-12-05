@@ -5345,7 +5345,7 @@
           },
           "prices_include_tax": {
             "type": "boolean",
-            "description": "Whether these lines' unit prices include tax, when the sale says so (a channel order's prices as the channel reports them). Overrides the issuer profile's prices_include_tax for this document only: gross prices are netted once, so no tax is added on top. Omit to follow the issuer profile."
+            "description": "Whether the unit prices include tax (a channel order's, as the channel reports them): overrides the issuer profile for this document only; omit to follow it."
           },
           "shipment_ref": {
             "type": [

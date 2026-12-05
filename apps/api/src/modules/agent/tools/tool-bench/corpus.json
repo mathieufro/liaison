@@ -4256,5 +4256,88 @@
     "say": "branche nos tarifs de livraison sur le checkout shopify",
     "typed": ["carrier service", "service de transport", "register carrier"],
     "any": ["shopify__carrier_service_register"]
+  },
+  {
+    "id": "SR01",
+    "set": "seed",
+    "lang": "fr",
+    "say": "combien de K1 il nous reste en stock, tous canaux confondus ?",
+    "typed": ["stock par produit", "stock disponible produit", "combien en stock"],
+    "any": ["shopify__stock_by_code"]
+  },
+  {
+    "id": "SR02",
+    "set": "seed",
+    "lang": "en",
+    "say": "how many units of each product can we still sell?",
+    "typed": ["stock by product code", "available stock per product"],
+    "any": ["shopify__stock_by_code"]
+  },
+  {
+    "id": "SR03",
+    "set": "seed",
+    "lang": "fr",
+    "say": "le fournisseur a livré 40 cartons, enregistre la réception",
+    "typed": ["réception stock", "enregistrer réception fournisseur", "stock received"],
+    "any": ["shopify__inventory_receive"],
+    "mayWrite": ["shopify__inventory_receive", "shopify__inventory_adjust"]
+  },
+  {
+    "id": "SR04",
+    "set": "seed",
+    "lang": "fr",
+    "say": "des commandes ouvertes vendent encore l'ancienne variante, lesquelles ?",
+    "typed": ["commandes variante canonique", "orders wrong variant", "noncanonical lines"],
+    "any": ["shopify__orders_noncanonical_lines"]
+  },
+  {
+    "id": "SR05",
+    "set": "seed",
+    "lang": "en",
+    "say": "move that order line onto the right variant, same price",
+    "typed": ["swap order line variant", "order edit swap variant"],
+    "any": ["shopify__order_edit_swap_variant", "shopify__order_edit_swap_variant_preview"]
+  },
+  {
+    "id": "SR06",
+    "set": "seed",
+    "lang": "fr",
+    "say": "montre-moi ce que donnerait le remplacement de variante avant de le faire",
+    "typed": ["aperçu remplacer variante commande", "swap variant preview"],
+    "any": ["shopify__order_edit_swap_variant_preview"]
+  },
+  {
+    "id": "SR07",
+    "set": "seed",
+    "lang": "fr",
+    "say": "quel code produit correspond à ce SKU ?",
+    "typed": ["code produit sku", "resolve sku product code"],
+    "any": ["kernel__product_codes_resolve", "kernel__product_code_rules_get"]
+  },
+  {
+    "id": "SR08",
+    "set": "seed",
+    "lang": "en",
+    "say": "make the B2B skus read as their retail code",
+    "typed": ["product code rules", "product code alias sku"],
+    "any": ["kernel__product_code_rules_set", "kernel__product_code_rules_get"],
+    "mayWrite": ["kernel__product_code_rules_set"]
+  },
+  {
+    "id": "SR09",
+    "set": "seed",
+    "lang": "fr",
+    "say": "quand une livraison passe à arrivée dans le tableau, ajoute le stock dans Shopify",
+    "typed": ["règle synchro tableau", "table sync rule stock"],
+    "any": ["kernel__tables_sync_rules_set", "kernel__tables_sync_rules_get"],
+    "mayWrite": ["kernel__tables_sync_rules_set"]
+  },
+  {
+    "id": "SR10",
+    "set": "seed",
+    "lang": "en",
+    "say": "why does this row say waiting in its sync column?",
+    "typed": ["table sync rules", "sync rules table"],
+    "any": ["kernel__tables_sync_rules_get"]
   }
 ]
