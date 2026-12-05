@@ -12,6 +12,7 @@ import { join } from "node:path"
 import { SETTINGS_SCHEMA_VERSION, validateManifest } from "@liaison/app-sdk"
 import { firstPartyOnlyToolKeyErrors, validateAppManifest } from "~/modules/apps/contract"
 import { settingsNamedTools } from "~/modules/apps/settings-routes"
+import { type LoadCall, loadPhases } from "../../../../../apps/native/parity/fixture-app/load-order"
 
 const ROOT = join(import.meta.dir, "..", "..", "..", "..", "..")
 const FIXTURE = join(ROOT, "apps/native/parity/fixture-app")
@@ -109,6 +110,36 @@ describe("the parity fixture app", () => {
     for (const c of expectations.calls) {
       expect(ui).toContain(c.view)
     }
+  })
+
+  it("runs the calls that open another screen last, once every other call is answered", () => {
+    // A phone pushes the opened screen over the calls view and closes its frame: an answer
+    // still on its way (invokeTool, fetchBlob, approvals) would be lost and the gate red.
+    const leaving = ["navigate", "openTab", "openRecord", "openApprovals"]
+    const calls = expectations.calls as LoadCall[]
+    expect(
+      calls
+        .filter((c) => c.leavesView)
+        .map((c) => c.method)
+        .sort(),
+    ).toEqual([...leaving].sort())
+    const phases = loadPhases(calls, "FixtureCalls")
+    expect(phases).toHaveLength(2)
+    expect([...(phases[1] ?? [])].sort()).toEqual([...leaving].sort())
+    for (const m of [
+      "invokeTool",
+      "fetchBlob",
+      "listDocumentTemplates",
+      "printDocuments",
+      "listMyApprovals",
+    ]) {
+      expect(phases[0]).toContain(m)
+    }
+    const onLoad = calls
+      .filter((c) => c.view === "FixtureCalls" && c.onLoad !== false)
+      .map((c) => c.method)
+    expect(phases.flat().sort()).toEqual(onLoad.sort())
+    expect(ui).toContain('loadPhases(expectations.calls, "FixtureCalls")')
   })
 
   it("the hostile view tries every 4.7.2 guard case", () => {

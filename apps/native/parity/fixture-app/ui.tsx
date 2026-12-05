@@ -8,6 +8,7 @@
 import { accessToken, app, currentPath, fetch, fetchBlob, hostLocale, navigate, onEntityChange } from "@liaison/host"
 import { createSignal, For, onCleanup, onMount } from "solid-js"
 import expectations from "./expectations.json"
+import { loadPhases } from "./load-order"
 
 type Outcome = { id: string; outcome: "ok" | "refused"; detail: string }
 
@@ -121,13 +122,17 @@ export function FixtureCalls() {
   return (
     <Cases
       title="Host calls"
-      run={() =>
-        Promise.all(
-          expectations.calls
-            .filter((c) => c.view === "FixtureCalls" && (c as { onLoad?: boolean }).onLoad !== false)
-            .map((c) => attempt(c.method, CALLS[c.method] ?? (() => Promise.reject(new Error("no case"))))),
-        )
-      }
+      run={async () => {
+        const rows: Outcome[] = []
+        for (const phase of loadPhases(expectations.calls, "FixtureCalls")) {
+          rows.push(
+            ...(await Promise.all(
+              phase.map((m) => attempt(m, CALLS[m] ?? (() => Promise.reject(new Error("no case"))))),
+            )),
+          )
+        }
+        return rows
+      }}
     />
   )
 }
