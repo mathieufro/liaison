@@ -12172,11 +12172,33 @@
       "source": "apps/web/src/modules/shell/OrgSuspendedPage.tsx:1",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "OrgSuspendedView",
+        "testId": "org-suspended"
       },
       "android": {
-        "status": "planned"
-      }
+        "status": "implemented",
+        "symbol": "OrgSuspendedScreen",
+        "testId": "org.suspended"
+      },
+      "charter": {
+        "mustShow": [
+          "\"Workspace suspended\" and the one sentence why, on every screen of the workspace once the server answers 403 org_suspended (REST call or token refresh)",
+          "\"Billing questions:\" with the contact the server sent, as a mail link (never a contact written into the app)",
+          "For an admin while access remains (accessUntil ahead): \"As an admin you can export the data until {date}.\"",
+          "Retry (asks the server again) and Sign out"
+        ],
+        "mustNever": [
+          "Billing, a plan, a price, a payment link or the web's \"pay in Billing\" wording (S14)",
+          "The session dropped or the person sent to sign-in by the suspension itself",
+          "The export date shown to a member, or once the workspace is closed"
+        ],
+        "findings": [
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
+      },
+      "note": "core LiaisonApi.orgSuspended (403 org_suspended, accessUntil + contact from the refusal); Android AppPhase.OrgSuspended, iOS AppPhase.orgSuspended. Export stays on the web."
     },
     {
       "id": "gate:route-not-found",
@@ -12213,7 +12235,9 @@
         "testId": "server-update-required"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ServerUpdateScreen",
+        "testId": "update.server"
       },
       "charter": {
         "mustShow": [
@@ -12235,11 +12259,31 @@
       "source": "apps/web/src/modules/auth/WorkspaceUnreachable.tsx:1",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "OfflineBanner",
+        "testId": "workspace-unreachable"
       },
       "android": {
-        "status": "planned"
-      }
+        "status": "implemented",
+        "symbol": "OfflineBanner",
+        "testId": "kit.workspaceUnreachable"
+      },
+      "charter": {
+        "mustShow": [
+          "Signed in, network up, server not answering: \"Can't reach your workspace\" naming the host, \"You are still signed in\", and Retry, over the cached screens",
+          "No network at all: the plain offline line instead"
+        ],
+        "mustNever": [
+          "The sign-in screen or a signed-out look because the server does not answer",
+          "A blank screen while cached rows exist",
+          "Alarm colour"
+        ],
+        "findings": [
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
+      },
+      "note": "The phone keeps the shell and its cache (S17) instead of a full page: every offline line reads the unreachable workspace from the shell (Android LocalUnreachableWorkspace, iOS \\.unreachableWorkspace)."
     },
     {
       "id": "host:call:closeTab",
@@ -12247,10 +12291,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:58",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       }
     },
     {
@@ -12259,10 +12313,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:48",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       }
     },
     {
@@ -12271,10 +12335,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:55",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "clipboard-write"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "clipboard-write"
+        ]
       }
     },
     {
@@ -12283,10 +12357,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:40",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       }
     },
     {
@@ -12295,10 +12379,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:41",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "liaison-api"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "liaison-api"
+        ]
       }
     },
     {
@@ -12307,10 +12401,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:25",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "liaison-api"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "liaison-api"
+        ]
       }
     },
     {
@@ -12319,10 +12423,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:29",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "liaison-api"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "liaison-api"
+        ]
       }
     },
     {
@@ -12331,10 +12445,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:26",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "liaison-api"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "liaison-api"
+        ]
       }
     },
     {
@@ -12343,10 +12467,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:37",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "liaison-api"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "liaison-api"
+        ]
       }
     },
     {
@@ -12355,10 +12489,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:39",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "liaison-api"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "liaison-api"
+        ]
       }
     },
     {
@@ -12367,10 +12511,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:30",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       }
     },
     {
@@ -12379,10 +12533,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:56",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       }
     },
     {
@@ -12391,10 +12555,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:44",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       }
     },
     {
@@ -12403,10 +12577,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:49",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "file-out"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "file-out"
+        ]
       }
     },
     {
@@ -12415,10 +12599,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:27",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       }
     },
     {
@@ -12427,10 +12621,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:28",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       }
     },
     {
@@ -12439,10 +12643,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:42",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       }
     },
     {
@@ -12451,10 +12665,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:36",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "file-out"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "file-out"
+        ]
       }
     },
     {
@@ -12463,10 +12687,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:50",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       }
     },
     {
@@ -12475,10 +12709,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:43",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       }
     },
     {
@@ -12487,10 +12731,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:31",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       }
     },
     {
@@ -12499,10 +12753,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:38",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "liaison-api"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "liaison-api"
+        ]
       }
     },
     {
@@ -12511,10 +12775,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:33",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       }
     },
     {
@@ -12523,10 +12797,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:51",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       }
     },
     {
@@ -12535,10 +12819,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:54",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       }
     },
     {
@@ -12547,10 +12841,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:53",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       }
     },
     {
@@ -12559,10 +12863,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:52",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       }
     },
     {
@@ -12571,10 +12885,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:57",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       }
     },
     {
@@ -12583,10 +12907,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:32",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       }
     },
     {
@@ -12595,10 +12929,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:156",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12607,10 +12947,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:148",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12619,10 +12965,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:144",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12631,10 +12983,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:146",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12643,10 +13001,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:138",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12655,10 +13019,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:142",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12667,10 +13037,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:143",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12679,10 +13055,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:141",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12691,10 +13073,20 @@
       "source": "packages/app-ui/src/ctx-iframe.ts:80",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       }
     },
     {
@@ -12703,10 +13095,20 @@
       "source": "packages/app-ui/src/ctx-iframe.ts:77",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       }
     },
     {
@@ -12715,10 +13117,20 @@
       "source": "packages/app-ui/src/ctx-iframe.ts:83",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       }
     },
     {
@@ -12727,10 +13139,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:132",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12739,10 +13157,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:134",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12751,10 +13175,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:140",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12763,10 +13193,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:127",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12775,10 +13211,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:87",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12787,10 +13229,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:124",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12799,10 +13247,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:123",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12811,10 +13265,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:121",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12823,10 +13283,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:125",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12840,7 +13306,9 @@
         "testId": "shell"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "MainShell",
+        "testId": "shell"
       },
       "charter": {
         "mustShow": [
@@ -13048,6 +13516,10 @@
       },
       "android": {
         "status": "planned"
+      },
+      "excluded": {
+        "reason": "the web's Google sign-in callback: the phone apps have no Google or Apple sign-in (email code, password, TOTP only)",
+        "decision": "D5, A6"
       }
     },
     {
@@ -13123,7 +13595,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SignupScreen",
+        "testId": "signup.form"
       },
       "charter": {
         "mustShow": [
@@ -14172,10 +14646,14 @@
       "source": "apps/web/src/framework/bootstrap.ts:476",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "WorkScreen",
+        "testId": "work-list"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "WorkScreen",
+        "testId": "work.screen"
       }
     },
     {
@@ -14818,7 +15296,9 @@
         "testId": "push-offer"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PushCoordinator",
+        "testId": "you.row.notifications"
       },
       "note": "banner, badges and push registration"
     },
