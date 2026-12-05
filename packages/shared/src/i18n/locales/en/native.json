@@ -723,7 +723,8 @@
     "disconnectTitle": "Disconnect {{name}}?",
     "inboxName": "Name",
     "replyVia": "Reply through",
-    "revealOnce": "This is the only time it is shown. Copy it now; it is not kept on this device."
+    "revealOnce": "This is the only time it is shown. Copy it now; it is not kept on this device.",
+    "googleClientRemoveBody": "Gmail and Calendar then connect through the server's default client, if it has one. Accounts connected with this client stop syncing until they reconnect."
   },
   "projects": {
     "homeFailed": "Could not load the projects.",
@@ -868,7 +869,8 @@
     "unlockWithPasskey": "Unlock with a passkey",
     "unlockedLine": "Your mailbox is unlocked on this phone.",
     "unopenable": "This message could not be opened on this phone.",
-    "uploadFailed": "A file did not upload. Remove it, then attach it again."
+    "uploadFailed": "A file did not upload. Remove it, then attach it again.",
+    "resetSetUpOnWeb": "After the reset, choose the new mailbox password on the web; the mail then downloads again."
   },
   "knowledge": {
     "createdCount_one": "{{count}} folder or page created.",
@@ -1067,5 +1069,35 @@
       "grantInstall": "Install",
       "grantUpdate": "Grant and update"
     }
+  },
+  "join": {
+    "nameRequired": "Type your name to join.",
+    "accountExists": "An account with this email already exists. Sign in instead.",
+    "rateLimited": "Too many attempts. Try again later."
+  },
+  "passwordReset": {
+    "tooShort": "Use at least 8 characters.",
+    "tooLong": "Use at most 128 characters.",
+    "mismatch": "The two passwords are not the same.",
+    "linkUsed": "This reset link has already been used."
+  },
+  "twoFactor": {
+    "codeFormat": "Type the 6-digit code.",
+    "offline": "No connection. Try again when you are back online.",
+    "emailCode": "Code from the email",
+    "appCode": "Code from your authenticator app",
+    "addToApp": "Add Liaison to your authenticator app: open it from here, or type the key below into it.",
+    "openApp": "Open in authenticator app",
+    "secretLabel": "Setup key"
+  },
+  "notifications": {
+    "workHoursTime": "Write times as HH:MM, for example 08:30.",
+    "workHoursSame": "Work hours must start and end at different times.",
+    "workHoursDays": "Pick at least one day."
+  },
+  "discussion": {
+    "open": "Discussion",
+    "notVisible": "This record's discussion could not be opened: it is gone or you cannot see it.",
+    "notDeclared": "This kind of record has no discussion."
   }
 }

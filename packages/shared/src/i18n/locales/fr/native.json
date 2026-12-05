@@ -723,7 +723,8 @@
     "disconnectTitle": "Déconnecter {{name}} ?",
     "inboxName": "Nom",
     "replyVia": "Répondre via",
-    "revealOnce": "C'est la seule fois où il s'affiche. Copiez-le maintenant ; il n'est pas gardé sur cet appareil."
+    "revealOnce": "C'est la seule fois où il s'affiche. Copiez-le maintenant ; il n'est pas gardé sur cet appareil.",
+    "googleClientRemoveBody": "Gmail et Agenda passent alors par le client par défaut du serveur, s'il en a un. Les comptes connectés avec ce client cessent de se synchroniser jusqu'à leur reconnexion."
   },
   "projects": {
     "homeFailed": "Impossible de charger les projets.",
@@ -868,7 +869,8 @@
     "unlockWithPasskey": "Déverrouiller avec une clé d'accès",
     "unlockedLine": "Votre boîte est déverrouillée sur ce téléphone.",
     "unopenable": "Ce message n'a pas pu être ouvert sur ce téléphone.",
-    "uploadFailed": "Un fichier n'a pas été envoyé. Retirez-le, puis joignez-le à nouveau."
+    "uploadFailed": "Un fichier n'a pas été envoyé. Retirez-le, puis joignez-le à nouveau.",
+    "resetSetUpOnWeb": "Après la réinitialisation, choisissez le nouveau mot de passe de la boîte sur le web ; le courrier se télécharge alors à nouveau."
   },
   "knowledge": {
     "createdCount_one": "{{count}} dossier ou page créé.",
@@ -1067,5 +1069,35 @@
       "grantInstall": "Installer",
       "grantUpdate": "Accorder et mettre à jour"
     }
+  },
+  "join": {
+    "nameRequired": "Saisissez votre nom pour rejoindre.",
+    "accountExists": "Un compte existe déjà avec cette adresse. Connectez-vous plutôt.",
+    "rateLimited": "Trop de tentatives. Réessayez plus tard."
+  },
+  "passwordReset": {
+    "tooShort": "Utilisez au moins 8 caractères.",
+    "tooLong": "Utilisez au plus 128 caractères.",
+    "mismatch": "Les deux mots de passe ne sont pas identiques.",
+    "linkUsed": "Ce lien de réinitialisation a déjà servi."
+  },
+  "twoFactor": {
+    "codeFormat": "Saisissez le code à 6 chiffres.",
+    "offline": "Pas de connexion. Réessayez une fois en ligne.",
+    "emailCode": "Code reçu par e-mail",
+    "appCode": "Code de votre application d'authentification",
+    "addToApp": "Ajoutez Liaison à votre application d'authentification : ouvrez-la d'ici, ou saisissez-y la clé ci-dessous.",
+    "openApp": "Ouvrir dans l'application d'authentification",
+    "secretLabel": "Clé de configuration"
+  },
+  "notifications": {
+    "workHoursTime": "Écrivez les heures au format HH:MM, par exemple 08:30.",
+    "workHoursSame": "Les heures de travail doivent commencer et finir à des heures différentes.",
+    "workHoursDays": "Choisissez au moins un jour."
+  },
+  "discussion": {
+    "open": "Discussion",
+    "notVisible": "La discussion de cette fiche n'a pas pu s'ouvrir : elle n'existe plus ou vous ne pouvez pas la voir.",
+    "notDeclared": "Ce type de fiche n'a pas de discussion."
   }
 }

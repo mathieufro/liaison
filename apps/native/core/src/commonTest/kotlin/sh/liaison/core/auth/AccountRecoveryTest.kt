@@ -53,7 +53,7 @@ class AccountRecoveryTest {
     fun aResetRequestSaysOnlyTheMailOutage() = runTest {
         val sent = FakeServer { json("""{"data":{"message":"ok"}}""") }.api(this)
         assertEquals(PasswordResetRequest.Sent, SignIn(sent, sent.auth).requestPasswordReset(" a@acme.test "))
-        val down = FakeServer { error(HttpStatusCode.ServiceUnavailable, "EMAIL_PROVIDER_UNAVAILABLE") }.api(this)
+        val down = FakeServer { error(HttpStatusCode.Forbidden, "EMAIL_PROVIDER_UNAVAILABLE") }.api(this)
         assertEquals(PasswordResetRequest.MailUnavailable, SignIn(down, down.auth).requestPasswordReset("a@acme.test"))
         val unknown = FakeServer { error(HttpStatusCode.BadRequest, null) }.api(this)
         assertEquals(PasswordResetRequest.Sent, SignIn(unknown, unknown.auth).requestPasswordReset("a@acme.test"), "never tells addresses apart")

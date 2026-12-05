@@ -52,6 +52,7 @@ import sh.liaison.mobile.ui.AppTags
 
 object AppHostTags {
     const val SCREEN = "apphost-screen"
+    const val DISCUSSION = "apphost-discussion"
     const val FRAME = "apphost-frame"
     const val LOADING = "apphost-loading"
     const val FAILED = "apphost-failed"
@@ -91,6 +92,8 @@ fun AppHostScreen(
     confirmation: HostConfirmPrompt? = null,
     onConfirm: (Boolean) -> Unit = {},
     frame: (@Composable () -> Unit)? = null,
+    /** The record's discussion the frame shows (a discussion anchor): the bar's Discussion action. */
+    onDiscussion: (() -> Unit)? = null,
 ) {
     Scaffold(
         modifier = modifier.testTag(AppHostTags.SCREEN),
@@ -100,6 +103,13 @@ fun AppHostScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack, modifier = Modifier.testTag(AppTags.BACK)) {
                         Icon(AppIcons.ArrowBack, contentDescription = stringResource(R.string.kernel_back))
+                    }
+                },
+                actions = {
+                    if (onDiscussion != null) {
+                        androidx.compose.material3.TextButton(onClick = onDiscussion, modifier = Modifier.testTag(AppHostTags.DISCUSSION)) {
+                            Text(stringResource(R.string.native_discussion_open))
+                        }
                     }
                 },
             )
@@ -240,6 +250,7 @@ fun AppHostRoute(
     val decision by controller.decision.collectAsState()
     val confirmation by controller.confirmation.collectAsState()
     val frameTitle by controller.title.collectAsState()
+    val discussion by controller.discussion.collectAsState()
     val snackbar = remember { SnackbarHostState() }
     val fileFailed = stringResource(R.string.native_appHost_fileFailed)
     var attempt by remember(controller) { mutableIntStateOf(0) }
@@ -267,6 +278,7 @@ fun AppHostRoute(
         frame = {
             key(attempt) { FrameWebView(pool, controller::start) }
         },
+        onDiscussion = if (discussion != null) controller::openDiscussion else null,
     )
 }
 

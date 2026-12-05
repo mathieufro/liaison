@@ -16,9 +16,9 @@ sealed interface JoinOutcome {
 /** Why a join did not happen, as catalog keys (the web's Register messages). */
 enum class JoinProblem(val key: String) {
     NAME_REQUIRED("native.join.nameRequired"),
-    /** 400/422: the invitation is invalid, expired or spent. */
+    /** 400/422: the invitation is invalid, expired or spent, or its address already has an account. */
     INVITE_INVALID("kernel.thisInvitationLinkIsInvalidOr"),
-    /** 409: an account with this email already exists (sign in instead). */
+    /** 409 (the web's wording for it; today's servers answer that case as a 400). */
     ACCOUNT_EXISTS("native.join.accountExists"),
     RATE_LIMITED("native.join.rateLimited"),
     ;

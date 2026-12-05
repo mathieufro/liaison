@@ -516,6 +516,8 @@ class ConnectFormModel(
     private val notify: (Notice) -> Unit,
     /** The ownership the opening page chose (Connect Gmail vs Connect shared Gmail); null: org when allowed. */
     private val orgPreset: Boolean? = null,
+    /** The stored non-secret settings to start from (Edit credentials); a field the form has no plain input for is ignored. */
+    private val prefill: (suspend () -> Map<String, String>)? = null,
 ) {
     private val _state = MutableStateFlow(ConnectFormState())
     val state: StateFlow<ConnectFormState> = _state.asStateFlow()
@@ -535,6 +537,10 @@ class ConnectFormModel(
             val form = into.value.value
             val configured = if (form?.isOAuth == true) runCatching { deps.client.oauthClientConfigured(app, connection) }.getOrDefault(true) else true
             _state.update { it.copy(form = into.value, clientConfigured = configured) }
+            prefill?.let { read ->
+                val stored = runCatching { read() }.getOrDefault(emptyMap())
+                if (stored.isNotEmpty()) _state.update { s -> s.copy(plain = stored + s.plain) }
+            }
         }
     }
 

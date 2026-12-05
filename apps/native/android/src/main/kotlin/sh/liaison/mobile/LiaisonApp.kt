@@ -237,6 +237,8 @@ private fun AppContent(
                             onOpenUrl = platform::openWebPage,
                             callsSettings = callsAdmin && ws.calls != null,
                             adminSections = adminSections,
+                            api = ws.connection.api,
+                            origin = ws.server.origin,
                         ),
                     ),
                     actions = ShellActions(

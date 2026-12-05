@@ -167,8 +167,13 @@ fun MailAccountsHost(workspace: WorkspaceModel, nav: NavController, offline: () 
     val context: Context = LocalContext.current
     val scope = rememberCoroutineScope()
     Noticed { notify ->
+        val accountsClient = remember(workspace) { MailAccountsClient(workspace.connection.api) }
         val model = remember(workspace) {
-            MailAccountsModel(ConnectionsDeps.of(workspace, offline, context), MailAccountsClient(workspace.connection.api), scope, notify)
+            MailAccountsModel(ConnectionsDeps.of(workspace, offline, context), accountsClient, scope, notify)
+        }
+        var resetting by remember { mutableStateOf<MailAccountRow?>(null) }
+        resetting?.let { row ->
+            MailboxResetDialog(accountsClient, row, onDismiss = { resetting = null }, onDone = { resetting = null; model.start() })
         }
         // Back from the connect form (or the browser): read the list again.
         LaunchedEffect(model) { model.start() }
@@ -193,8 +198,10 @@ fun MailAccountsHost(workspace: WorkspaceModel, nav: NavController, offline: () 
                     MailAccountAction.MANAGE_ACCESS -> nav.navigate(MailboxAccessRoute(row.id, row.address))
                     MailAccountAction.EDIT_CREDENTIALS -> {
                         val o = MailAccountsSettings.editCredentialsOption(row)
-                        nav.navigate(ConnectAccountRoute(MailAccountsSettings.APP, o.connection, org = o.shared))
+                        // The form opens with what the account stores (never the password).
+                        nav.navigate(ConnectAccountRoute(MailAccountsSettings.APP, o.connection, org = o.shared, prefillFrom = row.connectionId))
                     }
+                    MailAccountAction.RESET_MAILBOX -> resetting = row
                 }
             },
         )
@@ -357,6 +364,7 @@ private fun actionText(a: MailAccountAction): Int = when (a) {
     MailAccountAction.FINISH_PRIVATE -> R.string.mail_encryption_finishPrivate
     MailAccountAction.MANAGE_ACCESS -> R.string.mail_manageAccess
     MailAccountAction.EDIT_CREDENTIALS -> R.string.mail_editCredentials
+    MailAccountAction.RESET_MAILBOX -> R.string.mail_resetMailbox
 }
 
 private fun connectText(o: MailConnectOption): Int = when (o) {

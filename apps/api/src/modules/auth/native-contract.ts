@@ -230,7 +230,7 @@ registerNativeRoute({
   summary:
     "Accept an invitation: `{inviteToken, name}` creates the account (passwordless: the " +
     "invitation proved the address) and signs it in. 400: the invitation is invalid, expired " +
-    "or spent; 409: an account with this email already exists; 429: too many attempts.",
+    "or spent, or its address already has an account; 429: too many attempts.",
   auth: "none",
   requestBody: registerSchema,
   response: sessionTokensResponse,
@@ -242,12 +242,12 @@ registerNativeRoute({
   operationId: "requestPasswordReset",
   summary:
     "Email a password reset link. The answer is the same whether or not the address exists; " +
-    "503 `EMAIL_PROVIDER_UNAVAILABLE`: this server cannot send mail now (the same for every " +
+    "403 `EMAIL_PROVIDER_UNAVAILABLE`: this server cannot send mail now (the same for every " +
     "address); 429: too many requests.",
   auth: "none",
   requestBody: passwordResetRequestSchema,
   response: z.object({ message: z.string() }),
-  errors: { 503: ["EMAIL_PROVIDER_UNAVAILABLE"] },
+  errors: { 403: ["EMAIL_PROVIDER_UNAVAILABLE"] },
 })
 
 registerNativeRoute({
