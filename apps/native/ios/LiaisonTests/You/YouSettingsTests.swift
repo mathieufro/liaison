@@ -156,6 +156,22 @@ final class YouSettingsTests: XCTestCase {
         XCTAssertNil(fresh.plain["imapHost"], "a new account starts empty")
     }
 
+    func testEditCredentialsOpensWithTheMailboxAddressEvenWhenNothingIsStored() async {
+        let service = StubConnectionsService()
+        let session = ConnectionsSession(service: service, browser: StubConnBrowser()) { false }
+        // No stored settings for this account (or the read failed): the address still fills the email.
+        let saved = service.storedSettings
+        service.storedSettings = [:]
+        let model = ConnectFormModel(session: session, app: "gitlab", connection: "api", prefillFrom: "ca-none", prefillEmail: "support@acme.example")
+        await model.start()
+        XCTAssertEqual(model.plain, ["email": "support@acme.example"])
+        service.storedSettings = saved
+        let stored = ConnectFormModel(session: session, app: "gitlab", connection: "api", prefillFrom: "ca-5", prefillEmail: "support@acme.example")
+        await stored.start()
+        XCTAssertEqual(stored.plain["imapHost"], "imap.acme.example")
+        XCTAssertEqual(stored.plain["email"], "support@acme.example")
+    }
+
     // ---- Google client and discussions ---------------------------------------------------
 
     func testTheGoogleClientReadsItsSourceAndRemoveFallsBackToTheDeployment() async throws {

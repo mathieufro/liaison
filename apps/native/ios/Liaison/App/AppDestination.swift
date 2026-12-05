@@ -129,8 +129,9 @@ enum AppDestination: Hashable, Sendable {
     case connection(section: String, itemId: String?)
     case mcpAdd(org: Bool)
     /// [org]: the ownership the opening page chose (Connect Gmail vs Connect shared Gmail); nil: the form's default.
-    /// [prefillFrom]: a connected account whose stored settings (never a secret) fill the form (Edit credentials).
-    case connectAccount(app: String, connection: String, org: Bool? = nil, prefillFrom: String? = nil)
+    /// Edit credentials: [prefillFrom] is a connected account whose stored settings (never a secret)
+    /// fill the form, [prefillEmail] the mailbox's address (the settings read never sends it back).
+    case connectAccount(app: String, connection: String, org: Bool? = nil, prefillFrom: String? = nil, prefillEmail: String? = nil)
     /// Mail > Your email accounts (app-settings:mail:accounts): the mailboxes, Sync Now, Disconnect, Connect.
     case mailAccounts
     /// "Manage access" of an organization mailbox (its id, its address for the page).

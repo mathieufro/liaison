@@ -12,9 +12,9 @@ struct ConnectionsDestination: View {
             switch destination {
             case .connectionsIndex: ConnectionsIndexScreen(app: app, session: session)
             case .mcpAdd(let org): McpAddScreen(app: app, model: McpAddModel(session: session, org: org))
-            case .connectAccount(let a, let c, let org, let prefill):
-                ConnectFormScreen(model: ConnectFormModel(session: session, app: a, connection: c, org: org, prefillFrom: prefill))
-                    .id("\(a)/\(c)/\(String(describing: org))/\(prefill ?? "")")
+            case .connectAccount(let a, let c, let org, let prefill, let email):
+                ConnectFormScreen(model: ConnectFormModel(session: session, app: a, connection: c, org: org, prefillFrom: prefill, prefillEmail: email))
+                    .id("\(a)/\(c)/\(String(describing: org))/\(prefill ?? "")/\(email ?? "")")
             case .mailAccounts: MailAccountsScreen(app: app, model: MailAccountsModel(session: session))
             case .mailboxAccess(let id, let address): MailboxAccessScreen(address: address, model: MailboxAccessModel(session: session, mailboxId: id)).id(id)
             case .mailboxSecurity(let id, let address): MailboxSecurityScreen(app: app, accountId: id, address: address).id(id)

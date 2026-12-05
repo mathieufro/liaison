@@ -228,7 +228,7 @@ fun MailAccountsHost(workspace: WorkspaceModel, nav: NavController, offline: () 
                     MailAccountAction.EDIT_CREDENTIALS -> {
                         val o = MailAccountsSettings.editCredentialsOption(row)
                         // The form opens with what the account stores (never the password).
-                        nav.navigate(ConnectAccountRoute(MailAccountsSettings.APP, o.connection, org = o.shared, prefillFrom = row.connectionId))
+                        nav.navigate(ConnectAccountRoute(MailAccountsSettings.APP, o.connection, org = o.shared, prefillFrom = row.connectionId, prefillEmail = row.address))
                     }
                     MailAccountAction.RESET_MAILBOX -> resetting = row
                 }

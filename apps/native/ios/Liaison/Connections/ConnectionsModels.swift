@@ -633,13 +633,16 @@ final class ConnectFormModel: ConnLoading {
     private let orgPreset: Bool?
     /// A connected account whose stored settings (never a secret) start the form (Edit credentials).
     private let prefillFrom: String?
+    /// The mailbox's address, the email Edit credentials opens with when nothing stored names one.
+    private let prefillEmail: String?
 
-    init(session: ConnectionsSession, app: String, connection: String, org: Bool? = nil, prefillFrom: String? = nil) {
+    init(session: ConnectionsSession, app: String, connection: String, org: Bool? = nil, prefillFrom: String? = nil, prefillEmail: String? = nil) {
         self.session = session
         self.app = app
         self.connection = connection
         orgPreset = org
         self.prefillFrom = prefillFrom
+        self.prefillEmail = prefillEmail
     }
 
     private var service: ConnectionsService { session.service }
@@ -654,10 +657,12 @@ final class ConnectFormModel: ConnLoading {
         if let f = form.value, f.isOAuth {
             clientConfigured = (try? await service.oauthClientConfigured(app, connection: connection)) ?? true
         }
-        if let id = prefillFrom, form.value != nil {
-            // What the account stores fills the form; what the person already typed wins.
-            let stored = await service.credentialSettings(id)
-            plain = stored.merging(plain) { _, typed in typed }
+        if prefillFrom != nil || prefillEmail != nil, form.value != nil {
+            // What the account stores (and its address) fills the form; what the person already typed wins.
+            var stored: [String: String] = [:]
+            if let id = prefillFrom { stored = await service.credentialSettings(id) }
+            let start = MailAccountsSettings.shared.credentialsPrefill(stored: stored, address: prefillEmail)
+            plain = start.merging(plain) { _, typed in typed }
         }
     }
 
