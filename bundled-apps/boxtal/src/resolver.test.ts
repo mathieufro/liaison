@@ -228,7 +228,7 @@ describe("resolvePackages", () => {
 
 describe("stacking calculation — Knowledge 'Tessera Packing & Shipping Reference' section 2 (2026-08-04)", () => {
   // Real per-item figures from the reference base (section 1).
-  const et2 = profile("shopify", "ET2", 4.0, { solo_length: 59, solo_width: 38, solo_height: 8 })
+  const k1 = profile("shopify", "K1", 4.0, { solo_length: 59, solo_width: 38, solo_height: 8 })
   const mp = profile("shopify", "MP", 3.1, { solo_length: 49, solo_width: 34, solo_height: 10 })
   const hc = profile("shopify", "HC", 0.5, { solo_length: 45, solo_width: 30, solo_height: 3 })
   const usbc = profile("shopify", "USBC", 0.052, {
@@ -243,8 +243,8 @@ describe("stacking calculation — Knowledge 'Tessera Packing & Shipping Referen
     // Field regression (ticket 10341 / bf817ca5): resolver was returning 60x39x9,
     // adding a spurious +1 cm to the reference profile on the raw-stack path.
     const res = resolvePackages({
-      lines: [line("shopify", "ET2")],
-      profiles: [et2],
+      lines: [line("shopify", "K1")],
+      profiles: [k1],
       packs: [],
       components: [],
     })
@@ -253,8 +253,8 @@ describe("stacking calculation — Knowledge 'Tessera Packing & Shipping Referen
 
   it("worked example: Tessera 2 + hard cover -> 59x38x11, 4.5 kg (still raw, no added margin)", () => {
     const res = resolvePackages({
-      lines: [line("shopify", "ET2"), line("shopify", "HC")],
-      profiles: [et2, hc],
+      lines: [line("shopify", "K1"), line("shopify", "HC")],
+      profiles: [k1, hc],
       packs: [],
       components: [],
     })
@@ -263,18 +263,18 @@ describe("stacking calculation — Knowledge 'Tessera Packing & Shipping Referen
 
   it("worked example: Tessera 2 + mounting plate -> carton 60x40x20, 7.6 kg", () => {
     const res = resolvePackages({
-      lines: [line("shopify", "ET2"), line("shopify", "MP")],
-      profiles: [et2, mp],
+      lines: [line("shopify", "K1"), line("shopify", "MP")],
+      profiles: [k1, mp],
       packs: [],
       components: [],
     })
     expect(res.parcels).toEqual([{ length: 60, width: 40, height: 20, weight: 7.6 }])
   })
 
-  it("worked example: ET2 + MP + USB-C ships as ONE 60x40x20 carton, never a cable parcel", () => {
+  it("worked example: K1 + MP + USB-C ships as ONE 60x40x20 carton, never a cable parcel", () => {
     const res = resolvePackages({
-      lines: [line("shopify", "ET2"), line("shopify", "MP"), line("shopify", "USBC")],
-      profiles: [et2, mp, usbc],
+      lines: [line("shopify", "K1"), line("shopify", "MP"), line("shopify", "USBC")],
+      profiles: [k1, mp, usbc],
       packs: [],
       components: [],
     })
@@ -286,8 +286,8 @@ describe("stacking calculation — Knowledge 'Tessera Packing & Shipping Referen
 
   it("worked example: 3x Tessera 2 -> carton 60x40x25, 12.5 kg", () => {
     const res = resolvePackages({
-      lines: [line("shopify", "ET2", 3)],
-      profiles: [et2],
+      lines: [line("shopify", "K1", 3)],
+      profiles: [k1],
       packs: [],
       components: [],
     })
@@ -299,8 +299,8 @@ describe("stacking calculation — Knowledge 'Tessera Packing & Shipping Referen
     // (4 x 8 cm = 32 cm, 16 kg + 1 kg tare) and the fifth travels in its own box. Never a balanced
     // 3+2 split: the house rule fills a carton before opening the next.
     const res = resolvePackages({
-      lines: [line("shopify", "ET2", 5)],
-      profiles: [et2],
+      lines: [line("shopify", "K1", 5)],
+      profiles: [k1],
       packs: [],
       components: [],
     })
@@ -324,19 +324,19 @@ describe("stacking calculation — Knowledge 'Tessera Packing & Shipping Referen
   })
 
   it("a leftover stack rides IN a pack parcel when the combined thickness fits the ladder", () => {
-    // Jesse-shaped order: pack covers ET2+BS (60x39x10, 4.85), leftovers MP+USBC.
+    // Jesse-shaped order: pack covers K1+BS (60x39x10, 4.85), leftovers MP+USBC.
     // Combined 10+10+1 = 21 cm -> one 60x40x20 carton at 4.85+3.1+0.052+0.5 = 8.502.
     const p = pack("TESSERA2-SILICONE", { length: 60, width: 39, height: 10, gross_weight: 4.85 })
     const res = resolvePackages({
       lines: [
-        line("shopify", "ET2"),
+        line("shopify", "K1"),
         line("shopify", "BS"),
         line("shopify", "MP"),
         line("shopify", "USBC"),
       ],
-      profiles: [et2, bs, mp, usbc],
+      profiles: [k1, bs, mp, usbc],
       packs: [p],
-      components: [comp(p.id, "shopify", "ET2", 1), comp(p.id, "shopify", "BS", 1)],
+      components: [comp(p.id, "shopify", "K1", 1), comp(p.id, "shopify", "BS", 1)],
     })
     expect(res.unresolved).toHaveLength(0)
     expect(res.parcels).toEqual([{ length: 60, width: 40, height: 20, weight: 8.502 }])
@@ -350,10 +350,10 @@ describe("stacking calculation — Knowledge 'Tessera Packing & Shipping Referen
       gross_weight: 20.5,
     })
     const res = resolvePackages({
-      lines: [line("shopify", "ET2", 5), line("shopify", "BS", 2), line("shopify", "DS")],
-      profiles: [et2, bs, ds],
+      lines: [line("shopify", "K1", 5), line("shopify", "BS", 2), line("shopify", "DS")],
+      profiles: [k1, bs, ds],
       packs: [master],
-      components: [comp(master.id, "shopify", "ET2", 5)],
+      components: [comp(master.id, "shopify", "K1", 5)],
     })
     expect(res.unresolved).toHaveLength(0)
     expect(res.parcels).toHaveLength(2)
@@ -373,8 +373,8 @@ describe("stacking calculation — Knowledge 'Tessera Packing & Shipping Referen
       content_category: null,
     }
     const res = resolvePackages({
-      lines: [line("shopify", "ET2"), line("shopify", "MP")],
-      profiles: [et2, dimless],
+      lines: [line("shopify", "K1"), line("shopify", "MP")],
+      profiles: [k1, dimless],
       packs: [],
       components: [],
     })
@@ -386,8 +386,8 @@ describe("stacking calculation — Knowledge 'Tessera Packing & Shipping Referen
 
   it("a weight-less item is still missing_weight, never silently stacked at 0", () => {
     const res = resolvePackages({
-      lines: [line("shopify", "ET2"), line("shopify", "USBC")],
-      profiles: [et2, { ...usbc, unit_weight: 0 }],
+      lines: [line("shopify", "K1"), line("shopify", "USBC")],
+      profiles: [k1, { ...usbc, unit_weight: 0 }],
       packs: [],
       components: [],
     })
@@ -401,10 +401,10 @@ describe("ticket 10341 (bf817ca5): raw-stack margin and double-taring on merge",
   it("defect 1: Tessera 2 alone resolves to its true 59x38x8 profile, not 60x39x9 (field report)", () => {
     // Field reproduction: Tessera 2 profile is 59x38x8 / 4 kg. The resolver was unconditionally
     // adding +1 cm to L, W and P on the raw-stack (no-carton) path, returning 60x39x9.
-    const et2 = profile("shopify", "ET2", 4.0, { solo_length: 59, solo_width: 38, solo_height: 8 })
+    const k1 = profile("shopify", "K1", 4.0, { solo_length: 59, solo_width: 38, solo_height: 8 })
     const res = resolvePackages({
-      lines: [line("shopify", "ET2")],
-      profiles: [et2],
+      lines: [line("shopify", "K1")],
+      profiles: [k1],
       packs: [],
       components: [],
     })

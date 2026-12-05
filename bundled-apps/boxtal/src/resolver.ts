@@ -40,7 +40,7 @@ export interface CatalogProfile {
   solo_width: number | null
   solo_height: number | null
   content_category: string | null
-  /** Operator-set short product code (e.g. "ET2") for the prep-grid products summary. */
+  /** Operator-set short product code (e.g. "K1") for the prep-grid products summary. */
   short_code?: string | null
   /** A small item (power supply, cable) laid BESIDE the stack rather than on it: the stack grows by
    *  the height of the tallest such item once, however many there are. Alone, they stack. */

@@ -8,7 +8,7 @@
  * their own, lower caps (`tools.ts`).
  */
 
-/** One file stored on a ticket. A relay (the Erae Hub, whose support form takes
+/** One file stored on a ticket. A relay (a partner hub, whose support form takes
  *  files up to 50 MiB) must be able to hand over every file it accepted. */
 export const TICKET_STORED_FILE_MAX_BYTES = 100 * 1024 * 1024
 

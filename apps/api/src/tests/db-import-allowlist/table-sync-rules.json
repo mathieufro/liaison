@@ -1,0 +1,6 @@
+{
+  "privileged": {
+    "modules/dashboards/tables/sync-ledger.ts": "Table sync rules' moving half: the durable consumer and the job run with no person's session, and the ledger (kernel.dashboard_table_sync_ledger) has no RLS writer by design (migration 0384: liaison_rls may only SELECT it). Every transaction is pinned to the org of the event, the job payload or the leased row; it reads the table row the rule belongs to and writes only that org's ledger, audit and attention rows.",
+    "modules/dashboards/tables/sync-api.ts": "Table sync rules, what people do with them: saving rules (the table row locked and its version rechecked with the ledger rebuilt in ONE transaction), preview, apply, resolve and confirm write the ledger, which has no RLS writer (migration 0384). Each call first loads the table under the viewer's RLS session and checks ownership or the target's scopes, and the transaction is pinned to the viewer's own org."
+  }
+}

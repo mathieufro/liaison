@@ -96,7 +96,6 @@ import {
 import {
   type CarrierAllowlistInput,
   type PackagingPolicyInput,
-  type ProductCodesInput,
   type SenderAddressInput,
   type SettingsFormInput,
   settingsCarrierAllowlistGet,
@@ -107,8 +106,6 @@ import {
   settingsLabelFormatSet,
   settingsPackagingPolicyGet,
   settingsPackagingPolicySet,
-  settingsProductCodesGet,
-  settingsProductCodesSet,
   settingsSenderAddressGet,
   settingsSenderAddressSet,
   settingsSenderFormGet,
@@ -169,6 +166,14 @@ export const productProfileMergeHandler = async (params: MergeInput, ctx: Ctx) =
 export const productProfileDeleteHandler = (params: { profile_id: string }, ctx: Ctx) =>
   deleteProfile(ctx, params)
 export { syncProductCodesJobHandler } from "./product-attributes"
+export { migrateProductCodeRulesJobHandler } from "./product-code-rules"
+
+import {
+  type ProductCodesInput,
+  settingsProductCodesGet,
+  settingsProductCodesSet,
+} from "./product-code-rules"
+
 export { migrateShippingProfilesJobHandler } from "./profiles"
 
 // — quote + draft tools —

@@ -1420,7 +1420,8 @@ function withFilterValues(
  * that list its values, plus id/name/title for a drill-down's default columns.
  */
 function projectionFields(spec: DashboardSpec, sourceKey: SourceKey): Set<string> | null {
-  const fields = new Set<string>(["id", "name", "title"])
+  // `_sync`: a dashboard table's sync state, which a table block shows beside its columns.
+  const fields = new Set<string>(["id", "name", "title", "_sync"])
   const add = (f: string | undefined) => {
     if (f) fields.add(f.split(".")[0]!)
   }

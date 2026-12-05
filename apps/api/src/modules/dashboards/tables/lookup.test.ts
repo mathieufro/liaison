@@ -155,6 +155,30 @@ beforeAll(async () => {
       return { products: PRODUCTS }
     },
   })
+  // A tool that always has another page: its read never ends within the dashboard bound.
+  toolRegistry.set([orgId, APP, "stock_paged"], {
+    appName: APP,
+    name: "stock_paged",
+    description: "Read the products' stock, one page at a time",
+    requiredScopes: [STOCK_SCOPE],
+    readOnly: true,
+    params: z.object({ cursor: z.string().optional() }).passthrough(),
+    handler: async (params: unknown) => {
+      const { cursor } = z.object({ cursor: z.string().optional() }).parse(params)
+      const page = Number(cursor ?? 0)
+      return { products: [PRODUCTS[page % PRODUCTS.length]], nextCursor: String(page + 1) }
+    },
+  })
+  // A tool that answers one capped list and says so.
+  toolRegistry.set([orgId, APP, "stock_capped"], {
+    appName: APP,
+    name: "stock_capped",
+    description: "Read the first product's stock only",
+    requiredScopes: [STOCK_SCOPE],
+    readOnly: true,
+    params: z.object({}).passthrough(),
+    handler: async () => ({ products: [PRODUCTS[0]], truncated: true }),
+  })
   registerDashboardTools(orgId)
   await registerKernelAgentTools(orgId)
 }, 60_000)
@@ -210,6 +234,51 @@ describe("reading a table with lookup columns", () => {
     const rows = Object.fromEntries((out.read.rows ?? []).map((r) => [String(r.name), r]))
     expect(rows.Panel).toMatchObject({ stock: 3, waiting: 7 })
     expect(out.read.fieldLabels?.stock).toBe("Stock")
+  })
+
+  it("a source read cut short fails the column, never 'no match', and an ifempty on it stays empty", async () => {
+    BlockCacheTestAccess.setStore(fakeStore())
+    const owner = await held(ownerId)
+    for (const tool of ["stock_paged", "stock_capped"]) {
+      const t = await createTable(owner, {
+        name: `Cut ${tool} ${crypto.randomUUID().slice(0, 6)}`,
+        columns: [
+          { key: "name", label: "Name", type: "text" },
+          { key: "code", label: "Code", type: "text" },
+          { key: "typed", label: "Typed", type: "number" },
+          {
+            key: "shop",
+            label: "Shop",
+            type: "lookup",
+            lookup: {
+              source: { tool: `${APP}:${tool}`, params: {}, rowsPath: "products" },
+              match: { field: "sku", on: "code" },
+              value: "inventory.on_hand",
+              valueType: "number",
+            },
+          },
+          {
+            key: "have",
+            label: "Have",
+            type: "formula",
+            formula: { expr: "ifempty(shop, typed)" },
+          },
+        ],
+        orgAccess: "viewer",
+      })
+      await writeRows(owner, t.id, [
+        { op: "add", cells: { name: "Widget", code: "W-1", typed: 5 } },
+        { op: "add", cells: { name: "Gadget", code: "W-9", typed: 7 } },
+      ])
+      const page = await listRows(owner, t.id)
+      expect(page.columnNotes?.shop).toContain(`${APP}:${tool} answered only part of its rows`)
+      expect(page.columnNotes?.have).toContain("could not be read")
+      expect(page.cellNotes ?? {}).toEqual({})
+      for (const r of page.rows) {
+        expect(r.cells.shop).toBeUndefined()
+        expect(r.cells.have).toBeUndefined()
+      }
+    }
   })
 
   it("refuses to filter or sort on a lookup column", async () => {

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
 // A lookup column in the grid: its cells are read-only (no editor, no sort), a failed read says
-// so in the column's header, and a saved row keeps the lookup values it was read with.
+// so in the column's header, a cell with no matching tool row says so in the cell, and a saved
+// row keeps the lookup values it was read with.
 import { cleanup, fireEvent, render, screen, waitFor } from "@solidjs/testing-library"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { ApiClient } from "~/lib/api-client"
@@ -48,7 +49,14 @@ const row = (cells: Record<string, unknown>, version = 1): TableRow => ({
   updatedBy: { type: "user", id: "u1", label: "Nico" },
 })
 
-function mount(page: { rows: TableRow[]; columnNotes?: Record<string, string> }, write?: unknown) {
+function mount(
+  page: {
+    rows: TableRow[]
+    columnNotes?: Record<string, string>
+    cellNotes?: Record<string, Record<string, string>>
+  },
+  write?: unknown,
+) {
   const get = vi.fn(async (path: string) => {
     if (path === "/dashboards/tables/t1") return TABLE
     if (path.startsWith("/dashboards/tables/t1/rows?")) return { nextCursor: null, ...page }
@@ -91,6 +99,26 @@ describe("a lookup column", () => {
     expect(screen.getByTestId("table-block-lookup-cell-r1-stock").textContent).toBe("")
     // The other cells are there.
     expect(screen.getByTestId("table-block-cell-r1-item").textContent).toBe("Widget")
+  })
+
+  it("says in an empty cell that no tool row matched its value (hover for which)", async () => {
+    mount({
+      rows: [row({ item: "Widget", code: "W-9" })],
+      cellNotes: { r1: { stock: "no match for W-9" } },
+    })
+    const note = await screen.findByTestId("table-block-cellnote-r1-stock")
+    expect(note.textContent).toBe("No match")
+    expect(note.title).toBe("no match for W-9")
+    expect(screen.queryByTestId("table-block-note-stock")).toBeNull()
+  })
+
+  it("shows no cell note over a value", async () => {
+    mount({
+      rows: [row({ item: "Widget", code: "W-1", stock: 3 })],
+      cellNotes: { r1: { stock: "no match for W-1" } },
+    })
+    expect((await screen.findByTestId("table-block-lookup-cell-r1-stock")).textContent).toBe("3")
+    expect(screen.queryByTestId("table-block-cellnote-r1-stock")).toBeNull()
   })
 
   it("keeps its value when a saved row comes back without it", async () => {

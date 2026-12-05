@@ -29,6 +29,13 @@ import { emitEvent } from "./lib/emit"
 import { connectedShopDomains, ensureInstallMetadata } from "./lib/get-client"
 import { shopifyWebhookVerifier } from "./lib/hmac"
 import { loadInstallMetadata } from "./lib/install-metadata"
+import { landedSwaps, type VariantSwap } from "./lib/variant-swaps"
+import {
+  FULFILLED_BY_TAG_PREFIX,
+  MIRROR_CLAIMS_COLLECTION,
+  MIRROR_TAG,
+} from "./mutations/orders-mirror"
+import { clearNoncanonicalOrder } from "./order-lines-check"
 import { forgetSaleSnapshotsOf, recordSaleSnapshot } from "./sales"
 
 export { shopifyWebhookVerifier }
@@ -165,6 +172,8 @@ interface ShopifyTaxLinePayload {
 interface ShopifyOrderPayload {
   id: number | string
   name?: string
+  /** Comma-separated, as the REST webhook spells them ("a, b"). */
+  tags?: string | null
   email?: string | null
   // Internal staff note (the staff's Boxtal "To prepare" contract). Same field as
   // the GraphQL Order node's `note` selected in reads.ts.
@@ -190,9 +199,13 @@ interface ShopifyOrderPayload {
     sku?: string | null
     title?: string
     quantity?: number
+    /** The quantity minus the units an edit or a refund removed. */
+    current_quantity?: number | null
     price?: string
     price_set?: ShopifyMoneyBag
     requires_shipping?: boolean
+    /** Units still to fulfil on the line. */
+    fulfillable_quantity?: number | null
     tax_lines?: ShopifyTaxLinePayload[]
     discount_allocations?: Array<{ amount?: string; amount_set?: ShopifyMoneyBag }>
   }>
@@ -232,6 +245,7 @@ interface ShopifyOrderPayload {
   // carry it — that gap would be invisible until a real PO-bearing order
   // webhook is captured and inspected.
   po_number?: string | null
+  cancelled_at?: string | null
 }
 
 interface ShopifyCustomerPayload {
@@ -509,6 +523,8 @@ function normalizeOrder(p: ShopifyOrderPayload, headers: WebhookHeaders | undefi
       id: li.id == null ? null : String(li.id),
       title: li.title ?? null,
       quantity: li.quantity ?? 1,
+      // Units still on the line after edits and refunds (absent on an older payload).
+      currentQuantity: li.current_quantity ?? null,
       priceSet: pickMoneyBag(li.price_set, li.price ?? "0", currency),
       // False for digital goods (license keys, downloads) — the seam consumers
       // use to separate software lines from physical goods.
@@ -595,6 +611,8 @@ async function runTopic<P>(
     entityId: string
     data: unknown
     metadata: Record<string, unknown>
+    /** Runs once the event is emitted (a failed emit leaves it undone for the redelivery). */
+    afterEmit?: () => Promise<void>
   } | null>,
 ): Promise<WebhookResult> {
   const webhookId = header(headers, "x-shopify-webhook-id")
@@ -632,6 +650,7 @@ async function runTopic<P>(
     // other order could drop the event for good.
     if (ev) {
       await emit(ctx, ev.entity, ev.action, ev.entityId, ev.data, ev.metadata)
+      await ev.afterEmit?.()
     }
     await recordOutcome(ctx, existing, delivery, "processed")
     return OK
@@ -646,6 +665,82 @@ async function runTopic<P>(
   }
 }
 
+/**
+ * Queue the canonical-variant check of an order (order-lines-check.ts) when it still has units to
+ * ship on a catalog line: an order on a legacy variant raises one attention item, and the check of
+ * a corrected order resolves it. An order with nothing left to ship is not checked.
+ */
+async function queueLineCheck(ctx: AppContext, p: ShopifyOrderPayload): Promise<void> {
+  const orderId = String(p.id)
+  const open =
+    !p.cancelled_at &&
+    (p.line_items ?? []).some((li) => li.variant_id != null && (li.fulfillable_quantity ?? 0) > 0)
+  if (!open) {
+    // Nothing left to ship on a catalog line (shipped, refunded or edited off): a flagged order's
+    // item resolves now, with no Shopify read.
+    await clearNoncanonicalOrder(ctx, orderId, p.name ?? null)
+    return
+  }
+  // One check per order for a burst of updates (tags, notes, an edit): the first enqueue waits
+  // LINE_CHECK_DELAY_MS and every update in that window is dropped on its job id.
+  await ctx.enqueueJob(
+    "check-order-lines",
+    { orderId },
+    { jobId: `check-order-lines:${orderId}`, delay: LINE_CHECK_DELAY_MS },
+  )
+}
+
+/** How long the canonical-variant check of an order waits for the updates that follow. */
+export const LINE_CHECK_DELAY_MS = 30_000
+
+/**
+ * The order normalized for its events, with `salesChannel` when it is an order another sales
+ * channel took and orders_mirror_external mirrored here: Invoicing does not invoice it unless the
+ * channel is turned on there, Boxtal ships only merchant ones. Tags alone are not proof (staff,
+ * Shopify Flow or any app can write them): the mirror's own claim, in this app's store, must
+ * name this order (or still be creating it).
+ */
+async function normalizedOrder(
+  ctx: AppContext,
+  p: ShopifyOrderPayload,
+  headers: WebhookHeaders | undefined,
+) {
+  const norm = normalizeOrder(p, headers)
+  const channel = salesChannelOf(p.tags)
+  if (!channel?.externalOrderId) return norm
+  const claim = await ctx.store.get<{ state?: string; orderId?: string }>(
+    MIRROR_CLAIMS_COLLECTION,
+    `${channel.channel}:${channel.externalOrderId}`,
+  )
+  const ours =
+    claim?.data.state === "claimed" ||
+    (typeof claim?.data.orderId === "string" &&
+      claim.data.orderId.slice(claim.data.orderId.lastIndexOf("/") + 1) === norm.orderId)
+  return ours ? { ...norm, salesChannel: channel } : norm
+}
+
+/** The sales channel a mirrored order's tags name (orders-mirror.ts), or null. Not proof alone:
+ *  normalizedOrder checks the mirror's claim. */
+export function salesChannelOf(tags: string | string[] | null | undefined): {
+  channel: string
+  externalOrderId: string | null
+  fulfilledBy: "merchant" | "marketplace"
+} | null {
+  const list = (Array.isArray(tags) ? tags : (tags ?? "").split(","))
+    .map((t) => t.trim())
+    .filter((t) => t !== "")
+  if (!list.includes(MIRROR_TAG)) return null
+  const value = (prefix: string) =>
+    list.find((t) => t.startsWith(prefix))?.slice(prefix.length) ?? null
+  const channel = value("channel:")
+  if (!channel) return null
+  return {
+    channel,
+    externalOrderId: value("external:"),
+    fulfilledBy: value(FULFILLED_BY_TAG_PREFIX) === "marketplace" ? "marketplace" : "merchant",
+  }
+}
+
 /** orders/create — emit shopify:order_created with the Phase-17 contract fields. */
 export async function ordersCreateHandler(
   payload: unknown,
@@ -654,7 +749,7 @@ export async function ordersCreateHandler(
 ): Promise<WebhookResult> {
   return runTopic(ctx, "orders/create", payload, headers, async () => {
     const p = payload as ShopifyOrderPayload
-    const norm = normalizeOrder(p, headers)
+    const norm = await normalizedOrder(ctx, p, headers)
     // Resolve customer into kernel.contacts when not a guest checkout.
     if (p.customer) {
       await ctx.resolveContact({
@@ -665,6 +760,7 @@ export async function ordersCreateHandler(
     }
     // The order as a revenue-stream@1 sale: keep what the webhook delivered (the sale reads it
     // back, `rs_sale_get`) and announce it. The consumer reads the sale before acting.
+    await queueLineCheck(ctx, p)
     const receivedAt = await recordSaleSnapshot(ctx, norm)
     await emit(
       ctx,
@@ -696,12 +792,19 @@ export async function ordersUpdatedHandler(
 ): Promise<WebhookResult> {
   return runTopic(ctx, "orders/updated", payload, headers, async () => {
     const p = payload as ShopifyOrderPayload
-    const norm = normalizeOrder(p, headers)
+    const norm = await normalizedOrder(ctx, p, headers)
+    await queueLineCheck(ctx, p)
+    // The same-price variant swaps Liaison made on the order (order_edit_swap_variant), read from
+    // the app's own record and handed out once, on the update that shows them landed: Invoicing
+    // reads that line change as no billable change. Present only then.
+    const landed = await landedSwaps(ctx.store, norm.orderId, p.line_items ?? [])
+    const variantSwaps: VariantSwap[] = landed.swaps
     return {
       entity: "order",
       action: "updated",
       entityId: norm.orderId,
-      data: norm,
+      data: variantSwaps.length > 0 ? { ...norm, variantSwaps } : norm,
+      afterEmit: landed.markDelivered,
       metadata: {
         shopify_webhook_id: header(headers, "x-shopify-webhook-id"),
         market: p.market?.name ?? p.market?.id ?? "default",
@@ -718,7 +821,7 @@ export async function ordersFulfilledHandler(
 ): Promise<WebhookResult> {
   return runTopic(ctx, "orders/fulfilled", payload, headers, async () => {
     const p = payload as ShopifyOrderPayload
-    const norm = normalizeOrder(p, headers)
+    const norm = await normalizedOrder(ctx, p, headers)
     return {
       entity: "order",
       action: "fulfilled",
@@ -737,7 +840,7 @@ export async function ordersCancelledHandler(
 ): Promise<WebhookResult> {
   return runTopic(ctx, "orders/cancelled", payload, headers, async () => {
     const p = payload as ShopifyOrderPayload
-    const norm = normalizeOrder(p, headers)
+    const norm = await normalizedOrder(ctx, p, headers)
     return {
       entity: "order",
       action: "cancelled",

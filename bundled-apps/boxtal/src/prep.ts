@@ -61,12 +61,15 @@ import {
 } from "./prep-meta"
 import { pickSelectedOffer } from "./prep-selection"
 import {
-  EMPTY_PRODUCT_CODE_CONFIG,
+  IDENTITY_CODE_BOOK,
+  loadProductCodeBook,
   orderProductsSummary,
-  type ProductCodeConfig,
-  shortProductCode,
-} from "./product-codes"
+  type ProductCodeBook,
+  summaryTokens,
+} from "./products-summary"
 import {
+  type ChannelSaleLine,
+  ensureChannelProforma,
   ensureNominalProforma,
   type NominalCategory,
   type ProformaCounterparty,
@@ -80,8 +83,8 @@ import {
 } from "./queues"
 import { businessDaysBetween } from "./quote-batch"
 import type { Parcel } from "./resolver"
-import { loadProductCodeConfig } from "./settings"
 import { quote, shipmentDraftCreate } from "./shipment"
+import { toShopifyOrderGid } from "./shopify-ref"
 
 export type {
   PrepExcludeInput,
@@ -192,7 +195,7 @@ export interface PrepRow {
   customer: string
   destination: string
   order_tags: string[]
-  /** e.g. "1xES, 1xET2" — from the cached draft resolution, or from the order's line items when
+  /** e.g. "1xES, 1xK1" — from the cached draft resolution, or from the order's line items when
    *  the row has no document yet. */
   products: string
   grand_total_minor: number | null
@@ -429,18 +432,20 @@ function toRecipientView(r: PrepRecipient | null | undefined): PrepRecipientView
   return { ...r, complete: isRecipientComplete(r), missing_fields: missingRecipientFields(r) }
 }
 
-/** The products summary for a row that has NO document yet: the order's own line items. */
-/** A document-less row's products, read off the order's line items. Each sku goes through the
- *  org's product-code mapping (empty by default: the sku as it is), so a wholesale variant with no
- *  shipping profile reads under the same short code as its retail twin. */
+/** The token a document-less row's order line is coded by: its sku, else its title. */
+function orderLineToken(l: OrderCandidate["line_items"][number]): string {
+  return l.sku ?? l.title ?? "item"
+}
+
+/** A document-less row's products, read off the order's line items. Each sku reads as the code
+ *  the kernel resolves it to (the org's product-code rules; none: the sku as it is), so a
+ *  wholesale variant with no shipping profile reads under the same short code as its retail twin. */
 function productsFromOrderLines(
   items: OrderCandidate["line_items"],
-  productCodes: ProductCodeConfig,
+  productCodes: ProductCodeBook,
 ): string {
   if (items.length === 0) return "-"
-  return items
-    .map((l) => `${l.quantity || 1}x${shortProductCode(l.sku ?? l.title ?? "item", productCodes)}`)
-    .join(", ")
+  return items.map((l) => `${l.quantity || 1}x${productCodes.codeOf(orderLineToken(l))}`).join(", ")
 }
 
 function invoiceView(c: OrderCandidate, invoicingAvailable: boolean): PrepInvoiceView {
@@ -489,8 +494,8 @@ export function buildRow(args: {
   shipment: PrepShipmentView | null
   coverage: ShipmentCoverage | undefined
   invoicingAvailable: boolean
-  /** The org's sku to short-code mapping; omitted means the empty default. */
-  productCodes?: ProductCodeConfig
+  /** The kernel's codes for the list's tokens; omitted means every token reads as itself. */
+  productCodes?: ProductCodeBook
 }): PrepRow {
   const {
     candidate: c,
@@ -566,8 +571,8 @@ export function buildRow(args: {
     // Ordered by the org's display rank (none set: the order the lines came in).
     products: orderProductsSummary(
       cached?.products ??
-        productsFromOrderLines(c.line_items, args.productCodes ?? EMPTY_PRODUCT_CODE_CONFIG),
-      args.productCodes ?? EMPTY_PRODUCT_CODE_CONFIG,
+        productsFromOrderLines(c.line_items, args.productCodes ?? IDENTITY_CODE_BOOK),
+      args.productCodes ?? IDENTITY_CODE_BOOK,
     ),
     grand_total_minor: cached?.grand_total_minor ?? c.order_total_minor,
     currency: cached?.currency ?? c.currency,
@@ -657,24 +662,16 @@ export async function prepList(
     ctx,
     scoped ? { order_keys: input.order_keys, bestEffortWrites: true } : { bestEffortWrites: true },
   )
-  const [
-    { candidates, coverage },
-    cache,
-    quoteByRef,
-    stateByRef,
-    shipmentsByAnchor,
-    lastSyncAt,
-    productCodes,
-  ] = await Promise.all([
-    // A scoped read returns the rows it was asked for, excluded or not: the caller named them.
-    worklistCandidates(ctx, { includeExcluded: input.include_excluded || scoped, scan }),
-    loadDraftCache(ctx),
-    loadByDocumentRef<PrepQuoteRow>(ctx, "prep_quote"),
-    loadByDocumentRef<PrepStateRow>(ctx, "prep_state"),
-    liveShipmentsByAnchor(ctx),
-    getLastSyncAt(ctx),
-    loadProductCodeConfig(ctx),
-  ])
+  const [{ candidates, coverage }, cache, quoteByRef, stateByRef, shipmentsByAnchor, lastSyncAt] =
+    await Promise.all([
+      // A scoped read returns the rows it was asked for, excluded or not: the caller named them.
+      worklistCandidates(ctx, { includeExcluded: input.include_excluded || scoped, scan }),
+      loadDraftCache(ctx),
+      loadByDocumentRef<PrepQuoteRow>(ctx, "prep_quote"),
+      loadByDocumentRef<PrepStateRow>(ctx, "prep_state"),
+      liveShipmentsByAnchor(ctx),
+      getLastSyncAt(ctx),
+    ])
 
   if (scoped) {
     // The point of the scoped read: refresh exactly these anchors, nothing else.
@@ -688,6 +685,17 @@ export async function prepList(
       for (const [ref, row] of fresh) cache.set(ref, row)
     }
   }
+
+  // Every product token the rows will show, coded by the kernel in one call.
+  const productCodes = await loadProductCodeBook(
+    ctx,
+    candidates.flatMap((c) => {
+      const cachedProducts = c.anchor_ref ? cache.get(c.anchor_ref)?.products : undefined
+      return cachedProducts != null
+        ? summaryTokens(cachedProducts)
+        : c.line_items.map(orderLineToken)
+    }),
+  )
 
   const rows = candidates.map((c) =>
     buildRow({
@@ -948,6 +956,9 @@ export async function prepSync(
     if (wantKeys) return wantKeys.has(c.order_key)
     return true
   })
+  // A channel order the merchant ships has no invoice (the marketplace invoices its buyer): give it
+  // its shipping proforma first, so it is anchored and synced like any other row.
+  await issueChannelProformas(ctx, scoped)
   // Anchored rows only: a row with no document has nothing to resolve or quote yet.
   const anchored = scoped.filter((c) => c.anchor_ref != null)
   const totalCount = anchored.length
@@ -1147,6 +1158,129 @@ export async function prepSync(
  * A ref no local table can map returns null for the whole set, which falls back to the full scan --
  * correct, merely not cheap, and rare (a document the worklist has never listed).
  */
+/** Channel proformas issued per sync at most: each costs an order read and a gated issue. */
+export const CHANNEL_PROFORMAS_PER_SYNC = 5
+
+interface ChannelOrderLine {
+  title?: string | null
+  quantity?: number | null
+  currentQuantity?: number | null
+  variant?: { id?: string | null; sku?: string | null } | null
+  discountedUnitPriceSet?: { amount?: string | null; currencyCode?: string | null } | null
+}
+
+/** The order's lines at what the buyer paid per unit, from a live `orders_get` (the scan's search
+ *  hit carries no prices). Null when the order cannot be read or a line has no price. */
+async function channelSaleLines(
+  ctx: BoxtalToolCtx,
+  shopifyOrderId: string,
+): Promise<{ lines: ChannelSaleLine[]; currency: string; pricesIncludeTax?: boolean } | null> {
+  let env: Awaited<ReturnType<BoxtalToolCtx["executeTool"]>>
+  try {
+    env = await ctx.executeTool("shopify:orders_get", { id: toShopifyOrderGid(shopifyOrderId) })
+  } catch {
+    return null
+  }
+  if (env.status !== "completed" || env.result == null) return null
+  const order = env.result as { lineItems?: ChannelOrderLine[]; taxesIncluded?: boolean | null }
+  const items = order.lineItems ?? []
+  let currency: string | null = null
+  const lines: ChannelSaleLine[] = []
+  for (const l of items) {
+    const qty = Number(
+      (typeof l.currentQuantity === "number" ? l.currentQuantity : l.quantity) ?? 0,
+    )
+    if (!(qty > 0)) continue
+    const price = l.discountedUnitPriceSet
+    const amount = Number.parseFloat(String(price?.amount ?? ""))
+    if (!price?.currencyCode || !Number.isFinite(amount)) return null
+    currency = currency ?? price.currencyCode
+    lines.push({
+      name: l.title ?? l.variant?.sku ?? "Item",
+      quantity: qty,
+      unit_price_minor: toMinor(amount, price.currencyCode),
+      external_id: l.variant?.id ?? l.variant?.sku ?? null,
+    })
+  }
+  if (!currency) return null
+  // The channel's prices as Shopify recorded them: VAT-inclusive (EU marketplaces) or net.
+  return typeof order.taxesIncluded === "boolean"
+    ? { lines, currency, pricesIncludeTax: order.taxesIncluded }
+    : { lines, currency }
+}
+
+/**
+ * Issue the shipping proforma of each channel order in `candidates` that has no document yet (no
+ * invoice, no proforma, none waiting for approval), at most CHANNEL_PROFORMAS_PER_SYNC per call,
+ * and anchor the candidate on it in place. A failure is the row's reason, never the sync's.
+ */
+async function issueChannelProformas(
+  ctx: BoxtalToolCtx,
+  candidates: OrderCandidate[],
+): Promise<void> {
+  const due = candidates
+    .filter(
+      (c) =>
+        c.sales_channel &&
+        c.shopify_order_id &&
+        !c.anchor_ref &&
+        !c.goods_invoice &&
+        !c.proforma_pending_approval_id &&
+        !c.state?.proforma_document_ref &&
+        c.category === "sale",
+    )
+    .slice(0, CHANNEL_PROFORMAS_PER_SYNC)
+  for (const c of due) {
+    const channel = c.sales_channel ?? ""
+    const sale = await channelSaleLines(ctx, c.shopify_order_id ?? "")
+    if (!sale) {
+      c.no_anchor_reason = `Sold on ${channel}: the order's prices could not be read from Shopify, so its shipping proforma waits for the next sync`
+      continue
+    }
+    const issued = await ensureChannelProforma(ctx, {
+      order_key: c.order_key,
+      channel,
+      counterparty: counterpartyFor(c),
+      lines: sale.lines,
+      currency: sale.currency,
+      ...(sale.pricesIncludeTax !== undefined ? { prices_include_tax: sale.pricesIncludeTax } : {}),
+      ...(c.shopify_order_id ? { shopify_order_id: c.shopify_order_id } : {}),
+      ...(c.order_name ? { shopify_order_number: c.order_name } : {}),
+    })
+    const anchor = { anchorRef: null, shopifyOrderId: c.shopify_order_id }
+    if (issued.status === "completed") {
+      c.state = await upsertPrepOrderState(
+        ctx,
+        c.order_key,
+        {
+          proforma_document_ref: issued.document_id,
+          proforma_number: issued.number,
+          proforma_pending_approval_id: null,
+        } as Partial<PrepOrderStateRow>,
+        anchor,
+      )
+      c.anchor_ref = issued.document_id
+      c.anchor_kind = "proforma"
+      c.anchor_number = issued.number
+      c.no_anchor_reason = null
+    } else if (issued.status === "pending_approval") {
+      c.state = await upsertPrepOrderState(
+        ctx,
+        c.order_key,
+        {
+          proforma_pending_approval_id: issued.approval_id,
+          proforma_requested_at: new Date().toISOString(),
+        },
+        anchor,
+      )
+      c.proforma_pending_approval_id = issued.approval_id
+      c.no_anchor_reason = null
+    } else {
+      c.no_anchor_reason = `Sold on ${channel}: ${issued.message}`
+    }
+  }
+}
+
 async function orderKeysForDocumentRefs(
   ctx: BoxtalToolCtx,
   refs: string[],

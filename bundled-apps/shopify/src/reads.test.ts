@@ -8,6 +8,7 @@ import { describe, expect, it } from "bun:test"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import type { AppContext } from "@liaison/app-sdk"
+import { lineItemsFromHit } from "../../boxtal/src/orders"
 import { home_load } from "./handlers/home"
 import {
   customers_get,
@@ -2306,6 +2307,97 @@ describe("products_search", () => {
   })
 })
 
+describe("products_search: a failed read is an error, never a stock of 0", () => {
+  const node = (extra: Record<string, unknown>) => ({
+    id: "gid://shopify/Product/7",
+    title: "Widget",
+    status: "ACTIVE",
+    variants: { edges: [] },
+    ...extra,
+  })
+
+  it("gives Shopify's total inventory (available units) as read, 0 included", async () => {
+    const { ctx } = makeCtx({
+      fetchResponses: [
+        { data: { products: { edges: [{ node: node({ totalInventory: 0 }) }], pageInfo: {} } } },
+      ],
+    })
+    const out = await products_search({}, ctx)
+    expect((out.results[0]!.attributes as Record<string, unknown>).totalInventory).toBe(0)
+  })
+
+  it("refuses an answer without the product list (never an empty catalog)", async () => {
+    const { ctx } = makeCtx({ fetchResponses: [{ data: {} }] })
+    await expect(products_search({}, ctx)).rejects.toThrow(/no product list/)
+  })
+
+  it("refuses a product answered without its inventory total (never 0)", async () => {
+    const { ctx } = makeCtx({
+      fetchResponses: [
+        {
+          data: {
+            products: {
+              edges: [
+                { node: node({ totalInventory: 4 }) },
+                { node: node({ id: "gid://shopify/Product/8", totalInventory: null }) },
+              ],
+              pageInfo: {},
+            },
+          },
+        },
+      ],
+    })
+    await expect(products_search({}, ctx)).rejects.toThrow(/Product\/8.*inventory total/)
+  })
+
+  it("names every product answered without its total, and gives none of the others", async () => {
+    const { ctx } = makeCtx({
+      fetchResponses: [
+        {
+          data: {
+            products: {
+              edges: [
+                { node: node({ totalInventory: 4 }) },
+                { node: node({ id: "gid://shopify/Product/8", totalInventory: null }) },
+                { node: node({ id: "gid://shopify/Product/9" }) },
+              ],
+              pageInfo: {},
+            },
+          },
+        },
+      ],
+    })
+    await expect(products_search({}, ctx)).rejects.toMatchObject({
+      code: "INCOMPLETE_READ",
+      message: expect.stringMatching(/Product\/8, gid:\/\/shopify\/Product\/9 without their/),
+    })
+  })
+
+  it("passes a Shopify GraphQL error on as an error", async () => {
+    const { ctx } = makeCtx({
+      fetchResponses: [{ errors: [{ message: "Access denied for totalInventory field." }] }],
+    })
+    await expect(products_search({}, ctx)).rejects.toThrow(/Access denied/)
+  })
+})
+
+describe("products_get: a product without its inventory total", () => {
+  it("is refused, never read as 0", async () => {
+    const { ctx } = makeCtx({
+      fetchResponses: [
+        {
+          data: {
+            product: { id: "gid://shopify/Product/9", title: "Widget", variants: { edges: [] } },
+          },
+        },
+      ],
+    })
+    await expect(products_get({ id: "gid://shopify/Product/9" }, ctx)).rejects.toThrow(
+      /inventory total/,
+    )
+  })
+})
+
 describe("products_get", () => {
   it("returns single product with all variants", async () => {
     const { ctx } = makeCtx({
@@ -3952,5 +4044,68 @@ describe("orders_get / fulfillments_get carry the B2B verdict the fulfilment car
     })
     expect((out.attributes as Record<string, unknown>).shippingEmailPolicy).toBe("caller")
     expect((JSON.parse(calls[0]!.body) as { query: string }).query).toContain("PurchasingCompany")
+  })
+})
+
+// Contract: Boxtal's scoped prep reads (fetchOrderDetail, prefill) and its channel proforma read
+// `shopify:orders_get` and count each line's units with lineItemsFromHit. Fed the REAL handler's
+// output (not a hand-built shape), a variant swap's emptied line must count nothing.
+describe("orders_get -> Boxtal lineItemsFromHit (cross-app contract)", () => {
+  const swapped = {
+    id: "gid://shopify/Order/3599",
+    name: "#3599",
+    displayFinancialStatus: "PAID",
+    displayFulfillmentStatus: "UNFULFILLED",
+    currentTotalPriceSet: { presentmentMoney: { amount: "239.00", currencyCode: "EUR" } },
+    lineItems: {
+      edges: [
+        {
+          node: {
+            id: "gid://shopify/LineItem/77",
+            title: "K1 keyboard (old listing)",
+            quantity: 2,
+            currentQuantity: 0,
+            unfulfilledQuantity: 0,
+            sku: "K1-OLD",
+            variant: { id: "gid://shopify/ProductVariant/2", title: null, sku: "K1-OLD" },
+          },
+        },
+        {
+          node: {
+            id: "gid://shopify/LineItem/78",
+            title: "K1 keyboard",
+            quantity: 2,
+            currentQuantity: 2,
+            unfulfilledQuantity: 2,
+            sku: "ACME-K1",
+            variant: { id: "gid://shopify/ProductVariant/1", title: null, sku: "ACME-K1" },
+          },
+        },
+      ],
+    },
+  }
+
+  it("carries currentQuantity and unfulfilledQuantity on each line", async () => {
+    const { ctx } = makeCtx({ fetchResponses: [{ data: { order: swapped } }] })
+    const out = await orders_get({ id: "gid://shopify/Order/3599" }, ctx)
+    expect(out.lineItems.map((l) => [l.currentQuantity, l.unfulfilledQuantity])).toEqual([
+      [0, 0],
+      [2, 2],
+    ])
+  })
+
+  it("a swapped order packs the new line once, not the emptied old line too", async () => {
+    const { ctx } = makeCtx({ fetchResponses: [{ data: { order: swapped } }] })
+    const out = await orders_get({ id: "gid://shopify/Order/3599" }, ctx)
+    // fetchOrderDetail hands the envelope's result to Boxtal as its hit, unchanged.
+    const hit: Parameters<typeof lineItemsFromHit>[0] = out
+    expect(lineItemsFromHit(hit)).toEqual([
+      {
+        title: "K1 keyboard",
+        sku: "ACME-K1",
+        quantity: 2,
+        variant_id: "gid://shopify/ProductVariant/1",
+      },
+    ])
   })
 })

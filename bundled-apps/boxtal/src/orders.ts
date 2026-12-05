@@ -149,6 +149,10 @@ export interface OrderCandidate {
   anchor_number: string | null
   /** Why there is no anchor, when that is a fact worth showing (not merely "not issued yet"). */
   no_anchor_reason: string | null
+  /** The sales channel that took the order, when it is a mirrored channel order the merchant ships
+   *  (salesChannelOfTags). Its buyer is invoiced by the channel: the row ships on a channel
+   *  proforma (proforma.ts ensureChannelProforma) when there is no invoice. */
+  sales_channel?: string | null
   category: PrepCategory
   status: PrepStatus
   status_note: string | null
@@ -256,6 +260,8 @@ interface ShopifyOrderHit {
     id?: string
     title?: string
     quantity?: number
+    /** Units still on the order (orders_get): an edit that moved units off the line lowers it. */
+    currentQuantity?: number | null
     variant?: { id?: string | null; sku?: string | null } | null
   }> | null
 }
@@ -274,12 +280,30 @@ export function shippabilityFactsFromHit(hit: ShopifyOrderHit): OrderShippabilit
 }
 
 /**
+ * The sales channel of an order another channel took and the Shopify app mirrored
+ * (orders_mirror_external tags it `liaison-mirror`, `channel:<name>`, `fulfilled-by:<who>`), or
+ * null for the shop's own orders. Same reading as the Shopify app's `salesChannelOf`.
+ */
+export function salesChannelOfTags(
+  tags: readonly string[] | null | undefined,
+): { channel: string; fulfilledBy: "merchant" | "marketplace" } | null {
+  const list = (tags ?? []).map((t) => t.trim())
+  if (!list.includes("liaison-mirror")) return null
+  const channel = list.find((t) => t.startsWith("channel:"))?.slice("channel:".length)
+  if (!channel) return null
+  const by = list.find((t) => t.startsWith("fulfilled-by:"))?.slice("fulfilled-by:".length)
+  return { channel, fulfilledBy: by === "marketplace" ? "marketplace" : "merchant" }
+}
+
+/**
  * Whether a Shopify order belongs on the prep worklist: it may still be shipped (not cancelled, not
  * refunded beyond its goods) and it holds physical goods. An order of digital goods only (software,
- * a gift card) has nothing to pack; a mixed order stays.
+ * a gift card) has nothing to pack; a mixed order stays. A channel order the marketplace ships
+ * itself is never shipping work here.
  */
 export function isWorklistOrder(hit: ShopifyOrderHit): boolean {
   const facts = shippabilityFactsFromHit(hit)
+  if (salesChannelOfTags(hit.attributes?.tags)?.fulfilledBy === "marketplace") return false
   return isOrderShippable(facts) && !isDigitalOnlyOrder(facts)
 }
 
@@ -320,22 +344,37 @@ function recipientFromHit(hit: ShopifyOrderHit): PrepRecipient | null {
   }
 }
 
-function lineItemsFromHit(hit: ShopifyOrderHit): OrderLineItemFact[] {
+/**
+ * The units a line still holds: Shopify's `currentQuantity` when the read carries it (an order
+ * edit or a refund that removed units lowers it, while `quantity` stays what was first ordered),
+ * else `quantity`. A line an edit emptied (e.g. a variant swap moved its units to another line)
+ * holds nothing and is dropped, so its units are not packed twice.
+ */
+function unitsOnLine(l: { quantity?: number | null; currentQuantity?: number | null }): number {
+  const n = typeof l.currentQuantity === "number" ? l.currentQuantity : l.quantity
+  return Number(n ?? 0) || 0
+}
+
+export function lineItemsFromHit(hit: ShopifyOrderHit): OrderLineItemFact[] {
   if (Array.isArray(hit.lineItems)) {
-    return hit.lineItems.map((l) => ({
-      title: l.title ?? null,
-      sku: l.variant?.sku ?? null,
-      quantity: Number(l.quantity ?? 0) || 0,
-      variant_id: l.variant?.id ?? null,
-    }))
+    return hit.lineItems
+      .map((l) => ({
+        title: l.title ?? null,
+        sku: l.variant?.sku ?? null,
+        quantity: unitsOnLine(l),
+        variant_id: l.variant?.id ?? null,
+      }))
+      .filter((l) => l.quantity > 0)
   }
   const summary = hit.attributes?.lineItems
   if (!Array.isArray(summary)) return []
-  return summary.map((l) => ({
-    title: l.title ?? null,
-    sku: l.sku ?? null,
-    quantity: Number(l.quantity ?? 0) || 0,
-  }))
+  return summary
+    .map((l) => ({
+      title: l.title ?? null,
+      sku: l.sku ?? null,
+      quantity: unitsOnLine(l),
+    }))
+    .filter((l) => l.quantity > 0)
 }
 
 function totalMinorFromHit(hit: ShopifyOrderHit): number | null {
@@ -403,6 +442,11 @@ export function hasSoftwareOnlyInvoice(docs: OrderDocumentLink[]): boolean {
 }
 
 const SOFTWARE_ONLY_REASON = "No physical goods to ship"
+
+/** Why a channel order has no document yet: it gets one on the next sync. */
+export function channelNoAnchorReason(channel: string): string {
+  return `Sold on ${channel}, which invoices the buyer: the shipping proforma is issued at the next sync`
+}
 
 // ── the scan ─────────────────────────────────────────────────────────────────
 
@@ -585,6 +629,9 @@ function buildCandidate(args: {
   const { hit, documents, state, legacy, shopifyOrderId, meta } = args
   const category = (state?.category ?? legacy?.category ?? "sale") as PrepCategory
   const goodsInvoice = pickGoodsInvoice(documents)
+  const tags = Array.isArray(hit?.attributes?.tags) ? hit!.attributes!.tags! : cachedTags(meta)
+  const channelOrder = salesChannelOfTags(tags)
+  const salesChannel = channelOrder?.fulfilledBy === "merchant" ? channelOrder.channel : null
 
   const proformaRef = state?.proforma_document_ref ?? null
   const proformaNumber =
@@ -620,11 +667,19 @@ function buildCandidate(args: {
     anchorRef = goodsInvoice.id
     anchorKind = "invoice"
     anchorNumber = goodsInvoice.number
+  } else if (proformaRef && salesChannel) {
+    //   5. A channel order with no invoice (the marketplace invoices its buyer) ships on the
+    //      channel proforma prep_sync issued for it, at the sale value.
+    anchorRef = proformaRef
+    anchorKind = "proforma"
+    anchorNumber = proformaNumber
   }
 
   let noAnchorReason: string | null = null
   if (!anchorRef && hasSoftwareOnlyInvoice(documents)) {
     noAnchorReason = SOFTWARE_ONLY_REASON
+  } else if (!anchorRef && salesChannel && !pendingProforma) {
+    noAnchorReason = channelNoAnchorReason(salesChannel)
   }
 
   return {
@@ -653,6 +708,7 @@ function buildCandidate(args: {
     anchor_kind: anchorKind,
     anchor_number: anchorNumber,
     no_anchor_reason: noAnchorReason,
+    ...(salesChannel ? { sales_channel: salesChannel } : {}),
     category,
     status: effectiveStatus(state, legacy),
     status_note: state?.status_note ?? null,

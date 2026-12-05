@@ -107,8 +107,10 @@ settings_label_format_set -> bundled-apps/boxtal/app.manifest.json:2490
 settings_sender_form_get -> bundled-apps/boxtal/app.manifest.json:2512
 settings_form_get -> bundled-apps/boxtal/app.manifest.json:2520
 settings_form_set -> bundled-apps/boxtal/app.manifest.json:2534
-settings_product_codes_get -> bundled-apps/boxtal/app.manifest.json:2559
-settings_product_codes_set -> bundled-apps/boxtal/app.manifest.json:2570
+settings_product_codes_get -> bundled-apps/boxtal/app.manifest.json:3342
+settings_product_codes_set -> bundled-apps/boxtal/app.manifest.json:3353
+Product code rules are the organisation's, shared; set needs kernel:products:write; an agent's change is approved -> bundled-apps/boxtal/src/product-code-rules.ts:281 ; apps/api/src/modules/agent/tools/kernel-tools.ts:2546
+Old rules moved within a minute, merged entry by entry, merge visible before; set aside after a refusal or 30 tries, migration_problem -> bundled-apps/boxtal/src/product-code-rules.ts:227 ; bundled-apps/boxtal/src/product-code-rules.ts:269 ; bundled-apps/boxtal/src/product-code-rules.ts:41 ; bundled-apps/boxtal/app.manifest.json:874
 settings_packaging_policy_get -> bundled-apps/boxtal/app.manifest.json:2638
 settings_packaging_policy_set -> bundled-apps/boxtal/app.manifest.json:2649
 prep_unlinked_list -> bundled-apps/boxtal/app.manifest.json:2768

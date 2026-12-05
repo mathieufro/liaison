@@ -382,6 +382,20 @@ export const kernelTranslations: Translation[] = [
     recipients: { kind: "field", path: "data.notifyUserId" },
   },
   {
+    // A table sync rule needs a person (dashboards/tables/sync-ledger.ts): a row whose app call
+    // failed 5 times or was refused for good, a receipt whose outcome only the app's history can
+    // tell, a rule suspended by a column change. Its table's owner is told; calm urgency, one row
+    // per ledger entry (a repeat refreshes it).
+    event: "dashboard_table_sync:attention",
+    app: "kernel",
+    kind: "system_alert",
+    urgency: 50,
+    isUrgent: false,
+    summary: "{{payload.data.summary}}",
+    recipients: { kind: "participants", path: "data.ownerIds" },
+    metadataFromData: ["tableId", "ruleId", "rowId", "rowUrl"],
+  },
+  {
     // A whole-org export finished (modules/export/org-archive/store.ts): the
     // admin who asked is told it is ready to download, from Settings →
     // Organization.

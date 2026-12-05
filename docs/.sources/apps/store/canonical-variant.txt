@@ -1,0 +1,18 @@
+canonical variant definition shared with stock_by_code -> bundled-apps/shopify/src/canonical.ts:10
+draft line on a non-canonical variant refused naming the one to use -> bundled-apps/shopify/src/canonical.ts:335
+code or sku-only line resolves to the canonical variant, ambiguous refused with the list -> bundled-apps/shopify/src/canonical.ts:357
+draft lines checked in the create and update normalisation -> bundled-apps/shopify/src/mutations/draft-order-input.ts:637
+stock_exclude (demo, replacement) units pass -> bundled-apps/shopify/src/canonical.ts:301
+orders/create and orders/updated queue the check, debounced per order; an order left with nothing to ship resolves at once -> bundled-apps/shopify/src/webhooks.ts:673
+one attention item per order, resolved at count 0, fulfilled or cancelled -> bundled-apps/shopify/app.manifest.json:670
+orders_noncanonical_lines read, paged, fails loud -> bundled-apps/shopify/src/order-lines-check.ts:182
+swap moves only unfulfilled units, keeps the discounted unit price, total checked before commit -> bundled-apps/shopify/src/mutations/order-edit-swap.ts:8
+refuses cancelled, closed, nothing to ship, price increase, Shopify refusal verbatim -> bundled-apps/shopify/src/mutations/order-edit-swap.ts:273
+moved units restocked on the old variant, no customer notification -> bundled-apps/shopify/src/mutations/order-edit-swap.ts:98
+discount spread in whole cents, two lines when it does not divide -> bundled-apps/shopify/src/mutations/order-edit-swap.ts:378
+preview never commits, one edit session, needs shopify:orders:write, not a read; the approval card uses it -> bundled-apps/shopify/app.manifest.json:1365
+staging the swap reads only (no edit session) -> bundled-apps/shopify/src/mutations/order-edit-swap.ts:577
+swap recorded in the app's own store, handed out once on the update that shows it landed -> bundled-apps/shopify/src/lib/variant-swaps.ts:95
+invoicing reads a recorded swap that moved units exactly as recorded as no billable change -> bundled-apps/invoicing/src/handlers/shopify-order-updated.ts:148
+Boxtal counts the units still on a line -> bundled-apps/boxtal/src/orders.ts:331
+needs write_order_edits -> bundled-apps/shopify/app.manifest.json:348

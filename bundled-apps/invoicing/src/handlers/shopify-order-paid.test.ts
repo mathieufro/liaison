@@ -4495,3 +4495,71 @@ describe("French overseas VAT on a paid order (DOM-TOM)", () => {
     expect(String(doc.grand_total_minor)).toBe("10000")
   })
 })
+
+describe("an order another sales channel took (a mirrored marketplace order)", () => {
+  const withSetting = (ctx: OrderPaidCtx, value: unknown): OrderPaidCtx => ({
+    ...ctx,
+    config: { get: async (key: string) => (key === "invoiceChannels" ? value : null) },
+  })
+
+  test("is not invoiced: the marketplace invoices its buyer (no document, no park)", async () => {
+    const { ctx, db } = makeCtx({
+      issuerProfiles: [{ profile: issuerFR, shopify_shop_id: "shop-1" }],
+    })
+    const result = await onShopifyOrderPaid(
+      basePayload({ sales_channel: "amazon" }),
+      withSetting(ctx, ""),
+    )
+    expect(result).toEqual({ status: "skipped", reason: "channel_invoices_buyer" })
+    expect(db.__all("documents")).toHaveLength(0)
+    expect(db.__all("deferred_events")).toHaveLength(0)
+  })
+
+  test("nor with no settings at all, nor when only another channel is turned on", async () => {
+    const { ctx, db } = makeCtx({
+      issuerProfiles: [{ profile: issuerFR, shopify_shop_id: "shop-1" }],
+    })
+    expect(await onShopifyOrderPaid(basePayload({ sales_channel: "amazon" }), ctx)).toMatchObject({
+      status: "skipped",
+      reason: "channel_invoices_buyer",
+    })
+    expect(
+      await onShopifyOrderPaid(basePayload({ sales_channel: "amazon" }), withSetting(ctx, "ebay")),
+    ).toMatchObject({ status: "skipped", reason: "channel_invoices_buyer" })
+    expect(db.__all("documents")).toHaveLength(0)
+  })
+
+  test("is invoiced like any order once the channel is listed in invoiceChannels", async () => {
+    const { ctx, db } = makeCtx({
+      issuerProfiles: [{ profile: issuerFR, shopify_shop_id: "shop-1" }],
+    })
+    const result = await onShopifyOrderPaid(
+      basePayload({ sales_channel: "amazon" }),
+      withSetting(ctx, "ebay, Amazon"),
+    )
+    expect(result.status).toBe("ok")
+    expect(db.__all("documents")).toHaveLength(1)
+  })
+
+  test("the shop's own orders are invoiced whatever the setting says", async () => {
+    const { ctx } = makeCtx({
+      issuerProfiles: [{ profile: issuerFR, shopify_shop_id: "shop-1" }],
+    })
+    expect((await onShopifyOrderPaid(basePayload(), withSetting(ctx, ""))).status).toBe("ok")
+  })
+
+  test("the order event's salesChannel reaches the payload; other orders carry none", () => {
+    const base = {
+      orderId: "1",
+      shopDomain: "shop-1",
+      totalPrice: { amount: "10.00", currencyCode: "EUR" },
+    }
+    expect(
+      adaptShopifyOrderCreatedEvent({
+        ...base,
+        salesChannel: { channel: "amazon", fulfilledBy: "merchant" },
+      }).sales_channel,
+    ).toBe("amazon")
+    expect(adaptShopifyOrderCreatedEvent(base)).not.toHaveProperty("sales_channel")
+  })
+})

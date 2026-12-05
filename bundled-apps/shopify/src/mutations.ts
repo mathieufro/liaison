@@ -71,6 +71,7 @@ export {
   normalizeTrackingInfo,
 } from "./mutations/fulfillments"
 export {
+  adjustKey,
   inventory_adjust,
   inventory_adjust_preflight,
   inventory_set_on_hand,
@@ -79,9 +80,33 @@ export {
   normalizeInventorySetOnHandInput,
 } from "./mutations/inventory"
 export {
+  buildReceiveRequest,
+  inventory_receive,
+  inventory_receive_check,
+  inventory_receive_preflight,
+  inventory_receive_prepare,
+  type PreparedReceive,
+  parseItemRef,
+  parsePreparedReceive,
+  type ReceiveResult,
+  receiveItemRef,
+  receiveMutation,
+  SYNC_CHECK_TARGET,
+  type SyncCorrelation,
+} from "./mutations/inventory-receive"
+export {
   metafields_delete,
   metafields_set,
 } from "./mutations/metafields"
+export {
+  commitSwap,
+  order_edit_swap_variant,
+  order_edit_swap_variant_preflight,
+  order_edit_swap_variant_preview,
+  planSwap,
+  previewSwap,
+  type SwapPreview,
+} from "./mutations/order-edit-swap"
 export {
   type OrderNoteSetConflict,
   type OrderNoteSetOk,
@@ -91,6 +116,13 @@ export {
   order_update,
   order_update_preflight,
 } from "./mutations/orders"
+export {
+  cancelExternalOrder,
+  mappedLocation,
+  mirrorExternalOrder,
+  orders_mirror_external,
+  orders_mirror_external_cancel,
+} from "./mutations/orders-mirror"
 export {
   products_merge,
   products_merge_preflight,

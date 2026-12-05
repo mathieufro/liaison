@@ -26,7 +26,7 @@
  */
 
 /** Short product code used across the packing rules. */
-export type ProductCode = "ET2" | "MP" | "DS" | "BS" | "FS" | "HC" | "PS" | "USBC"
+export type ProductCode = "K1" | "MP" | "DS" | "BS" | "FS" | "HC" | "PS" | "USBC"
 
 export interface Product {
   code: ProductCode
@@ -57,7 +57,7 @@ export interface Parcel {
   /** Total gross weight in kg, carton included. */
   weight: number
   kind: ParcelKind
-  /** What is inside, e.g. { ET2: 5 }. */
+  /** What is inside, e.g. { K1: 5 }. */
   contents: Partial<Record<ProductCode, number>>
   /** Human-readable justification, for the operator and for audit. */
   rationale: string
@@ -90,8 +90,8 @@ export interface PackingOptions {
  * product profiles on 2026-08-12.
  */
 export const PRODUCTS: Record<ProductCode, Product> = {
-  ET2: {
-    code: "ET2",
+  K1: {
+    code: "K1",
     name: "Tessera 2",
     length: 59,
     width: 38,
@@ -182,7 +182,7 @@ export interface MasterCarton {
 }
 
 export const MASTER_CARTONS: MasterCarton[] = [
-  { code: "ET2", units: 5, length: 60, width: 39, height: 38, weight: 21 },
+  { code: "K1", units: 5, length: 60, width: 39, height: 38, weight: 21 },
   { code: "HC", units: 12, length: 51, width: 41, height: 35, weight: 13.4 },
   { code: "FS", units: 20, length: 50, width: 34, height: 37, weight: 16 },
   { code: "BS", units: 20, length: 50, width: 34, height: 37, weight: 18 },

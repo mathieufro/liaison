@@ -106,6 +106,13 @@ export interface OrderPaidPayload {
    * printed as a "PO number" line on the invoice PDF.
    */
   po_number?: string | null
+  /**
+   * The sales channel of an order another channel took and Shopify mirrors (the shopify app's
+   * `salesChannel`, orders_mirror_external). Null or absent for the shop's own orders. Such an
+   * order is not invoiced here unless the channel is listed in the `invoiceChannels` setting:
+   * the marketplace invoices its buyer.
+   */
+  sales_channel?: string | null
   // Integer minor units. Crosses the JSON bridge (stored as event_payload_json /
   // replayed as approval current_payload), so the adapter emits a STRING — a raw
   // bigint here makes JSON.stringify throw. `toBigIntMinor` parses any form.
@@ -319,6 +326,8 @@ export interface DeferredEventInsert {
 }
 
 export interface OrderPaidCtx extends IssueCtx {
+  /** The app's settings (`invoiceChannels`). Absent in unit harnesses: no channel is invoiced. */
+  config?: { get(key: string): Promise<unknown> }
   // K6 — kernel injects `{ approvalRequestId, approvalDeciderId, toolName }`
   // (see `@liaison/app-sdk` AppContext.approval); not snake_case.
   approval: { approvalRequestId: string; approvalDeciderId: string; toolName: string } | null
@@ -384,6 +393,7 @@ export type OrderPaidResult =
         | "not_paid"
         | "already_parked"
         | "order_cancelled"
+        | "channel_invoices_buyer"
     }
   | { status: "deferred"; deferred_id: string; reason: string }
   | { status: "pending_approval"; approval_id: string }
@@ -763,6 +773,26 @@ function isCancelledOrder(order: ShopifyOrderFetch | null): boolean {
   return typeof fin === "string" && fin.trim().toUpperCase() === "VOIDED"
 }
 
+export const INVOICE_CHANNELS_CONFIG_KEY = "invoiceChannels"
+
+/** The channels the `invoiceChannels` setting lists ("amazon, ebay"), lower-cased. */
+export function invoicedChannels(setting: unknown): Set<string> {
+  if (typeof setting !== "string") return new Set()
+  return new Set(
+    setting
+      .split(/[,;\n]/)
+      .map((c) => c.trim().toLowerCase())
+      .filter((c) => c !== ""),
+  )
+}
+
+async function invoicesChannel(ctx: OrderPaidCtx, channel: string): Promise<boolean> {
+  if (!ctx.config) return false
+  return invoicedChannels(await ctx.config.get(INVOICE_CHANNELS_CONFIG_KEY)).has(
+    channel.toLowerCase(),
+  )
+}
+
 export async function onShopifyOrderPaid(
   incoming: OrderPaidPayload,
   ctx: OrderPaidCtx,
@@ -788,6 +818,11 @@ export async function issueOrderFlow(
   // What a park of a stream sale is keyed by and carries (the source is read again on retry).
   const parkId = src ? src.parkEventId : payload.id
   const parkBodyOf = (p: OrderPaidPayload): unknown => (src ? src.parkPayload : p)
+  // Step 2 — an order another sales channel took (a marketplace) is invoiced by that channel:
+  // never here, unless a person listed the channel in the `invoiceChannels` setting.
+  if (!src && payload.sales_channel && !(await invoicesChannel(ctx, payload.sales_channel))) {
+    return { status: "skipped", reason: "channel_invoices_buyer" }
+  }
   // Step 3 — the issuer: the stream's, or the shop's mapping
   const issuer = src
     ? await findIssuerById(ctx.db, src.stream.issuer_profile_id)
@@ -1855,6 +1890,8 @@ interface ShopifyEventAddress {
 
 interface ShopifyOrderCreatedEvent {
   orderId?: string
+  /** Set only on an order mirrored from another sales channel (shopify webhooks.ts salesChannelOf). */
+  salesChannel?: { channel?: string | null; fulfilledBy?: string | null } | null
   /** The order's human name ("#1149"), from the webhook's `name` field. */
   name?: string | null
   shopDomain?: string | null
@@ -2234,6 +2271,9 @@ export function adaptShopifyOrderCreatedEvent(event: ShopifyOrderCreatedEvent): 
 
   return {
     id: String(event.orderId ?? ""),
+    ...(typeof event.salesChannel?.channel === "string" && event.salesChannel.channel !== ""
+      ? { sales_channel: event.salesChannel.channel }
+      : {}),
     order_number:
       typeof event.name === "string" && event.name.trim() !== "" ? event.name.trim() : null,
     shop_id: String(event.shopDomain ?? ""),

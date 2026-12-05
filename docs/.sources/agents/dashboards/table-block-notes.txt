@@ -1,0 +1,4 @@
+table source carries column and cell notes -> apps/api/src/modules/dashboards/execute.ts:304
+the block keeps the notes of the columns it shows, row by row -> apps/api/src/modules/dashboards/transform.ts:977
+failed column named above the table, Not available -> apps/web/src/modules/dashboards/blocks/TableBlock.tsx:125
+No match on an unmatched lookup cell, the value on hover -> apps/web/src/modules/dashboards/blocks/table-notes.tsx:30

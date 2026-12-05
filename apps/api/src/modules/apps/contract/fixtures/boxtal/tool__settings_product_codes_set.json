@@ -5,7 +5,7 @@
     "strip_suffixes": ["-B2B"],
     "aliases": [
       {
-        "sku": "HARDCOVER",
+        "sku": "SKU-3EF9C8BD",
         "code": "HC"
       }
     ]
@@ -13,27 +13,25 @@
   "recordedFrom": "the Boxtal sandbox, in a seeded demo org, record-boxtal.recorder.test.ts",
   "calls": [
     {
-      "method": "db_findMany",
-      "args": ["app_config", "{\"where\":{\"key\":\"product_code_aliases\"},\"limit\":1}"],
-      "reply": "[{\"id\":\"79cedecb-19e3-4a32-9e06-ad888a8d99f0\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-11-12 08:56:09.106775+00\",\"updated_at\":\"2026-11-12 09:01:25.136367+00\",\"key\":\"product_code_aliases\",\"value\":{\"aliases\":{\"HARDCOVER\":\"HC\"},\"strip_prefixes\":[\"RAL-\"],\"strip_suffixes\":[\"-B2B\"]}}]"
+      "method": "hasScope",
+      "args": ["kernel:products:write"],
+      "reply": true
     },
     {
       "method": "db_findMany",
-      "args": ["app_config", "{\"where\":{\"key\":\"product_code_aliases\"},\"limit\":1}"],
-      "reply": "[{\"id\":\"79cedecb-19e3-4a32-9e06-ad888a8d99f0\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-11-12 08:56:09.106775+00\",\"updated_at\":\"2026-11-12 09:01:25.136367+00\",\"key\":\"product_code_aliases\",\"value\":{\"aliases\":{\"HARDCOVER\":\"HC\"},\"strip_prefixes\":[\"RAL-\"],\"strip_suffixes\":[\"-B2B\"]}}]"
-    },
-    {
-      "method": "db_update",
       "args": [
         "app_config",
-        "79cedecb-19e3-4a32-9e06-ad888a8d99f0",
-        "{\"value\":{\"strip_prefixes\":[\"RAL-\"],\"strip_suffixes\":[\"-B2B\"],\"aliases\":{\"HARDCOVER\":\"HC\"}}}"
-      ]
+        "{\"where\":{\"key\":{\"in\":[\"product_code_aliases\",\"product_code_aliases_unmigrated\"]}},\"limit\":10}"
+      ],
+      "reply": "[]"
     },
     {
-      "method": "db_findMany",
-      "args": ["app_config", "{\"where\":{\"key\":\"product_code_aliases\"},\"limit\":1}"],
-      "reply": "[{\"id\":\"79cedecb-19e3-4a32-9e06-ad888a8d99f0\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-11-12 08:56:09.106775+00\",\"updated_at\":\"2026-11-12 09:02:22.219899+00\",\"key\":\"product_code_aliases\",\"value\":{\"aliases\":{\"HARDCOVER\":\"HC\"},\"strip_prefixes\":[\"RAL-\"],\"strip_suffixes\":[\"-B2B\"]}}]"
+      "method": "executeTool",
+      "args": [
+        "kernel:product_code_rules_set",
+        "{\"strip_prefixes\":[\"RAL-\"],\"strip_suffixes\":[\"-B2B\"],\"aliases\":[{\"sku\":\"SKU-3EF9C8BD\",\"code\":\"HC\"}]}"
+      ],
+      "reply": "{\"status\":\"completed\",\"result\":{\"strip_prefixes\":[\"RAL-\"],\"strip_suffixes\":[\"-B2B\"],\"aliases\":[{\"sku\":\"SKU-3EF9C8BD\",\"code\":\"HC\"}],\"ranks\":[],\"configured\":true}}"
     }
   ]
 }

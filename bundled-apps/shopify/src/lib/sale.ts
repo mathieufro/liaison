@@ -41,6 +41,8 @@ interface Money {
 /** The normalized order (`normalizeOrder` in webhooks.ts), the `order:created` event's data. */
 export interface NormalizedOrder {
   orderId?: string
+  /** Set only on an order mirrored from another sales channel (webhooks.ts salesChannelOf). */
+  salesChannel?: { channel: string } | null
   name?: string | null
   shopDomain?: string | null
   createdAt?: string
@@ -357,6 +359,7 @@ export function saleFromOrder(order: NormalizedOrder, soldAt: string): Sale {
       account: String(order.shopDomain ?? ""),
       ...(order.createdAt !== undefined ? { placed_at: order.createdAt } : {}),
       ...(order.market ? { market_country: order.market.country ?? null } : {}),
+      ...(order.salesChannel?.channel ? { sales_channel: order.salesChannel.channel } : {}),
     },
     sold_at: soldAt,
     paid: {

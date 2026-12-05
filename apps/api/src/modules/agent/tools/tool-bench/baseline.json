@@ -926,7 +926,7 @@
     },
     "invoicing__proforma_create_and_issue": {
       "desc": 818,
-      "schema": 1161
+      "schema": 1215
     },
     "invoicing__proforma_issue": {
       "desc": 45,
@@ -2310,7 +2310,7 @@
     },
     "shopify__draft_orders_create": {
       "desc": 3107,
-      "schema": 1386
+      "schema": 1406
     },
     "shopify__draft_orders_delete": {
       "desc": 155,
@@ -2358,7 +2358,7 @@
     },
     "shopify__inventory_adjust": {
       "desc": 254,
-      "schema": 174
+      "schema": 198
     },
     "shopify__inventory_levels_list": {
       "desc": 390,
@@ -3829,6 +3829,16 @@
     "C203|shipping carrier": "5tl",
     "C204|carrier service": "15tl",
     "C204|register carrier": "15tl",
-    "C204|service de transport": "15tl"
+    "C204|service de transport": "15tl",
+    "SR01|stock par produit": "15tl",
+    "SR02|stock by product code": "15tl",
+    "SR03|réception stock": "5tl",
+    "SR04|commandes variante canonique": "15tl",
+    "SR05|swap order line variant": "15tl",
+    "SR06|aperçu remplacer variante commande": "5t",
+    "SR07|code produit sku": "15tl",
+    "SR08|product code rules": "15tl",
+    "SR09|règle synchro tableau": "15t",
+    "SR10|table sync rules": "15tl"
   }
 }

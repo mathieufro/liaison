@@ -236,6 +236,25 @@ export interface TableData {
   truncated?: boolean
   /** Each row's record link, index by index (when the block declares one). */
   links?: Array<RecordLink | null>
+  /** Why a shown column is empty on this read (a dashboard table source), by field. */
+  notes?: Record<string, string>
+  /** Why single cells are empty ("no match for <value>"), row by row then by field. */
+  cellNotes?: Array<Record<string, string> | null>
+  /** A dashboard table with sync rules: each row's sync state, index by index. */
+  sync?: TableBlockSync
+}
+
+/** The sync side of a table block read from a dashboard table with sync rules. */
+export interface TableBlockSync {
+  tableId: string
+  /** The viewer owns the table. */
+  isOwner: boolean
+  /** Each rule's target tool, by rule id. */
+  tools: Record<string, string>
+  /** Each row's sync cells; null: no rule follows that row. */
+  rows: Array<TableSyncCell[] | null>
+  /** Each row's id in the table, index by index. */
+  rowIds: Array<string | null>
 }
 
 /** How a chart is drawn (absent keys: the default). */
@@ -666,6 +685,10 @@ export function parseBlockResponse(body: unknown): BlockResult {
     case "table":
       if (Array.isArray(body.columns) && Array.isArray(body.rows)) {
         const links = Array.isArray(body.links) ? body.links.map(recordLinkFrom) : undefined
+        const notes = isRecord(body.notes) ? stringRecord(body.notes) : {}
+        const cellNotes = Array.isArray(body.cellNotes)
+          ? body.cellNotes.map((n) => (isRecord(n) ? stringRecord(n) : null))
+          : undefined
         return {
           ok: true,
           data: {
@@ -674,6 +697,8 @@ export function parseBlockResponse(body: unknown): BlockResult {
             rows: body.rows as TableData["rows"],
             ...truncated,
             ...(links ? { links } : {}),
+            ...(Object.keys(notes).length ? { notes } : {}),
+            ...(cellNotes ? { cellNotes } : {}),
           },
           ...withInfo,
         }
@@ -1419,6 +1444,95 @@ export interface TableInfo {
   droppedKeys: string[]
   /** A table backed by an app's records (a project's tasks): its rows are those records. */
   backing?: TableBackingInfo
+  /** Its sync rules: a row reaching a state changes another app's records (stock received). */
+  syncRules?: TableSyncRule[]
+}
+
+/** A sync rule as the owner writes it (`PUT /dashboards/tables/:id/sync-rules`). */
+export interface TableSyncRuleInput {
+  id?: string
+  enabled: boolean
+  when: { column: string; in: string[] }
+  qty: { column: string; minus?: string }
+  target: { link: string; through?: string; tool: string; location?: string }
+}
+
+/** A saved sync rule: the kernel adds who saved it, when it was turned on, a suspension. */
+export interface TableSyncRule extends TableSyncRuleInput {
+  id: string
+  authorId?: string
+  enabledAt?: string
+  /** A column change made its meaning unsure: nothing applies until the owner saves it again. */
+  suspended?: { reason: string; at: string }
+}
+
+/** How a live rule whose meaning changed treats what it applied before. */
+export type TableSyncMode = "rebaseline" | "apply_difference"
+
+/** A tool a rule may target (a sync contract of an enabled app). */
+export interface TableSyncTarget {
+  tool: string
+  app: string
+  description: string
+  /** The record kinds a link column may name for it (`product`). */
+  links: string[]
+  /** It checks its settings (the location) when a rule is saved. */
+  checked: boolean
+  holdsScopes: boolean
+}
+
+/** One row an edited rule would move (applied now vs what it would ask for). */
+export interface TableSyncPreviewRow {
+  rowId: string
+  applied: { qty: number; defects: number; link: string | null }
+  desired: { qty: number; defects: number; link: string | null }
+  blocked?: string
+}
+
+export interface TableSyncPreview {
+  ruleId: string
+  change: "enable" | "edit" | "disable" | "remove" | "none"
+  rows: TableSyncPreviewRow[]
+}
+
+/** The sync states a row's `_sync` cell names, one per rule. */
+export type TableSyncState =
+  | "applied"
+  | "baseline"
+  | "pending"
+  | "in_flight"
+  | "waiting_scope"
+  | "waiting_approval"
+  | "waiting_confirmation"
+  | "refused"
+  | "error"
+  | "unknown"
+  | "suspended"
+  | "blocked"
+
+/** A row's sync state under one rule (the read-only `_sync` cell). */
+export interface TableSyncCell {
+  ruleId: string
+  state: TableSyncState | (string & {})
+  applied: number
+  appliedDefects: number
+  desired: number
+  desiredDefects: number
+  note: string | null
+  changeSet?: string
+}
+
+/** The system cell holding a row's sync state. */
+export const SYNC_CELL = "_sync"
+
+/** A row's sync cells (none when no rule follows it). */
+export function syncCellsOf(cells: TableCells): TableSyncCell[] {
+  const v = cells[SYNC_CELL]
+  if (!Array.isArray(v)) return []
+  return v.filter(
+    (c): c is TableSyncCell =>
+      isRecord(c) && typeof c.ruleId === "string" && typeof c.state === "string",
+  )
 }
 
 /** What a table is backed by: one parent record's records (e.g. a project's tasks). */
@@ -1643,6 +1757,8 @@ export interface TableRowsPage {
   nextCursor: string | null
   /** Why a lookup column's cells are empty on this read (its read failed), by column key. */
   columnNotes: Record<string, string>
+  /** Why single lookup cells are empty (`no match for <value>`), by row id then column key. */
+  cellNotes: Record<string, Record<string, string>>
 }
 
 export function tableRowsQuery(opts: TableRowsQuery = {}): string {
@@ -1667,6 +1783,12 @@ export async function getTableRows(
     rows: rows.map(rowFrom).filter((r): r is TableRow => !!r),
     nextCursor: isRecord(body) && typeof body.nextCursor === "string" ? body.nextCursor : null,
     columnNotes: isRecord(body) ? stringRecord(body.columnNotes) : {},
+    cellNotes:
+      isRecord(body) && isRecord(body.cellNotes)
+        ? Object.fromEntries(
+            Object.entries(body.cellNotes).map(([rowId, notes]) => [rowId, stringRecord(notes)]),
+          )
+        : {},
   }
 }
 
@@ -1758,6 +1880,138 @@ export async function searchTableLinks(
       typeof i.app === "string" &&
       typeof i.entityType === "string",
   )
+}
+
+/** The tools a sync rule may target here. */
+export async function listSyncTargets(api: Pick<TablesApi, "get">): Promise<TableSyncTarget[]> {
+  const body = await api.get<unknown>(`${tablesPath()}/sync-targets`, QUIET)
+  const rows = isRecord(body) && Array.isArray(body.targets) ? body.targets : []
+  return rows.filter(
+    (t): t is TableSyncTarget =>
+      isRecord(t) && typeof t.tool === "string" && Array.isArray(t.links),
+  )
+}
+
+/** A rule as sent back to the server: the kernel's own fields (author, dates) stay its own. */
+export function syncRuleInput(r: TableSyncRuleInput): TableSyncRuleInput {
+  return {
+    ...(r.id ? { id: r.id } : {}),
+    enabled: r.enabled,
+    when: { column: r.when.column, in: [...r.when.in] },
+    qty: { column: r.qty.column, ...(r.qty.minus ? { minus: r.qty.minus } : {}) },
+    target: {
+      link: r.target.link,
+      ...(r.target.through ? { through: r.target.through } : {}),
+      tool: r.target.tool,
+      ...(r.target.location ? { location: r.target.location } : {}),
+    },
+  }
+}
+
+/** What saving these rules would move, per rule (the owner's preview before a save). */
+export async function previewSyncRules(
+  api: Pick<TablesApi, "post">,
+  id: string,
+  rules: TableSyncRuleInput[],
+): Promise<TableSyncPreview[]> {
+  const body = await api.post<unknown>(
+    `${tablesPath(id)}/sync-rules/preview`,
+    { rules: rules.map(syncRuleInput) },
+    QUIET,
+  )
+  return isRecord(body) && Array.isArray(body.rules) ? (body.rules as TableSyncPreview[]) : []
+}
+
+/** Saves the table's rules at `ifVersion` (a mode for each live rule whose meaning changed). */
+export async function saveSyncRules(
+  api: { put: TablesApi["post"] },
+  id: string,
+  ifVersion: number,
+  rules: TableSyncRuleInput[],
+  modes?: Record<string, TableSyncMode>,
+): Promise<{ syncRules: TableSyncRule[]; version: number }> {
+  return (await api.put<unknown>(
+    `${tablesPath(id)}/sync-rules`,
+    { ifVersion, rules: rules.map(syncRuleInput), ...(modes ? { modes } : {}) },
+    QUIET,
+  )) as { syncRules: TableSyncRule[]; version: number }
+}
+
+/** Applies a row waiting for someone holding the target's scopes, as the caller. */
+export async function applyRowSync(
+  api: Pick<TablesApi, "post">,
+  id: string,
+  ruleId: string,
+  rowId: string,
+): Promise<void> {
+  await api.post<unknown>(`${tablesPath(id)}/sync/apply`, { ruleId, rowId }, QUIET)
+}
+
+/** A receipt whose outcome is unknown, settled by a person who checked the app's history. */
+export async function resolveRowSync(
+  api: Pick<TablesApi, "post">,
+  id: string,
+  ruleId: string,
+  rowId: string,
+  outcome: "applied" | "not_applied",
+): Promise<void> {
+  await api.post<unknown>(`${tablesPath(id)}/sync/resolve`, { ruleId, rowId, outcome }, QUIET)
+}
+
+/** One row a held change would move. */
+export interface HeldSyncRow {
+  rowId: string
+  ruleId: string
+  applied: number
+  appliedDefects: number
+  desired: number
+  desiredDefects: number
+  cells: TableCells
+}
+
+/** A change that moved many rows at once and waits for the owner: every row it holds. */
+export interface HeldSyncSet {
+  changeSet: string
+  count: number
+  rows: HeldSyncRow[]
+}
+
+const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0)
+
+/** Every change of the table waiting for its owner, with all its rows (not only a page's). */
+export async function listHeldSync(
+  api: Pick<TablesApi, "get">,
+  id: string,
+): Promise<HeldSyncSet[]> {
+  const body = await api.get<unknown>(`${tablesPath(id)}/sync/held`, QUIET)
+  const sets = isRecord(body) && Array.isArray(body.sets) ? body.sets : []
+  return sets.filter(isRecord).map((s) => ({
+    changeSet: String(s.changeSet ?? ""),
+    count: num(s.count),
+    rows: (Array.isArray(s.rows) ? s.rows : []).filter(isRecord).map((r) => ({
+      rowId: String(r.rowId ?? ""),
+      ruleId: String(r.ruleId ?? ""),
+      applied: num(r.applied),
+      appliedDefects: num(r.appliedDefects),
+      desired: num(r.desired),
+      desiredDefects: num(r.desiredDefects),
+      cells: isRecord(r.cells) ? r.cells : {},
+    })),
+  }))
+}
+
+/** The owner's answer to a change that moved many rows at once. */
+export async function confirmSyncChange(
+  api: Pick<TablesApi, "post">,
+  id: string,
+  changeSet: string,
+  decision: "apply" | "skip",
+): Promise<{ rows: number }> {
+  return (await api.post<unknown>(
+    `${tablesPath(id)}/sync/confirm`,
+    { changeSet, decision },
+    QUIET,
+  )) as { rows: number }
 }
 
 /** The sharing routes of a table (same shape as a dashboard's). */

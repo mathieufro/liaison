@@ -1,0 +1,1 @@
+an order edit that only swaps the variant at the same price changes nothing billed: no credit note, no reissue -> bundled-apps/invoicing/src/handlers/shopify-order-updated.ts:312

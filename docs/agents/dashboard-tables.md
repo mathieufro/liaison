@@ -83,6 +83,8 @@ Your agent uses these tools, with your access:
 | `tables_query` | Rows, each with its id and version: filter on columns, sort, page. |
 | `tables_rows_write` | Up to 50 row changes at once (add, update, delete), all or none. |
 | `tables_edit` | Create a table, change its columns or settings, or delete it. |
+| `tables_sync_rules_get` | A table's sync rules, with the apps and locations a rule may target. |
+| `tables_sync_rules_set` | Set the table's sync rules (owner only; waits for an approval, `dryRun` previews). |
 
 A row change by an agent applies at once and is recorded, unless the table's **Agent row writes need approval** is on: then all its changes wait on one approval card. Creating a table, changing its columns or deleting it always waits for an approval; a request that would fail when approved (an own column that repeats a value the table reads from its project, a name already taken) is refused before any card is made, with its reason, so the agent corrects it. A restricted table's card goes to its owner; a table the whole organisation sees is decided by a dashboards administrator. A restricted table whose owner's account was erased has no one to decide: such a change is refused until the table has an owner, and a change already waiting for that owner is cancelled when the account is erased. If a row changed between the request and its approval, the whole change is refused and names the row.
 
@@ -134,7 +136,7 @@ A lookup column shows a value an app knows, read when the table is read: a produ
 - `value` is the path of the value in the matched row, `valueType` `number` or `text`. Several matching rows add up (a number) or are listed once each (a text).
 - A table has at most 5 lookup columns. A lookup cannot be required, written, filtered or sorted on. To change one, remove it and add another key. The column it matches on cannot be removed while the lookup uses it.
 
-The tool runs once per table read and column, as the person reading, with their access: someone who may not run it sees every row, the column empty and **Not available** in its header (hover it for why). The same holds when the read fails or the dashboard read budget is spent. Each person's read is kept for a minute, a failed one for 30 seconds. An agent reading the table through `tables_query` gets the reasons in `columnNotes`, and its turn counts as having called the tool. The grid, `tables_query` and a table block source all read it.
+The tool runs once per table read and column, as the person reading, with their access: someone who may not run it sees every row, the column empty and **Not available** in its header (hover it for why). The same holds when the read fails or the dashboard read budget is spent, and when the tool answers only part of its rows: a tool that pages is followed to its last page, up to 10 pages and 2,000 rows, and a read cut short of the end (more pages left, or a list the tool says it cut) counts as failed, never as "no match" for the rows past the cut. Each person's read is kept for a minute, a failed one for 30 seconds. An agent reading the table through `tables_query` gets the reasons in `columnNotes`, and its turn counts as having called the tool. When the read works but no row of the tool carries a row's value, that cell shows **No match** (hover it for the value), and `tables_query` gives `cellNotes`, `{<row id>: {<column key>: "no match for <value>"}}`: a product missing from the shop reads apart from a product with no stock. The grid, `tables_query` and a table block source all read it.
 
 ## Add up the rows of another table
 
@@ -182,6 +184,7 @@ A formula column computes its value from the other columns of its row on every r
 - A formula reads the keys of the table's own number, amount, number lookup, rollup, months and formula columns, numbers, `+ - * /` (`×`, `÷` and `−` work too) and parentheses, and the functions `min`, `max`, `abs`, `round(x, decimals)`, `cumsum(x)`, the running total across the months shown, and `ifempty(x, fallback)`, which reads the fallback where `x` is empty (`ifempty(shop_stock, stock)`: the shop's stock, or the one typed for an item the shop does not sell).
 - A formula that reads a months column or a rollup by month, or calls `cumsum`, gives one number per month, over its own months (`horizon` 1-12, default 3, and `fromOffset`, as a months column). It is computed month by month; a single number counts the same in every month. The grid shows it as one column per month. Any other formula gives one number.
 - An empty number it reads (a stock nobody typed, a lookup with no match) leaves the result empty, unless it is inside `ifempty`, so a missing figure never reads as a wrong one. A month without a value in a months column counts as 0. A division by zero leaves that value empty, and `cumsum` leaves every later month empty after one.
+- A column whose read failed is not empty: a formula that reads a lookup or rollup that could not be read, itself or through another formula, is empty on every row, `ifempty` included, with **Not available** in its header naming that column and why (`columnNotes` for an agent). A lookup with no match is a real empty and still falls through `ifempty`.
 - Saving refuses a formula that does not parse, names a key that is not a column of the table, reads a text, date, choice or link column, or that formulas read each other in a circle. A column a formula reads cannot be removed while it does.
 - A formula cannot be required, written, filtered or sorted on. It is computed after the lookup and rollup columns, in the grid, in `tables_query` and in a table block source. To change one, remove it and add another key.
 
@@ -190,6 +193,53 @@ A formula column computes its value from the other columns of its row on every r
 A block reads a table with the source `{ kind: "table", table: "<table id>", where? }`. Its fields are the column keys, plus `id`, `updated_at` and `updated_by`. Every block type works on it. A link reads as its label, a person as their name, several choices as one line. A months cell reads as its map: a block maps one month as `<key>.<YYYY-MM>`, such as `expected.2026-12`. A rollup reads as its number, or by month as that map. A block reads at most 2,000 rows and says when there were more.
 
 A table block with `map.editable: true` lets people edit the rows in place. `map.staleAfterDays` marks rows not changed for that many days. A block never shows rows older than the last change: its kept figures are read again after any row, column or sharing change.
+
+## Sync rules
+
+A sync rule turns a row's state into a change in another app. The usual one: a table of inbound deliveries, and when a row's **Status** becomes **Arrived**, the shop receives that row's quantity of the product named in the row. A table holds up to 5 rules.
+
+A rule says four things: the choice column that starts it and the values that count (**When this column is one of**), the number column holding the quantity, optionally a second number column to subtract (defective units), and the item, the link column naming the product (or a link to another table's rows, with that table's item column). The app that receives the change, and its location when it has several, are picked from the apps connected here.
+
+Liaison keeps what each row has already applied and moves the shop by the difference only. Editing a quantity applies the difference, leaving the state takes the units back, and a repeated or retried change never counts twice. Rows already in the state when you add or switch on a rule count as done: nothing is sent for them. Every change the app makes carries a link back to its row.
+
+### Set a rule up
+
+Only the table's owner sets rules: open the table's **Settings**, then **Sync rules** and **Add a sync rule**. Choose the columns and the target and select **Check and save**. Saving is refused, in plain words, when a column is missing or of the wrong type, when the app is not connected, when you do not hold the access the app needs, or when the table changed while you edited (it is read again, try once more). **Turn off** freezes a rule: nothing is applied and what was applied stays. **Remove** deletes it and reverses nothing. A change approved before you removed or changed the rule does nothing when it runs; while one is already being applied, removing or changing the rule is refused for that minute: save again once it has landed.
+
+When you change the columns, values or target of a rule that has already applied changes, choose how it continues. **Keep what was applied** treats what each row applied as done for the new rule, so only later changes move. **Move the difference** moves each row by the gap between what it applied and what it asks for now; the list of rows that would move is shown first. A rule is **Paused** when a column it uses is renamed, retyped or removed, or when the person who set it no longer has the app's access: save it again to choose how it continues.
+
+An agent sets rules with `tables_sync_rules_set` after reading the table and the targets on offer with `tables_sync_rules_get`. Its change waits for the owner's approval, and `dryRun` shows the rows that would move without changing anything.
+
+### What the badge says
+
+Each row a rule follows shows a badge in its sync column (hover or tap for the reason). A dashboard's table block on that table shows the same badge in a **Sync** column, also to people who can only read it.
+
+| Badge | What it means | What to do |
+| --- | --- | --- |
+| **{n} applied** (**{n} applied, {m} defective**) | The row has moved the app by that quantity. | Nothing. |
+| **Counted before the rule** | The row was already in the state when the rule started. | Nothing: nothing was sent. |
+| **Applying** | The change is being sent. | Wait a moment. |
+| **Waiting for access** | Nobody with the app's access has applied it yet. | Anyone who holds that access selects **Apply** on the row. Others ask for the access. |
+| **Waiting for approval** | The app's change waits for an approval. | Decide it in **Approvals**. |
+| **Waiting for the owner** | The row is part of a change that moved more than 20 rows at once. | The table's owner applies or skips it (below). |
+| **Not applied yet** | The app did not take the change. | Nothing: Liaison tries again by itself. |
+| **To check** | Liaison cannot tell whether the app took the change. | The owner settles it (below). |
+| **Refused** | The app refused the change, and nothing moved. | Read the reason, fix its cause (an unknown or ambiguous product code, for example), then change the row again. |
+| **Paused** | The rule is paused after a column change. | The owner saves the rule again in **Settings**. |
+| **Nothing to apply** | The row cannot be applied as it is: its item is missing or its link no longer points to a row, or the app is off. The reason shows on hover. | Fix the item or the link, or turn the app back on; the row is then applied. |
+
+Who can apply: a row waiting for access offers **Apply** to the people who hold the access of the app the rule targets (for the shop, the right to receive stock). The owner decides rows waiting for the owner's confirmation. Anyone else reads the badge and the reason only.
+
+A change that moves more than 20 rows at once, a bulk import or paste for example, waits for the table's owner. One banner above the grid lists every row of that change, not only the rows of the page on screen, with what each would move. **Apply them** sends them; **Skip (count them as done)** records what the rows ask for now as applied and sends nothing.
+
+### Resolve a change that is **To check**
+
+This happens when the answer from the app was lost after the change may have reached it. Liaison never guesses, because a second send could count the units twice. The badge says where to look: the app's history for that row, where every change carries the row's link (in the shop, the stock adjustment names it). Then the table's owner, or someone who holds the app's access, answers:
+
+- **It was applied**: Liaison records that the app took the change and sends nothing again.
+- **It was not applied**: the row is applied again.
+
+Each answer asks for a confirmation. Other readers see the explanation only.
 
 ## React to a change
 
@@ -212,11 +262,13 @@ Signed-in requests, with your own access, under `/api/dashboards/tables`:
 | `GET /:id` | One table: `columns`, `droppedKeys`, `agentWritesNeedApproval`, `orgAccess`, `myRole` (`viewer`, `editor`, `owner`), `rowCount`, `version`. |
 | `PATCH /:id` | Change it: `{ ifVersion, name?, description?, agentWritesNeedApproval?, columns?: { add?, rename?, setChoices?, drop? } }`. |
 | `DELETE /:id` | Delete it and its rows. |
-| `GET /:id/rows` | A page of rows: `?limit=` (50), `?cursor=`, `?sort=<column key or updated_at>`, `?dir=asc\|desc`, `?q=` (text in a cell). `columnNotes` says why a lookup or rollup column is empty. |
+| `GET /:id/rows` | A page of rows: `?limit=` (50), `?cursor=`, `?sort=<column key or updated_at>`, `?dir=asc\|desc`, `?q=` (text in a cell). `columnNotes` says why a lookup, rollup or formula column is empty; `cellNotes` names the lookup cells with no match, by row id and column key. |
 | `POST /:id/rows` | `{ ops: [{ op: "add", cells } \| { op: "update", id, ifVersion, cells } \| { op: "delete", id, ifVersion }] }`, up to 50, all or none. |
 | `GET /:id/changes` | The history, newest first: `?rowId=`, `?limit=`, `?cursor=`. Each change says whether it can be undone. |
 | `POST /:id/changes/:changeId/undo` | Undo one change. |
 | `GET /:id/sharing`, `PUT /:id/sharing` | Who sees it, as for a dashboard. |
+| `GET /:id/sync/held` | Every change waiting for the owner, with all its rows: `{ sets: [{ changeSet, count, rows: [{ rowId, ruleId, applied, desired, cells }] }] }`. |
+| `POST /:id/sync/resolve` | Settle a change whose outcome is unknown, after checking the app's history: `{ ruleId, rowId, outcome: "applied" \| "not_applied" }`. The owner, or someone holding the app's access. |
 | `GET /link-search` | Records to link: `?app=&entityType=&q=`, or the rows of a table with `?table=<id>`, answers `{ items: [{ id, label, app, entityType }] }`. |
 
 A refusal answers `{ error: { code, message, details? } }` with `code` one of `invalid_cell` (422, `details.column`), `version_conflict` (409, `details.current` is the row now), `not_found` (404), `forbidden` (403), `limit` (422), `invalid_request` (400) or `conflict` (409, a table of that name exists). A table holds at most 100,000 rows of at most 256 KB each.

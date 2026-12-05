@@ -9,13 +9,15 @@ import { type Component, createSignal, For, Match, onMount, Show, Switch } from 
 import { cn } from "~/lib/cn"
 import { useI18n } from "~/modules/i18n/i18n-context"
 import { useApi } from "~/modules/shell/ApiContext"
+import { tabStore } from "~/modules/shell/tab-store"
 import { Skeleton } from "~/ui/Skeleton"
 import { EditableTableBlock } from "./blocks/EditableTableBlock"
 import { RowHistoryPanel } from "./blocks/RowHistoryPanel"
 import { getTable, type TableInfo, type TablesApi } from "./dashboards-client"
 import { TableSettings } from "./TableSettings"
 import { backingName } from "./table-backing"
-import { rememberTable } from "./tables-store"
+import { rememberTable, TABLE_TAB_TYPE } from "./tables-store"
+import { queryOf } from "./time-range"
 
 type PageTab = "grid" | "settings" | "history"
 const TABS: PageTab[] = ["grid", "settings", "history"]
@@ -28,6 +30,14 @@ export const TablePage: Component<{ entityId: string }> = (props) => {
   const [gridKey, setGridKey] = createSignal(0)
 
   const api = useApi() as unknown as TablesApi
+  // A link to one row (`/tables/<id>?row=<rowId>`, the reference an app's history shows for a
+  // change a sync rule made): the grid opens on that row's page with the row marked.
+  const focusRowId = () => {
+    const tab = tabStore.tabs.find(
+      (t) => t.type === TABLE_TAB_TYPE && t.entityId === props.entityId,
+    )
+    return new URLSearchParams(queryOf(tab?.routePath)).get("row") ?? undefined
+  }
   // A read that started before a newer change landed (the first read, slow, answering after
   // a column was added) is older than what the page holds: it is dropped, never shown over it.
   const seen = (t: TableInfo) => {
@@ -42,7 +52,11 @@ export const TablePage: Component<{ entityId: string }> = (props) => {
     void getTable(api, props.entityId)
       .then((t) => {
         seen(t)
-        if (t.columns.length === 0 && (t.myRole === "editor" || t.myRole === "owner")) {
+        if (
+          t.columns.length === 0 &&
+          !focusRowId() &&
+          (t.myRole === "editor" || t.myRole === "owner")
+        ) {
           setTab("settings")
         }
       })
@@ -106,6 +120,7 @@ export const TablePage: Component<{ entityId: string }> = (props) => {
               tableId={props.entityId}
               reloadKey={gridKey()}
               onTable={seen}
+              focusRowId={focusRowId()}
               testid="table-page-grid"
             />
           </Match>

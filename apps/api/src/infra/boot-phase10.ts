@@ -32,6 +32,10 @@ import { registerStateMaterializerScheduledJob } from "~/modules/attention/state
 import { registerTranslatorConsumer } from "~/modules/attention/translator"
 import { registerCallJobs } from "~/modules/calls/jobs"
 import { wireRestrictedAccessFollow } from "~/modules/client-actions/restricted-follow"
+import {
+  registerTableSyncConsumers,
+  registerTableSyncJobs,
+} from "~/modules/dashboards/tables/sync-ledger"
 import { demoSpendBootCheck, registerDemoPriceCheckSingleton } from "~/modules/demo/demo-alerts"
 import { isDemoModeEnabled } from "~/modules/demo/demo-mode"
 import { registerReplayResumeSingleton } from "~/modules/demo/replay/resume"
@@ -661,6 +665,10 @@ export async function runPhase10Boot(): Promise<void> {
   await registerOrphanGcScheduledJob()
   // Calls: ring expiry, the stale-call sweep, the leader's media server probe.
   await registerCallJobs()
+  // Table sync rules: the consumer recording what rows ask for, the job and its sweep, the
+  // approval follow-up (dashboards/tables/sync-ledger.ts).
+  registerTableSyncConsumers()
+  await registerTableSyncJobs()
   await registerImportUploadReaper()
   void warnOnImportUploadCors()
   log.info("Phase 10 boot: orphan gc registered")

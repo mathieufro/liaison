@@ -18,7 +18,7 @@ describe("needsQueueFacts", () => {
       needsQueueFacts({
         id: "s1",
         document_ref: "inv-1",
-        queue_facts: { items: 2, products: "2xET2", parcels: [] },
+        queue_facts: { items: 2, products: "2xK1", parcels: [] },
       }),
     ).toBe(false)
   })
@@ -62,7 +62,7 @@ describe("hasWrongReturnCategory", () => {
       needsQueueFacts({
         id: "s1",
         document_ref: "inv-1",
-        queue_facts: { category: "sale", items: 2, products: "2xET2" },
+        queue_facts: { category: "sale", items: 2, products: "2xK1" },
       }),
     ).toBe(false)
   })
@@ -77,7 +77,7 @@ describe("missesProducts", () => {
   })
 
   it("leaves a complete snapshot, and one that genuinely knows neither, alone", () => {
-    expect(missesProducts({ items: 3, products: "2xET2" })).toBe(false)
+    expect(missesProducts({ items: 3, products: "2xK1" })).toBe(false)
     expect(missesProducts({ items: null, products: null })).toBe(false)
   })
 })

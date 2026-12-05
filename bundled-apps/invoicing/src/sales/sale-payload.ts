@@ -102,6 +102,7 @@ export function orderPaidPayloadFromSale(sale: Sale): OrderPaidPayload {
           ? "paid"
           : sale.paid.status,
     po_number: refs.po_number ?? null,
+    ...(refs.sales_channel ? { sales_channel: refs.sales_channel } : {}),
     total_price_minor: sale.totals.total_minor,
     currency: sale.currency,
     customer: hasBuyer(sale)

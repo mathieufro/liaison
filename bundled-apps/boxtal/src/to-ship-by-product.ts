@@ -5,8 +5,8 @@
 // the open orders still need, next to stock or production figures.
 //
 // The codes are the ones the worklist's products column shows: each row's products summary goes
-// through `resolveProductCodes` with the org's product-code mapping, so a retail sku and its
-// wholesale variant land on the same code. A partially shipped order counts only its remaining
+// through the kernel's product-code resolver (`kernel:product_codes_resolve`, the org's one set of
+// rules and per-sku codes), so a retail sku and its wholesale variant land on the same code. A partially shipped order counts only its remaining
 // lines, because its cached summary is the remaining batch's. A summary that is not a quantity list
 // (an order-less row with no goods lines, "-") contributes nothing.
 //
@@ -15,12 +15,13 @@
 import type { BoxtalToolCtx } from "./ctx"
 import { type PrepRow, prepList } from "./prep"
 import {
-  EMPTY_PRODUCT_CODE_CONFIG,
-  type ProductCodeConfig,
-  resolveProductCodes,
+  IDENTITY_CODE_BOOK,
+  loadProductCodeBook,
+  mergeProductCodes,
+  type ProductCodeBook,
   sortByProductRank,
-} from "./product-codes"
-import { loadProductCodeConfig } from "./settings"
+  summaryTokens,
+} from "./products-summary"
 
 export interface ToShipByProductRow {
   /** Short product code, as the worklist's products column shows it. */
@@ -54,12 +55,12 @@ export type ToShipSourceRow = Pick<PrepRow, "products"> &
  */
 export function aggregateToShipByProduct(
   rows: readonly ToShipSourceRow[],
-  config: ProductCodeConfig = EMPTY_PRODUCT_CODE_CONFIG,
+  book: ProductCodeBook = IDENTITY_CODE_BOOK,
 ): { rows: ToShipByProductRow[]; total_units: number } {
   const byCode = new Map<string, ToShipByProductRow>()
   for (const row of rows) {
     if (row.partially_shipped && row.remaining_units === 0) continue
-    for (const { code, qty } of resolveProductCodes(row.products, config)) {
+    for (const { code, qty } of mergeProductCodes(row.products, book)) {
       if (!(qty > 0)) continue
       const existing = byCode.get(code)
       if (existing) {
@@ -75,7 +76,7 @@ export function aggregateToShipByProduct(
     const ub = b.code.toUpperCase()
     return ua < ub ? -1 : ua > ub ? 1 : 0
   })
-  const out = sortByProductRank(alphabetical, config)
+  const out = sortByProductRank(alphabetical, book)
   return { rows: out, total_units: out.reduce((s, r) => s + r.units, 0) }
 }
 
@@ -84,7 +85,11 @@ export async function toShipByProduct(
   ctx: BoxtalToolCtx,
   now: () => Date = () => new Date(),
 ): Promise<ToShipByProductResult> {
-  const [list, config] = await Promise.all([prepList(ctx, {}), loadProductCodeConfig(ctx)])
-  const { rows, total_units } = aggregateToShipByProduct(list.rows, config)
+  const list = await prepList(ctx, {})
+  const book = await loadProductCodeBook(
+    ctx,
+    list.rows.flatMap((r) => summaryTokens(r.products)),
+  )
+  const { rows, total_units } = aggregateToShipByProduct(list.rows, book)
   return { rows, total_units, as_of: now().toISOString(), truncated: list.truncated === true }
 }

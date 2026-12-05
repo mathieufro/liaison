@@ -303,6 +303,11 @@ function joinLegacyQuery(target: string, search: string): string {
 export function legacyRedirectFor(pathname: string): string | Promise<string | null> | null {
   const path = pathname.length > 1 ? pathname.replace(/\/$/, "") : pathname
 
+  // `/tables/:id` is the address a table row's link carries outside the app (an app's history
+  // names the row a sync rule changed as `<base>/tables/<id>?row=<rowId>`): the table's page.
+  const table = /^\/tables\/([^/]+)$/.exec(path)
+  if (table) return `/dashboard-table/${table[1]!}`
+
   const chat = /^\/agent\/chat\/([^/]+)$/.exec(path)
   if (chat) {
     const entityId = decodeURIComponent(chat[1]!)

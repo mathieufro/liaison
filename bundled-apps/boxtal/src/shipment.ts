@@ -635,7 +635,7 @@ function getEnvelopeMissed(env: { status?: unknown; result?: unknown }): boolean
 }
 
 /**
- * Search-resolve a NON-UUID draft `document_ref` (an invoice NUMBER like "EMB-2026-8201", a human
+ * Search-resolve a NON-UUID draft `document_ref` (an invoice NUMBER like "ACME-2026-8201", a human
  * reference, or a Shopify ORDER reference like "#2357") to the invoice's canonical id, via
  * documents_search. The agent — especially a flash-lite ROUTINE TICK executing a terse authored prompt —
  * very commonly hands the NUMBER/order-ref instead of the UUID (BL-228/BL-208, and the l712

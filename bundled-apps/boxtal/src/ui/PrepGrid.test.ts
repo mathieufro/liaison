@@ -54,7 +54,7 @@ function makeRow(overrides: Partial<PrepRow> = {}): PrepRow {
     customer: "Alice Example",
     destination: "US",
     order_tags: ["vip"],
-    products: "1xES, 1xET2",
+    products: "1xES, 1xK1",
     grand_total_minor: 83880,
     currency: "EUR",
     parcels: [{ length: 30, width: 20, height: 15, weight: 2.4 }],
@@ -168,11 +168,11 @@ describe("formatMoneyMinor", () => {
 describe("productsSummaryList", () => {
   it("derives sorted, de-duplicated product tokens across rows", () => {
     const rows = [
-      makeRow({ products: "1xES, 2xET2" }),
+      makeRow({ products: "1xES, 2xK1" }),
       makeRow({ document_ref: "doc-2", products: "3xES" }),
       makeRow({ document_ref: "doc-3", products: "-" }),
     ]
-    expect(productsSummaryList(rows)).toEqual(["ES", "ET2"])
+    expect(productsSummaryList(rows)).toEqual(["ES", "K1"])
   })
   it("empty when every row has no resolvable products", () => {
     expect(productsSummaryList([makeRow({ products: "-" })])).toEqual([])
@@ -222,8 +222,8 @@ describe("matchesPrepFilter", () => {
     expect(matchesPrepFilter(row, { ...base, tag: "wholesale" })).toBe(false)
   })
   it("filters by product substring", () => {
-    const row = makeRow({ products: "1xES, 1xET2" })
-    expect(matchesPrepFilter(row, { ...base, product: "ET2" })).toBe(true)
+    const row = makeRow({ products: "1xES, 1xK1" })
+    expect(matchesPrepFilter(row, { ...base, product: "K1" })).toBe(true)
     expect(matchesPrepFilter(row, { ...base, product: "ZZZ" })).toBe(false)
   })
   it("filters by free-text search across invoice/order/customer/destination", () => {
@@ -1204,7 +1204,7 @@ describe("no standalone Packages column", () => {
   })
 
   // The two content defects the owner read off the prod row on 2026-09-08:
-  // `2xEMB-ET2-BLACK-B2B, ... , 1xEMB-ET2-BLACK-B2B` over nine wrapped lines. The arithmetic is
+  // `2xEMB-K1-BLACK-B2B, ... , 1xEMB-K1-BLACK-B2B` over nine wrapped lines. The arithmetic is
   // proved in product-codes.test.ts; what this pins is that the CELL goes through it, and that
   // the raw summary is still the fallback for a string that is not a quantity list.
   it("renders the products cell through the resolver, never the raw summary", () => {
@@ -1216,9 +1216,7 @@ describe("no standalone Packages column", () => {
     expect(cell).toContain("productChipLabel(entry.code)")
     // "-" and "2 parcels" are not quantity lists: they print as they are.
     expect(cell).toContain("fallback={row.products}")
-    expect(src).toContain(
-      "const productCodes = createMemo(() => resolveProductCodes(row.products))",
-    )
+    expect(src).toContain("const productCodes = createMemo(() => mergeProductCodes(row.products))")
   })
 
   // The affordance the owner asked for on the collapsed offer selector: "need some kind of down

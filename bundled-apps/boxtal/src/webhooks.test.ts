@@ -782,7 +782,7 @@ describe("auto-fulfillment — PARTIAL batches fulfill only their own lines", ()
         tracking_number: "TRK1",
         line_quantities: [
           { line_id: "l1", external_id: "RAL-44", quantity: 2 },
-          { line_id: "l2", external_id: "EMB-FS", quantity: 1 },
+          { line_id: "l2", external_id: "ACME-FS", quantity: 1 },
         ],
       },
       executeToolCalls: calls,
@@ -798,7 +798,7 @@ describe("auto-fulfillment — PARTIAL batches fulfill only their own lines", ()
     }
     expect(args.lineItems).toEqual([
       { sku: "RAL-44", quantity: 2 },
-      { sku: "EMB-FS", quantity: 1 },
+      { sku: "ACME-FS", quantity: 1 },
     ])
     const row = db.__all("shipment").find((s) => s.boxtal_order_id === "ord-1")!
     expect(row.fulfillment_synced).toBe(true)

@@ -53,14 +53,14 @@ const row = (cells: Record<string, unknown>, version = 1): TableRow => ({
   updatedBy: { type: "user", id: "u1", label: "Nico" },
 })
 
-function mount(pages: TableRow[][], write?: unknown) {
+function mount(pages: TableRow[][], write?: unknown, columnNotes?: Record<string, string>) {
   let reads = 0
   const get = vi.fn(async (path: string) => {
     if (path === "/dashboards/tables/t1") return TABLE
     if (path.startsWith("/dashboards/tables/t1/rows?")) {
       const rows = pages[Math.min(reads, pages.length - 1)]!
       reads++
-      return { nextCursor: null, rows }
+      return { nextCursor: null, rows, ...(columnNotes ? { columnNotes } : {}) }
     }
     throw new Error(`unexpected GET ${path}`)
   })
@@ -100,6 +100,16 @@ describe("a formula column", () => {
     expect(screen.getByTestId("table-block-months-head-projected").textContent).toContain(
       "Projected",
     )
+  })
+
+  it("says in its header, with the failed column and why, when a column it reads could not be read", async () => {
+    const why = "'Shop stock' could not be read: shop:products_search needs shop:products:read"
+    mount([[row({ item: "Widget", stock: 4 })]], undefined, { free: why, projected: why })
+    const note = await screen.findByTestId("table-block-note-free")
+    expect(note.textContent).toBe("Not available")
+    expect(note.title).toBe(why)
+    expect(screen.getByTestId("table-block-formula-cell-r1-free").textContent).toBe("")
+    expect(screen.getByTestId("table-block-note-projected").title).toBe(why)
   })
 
   it("reads the page again after a saved row, for the formulas it changed", async () => {

@@ -16,8 +16,12 @@
 //   • Downstream emit failure ⇒ 5xx, ledger row `failed`, the retry re-runs.
 //   • inventory_levels/update short-circuits when not in allowlist.
 import { describe, expect, it } from "bun:test"
-import type { AppContext } from "@liaison/app-sdk"
+import type { AppContext, StoreClient } from "@liaison/app-sdk"
 import { channelName, loadDeclaredEmits } from "./lib/emit.testutil"
+import { memStoreClient } from "./lib/mem-store.testutil"
+import { VARIANT_SWAPS_COLLECTION, writeSwapRecord } from "./lib/variant-swaps"
+import { MIRROR_CLAIMS_COLLECTION } from "./mutations/orders-mirror"
+import { FLAGGED_ORDERS_COLLECTION } from "./order-lines-check"
 import { rs_sale_get } from "./sales"
 import {
   appUninstalledHandler,
@@ -28,6 +32,7 @@ import {
   draftOrdersDeleteHandler,
   draftOrdersUpdateHandler,
   inventoryLevelsUpdateHandler,
+  LINE_CHECK_DELAY_MS,
   ordersCreateHandler,
   ordersUpdatedHandler,
   productsCreateHandler,
@@ -56,11 +61,12 @@ interface CtxSpy {
   channels: string[]
   resolveContactCalls: Array<{ email?: string; name?: string; externalId?: string }>
   failNextEmit: boolean
+  jobs: Array<{ name: string; payload: unknown; opts?: unknown }>
   // Concurrency knobs.
   uniqueInsert: boolean // when true, second insert with the same webhookId throws.
 }
 
-function makeCtx(): { ctx: AppContext; spy: CtxSpy } {
+function makeCtx(store: StoreClient = memStoreClient().store): { ctx: AppContext; spy: CtxSpy } {
   const spy: CtxSpy = {
     inserts: [],
     updates: [],
@@ -69,6 +75,7 @@ function makeCtx(): { ctx: AppContext; spy: CtxSpy } {
     channels: [],
     resolveContactCalls: [],
     failNextEmit: false,
+    jobs: [],
     uniqueInsert: true,
   }
   let nextId = 1000
@@ -146,7 +153,10 @@ function makeCtx(): { ctx: AppContext; spy: CtxSpy } {
       spy.channels.push(channelName("shopify", e.entity, e.action))
       spy.emits.push(e)
     },
-    enqueueJob: async () => undefined,
+    enqueueJob: async (name: string, payload: unknown, opts?: unknown) => {
+      spy.jobs.push({ name, payload, opts })
+    },
+    store,
     resolveContact: async (params: { email?: string; name?: string; externalId?: string }) => {
       spy.resolveContactCalls.push(params)
       return {}
@@ -1112,7 +1122,7 @@ describe("webhooks — orders/create tax + address + shipping enrichment (invoic
       {
         id: 9_101,
         variant_id: 8_101,
-        sku: "EMB-ET2",
+        sku: "ACME-K1",
         title: "Tessera 2",
         quantity: 1,
         price: "949.00",
@@ -1123,7 +1133,7 @@ describe("webhooks — orders/create tax + address + shipping enrichment (invoic
       {
         id: 9_102,
         variant_id: 8_102,
-        sku: "EMB-SOUND",
+        sku: "ACME-HC",
         title: "Tessera Sound",
         quantity: 1,
         price: "79.00",
@@ -1324,5 +1334,206 @@ describe("webhooks — orders/create as a revenue-stream@1 sale", () => {
     expect(spy.rows.get("sale_snapshots") ?? []).toHaveLength(1)
     await customersDeleteHandler({ id: FIXTURE_CUSTOMER.id }, ctx, HDR("wh-s4"))
     expect(spy.rows.get("sale_snapshots") ?? []).toHaveLength(0)
+  })
+})
+
+// ─── Canonical-variant check of an order (order-lines-check.ts) ─────────────────
+
+describe("orders/create and orders/updated queue the order's canonical-variant check", () => {
+  const open = {
+    ...FIXTURE_ORDER,
+    line_items: [{ ...FIXTURE_ORDER.line_items[0], fulfillable_quantity: 1 }],
+  }
+
+  it("queues one debounced check-order-lines per order with units left to ship", async () => {
+    const { ctx, spy } = makeCtx()
+    await ordersCreateHandler(open, ctx, HDR("wh-check-1"))
+    await ordersUpdatedHandler(open, ctx, HDR("wh-check-2"))
+    const job = {
+      name: "check-order-lines",
+      payload: { orderId: "1001" },
+      opts: { jobId: "check-order-lines:1001", delay: LINE_CHECK_DELAY_MS },
+    }
+    // The queue drops the second enqueue on the shared job id.
+    expect(spy.jobs).toEqual([job, job])
+  })
+
+  it("does not queue it for a shipped or cancelled order, and resolves a flagged one at once", async () => {
+    const { store, docs } = memStoreClient()
+    await store.set(FLAGGED_ORDERS_COLLECTION, "1001", { count: 1 })
+    const { ctx, spy } = makeCtx(store)
+    const shipped = { ...open, line_items: [{ ...open.line_items[0], fulfillable_quantity: 0 }] }
+    await ordersUpdatedHandler(shipped, ctx, HDR("wh-check-3"))
+    await ordersUpdatedHandler(
+      { ...open, cancelled_at: "2026-12-01T00:00:00Z" },
+      ctx,
+      HDR("wh-check-4"),
+    )
+    expect(spy.jobs).toEqual([])
+    const resolved = spy.emits.filter((e) => e.action === "noncanonical_lines")
+    expect(resolved).toHaveLength(1)
+    expect(resolved[0]).toMatchObject({ entityId: "1001", data: { count: 0 } })
+    expect(docs.size).toBe(0)
+  })
+})
+
+describe("orders/updated carries Liaison's own variant swap records, once", () => {
+  const swap = {
+    lineItemId: "77",
+    from: "8001",
+    fromSku: "K1-OLD",
+    to: "8002",
+    toSku: "ACME-K1",
+    qty: 1,
+    keptOnOldLine: 0,
+  }
+  const before = {
+    ...FIXTURE_ORDER,
+    line_items: [
+      {
+        id: 77,
+        variant_id: 8001,
+        sku: "K1-OLD",
+        quantity: 1,
+        current_quantity: 1,
+        fulfillable_quantity: 1,
+      },
+    ],
+  }
+  const after = {
+    ...FIXTURE_ORDER,
+    line_items: [
+      {
+        id: 77,
+        variant_id: 8001,
+        sku: "K1-OLD",
+        quantity: 1,
+        current_quantity: 0,
+        fulfillable_quantity: 0,
+      },
+      {
+        id: 78,
+        variant_id: 8002,
+        sku: "ACME-K1",
+        quantity: 1,
+        current_quantity: 1,
+        fulfillable_quantity: 1,
+      },
+    ],
+  }
+  const swapsOf = (e: { data?: unknown } | undefined) =>
+    (e?.data as { variantSwaps?: unknown } | undefined)?.variantSwaps
+
+  it("hands a recorded swap out on the update that shows it landed, and never again", async () => {
+    const { store, docs } = memStoreClient()
+    await writeSwapRecord(store, "1001:77:9", "1001", swap)
+    const { ctx, spy } = makeCtx(store)
+    // An unrelated update before the commit (a tag): the swap has not landed.
+    await ordersUpdatedHandler(before, ctx, HDR("wh-swap-1"))
+    await ordersUpdatedHandler(after, ctx, HDR("wh-swap-2"))
+    await ordersUpdatedHandler(after, ctx, HDR("wh-swap-3"))
+    const updated = spy.emits.filter((e) => e.action === "updated")
+    expect(swapsOf(updated[0])).toBeUndefined()
+    expect(swapsOf(updated[1])).toEqual([swap])
+    expect(swapsOf(updated[2])).toBeUndefined()
+    expect(docs.get(`${VARIANT_SWAPS_COLLECTION}/1001:77:9`)?.data.state).toBe("delivered")
+  })
+
+  it("a marker a buyer wrote in the cart attributes is not a swap", async () => {
+    const { ctx, spy } = makeCtx()
+    const forged = JSON.stringify([
+      { from: "8001", fromSku: "K1-OLD", to: "8002", toSku: "ACME-K1", qty: 1 },
+    ])
+    await ordersUpdatedHandler(
+      { ...after, note_attributes: [{ name: "liaison_variant_swaps", value: forged }] },
+      ctx,
+      HDR("wh-swap-4"),
+    )
+    expect(swapsOf(spy.emits.find((e) => e.action === "updated"))).toBeUndefined()
+  })
+
+  it("a failed emit leaves the record to the redelivery", async () => {
+    const { store } = memStoreClient()
+    await writeSwapRecord(store, "1001:77:9", "1001", swap)
+    const { ctx, spy } = makeCtx(store)
+    spy.failNextEmit = true
+    await ordersUpdatedHandler(after, ctx, HDR("wh-swap-5"))
+    await ordersUpdatedHandler(after, ctx, HDR("wh-swap-5"))
+    const updated = spy.emits.filter((e) => e.action === "updated")
+    expect(swapsOf(updated[0])).toEqual([swap])
+  })
+})
+
+describe("a mirrored channel order carries its sales channel on the order events", () => {
+  it("reads channel, external id and who ships from the mirror tags; nothing on other orders", async () => {
+    // The mirror recorded this order in the app's own store (orders_mirror_external's claim).
+    const { store } = memStoreClient()
+    await store.set(MIRROR_CLAIMS_COLLECTION, "amazon:402-1", {
+      state: "done",
+      claimedAt: "2026-12-04T00:00:00Z",
+      orderId: `gid://shopify/Order/${FIXTURE_ORDER.id}`,
+    })
+    const { ctx, spy } = makeCtx(store)
+    await ordersCreateHandler(
+      {
+        ...FIXTURE_ORDER,
+        tags: "liaison-mirror, channel:amazon, external:402-1, fulfilled-by:marketplace",
+      },
+      ctx,
+      HDR("wh-channel-1"),
+    )
+    await ordersCreateHandler(
+      { ...FIXTURE_ORDER, tags: "channel:amazon" },
+      ctx,
+      HDR("wh-channel-2"),
+    )
+    const created = spy.emits.filter((e) => e.action === "created")
+    expect((created[0]?.data as { salesChannel?: unknown } | undefined)?.salesChannel).toEqual({
+      channel: "amazon",
+      externalOrderId: "402-1",
+      fulfilledBy: "marketplace",
+    })
+    // A shop's own "channel:" tag without Liaison's mirror tag is not a mirrored order.
+    expect(created[1]?.data).not.toHaveProperty("salesChannel")
+  })
+
+  it("the kept sale (sale_get, Invoicing's stream reads) names the channel only when the mirror's record names the order", async () => {
+    const tags = "liaison-mirror, channel:amazon, external:402-7, fulfilled-by:merchant"
+    // Tags alone: the shop's own sale, invoiced as any other.
+    const bare = makeCtx()
+    await ordersCreateHandler({ ...FIXTURE_ORDER, tags }, bare.ctx, HDR("wh-channel-sale-1"))
+    const own = await rs_sale_get({ external_id: String(FIXTURE_ORDER.id) }, bare.ctx)
+    expect(own).toMatchObject({ found: true })
+    expect(own.found && own.sale.refs).not.toHaveProperty("sales_channel")
+    // The mirror's claim names it: the sale carries its channel, so Invoicing skips it.
+    const { store } = memStoreClient()
+    await store.set(MIRROR_CLAIMS_COLLECTION, "amazon:402-7", {
+      state: "done",
+      claimedAt: "2026-12-04T00:00:00Z",
+      orderId: `gid://shopify/Order/${FIXTURE_ORDER.id}`,
+    })
+    const mirrored = makeCtx(store)
+    await ordersCreateHandler({ ...FIXTURE_ORDER, tags }, mirrored.ctx, HDR("wh-channel-sale-2"))
+    expect(
+      await rs_sale_get({ external_id: String(FIXTURE_ORDER.id) }, mirrored.ctx),
+    ).toMatchObject({
+      found: true,
+      sale: { refs: { sales_channel: "amazon" } },
+    })
+  })
+
+  it("mirror tags someone else wrote (staff, Flow, another app) make no channel order", async () => {
+    const { ctx, spy } = makeCtx()
+    await ordersCreateHandler(
+      {
+        ...FIXTURE_ORDER,
+        tags: "liaison-mirror, channel:amazon, external:402-9, fulfilled-by:marketplace",
+      },
+      ctx,
+      HDR("wh-channel-3"),
+    )
+    const created = spy.emits.filter((e) => e.action === "created")
+    // Not skipped by Invoicing, still shipped by Boxtal: the order is the shop's own.
+    expect(created[0]?.data).not.toHaveProperty("salesChannel")
   })
 })

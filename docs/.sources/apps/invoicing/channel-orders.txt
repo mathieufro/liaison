@@ -1,0 +1,3 @@
+A mirrored channel order (channel:<name>) is not invoiced -> bundled-apps/invoicing/src/handlers/shopify-order-paid.ts (issueOrderFlow, Step 2)
+invoiceChannels setting lists the channels to invoice -> bundled-apps/invoicing/app.manifest.json (configKeys); bundled-apps/invoicing/src/handlers/shopify-order-paid.ts (invoicedChannels)
+Still reaches the Boxtal worklist when the merchant ships it -> bundled-apps/boxtal/src/orders.ts (isWorklistOrder, buildCandidate)

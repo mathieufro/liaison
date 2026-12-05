@@ -117,6 +117,44 @@ describe("table", () => {
       meta: { sourceRows: 5, truncated: true, skippedRows: 0 },
     })
   })
+
+  test("a dashboard table source's notes follow the shown columns and the sorted rows", () => {
+    const rows = [
+      { id: "r1", code: "K1", stock: null, dispo: null },
+      { id: "r2", code: "HC", stock: 4, dispo: null },
+      { id: "r3", code: "ZZ", stock: null, dispo: null },
+    ]
+    const out = transformBlock(
+      "table",
+      {
+        columns: [
+          { field: "code", label: "Code" },
+          { field: "stock", label: "Stock" },
+          { field: "dispo", label: "Available" },
+        ],
+        sort: { field: "code", dir: "asc" },
+        limit: 2,
+      },
+      rows,
+      {
+        columnNotes: { dispo: "'Shop' could not be read: timeout", hidden: "not shown" },
+        cellNotes: { r1: { stock: "no match for K1" }, r3: { stock: "no match for ZZ" } },
+      },
+    )
+    if (out.kind !== "table") throw new Error("expected a table")
+    // HC, K1 (ZZ is past the limit): only the shown column's note, cell notes by row index.
+    expect(out.rows.map((r) => r.code)).toEqual(["HC", "K1"])
+    expect(out.notes).toEqual({ dispo: "'Shop' could not be read: timeout" })
+    expect(out.cellNotes).toEqual([null, { stock: "no match for K1" }])
+  })
+
+  test("no notes: the table carries no notes fields", () => {
+    const out = transformBlock("table", { columns: [{ field: "id", label: "Order" }] }, orders, {
+      cellNotes: { nope: { id: "x" } },
+    })
+    expect(out).not.toHaveProperty("notes")
+    expect(out).not.toHaveProperty("cellNotes")
+  })
 })
 
 describe("bar and line", () => {
