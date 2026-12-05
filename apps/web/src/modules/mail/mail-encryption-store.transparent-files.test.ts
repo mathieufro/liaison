@@ -50,6 +50,7 @@ describe("makeMailboxTransparent: attachments", () => {
     expect(upload?.path).not.toContain("?")
     for (const p of posts) {
       expect(p.path).not.toContain(CK)
+      expect(p.path).not.toContain(FK)
       expect(p.path).not.toContain(encodeURIComponent(CK))
       expect(p.path).not.toContain(encodeURIComponent(FK))
     }

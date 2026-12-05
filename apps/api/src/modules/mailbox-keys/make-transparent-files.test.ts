@@ -288,6 +288,13 @@ describe("making a private mailbox transparent: attachments", () => {
     )
     expect(queryForm.status).toBe(400)
     results.push({ status: queryForm.status, resealed: undefined })
+    // A key sent as a file part instead of a text field.
+    const keyAsFile = new FormData()
+    keyAsFile.set("ck", new Blob([ck]), "ck")
+    keyAsFile.set("fk", realKey)
+    keyAsFile.set("file", new Blob([new Uint8Array(REAL_BYTES)]), "file")
+    const keyAsFileRes = await app.request(path, { method: "POST", body: keyAsFile })
+    expect(keyAsFileRes.status).toBe(400)
     console.log("forged attachment attempts", JSON.stringify(results))
     for (const r of results) expect(r.resealed === true).toBe(false)
 

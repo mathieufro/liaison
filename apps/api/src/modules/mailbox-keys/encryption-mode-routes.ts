@@ -83,28 +83,45 @@ function toHttp(err: unknown): never {
 /** One attachment, opened by the owner's browser: at most what it may open. */
 const MAX_FILE_BYTES = 25 * 1024 * 1024
 
+/** The part of FormData the route reads (Bun's and the DOM's types differ). */
+interface FormDataLike {
+  get(name: string): string | Blob | null
+}
+
 /**
  * POST .../make-transparent/files/:fileId reads a multipart/form-data body:
  * `ck` and `fk` text fields and one `file` part. Anything else is a 400 that
  * names the field, never its value.
  */
-async function readTransparentFileForm(
-  request: Request,
-): Promise<{ contentKeyWrapped: string; fieldKey: string; file: Blob }> {
-  if (
-    !(request.headers.get("content-type") ?? "").toLowerCase().startsWith("multipart/form-data")
-  ) {
+async function readTransparentFileForm(req: {
+  header(name: "content-type"): string | undefined
+  formData(): Promise<FormDataLike>
+}): Promise<{ contentKeyWrapped: string; fieldKey: string; file: Blob }> {
+  if (!(req.header("content-type") ?? "").toLowerCase().startsWith("multipart/form-data")) {
     throw new HTTPException(400, {
       message: "a multipart/form-data body (ck, fk, file) is required",
     })
   }
-  let form: Awaited<ReturnType<Request["formData"]>>
+  let form: FormDataLike
   try {
-    form = await request.formData()
-  } catch {
+    // Hono's cached body: still readable if a middleware read it first.
+    form = await req.formData()
+  } catch (err) {
+    // A refusal raised while reading (the body limit's 413) stays what it is.
+    if (err instanceof HTTPException) throw err
     throw new HTTPException(400, { message: "the multipart body could not be read" })
   }
-  const parsed = transparentFileFields.safeParse({ ck: form.get("ck"), fk: form.get("fk") })
+  const ck = form.get("ck")
+  const fk = form.get("fk")
+  for (const [name, value] of [
+    ["ck", ck],
+    ["fk", fk],
+  ] as const) {
+    if (value !== null && typeof value !== "string") {
+      throw new HTTPException(400, { message: `${name} must be a text field, not a file` })
+    }
+  }
+  const parsed = transparentFileFields.safeParse({ ck, fk })
   if (!parsed.success) {
     const field =
       parsed.error.issues[0]?.path[0] === "fk"
@@ -299,7 +316,7 @@ export const mailboxEncryptionRoutes = new Hono<AppEnv>()
     // file with (`fk`: the server writes the bytes only when they re-seal to
     // the stored object under it). The keys ride in the body, never the URL,
     // so no access log or proxy that records request lines ever holds them.
-    const { contentKeyWrapped, fieldKey, file } = await readTransparentFileForm(c.req.raw)
+    const { contentKeyWrapped, fieldKey, file } = await readTransparentFileForm(c.req)
     if (file.size > MAX_FILE_BYTES) {
       throw new HTTPException(413, { message: "attachment too large to convert here" })
     }
