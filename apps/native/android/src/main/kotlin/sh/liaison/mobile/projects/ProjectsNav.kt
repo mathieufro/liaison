@@ -71,18 +71,21 @@ import sh.liaison.mobile.threads.ThreadsDeps
 
 @Serializable data class ReconcileRoute(val reconciliationId: String)
 
+/** A project's settings: name, description, statuses, fields. */
+@Serializable data class ProjectSettingsRoute(val projectId: String)
+
 /** The routes of this graph, for the shell's tab selection. */
 fun isProjectsRoute(route: Any?): Boolean =
     route is ProjectsHomeRoute || route is ArchivedProjectsRoute || route is NewProjectRoute || route is ProjectRoute ||
         route is NewTaskRoute || route is TaskRoute || route is CapacityRoute || route is TimesheetRoute || route is ReconcileRoute ||
-        route is AutomationsRoute || route is NewAutomationRoute
+        route is ProjectSettingsRoute || route is AutomationsRoute || route is NewAutomationRoute
 
 /** Whether [d] is one of the projects screens (they live under the Work tab). */
 fun isProjectsDestination(d: androidx.navigation.NavDestination): Boolean =
     d.hasRoute(ProjectsHomeRoute::class) || d.hasRoute(ArchivedProjectsRoute::class) || d.hasRoute(NewProjectRoute::class) ||
         d.hasRoute(ProjectRoute::class) || d.hasRoute(NewTaskRoute::class) || d.hasRoute(TaskRoute::class) ||
         d.hasRoute(CapacityRoute::class) || d.hasRoute(TimesheetRoute::class) || d.hasRoute(ReconcileRoute::class) ||
-        d.hasRoute(AutomationsRoute::class) || d.hasRoute(NewAutomationRoute::class)
+        d.hasRoute(ProjectSettingsRoute::class) || d.hasRoute(AutomationsRoute::class) || d.hasRoute(NewAutomationRoute::class)
 
 /** The web path of a project (Copy link, Automations meanwhile on the web). */
 fun projectPath(projectId: String) = "/projects/$projectId"
@@ -174,6 +177,39 @@ fun NavGraphBuilder.projectsGraph(nav: NavController, workspace: WorkspaceModel,
                 ),
             )
         }
+    }
+    composable<ProjectSettingsRoute> { e ->
+        val route = e.toRoute<ProjectSettingsRoute>()
+        val scope = rememberCoroutineScope()
+        val deps = remember(workspace) { ProjectsDeps.of(workspace) }
+        val model = remember(route.projectId) {
+            ProjectSettingsModel(sh.liaison.core.projects.ProjectSettingsClient(workspace.connection.api), route.projectId, scope, offline)
+        }
+        var canWrite by remember { mutableStateOf(false) }
+        LaunchedEffect(model) {
+            model.load()
+            canWrite = runCatching { deps.client.permissions().projectsWrite }.getOrDefault(false)
+        }
+        val state by model.state.collectAsStateWithLifecycle()
+        LaunchedEffect(state.saved) { if (state.saved) nav.popBackStack() }
+        ProjectSettingsScreen(
+            state,
+            canWrite,
+            offline(),
+            ProjectSettingsActions(
+                onBack = { nav.popBackStack() },
+                onRetry = model::load,
+                onEdit = { n, d -> model.edit(n, d) },
+                onSave = model::saveProject,
+                onAdd = model::add,
+                onRelabel = model::relabel,
+                onTerminal = model::setTerminal,
+                onMove = model::move,
+                onDelete = model::delete,
+                onMoveAndDelete = model::moveTasksAndDelete,
+                onCancelDelete = model::cancelDelete,
+            ),
+        )
     }
     composable<CapacityRoute> {
         val scope = rememberCoroutineScope()
@@ -333,6 +369,7 @@ private fun ProjectHost(nav: NavController, workspace: WorkspaceModel, projectId
                 },
                 onAutomations = { nav.navigate(AutomationsRoute(projectId)) },
                 onTimesheet = { nav.navigate(TimesheetRoute(projectId)) },
+                onSettings = { nav.navigate(ProjectSettingsRoute(projectId)) },
                 onSaveLostReason = model::saveLostReason,
                 onDismissLostReason = model::dismissLostReason,
             ),

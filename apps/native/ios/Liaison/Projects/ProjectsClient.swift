@@ -10,6 +10,8 @@ import Foundation
 @MainActor
 protocol ProjectsClient: AnyObject {
     func abilities() async -> ProjectsAbilities
+    /// A project's statuses and fields as the settings screens edit them.
+    var settings: ProjectSettingsService { get }
     /// The signed-in person's user id (Assign to me).
     var meId: String? { get }
 
