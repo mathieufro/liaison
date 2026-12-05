@@ -13,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -281,7 +280,7 @@ fun NewAutomationScreen(
                         var open by remember(label) { mutableStateOf(false) }
                         Box {
                             OutlinedButton(onClick = { open = true }, modifier = Modifier.testTag(AutomationTags.status(label))) { Text(label) }
-                            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                            sh.liaison.mobile.designsystem.LiaisonDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                                 for (s in state.project?.statuses.orEmpty()) {
                                     DropdownMenuItem(text = { Text(s.label) }, onClick = {
                                         open = false
