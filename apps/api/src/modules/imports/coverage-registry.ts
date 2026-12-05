@@ -238,11 +238,6 @@ export const IMPORT_COVERAGE: Readonly<Record<string, CoverageEntry>> = {
     exempt: "config",
     reason: "which issuer bills a connected payments stream, decided and approved in the UI",
   },
-  "app_invoicing.stripe_product_rates": {
-    exempt: "config",
-    reason:
-      "a Stripe product's VAT rate as a person decided it, per issuer, remembered from an approved override and managed in the invoicing settings",
-  },
   "app_invoicing.tax_regimes": {
     exempt: "config",
     reason: "invoicing configuration, set by config apply",
