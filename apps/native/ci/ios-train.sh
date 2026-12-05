@@ -102,8 +102,17 @@ if [ "$signing" = p12 ]; then
   # Not set this way: the nightly's internal-only flag (an Xcode export option); the train
   # never adds a nightly to an external group.
   action=--validate-app; [ "$mode" = upload ] && action=--upload-app
-  run env API_PRIVATE_KEYS_DIR="$(dirname "$ASC_KEY_PATH")" xcrun altool "$action" -f "$ipa" -t ios \
-    --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+  # altool can print "Failed to validate package." and still exit 0: the verdict is its JSON output.
+  altool=(env API_PRIVATE_KEYS_DIR="$(dirname "$ASC_KEY_PATH")" xcrun altool "$action" -f "$ipa" -t ios
+    --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" --output-format json)
+  if [ "${LIAISON_TRAIN_PLAN:-}" = 1 ]; then run "${altool[@]}"; else
+    verdict="$out/altool.json"
+    rc=0; "${altool[@]}" > "$verdict" 2> "$out/altool.err" || rc=$?
+    cat "$out/altool.err" >&2; cat "$verdict"
+    if [ "$rc" -ne 0 ] || grep -q '"product-errors"' "$verdict" || ! grep -q '"success-message"' "$verdict"; then
+      echo "ios-train: altool $action failed (exit $rc)" >&2; exit 1
+    fi
+  fi
   echo "ios-train: $mode done for $LIAISON_RELEASE_TAG (build $LIAISON_BUILD_NUMBER, p12 signing, altool $action)"
   exit 0
 fi

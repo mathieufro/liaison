@@ -61,6 +61,9 @@ describe("ios-train.sh", () => {
     return source.text().then((text) => {
       expect(text).toContain("<key>manageAppVersionAndBuildNumber</key><false/>")
       expect(text).toContain('[[ "$LIAISON_RELEASE_TAG" == nightly-* ]] && internal="<true/>"')
+      // altool can say "Failed to validate package." and exit 0: the JSON verdict decides.
+      expect(text).toContain("--output-format json")
+      expect(text).toContain(`grep -q '"product-errors"' "$verdict"`)
     })
   })
 })
