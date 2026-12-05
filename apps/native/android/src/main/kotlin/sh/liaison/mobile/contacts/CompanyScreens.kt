@@ -42,6 +42,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import sh.liaison.core.contacts.CompanyDuplicate
+import sh.liaison.core.contacts.DuplicateSignal
+import sh.liaison.core.contacts.MergeCandidate
 import sh.liaison.core.contract.ListCompaniesDataItem
 import sh.liaison.core.contract.ListCompaniesDataItemOrgAccess
 import sh.liaison.core.contract.ListContactsDataItem
@@ -190,6 +193,16 @@ data class CompanyDetailActions(
     val onInvite: (String, String) -> Unit = { _, _ -> },
     val onEndAccess: (ListPortalPeopleDataItem) -> Unit = {},
     val onDelete: () -> Unit = {},
+    val onShare: () -> Unit = {},
+    val onMergeWith: () -> Unit = {},
+    val onOpenCompany: (String) -> Unit = {},
+    /** The duplicate panel: "Merge into" (held with Undo), "Keep them separate" (with Undo). */
+    val onMergeDuplicate: () -> Unit = {},
+    val onUndoMerge: () -> Unit = {},
+    val onKeepSeparate: (CompanyDuplicate) -> Unit = {},
+    val onUndoKeep: (CompanyDuplicate) -> Unit = {},
+    /** The company the duplicate merge keeps (this one or the other), for the button's name. */
+    val mergeKeeps: () -> String? = { null },
 )
 
 /** Who may do what on the company screen, from the token's scopes (the server decides every call). */
@@ -220,12 +233,16 @@ fun CompanyDetailScreen(
         onBack = actions.onBack,
         toasts = toasts,
         actions = {
-            if (c != null && can.write) {
+            if (c != null) {
                 IconButton(onClick = { menu = true }, modifier = Modifier.testTag(ContactsTags.COMPANY_MENU)) {
                     Icon(P3Icons.More, contentDescription = stringResource(R.string.contacts_companies_moreActions))
                 }
                 LiaisonDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text(stringResource(R.string.kernel_common_delete)) }, onClick = { menu = false; confirmDelete = true }, modifier = Modifier.testTag(ContactsTags.COMPANY_DELETE))
+                    DropdownMenuItem(text = { Text(stringResource(R.string.contacts_sharing_share)) }, onClick = { menu = false; actions.onShare() }, modifier = Modifier.testTag(ContactsTags.COMPANY_SHARE))
+                    if (can.write) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.contacts_companies_mergeWith)) }, onClick = { menu = false; actions.onMergeWith() }, modifier = Modifier.testTag(ContactsTags.COMPANY_MERGE))
+                        DropdownMenuItem(text = { Text(stringResource(R.string.kernel_common_delete)) }, onClick = { menu = false; confirmDelete = true }, modifier = Modifier.testTag(ContactsTags.COMPANY_DELETE))
+                    }
                 }
             }
         },
@@ -282,6 +299,7 @@ private fun CompanyOverview(c: ListCompaniesDataItem, state: CompanyDetailState,
     var inviting by remember { mutableStateOf(false) }
     var ending by remember { mutableStateOf<ListPortalPeopleDataItem?>(null) }
     LazyColumn(Modifier.fillMaxSize()) {
+        item(key = "duplicate") { DuplicatePanel(state, can, actions) }
         item(key = "visibility") {
             val visibility = when {
                 c.orgAccess != ListCompaniesDataItemOrgAccess.NONE || c.orgWide == true -> R.string.contacts_companies_visibleToTeam
@@ -426,6 +444,116 @@ private fun InviteSheet(onDismiss: () -> Unit, onSend: (String, String) -> Unit)
                 modifier = Modifier.padding(vertical = 16.dp),
                 testTag = ContactsTags.PORTAL_INVITE_SEND,
             )
+        }
+    }
+}
+
+/**
+ * The duplicate panel (web DuplicatePanel): "Looks like the same company as …", why, the other
+ * company's people and deal; Merge into (the established company kept, held a few seconds with
+ * Undo) and Keep them separate (with Undo). Without the write scope it only says so.
+ */
+@Composable
+private fun DuplicatePanel(state: CompanyDetailState, can: CompanyAbilities, actions: CompanyDetailActions) {
+    val holding = state.holding
+    val kept = state.keptApart
+    when {
+        holding != null -> Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag(ContactsTags.COMPANY_MERGE_HOLDING), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.contacts_companies_mergeHolding, holding.first.name, holding.second.name), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            TextButton(onClick = actions.onUndoMerge, modifier = Modifier.testTag(ContactsTags.COMPANY_MERGE_UNDO)) { Text(stringResource(R.string.contacts_companies_undo)) }
+        }
+        kept != null -> Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag(ContactsTags.COMPANY_KEPT), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.contacts_companies_keptSeparate, kept.name), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            TextButton(onClick = { actions.onUndoKeep(kept) }, modifier = Modifier.testTag(ContactsTags.COMPANY_KEPT_UNDO)) { Text(stringResource(R.string.contacts_companies_undo)) }
+        }
+        else -> {
+            val dup = state.duplicates.firstOrNull() ?: return
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag(ContactsTags.COMPANY_DUPLICATE)) {
+                Text(stringResource(R.string.contacts_companies_duplicateTitle, dup.name), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    stringResource(
+                        when (dup.signal) {
+                            DuplicateSignal.SAME_DOMAIN -> R.string.contacts_companies_duplicateSameDomain
+                            DuplicateSignal.SAME_NAME -> R.string.contacts_companies_duplicateSameName
+                            DuplicateSignal.SAME_NAME_AND_DOMAIN -> R.string.contacts_companies_duplicateBoth
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                state.duplicateOther?.let { o ->
+                    val people = pluralStringResource(R.plurals.native_contacts_people, o.peopleCount.toInt(), o.peopleCount.toInt())
+                    val deal = o.openDeal?.title ?: stringResource(R.string.contacts_companies_noOpenDeal)
+                    TextButton(onClick = { actions.onOpenCompany(o.id) }, modifier = Modifier.testTag("${ContactsTags.COMPANY_DUPLICATE}.other")) { Text("${o.name}: $people · $deal") }
+                }
+                if (can.write) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = actions.onMergeDuplicate, enabled = !state.busy, modifier = Modifier.testTag(ContactsTags.COMPANY_DUPLICATE_MERGE)) {
+                            Text(stringResource(R.string.contacts_companies_mergeInto, actions.mergeKeeps() ?: dup.name))
+                        }
+                        TextButton(onClick = { actions.onKeepSeparate(dup) }, enabled = !state.busy, modifier = Modifier.testTag(ContactsTags.COMPANY_DUPLICATE_KEEP)) {
+                            Text(stringResource(R.string.contacts_companies_keepSeparate))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * "Merge with…" (web MergeStrip), a full screen: search the company to keep, pick it, read what
+ * happens (people, deals and discussion move there; this company is deleted), then merge.
+ */
+@Composable
+fun MergeCompanyScreen(
+    company: ListCompaniesDataItem,
+    offline: Boolean,
+    busy: Boolean,
+    search: suspend (String) -> List<MergeCandidate>,
+    onBack: () -> Unit,
+    onConfirm: (MergeCandidate) -> Unit,
+) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var hits by remember { mutableStateOf<List<MergeCandidate>>(emptyList()) }
+    var keep by remember { mutableStateOf<MergeCandidate?>(null) }
+    LaunchedEffect(query) {
+        delay(250)
+        hits = search(query)
+    }
+    ContactsPage(
+        title = stringResource(R.string.contacts_companies_mergeWith),
+        offline = offline,
+        testTag = ContactsTags.MERGE_COMPANY,
+        onBack = { if (keep != null) keep = null else onBack() },
+    ) {
+        val target = keep
+        if (target == null) {
+            Column(Modifier.fillMaxSize()) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    singleLine = true,
+                    placeholder = { Text(stringResource(R.string.contacts_companies_mergeSearch)) },
+                    modifier = Modifier.fillMaxWidth().padding(16.dp).testTag(ContactsTags.MERGE_COMPANY_SEARCH),
+                )
+                LazyColumn(Modifier.fillMaxSize()) {
+                    items(hits, key = { it.id }) { c ->
+                        ListRow(title = c.name, supporting = c.domain, leading = { Avatar(c.name) }, onClick = { keep = c }, testTag = ContactsTags.mergeCompanyHit(c.id))
+                    }
+                }
+            }
+        } else {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text(stringResource(R.string.contacts_companies_mergeConfirm, company.name, target.name), style = MaterialTheme.typography.bodyLarge)
+                PrimaryButton(
+                    stringResource(R.string.contacts_companies_mergeInto, target.name),
+                    onClick = { onConfirm(target) },
+                    enabled = !busy && !offline,
+                    testTag = ContactsTags.MERGE_COMPANY_CONFIRM,
+                )
+                TextButton(onClick = { keep = null }) { Text(stringResource(R.string.kernel_common_cancel)) }
+            }
         }
     }
 }

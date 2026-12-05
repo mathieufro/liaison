@@ -33,11 +33,24 @@ private struct ContactDetailBody: View {
     @State private var editing = false
     @State private var verifying: ContactAddress?
     @State private var confirmDelete = false
+    @State private var sharing = false
+    @State private var shareModel: ShareSheetModel?
 
     var body: some View {
         content
             .toolbar { toolbar }
             .toast($model.toast)
+            .shareSheet(isPresented: $sharing) {
+                if let shareModel, let contact = model.contact {
+                    ShareSheetView(
+                        title: String(format: String(localized: "contacts.sharing.title"), contact.row.displayName), model: shareModel,
+                        offline: app.isOffline, selfId: app.meId, copyLink: nil
+                    ) {
+                        sharing = false
+                        Task { await model.load() }
+                    }
+                }
+            }
             .sheet(isPresented: $editing) {
                 if let contact = model.contact {
                     ContactEditSheet(contact: contact) { name, phone, company in
@@ -276,6 +289,13 @@ private struct ContactDetailBody: View {
                             }
                         }
                     }
+                    Button("contacts.sharing.share", systemImage: "person.2") {
+                        if let client = app.client {
+                            shareModel = ShareSheetModel(service: client.contacts.sharing, resource: .contact, id: contact.id)
+                            sharing = true
+                        }
+                    }
+                    .accessibilityIdentifier("contact-share")
                     NavigationLink(value: AppDestination.mergeContact(id: contact.id)) {
                         Label("contacts.mergeWith", systemImage: "arrow.triangle.merge")
                     }

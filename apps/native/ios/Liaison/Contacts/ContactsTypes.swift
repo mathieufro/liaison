@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import Foundation
+@preconcurrency import LiaisonCore
 
 /// Contacts, companies and Read and sign as the app's screens see them (P4 T4.5). Swift
 /// values only: the live client maps the core's contract types into these, the stub and
@@ -149,13 +150,15 @@ struct CompanyDetail: Identifiable, Equatable, Sendable, Codable {
     var dealTitle: String?
     var dealStage: String?
     var closed = false
+    /// ISO-8601; a duplicate merge keeps the older company when nothing else decides.
+    var createdAt: String?
 }
 
-/// A company that looks like the same one.
+/// A company the duplicate finder pairs with this one (`companies_find_duplicates`).
 struct SimilarCompany: Identifiable, Equatable, Sendable, Codable {
     let id: String
     let name: String
-    /// `domain` / `name` / `both`.
+    /// The finder's signal: `same_domain` / `same_name` / `same_name_and_domain`.
     let reason: String
 }
 
@@ -268,7 +271,16 @@ protocol ContactsClient: AnyObject {
     func openCompanyDiscussion(id: String) async throws(CoreFailure) -> String
     func linkPeople(companyId: String, contactIds: [String]) async throws(CoreFailure)
     func unlinkPeople(companyId: String, contactIds: [String]) async throws(CoreFailure)
-    func similarCompanies(to company: CompanyDetail) async throws(CoreFailure) -> [SimilarCompany]
+    /// The companies the duplicate finder pairs with [id] (web company page's duplicate panel).
+    func companyDuplicates(of id: String) async throws(CoreFailure) -> [SimilarCompany]
+    /// "Keep them separate" (or its Undo); false: parked for an approval, nothing changed yet.
+    func keepCompaniesApart(_ id: String, _ otherId: String, undo: Bool) async throws(CoreFailure) -> Bool
+    /// Merges [sourceId] into [targetId] (the source is deleted); false: parked for an approval.
+    func mergeCompany(_ sourceId: String, into targetId: String) async throws(CoreFailure) -> Bool
+    /// "Merge with…": the companies matching [query], [id] left out.
+    func mergeCandidates(for id: String, query: String) async throws(CoreFailure) -> [CompanyRow]
+    /// Who a contact or company is shared with (the shared share sheet).
+    var sharing: SharingService { get }
     func deleteCompany(id: String) async throws(CoreFailure)
     /// Nil: the user may not administer the portal (no `kernel:portal:admin`).
     func fetchPortalPeople(companyId: String) async throws(CoreFailure) -> [PortalPerson]?

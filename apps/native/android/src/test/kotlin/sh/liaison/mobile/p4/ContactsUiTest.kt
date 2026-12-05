@@ -18,6 +18,8 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.longClick
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.onAllNodesWithTag
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -183,6 +185,57 @@ class ContactsUiTest {
         scrollTo(ContactsTags.portalPerson("pu1"))
         compose.onNodeWithTag(ContactsTags.portalPerson("pu1")).assertExists()
         compose.onNodeWithTag(ContactsTags.COMPANY_PORTAL_LOG).assertDoesNotExist()
+    }
+
+    @Test
+    fun theDuplicatePanelMergesOrKeepsApartAndSaysWhatWillHappen() {
+        val dup = sh.liaison.core.contacts.CompanyDuplicate("co2", "Halden", sh.liaison.core.contacts.DuplicateSignal.SAME_DOMAIN)
+        var state by androidx.compose.runtime.mutableStateOf(CompanyDetailState(company = ContactsFixtures.company("co1", "Halden Studio"), loading = false, duplicates = listOf(dup)))
+        var merged = 0
+        var kept: sh.liaison.core.contacts.CompanyDuplicate? = null
+        val actions = sh.liaison.mobile.contacts.CompanyDetailActions(onMergeDuplicate = { merged++ }, onKeepSeparate = { kept = it }, mergeKeeps = { "Halden Studio" })
+        var can by androidx.compose.runtime.mutableStateOf(CompanyAbilities(write = false))
+        set { CompanyDetailScreen(state, offline = false, can = can, actions = actions) }
+        compose.onNodeWithTag(ContactsTags.COMPANY_DUPLICATE).assertExists()
+        compose.onNodeWithText("Looks like the same company as Halden").assertExists()
+        // Without the write scope: no merge, no keep apart, no Merge with… or Delete in the menu.
+        compose.onNodeWithTag(ContactsTags.COMPANY_DUPLICATE_MERGE).assertDoesNotExist()
+        compose.onNodeWithTag(ContactsTags.COMPANY_MENU).performClick()
+        compose.onNodeWithTag(ContactsTags.COMPANY_SHARE).assertExists()
+        compose.onNodeWithTag(ContactsTags.COMPANY_MERGE).assertDoesNotExist()
+        compose.onNodeWithTag(ContactsTags.COMPANY_SHARE).performClick()
+        can = CompanyAbilities(write = true)
+        compose.onNodeWithText("Merge into Halden Studio").performClick()
+        compose.onNodeWithTag(ContactsTags.COMPANY_DUPLICATE_KEEP).performClick()
+        assertEquals(1, merged)
+        assertEquals(dup, kept)
+        val here = sh.liaison.core.contacts.MergeCandidate("co2", "Halden", null, false, 0, null)
+        val keep = sh.liaison.core.contacts.MergeCandidate("co1", "Halden Studio", null, true, 3, null)
+        state = state.copy(holding = here to keep)
+        compose.onNodeWithTag(ContactsTags.COMPANY_MERGE_HOLDING).assertExists()
+        compose.onNodeWithTag(ContactsTags.COMPANY_MERGE_UNDO).assertExists()
+    }
+
+    @Test
+    fun mergeWithSearchesThenSaysWhatMovesBeforeMerging() {
+        val hit = sh.liaison.core.contacts.MergeCandidate("co2", "Halden SA", "halden.example", false, 1, null)
+        var confirmed: sh.liaison.core.contacts.MergeCandidate? = null
+        set {
+            sh.liaison.mobile.contacts.MergeCompanyScreen(
+                company = ContactsFixtures.company("co1", "Halden Studio"),
+                offline = false,
+                busy = false,
+                search = { q -> if (q.isBlank()) emptyList() else listOf(hit) },
+                onBack = {},
+                onConfirm = { confirmed = it },
+            )
+        }
+        compose.onNodeWithTag(ContactsTags.MERGE_COMPANY_SEARCH).performTextInput("hal")
+        compose.waitUntil(3_000) { compose.onAllNodesWithTag(ContactsTags.mergeCompanyHit("co2")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag(ContactsTags.mergeCompanyHit("co2")).performClick()
+        compose.onNodeWithText("Halden Studio goes into Halden SA", substring = true).assertExists()
+        compose.onNodeWithTag(ContactsTags.MERGE_COMPANY_CONFIRM).performClick()
+        assertEquals(hit, confirmed)
     }
 
     private fun page(step: SignStep, reachedEnd: Boolean) =
