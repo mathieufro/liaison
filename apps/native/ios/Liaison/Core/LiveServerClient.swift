@@ -231,7 +231,8 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
             let data = try await connection.api.listAttentionItems(traceId: TraceId.shared.next())
             if let scope, let cache = connection.cache { cache.putAttentionItems(scope: scope, items: data.items) }
             let rows = data.items.map(Self.attentionRow).sorted { $0.urgency > $1.urgency }
-            return Rows(rows: rows, fromCache: false, failedApps: data.errors.map(\.app))
+            return Rows(rows: rows, fromCache: false, failedApps: data.errors.map(\.app),
+                        sourceErrors: data.errors.map { AttentionSourceError(app: $0.app, message: $0.message) })
         } catch {
             throw CoreFailure.from(error)
         }

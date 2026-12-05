@@ -96,6 +96,15 @@ struct Rows<Row: Sendable & Equatable>: Equatable, Sendable {
     let fromCache: Bool
     /// The apps whose part of the answer failed (the rest still renders).
     var failedApps: [String] = []
+    /// Each failed source with the server's message (the attention feed: a source being
+    /// recomputed is updating, not failed; AttentionSources in the core splits them).
+    var sourceErrors: [AttentionSourceError] = []
+}
+
+/// One source of the attention feed that answered with an error, and its message.
+struct AttentionSourceError: Equatable, Sendable {
+    let app: String
+    let message: String
 }
 
 /// One server's session and calls, on the main actor.
