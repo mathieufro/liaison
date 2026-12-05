@@ -228,6 +228,15 @@ class CreateWorkspaceTest {
         val w = world(signup)
         compose.setContent { LiaisonTheme(dynamicColor = false) { OnboardingHost(w.flow()) } }
         val seen = mutableListOf<String>()
+        // The model works on its own thread: a wait on its state can see the new value before
+        // that thread has queued the UI's collector (MutableStateFlow sets the value, then
+        // resumes its collectors) and before its task ends (busy is cleared last). Running on
+        // the model thread once more lets that task finish, so the next waitForIdle recomposes
+        // the screen the wait saw and its buttons are enabled again.
+        fun untilModel(condition: () -> Boolean) {
+            compose.waitUntil(5_000, condition)
+            w.onModel { }
+        }
         fun capture(tag: String) {
             compose.waitForIdle()
             compose.onNodeWithTag(tag).assertIsDisplayed()
@@ -240,19 +249,19 @@ class CreateWorkspaceTest {
         compose.onNodeWithTag(AppTags.SIGNUP_NAME).performTextInput("Ada")
         compose.onNodeWithTag(AppTags.EMAIL_FIELD).performTextInput("ada@example.com")
         compose.onNodeWithTag(AppTags.SIGNUP_CONTINUE).performClick()
-        compose.waitUntil(5_000) { w.flow().state.value.step is SignInStep.SignupCode }
+        untilModel { w.flow().state.value.step is SignInStep.SignupCode }
         capture(AppTags.SIGNUP_CODE)
         compose.onNodeWithTag(AppTags.CODE_FIELD).performTextInput("123456")
         compose.onNodeWithTag(AppTags.VERIFY_CODE).performClick()
-        compose.waitUntil(5_000) { w.flow().state.value.step is SignInStep.SignupWaiting }
+        untilModel { w.flow().state.value.step is SignInStep.SignupWaiting }
         capture(AppTags.SIGNUP_WAITING)
         compose.onNodeWithTag(AppTags.SIGNUP_CANCEL).assertIsDisplayed()
         compose.onNodeWithTag(AppTags.SIGNUP_RESEND).performClick()
-        compose.waitUntil(5_000) { (w.flow().state.value.step as? SignInStep.SignupWaiting)?.resent == true }
+        untilModel { (w.flow().state.value.step as? SignInStep.SignupWaiting)?.resent == true }
         capture(AppTags.SIGNUP_WAITING)
         signup.statusAnswer = SignupState.EXPIRED
         w.onModel { w.flow().onResume() }
-        compose.waitUntil(5_000) { (w.flow().state.value.step as? SignInStep.SignupWaiting)?.expired == true }
+        untilModel { (w.flow().state.value.step as? SignInStep.SignupWaiting)?.expired == true }
         capture(AppTags.SIGNUP_AGAIN)
         compose.onNodeWithTag(AppTags.SIGNUP_AGAIN).performClick()
         capture(AppTags.SIGNUP)
@@ -260,11 +269,11 @@ class CreateWorkspaceTest {
         compose.onNodeWithTag(AppTags.SIGNUP_NAME).performTextInput("Ada")
         compose.onNodeWithTag(AppTags.EMAIL_FIELD).performTextInput("ada@example.com")
         compose.onNodeWithTag(AppTags.SIGNUP_CONTINUE).performClick()
-        compose.waitUntil(5_000) { w.flow().state.value.step is SignInStep.SignupCode }
+        untilModel { w.flow().state.value.step is SignInStep.SignupCode }
         signup.verifyAnswer = SignupState.ACTIVATED
         compose.onNodeWithTag(AppTags.CODE_FIELD).performTextInput("123456")
         compose.onNodeWithTag(AppTags.VERIFY_CODE).performClick()
-        compose.waitUntil(5_000) { (w.flow().state.value.step as? SignInStep.SignupWaiting)?.activated == true }
+        untilModel { (w.flow().state.value.step as? SignInStep.SignupWaiting)?.activated == true }
         capture(AppTags.SIGNUP_SIGN_IN)
 
         assertTrue("the sweep read the screens", seen.any { it.contains("activate", ignoreCase = true) })
