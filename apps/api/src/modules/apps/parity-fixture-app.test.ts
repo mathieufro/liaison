@@ -117,14 +117,27 @@ describe("the parity fixture app", () => {
     // still on its way (invokeTool, fetchBlob, approvals) would be lost and the gate red.
     const leaving = ["navigate", "openTab", "openRecord", "openApprovals"]
     const calls = expectations.calls as LoadCall[]
-    expect(calls.filter((c) => c.leavesView).map((c) => c.method).sort()).toEqual([...leaving].sort())
+    expect(
+      calls
+        .filter((c) => c.leavesView)
+        .map((c) => c.method)
+        .sort(),
+    ).toEqual([...leaving].sort())
     const phases = loadPhases(calls, "FixtureCalls")
     expect(phases).toHaveLength(2)
     expect([...(phases[1] ?? [])].sort()).toEqual([...leaving].sort())
-    for (const m of ["invokeTool", "fetchBlob", "listDocumentTemplates", "printDocuments", "listMyApprovals"]) {
+    for (const m of [
+      "invokeTool",
+      "fetchBlob",
+      "listDocumentTemplates",
+      "printDocuments",
+      "listMyApprovals",
+    ]) {
       expect(phases[0]).toContain(m)
     }
-    const onLoad = calls.filter((c) => c.view === "FixtureCalls" && c.onLoad !== false).map((c) => c.method)
+    const onLoad = calls
+      .filter((c) => c.view === "FixtureCalls" && c.onLoad !== false)
+      .map((c) => c.method)
     expect(phases.flat().sort()).toEqual(onLoad.sort())
     expect(ui).toContain('loadPhases(expectations.calls, "FixtureCalls")')
   })
