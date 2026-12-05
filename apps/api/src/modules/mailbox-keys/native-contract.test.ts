@@ -3,7 +3,7 @@
 // A private mailbox's keys and encryption mode are in the native contract, so
 // the phone apps can unlock, enroll, reset and switch a mailbox like the web.
 // The client job queue is in (the phones run jobs while unlocked and in front:
-// list, claim, complete); the browser's conversion work stays out.
+// list, claim, complete) and the conversion work of a move to transparent.
 import { describe, expect, test } from "bun:test"
 import {
   assertNativeResponse,
@@ -74,7 +74,7 @@ describe("mailbox native contract", () => {
     ).toBe(makeTransparentBeginSchema)
   })
 
-  test("the phones get the client job queue they drain, and the browser's conversion work stays out", () => {
+  test("the phones get the client job queue they drain and the conversion work of a move to transparent", () => {
     const paths = nativeRouteContracts().map((r) => `${r.method} ${r.path}`)
     // The phones run client jobs while unlocked: list, claim, complete. Nothing else of the queue.
     expect(paths.filter((p) => p.includes(" /api/mailbox/client-jobs")).sort()).toEqual([
@@ -82,9 +82,19 @@ describe("mailbox native contract", () => {
       "POST /api/mailbox/client-jobs/:id",
       "POST /api/mailbox/client-jobs/:id/claim",
     ])
-    expect(paths.filter((p) => /make-transparent\/(pending|batch|files|finish)/.test(p))).toEqual(
-      [],
-    )
+    // An unlocked phone converts a private mailbox as the browser does (pending, batch, files, finish).
+    expect(
+      paths.filter((p) => /make-transparent\/(pending|batch|files|finish)/.test(p)).sort(),
+    ).toEqual([
+      "GET /api/mailbox/encryption/accounts/:accountId/make-transparent/pending",
+      "POST /api/mailbox/encryption/accounts/:accountId/make-transparent/batch",
+      "POST /api/mailbox/encryption/accounts/:accountId/make-transparent/files/:fileId",
+      "POST /api/mailbox/encryption/accounts/:accountId/make-transparent/finish",
+    ])
+    for (const p of paths.filter((x) => x.includes("make-transparent"))) {
+      const [method, path] = p.split(" ") as [string, string]
+      expect(nativeRouteContract(method, path)?.auth).toBe("bearer")
+    }
   })
 
   test("a keyring listing parses, and a wrapped Account Key on it does not", () => {
