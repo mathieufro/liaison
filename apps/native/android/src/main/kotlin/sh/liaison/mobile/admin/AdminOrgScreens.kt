@@ -50,11 +50,13 @@ import sh.liaison.core.admin.ImportRunRow
 import sh.liaison.core.admin.OrgDraft
 import sh.liaison.core.admin.RuleDraft
 import sh.liaison.core.admin.RuleWords
+import sh.liaison.core.admin.TemplateList
 import sh.liaison.core.admin.StorageLine
 import sh.liaison.core.admin.TransactionKind
 import sh.liaison.core.admin.UsageChart
 import sh.liaison.core.admin.UsageFilters
 import sh.liaison.core.admin.UsageRange
+import sh.liaison.core.contract.ListDocumentRecordTypesDataItem
 import sh.liaison.core.contract.ListDocumentTemplatesDataItem
 import sh.liaison.core.contract.ListDocumentTemplatesDataItemKind
 import sh.liaison.mobile.R
@@ -494,7 +496,14 @@ internal fun kindText(kind: ListDocumentTemplatesDataItemKind): String = stringR
 )
 
 @Composable
-fun TemplatesScreen(state: Load<List<ListDocumentTemplatesDataItem>>, offline: Boolean, onBack: () -> Unit, onRetry: () -> Unit, onOpen: (String) -> Unit) {
+fun TemplatesScreen(
+    state: Load<List<ListDocumentTemplatesDataItem>>,
+    offline: Boolean,
+    onBack: () -> Unit,
+    onRetry: () -> Unit,
+    recordTypes: List<ListDocumentRecordTypesDataItem> = emptyList(),
+    onOpen: (String) -> Unit,
+) {
     AdminScaffold(stringResource(R.string.kernel_nav_section_documents), AdminTags.TEMPLATES, offline, state.stale, onBack) {
         Loaded(state, onRetry, notFound = R.string.kernel_documentsUi_loadFailed) { ts ->
             LazyColumn(Modifier.fillMaxSize()) {
@@ -503,7 +512,7 @@ fun TemplatesScreen(state: Load<List<ListDocumentTemplatesDataItem>>, offline: B
                 items(ts, key = { it.id }) { t ->
                     ListRow(
                         t.name,
-                        supporting = listOfNotNull(kindText(t.kind), t.recordType ?: stringResource(R.string.kernel_documentsUi_noRecordType)).joinToString(" · "),
+                        supporting = listOfNotNull(kindText(t.kind), TemplateList.recordTypeLabel(t.recordType, recordTypes) ?: stringResource(R.string.kernel_documentsUi_noRecordType)).joinToString(" · "),
                         meta = stringResource(if (t.enabled) R.string.kernel_documentsUi_on else R.string.kernel_documentsUi_off),
                         onClick = { onOpen(t.id) },
                         testTag = AdminTags.template(t.id),
@@ -539,7 +548,7 @@ fun TemplateScreen(state: TemplateState, offline: Boolean, actions: TemplateActi
             LazyColumn(Modifier.fillMaxSize()) {
                 item(key = "meta") {
                     ListRow(stringResource(R.string.kernel_documentsUi_kind), supporting = kindText(tpl.kind))
-                    ListRow(stringResource(R.string.kernel_documentsUi_recordType), supporting = tpl.recordType ?: stringResource(R.string.kernel_documentsUi_noRecordType))
+                    ListRow(stringResource(R.string.kernel_documentsUi_recordType), supporting = TemplateList.recordTypeLabel(tpl.recordType, state.recordTypes) ?: stringResource(R.string.kernel_documentsUi_noRecordType))
                     ListRow(stringResource(R.string.kernel_documentsUi_status), supporting = stringResource(if (tpl.enabled) R.string.kernel_documentsUi_on else R.string.kernel_documentsUi_off))
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PrimaryButton(stringResource(R.string.kernel_documentsUi_previewRun), actions.onPreview, enabled = writable && !state.previewing, testTag = AdminTags.PREVIEW)

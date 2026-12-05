@@ -377,10 +377,15 @@ final class SystemModel {
 final class TemplatesModel {
     let session: AdminSession
     private(set) var templates = AdminLoad<[ListDocumentTemplatesDataItem]>()
+    /// The labelled record types; empty until read (a row then shows the key).
+    private(set) var recordTypes: [ListDocumentRecordTypesDataItem] = []
 
     init(session: AdminSession) { self.session = session }
 
+    func recordTypeText(_ key: String?) -> String? { TemplateList.shared.recordTypeLabel(recordType: key, types: recordTypes) }
+
     func start() async {
+        if recordTypes.isEmpty { recordTypes = (try? await session.service.recordTypes()) ?? [] }
         if templates.value == nil, let c = session.service.cachedTemplates() { templates = AdminLoad(value: c.value, loading: true, stale: c.stale) }
         do {
             let v = try await session.service.templates()
@@ -423,6 +428,8 @@ final class TemplateModel {
     let templateId: String
     private(set) var template = AdminLoad<GetDocumentTemplateData>()
     private(set) var rules = AdminLoad<[ListDocumentTemplateRulesDataItem]>()
+    /// The labelled record types; empty until read (the key shows then).
+    private(set) var recordTypes: [ListDocumentRecordTypesDataItem] = []
     var editing: Editing?
     private(set) var previewing = false
     private(set) var saving = false
@@ -435,8 +442,11 @@ final class TemplateModel {
 
     private var service: AdminService { session.service }
 
+    func recordTypeText(_ key: String?) -> String? { TemplateList.shared.recordTypeLabel(recordType: key, types: recordTypes) }
+
     func start() async {
         do { template = .loaded(try await service.template(templateId)) } catch { template = template.failed(error) }
+        if recordTypes.isEmpty { recordTypes = (try? await service.recordTypes()) ?? [] }
         await loadRules()
     }
 
