@@ -333,6 +333,21 @@ class AppHostDispatchTest {
     }
 
     @Test
+    fun fetchBlobReadsAFileTheFrameWasShownOrItsAppOwnsAndNoOther() = runTest {
+        // An app's tool answers a document's PDF as `/api/files/<id>/inline` (invoicing Preview PDF).
+        refused(HostMethod.FETCH_BLOB, """["/api/files/file-unseen-0002/inline"]""")
+        state.noteSeenIds(JsonPrimitive("file-seen-0001"))
+        val answer = ok(HostMethod.FETCH_BLOB, """["/api/files/file-seen-0001/inline"]""") as HostAnswer.Bytes
+        assertEquals("file bytes", answer.bytes.decodeToString())
+        assertEquals("/api/files/file-seen-0001/inline", requests.last())
+        // Only the inline route, never another file route or a path that walks out of it.
+        refused(HostMethod.FETCH_BLOB, """["/api/files/file-seen-0001/metadata"]""")
+        ok(HostMethod.FETCH_BLOB, """["/api/files/file-owned-0001/inline"]""")
+        refused(HostMethod.FETCH_BLOB, """["/api/files/../auth/refresh/inline"]""")
+        refused(HostMethod.FETCH_BLOB, """["/api/files/file-seen-0001%2finline"]""")
+    }
+
+    @Test
     fun personOnlyToolsAreRefused() = runTest {
         val kernelFrame = AppHostDispatcher(FrameApp("kernel", emptyList(), "https://liaison.example.com"), FrameCallState(), http, kernel, chrome)
         val error = runCatching { kernelFrame.answer(HostMethod.INVOKE_TOOL, args("""["contacts_address_verify",{}]""")) }.exceptionOrNull()
