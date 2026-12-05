@@ -49,7 +49,7 @@ import type {
   HostPrintRequest,
   HostPrintResult,
 } from "@liaison/host"
-import { getTabType, urlToTabInfo } from "~/framework/app-registry"
+import { getEntityOpener, getTabType, urlToTabInfo } from "~/framework/app-registry"
 import { appStorage } from "~/framework/app-storage"
 import { userFromToken } from "~/modules/auth/auth-store"
 import { canOpenDownloadedFile, openDownloadedFile } from "~/modules/desktop/desktop-store"
@@ -84,6 +84,8 @@ export interface AppHostCallDeps {
   fetch: <T = unknown>(path: string, init?: RequestInit) => Promise<T>
   fetchBlob: (path: string) => Promise<Blob>
   navigate: (path: string) => void
+  /** Opens a record through the entity opener its owner registered (the shell's `openEntity`). */
+  openEntity: (app: string, entity: string, id: string) => Promise<void>
   /**
    * Sends the person's decision. Wired to the decision queue (decision-queue.ts),
    * the one place a decision is sent: it waits out the Undo window like every
@@ -414,9 +416,16 @@ export function buildAppHostCalls(deps: AppHostCallDeps) {
       if (!APP_NAME.test(app) || !ENTITY_NAME.test(entity) || !KERNEL_ID.test(id)) {
         throw new Error("openRecord: an app, an entity and a record id are required")
       }
-      // The record's own tab: `<app>:<entity>`, else the tab the app routes
-      // `/<app>/<entity>/<id>` to (invoicing's `/invoicing/document/:documentId`),
+      // The opener its owner registered (the kernel's contact and company open their
+      // contacts tabs), else the record's own tab: `<app>:<entity>`, else the tab the
+      // app routes `/<app>/<entity>/<id>` to (invoicing's `/invoicing/document/:documentId`),
       // else the generic detail page. The person's session decides what it shows.
+      if (getEntityOpener(app, entity)) {
+        void deps.openEntity(app, entity, id).catch((err: unknown) => {
+          console.warn(`[host] openRecord ${app}:${entity} failed:`, err)
+        })
+        return
+      }
       const type = `${app}:${entity}`
       if (getTabType(type)) {
         openTab({ type, entityId: id, label: id })

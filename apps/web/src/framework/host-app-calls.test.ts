@@ -37,6 +37,7 @@ vi.mock("~/modules/shell/toast-store", () => ({
   addToast: (toast: unknown) => toasts.push(toast),
 }))
 
+import { registerEntityOpener } from "./app-registry"
 import {
   blobDisposition,
   buildAppHostCalls,
@@ -59,6 +60,7 @@ function deps(answers: Record<string, unknown> = {}) {
     calls,
     fetchBlob: vi.fn(async (_path: string) => new Blob(["%PDF"], { type: "application/pdf" })),
     navigate: vi.fn((_path: string) => {}),
+    openEntity: vi.fn(async (_app: string, _entity: string, _id: string) => {}),
     // The decision queue's seam: what the host hands it to send.
     decide: vi.fn(
       async (
@@ -286,6 +288,19 @@ describe("listMyApprovals, print, records", () => {
     ).toThrow()
     buildAppHostCalls(d).openApprovals()
     expect(d.navigate).toHaveBeenLastCalledWith("/approvals")
+  })
+
+  it("opens a kernel record through the opener its owner registered, not a detail page", () => {
+    // An app's frame cannot move to `/contacts/<id>`: the customer of an invoice opens here.
+    registerEntityOpener("kernel", "contact", () => ({
+      tabType: "contacts:contact-detail",
+      entityId: "c-1",
+    }))
+    const d = deps()
+    const contact = "c0000000-0000-4000-8000-000000000001"
+    buildAppHostCalls(d).openRecord("invoicing", "kernel", "contact", contact)
+    expect(d.openEntity).toHaveBeenCalledWith("kernel", "contact", contact)
+    expect(d.navigate).not.toHaveBeenCalled()
   })
 })
 
