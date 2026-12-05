@@ -4225,7 +4225,9 @@
       "metafields_set": "set metafield",
       "metafields_delete": "delete metafield",
       "shipping_rules_set": "set shipping rules",
-      "carrier_service_register": "register carrier service"
+      "carrier_service_register": "register carrier service",
+      "inventory_receive": "record a stock receipt",
+      "order_edit_swap_variant": "swap an order line onto another variant"
     },
     "stripe": {
       "refunds_create": "create refund",

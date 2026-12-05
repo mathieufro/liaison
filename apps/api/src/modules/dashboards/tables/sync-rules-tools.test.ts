@@ -21,6 +21,7 @@ import { createTable, getTable, setTableSharing } from "~/modules/dashboards/tab
 import { setSyncRules } from "~/modules/dashboards/tables/sync-api"
 import { registerDashboardTools } from "~/modules/dashboards/tools"
 import { loadEffectivePermissions } from "~/modules/permissions/permissions"
+import { seedUserScopeGrantRow } from "~/seed/factories/org/rows"
 import * as minimal from "~/seed/tiers/minimal"
 import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
 
@@ -170,8 +171,7 @@ beforeAll(async () => {
   ownerId = (await minimal.person(orgId, { name: "Rules Owner" })).id
   editorId = (await minimal.person(orgId, { name: "Rules Editor" })).id
   for (const user of [ownerId, editorId]) {
-    await sql`INSERT INTO kernel.user_scope_grants (user_id, org_id, scope)
-      VALUES (${user}, ${orgId}, ${SCOPE}) ON CONFLICT DO NOTHING`
+    await seedUserScopeGrantRow({ userId: user, orgId, scope: SCOPE })
   }
   await awaitOrgApps(orgId)
   registerDashboardTools(orgId)

@@ -4222,7 +4222,9 @@
       "metafields_set": "définir un champ personnalisé",
       "metafields_delete": "supprimer un champ personnalisé",
       "shipping_rules_set": "définir les règles de livraison",
-      "carrier_service_register": "enregistrer le service de transport"
+      "carrier_service_register": "enregistrer le service de transport",
+      "inventory_receive": "enregistrer une réception de stock",
+      "order_edit_swap_variant": "remplacer la variante d'une ligne de commande"
     },
     "stripe": {
       "refunds_create": "créer un remboursement",

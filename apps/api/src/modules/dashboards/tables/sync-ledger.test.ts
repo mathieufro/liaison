@@ -62,6 +62,7 @@ import {
   TableSyncTestAccess,
 } from "~/modules/dashboards/tables/sync-ledger"
 import { loadEffectivePermissions } from "~/modules/permissions/permissions"
+import { seedUserScopeGrantRow } from "~/seed/factories/org/rows"
 import * as minimal from "~/seed/tiers/minimal"
 import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
 import {
@@ -482,8 +483,7 @@ beforeAll(async () => {
   ownerId = (await minimal.person(orgId, { name: "Sync Owner" })).id
   clerkId = (await minimal.person(orgId, { name: "Sync Clerk" })).id
   for (const scope of [SCOPE]) {
-    await sql`INSERT INTO kernel.user_scope_grants (user_id, org_id, scope)
-      VALUES (${ownerId}, ${orgId}, ${scope}) ON CONFLICT DO NOTHING`
+    await seedUserScopeGrantRow({ userId: ownerId, orgId, scope })
   }
   const other = await minimal.secondOrg({ name: "Table Sync Other Org" })
   otherOrgId = other.orgId
@@ -762,7 +762,7 @@ describe("receiving (S3)", () => {
       entryId: entry?.id as string,
       token: "00000000-0000-4000-8000-0000000000bb",
     }
-    expect(await TableSyncTestAccess.renewLease(mine)).toBe(false)
+    expect(await TableSyncTestAccess.renewSyncLease(mine)).toBe(false)
     await TableSyncTestAccess.syncPass(orgId, "receive", row.id, mine)
     expect(shop.sends).toBe(0)
     // Its lease is still theirs; a new run waits for it.
@@ -959,7 +959,7 @@ describe("who the rule acts for (D3, A3)", () => {
 
   it("a deactivated person holds no scope: their change waits", async () => {
     const holder = (await minimal.person(orgId, { name: "Sync Leaver" })).id
-    await sql`INSERT INTO kernel.user_scope_grants (user_id, org_id, scope) VALUES (${holder}, ${orgId}, ${SCOPE})`
+    await seedUserScopeGrantRow({ userId: holder, orgId, scope: SCOPE })
     const t = await syncedTable()
     await setTableSharing(await asHeld(ownerId), t.id, {
       orgAccess: "none",
@@ -1437,8 +1437,7 @@ describe("rule lifecycle (D9, A7)", () => {
       expect(info.syncRules?.[0]?.suspended?.reason).toContain("no longer holds")
       expect((await attentionEvents()).some((d) => d.tableId === t.id)).toBe(true)
     } finally {
-      await sql`INSERT INTO kernel.user_scope_grants (user_id, org_id, scope)
-        VALUES (${ownerId}, ${orgId}, ${SCOPE}) ON CONFLICT DO NOTHING`
+      await seedUserScopeGrantRow({ userId: ownerId, orgId, scope: SCOPE })
     }
   })
 
@@ -1804,8 +1803,7 @@ describe("the real Shopify tool behind a rule (faked GraphQL boundary only)", ()
   it("under a two-approver policy, a person's own receipt is parked as a card that reads the stock when it runs", async () => {
     const t = await realTable()
     // Two people besides the requester may approve it: the org's admin and the clerk.
-    await sql`INSERT INTO kernel.user_scope_grants (user_id, org_id, scope)
-      VALUES (${clerkId}, ${orgId}, ${`${REAL}:approve`}) ON CONFLICT DO NOTHING`
+    await seedUserScopeGrantRow({ userId: clerkId, orgId, scope: `${REAL}:approve` })
     const [policy] = await withPrivilegedDb(orgId, "sync-test-policy", (tx) =>
       tx
         .insert(approvalPolicies)

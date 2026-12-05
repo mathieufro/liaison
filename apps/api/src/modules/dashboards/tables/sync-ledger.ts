@@ -47,8 +47,8 @@ import {
 import { registerDurableEventConsumer } from "~/infra/events/durable-consumers"
 import type { AppEvent } from "~/infra/events/event-bus"
 import { enqueueAppJob, registerJobWorker, registerScheduledJob } from "~/infra/jobs/jobs"
-import { env } from "~/lib/env"
 import { rootLogger } from "~/lib/logger"
+import { orgAppBaseUrl } from "~/lib/org-public-url"
 import { UUID_RE } from "~/lib/uuid"
 import { wasRefusedBeforeRun } from "~/modules/agent/scopes/scope-taint"
 import { loadRequesterContext } from "~/modules/approvals/event-data"
@@ -300,8 +300,9 @@ export async function rowDesired(
   return { ...desiredOf(rule, table.columns, cells, target, through), throughRow }
 }
 
-export function rowUrl(tableId: string, rowId: string): string {
-  return `${env.BASE_URL}/tables/${tableId}?row=${encodeURIComponent(rowId)}`
+/** The web-app link to a row of a table, on the org's own host when orgs have one. */
+export async function rowUrl(orgId: string, tableId: string, rowId: string): Promise<string> {
+  return `${await orgAppBaseUrl(orgId)}/tables/${tableId}?row=${encodeURIComponent(rowId)}`
 }
 
 /** The link key `<app>:<entityType>:<id>` read back (the id may hold colons: a gid). */
@@ -679,7 +680,7 @@ async function writeRowDesired(
         tableId: a.tableId,
         ruleId: a.ruleId,
         rowId: a.rowId,
-        rowUrl: rowUrl(a.tableId, a.rowId),
+        rowUrl: await rowUrl(a.orgId, a.tableId, a.rowId),
       },
     })
   }
@@ -779,7 +780,7 @@ export async function runSyncRow(job: SyncJob): Promise<void> {
   try {
     await awaitOrgApps(orgId)
     for (let pass = 0; pass < 4; pass++) {
-      if (!(await renewLease(held))) break
+      if (!(await renewSyncLease(held))) break
       if (await syncPass(orgId, ruleId, rowId, held)) break
     }
   } finally {
@@ -804,7 +805,7 @@ interface Lease {
 }
 
 /** Extends the run's lease; false when another run holds the row now (this one must stop). */
-export async function renewLease(lease: Lease): Promise<boolean> {
+export async function renewSyncLease(lease: Lease): Promise<boolean> {
   const renewed = await withPrivilegedDb(lease.orgId, "table-sync-renew", (tx) =>
     tx
       .update(dashboardTableSyncLedger)
@@ -837,7 +838,7 @@ async function entriesOf(orgId: string, ruleId: string, rowId: string): Promise<
   )
 }
 
-async function patch(
+async function patchSyncEntry(
   orgId: string,
   id: string,
   set: Partial<typeof dashboardTableSyncLedger.$inferInsert>,
@@ -869,7 +870,7 @@ async function syncPass(
   if (!isLive(rule)) {
     // Frozen: off or suspended. A suspended rule says why on its rows.
     if (rule.suspended && row.state !== "suspended") {
-      await patch(orgId, row.id, {
+      await patchSyncEntry(orgId, row.id, {
         state: "suspended",
         note: `rule suspended: ${rule.suspended.reason}`,
         nextAttemptAt: null,
@@ -878,19 +879,27 @@ async function syncPass(
     return true
   }
   if (row.state === "waiting_confirmation" || row.state === "blocked") {
-    await patch(orgId, row.id, { nextAttemptAt: null })
+    await patchSyncEntry(orgId, row.id, { nextAttemptAt: null })
     return true
   }
   const target = await syncTargetOf(orgId, rule.target.tool)
   if (!target) {
-    await patch(orgId, row.id, {
+    await patchSyncEntry(orgId, row.id, {
       state: "error",
       note: `not applied: ${rule.target.tool} is not available (its app is off or gone)`,
       nextAttemptAt: null,
     })
     return true
   }
-  const ctx: PassCtx = { orgId, table, rule, target, row, actor: readActor(row.actor) }
+  const ctx: PassCtx = {
+    orgId,
+    table,
+    rule,
+    target,
+    row,
+    actor: readActor(row.actor),
+    rowUrl: await rowUrl(orgId, row.tableId, row.rowId),
+  }
   // A8, decided strictly: the rule acts within what its author may do NOW, not only when it was
   // saved. An author deactivated or no longer holding the target's scopes suspends the rule (told
   // to the owner once); nothing moves until the owner saves it again (which checks again).
@@ -922,7 +931,7 @@ async function syncPass(
     const defects = isTarget ? ctx.row.desiredDefects : 0
     if (item.desiredQty === qty && item.desiredDefects === defects) continue
     const keep: SyncLedgerState[] = ["in_flight", "unknown"]
-    await patch(orgId, item.id, {
+    await patchSyncEntry(orgId, item.id, {
       desiredQty: qty,
       desiredDefects: defects,
       version: item.version + 1,
@@ -935,7 +944,7 @@ async function syncPass(
 
   // 4. Converge each item on its own; a run that lost its lease stops before calling the app.
   for (const item of items) {
-    if (lease && !(await renewLease(lease))) return true
+    if (lease && !(await renewSyncLease(lease))) return true
     await converge(ctx, item)
   }
 
@@ -960,7 +969,7 @@ async function syncPass(
   if (rowNow && rowNow.version === startVersion) {
     const itemsNow = after.filter((e) => e.itemRef !== ROW_ENTRY)
     const keepBaseline = rowNow.state === "baseline" && itemsNow.length === 0
-    await patch(orgId, rowNow.id, {
+    await patchSyncEntry(orgId, rowNow.id, {
       nextAttemptAt: due.length ? new Date(Math.min(...due)) : null,
       ...(keepBaseline
         ? {}
@@ -992,6 +1001,8 @@ interface PassCtx {
   target: SyncTarget
   row: Entry
   actor: SyncActor
+  /** The row's web-app link, the reference document of every movement it asks for. */
+  rowUrl: string
 }
 
 // -- resolution ---------------------------------------------------------------
@@ -1145,7 +1156,7 @@ async function resolveLink(
       ...(ctx.rule.target.location ? { locationId: ctx.rule.target.location } : {}),
       delta: 0,
       defects: 0,
-      referenceDocumentUri: rowUrl(ctx.row.tableId, ctx.row.rowId),
+      referenceDocumentUri: ctx.rowUrl,
       // Nothing is sent with it; a fresh key, as the kernel dedupes a tool's calls by this param.
       idempotencyKey: `table-sync-resolve:${randomUUID()}`,
     },
@@ -1185,14 +1196,14 @@ interface ToolFailure {
 async function failRow(ctx: PassCtx, err: ToolFailure): Promise<void> {
   const attempts = ctx.row.attempts + 1
   if (err.retryable && attempts < MAX_SYNC_ATTEMPTS) {
-    await patch(ctx.orgId, ctx.row.id, {
+    await patchSyncEntry(ctx.orgId, ctx.row.id, {
       attempts,
       note: `waiting for ${ctx.target.app}: ${err.message}`,
       nextAttemptAt: backoff(attempts),
     })
     return
   }
-  await patch(ctx.orgId, ctx.row.id, {
+  await patchSyncEntry(ctx.orgId, ctx.row.id, {
     state: "error",
     attempts,
     note: err.message,
@@ -1221,7 +1232,7 @@ export function itemKey(ruleId: string, entryId: string, version: number, seq: n
 async function converge(ctx: PassCtx, item: Entry): Promise<void> {
   if (item.state === "unknown") return
   if (item.state === "in_flight" && item.persistedRequest) {
-    await replay(ctx, item)
+    await resendStored(ctx, item)
     return
   }
   const dq = item.desiredQty - item.appliedQty
@@ -1229,7 +1240,7 @@ async function converge(ctx: PassCtx, item: Entry): Promise<void> {
   if (dq === 0 && dd === 0) {
     if (item.approvalId) await supersede(ctx, item)
     if (item.state !== "applied" && item.state !== "baseline") {
-      await patch(ctx.orgId, item.id, {
+      await patchSyncEntry(ctx.orgId, item.id, {
         state: "applied",
         note: null,
         nextAttemptAt: null,
@@ -1255,7 +1266,7 @@ async function converge(ctx: PassCtx, item: Entry): Promise<void> {
       : null
     if (!person || !holdsAll(person.scopes, ctx.target.requiredScopes)) {
       if (item.approvalId) await supersede(ctx, item)
-      await patch(ctx.orgId, item.id, {
+      await patchSyncEntry(ctx.orgId, item.id, {
         state: "waiting_scope",
         note: `not applied: needs ${ctx.target.requiredScopes.join(", ")}; someone who holds it can apply it`,
         nextAttemptAt: null,
@@ -1278,7 +1289,7 @@ async function supersede(ctx: PassCtx, item: Entry): Promise<boolean> {
     actor: { actorId: null, actorType: "system" },
   })
   if (cancelled.includes(id)) {
-    await patch(ctx.orgId, item.id, { approvalId: null })
+    await patchSyncEntry(ctx.orgId, item.id, { approvalId: null })
     return true
   }
   // Not pending any more: decided (settled on the next pass) or being approved now.
@@ -1290,14 +1301,14 @@ async function supersede(ctx: PassCtx, item: Entry): Promise<boolean> {
       .limit(1),
   )
   if (!status || ["cancelled", "withdrawn"].includes(status.status)) {
-    await patch(ctx.orgId, item.id, { approvalId: null })
+    await patchSyncEntry(ctx.orgId, item.id, { approvalId: null })
     return true
   }
   // Being approved right now: the decision lands within seconds and its event wakes the row.
   // A card that stays undecided past a few tries is told to the owner once, not re-armed forever.
   const tries = item.attempts + 1
   if (tries >= MAX_SYNC_ATTEMPTS) {
-    await patch(ctx.orgId, item.id, { attempts: tries, nextAttemptAt: null })
+    await patchSyncEntry(ctx.orgId, item.id, { attempts: tries, nextAttemptAt: null })
     await tellOwners(
       ctx,
       item,
@@ -1305,7 +1316,7 @@ async function supersede(ctx: PassCtx, item: Entry): Promise<boolean> {
     )
     return false
   }
-  await patch(ctx.orgId, item.id, { attempts: tries, nextAttemptAt: backoff(tries) })
+  await patchSyncEntry(ctx.orgId, item.id, { attempts: tries, nextAttemptAt: backoff(tries) })
   return false
 }
 
@@ -1314,7 +1325,7 @@ function targetParams(ctx: PassCtx, item: Entry, dq: number, dd: number, key: st
     itemRef: item.itemRef,
     delta: dq,
     defects: dd,
-    referenceDocumentUri: rowUrl(ctx.row.tableId, ctx.row.rowId),
+    referenceDocumentUri: ctx.rowUrl,
     idempotencyKey: key,
   }
 }
@@ -1409,7 +1420,7 @@ async function direct(
 }
 
 /** Resends a stored request (its answer was lost): never with a correlation, never re-prepared. */
-async function replay(ctx: PassCtx, item: Entry): Promise<void> {
+async function resendStored(ctx: PassCtx, item: Entry): Promise<void> {
   if (item.nextAttemptAt && item.nextAttemptAt.getTime() > Date.now()) return
   const stored = readActor(item.actor)
   const person =
@@ -1461,7 +1472,7 @@ async function recordSend(
         actor: { actorId: null, actorType: "system" },
       })
       if (cancelled.includes(id)) {
-        await patch(ctx.orgId, item.id, { persistedRequest: null, approvalId: null })
+        await patchSyncEntry(ctx.orgId, item.id, { persistedRequest: null, approvalId: null })
         await propose(
           ctx,
           { ...item, persistedRequest: null, approvalId: null },
@@ -1473,7 +1484,7 @@ async function recordSend(
     }
     // A replay parked (its request may have landed: the same request, same key, is what must be
     // approved), or a card already being decided: the card carries it now.
-    await patch(ctx.orgId, item.id, {
+    await patchSyncEntry(ctx.orgId, item.id, {
       state: "waiting_approval",
       approvalId: id,
       approvalVersion: item.version,
@@ -1493,10 +1504,10 @@ async function recordSend(
   }
   if (parsed.data.outcome === "stale") {
     // Checked before sending: nothing was sent. The next pass computes the new difference.
-    await patch(ctx.orgId, item.id, { state: "pending", persistedRequest: null })
+    await patchSyncEntry(ctx.orgId, item.id, { state: "pending", persistedRequest: null })
     return
   }
-  await applied(ctx, item, parsed.data.request, how.person.userId, {
+  await recordSyncApplied(ctx, item, parsed.data.request, how.person.userId, {
     send: storedKey(item.persistedRequest),
   })
 }
@@ -1527,7 +1538,7 @@ function appliedGuard(by: AppliedBy) {
   )
 }
 
-async function applied(
+async function recordSyncApplied(
   ctx: PassCtx,
   item: Entry,
   request: PreparedRequest,
@@ -1595,7 +1606,7 @@ async function markUnknown(
   why: string,
   sent?: { delta: number; defects: number },
 ): Promise<void> {
-  await patch(ctx.orgId, item.id, {
+  await patchSyncEntry(ctx.orgId, item.id, {
     ...(sent && !item.persistedRequest ? { persistedRequest: sent } : {}),
     state: "unknown",
     note: `check ${ctx.target.app}'s history for this row: ${why}`,
@@ -1651,14 +1662,14 @@ async function itemFailed(
   const base = nothingSent ? { persistedRequest: null } : {}
   if (err.code === "QUANTITY_MOVED" && nothingSent && attempts < MAX_SYNC_ATTEMPTS) {
     // The stock moved between the read and the send: prepare again at once (a new key).
-    await patch(ctx.orgId, item.id, { ...base, state: "pending", attempts })
+    await patchSyncEntry(ctx.orgId, item.id, { ...base, state: "pending", attempts })
     return
   }
   // A request that may have landed is always resent (the resend is how its outcome is learned),
   // whatever the failure said about retrying.
   const retry = err.retryable || !nothingSent
   if (retry && attempts < MAX_SYNC_ATTEMPTS) {
-    await patch(ctx.orgId, item.id, {
+    await patchSyncEntry(ctx.orgId, item.id, {
       ...base,
       state: nothingSent ? "pending" : "in_flight",
       attempts,
@@ -1669,7 +1680,7 @@ async function itemFailed(
   }
   if (!nothingSent) {
     // Resent MAX times and still no answer to read: only the app's history can tell now.
-    await patch(ctx.orgId, item.id, { attempts })
+    await patchSyncEntry(ctx.orgId, item.id, { attempts })
     await markUnknown(
       ctx,
       item,
@@ -1677,7 +1688,7 @@ async function itemFailed(
     )
     return
   }
-  await patch(ctx.orgId, item.id, {
+  await patchSyncEntry(ctx.orgId, item.id, {
     ...base,
     state: "error",
     attempts,
@@ -1705,7 +1716,7 @@ async function propose(ctx: PassCtx, item: Entry, dq: number, dd: number): Promi
         ? ctx.table.ownerUserId
         : null
   if (!requesterId) {
-    await patch(ctx.orgId, item.id, {
+    await patchSyncEntry(ctx.orgId, item.id, {
       state: "error",
       note: "not applied: nobody to ask for the approval (the change's author and the table's owner are gone)",
       nextAttemptAt: null,
@@ -1747,7 +1758,7 @@ async function propose(ctx: PassCtx, item: Entry, dq: number, dd: number): Promi
     priority: "background",
   })
   if ("blocked" in env) {
-    await patch(ctx.orgId, item.id, {
+    await patchSyncEntry(ctx.orgId, item.id, {
       state: "waiting_approval",
       approvalId: env.blocked.approvalRequestId ?? null,
       approvalVersion: item.version,
@@ -1771,7 +1782,7 @@ async function propose(ctx: PassCtx, item: Entry, dq: number, dd: number): Promi
     return
   }
   if (parsed.data.outcome === "stale") return
-  await applied(ctx, { ...item, sendSeq: seq }, parsed.data.request, requesterId, { seq })
+  await recordSyncApplied(ctx, { ...item, sendSeq: seq }, parsed.data.request, requesterId, { seq })
 }
 
 /** PURE. The change a sync card carries: its raw params, or its stored request's. */
@@ -1824,31 +1835,33 @@ async function settleApproval(ctx: PassCtx, item: Entry): Promise<void> {
     const parsed = sendResultSchema.safeParse(row?.result)
     if (row?.status === "succeeded" && parsed.success) {
       if (parsed.data.outcome === "stale") {
-        await patch(ctx.orgId, item.id, { approvalId: null, state: "pending", note: null })
+        await patchSyncEntry(ctx.orgId, item.id, { approvalId: null, state: "pending", note: null })
         return
       }
-      await applied(ctx, item, parsed.data.request, null, { approval: id })
+      await recordSyncApplied(ctx, item, parsed.data.request, null, { approval: id })
       return
     }
     // A succeeded run whose answer says "applied" without echoing its request: what the card
     // asked for is what it applied.
     const outcome = (row?.result as { outcome?: unknown } | null)?.outcome
     if (row?.status === "succeeded" && outcome === "applied" && asked) {
-      await applied(ctx, item, { itemRef: item.itemRef, ...asked }, null, { approval: id })
+      await recordSyncApplied(ctx, item, { itemRef: item.itemRef, ...asked }, null, {
+        approval: id,
+      })
       return
     }
-    await patch(ctx.orgId, item.id, { approvalId: null })
+    await patchSyncEntry(ctx.orgId, item.id, { approvalId: null })
     await markUnknown(ctx, item, "the approved call's result could not be read", asked ?? undefined)
     return
   }
   if (status === "failed") {
     const row = await executionOf(ctx.orgId, id)
-    await patch(ctx.orgId, item.id, { approvalId: null })
+    await patchSyncEntry(ctx.orgId, item.id, { approvalId: null })
     if (row?.status === "started" || row?.status === "ambiguous") {
       await markUnknown(ctx, item, "the approved call may or may not have run", asked ?? undefined)
       return
     }
-    await patch(ctx.orgId, item.id, {
+    await patchSyncEntry(ctx.orgId, item.id, {
       state: "error",
       note: "not applied: the approved call failed",
     })
@@ -1860,7 +1873,7 @@ async function settleApproval(ctx: PassCtx, item: Entry): Promise<void> {
     return
   }
   if (status === "denied" || status === "expired") {
-    await patch(ctx.orgId, item.id, {
+    await patchSyncEntry(ctx.orgId, item.id, {
       approvalId: null,
       state: "refused",
       note: status === "denied" ? "refused" : "refused: the approval expired",
@@ -1869,7 +1882,7 @@ async function settleApproval(ctx: PassCtx, item: Entry): Promise<void> {
     return
   }
   // Cancelled or withdrawn by someone else: propose again on this pass.
-  await patch(ctx.orgId, item.id, { approvalId: null, state: "pending" })
+  await patchSyncEntry(ctx.orgId, item.id, { approvalId: null, state: "pending" })
 }
 
 // ---------------------------------------------------------------------------
@@ -1896,7 +1909,7 @@ async function tellOwners(ctx: PassCtx, entry: Entry, summary: string): Promise<
           tableId: ctx.table.id,
           ruleId: ctx.rule.id,
           rowId: ctx.row.rowId,
-          rowUrl: rowUrl(ctx.table.id, ctx.row.rowId),
+          rowUrl: ctx.rowUrl,
         },
       }),
     )
@@ -1927,7 +1940,7 @@ async function suspendRule(ctx: PassCtx, reason: string): Promise<void> {
       .where(eq(dashboardTables.id, ctx.table.id))
     return true
   })
-  await patch(ctx.orgId, ctx.row.id, {
+  await patchSyncEntry(ctx.orgId, ctx.row.id, {
     state: "suspended",
     note: `rule suspended: ${reason}`,
     nextAttemptAt: null,
@@ -2147,4 +2160,4 @@ export function registerTableSyncConsumers(): void {
   })
 }
 
-export const TableSyncTestAccess = { syncPass, ROW_ENTRY, renewLease }
+export const TableSyncTestAccess = { syncPass, ROW_ENTRY, renewSyncLease }

@@ -462,6 +462,8 @@ export const KERNEL_RESET_RULES: Record<string, KernelResetRule> = {
   dashboards: "clear",
   dashboard_viewer_states: "clear",
   dashboard_versions: "clear",
+  // A visitor's table sync ledger (0384) goes before the tables its rows belong to.
+  dashboard_table_sync_ledger: "clear",
   // A visitor's dashboard tables and their row history (0298).
   dashboard_tables: "clear",
   dashboard_table_changes: "clear",
