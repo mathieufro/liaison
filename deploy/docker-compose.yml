@@ -5,7 +5,7 @@
 # downloaded asset already points at its own version (the nightly pipeline does
 # the same with `nightly-YYYYMMDD`). To target a different tag or a
 # locally-built image, export LIAISON_IMAGE (e.g.
-# `export LIAISON_IMAGE=ghcr.io/liaison-sh/liaison:vX.Y.Z`).
+# `export LIAISON_IMAGE=ghcr.io/mathieufro/liaison:vX.Y.Z`).
 #
 # Every other image is pinned by digest, the tag beside it for the reader
 # (scripts/dockerfile-pins.test.ts): a tag is whatever its publisher points it
@@ -376,7 +376,7 @@ services:
     # The sandbox service names this same value (*liaison-image) and must run
     # the same release: point a private registry (ECR, ...) at LIAISON_IMAGE,
     # never at this line alone in an override file.
-    image: &liaison-image ${LIAISON_IMAGE:-ghcr.io/liaison-sh/liaison:v0.1.0}
+    image: &liaison-image ${LIAISON_IMAGE:-ghcr.io/mathieufro/liaison:v0.1.0}
     restart: unless-stopped
     # A SIGTERM runs one shutdown sequence (apps/api/src/lib/shutdown.ts):
     # /readyz goes 503, the listener stops 2 s later, then in-flight requests,
