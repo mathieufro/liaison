@@ -130,6 +130,8 @@ enum AppDestination: Hashable, Sendable {
     case connectAccount(app: String, connection: String, org: Bool? = nil)
     /// Mail > Your email accounts (app-settings:mail:accounts): the mailboxes, Sync Now, Disconnect, Connect.
     case mailAccounts
+    /// "Manage access" of an organization mailbox (its id, its address for the page).
+    case mailboxAccess(mailboxId: String, address: String)
 
     /// A tab's own root screen: opening it selects the tab instead of pushing.
     var rootTab: AppTab? {
