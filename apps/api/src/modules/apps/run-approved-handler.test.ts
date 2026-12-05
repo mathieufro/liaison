@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { afterAll, beforeAll, describe, expect, it } from "bun:test"
+import { sql } from "~/db/connection"
 import type { UserContext } from "~/db/rls"
 import { toolRegistry } from "~/modules/apps/app-registries"
 import { ConnectionCredentialsMissingError } from "~/modules/apps/connections/credentials-missing"
@@ -110,7 +111,26 @@ describe("runApprovedToolHandler authorizes on the tool's resolved scope set", (
     return { actorType: "user", userId, orgId: ORG, scopes, dimensionGrants: {} }
   }
 
-  function run(requesterScopes: string[], deciderScopes?: string[]) {
+  /** A real approval of the tool, as a parked card holds it: its execution row needs one. */
+  async function approvalRow(): Promise<{ approvalRequestId: string; threadId: string }> {
+    const [thread] =
+      await sql`INSERT INTO kernel.threads (id, org_id, handle, title, type, created_by)
+      VALUES (gen_random_uuid(), ${ORG}, ${`approval-${crypto.randomUUID()}`}, 'Approval', 'approval', ${REQUESTER})
+      RETURNING id`
+    const [approval] = await sql`INSERT INTO kernel.approval_requests (
+        id, org_id, handle, thread_id, originating_thread_id, tool_name,
+        tool_params, current_payload, expires_at, notify_user_ids, requested_by, status, summary,
+        proposing_turn_scopes
+      ) VALUES (
+        gen_random_uuid(), ${ORG}, ${`APR-${crypto.randomUUID().slice(0, 8)}`}, ${thread!.id},
+        ${thread!.id}, ${`${APP}:${TOOL}`}, '{}'::jsonb, '{}'::jsonb, now() + INTERVAL '30 minutes',
+        ARRAY[${REQUESTER}::uuid], ${REQUESTER}, 'approving', '{}'::jsonb,
+        '{}'::text[]
+      ) RETURNING id`
+    return { approvalRequestId: approval!.id, threadId: thread!.id }
+  }
+
+  async function run(requesterScopes: string[], deciderScopes?: string[]) {
     return runApprovedToolHandler({
       orgId: ORG,
       requesterContext: ctx(REQUESTER, requesterScopes),
@@ -118,12 +138,17 @@ describe("runApprovedToolHandler authorizes on the tool's resolved scope set", (
       ...(deciderScopes ? { deciderContext: ctx(crypto.randomUUID(), deciderScopes) } : {}),
       toolName: `${APP}:${TOOL}`,
       payload: {},
-      approvalRequestId: crypto.randomUUID(),
-      threadId: crypto.randomUUID(),
+      // As the cascade passes it from the card: the proposing turn read nothing scoped.
+      proposingTurnScopes: [],
+      ...(await approvalRow()),
     })
   }
 
-  beforeAll(() => {
+  beforeAll(async () => {
+    await sql`INSERT INTO kernel.organizations (id, name, slug)
+      VALUES (${ORG}, 'Approved scope set', ${`approved-scope-${ORG.slice(0, 8)}`})`
+    await sql`INSERT INTO kernel.users (id, org_id, email, name, status, password_hash, auth_version, permission_version)
+      VALUES (${REQUESTER}, ${ORG}, ${`requester-${ORG.slice(0, 8)}@test.com`}, 'Requester', 'active', 'hash', 1, 1)`
     toolRegistry.set([ORG, APP, TOOL], {
       appName: APP,
       name: TOOL,
@@ -132,16 +157,31 @@ describe("runApprovedToolHandler authorizes on the tool's resolved scope set", (
       handler: async () => ({ ok: true }),
     } as never)
   })
-  afterAll(() => toolRegistry.deleteByPrefix([ORG]))
+  afterAll(async () => {
+    toolRegistry.deleteByPrefix([ORG])
+    await sql`DELETE FROM kernel.approved_handler_executions WHERE org_id = ${ORG}`
+    await sql`DELETE FROM kernel.approval_requests WHERE org_id = ${ORG}`
+    await sql`DELETE FROM kernel.threads WHERE org_id = ${ORG}`
+    await sql`DELETE FROM kernel.users WHERE org_id = ${ORG}`
+    await sql`DELETE FROM kernel.organizations WHERE id = ${ORG}`
+  })
+
+  const succeeded = async () =>
+    (
+      await sql`SELECT count(*)::int AS n FROM kernel.approved_handler_executions
+        WHERE org_id = ${ORG} AND status = 'succeeded'`
+    )[0]?.n as number
 
   it("lets a requester holding every required scope past the authority check", async () => {
-    const err = await run([`${APP}:shipments:write`, `${APP}:quotes:read`]).catch((e) => e)
-    expect(err).not.toBeInstanceOf(RequesterLostScopeError)
+    const before = await succeeded()
+    expect(await run([`${APP}:shipments:write`, `${APP}:quotes:read`])).toEqual({ ok: true })
+    expect(await succeeded()).toBe(before + 1)
   })
 
   it("lets a decider lend the scopes the requester lacks", async () => {
-    const err = await run([], [`${APP}:*`]).catch((e) => e)
-    expect(err).not.toBeInstanceOf(RequesterLostScopeError)
+    const before = await succeeded()
+    expect(await run([], [`${APP}:*`])).toEqual({ ok: true })
+    expect(await succeeded()).toBe(before + 1)
   })
 
   it("refuses when a required scope is held by neither, and names it", async () => {
