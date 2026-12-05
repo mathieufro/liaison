@@ -252,7 +252,7 @@ struct AppSettingsSectionScreen: View {
             if let addOns, let addOn = model.addOnApp, addOn.drawable {
                 AddOnInlineFrame(
                     app: model.appModel, addOns: addOns,
-                    view: AddOnView(app: addOn, exportName: component, props: [:], path: "/settings/apps/\(addOn.name)", title: addOn.displayName))
+                    view: SwiftAddOns.shared.inlineView(app: addOn, exportName: component, path: "/settings/apps/\(addOn.name)", title: addOn.displayName))
             } else {
                 BrowserBlockRow(fallback: fallback, id: id) { openPath(fallback?.href ?? "/settings/apps/\(model.app)") }
             }

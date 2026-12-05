@@ -41,6 +41,8 @@ data class FrameInit(
     val path: String,
     /** Org and person, never a token (host API 1.3). */
     val context: JsonObject?,
+    /** The contributions to the app's own slots the page draws (host API 1.6, [AddOnView.slots]). */
+    val slots: JsonObject = JsonObject(emptyMap()),
 )
 
 /** Timings and counts of one frame, for the parity gate and the chrome's error view. */
@@ -151,7 +153,15 @@ interface FrameSessionListener {
 }
 
 /** A slot anchor the frame showed: [app]'s contribution [contribution] to [slot], for [entityId]. */
-data class SlotAnchor(val slot: String, val app: String, val contribution: String, val entityId: String)
+data class SlotAnchor(val slot: String, val app: String, val contribution: String, val entityId: String) {
+    /**
+     * The slot names the server lists the contribution under (`GET /api/v1/slots/:slot`): the
+     * frame names a nested slot `<host>.<slot>` (web `slotKey`), the registry `<host>.<slot>.tabs`
+     * or `.panels`; any other name as it is.
+     */
+    val panelSlots: List<String>
+        get() = if (slot.split('.').size == 2) listOf("$slot.tabs", "$slot.panels") else listOf(slot)
+}
 
 /**
  * One add-on frame on the device: everything between the host page's posts and the answers it
@@ -344,6 +354,7 @@ class FrameSession(
                     put("hostOrigin", init.hostOrigin)
                     put("path", init.path)
                     put("context", init.context ?: JsonNull)
+                    put("slots", init.slots)
                 },
             )
             // The text size is not an init field: it follows at once, before the app draws.

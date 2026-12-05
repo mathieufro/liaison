@@ -197,7 +197,7 @@ class AddOnNavigation(
 
     override suspend fun openSlot(anchor: sh.liaison.core.apphost.SlotAnchor) {
         val dir = workspace.addOns.current ?: return
-        val card = dir.slotAnchorCard(anchor, workspace.addOns.slotCards(anchor.slot)) ?: return
+        val card = anchor.panelSlots.firstNotNullOfOrNull { s -> dir.slotAnchorCard(anchor, workspace.addOns.slotCards(s)) } ?: return
         nav.navigate(AddOnSlotRoute(card.app.name, card.component, card.label, anchor.entityId))
     }
 
