@@ -152,6 +152,28 @@ struct CompanyDetail: Identifiable, Equatable, Sendable, Codable {
     var closed = false
     /// ISO-8601; a duplicate merge keeps the older company when nothing else decides.
     var createdAt: String?
+    /// The company's portal access was ended (Give access again brings it back).
+    var portalEnded = false
+}
+
+/// One Client portal act (web CompanyPortalSection), done through the core's PortalAdminClient.
+enum PortalAct: Equatable, Sendable {
+    case invite(name: String, email: String)
+    case remove(userId: String, name: String)
+    case resetTotp(userId: String, name: String)
+    case requireTotp(Bool)
+    case end(reason: String)
+    case restore
+}
+
+/// What a portal act did, as the web says it: a `portal.staff.*` key and its values in order.
+struct PortalMessage: Equatable, Sendable {
+    let key: String
+    let values: [String]
+
+    var text: String {
+        String(format: String(localized: String.LocalizationValue(stringLiteral: key)), arguments: values)
+    }
 }
 
 /// A company the duplicate finder pairs with this one (`companies_find_duplicates`).
@@ -288,7 +310,9 @@ protocol ContactsClient: AnyObject {
     func fetchPortalPeople(companyId: String) async throws(CoreFailure) -> [PortalPerson]?
     /// Nil: the user may not read the access log (no `kernel:portal:logs`).
     func fetchPortalLog(companyId: String) async throws(CoreFailure) -> [PortalLogEntry]?
-    func endPortalAccess(companyId: String) async throws(CoreFailure)
+    /// The company's sign-in rule: a second step required, optional, or nil (not read).
+    func fetchPortalSignIn(companyId: String) async -> Bool?
+    func portal(_ act: PortalAct, companyId: String) async throws(CoreFailure) -> PortalMessage
 }
 
 /// The id a screen's cache entry is stored under (one per screen and parameters).

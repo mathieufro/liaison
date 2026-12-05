@@ -325,8 +325,22 @@ final class StubContactsClient: ContactsClient {
         return [PortalLogEntry(id: "l-1", action: "sign_in", at: Date(timeIntervalSince1970: 1_793_650_000))]
     }
 
-    func endPortalAccess(companyId: String) async throws(CoreFailure) {
-        try gate("endPortalAccess")
+    var portalSignIn = false
+
+    func fetchPortalSignIn(companyId: String) async -> Bool? { portalSignIn }
+
+    func portal(_ act: PortalAct, companyId: String) async throws(CoreFailure) -> PortalMessage {
+        try gate("portal")
+        switch act {
+        case .invite(let name, let email): return PortalMessage(key: "portal.staff.invited", values: [name, email])
+        case .remove(_, let name): return PortalMessage(key: "portal.staff.removed", values: [name])
+        case .resetTotp(_, let name): return PortalMessage(key: "portal.staff.totpReset", values: [name])
+        case .requireTotp(let on):
+            portalSignIn = on
+            return PortalMessage(key: on ? "portal.staff.totpRequired" : "portal.staff.totpOptional", values: [])
+        case .end: return PortalMessage(key: "portal.staff.ended", values: ["1", "0", "0"])
+        case .restore: return PortalMessage(key: "portal.staff.restored", values: ["1"])
+        }
     }
 }
 #endif
