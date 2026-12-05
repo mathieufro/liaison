@@ -100,6 +100,7 @@ class ParityGateTest {
                 put("startedAt", System.currentTimeMillis())
                 put("views", views.size)
             })
+            warmUp(origin, views, probes, out)?.let { write(ndjson, it) }
             val firstOfApp = LinkedHashMap<String, JsonObject>()
             for (view in views) {
                 val gap = view["seedGap"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.content
@@ -128,6 +129,19 @@ class ParityGateTest {
         app.secureStore.set(AuthStore.storageKeyFor(origin), buildJsonObject { put("refreshToken", refreshToken) }.toString())
     }
 
+    /**
+     * One untimed open before the plan: a just-booted emulator (`-wipe-data`) starts the web
+     * view's engine, its renderer process and its GPU path on the first add-on frame, and on this
+     * Mac that took over 10 s of main-thread stalls (nightly 20261205: the plan's first two views,
+     * whichever they were). That start belongs to the device, not to a view, so it is paid here;
+     * the line (`type: warmup`) keeps its timings and the judge reads only `view` lines.
+     */
+    private fun warmUp(origin: ServerOrigin, views: List<JsonObject>, probes: MutableList<FrameProbe>, out: File): JsonObject? {
+        val view = views.firstOrNull { it["seedGap"].let { g -> g == null || g is JsonNull } && it["path"].let { p -> p != null && p !is JsonNull } }
+            ?: return null
+        return open(origin, view, view.str("path"), 0, warm = false, probes, out, type = "warmup", timeoutMs = WARM_UP_TIMEOUT_MS, shoot = false)
+    }
+
     private fun open(
         origin: ServerOrigin,
         view: JsonObject,
@@ -136,6 +150,9 @@ class ParityGateTest {
         warm: Boolean,
         probes: MutableList<FrameProbe>,
         out: File,
+        type: String = "view",
+        timeoutMs: Long = VIEW_TIMEOUT_MS,
+        shoot: Boolean = true,
     ): JsonObject {
         val app = view.str("app")
         val before = probes.size
@@ -146,7 +163,7 @@ class ParityGateTest {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
         )
         // The view's own frame: the first new one of this app (a slot card of another app may open too).
-        val deadline = dispatchAt + VIEW_TIMEOUT_MS
+        val deadline = dispatchAt + timeoutMs
         var probe: FrameProbe? = null
         while (System.currentTimeMillis() < deadline) {
             probe = synchronized(probes) { probes.drop(before).firstOrNull { it.app == app } }
@@ -158,10 +175,10 @@ class ParityGateTest {
         // screenshot is of the settled view, as on iOS: a view whose first paint is an empty page
         // while its data loads is not blank, one still one colour once its calls are answered is.
         if (probe != null) settle(probe)
-        val shot = probe?.metrics?.firstRenderAt?.let { screenshot(out, view.str("id"), n) }
+        val shot = if (shoot) probe?.metrics?.firstRenderAt?.let { screenshot(out, view.str("id"), n) } else null
         val m = probe?.metrics
         return buildJsonObject {
-            put("type", "view")
+            put("type", type)
             put("id", view.str("id"))
             put("app", app)
             put("kind", view.str("kind"))
@@ -276,6 +293,9 @@ class ParityGateTest {
 
         /** No first render within this: the view failed (the chrome's error view shows at the same time). */
         const val VIEW_TIMEOUT_MS = 10_000L
+
+        /** The untimed warm-up open: the web view engine's first start on a fresh emulator. */
+        const val WARM_UP_TIMEOUT_MS = 60_000L
         const val POLL_MS = 50L
         const val SETTLE_QUIET_MS = 1_500L
         const val SETTLE_MAX_MS = 8_000L

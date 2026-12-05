@@ -42,6 +42,9 @@ APK (guard `ParityHarnessGuardTest`); on iOS it sits under `#if DEBUG` (guard
 ### NDJSON lines
 
 - `{"type":"run","platform":"android|ios","device":"...","server":"...","startedAt":<ms>,"views":<n>}` first.
+- Android only, next: one `{"type":"warmup", ...}` (same fields, `open: 0`, no screenshot): the plan's first view opened
+  untimed (up to 60 s), so a just-booted emulator's web view engine start is not charged to the first views. The
+  judge reads only `view` lines.
 - One `{"type":"view", ...}` per open: `id`, `app`, `kind`, `path`, `open` (1 = first, 2.. = warm), `warm`,
   `dispatchAt` (ms, when the link was handed to the router), `initMs` (when the bundle went to the frame), and either `notRun: "<why>"`, `noFrame: true`,
   or the frame's figures from `AppHostProbe` / `AppHostMetrics`: `readyMs`, `firstRenderMs` (from dispatch to
