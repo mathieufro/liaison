@@ -314,6 +314,7 @@ export const TEST_MAP: { glob: string; suites: string[] }[] = [
   // The native strings: catalog generator and drift check, and the hard-coded copy lint.
   { glob: "scripts/native-i18n*", suites: ["guards"] },
   { glob: "scripts/native-hardcoded-strings*", suites: ["guards"] },
+  { glob: "scripts/native-no-purchase*", suites: ["guards"] },
   // The iPhone simulator picker the native-ios suite and CI job share.
   { glob: "scripts/lib/ios-simulator*", suites: ["guards", "native-ios"] },
   { glob: "apps/native/strings/**", suites: ["guards", "native", "native-ios"] },

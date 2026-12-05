@@ -82,6 +82,20 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(store.fake(address("liaison.example.com")).calls.last, "password:elodie@example.com")
     }
 
+    func testAPastedInvitationLinkOpensItsJoinPageAndWaitsOnThatServersSignIn() async {
+        model.start()
+        let onboarding = model.onboarding
+        onboarding.useSelfHosted()
+        let token = "invite-token-for-tests-0000"
+        onboarding.addressInput = "https://liaison.example.com/register?token=\(token)"
+        await onboarding.submitAddress()
+        XCTAssertEqual(onboarding.path, [.signIn], "the new member signs in here once the account exists")
+        XCTAssertEqual(onboarding.server?.host, "liaison.example.com")
+        XCTAssertEqual(onboarding.joinPage?.absoluteString, "https://liaison.example.com/register?token=\(token)")
+        onboarding.joinPageOpened()
+        XCTAssertNil(onboarding.joinPage)
+    }
+
     func testEmailCodeThenTotpStep() async {
         model.start()
         let onboarding = model.onboarding
@@ -264,7 +278,43 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(model.phase, .onboarding)
     }
 
+    func testASuspendedWorkspaceShowsTheSuspendedScreenThenRetryReopensTheTabs() async {
+        let client = store.signedIn("acme.example.com")
+        let until = Date().addingTimeInterval(86_400 * 30)
+        client.suspension = OrgSuspensionInfo(contact: "billing@example.com", adminUntil: until)
+        client.attentionResult = .failure(.orgSuspended)
+        model.start()
+        let gated = await eventually { self.model.phase == .orgSuspended(OrgSuspensionInfo(contact: "billing@example.com", adminUntil: until)) }
+        XCTAssertTrue(gated, "the suspended screen with the contact the server sent")
+        XCTAssertTrue(client.hasSession, "a suspension is not a sign-out")
+        client.attentionResult = .success(Rows(rows: [], fromCache: false))
+        model.retrySuspended()
+        XCTAssertEqual(model.phase, .signedIn)
+        XCTAssertEqual(client.suspensionCleared, 1)
+    }
+
+    func testTheExportDateShowsOnlyForAnAdminWhileItIsAhead() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertNotNil(OrgSuspensionInfo.make(accessUntil: "2099-01-10T00:00:00.000Z", contact: nil, admin: true, now: now).adminUntil)
+        XCTAssertNil(OrgSuspensionInfo.make(accessUntil: "2099-01-10T00:00:00.000Z", contact: nil, admin: false, now: now).adminUntil, "a member never sees it")
+        XCTAssertNil(OrgSuspensionInfo.make(accessUntil: "2020-01-10T00:00:00Z", contact: nil, admin: true, now: now).adminUntil, "closed: the window is over")
+        XCTAssertNil(OrgSuspensionInfo.make(accessUntil: nil, contact: "b@x.com", admin: true, now: now).adminUntil)
+    }
+
     // ---- offline -------------------------------------------------------------------
+
+    func testAServerThatDoesNotAnswerWhileOnlineNamesTheWorkspace() async {
+        let client = store.signedIn("acme.example.com")
+        client.profileResult = .failure(.offline)
+        client.attentionResult = .failure(.offline)
+        client.threadsResult = .failure(.offline)
+        model.start()
+        let offline = await eventually { self.model.isOffline }
+        XCTAssertTrue(offline)
+        XCTAssertEqual(model.unreachableHost, "acme.example.com", "online but not answering: Can't reach your workspace")
+        model.setOnline(false)
+        XCTAssertNil(model.unreachableHost, "no network at all is plain offline")
+    }
 
     func testOfflineShowsTheBannerAndKeepsCachedRows() async {
         let client = store.signedIn("acme.example.com")

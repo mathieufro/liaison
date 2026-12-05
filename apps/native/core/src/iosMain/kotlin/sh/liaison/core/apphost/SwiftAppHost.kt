@@ -115,6 +115,9 @@ interface SwiftFrameListener {
     fun onLoadFailed(message: String)
 
     fun onCloseRequested()
+
+    /** A slot anchor of the frame (an invoicing document's Shipment tab): its contribution as a pushed screen. */
+    fun onSlotAnchor(anchor: SlotAnchor)
 }
 
 /**
@@ -158,6 +161,8 @@ class SwiftFrameHost(
     path: String,
     /** Org and person as a JSON object, or null. */
     contextText: String?,
+    /** The contributions to the app's own slots (`AddOnView.slots`) as a JSON object, or null. */
+    slotsText: String?,
     /** This app's record types (`listDocumentTemplates`, `printDocuments`). */
     entities: List<String>,
     bundle: SwiftBundle,
@@ -177,7 +182,8 @@ class SwiftFrameHost(
     init {
         val props = (SwiftAppHost.parse(propsText) as? JsonObject).orEmpty()
         val context = SwiftAppHost.parse(contextText) as? JsonObject
-        val init = FrameInit(exportName, props, locale, theme, fontScale, hostOrigin, path, context)
+        val slots = (SwiftAppHost.parse(slotsText) as? JsonObject).orEmpty()
+        val init = FrameInit(exportName, props, locale, theme, fontScale, hostOrigin, path, context, JsonObject(slots))
         dispatcher = AppHostDispatcher(frame, FrameCallState(entities, SwiftAppHost::nowMs), http, kernel, ChromeAdapter(chrome), storage)
         session = FrameSession(
             frame, init, bundle.load, dispatcher, entityChanges,
@@ -189,6 +195,7 @@ class SwiftFrameHost(
                 override fun onMissingExport() = listener.onMissingExport()
                 override fun onLoadFailed(message: String) = listener.onLoadFailed(message)
                 override fun onCloseRequested() = listener.onCloseRequested()
+                override fun onSlotAnchor(anchor: SlotAnchor) = listener.onSlotAnchor(anchor = anchor)
             },
         )
     }

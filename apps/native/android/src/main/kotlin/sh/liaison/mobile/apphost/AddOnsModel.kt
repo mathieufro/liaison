@@ -132,7 +132,7 @@ class AddOnsModel(
         return AppHostController(
             context = context,
             frame = FrameApp(app, view.app.externalHosts, api.server.origin) { path -> dir?.ownsTabPath(app, path) == true },
-            init = FrameInit(view.exportName, view.props, locale, appearance.theme, appearance.fontScale, AppHostWebView.ORIGIN, view.path, context0),
+            init = FrameInit(view.exportName, view.props, locale, appearance.theme, appearance.fontScale, AppHostWebView.ORIGIN, view.path, context0, view.slots),
             bundleSource = AddOnBundles.source(bundles, view.app),
             http = http,
             kernel = kernel,

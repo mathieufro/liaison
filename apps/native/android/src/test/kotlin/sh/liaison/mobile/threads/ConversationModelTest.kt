@@ -243,6 +243,24 @@ class ConversationModelTest {
     }
 
     @Test
+    fun anAgentReplyArrivingTwiceKeepsItsTurnWhicheverCopyLandsLast() {
+        // persist-agent-turn: the outbox copy (label only) races the low-latency copy (the turn).
+        fun reply(id: String, metadata: String) =
+            Fx.messageJson(id, "**Done**", author = Fx.ME, authorType = "agent", at = "2026-11-28T09:05:00Z").dropLast(1) + ""","metadata":$metadata}"""
+        val thin = """{"agentAuthorLabel":"Elodie's agent"}"""
+        val turn = """{"agentAuthorLabel":"Elodie's agent","turnId":"t-1","timeline":[{"kind":"text","text":"**Done**"}]}"""
+        val m = started()
+        w.onModel { m.onEvent(event("message", "create", reply("a1", turn))) }
+        w.onModel { m.onEvent(event("message", "create", reply("a1", thin))) }
+        val kept = m.state.value.messages!!.single { it.item.id == "a1" }.item.metadata!!
+        assertTrue("the turn survives the thin copy", kept.containsKey("timeline"))
+        w.onModel { m.onEvent(event("message", "create", reply("a2", thin))) }
+        w.onModel { m.onEvent(event("message", "create", reply("a2", turn))) }
+        assertTrue("the turn replaces the thin copy", m.state.value.messages!!.single { it.item.id == "a2" }.item.metadata!!.containsKey("timeline"))
+        assertEquals("one row each", 1, m.ids().count { it == "a1" })
+    }
+
+    @Test
     fun othersMessagesEditsDeletesAndReactionsArriveLive() {
         val m = started()
         w.onModel { m.onEvent(event("message", "create", Fx.messageJson("m3", "New one", at = "2026-11-28T09:05:00Z"))) }

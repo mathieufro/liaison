@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.shell
 
+import sh.liaison.mobile.help.helpGraph
 import sh.liaison.mobile.agents.agentsGraph
 import sh.liaison.core.auth.grants
 import sh.liaison.mobile.knowledge.knowledgeGraph
@@ -146,6 +147,7 @@ private fun ownTab(entry: NavBackStackEntry): AppTab? {
             d.hasRoute(sh.liaison.mobile.contacts.CompaniesRoute::class) || d.hasRoute(sh.liaison.mobile.contacts.CompanyRoute::class) ||
             d.hasRoute(sh.liaison.mobile.contacts.NewCompanyRoute::class) -> AppTab.WORK
         sh.liaison.mobile.projects.isProjectsDestination(d) -> AppTab.WORK
+        d.hasRoute(sh.liaison.mobile.help.HelpRoute::class) || d.hasRoute(sh.liaison.mobile.help.HelpPageRoute::class) -> AppTab.WORK
         sh.liaison.mobile.admin.isAdminDestination(d) -> AppTab.YOU
         sh.liaison.mobile.dashboards.isDashboardsDestination(d) -> AppTab.WORK
         sh.liaison.mobile.agents.isAgentsDestination(d) -> AppTab.WORK
@@ -331,7 +333,8 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
         calendarGraph(navController, { calendarDeps }) { offlineNow }
         mailGraph(navController, { mailDeps }) { offlineNow }
         threadsGraph(navController, threadsDeps) { offlineNow }
-        composable<WorkRoute> { WorkScreen(offline, onSessions = { navController.navigate(SessionsRoute) }, onContacts = { navController.navigate(sh.liaison.mobile.contacts.ContactsRoute) }, onTickets = { navController.navigate(TicketsRoute) }, onCalendar = { navController.navigate(CalendarRoute) }, onMail = { navController.navigate(sh.liaison.mobile.mail.MailRoute) }, onProjects = { navController.navigate(sh.liaison.mobile.projects.ProjectsHomeRoute) }, onKnowledge = if (canKnowledge) ({ navController.navigate(sh.liaison.mobile.knowledge.KnowledgeHomeRoute) }) else null, onDashboards = { navController.navigate(sh.liaison.mobile.dashboards.DashboardsRoute) }, onAgents = { navController.navigate(sh.liaison.mobile.agents.AgentRoute()) }) }
+        composable<WorkRoute> { WorkScreen(offline, onSessions = { navController.navigate(SessionsRoute) }, onContacts = { navController.navigate(sh.liaison.mobile.contacts.ContactsRoute) }, onTickets = { navController.navigate(TicketsRoute) }, onCalendar = { navController.navigate(CalendarRoute) }, onMail = { navController.navigate(sh.liaison.mobile.mail.MailRoute) }, onProjects = { navController.navigate(sh.liaison.mobile.projects.ProjectsHomeRoute) }, onKnowledge = if (canKnowledge) ({ navController.navigate(sh.liaison.mobile.knowledge.KnowledgeHomeRoute) }) else null, onDashboards = { navController.navigate(sh.liaison.mobile.dashboards.DashboardsRoute) }, onAgents = { navController.navigate(sh.liaison.mobile.agents.AgentRoute()) }, onHelp = { navController.navigate(sh.liaison.mobile.help.HelpRoute) }) }
+        helpGraph(navController, workspace.server.origin) { offlineNow }
         knowledgeGraph(navController, { knowledge }, { offlineNow }, actions.onOpenWebPage)
         projectsGraph(navController, workspace, threadsDeps) { offlineNow }
         addOnsGraph(navController, workspace) { offlineNow }
@@ -534,7 +537,15 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
             AppSettingsHost(
                 workspace, route.app, route.section, offline, onBack = { navController.popBackStack() }, nav = navController,
                 onOpenAccounts = { navController.navigate(sh.liaison.mobile.connections.ConnectionsRoute(sh.liaison.core.connections.ConnectionsSection.CONNECTORS.id, route.app)) },
+                onOpenCalendars = { navController.navigate(CalendarsRoute) },
+                onOpenMailAccounts = { navController.navigate(sh.liaison.mobile.mail.MailAccountsRoute) },
             )
+        }
+        composable<sh.liaison.mobile.mail.MailAccountsRoute> {
+            sh.liaison.mobile.mail.MailAccountsHost(workspace, navController) { offlineNow }
+        }
+        composable<sh.liaison.mobile.mail.MailboxAccessRoute> { e ->
+            sh.liaison.mobile.mail.MailboxAccessHost(workspace, e.toRoute(), navController) { offlineNow }
         }
         composable<YouSectionRoute> { e ->
             val route = e.toRoute<YouSectionRoute>()

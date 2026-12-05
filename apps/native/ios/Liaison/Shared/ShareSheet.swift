@@ -123,6 +123,13 @@ final class ShareSheetModel {
 /// Copy link, the owner-only read view. Present it full height on a phone and as a form
 /// sheet on a tablet ([shareSheet]).
 struct ShareSheetView: View {
+    /// A dimension grant's line (web `describeDimension`): the mailbox, a shared mailbox, or `key = value`.
+    static func dimensionText(_ label: DimensionLabel) -> String {
+        if let mailbox = label as? DimensionLabelMailbox { return SharedText.format("contacts.sharing.mailboxMembers", mailbox.name) }
+        if label is DimensionLabelSharedMailbox { return SharedText.text("contacts.sharing.sharedMailboxMembers") }
+        return (label as? DimensionLabelRaw)?.text ?? ""
+    }
+
     let title: String
     @Bindable var model: ShareSheetModel
     let offline: Bool
@@ -258,6 +265,30 @@ struct ShareSheetView: View {
                         .accessibilityIdentifier(SharedTags.shareAddRoles)
                 }
             } header: { Text("kernel.sharing.rolesWithAccess") }
+            if !draft.current.dimensions.isEmpty {
+                Section {
+                    ForEach(draft.current.dimensions, id: \.self) { grant in
+                        let label = Self.dimensionText(ShareDraft.companion.dimensionLabel(resource: model.resource, share: grant))
+                        HStack {
+                            Text(verbatim: label)
+                            Spacer()
+                            if editable {
+                                Button {
+                                    model.edit { $0.removeDimension(key: grant.key, value: grant.value) }
+                                } label: {
+                                    Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                                }
+                                .buttonStyle(.borderless)
+                                .accessibilityLabel(SharedText.format("kernel.sharing.removeShare", label))
+                                .accessibilityIdentifier("share.dimension.\(grant.key)=\(grant.value).remove")
+                            } else {
+                                Text(grant.role == .editor ? "kernel.sharing.editor" : "kernel.sharing.viewer").foregroundStyle(.secondary)
+                            }
+                        }
+                        .accessibilityIdentifier("share.dimension.\(grant.key)=\(grant.value)")
+                    }
+                } header: { Text("kernel.sharing.alsoSharedWith") }
+            }
             Section {
                 let selected = draft.selected(options: model.options)
                 ForEach(model.options, id: \.key) { option in

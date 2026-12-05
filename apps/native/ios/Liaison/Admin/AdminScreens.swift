@@ -67,6 +67,7 @@ struct AdminIndexScreen: View {
     let app: AppModel
     let session: AdminSession
     @State private var sections: [AdminSection]?
+    @State private var callsVisible = false
 
     var body: some View {
         List {
@@ -77,12 +78,25 @@ struct AdminIndexScreen: View {
                 .foregroundStyle(.primary)
                 .accessibilityIdentifier(AdminIds.section(s.id))
             }
+            // Workspace > Calls (settings:kernel:calls): org admins only, absent otherwise.
+            if callsVisible {
+                NavigationLink {
+                    CallSettingsScreen(model: CallSettingsModel(service: session.service))
+                } label: {
+                    Label("calls.settings.title", systemImage: "phone")
+                }
+                .accessibilityIdentifier("settings.calls.row")
+            }
         }
         .overlay { if sections == nil { ProgressView() } }
         .navigationTitle(Text("native.admin.title"))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AdminIds.index)
-        .task { sections = SwiftAdmin.shared.sections(scopes: await session.service.scopes()) }
+        .task {
+            let scopes = await session.service.scopes()
+            sections = SwiftAdmin.shared.sections(scopes: scopes)
+            callsVisible = SwiftAdmin.shared.rights(scopes: scopes).org
+        }
     }
 }
 

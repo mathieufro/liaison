@@ -16,7 +16,7 @@ import sh.liaison.mobile.ui.AppTags
 fun NavGraphBuilder.addOnsGraph(nav: NavController, workspace: WorkspaceModel, offline: () -> Boolean) {
     composable<AddOnViewRoute> { e ->
         val r = e.toRoute<AddOnViewRoute>()
-        AddOnViewHost(workspace, nav, offline(), webPath = r.path, fallbackTag = "${AppTags.ELSEWHERE}.app") { dir ->
+        AddOnViewHost(workspace, nav, offline(), webPath = r.path, fallbackTag = "${AppTags.ELSEWHERE}.app", pathLink = r.app == null) { dir ->
             if (r.app != null && r.tabType != null) dir.tab(r.app, r.tabType, r.entityId.orEmpty(), r.title) else dir.resolve(r.path)?.let { v -> r.title?.let { v.copy(title = it) } ?: v }
         }
     }

@@ -54,10 +54,12 @@ import sh.liaison.mobile.designsystem.ErrorState
 import sh.liaison.mobile.designsystem.ListRow
 import sh.liaison.mobile.designsystem.SectionHeader
 import sh.liaison.mobile.platform.BrowserPages
+import sh.liaison.mobile.shell.AppTab
 import sh.liaison.mobile.shell.ApprovalsRoute
 import sh.liaison.mobile.shell.NotOnMobileYetScreen
 import sh.liaison.mobile.shell.Routes
 import sh.liaison.mobile.shell.TabPage
+import sh.liaison.mobile.shell.selectTab
 import sh.liaison.mobile.ui.AppIcons
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -193,6 +195,12 @@ class AddOnNavigation(
         nav.navigate(ApprovalsRoute)
     }
 
+    override suspend fun openSlot(anchor: sh.liaison.core.apphost.SlotAnchor) {
+        val dir = workspace.addOns.current ?: return
+        val card = anchor.panelSlots.firstNotNullOfOrNull { s -> dir.slotAnchorCard(anchor, workspace.addOns.slotCards(s)) } ?: return
+        nav.navigate(AddOnSlotRoute(card.app.name, card.component, card.label, anchor.entityId))
+    }
+
     override fun close() {
         nav.popBackStack()
     }
@@ -233,6 +241,8 @@ fun AddOnViewHost(
     offline: Boolean,
     webPath: String,
     fallbackTag: String,
+    /** A web path (not an app's tab or slot): one no page answers says so (gate:route-not-found). */
+    pathLink: Boolean = false,
     resolve: (AddOnDirectory) -> AddOnView?,
 ) {
     val model = workspace.addOns
@@ -246,6 +256,11 @@ fun AddOnViewHost(
         dir == null && state.loading -> TabPage("", offline, AddOnTags.VIEW_LOADING, onBack = { nav.popBackStack() }) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         }
+        pathLink && sh.liaison.core.routing.RouteNotFound.isUnknownHere(webPath, dir) -> sh.liaison.mobile.help.RouteNotFoundScreen(
+            offline = offline,
+            onHome = { nav.selectTab(AppTab.HOME) },
+            onBack = { nav.popBackStack() },
+        )
         else -> NotOnMobileYetScreen(
             title = stringResource(R.string.native_shell_destinationTitle),
             offline = offline,

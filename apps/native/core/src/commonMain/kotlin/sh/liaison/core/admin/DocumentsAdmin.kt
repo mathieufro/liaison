@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import sh.liaison.core.contract.ListDocumentRecordTypesDataItem
 import sh.liaison.core.contract.ListDocumentTemplateRulesDataItem
 import sh.liaison.core.contract.ListDocumentTemplatesDataItem
 
@@ -59,6 +60,13 @@ object RuleWords {
 object TemplateList {
     fun rows(all: List<ListDocumentTemplatesDataItem>): List<ListDocumentTemplatesDataItem> =
         all.filter { it.archivedAt == null }.sortedWith(compareBy<ListDocumentTemplatesDataItem> { !it.enabled }.thenBy { it.name.lowercase() })
+
+    /**
+     * A record type in words: its label from the record types the server lists (web documents
+     * settings), the key itself only when the server names none (a type that does not print).
+     */
+    fun recordTypeLabel(recordType: String?, types: List<ListDocumentRecordTypesDataItem>): String? =
+        recordType?.let { key -> types.firstOrNull { it.recordType == key }?.label?.takeIf { it.isNotBlank() } ?: key }
 
     /** The rules that ask for [template] (its record type, naming it). */
     fun rulesOf(template: ListDocumentTemplatesDataItem, rules: List<ListDocumentTemplateRulesDataItem>): List<ListDocumentTemplateRulesDataItem> =

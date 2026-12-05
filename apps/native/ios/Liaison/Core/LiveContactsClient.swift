@@ -295,25 +295,31 @@ final class LiveContactsClient: ContactsClient {
         }
     }
 
-    func similarCompanies(to company: CompanyDetail) async throws(CoreFailure) -> [SimilarCompany] {
-        let api = api
-        let found = try await call {
-            try await api.listSimilarCompanies(name: company.name, domain: company.domain, excludeId: company.id, traceId: trace())
-        }
-        // One suggestion per company: both reasons merge into "both".
-        var byId: [String: SimilarCompany] = [:]
-        var order: [String] = []
-        for item in found {
-            let reason = item.reason == .sameDomain ? "domain" : "name"
-            if let seen = byId[item.id] {
-                if seen.reason != reason { byId[item.id] = SimilarCompany(id: item.id, name: item.name, reason: "both") }
-            } else {
-                byId[item.id] = SimilarCompany(id: item.id, name: item.name, reason: reason)
-                order.append(item.id)
-            }
-        }
-        return order.compactMap { byId[$0] }
+    func companyDuplicates(of id: String) async throws(CoreFailure) -> [SimilarCompany] {
+        let client = CompanyDuplicatesClient(api: api)
+        let pairs = try await call { try await client.find() }
+        return (pairs[id] ?? []).map { SimilarCompany(id: $0.id, name: $0.name, reason: $0.signal.wire) }
     }
+
+    func keepCompaniesApart(_ id: String, _ otherId: String, undo: Bool) async throws(CoreFailure) -> Bool {
+        let client = CompanyDuplicatesClient(api: api)
+        let answer = try await call { try await client.markNotSame(selfId: id, otherId: otherId, undo: undo) }
+        return !(answer is CompanyWritePending)
+    }
+
+    func mergeCompany(_ sourceId: String, into targetId: String) async throws(CoreFailure) -> Bool {
+        let client = CompanyDuplicatesClient(api: api)
+        let answer = try await call { try await client.merge(sourceId: sourceId, targetId: targetId) }
+        return !(answer is CompanyWritePending)
+    }
+
+    func mergeCandidates(for id: String, query: String) async throws(CoreFailure) -> [CompanyRow] {
+        let client = CompanyDuplicatesClient(api: api)
+        let found = try await call { try await client.search(query: query, selfId: id) }
+        return found.map { CompanyRow(id: $0.id, name: $0.name, domain: $0.domain, peopleCount: Int($0.peopleCount), dealTitle: nil, dealStage: nil) }
+    }
+
+    private(set) lazy var sharing: SharingService = CoreSharingService(api: connection.api)
 
     func deleteCompany(id: String) async throws(CoreFailure) {
         let api = api
@@ -401,6 +407,6 @@ final class LiveContactsClient: ContactsClient {
             id: c.id, name: c.name, domain: c.domain, description: c.description_, peopleCount: Int(c.peopleCount),
             mainContactId: c.mainContactId,
             visibility: c.aclUserIds.isEmpty && c.aclRoleIds.isEmpty ? visibility(c.orgAccess, orgWide: c.orgWide?.boolValue) : .shared,
-            dealTitle: c.openDeal?.title, dealStage: c.openDeal?.stage, closed: c.closedAt != nil)
+            dealTitle: c.openDeal?.title, dealStage: c.openDeal?.stage, closed: c.closedAt != nil, createdAt: c.createdAt)
     }
 }

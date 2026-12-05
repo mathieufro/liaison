@@ -404,7 +404,8 @@ private fun TemplatesHost(nav: NavController, deps: () -> AdminDeps) {
     val model = remember { TemplatesModel(d, scope) }
     LaunchedEffect(model) { model.start() }
     val state by model.state.collectAsStateWithLifecycle()
-    TemplatesScreen(state, d.offline(), { nav.popBackStack() }, { model.start() }) { nav.navigate(AdminRoute(AdminSection.DOCUMENTS.id, it)) }
+    val recordTypes by model.recordTypes.collectAsStateWithLifecycle()
+    TemplatesScreen(state, d.offline(), { nav.popBackStack() }, { model.start() }, recordTypes) { nav.navigate(AdminRoute(AdminSection.DOCUMENTS.id, it)) }
 }
 
 @Composable

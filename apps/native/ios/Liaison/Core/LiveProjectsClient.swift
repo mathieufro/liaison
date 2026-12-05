@@ -442,6 +442,34 @@ final class LiveProjectsClient: ProjectsClient {
             taskId: m.task.id, taskTitle: m.task.title, toName: m.to?.name, told: m.told, fromPersonId: m.undoTo)
     }
 
+    func automations(projectId: String) async throws(CoreFailure) -> [ListRoutinesDataItem] {
+        let api = connection.api
+        let mine = try await call { try await api.listRoutines(visibility: "mine", ownerAgentId: nil, includeLastRun: "1", traceId: TraceId.shared.next()) }
+        let shared = try await call { try await api.listRoutines(visibility: "shared", ownerAgentId: nil, includeLastRun: "1", traceId: TraceId.shared.next()) }
+        return ProjectAutomations.shared.forProject(mine: mine, shared: shared, projectId: projectId)
+    }
+
+    func automationTemplates() async throws(CoreFailure) -> [ListRoutineTemplatesDataItem] {
+        let api = connection.api
+        let all = try await call { try await api.listRoutineTemplates(traceId: TraceId.shared.next()) }
+        return ProjectAutomations.shared.templates(all: all)
+    }
+
+    func setAutomationEnabled(id: String, on: Bool) async throws(CoreFailure) -> Bool {
+        let api = connection.api
+        let body = ProjectAutomations.shared.enabledRequest(on: on)
+        let saved = try await call { try await api.updateRoutine(id: id, body: body, traceId: TraceId.shared.next()) }
+        return saved.enabled
+    }
+
+    func createAutomation(_ draft: AutomationDraft) async throws(CoreFailure) {
+        let api = connection.api
+        let request = ProjectAutomations.shared.request(d: draft)
+        _ = try await keyed("automation", draft.name) { key in
+            try await api.createRoutine(body: request, idempotencyKey: key, traceId: TraceId.shared.next())
+        }
+    }
+
     func timesheet(projectId: String, month: String) async throws(CoreFailure) -> Timesheet {
         let core = core
         let t = try await call { try await core.timesheet(projectId: projectId, month: month) }

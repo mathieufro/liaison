@@ -27,6 +27,8 @@ enum ConnFixtures {
         #"{"mode":"\#(mode)","callbackUrl":"https://liaison.example.com/api/mcp-manager/oauth/callback","resource":"https://mcp.example.com/mcp","scopes":[],"requiresClientSecret":false,"issuer":null}"#
     }
 
+    /// Mail accounts: a synced personal Gmail, a personal one needing re-authorization, the team's shared inbox.
+    static let mailAccountsJSON = #"[{"id":"ma000000-0000-4000-8000-000000000001","emailAddress":"ada@acme.example","ownerType":"user","provider":"gmail","syncStatus":"idle","unreadCount":3,"messagesSynced":120,"allowedImageSenderDomains":[],"encryptionState":"managed","connectedAccountId":"ca000000-0000-4000-8000-000000000001","lastSyncAt":"2026-12-05T09:00:00Z"},{"id":"ma000000-0000-4000-8000-000000000002","emailAddress":"ada.old@acme.example","ownerType":"user","provider":"gmail","syncStatus":"error","lastSyncError":"invalid_grant","unreadCount":0,"messagesSynced":0,"allowedImageSenderDomains":[],"encryptionState":"managed","connectedAccountId":"ca000000-0000-4000-8000-000000000002","connectionHealth":{"status":"needs_reconnect","reason":"missing_scopes"}},{"id":"ma000000-0000-4000-8000-000000000003","emailAddress":"support@acme.example","ownerType":"org","provider":"imap","syncStatus":"idle","unreadCount":5,"messagesSynced":40,"allowedImageSenderDomains":[],"encryptionState":"managed","connectedAccountId":"ca000000-0000-4000-8000-000000000003","lastSyncAt":"2026-12-05T08:30:00Z"}]"#
     static let gitlabConnectionsJSON = #"[{"name":"api","purpose":"Read projects, issues and merge requests","type":"credentials","optional":false,"adminScope":"gitlab:accounts:admin","accounts":{"active":1,"error":0},"credentialFields":[{"name":"baseUrl","label":"Base URL","type":"text","readable":true,"required":true},{"name":"token","label":"Access token","type":"password","required":true}],"templateVars":[]}]"#
     static let driveConnectionsJSON = #"[{"name":"google","purpose":"Read and import Drive files","type":"oauth2","optional":false,"adminScope":"google-drive:accounts:admin","accounts":{"active":0,"error":0},"credentialFields":[],"templateVars":[]}]"#
     static let gitlabAccountsJSON = #"[{"id":"\#(gitlabAccount)","identifier":"gitlab.example.com","label":"Team GitLab","status":"active","connectedAt":"2026-11-01T00:00:00Z","connectedByName":"Ada Lovelace","hasRefreshToken":false,"isMine":true,"ownerType":"org","updatedAt":"2026-11-01T00:00:00Z"}]"#
@@ -90,7 +92,7 @@ final class StubConnectionsService: ConnectionsService {
 
     func scopes() async -> [String] {
         let base = ["mcp_manager:personal_connection:write", "gitlab:settings:admin"]
-        return member ? base : base + ["kernel:org:admin", "gitlab:accounts:admin"]
+        return member ? base : base + ["kernel:org:admin", "gitlab:accounts:admin", "mail:accounts:admin"]
     }
 
     private func call(_ name: String) throws {
@@ -266,7 +268,51 @@ final class StubConnectionsService: ConnectionsService {
     func disconnect(_ accountId: String) async throws -> ConnRemoval {
         try call("disconnect:\(accountId)")
         if accountId == ConnFixtures.gitlabAccount { gitlabAccounts = "[]" }
+        disconnectedMail.insert(accountId)
         return .removed
+    }
+
+    var mailRows = ConnFixtures.mailAccountsJSON
+    private var disconnectedMail: Set<String> = []
+
+    func mailAccounts() async throws -> [ListMailAccountsDataItem] {
+        try read("mailAccounts")
+        return SwiftConnectionsJson.shared.mailAccounts(json: mailRows).filter { !disconnectedMail.contains($0.connectedAccountId ?? "") }
+    }
+
+    func syncMailAccount(_ id: String) async throws -> String? {
+        try call("syncMail:\(id)")
+        return nil
+    }
+
+    var security = MailboxSecurity.companion.UNKNOWN
+
+    func mailboxSecurity() async -> MailboxSecurity { security }
+
+    func setUpMailbox() async throws -> String? {
+        try call("setUpMailbox")
+        return security.hasMailboxPassword ? nil : ""
+    }
+
+    func makeMailboxPrivate(_ id: String) async throws -> ConnMakePrivate {
+        try call("makePrivate:\(id)")
+        return .converted(6)
+    }
+
+    var accessRows: [MailboxAccessRow] = [
+        MailboxAccessRow(userId: "u2", name: "Amy", email: "amy@acme.example", direct: false, viaRoles: ["Support"], inactive: false),
+        MailboxAccessRow(userId: "u1", name: "Zed", email: "zed@acme.example", direct: false, viaRoles: [], inactive: false),
+    ]
+
+    func mailboxAccess(_ mailboxId: String) async throws -> [MailboxAccessRow] {
+        try read("mailboxAccess:\(mailboxId)")
+        return accessRows
+    }
+
+    func setMailboxAccess(userId: String, mailboxId: String, on: Bool) async throws -> MailboxAccessRow {
+        try call("setMailboxAccess:\(userId):\(mailboxId):\(on)")
+        accessRows = accessRows.map { $0.userId == userId ? $0.doCopy(userId: $0.userId, name: $0.name, email: $0.email, direct: on, viaRoles: $0.viaRoles, inactive: $0.inactive) : $0 }
+        return accessRows.first { $0.userId == userId }!
     }
 
     func completeOAuth(_ link: String) async -> ConnCompletion? {

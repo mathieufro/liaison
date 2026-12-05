@@ -89,6 +89,14 @@ class CalendarCache(private val cache: LiaisonCache, private val scope: () -> Se
 }
 
 /** What the calendar screen shows. */
+/** A calendar switch's last write, shown beside it (charter app-settings:calendar:accounts). */
+sealed interface SelectState {
+    data object Saving : SelectState
+    data object Saved : SelectState
+    data object Pending : SelectState
+    data class Failed(val message: String) : SelectState
+}
+
 data class CalendarState(
     /** The day in focus (today when it opens): the agenda scrolls to it, the grids show its month / week / day. */
     val focus: CivilDate,
@@ -106,6 +114,8 @@ data class CalendarState(
     val permissions: CalendarPermissions = CalendarPermissions(),
     val notice: CalendarNotice? = null,
     val busy: Boolean = false,
+    /** Per calendar switch: "Saved", "Waiting for approval", or "Not saved" with the server's message. */
+    val selectStates: Map<String, SelectState> = emptyMap(),
 ) {
     /** Calendars shown (selected for sync). */
     val colors: Map<String, String?> get() = calendars.orEmpty().associate { it.id to it.color }
@@ -306,8 +316,9 @@ class CalendarModel(
     /** Shows or hides a calendar ("Calendars to sync"); rolled back with Google's message when refused. */
     fun setSelected(calendarId: String, selected: Boolean) {
         if (offline()) return notify(CalendarNotice(CalendarNotice.Kind.OFFLINE))
+        if (_state.value.selectStates[calendarId] == SelectState.Saving) return
         val before = _state.value.calendars
-        _state.update { s -> s.copy(calendars = s.calendars?.map { if (it.id == calendarId) it.copy(selected = selected) else it }) }
+        _state.update { s -> s.copy(calendars = s.calendars?.map { if (it.id == calendarId) it.copy(selected = selected) else it }, selectStates = s.selectStates + (calendarId to SelectState.Saving)) }
         val action = "select:$calendarId"
         val key = keys.key(action, selected.toString())
         scope.launch {
@@ -315,16 +326,19 @@ class CalendarModel(
                 val write = client.setSelected(calendarId, selected, key)
                 keys.answered(action)
                 if (!write.ran()) {
-                    _state.update { it.copy(calendars = before) }
+                    _state.update { it.copy(calendars = before, selectStates = it.selectStates + (calendarId to SelectState.Pending)) }
                     notify(CalendarNotice(CalendarNotice.Kind.PENDING))
+                } else {
+                    _state.update { it.copy(selectStates = it.selectStates + (calendarId to SelectState.Saved)) }
                 }
                 reload(lists = true)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiError) {
                 keys.failed(action, e)
-                _state.update { it.copy(calendars = before) }
-                notify(CalendarNotice(CalendarNotice.Kind.GOOGLE_REFUSED, messageOf(e)))
+                val message = messageOf(e)
+                _state.update { it.copy(calendars = before, selectStates = it.selectStates + (calendarId to SelectState.Failed(message.orEmpty()))) }
+                notify(CalendarNotice(CalendarNotice.Kind.GOOGLE_REFUSED, message))
             }
         }
     }
