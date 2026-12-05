@@ -11,7 +11,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -104,8 +106,12 @@ class AppHostDispatchTest {
         override fun closeView() { log += "close" }
         override fun setTitle(label: String) { log += "title $label" }
         var confirmAnswer = true
+
+        /** When set, the host's confirm waits for it (the person has not answered yet). */
+        var confirmHeld: kotlinx.coroutines.CompletableDeferred<Boolean>? = null
         override suspend fun confirm(app: String, message: String, destructive: Boolean, confirmLabel: String?): Boolean {
             log += "ask $app $message $destructive $confirmLabel"
+            confirmHeld?.let { return it.await() }
             return confirmAnswer
         }
         override suspend fun openBlob(bytes: ByteArray, contentType: String, filename: String, download: Boolean) {
@@ -568,6 +574,60 @@ class AppHostDispatchTest {
         s.onPageMessage(frame("""{"kind":"ready"}"""))
         advanceUntilIdle()
         assertTrue(out.isEmpty())
+    }
+
+    @Test
+    fun aCallInFlightWhenTheFrameClosesIsCarriedOutAndRecordedButNotAnswered() = runTest {
+        // A phone pushes a screen the frame opened over it, and that closes the frame: the
+        // calls it already made still finish (parity gate S3, iPhone fixture:calls).
+        val out = mutableListOf<Posted>()
+        val s = session(out = out)
+        s.onPageMessage(frame("""{"kind":"ready"}"""))
+        advanceUntilIdle()
+        val posted = out.size
+        val held = kotlinx.coroutines.CompletableDeferred<Boolean>()
+        chrome.confirmHeld = held
+        s.onPageMessage(frame("""{"kind":"call","id":7,"method":"confirm","args":["Sure?"]}"""))
+        advanceUntilIdle()
+        assertEquals(listOf("confirm"), s.metrics.pending)
+        s.close()
+        runCurrent()
+        assertEquals(listOf("confirm"), s.metrics.pending, "still in flight after close")
+        held.complete(true)
+        runCurrent()
+        assertEquals(0, s.metrics.unansweredCalls)
+        assertEquals(emptyList(), s.metrics.pending)
+        assertEquals(CallOutcome("confirm", ok = true), s.metrics.outcomes.last())
+        assertEquals(posted, out.size, "nothing is sent to a closed frame")
+        // A call that arrives after the close is not taken.
+        s.onPageMessage(frame("""{"kind":"call","id":8,"method":"toast","args":["late"]}"""))
+        advanceUntilIdle()
+        assertTrue(chrome.log.none { it.contains("late") })
+    }
+
+    @Test
+    fun aClosedFramesCallStillRunningAfterTheGraceIsDropped() = runTest {
+        val out = mutableListOf<Posted>()
+        val s = session(out = out)
+        s.onPageMessage(frame("""{"kind":"ready"}"""))
+        advanceUntilIdle()
+        val posted = out.size
+        val held = kotlinx.coroutines.CompletableDeferred<Boolean>()
+        chrome.confirmHeld = held
+        s.onPageMessage(frame("""{"kind":"call","id":7,"method":"confirm","args":["Sure?"]}"""))
+        advanceUntilIdle()
+        s.close()
+        advanceTimeBy(FrameSession.CLOSE_GRACE_MS - 1)
+        runCurrent()
+        assertEquals(listOf("confirm"), s.metrics.pending)
+        advanceTimeBy(2)
+        runCurrent()
+        assertEquals(emptyList(), s.metrics.pending, "dropped")
+        assertEquals(1, s.metrics.unansweredCalls)
+        held.complete(true)
+        advanceUntilIdle()
+        assertTrue(s.metrics.outcomes.none { it.method == "confirm" })
+        assertEquals(posted, out.size)
     }
 
     @Test
