@@ -29,7 +29,7 @@
   },
   "app_invoicing.recurring_schedules": {
     "rows": 10,
-    "digest": "f2f21a2b0b6ce69c"
+    "digest": "12e0a034beef1ac2"
   },
   "app_invoicing.stripe_streams": {
     "rows": 1,

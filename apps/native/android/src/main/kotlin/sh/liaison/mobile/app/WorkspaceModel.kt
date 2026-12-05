@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -15,6 +16,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import sh.liaison.core.api.ApiError
+import sh.liaison.core.attention.AttentionSources
 import sh.liaison.core.contract.GetOwnProfileData
 import sh.liaison.core.contract.ListAttentionItemsDataItemsItem
 import sh.liaison.core.contract.ListAttentionItemsDataItemsItemActionDecideApproval
@@ -104,6 +106,9 @@ class WorkspaceModel(
     private val _realtime = MutableStateFlow<RealtimeSession?>(null)
     private val _presence = MutableStateFlow<Map<String, String>>(emptyMap())
     private var presenceJob: Job? = null
+    /** When each attention source was first seen being recomputed (AttentionSources.split). */
+    private var attentionUpdatingSince: Map<String, Long> = emptyMap()
+    private var attentionRecheck: Job? = null
 
     val profile: StateFlow<ProfileSummary?> = _profile.asStateFlow()
     val home: StateFlow<ListState<AttentionRow>> = _home.asStateFlow()
@@ -163,7 +168,19 @@ class WorkspaceModel(
                 val bound = connection.sessionScope.value
                 if (cache != null && bound != null) withContext(cacheDispatcher) { cache.putAttentionItems(bound, items) }
                 _home.value = ListState(attentionRows(items), loading = false)
-                _homeErrors.value = feed.errors.map { it.app }.distinct()
+                // A source the server is recomputing (its reader was away) is updating, not failed:
+                // read the feed again shortly so its items show; past the grace it fails.
+                val split = AttentionSources.split(
+                    feed.errors.map { AttentionSources.SourceError(it.app, it.message) },
+                    attentionUpdatingSince, System.currentTimeMillis(),
+                )
+                attentionUpdatingSince = split.since
+                _homeErrors.value = split.failed
+                attentionRecheck?.cancel()
+                attentionRecheck = if (split.updating.isEmpty()) null else scope.launch {
+                    delay(AttentionSources.UPDATING_RECHECK_MS)
+                    refreshHome()
+                }
                 _mentionedThreads.value = mentionedThreadIds(items)
                 onUnreachable(false)
             } catch (e: CancellationException) {

@@ -115,7 +115,7 @@ export const IMPORT_COVERAGE: Readonly<Record<string, CoverageEntry>> = {
   "app_invoicing.bills_other_statements": {
     exempt: "derived",
     reason:
-      "a person's statement of what else an invoice or schedule bills when its customer pays a live Stripe subscription, written in the app and consumed by the document it covers; follows its document, never imported",
+      "a person's statement of what else an invoice or schedule bills besides a live Stripe subscription, made on its card and used once by that call; never imported",
   },
   "app_invoicing.billing_steps": {
     exempt: "derived",
@@ -228,6 +228,11 @@ export const IMPORT_COVERAGE: Readonly<Record<string, CoverageEntry>> = {
     exempt: "config",
     reason:
       "which sales app's sales are invoiced under which issuer, decided and approved by a person",
+  },
+  "app_invoicing.stripe_product_rates": {
+    exempt: "config",
+    reason:
+      "a Stripe product's VAT rate per issuer, remembered only from a person's decision on a tax-mismatch card; never imported",
   },
   "app_invoicing.stripe_streams": {
     exempt: "config",
@@ -375,6 +380,10 @@ export const IMPORT_COVERAGE: Readonly<Record<string, CoverageEntry>> = {
   "app_social.watched_object": {
     exempt: "sync",
     reason: "social sync state and watch configuration",
+  },
+  "app_stripe.customer_links": {
+    exempt: "sync",
+    reason: "links the payments mirror's customers keep through a reconnect",
   },
   "app_stripe.install_metadata": { exempt: "sync", reason: "payments mirror and sync state" },
   "app_stripe.stripe_customers": { exempt: "sync", reason: "payments mirror and sync state" },

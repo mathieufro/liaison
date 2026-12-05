@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 
+import { createHash } from "node:crypto"
 import { isOutboundOp } from "@liaison/app-sdk/contracts"
 import {
   type ApprovalRequestStatus,
@@ -14,6 +15,7 @@ import type { SchemaObject } from "ajv"
 import { and, sql as drizzleSql, eq, inArray } from "drizzle-orm"
 import { HTTPException } from "hono/http-exception"
 import { extractRows, type PrivilegedDb, type RlsClient } from "~/db"
+import { advisoryXactLock } from "~/db/advisory-lock"
 import { withPrivilegedDb } from "~/db/privileged"
 import type { ActorContext, RlsSession } from "~/db/rls"
 import { createRlsSession, withRlsContext } from "~/db/rls"
@@ -792,6 +794,8 @@ interface CreateApprovalRequestOpts {
   threadId: string
   toolName: string
   toolParams: unknown
+  /** Re-checked under its lock in the insert's transaction; a hit writes nothing. */
+  stagingGuard?: ApprovalStagingGuard
   /**
    * Set only by host code that knows the request is about a personal resource of this person
    * (a reply that came into their own mailbox): they alone decide it, as a declared
@@ -1431,31 +1435,39 @@ async function findExistingPendingApprovalByDedupeKey(args: {
    *  (null = none). Anyone else's pending approval is never restaged. */
   sameRequester?: { requestedBy: string; agentId: string | null; routineId: string | null }
 }): Promise<string | null> {
+  return withPrivilegedDb(args.orgId, "gated-approval-dedupe-lookup", (tx) =>
+    pendingApprovalByDedupeKeyIn(tx, args),
+  )
+}
+
+/** `findExistingPendingApprovalByDedupeKey`'s query, in the caller's transaction. */
+async function pendingApprovalByDedupeKeyIn(
+  tx: PrivilegedDb,
+  args: Parameters<typeof findExistingPendingApprovalByDedupeKey>[0],
+): Promise<string | null> {
   const who = args.sameRequester
-  return withPrivilegedDb(args.orgId, "gated-approval-dedupe-lookup", async (tx) => {
-    const rows = await tx
-      .select({ id: approvalRequests.id })
-      .from(approvalRequests)
-      .where(
-        and(
-          eq(approvalRequests.orgId, args.orgId),
-          eq(approvalRequests.toolName, args.toolName),
-          eq(approvalRequests.status, "pending"),
-          // tool_params->>'<keyParam>' = '<keyValue>' — match the staged action's id.
-          drizzleSql`${approvalRequests.toolParams}->>${args.keyParam} = ${args.keyValue}`,
-          ...(who
-            ? [
-                eq(approvalRequests.requestedBy, who.requestedBy),
-                drizzleSql`${approvalRequests.agentId} IS NOT DISTINCT FROM ${who.agentId}::uuid`,
-                drizzleSql`${approvalRequests.metadata}->>'originRoutineId' IS NOT DISTINCT FROM ${who.routineId}::text`,
-              ]
-            : []),
-        ),
-      )
-      .orderBy(approvalRequests.createdAt)
-      .limit(1)
-    return rows[0]?.id ?? null
-  })
+  const rows = await tx
+    .select({ id: approvalRequests.id })
+    .from(approvalRequests)
+    .where(
+      and(
+        eq(approvalRequests.orgId, args.orgId),
+        eq(approvalRequests.toolName, args.toolName),
+        eq(approvalRequests.status, "pending"),
+        // tool_params->>'<keyParam>' = '<keyValue>' — match the staged action's id.
+        drizzleSql`${approvalRequests.toolParams}->>${args.keyParam} = ${args.keyValue}`,
+        ...(who
+          ? [
+              eq(approvalRequests.requestedBy, who.requestedBy),
+              drizzleSql`${approvalRequests.agentId} IS NOT DISTINCT FROM ${who.agentId}::uuid`,
+              drizzleSql`${approvalRequests.metadata}->>'originRoutineId' IS NOT DISTINCT FROM ${who.routineId}::text`,
+            ]
+          : []),
+      ),
+    )
+    .orderBy(approvalRequests.createdAt)
+    .limit(1)
+  return rows[0]?.id ?? null
 }
 
 /**
@@ -1471,24 +1483,74 @@ async function findIdenticalWaitingApproval(args: {
   requestedBy: string
   toolParams: unknown
 }): Promise<string | null> {
-  return withPrivilegedDb(args.orgId, "gated-approval-identical-lookup", async (tx) => {
-    const rows = await tx
-      .select({ id: approvalRequests.id })
-      .from(approvalRequests)
-      .where(
-        and(
-          eq(approvalRequests.orgId, args.orgId),
-          eq(approvalRequests.originatingThreadId, args.threadId),
-          eq(approvalRequests.toolName, args.toolName),
-          eq(approvalRequests.requestedBy, args.requestedBy),
-          inArray(approvalRequests.status, ["pending", "deferred"]),
-          drizzleSql`${approvalRequests.toolParams} = ${JSON.stringify(args.toolParams ?? {})}::jsonb`,
-        ),
-      )
-      .orderBy(approvalRequests.createdAt)
-      .limit(1)
-    return rows[0]?.id ?? null
-  })
+  return withPrivilegedDb(args.orgId, "gated-approval-identical-lookup", (tx) =>
+    identicalWaitingApprovalIn(tx, args),
+  )
+}
+
+/** `findIdenticalWaitingApproval`'s query, in the caller's transaction. */
+async function identicalWaitingApprovalIn(
+  tx: PrivilegedDb,
+  args: Parameters<typeof findIdenticalWaitingApproval>[0],
+): Promise<string | null> {
+  const rows = await tx
+    .select({ id: approvalRequests.id })
+    .from(approvalRequests)
+    .where(
+      and(
+        eq(approvalRequests.orgId, args.orgId),
+        eq(approvalRequests.originatingThreadId, args.threadId),
+        eq(approvalRequests.toolName, args.toolName),
+        eq(approvalRequests.requestedBy, args.requestedBy),
+        inArray(approvalRequests.status, ["pending", "deferred"]),
+        drizzleSql`${approvalRequests.toolParams} = ${JSON.stringify(args.toolParams ?? {})}::jsonb`,
+      ),
+    )
+    .orderBy(approvalRequests.createdAt)
+    .limit(1)
+  return rows[0]?.id ?? null
+}
+
+/**
+ * The staging guard: the look for an approval this call already waits under, run again in the
+ * transaction that would write the new row, under a lock on the call's identity. The first look
+ * (before the summary, the audience and the thread) runs unlocked, so two identical calls made at
+ * the same moment (one agent step firing the same gated tool twice) both found nothing and both
+ * inserted: two cards for one action, and approving the second ran it again. Under the lock the
+ * second waits for the first's commit and finds its row. `hit` names the row it found.
+ */
+interface ApprovalStagingGuard {
+  lockName: string
+  find: (tx: PrivilegedDb, guard: ApprovalStagingGuard) => Promise<string | null>
+  hit: string | null
+  /** The found row is another requester's, which this call may not restage: it is refused. */
+  refusedBy: string | null
+}
+
+/** Takes the guard's lock in `tx` and answers the row this call already waits under, if any. */
+async function claimStagingGuard(
+  tx: PrivilegedDb,
+  guard: ApprovalStagingGuard | undefined,
+): Promise<string | null> {
+  if (!guard) return null
+  await tx.execute(advisoryXactLock(guard.lockName))
+  guard.refusedBy = null
+  guard.hit = await guard.find(tx, guard)
+  return guard.hit
+}
+
+/** The params' identity for a lock name: key order does not count, as for jsonb equality. */
+function paramsDigest(params: unknown): string {
+  const json = JSON.stringify(params ?? {}, (_key, value: unknown) =>
+    value !== null && typeof value === "object" && !Array.isArray(value)
+      ? Object.fromEntries(
+          Object.entries(value as Record<string, unknown>).sort(([a], [b]) =>
+            a < b ? -1 : a > b ? 1 : 0,
+          ),
+        )
+      : value,
+  )
+  return createHash("sha256").update(json).digest("hex")
 }
 
 /**
@@ -1904,6 +1966,7 @@ async function createApprovalRequest(opts: CreateApprovalRequestOpts): Promise<s
   for (let attempt = 0; ; attempt++) {
     try {
       await withPrivilegedDb(orgId, "create-approval-request", async (tx) => {
+        if ((await claimStagingGuard(tx, opts.stagingGuard)) !== null) return
         const handle = await nextApprovalHandle(tx, orgId)
 
         // The approval always surfaces on its originating thread. There is no
@@ -2246,6 +2309,9 @@ async function createApprovalRequest(opts: CreateApprovalRequestOpts): Promise<s
     }
   }
 
+  // The call already waits under an approval (staging guard): nothing was written.
+  if (opts.stagingGuard?.hit) return opts.stagingGuard.hit
+
   // A ROUTINE'S ASK, IN THE CONVERSATION THE ROUTINE POSTS TO (routine-report.ts):
   // the same request drawn as a card there too, after the row is committed so
   // the card can load it. Its handle is read back: the loop above allocates it.
@@ -2525,13 +2591,16 @@ export function turnToolBundlesOf(
 /**
  * Stages one gated call of `key` in the turn: as a step of the turn's request for that tool when
  * one is still open (`join` answers the step's id, or null when the request was decided in the
- * meantime), else as a new request (`standalone`) that later calls join.
+ * meantime), else as a new request (`standalone`) that later calls join. When `reused` answers
+ * true, the call answered with an approval that already waited (staging guard): the turn's
+ * request stays as it was and the call is not a step of it.
  */
 export async function stageInTurnBundle(
   bundles: Map<string, Promise<TurnToolBundle | null>>,
   key: string,
   standalone: () => Promise<string>,
   join: (tail: TurnToolBundle) => Promise<string | null>,
+  reused: () => boolean = () => false,
 ): Promise<{ id: string; joined: boolean }> {
   const prior = bundles.get(key)
   let settle: (tail: TurnToolBundle | null) => void = () => {}
@@ -2546,12 +2615,16 @@ export async function stageInTurnBundle(
     if (tail) {
       const id = await join(tail)
       if (id) {
+        if (reused()) {
+          settle(tail)
+          return { id, joined: false }
+        }
         settle({ headId: tail.headId, lastId: id })
         return { id, joined: true }
       }
     }
     const id = await standalone()
-    settle({ headId: id, lastId: id })
+    settle(reused() ? tail : { headId: id, lastId: id })
     return { id, joined: false }
   } catch (err) {
     settle(tail)
@@ -2756,6 +2829,8 @@ export async function createSequencedApprovalStep(args: {
   /** A step of a disclosure park routed to the requester alone (D348): owned and decided by
    *  them, like its head, and hidden from everyone else as its head is. */
   requesterDecidesAlone?: boolean
+  /** Re-checked under its lock in the insert's transaction; a hit writes nothing. */
+  stagingGuard?: ApprovalStagingGuard
 }): Promise<string> {
   const id = crypto.randomUUID()
   // Invariant K, as in createApprovalRequest: a sequenced mail send from an
@@ -2798,6 +2873,7 @@ export async function createSequencedApprovalStep(args: {
   for (let attempt = 0; ; attempt++) {
     try {
       await withPrivilegedDb(args.orgId, "create-sequenced-step", async (tx) => {
+        if ((await claimStagingGuard(tx, args.stagingGuard)) !== null) return
         // RESTAGE-IN-PLACE for deferred steps: a re-run of the same flow (a
         // routine tick replayed, an agent retrying after an upstream fix) whose
         // upstream head DEDUPED onto the existing pending head would otherwise
@@ -3042,6 +3118,7 @@ export async function createSequencedApprovalStep(args: {
       throw err
     }
   }
+  if (args.stagingGuard?.hit) return args.stagingGuard.hit
   return restagedId ?? id
 }
 
@@ -6540,6 +6617,23 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
       )
       return effectiveThreadId
     }
+    // The fallback thread this call created for an approval it then did not write (the staging
+    // guard found the approval it waits under): removed, so no empty thread is left behind.
+    const dropUnusedApprovalThread = async (): Promise<void> => {
+      if (!autoCreatedApprovalId || !effectiveThreadId || effectiveThreadId === opts.threadId)
+        return
+      const threadId = effectiveThreadId
+      try {
+        await withPrivilegedDb(opts.orgId, "gated-tool-approval-thread-unused", (tx) =>
+          tx.execute(drizzleSql`
+            DELETE FROM ${K}.threads
+            WHERE id = ${threadId} AND org_id = ${opts.orgId}
+              AND created_from->>'entityId' = ${autoCreatedApprovalId}`),
+        )
+      } catch (err) {
+        log.warn({ err, orgId: opts.orgId, threadId }, "Unused approval thread was not removed")
+      }
+    }
     const baseSummary = await withRlsContext(actorForRls, (tx) =>
       generateApprovalSummary(
         opts.orgId,
@@ -6653,62 +6747,64 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
       // A tainted proposal restages only the SAME requester's pending row, and narrows it in
       // place to holders of the union taint (rule 8g, restage.ts): editing a pending payload is
       // not a disclosure, it stays pending under that approval.
-      if (dedupeKeyParam && dedupeKeyValue !== "") {
-        approvalRequestId = await findExistingPendingApprovalByDedupeKey({
-          orgId: opts.orgId,
-          toolName: opts.toolName,
-          keyParam: dedupeKeyParam,
-          keyValue: dedupeKeyValue,
-          // The identity createApprovalRequest would record on a new row.
-          ...(sameRequesterOnly || parkTaint !== null
-            ? {
-                sameRequester: {
-                  requestedBy: userId,
-                  agentId: persistableAgentId(actingAgentId),
-                  routineId: currentRunContext()?.routineId ?? null,
-                },
-              }
-            : {}),
-        })
+      // Any requester's pending approval for this key, and the one this call may restage.
+      const keyedAny =
+        dedupeKeyParam && dedupeKeyValue !== ""
+          ? {
+              orgId: opts.orgId,
+              toolName: opts.toolName,
+              keyParam: dedupeKeyParam,
+              keyValue: dedupeKeyValue,
+            }
+          : null
+      const keyedLookup = keyedAny && {
+        ...keyedAny,
+        // The identity createApprovalRequest would record on a new row.
+        ...(sameRequesterOnly || parkTaint !== null
+          ? {
+              sameRequester: {
+                requestedBy: userId,
+                agentId: persistableAgentId(actingAgentId),
+                routineId: currentRunContext()?.routineId ?? null,
+              },
+            }
+          : {}),
+      }
+      // Another requester's pending approval for this key refuses the call rather than being
+      // restaged (below); the staging guard refuses the same way when it finds one under its lock.
+      const refusesOthersPending = keyedLookup !== null && (sameRequesterOnly || parkTaint !== null)
+      if (keyedLookup) {
+        approvalRequestId = await findExistingPendingApprovalByDedupeKey(keyedLookup)
       }
       // ONE pending approval per keyed action, whoever staged it. A pending one this call may not
       // restage (another requester's, under `approvalDedupeSameRequester`, or any one when this
       // turn is tainted) is never overwritten, and it is not doubled either: the call is refused
       // naming it, so the caller can point the person at it or edit it. Walk 2026-10-19: a ticket
       // already holding a pending reply draft got a second one from the person's own agent.
-      if (
-        approvalRequestId === null &&
-        dedupeKeyParam &&
-        dedupeKeyValue !== "" &&
-        (sameRequesterOnly || parkTaint !== null)
-      ) {
-        const othersPending = await findExistingPendingApprovalByDedupeKey({
-          orgId: opts.orgId,
-          toolName: opts.toolName,
-          keyParam: dedupeKeyParam,
-          keyValue: dedupeKeyValue,
-        })
-        if (othersPending !== null) {
-          if (idemKey) await invalidateIdempotency(opts.orgId, opts.toolName, idemKey)
-          return {
-            error: {
-              code: "approval_already_pending",
-              message: alreadyPendingMessage({
-                toolName: opts.toolName,
-                keyParam: dedupeKeyParam,
-                keyValue: dedupeKeyValue,
-                approvalRequestId: othersPending,
-                editableFields: (
-                  approvalEditableFieldsRegistry.get([opts.orgId, appName, name]) ?? []
-                ).map((f) => f.field),
-              }),
-              retryable: false,
-              status: 409,
-            },
-          }
+      const alreadyPending = async (othersPending: string) => {
+        if (idemKey) await invalidateIdempotency(opts.orgId, opts.toolName, idemKey)
+        return {
+          error: {
+            code: "approval_already_pending",
+            message: alreadyPendingMessage({
+              toolName: opts.toolName,
+              keyParam: dedupeKeyParam ?? "",
+              keyValue: dedupeKeyValue,
+              approvalRequestId: othersPending,
+              editableFields: (
+                approvalEditableFieldsRegistry.get([opts.orgId, appName, name]) ?? []
+              ).map((f) => f.field),
+            }),
+            retryable: false,
+            status: 409,
+          },
         }
       }
-      if (approvalRequestId !== null) {
+      if (approvalRequestId === null && keyedAny && refusesOthersPending) {
+        const othersPending = await findExistingPendingApprovalByDedupeKey(keyedAny)
+        if (othersPending !== null) return alreadyPending(othersPending)
+      }
+      const restageKeyedHit = async (pendingId: string) => {
         // RESTAGE-IN-PLACE: the dedupe hit re-surfaces the existing pending
         // approval, but this call's params may DIFFER from the stored payload
         // (the agent restaged the keyed action with, e.g., a different carrier
@@ -6728,7 +6824,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
         const { restagePendingApproval } = await import("~/modules/approvals/restage")
         const restaged = await restagePendingApproval({
           orgId: opts.orgId,
-          requestId: approvalRequestId,
+          requestId: pendingId,
           // Invariant K, as in createApprovalRequest: a restaged mail send from an
           // encrypted personal mailbox replaces the stored draft with a sealed one,
           // bound to the id of the row it updates, never with the call's plaintext.
@@ -6736,7 +6832,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
             orgId: opts.orgId,
             appName,
             toolShortName: name,
-            approvalRequestId,
+            approvalRequestId: pendingId,
             toolParams: validatedParams as Record<string, unknown>,
           }),
           summary: summary as unknown as Record<string, unknown>,
@@ -6756,17 +6852,53 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
             }),
           }
         }
+        return null
+      }
+      if (approvalRequestId !== null) {
+        const refused = await restageKeyedHit(approvalRequestId)
+        if (refused) return refused
       }
       let joinedTurnBundle = false
-      if (approvalRequestId === null && opts.threadId && opts.stepBundleId == null) {
-        approvalRequestId = await findIdenticalWaitingApproval({
-          orgId: opts.orgId,
-          threadId: opts.threadId,
-          toolName: opts.toolName,
-          requestedBy: userId,
-          toolParams: validatedParams,
-        })
+      const identicalLookup =
+        opts.threadId && opts.stepBundleId == null
+          ? {
+              orgId: opts.orgId,
+              threadId: opts.threadId,
+              toolName: opts.toolName,
+              requestedBy: userId,
+              toolParams: validatedParams,
+            }
+          : null
+      if (approvalRequestId === null && identicalLookup) {
+        approvalRequestId = await findIdenticalWaitingApproval(identicalLookup)
       }
+      // Both looks above ran unlocked: the insert's transaction runs them again under a lock on
+      // this call's identity (its key, else its exact params in this conversation), so an
+      // identical call staged at the same moment answers with this one's approval.
+      const stagingGuard: ApprovalStagingGuard | undefined =
+        keyedLookup || identicalLookup
+          ? {
+              lockName: keyedLookup
+                ? `approval-staging:${opts.orgId}:${opts.toolName}:key:${keyedLookup.keyParam}=${keyedLookup.keyValue}`
+                : `approval-staging:${opts.orgId}:${opts.toolName}:call:${identicalLookup?.threadId}:${userId}:${paramsDigest(validatedParams)}`,
+              find: async (tx, guard) => {
+                if (keyedLookup && keyedAny) {
+                  const mine = await pendingApprovalByDedupeKeyIn(tx, keyedLookup)
+                  if (mine) return mine
+                  if (refusesOthersPending) {
+                    const others = await pendingApprovalByDedupeKeyIn(tx, keyedAny)
+                    if (others) {
+                      guard.refusedBy = others
+                      return others
+                    }
+                  }
+                }
+                return identicalLookup ? identicalWaitingApprovalIn(tx, identicalLookup) : null
+              },
+              hit: null,
+              refusedBy: null,
+            }
+          : undefined
       if (approvalRequestId === null) {
         const standalone = async () =>
           createApprovalRequest({
@@ -6807,6 +6939,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
             requesterDecidesAlone: taintDisclosureOnly,
             taintSources: parkSources,
             ...(autoCreatedApprovalId ? { id: autoCreatedApprovalId } : {}),
+            stagingGuard,
           })
         // One agent turn staging the same tool again and again (one ask over ten projects) makes
         // ONE request: the first call is its head, each later one a step after it. A request
@@ -6859,13 +6992,28 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
                     actingAgentId,
                     ...(taintDisclosedToReaders ? { taintDisclosedToReaders: true } : {}),
                     ...(requesterDisclosure ? { requesterDecidesAlone: true } : {}),
+                    stagingGuard,
                   })
                 : null,
+            () => stagingGuard?.hit != null,
           )
           approvalRequestId = staged.id
           joinedTurnBundle = staged.joined
         } else {
           approvalRequestId = await standalone()
+        }
+        if (stagingGuard?.refusedBy) {
+          await dropUnusedApprovalThread()
+          return alreadyPending(stagingGuard.refusedBy)
+        }
+        if (stagingGuard?.hit) {
+          // An identical call staged first: this one answers with its approval, as the looks
+          // above would have had it come a moment later.
+          await dropUnusedApprovalThread()
+          if (keyedLookup) {
+            const refused = await restageKeyedHit(stagingGuard.hit)
+            if (refused) return refused
+          }
         }
       }
       envelope = {

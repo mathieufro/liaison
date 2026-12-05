@@ -144,10 +144,11 @@ describe("one tainted turn's calls of one write", () => {
     expect(rows.filter((r) => r.status === "pending")).toHaveLength(1)
     expect(rows.filter((r) => r.status === "deferred")).toHaveLength(9)
     expect(new Set(rows.map((r) => r.bundle_id)).size).toBe(1)
-    // Every step demands what the turn read and is decided by a holder of it.
+    // Every step demands what the turn read, and is decided by someone who may make the write
+    // (the tool's own scope) and holds what the turn read on top (#827).
     for (const r of rows) {
       expect(r.must_hold).toEqual([SECRET])
-      expect(r.approve_scope).toBe(SECRET)
+      expect(r.approve_scope).toBe("kernel:contacts:read")
     }
     expect(rows.map((r) => r.project).sort()).toEqual(
       Array.from({ length: 10 }, (_, i) => `P${i + 1}`).sort(),

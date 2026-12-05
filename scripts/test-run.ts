@@ -2913,6 +2913,8 @@ if (suite === "full") {
     console.log(`  ${icon} ${r.name.padEnd(16)} exit ${r.code}`)
   }
   console.log("══════════════════════════════════════════")
+  // The guard owns the exit (MEM_GUARD_EXIT_CODE) once it tripped.
+  if (guardTripped) await new Promise(() => {})
   process.exit(allPassed ? 0 : 1)
 }
 
@@ -3186,6 +3188,12 @@ writer.end()
 const code = await proc.exited
 currentChild = null
 currentChildPid = null
+if (guardTripped) {
+  // The guard owns the exit (MEM_GUARD_EXIT_CODE): its trip kills the child first, which ends
+  // the wait above, and exiting here with the child's 137 made a memory stop read as a red
+  // suite instead of INFRA (the nightly's desktop lane, 2026-12-04).
+  await new Promise(() => {})
+}
 await cleanup
 memGuard?.stop()
 console.log(`\n▸ ${suite} exited ${code} → ${runDir}/`)

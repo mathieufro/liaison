@@ -51,7 +51,7 @@ describe("outbox poll interval", () => {
   it("is 1 s in production and fast under test, and only an in-range override changes it", () => {
     expect(resolveOutboxPollIntervalMs({ NODE_ENV: "production" })).toBe(1_000)
     expect(resolveOutboxPollIntervalMs({})).toBe(1_000)
-    expect(resolveOutboxPollIntervalMs({ NODE_ENV: "test" })).toBe(25)
+    expect(resolveOutboxPollIntervalMs({ NODE_ENV: "test" })).toBe(200)
     expect(
       resolveOutboxPollIntervalMs({ NODE_ENV: "production", OUTBOX_POLL_INTERVAL_MS: "250" }),
     ).toBe(250)
@@ -63,6 +63,6 @@ describe("outbox poll interval", () => {
     ).toBe(1_000)
     expect(
       resolveOutboxPollIntervalMs({ NODE_ENV: "test", OUTBOX_POLL_INTERVAL_MS: "999999" }),
-    ).toBe(25)
+    ).toBe(200)
   })
 })

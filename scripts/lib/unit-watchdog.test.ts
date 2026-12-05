@@ -36,9 +36,14 @@ describe("watchSilence", () => {
   })
 
   it("stays quiet while output keeps arriving", async () => {
+    // Output every 20 ms for well over the limit: an untouched watch fires at 300 ms, a
+    // touched one never. The limit is 15 gaps wide because a loaded machine stalls the
+    // event loop: with a 60 ms limit, one 20 ms wait that ran 60 ms late (the static lane
+    // of the 2026-12-05 nightly, beside every other suite) read as silence.
     const fired: number[] = []
-    const watch = watchSilence(60, (ms) => fired.push(ms), 10)
-    for (let i = 0; i < 6; i++) {
+    const watch = watchSilence(300, (ms) => fired.push(ms), 10)
+    const started = Date.now()
+    while (Date.now() - started < 700) {
       await wait(20)
       watch.touch()
     }

@@ -21,8 +21,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import sh.liaison.core.contract.GetCallSettingsDataTranscriptionReasonsItem
-import sh.liaison.core.contract.GetCallsCapabilityDataReason
+import sh.liaison.core.calls.CallHealthLine
+import sh.liaison.core.calls.CallSettingsRules
+import sh.liaison.core.calls.CallTranscriptReason
+import sh.liaison.core.contract.GetCallSettingsData
 import sh.liaison.mobile.R
 import sh.liaison.mobile.agent.MarkdownText
 import sh.liaison.mobile.designsystem.EmptyState
@@ -83,12 +85,12 @@ fun CallSettingsScreen(state: CallSettingsState, onBack: () -> Unit, onRetry: ()
                 }
                 SectionHeader(stringResource(R.string.calls_settings_callsTitle))
                 SwitchRow(stringResource(R.string.calls_settings_enabled), settings.settings.enabled, !state.saving, CallTags.SETTINGS_ENABLED, onEnabled)
-                val health = healthLine(settings.available, settings.reason, settings.healthReason)
+                val health = healthLine(settings)
                 Text(health, style = MaterialTheme.typography.bodyMedium, color = quiet, modifier = Modifier.padding(horizontal = 16.dp).testTag(CallTags.SETTINGS_HEALTH))
-                if (!settings.available && settings.reason != GetCallsCapabilityDataReason.DISABLED_BY_ADMIN) {
+                if (CallSettingsRules.showsDocsLink(settings)) {
                     QuietAction(stringResource(R.string.calls_settings_docsLink), onDocs, testTag = CallTags.SETTINGS_DOCS)
                 }
-                if (!settings.ringing.apns && !settings.ringing.fcm) {
+                if (CallSettingsRules.phonesWillNotRing(settings)) {
                     Text(stringResource(R.string.calls_settings_phonesWillNotRing), style = MaterialTheme.typography.bodyMedium, color = quiet, modifier = Modifier.padding(horizontal = 16.dp).testTag(CallTags.SETTINGS_NO_RING))
                 }
                 SectionHeader(stringResource(R.string.calls_settings_transcriptsTitle))
@@ -101,14 +103,13 @@ fun CallSettingsScreen(state: CallSettingsState, onBack: () -> Unit, onRetry: ()
                     color = quiet,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
-                for (r in settings.transcription.reasons) {
+                for (r in CallSettingsRules.transcriptReasons(settings)) {
                     val text = when (r) {
-                        GetCallSettingsDataTranscriptionReasonsItem.NO_TRANSCRIPTION_MODEL -> stringResource(R.string.calls_settings_transcriptNoModel)
-                        GetCallSettingsDataTranscriptionReasonsItem.KNOWLEDGE_APP_OFF -> stringResource(R.string.calls_settings_transcriptNoKnowledge)
-                        GetCallSettingsDataTranscriptionReasonsItem.OFF_BY_DEFAULT -> stringResource(R.string.calls_settings_transcriptOffDefault)
-                        GetCallSettingsDataTranscriptionReasonsItem.UNKNOWN -> null
+                        CallTranscriptReason.NO_MODEL -> stringResource(R.string.calls_settings_transcriptNoModel)
+                        CallTranscriptReason.NO_KNOWLEDGE -> stringResource(R.string.calls_settings_transcriptNoKnowledge)
+                        CallTranscriptReason.OFF_BY_DEFAULT -> stringResource(R.string.calls_settings_transcriptOffDefault)
                     }
-                    if (text != null) Text(text, style = MaterialTheme.typography.bodyMedium, color = quiet, modifier = Modifier.padding(horizontal = 16.dp).testTag("${CallTags.SETTINGS}.reason.${r.wire}"))
+                    Text(text, style = MaterialTheme.typography.bodyMedium, color = quiet, modifier = Modifier.padding(horizontal = 16.dp).testTag("${CallTags.SETTINGS}.reason.${r.wire}"))
                 }
             }
         }
@@ -123,18 +124,18 @@ private fun SwitchRow(label: String, checked: Boolean, enabled: Boolean, tag: St
     }
 }
 
-/** The health line from GET /api/settings/calls (web CallsSettings). */
+/** The health line from GET /api/settings/calls (web CallsSettings), decided by the core. */
 @Composable
-fun healthLine(available: Boolean, reason: GetCallsCapabilityDataReason?, healthReason: String?): String = when {
-    available -> stringResource(R.string.calls_settings_healthOk)
-    reason == GetCallsCapabilityDataReason.NOT_CONFIGURED -> stringResource(R.string.calls_settings_healthNotConfigured)
-    reason == GetCallsCapabilityDataReason.NEEDS_TLS -> stringResource(R.string.calls_settings_healthNeedsTls)
-    reason == GetCallsCapabilityDataReason.MEDIA_SERVER_UNHEALTHY -> stringResource(
+fun healthLine(settings: GetCallSettingsData): String = when (CallSettingsRules.health(settings)) {
+    CallHealthLine.OK -> stringResource(R.string.calls_settings_healthOk)
+    CallHealthLine.NOT_CONFIGURED -> stringResource(R.string.calls_settings_healthNotConfigured)
+    CallHealthLine.NEEDS_TLS -> stringResource(R.string.calls_settings_healthNeedsTls)
+    CallHealthLine.UNHEALTHY -> stringResource(
         R.string.calls_settings_healthUnhealthy,
-        healthReason?.takeIf { it.isNotBlank() } ?: stringResource(R.string.calls_settings_healthReasonUnknown),
+        CallSettingsRules.healthReason(settings) ?: stringResource(R.string.calls_settings_healthReasonUnknown),
     )
-    reason == GetCallsCapabilityDataReason.DISABLED_BY_ADMIN -> stringResource(R.string.calls_settings_healthDisabled)
-    else -> stringResource(R.string.calls_settings_healthUnknown)
+    CallHealthLine.DISABLED -> stringResource(R.string.calls_settings_healthDisabled)
+    CallHealthLine.UNKNOWN -> stringResource(R.string.calls_settings_healthUnknown)
 }
 
 /** A pushed page whose content scrolls by itself (a long transcript is a lazy list). */

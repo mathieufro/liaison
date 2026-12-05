@@ -192,6 +192,37 @@ class LiaisonApiTest {
     }
 
     @Test
+    fun a403OrgSuspendedSetsTheSuspensionWithItsContactAndDate() = runTest {
+        val server = FakeServer {
+            error(HttpStatusCode.Forbidden, "org_suspended", "Workspace suspended", ""","accessUntil":"2027-01-10T00:00:00.000Z","contact":"billing@example.com"""")
+        }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        assertNull(api.orgSuspended.value)
+        val e = assertFailsWith<ApiError.Http> { api.listThreads() }
+        assertEquals(403, e.status)
+        assertEquals(OrgSuspension("2027-01-10T00:00:00.000Z", "billing@example.com"), api.orgSuspended.value)
+        // The session is kept: a suspension is not a sign-out.
+        assertTrue(api.auth.isSignedIn)
+        api.clearOrgSuspension()
+        assertNull(api.orgSuspended.value)
+    }
+
+    @Test
+    fun aClosedWorkspaceHasNoDateAndAnOtherForbiddenIsNoSuspension() = runTest {
+        var code = "org_suspended"
+        val server = FakeServer { error(HttpStatusCode.Forbidden, code, "Refused", ""","accessUntil":null""") }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        code = "forbidden"
+        assertFailsWith<ApiError.Http> { api.listThreads() }
+        assertNull(api.orgSuspended.value, "a plain 403 is not a suspension")
+        code = "org_suspended"
+        assertFailsWith<ApiError.Http> { api.listThreads() }
+        assertEquals(OrgSuspension(null, null), api.orgSuspended.value)
+    }
+
+    @Test
     fun a426SetsTheUpdateStateAndThrowsTheMinimum() = runTest {
         val server = FakeServer { error(HttpStatusCode.UpgradeRequired, "client_update_required", "Update Liaison", ""","minimum":"2.1.0"""") }
         val api = server.api(this)

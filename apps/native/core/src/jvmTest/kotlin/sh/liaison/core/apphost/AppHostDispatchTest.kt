@@ -11,7 +11,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -104,8 +106,12 @@ class AppHostDispatchTest {
         override fun closeView() { log += "close" }
         override fun setTitle(label: String) { log += "title $label" }
         var confirmAnswer = true
+
+        /** When set, the host's confirm waits for it (the person has not answered yet). */
+        var confirmHeld: kotlinx.coroutines.CompletableDeferred<Boolean>? = null
         override suspend fun confirm(app: String, message: String, destructive: Boolean, confirmLabel: String?): Boolean {
             log += "ask $app $message $destructive $confirmLabel"
+            confirmHeld?.let { return it.await() }
             return confirmAnswer
         }
         override suspend fun openBlob(bytes: ByteArray, contentType: String, filename: String, download: Boolean) {
@@ -327,6 +333,21 @@ class AppHostDispatchTest {
     }
 
     @Test
+    fun fetchBlobReadsAFileTheFrameWasShownOrItsAppOwnsAndNoOther() = runTest {
+        // An app's tool answers a document's PDF as `/api/files/<id>/inline` (invoicing Preview PDF).
+        refused(HostMethod.FETCH_BLOB, """["/api/files/file-unseen-0002/inline"]""")
+        state.noteSeenIds(JsonPrimitive("file-seen-0001"))
+        val answer = ok(HostMethod.FETCH_BLOB, """["/api/files/file-seen-0001/inline"]""") as HostAnswer.Bytes
+        assertEquals("file bytes", answer.bytes.decodeToString())
+        assertEquals("/api/files/file-seen-0001/inline", requests.last())
+        // Only the inline route, never another file route or a path that walks out of it.
+        refused(HostMethod.FETCH_BLOB, """["/api/files/file-seen-0001/metadata"]""")
+        ok(HostMethod.FETCH_BLOB, """["/api/files/file-owned-0001/inline"]""")
+        refused(HostMethod.FETCH_BLOB, """["/api/files/../auth/refresh/inline"]""")
+        refused(HostMethod.FETCH_BLOB, """["/api/files/file-seen-0001%2finline"]""")
+    }
+
+    @Test
     fun personOnlyToolsAreRefused() = runTest {
         val kernelFrame = AppHostDispatcher(FrameApp("kernel", emptyList(), "https://liaison.example.com"), FrameCallState(), http, kernel, chrome)
         val error = runCatching { kernelFrame.answer(HostMethod.INVOKE_TOOL, args("""["contacts_address_verify",{}]""")) }.exceptionOrNull()
@@ -375,6 +396,42 @@ class AppHostDispatchTest {
     private fun frame(m: String) = """{"t":"frame","m":$m}"""
 
     @Test
+    fun theSlotsListShimIsTheOneKernelToolAFrameMayCall() = runTest {
+        http.invokeTool(app, "kernel:slots.list", buildJsonObject { put("slot", "$app.item_detail.tabs") })
+        assertTrue(requests.any { it.endsWith("/api/apps/$app/tools/kernel:slots.list") })
+        val refused = runCatching { http.invokeTool(app, "kernel:users.list", buildJsonObject { }) }.exceptionOrNull()
+        assertTrue(refused is FrameCallException, "any other kernel name keeps the app's alphabet")
+    }
+
+    @Test
+    fun aVisibleSlotAnchorOfTheFramesOwnSlotOpensOncePerAnchor() = runTest {
+        val out = mutableListOf<Posted>()
+        val opened = mutableListOf<SlotAnchor>()
+        val s = session(out = out, listener = object : FrameSessionListener {
+            override fun onSlotAnchor(anchor: SlotAnchor) { opened += anchor }
+        })
+        fun anchor(id: Int, visible: Boolean, slot: String = "$app.document_detail.tabs", entity: String? = "doc-1") = frame(
+            """{"kind":"anchor","id":$id,"rect":{"top":0,"left":0,"width":300,"height":0},"visible":$visible,"target":"slot",""" +
+                """"slot":"$slot","app":"boxtal","contribution":"shipment"${entity?.let { ""","entityId":"$it"""" } ?: ""}}""",
+        )
+        s.onPageMessage(anchor(1, visible = false))
+        assertEquals(emptyList(), opened, "a hidden anchor opens nothing")
+        s.onPageMessage(anchor(1, visible = true))
+        s.onPageMessage(anchor(1, visible = true))
+        assertEquals(listOf(SlotAnchor("$app.document_detail.tabs", "boxtal", "shipment", "doc-1")), opened, "once per anchor")
+        s.onPageMessage(anchor(2, visible = true, slot = "invoicing.document_detail.tabs"))
+        s.onPageMessage(anchor(3, visible = true, entity = null))
+        s.onPageMessage(frame("""{"kind":"anchor","id":4,"rect":{"top":0,"left":0,"width":1,"height":1},"visible":true,"target":"discussion","entityType":"x","entityId":"y"}"""))
+        s.onPageMessage(anchor(5, visible = true, slot = "bad slot name"))
+        assertEquals(1, opened.size, "another app's slot, no record, a discussion, a bad name: nothing")
+        // The tab shown again: its component unmounted, a new anchor opens it again.
+        s.onPageMessage(frame("""{"kind":"anchorRemove","id":1}"""))
+        s.onPageMessage(anchor(6, visible = true))
+        assertEquals(2, opened.size)
+        assertTrue(out.isEmpty(), "nothing is posted back for an anchor")
+    }
+
+    @Test
     fun readyGetsInitAndEveryCallExactlyOneResult() = runTest {
         val out = mutableListOf<Posted>()
         var rendered = false
@@ -388,6 +445,7 @@ class AppHostDispatchTest {
         assertEquals("init", init["kind"]!!.jsonPrimitive.content)
         assertEquals("export const FixtureCalls = 1", init["source"]!!.jsonPrimitive.content)
         assertEquals(setOf("a"), init["props"]!!.jsonObject.keys, "plain data props only")
+        assertEquals(JsonObject(emptyMap()), init["slots"], "the contributions to its own slots (none here)")
 
         s.onPageMessage(frame("""{"kind":"height","height":0}"""))
         assertFalse(rendered)
@@ -568,6 +626,60 @@ class AppHostDispatchTest {
         s.onPageMessage(frame("""{"kind":"ready"}"""))
         advanceUntilIdle()
         assertTrue(out.isEmpty())
+    }
+
+    @Test
+    fun aCallInFlightWhenTheFrameClosesIsCarriedOutAndRecordedButNotAnswered() = runTest {
+        // A phone pushes a screen the frame opened over it, and that closes the frame: the
+        // calls it already made still finish (parity gate S3, iPhone fixture:calls).
+        val out = mutableListOf<Posted>()
+        val s = session(out = out)
+        s.onPageMessage(frame("""{"kind":"ready"}"""))
+        advanceUntilIdle()
+        val posted = out.size
+        val held = kotlinx.coroutines.CompletableDeferred<Boolean>()
+        chrome.confirmHeld = held
+        s.onPageMessage(frame("""{"kind":"call","id":7,"method":"confirm","args":["Sure?"]}"""))
+        advanceUntilIdle()
+        assertEquals(listOf("confirm"), s.metrics.pending)
+        s.close()
+        runCurrent()
+        assertEquals(listOf("confirm"), s.metrics.pending, "still in flight after close")
+        held.complete(true)
+        runCurrent()
+        assertEquals(0, s.metrics.unansweredCalls)
+        assertEquals(emptyList(), s.metrics.pending)
+        assertEquals(CallOutcome("confirm", ok = true), s.metrics.outcomes.last())
+        assertEquals(posted, out.size, "nothing is sent to a closed frame")
+        // A call that arrives after the close is not taken.
+        s.onPageMessage(frame("""{"kind":"call","id":8,"method":"toast","args":["late"]}"""))
+        advanceUntilIdle()
+        assertTrue(chrome.log.none { it.contains("late") })
+    }
+
+    @Test
+    fun aClosedFramesCallStillRunningAfterTheGraceIsDropped() = runTest {
+        val out = mutableListOf<Posted>()
+        val s = session(out = out)
+        s.onPageMessage(frame("""{"kind":"ready"}"""))
+        advanceUntilIdle()
+        val posted = out.size
+        val held = kotlinx.coroutines.CompletableDeferred<Boolean>()
+        chrome.confirmHeld = held
+        s.onPageMessage(frame("""{"kind":"call","id":7,"method":"confirm","args":["Sure?"]}"""))
+        advanceUntilIdle()
+        s.close()
+        advanceTimeBy(FrameSession.CLOSE_GRACE_MS - 1)
+        runCurrent()
+        assertEquals(listOf("confirm"), s.metrics.pending)
+        advanceTimeBy(2)
+        runCurrent()
+        assertEquals(emptyList(), s.metrics.pending, "dropped")
+        assertEquals(1, s.metrics.unansweredCalls)
+        held.complete(true)
+        advanceUntilIdle()
+        assertTrue(s.metrics.outcomes.none { it.method == "confirm" })
+        assertEquals(posted, out.size)
     }
 
     @Test

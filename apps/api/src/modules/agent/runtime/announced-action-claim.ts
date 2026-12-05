@@ -41,14 +41,16 @@ const EN_VERBS =
   "compose|make|build|calculate|compute|review|verify|confirm|get (?:started|that|this|it|the|you)|" +
   // The verbs of a tool call: a plan that ends "Let me call routine_tool_scopes." or
   // "Let's call it." announces a call the turn never made.
-  "call|invoke|use|query"
+  "call|invoke|use|query|" +
+  // Reading is a step too: "Let me read one past episode first." stopped a turn before it wrote.
+  "read|re-read|reread"
 
 const EN_ING =
   "booking|creating|sending|setting up|scheduling|drafting|updating|adding|filing|submitting|staging|" +
   "cancel+ing|deleting|removing|issuing|generating|preparing|looking (?:up|into)|checking|searching|" +
   "fetching|pulling|processing|running|starting|moving|changing|refunding|shipping|ordering|writing|" +
   "configuring|connecting|archiving|closing|applying|forwarding|uploading|importing|syncing|retrieving|" +
-  "handling|arranging|registering|proceeding"
+  "handling|arranging|registering|proceeding|reading"
 
 const FR_VERBS =
   "creer|envoyer|reserver|preparer|programmer|planifier|mettre|ajouter|generer|rediger|verifier|" +
@@ -56,7 +58,8 @@ const FR_VERBS =
   "ouvrir|configurer|transmettre|transferer|recuperer|consulter|editer|modifier|publier|soumettre|" +
   "commander|expedier|rembourser|facturer|etablir|saisir|importer|exporter|synchroniser|traiter|" +
   "m'occuper|m'en occuper|proceder|passer|organiser|relancer|notifier|ecrire|calculer|construire|" +
-  "booker|caler|fixer|valider|cloturer|fermer|archiver|deplacer|changer|mettre a jour|appeler|utiliser|interroger"
+  "booker|caler|fixer|valider|cloturer|fermer|archiver|deplacer|changer|mettre a jour|appeler|utiliser|interroger|" +
+  "lire|relire"
 
 const OBJ_FR = "(?:(?:vous|te|lui|leur|l'|le|la|les|en|y|me|m'|t'|ca|cela)\\s*)*"
 const ADV_EN = "(?:(?:now|right now|just|quickly|go ahead and|then|first|also|immediately)\\s+)*"
@@ -146,9 +149,18 @@ const NAMING = /\bcall (?:it|this|that|them|the \w+)\s+["'\u201c\u00ab]/
 /** Negation shortly before the announcement ("I won't", "je ne vais pas"). */
 const NEGATED = /\b(?:not|never|won't|can't|cannot|pas|jamais|ne|n')\b/
 
+/**
+ * A sentence ends after . ! ? … ; or : and a space, except after an abbreviation that sits inside
+ * one: "Let me read one past episode, e.g. thread-28." is one sentence, and cut at "e.g." its
+ * announcement was no longer the last sentence, so a turn that stopped there got no nudge.
+ * ("etc." is left out: it ends sentences as often as not.)
+ */
+const SENTENCE_BREAK =
+  /(?<=[.!?…;:])(?<!\b(?:e\.g|i\.e|cf|vs|approx|ex)\.)(?<!\bp\.(?=\s+ex\.))\s+|\n+/
+
 function sentences(text: string): string[] {
   return text
-    .split(/(?<=[.!?…;:])\s+|\n+/)
+    .split(SENTENCE_BREAK)
     .map((s) => s.trim())
     .filter((s) => /\p{L}/u.test(s))
 }

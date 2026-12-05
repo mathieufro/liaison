@@ -26,6 +26,7 @@ import sh.liaison.core.api.RequestKeys
 import sh.liaison.core.contract.GetCreditBalanceData
 import sh.liaison.core.contract.GetCreditUsageData
 import sh.liaison.core.contract.GetDocumentTemplateData
+import sh.liaison.core.contract.ListDocumentRecordTypesDataItem
 import sh.liaison.core.contract.GetOrgData
 import sh.liaison.core.contract.GetOrgUsageData
 import sh.liaison.core.contract.GetSystemHealthResponse
@@ -418,8 +419,12 @@ class SystemModel(private val deps: AdminDeps, private val scope: CoroutineScope
 class TemplatesModel(private val deps: AdminDeps, private val scope: CoroutineScope) {
     private val _state = MutableStateFlow(Load<List<ListDocumentTemplatesDataItem>>())
     val state: StateFlow<Load<List<ListDocumentTemplatesDataItem>>> = _state.asStateFlow()
+    private val _recordTypes = MutableStateFlow<List<ListDocumentRecordTypesDataItem>>(emptyList())
+    /** The labelled record types; empty until read (a row then shows the key). */
+    val recordTypes: StateFlow<List<ListDocumentRecordTypesDataItem>> = _recordTypes.asStateFlow()
 
     fun start() = scope.launch {
+        if (_recordTypes.value.isEmpty()) runCatching { deps.client.recordTypes() }.onSuccess { _recordTypes.value = it }
         loadInto(deps, _state, { deps.cached { it.templates() } }, { v -> deps.store { it.putTemplates(v) } }) { deps.client.templates() }
     }
 }
@@ -433,6 +438,8 @@ data class TemplateState(
     val saving: Boolean = false,
     /** After a create whose answer was lost: the rules are re-read before Create is offered again. */
     val rereading: Boolean = false,
+    /** The labelled record types; empty until read (the key shows then). */
+    val recordTypes: List<ListDocumentRecordTypesDataItem> = emptyList(),
 )
 
 class TemplateModel(private val deps: AdminDeps, private val templateId: String, private val scope: CoroutineScope, private val notify: (Notice) -> Unit) {
@@ -445,6 +452,7 @@ class TemplateModel(private val deps: AdminDeps, private val templateId: String,
     fun start() = scope.launch {
         loadInto(deps, template, null, null) { deps.client.template(templateId) }
         _state.update { it.copy(template = template.value) }
+        if (_state.value.recordTypes.isEmpty()) runCatching { deps.client.recordTypes() }.onSuccess { types -> _state.update { it.copy(recordTypes = types) } }
         loadRules()
     }
 

@@ -5,7 +5,9 @@ import io.ktor.utils.io.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -39,6 +41,8 @@ data class FrameInit(
     val path: String,
     /** Org and person, never a token (host API 1.3). */
     val context: JsonObject?,
+    /** The contributions to the app's own slots the page draws (host API 1.6, [AddOnView.slots]). */
+    val slots: JsonObject = JsonObject(emptyMap()),
 )
 
 /** Timings and counts of one frame, for the parity gate and the chrome's error view. */
@@ -140,6 +144,23 @@ interface FrameSessionListener {
     fun onLoadFailed(message: String) {}
 
     fun onCloseRequested() {}
+
+    /**
+     * The frame showed another app's contribution to one of its own slots (an invoicing document's
+     * Shipment tab): the phone opens it as a pushed screen (D30), once per anchor.
+     */
+    fun onSlotAnchor(anchor: SlotAnchor) {}
+}
+
+/** A slot anchor the frame showed: [app]'s contribution [contribution] to [slot], for [entityId]. */
+data class SlotAnchor(val slot: String, val app: String, val contribution: String, val entityId: String) {
+    /**
+     * The slot names the server lists the contribution under (`GET /api/v1/slots/:slot`): the
+     * frame names a nested slot `<host>.<slot>` (web `slotKey`), the registry `<host>.<slot>.tabs`
+     * or `.panels`; any other name as it is.
+     */
+    val panelSlots: List<String>
+        get() = if (slot.split('.').size == 2) listOf("$slot.tabs", "$slot.panels") else listOf(slot)
 }
 
 /**
@@ -171,6 +192,9 @@ class FrameSession(
     private val subscriptions = HashMap<Long, () -> Unit>()
     private var initJob: Job? = null
 
+    /** The host calls being answered (the platform's main thread adds and reads them). */
+    private val callJobs = mutableListOf<Job>()
+
     /** `init` messages sent (the bundle source crosses the bridge at most [MAX_INIT_SENDS] times). */
     private var initSends = 0
 
@@ -181,6 +205,24 @@ class FrameSession(
     /** Whether an `init` reached the page (later looks go as `appearance` messages). */
     private var initSent = false
     private var closed = false
+
+    /** The slot anchors already opened (an anchor opens its contribution once, while it lives). */
+    private val anchorsOpened = mutableSetOf<Long>()
+
+    /**
+     * A visible slot anchor opens its contribution once: only a contribution to one
+     * of this app's own slots (as the web page draws), for a record, at most [MAX_ANCHORS] live.
+     * A discussion anchor is not drawn on the phone yet.
+     */
+    private fun anchor(message: FrameMessage.Anchor) {
+        val target = message.slot ?: return
+        if (!message.visible || message.id in anchorsOpened) return
+        if (!target.slot.startsWith("${frame.app}.")) return
+        val entityId = target.entityId?.takeIf { it.isNotBlank() } ?: return
+        if (anchorsOpened.size >= MAX_ANCHORS) return
+        anchorsOpened.add(message.id)
+        listener.onSlotAnchor(SlotAnchor(target.slot, target.app, target.contribution, entityId))
+    }
 
     /** One post of the host page, as the web view handed it over. */
     fun onPageMessage(raw: String) {
@@ -203,10 +245,10 @@ class FrameSession(
             is FrameMessage.Legacy -> legacy(message)
             is FrameMessage.Subscribe -> subscribe(message)
             is FrameMessage.Unsubscribe -> subscriptions.remove(message.subscription)?.invoke()
-            // Host API 1.6: an error the frame caught is counted; anchors (slots drawn by the
-            // page over the frame) are not drawn on the phone yet.
+            // Host API 1.6: an error the frame caught is counted.
             is FrameMessage.FrameError -> metrics.frameErrors++
-            FrameMessage.Anchor -> Unit
+            is FrameMessage.Anchor -> anchor(message)
+            is FrameMessage.AnchorRemove -> anchorsOpened.remove(message.id)
             is FrameMessage.Height -> {
                 val height = message.height.coerceIn(0.0, 20_000.0)
                 metrics.height = height
@@ -248,13 +290,33 @@ class FrameSession(
         return admitted
     }
 
-    /** Ends the frame: subscriptions stopped, calls in flight dropped. */
+    /**
+     * Ends the frame: subscriptions stopped, nothing more sent to the page. A call already in
+     * flight is carried out and recorded (a frame covered by a screen it opened, or left while a
+     * decision or a write was on its way, never leaves that write half-known); its answer goes
+     * nowhere. One still running after [CLOSE_GRACE_MS] is dropped.
+     */
     fun close() {
         if (closed) return
         closed = true
         subscriptions.values.forEach { it() }
         subscriptions.clear()
-        scope.cancel()
+        initJob?.cancel()
+        val inFlight = callJobs.filter { it.isActive }
+        callJobs.clear()
+        if (inFlight.isEmpty()) {
+            scope.cancel()
+            return
+        }
+        scope.launch {
+            withTimeoutOrNull(CLOSE_GRACE_MS) { inFlight.joinAll() }
+            scope.cancel()
+        }
+    }
+
+    private fun track(job: Job) {
+        callJobs.removeAll { !it.isActive }
+        callJobs += job
     }
 
     private fun onReady() {
@@ -292,6 +354,7 @@ class FrameSession(
                     put("hostOrigin", init.hostOrigin)
                     put("path", init.path)
                     put("context", init.context ?: JsonNull)
+                    put("slots", init.slots)
                 },
             )
             // The text size is not an init field: it follows at once, before the app draws.
@@ -304,13 +367,15 @@ class FrameSession(
     private fun call(id: Long, method: HostMethod, args: List<JsonElement>) {
         metrics.callsReceived++
         metrics.began(method.wire)
-        scope.launch {
-            try {
-                answerCall(id, method, args)
-            } finally {
-                metrics.ended(method.wire)
-            }
-        }
+        track(
+            scope.launch {
+                try {
+                    answerCall(id, method, args)
+                } finally {
+                    metrics.ended(method.wire)
+                }
+            },
+        )
     }
 
     private suspend fun answerCall(id: Long, method: HostMethod, args: List<JsonElement>) {
@@ -344,17 +409,19 @@ class FrameSession(
             return
         }
         val method = message.method ?: return
-        scope.launch {
-            try {
-                dispatcher.answer(method, message.args)
-                metrics.record(CallOutcome(method.wire, ok = true, legacy = true))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // The legacy bridge has no answer channel: a refusal is simply not done.
-                metrics.record(CallOutcome(method.wire, ok = false, reason = e.message ?: "refused", legacy = true))
-            }
-        }
+        track(
+            scope.launch {
+                try {
+                    dispatcher.answer(method, message.args)
+                    metrics.record(CallOutcome(method.wire, ok = true, legacy = true))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // The legacy bridge has no answer channel: a refusal is simply not done.
+                    metrics.record(CallOutcome(method.wire, ok = false, reason = e.message ?: "refused", legacy = true))
+                }
+            },
+        )
     }
 
     private fun subscribe(message: FrameMessage.Subscribe) {
@@ -403,5 +470,11 @@ class FrameSession(
 
         /** Live entity-change subscriptions of one frame. */
         const val MAX_SUBSCRIPTIONS: Int = 32
+
+        /** How long a closed frame's calls in flight may still take before they are dropped. */
+        const val CLOSE_GRACE_MS: Long = 15_000
+
+        /** The most slot anchors one frame opens (the web page's `MAX_ANCHORS`). */
+        const val MAX_ANCHORS: Int = 20
     }
 }

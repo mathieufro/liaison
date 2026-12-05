@@ -15,6 +15,7 @@ import {
   type AttentionItem,
   type AttentionKind,
   addCalendarDays,
+  type EasterRule,
   expandDaysOff,
   isoWeekdayOf,
 } from "@liaison/shared"
@@ -78,11 +79,17 @@ export function monthCloseDay(
 }
 
 async function companyDaysOff(tx: SqlClient, orgId: string, from: string, to: string) {
-  const rows = extractRows<{ starts_on: string; ends_on: string; yearly: boolean }>(
+  const rows = extractRows<{
+    starts_on: string
+    ends_on: string
+    yearly: boolean
+    rule: EasterRule | null
+  }>(
     await tx.execute(drizzleSql`
-      SELECT starts_on::text AS starts_on, ends_on::text AS ends_on, recurs_yearly AS yearly
+      SELECT starts_on::text AS starts_on, ends_on::text AS ends_on, recurs_yearly AS yearly,
+             recurs_rule AS rule
         FROM ${projectsRel("days_off")} WHERE org_id = ${orgId}::uuid`),
-  ).map((r) => ({ startsOn: r.starts_on, endsOn: r.ends_on, yearly: r.yearly }))
+  ).map((r) => ({ startsOn: r.starts_on, endsOn: r.ends_on, yearly: r.yearly, rule: r.rule }))
   return new Set(expandDaysOff(rows, from, to))
 }
 

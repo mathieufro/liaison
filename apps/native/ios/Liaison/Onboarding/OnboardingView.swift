@@ -4,6 +4,7 @@ import SwiftUI
 /// Onboarding and sign-in: pushed screens in one stack (cognitive work is never a popup).
 struct OnboardingView: View {
     @Bindable var model: OnboardingModel
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         NavigationStack(path: $model.path) {
@@ -37,6 +38,12 @@ struct OnboardingView: View {
             }
         }
         .accessibilityIdentifier("onboarding")
+        // A pasted invitation link (S13a): its join page in the browser, the server's sign-in here.
+        .onChange(of: model.joinPage) { _, page in
+            guard let page else { return }
+            openURL(page)
+            model.joinPageOpened()
+        }
     }
 }
 

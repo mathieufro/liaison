@@ -9,63 +9,30 @@
 // answered in French, twice. So the tail names the language of THE message
 // being answered, when it can be told with confidence, next to the request.
 //
-// The guess is deliberately small: function words of the languages the
-// product ships (English, French), counted as whole words. It returns null
-// rather than guess on a short or mixed message, and the tail then restates
-// the rule without naming a language.
+// The guess is deliberately small (@liaison/shared text-language.ts): telling
+// function words of English, French, German, Spanish, Italian and Dutch,
+// counted as whole words. It returns null rather than guess on a short or
+// mixed message, and the tail then restates the rule without naming a
+// language. The line is about the answer to the person only: a mail or reply
+// drafted for a correspondent follows that correspondent, whose language the
+// mail tools return as data.
 
-const FUNCTION_WORDS: Record<ReplyLanguage, ReadonlySet<string>> = {
-  English: new Set(
-    "the a an and or of to in on for with is are was were be been what which who how why when where my your our their it this that these those do does did can could would should will please i you we they me us not no yes have has from at by as if every".split(
-      " ",
-    ),
-  ),
-  French: new Set(
-    "le la les un une des et ou de du au aux en dans sur pour avec est sont était être quoi quel quelle quels quelles qui comment pourquoi quand où mon ma mes ton ta tes notre nos votre vos leur leurs ce cet cette ces fais fait peux peut pouvez merci je tu nous vous ils elles moi pas oui non ai as avons avez ont que qu il elle on se sa son".split(
-      " ",
-    ),
-  ),
-}
+import { localeTextLanguage, type TextLanguage, textLanguageEvidence } from "@liaison/shared"
 
-export type ReplyLanguage = "English" | "French"
-
-/** Minimum function word hits before a language is named at all. */
-const MIN_HITS = 2
+export type ReplyLanguage = TextLanguage
 
 /**
  * Hits from which one message decides the language on its own, against what
  * the person wrote before. Below it a message is as likely pasted data (a
- * French address: "12 rue de la Paix" counts "de" and "la") as a switch of
- * language, and the person's earlier messages decide.
+ * French address: "12 rue de la Paix") as a switch of language, and the
+ * person's earlier messages decide.
  */
 const DECISIVE_HITS = 4
 
 /** How many of the person's earlier messages the language is read from. */
 const EARLIER_MESSAGES_READ = 6
 
-interface LanguageEvidence {
-  lang: ReplyLanguage
-  hits: number
-}
-
-function languageEvidence(text: string): LanguageEvidence | null {
-  const cleaned = text
-    .replace(/@\[[^\]]*\]\([^)]*\)/g, " ")
-    .replace(/`[^`]*`/g, " ")
-    .replace(/https?:\/\/\S+/g, " ")
-    .toLowerCase()
-  const words = cleaned.split(/[^\p{L}]+/u).filter(Boolean)
-  const scores = (Object.keys(FUNCTION_WORDS) as ReplyLanguage[]).map((lang) => ({
-    lang,
-    hits: words.filter((w) => FUNCTION_WORDS[lang].has(w)).length,
-  }))
-  scores.sort((a, b) => b.hits - a.hits)
-  const [best, next] = scores
-  if (!best || best.hits < MIN_HITS) return null
-  // A clear winner only: twice the runner up.
-  if (next && best.hits < next.hits * 2) return null
-  return best
-}
+const languageEvidence = textLanguageEvidence
 
 /**
  * The language `text` is written in, or null when it cannot be told: too few
@@ -95,12 +62,7 @@ function carriesData(text: string): boolean {
   return /\d/.test(text.replace(/@\[[^\]]*\]\([^)]*\)/g, " "))
 }
 
-function localeLanguage(locale: string | null | undefined): ReplyLanguage | null {
-  const code = locale?.toLowerCase().split(/[-_]/)[0]
-  if (code === "fr") return "French"
-  if (code === "en") return "English"
-  return null
-}
+const localeLanguage = localeTextLanguage
 
 /**
  * The language to answer in: the message itself when it says so clearly; else
@@ -130,7 +92,7 @@ export function replyLanguageLine(
 ): string {
   const lang = replyLanguage(messageText, context)
   if (lang) {
-    return `The person you are answering writes in ${lang}: write your answer in ${lang}, even where earlier messages in this conversation, tool results or refusals are in another language. The language of the data (addresses, names, files and tool results) never decides it.`
+    return `The person you are answering writes in ${lang}: write your answer in ${lang}, even where earlier messages in this conversation, tool results or refusals are in another language. The language of the data (addresses, names, files and tool results) never decides the language of your answer to them (a message you draft for someone else is not that answer).`
   }
-  return "Write your answer in the language the person writes in, even where earlier messages in this conversation are in another language. The language of the data (addresses, names, files and tool results) never decides it."
+  return "Write your answer in the language the person writes in, even where earlier messages in this conversation are in another language. The language of the data (addresses, names, files and tool results) never decides the language of your answer to them (a message you draft for someone else is not that answer)."
 }

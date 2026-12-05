@@ -10,6 +10,18 @@ import XCTest
 /// (move with Undo), dated hours (partial asks first), and core links to app destinations.
 @MainActor
 final class ProjectsTests: XCTestCase {
+    /// A stored icon name never shows as text (the walk showed "handshake", "globe" in the tiles):
+    /// picker names map to a symbol whatever their case, other names to the default glyph, emoji stay.
+    func testProjectIconNamesShowAGlyphNeverTheName() {
+        XCTAssertEqual(ProjectIcon.glyph("Globe"), .symbol("globe"))
+        XCTAssertEqual(ProjectIcon.glyph("globe"), .symbol("globe"))
+        XCTAssertEqual(ProjectIcon.glyph("list-checks"), .symbol("checklist"))
+        XCTAssertEqual(ProjectIcon.glyph("handshake"), .symbol("folder"))
+        XCTAssertEqual(ProjectIcon.glyph("🚀"), .emoji("🚀"))
+        XCTAssertNil(ProjectIcon.glyph(nil))
+        XCTAssertNil(ProjectIcon.glyph(""))
+    }
+
     /// Seeded columns are stored as tokens: the board reads them as words (P8 walk showed
     /// "in_progress"); a column someone named is only tidied.
     func testStatusesReadAsWords() {
@@ -55,6 +67,22 @@ final class ProjectsTests: XCTestCase {
     }
 
     // ---- board ---------------------------------------------------------------------
+
+    /// The phone board opens on the first lane holding work (a walk opened a 10-task project on an
+    /// empty first status: "No task"); a lane the person picked, or the iPad's columns, stay as they are.
+    func testPhoneBoardOpensOnTheFirstLaneWithWork() async {
+        let model = ProjectModel(client: stub(), projectId: "p-app")
+        await model.start()
+        var lanes = model.lanes
+        lanes[0].tasks = []
+        let busy = lanes.first { !$0.tasks.isEmpty }?.id
+        XCTAssertNotNil(busy)
+        XCTAssertEqual(BoardView.openingLane(lanes, wide: false, shown: nil), busy)
+        XCTAssertEqual(BoardView.openingLane(lanes, wide: false, shown: lanes[0].id), lanes[0].id, "a picked lane stays")
+        XCTAssertNil(BoardView.openingLane(lanes, wide: true, shown: nil), "iPad shows every column")
+        XCTAssertNil(BoardView.openingLane(model.lanes.filter { !$0.tasks.isEmpty }, wide: false, shown: nil), "a first lane with work: left as is")
+        model.stop()
+    }
 
     func testLanesFollowStatusOrderAndKeepSubtasksOffTheBoard() async {
         let model = ProjectModel(client: stub(), projectId: "p-app")

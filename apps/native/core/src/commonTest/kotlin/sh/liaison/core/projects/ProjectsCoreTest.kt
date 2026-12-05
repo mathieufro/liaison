@@ -46,6 +46,14 @@ class ProjectsCoreTest {
     ).map { ContractJson.decodeFromString(ProjectTask.serializer(), it) }
 
     @Test
+    fun phoneBoardOpensOnTheFirstLaneHoldingWork() {
+        assertEquals(2, ProjectBoard.openingLane(listOf(0, 0, 3, 1)))
+        assertEquals(0, ProjectBoard.openingLane(listOf(2, 0, 3)))
+        assertEquals(0, ProjectBoard.openingLane(listOf(0, 0)))
+        assertEquals(0, ProjectBoard.openingLane(emptyList()))
+    }
+
+    @Test
     fun lanesFollowTheStatusOrderAndHoldTopLevelTasksByPosition() {
         val lanes = ProjectBoard.lanes(project, tasks)
         assertEquals(listOf("todo", "doing", "done"), lanes.map { it.status.id })

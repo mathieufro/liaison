@@ -238,6 +238,8 @@ Disputes have no write tool: answer them in Stripe's dashboard.
 
 Disconnecting removes every record Liaison kept from Stripe: the mirror, the event log and the connection's state. Invoices and credit notes in Liaison's invoicing are kept.
 
+Which company and contact each customer is linked to is kept, whether a person or the match made the link. When you connect Stripe again, the import puts each customer's link back as it was, with who made it, and a link a person removed stays removed.
+
 ## What Liaison stores
 
 - Customers, subscriptions, invoices, payments, refunds and disputes, with amounts in minor units.

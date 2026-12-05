@@ -374,11 +374,12 @@ describe("the job's heartbeat and run token", () => {
     let oldRun = ""
     let newRun = ""
     let chunksAfterTakeover = 0
-    const started = Date.now()
+    let chunksPulled = 0
     await processOrgExportJob({ orgId: org, exportId: row.id }, undefined, {
       heartbeatMs: 100,
       openObject: async () =>
         slowStream(40, 100, async (i) => {
+          chunksPulled = i + 1
           if (i === 0) {
             const [r] = await sql`SELECT run_id FROM kernel.org_exports WHERE id = ${row.id}`
             oldRun = String(r?.run_id)
@@ -391,8 +392,10 @@ describe("the job's heartbeat and run token", () => {
           } else if (i > 2) chunksAfterTakeover++
         }),
     })
-    // It stopped long before its 40 chunks (4 s) were through.
-    expect(Date.now() - started).toBeLessThan(3000)
+    // It stopped long before its 40 chunks were through: within a few of the takeover, at its
+    // next check. Counted in chunks, not in wall time: the export's table pass before the file
+    // and its cleanup after it take seconds on a loaded machine (3.5 s once, beside 8 suites).
+    expect(chunksPulled).toBeLessThan(40)
     expect(chunksAfterTakeover).toBeLessThan(10)
     const after = await getOrgExport(org, row.id)
     // Neither completed nor failed by the old run: the new holder owns the row.

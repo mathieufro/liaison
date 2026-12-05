@@ -22,7 +22,7 @@ describe("reply language", () => {
     expect(guessMessageLanguage("ok")).toBeNull()
     expect(guessMessageLanguage("INV-2031 LVN-406")).toBeNull()
     expect(replyLanguageLine("ok")).toBe(
-      "Write your answer in the language the person writes in, even where earlier messages in this conversation are in another language. The language of the data (addresses, names, files and tool results) never decides it.",
+      "Write your answer in the language the person writes in, even where earlier messages in this conversation are in another language. The language of the data (addresses, names, files and tool results) never decides the language of your answer to them (a message you draft for someone else is not that answer).",
     )
     expect(replyLanguageLine(null)).toContain("language the person writes in")
   })
@@ -93,5 +93,22 @@ describe("a short switch of language by the person is followed", () => {
     expect(
       replyLanguageLine("12 rue de la Paix, 75002 Paris", { earlierMessages: english }),
     ).toContain("write your answer in English")
+  })
+
+  it("a German message is told as German", () => {
+    expect(
+      guessMessageLanguage("Können Sie mir bitte sagen, wann wir das Angebot besprechen?"),
+    ).toBe("German")
+  })
+
+  it("the data rule is about the answer to the person, not a message drafted for someone else", () => {
+    for (const line of [
+      replyLanguageLine("Write a short note to the client and leave it for me to approve, please."),
+      replyLanguageLine("ok"),
+    ]) {
+      expect(line).toContain("never decides the language of your answer to them")
+      expect(line).toContain("a message you draft for someone else is not that answer")
+      expect(line).not.toContain("never decides it.")
+    }
   })
 })

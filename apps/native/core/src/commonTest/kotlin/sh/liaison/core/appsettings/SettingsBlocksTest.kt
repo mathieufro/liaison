@@ -29,9 +29,15 @@ class SettingsBlocksTest {
         assertEquals(14, all.sumOf { it.sections.size }, "the 14 P4 sections")
         val unsupported = all.flatMap { p -> p.sections.flatMap { s -> s.blocks.filterIsInstance<SettingsBlock.Unsupported>().map { "${p.app}:${s.id}:${it.what}" } } }
         assertEquals(
-            listOf("mail:accounts:custom:MailAccounts", "mail:google-client:custom:GoogleClientCard", "calendar:accounts:custom:CalendarChoices"),
+            listOf("mail:google-client:custom:GoogleClientCard"),
             unsupported,
         )
+        // The mailboxes are drawn natively (the apps' mail accounts page).
+        val mailAccounts = all.first { it.app == "mail" }.sections.first { it.id == "accounts" }
+        assertEquals(listOf(NativeCustomBlock.MAIL_ACCOUNTS), mailAccounts.blocks.filterIsInstance<SettingsBlock.Custom>().map { it.kind })
+        // The calendars to sync are drawn natively (the apps' Calendars screen).
+        val calendarAccounts = all.first { it.app == "calendar" }.sections.first { it.id == "accounts" }
+        assertEquals(listOf(NativeCustomBlock.CALENDAR_CHOICES), calendarAccounts.blocks.filterIsInstance<SettingsBlock.Custom>().map { it.kind })
     }
 
     @Test

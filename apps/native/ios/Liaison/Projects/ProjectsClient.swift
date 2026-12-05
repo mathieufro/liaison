@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import Foundation
+@preconcurrency import LiaisonCore
 
 /// Projects for the screens (P4 T4.6): the live client sits on the Kotlin core's
 /// `ProjectsClient` (`/api/projects/*` and `/api/app-tools/projects/*`), its board and list
@@ -69,6 +70,16 @@ protocol ProjectsClient: AnyObject {
     /// "Move to {name}", or its Undo (`personId` nil: unassigned again). Immediate.
     func capacityMove(taskId: String, toPerson personId: String?) async throws(CoreFailure) -> CapacityMoveResult
     func timesheet(projectId: String, month: String) async throws(CoreFailure) -> Timesheet
+
+    // ---- automations (app-tab:projects:automations) ----------------------------------
+    /// The project's automations: own or shared routines whose event filter names it, with their last run.
+    func automations(projectId: String) async throws(CoreFailure) -> [ListRoutinesDataItem]
+    /// The projects app's flow templates ("New automation").
+    func automationTemplates() async throws(CoreFailure) -> [ListRoutineTemplatesDataItem]
+    /// On or off; answers the state the server kept.
+    func setAutomationEnabled(id: String, on: Bool) async throws(CoreFailure) -> Bool
+    /// Creates the routine through the routines create path (its approval rules apply).
+    func createAutomation(_ draft: AutomationDraft) async throws(CoreFailure)
     /// Exports the month; a partial month first answers `.needsConfirm`. The file is downloaded
     /// through the files route (bearer only to the server) for preview and share.
     func exportTimesheet(projectId: String, month: String, format: TimesheetFormat, acceptPartial: Bool) async throws(CoreFailure) -> TimesheetExportResult

@@ -183,6 +183,9 @@ export const shipping_rates_preview = withShopifyConnectionEnvelope(
 export const carrier_service_status = withShopifyConnectionEnvelope(
   shippingTools.carrier_service_status,
 )
+export const carrier_service_register_preflight = withShopifyConnectionEnvelope(
+  shippingTools.carrier_service_register_preflight,
+)
 
 // — webhook handlers + verifier (manifest.webhooks.<topic>.{handler,verify}) — Task B9
 export {

@@ -1907,6 +1907,7 @@
     },
       "counterparty_identities": {
         "rlsScope": "contacts",
+        "internalWriteScope": "invoicing:documents:write",
         "fields": {
           "contact_id": "uuid",
           "customer_kind": {

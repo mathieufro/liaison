@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import QuickLook
 import SwiftUI
+@preconcurrency import LiaisonCore
 
 /// A conversation destination: builds its model once per thread (or reply root) and
 /// shows the conversation, or its replies screen when the link names a root.
@@ -152,6 +153,7 @@ struct ThreadScreen: View {
                     case .day(let day): DaySeparator(day: day).id(item.id)
                     case .message(let message, let grouped):
                         row(message, grouped: grouped, showsReplies: !isReplies).id(item.id)
+                            .hitchStall()
                             .onAppear { if item.id == model.timeline.last?.id { newestShown = true } }
                     }
                 }
@@ -200,6 +202,10 @@ struct ThreadScreen: View {
         // overlays and the composer beneath it.
         .accessibilityIdentifier(isReplies ? "replies-screen" : "thread-screen")
         .hitchProbe()
+        .hitchAutoFling { [model] in
+            for _ in 0..<40 where model.hasOlder { await model.loadOlder() }
+            return !model.hasOlder
+        }
     }
 
     @ViewBuilder
@@ -218,6 +224,12 @@ struct ThreadScreen: View {
                 turn: turns.persistedTurn(
                     id: message.id, agentId: message.agentId, content: message.content, metadataJSON: message.metadataJSON),
                 desk: app.desk)
+        } else if !message.isDeleted, let card = CallCards.shared.cardOfJson(metadataJson: message.metadataJSON) {
+            // A call's card (ui:call-card): status, people, and the documents for its members.
+            CallCardRow(meta: card, me: model.me) { id in
+                model.detail?.participants.first { $0.id == id }?.name ?? ""
+            }
+            .padding(.vertical, 4)
         } else {
             plainRow(message, grouped: grouped, showsReplies: showsReplies)
         }

@@ -1251,43 +1251,74 @@ export async function seedManifestRoles(
 ): Promise<void> {
   const rolesTable = drizzleSql.raw(`${schemaRef("kernel")}.roles`)
   const grantsTable = drizzleSql.raw(`${schemaRef("kernel")}.role_scope_grants`)
-  for (const [roleName, def] of Object.entries(roles)) {
-    const namespaced = `${appName}.${roleName}`
-    const flat = flattenRoleScopes(roles, roleName)
-    const result = await tx.execute(drizzleSql`
+  const specs = Object.entries(roles).map(([roleName, def]) => ({
+    name: `${appName}.${roleName}`,
+    description: def.description ?? null,
+    flat: flattenRoleScopes(roles, roleName),
+  }))
+  if (specs.length === 0) return
+  // Three statements for the app, whatever its role count (every new org, each
+  // test world too, registers every app): upsert the roles, take their grants
+  // back, write the manifest's grants.
+  const upserted = extractRows<{ id: string; name: string }>(
+    await tx.execute(drizzleSql`
       INSERT INTO ${rolesTable} (id, org_id, name, description, created_at, updated_at)
-      VALUES (gen_random_uuid(), ${orgId}, ${namespaced}, ${def.description ?? null}, now(), now())
+      VALUES ${drizzleSql.join(
+        specs.map(
+          (r) =>
+            drizzleSql`(gen_random_uuid(), ${orgId}, ${r.name}, ${r.description}, now(), now())`,
+        ),
+        drizzleSql`, `,
+      )}
       ON CONFLICT (org_id, name) DO UPDATE
         SET description = EXCLUDED.description, updated_at = now()
-      RETURNING id
+      RETURNING id, name
+    `),
+  )
+  const idOf = new Map(upserted.map((r) => [r.name, r.id]))
+  const ids = [...idOf.values()]
+  if (ids.length === 0) return
+  const deleted = extractRows<{ role_id: string; scope: string }>(
+    await tx.execute(drizzleSql`
+      DELETE FROM ${grantsTable}
+      WHERE role_id IN (${drizzleSql.join(
+        ids.map((id) => drizzleSql`${id}::uuid`),
+        drizzleSql`, `,
+      )})
+      RETURNING role_id, scope
+    `),
+  )
+  const previousOf = new Map<string, Set<string>>()
+  for (const r of deleted) {
+    const set = previousOf.get(r.role_id) ?? new Set<string>()
+    set.add(r.scope)
+    previousOf.set(r.role_id, set)
+  }
+  const grants = specs.flatMap((r) => {
+    const id = idOf.get(r.name)
+    return id ? r.flat.map((scope) => drizzleSql`(gen_random_uuid(), ${id}, ${scope})`) : []
+  })
+  if (grants.length > 0) {
+    await tx.execute(drizzleSql`
+      INSERT INTO ${grantsTable} (id, role_id, scope)
+      VALUES ${drizzleSql.join(grants, drizzleSql`, `)}
     `)
-    const rows = Array.isArray(result) ? result : ((result as any).rows ?? [])
-    const id = rows[0]?.id
+  }
+  for (const r of specs) {
+    const id = idOf.get(r.name)
     if (!id) continue
-    const deleted = await tx.execute(
-      drizzleSql`DELETE FROM ${grantsTable} WHERE role_id = ${id} RETURNING scope`,
-    )
-    const deletedRows: Array<{ scope: string }> = Array.isArray(deleted)
-      ? deleted
-      : ((deleted as any).rows ?? [])
-    const previous = new Set(deletedRows.map((r) => r.scope))
-    if (flat.length > 0) {
-      await tx.execute(drizzleSql`
-        INSERT INTO ${grantsTable} (id, role_id, scope)
-        VALUES ${scopeGrantValues(id, flat)}
-      `)
-    }
+    const previous = previousOf.get(id) ?? new Set<string>()
     // A reseed that adds or drops a scope changes every current member's
     // effective scope; an identical reseed changes nothing.
-    if (previous.size !== flat.length || flat.some((s) => !previous.has(s))) {
+    if (previous.size !== r.flat.length || r.flat.some((s) => !previous.has(s))) {
       // Delivery carrier: `resolveGrantInvalidations` resolves this role's
       // current members and their thread ids from this event plus the
       // database at delivery time, so queuing it in the SAME transaction as
       // the write, exactly like the role-level paths in permissions/roles.ts,
       // is what delivers the invalidation instead of waiting for the org's
       // next unrelated permission event (or never arriving).
-      const added = flat.filter((s) => !previous.has(s))
-      const removed = [...previous].filter((s) => !flat.includes(s))
+      const added = r.flat.filter((s) => !previous.has(s))
+      const removed = [...previous].filter((s) => !r.flat.includes(s))
       await tx.queueEvent({
         app: "kernel",
         entity: "role_scope",

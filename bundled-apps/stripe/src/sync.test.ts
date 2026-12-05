@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it } from "bun:test"
 import { handleStripeEvent } from "./dispatch"
 import { runDisputesDue } from "./disputes-due"
 import { eventsHandler } from "./handlers"
+import { runCustomerMatch } from "./match"
 import { HELD, moneyActionHold, syncProgress } from "./states"
 import { runBackfill } from "./sync/backfill"
 import { advanceState, type SyncCtx } from "./sync/common"
@@ -15,6 +16,7 @@ import { homeLoad } from "./sync/home"
 import { onDisconnect, runCatchup } from "./sync/maintenance"
 import { runProbe } from "./sync/probe"
 import { runReconcile } from "./sync/reconcile"
+import { customerLink } from "./tools/link"
 import { WEBHOOK_EVENTS } from "./webhook-events"
 
 type Row = Record<string, unknown> & { id: string }
@@ -803,6 +805,80 @@ describe("catch-up and disconnect", () => {
     const res = await onDisconnect({ data: { appName: "stripe" } }, ctx())
     expect(res).toMatchObject({ done: true, removed: 5 })
     for (const [, rows] of db.tables) expect(rows).toEqual([])
+  })
+})
+
+describe("disconnecting and connecting again", () => {
+  const COMPANY_A = "0b7c1d2e-0000-4000-8000-00000000000a"
+  const COMPANY_B = "0b7c1d2e-0000-4000-8000-00000000000b"
+  const CONTACT_B = "0b7c1d2e-0000-4000-8000-0000000000cb"
+  const CONTACT_M = "0b7c1d2e-0000-4000-8000-0000000000c1"
+  const COMPANY_M = "0b7c1d2e-0000-4000-8000-0000000000a1"
+  const PERSON = "0b7c1d2e-0000-4000-8000-0000000000ff"
+  const linkCtx = () => ({
+    db: db as unknown as Parameters<typeof customerLink>[1]["db"],
+    userId: PERSON,
+    executeTool: async () => ({ status: "completed", result: { items: [] } }) as never,
+  })
+  const linkOf = (stripeId: string) => {
+    const r = db.one("stripe_customers", { stripe_id: stripeId })
+    return r ? [r.company_id ?? null, r.contact_id ?? null, r.match_method ?? null] : undefined
+  }
+
+  it("the import after a reconnect puts back every link people and the match had made, and no link a person removed", async () => {
+    install("waiting_first_event")
+    api.list("/v1/customers", customers(5))
+    emptyLists()
+    expect((await runBackfill(ctx(), { now })).outcome).toBe("done")
+
+    // A person links a customer to a company, another to a contact and its company.
+    await customerLink({ stripeCustomerId: "cus_0000", companyId: COMPANY_A }, linkCtx())
+    await customerLink(
+      { stripeCustomerId: "cus_0001", companyId: COMPANY_B, contactId: CONTACT_B },
+      linkCtx(),
+    )
+    // The match links one by the contact its email names (a contact it creates).
+    await runCustomerMatch("cus_0002", {
+      ...linkCtx(),
+      resolveContact: async () => ({ id: CONTACT_M, companyId: COMPANY_M }),
+    } as never)
+    // A person links one and then removes the link.
+    await customerLink({ stripeCustomerId: "cus_0003", companyId: COMPANY_A }, linkCtx())
+    await customerLink({ stripeCustomerId: "cus_0003", unlink: true }, linkCtx())
+    const before = ["cus_0000", "cus_0001", "cus_0002", "cus_0003", "cus_0004"].map(linkOf)
+    expect(before).toEqual([
+      [COMPANY_A, null, "person"],
+      [COMPANY_B, CONTACT_B, "person"],
+      [COMPANY_M, CONTACT_M, "contact_company"],
+      [null, null, null],
+      [null, null, null],
+    ])
+
+    await onDisconnect({ data: { appName: "stripe" } }, ctx())
+    expect(db.rows("stripe_customers")).toEqual([])
+    expect(db.rows("install_metadata")).toEqual([])
+
+    install("waiting_first_event")
+    expect((await runBackfill(ctx(), { now })).outcome).toBe("done")
+    expect(["cus_0000", "cus_0001", "cus_0002", "cus_0003", "cus_0004"].map(linkOf)).toEqual(before)
+    // Who made a person's link stays on it, and its undo still works.
+    expect(db.one("stripe_customers", { stripe_id: "cus_0000" })?.match_by).toBe(PERSON)
+    await customerLink({ stripeCustomerId: "cus_0000", undo: true }, linkCtx())
+    expect(linkOf("cus_0000")).toEqual([null, null, null])
+  })
+
+  it("a customer Stripe announces after a reconnect, before the import reaches it, gets its link back", async () => {
+    install("connected")
+    mirrorRow("stripe_customers", { stripe_id: "cus_W", email: "w@acme.example" })
+    await customerLink({ stripeCustomerId: "cus_W", companyId: COMPANY_A }, linkCtx())
+    await onDisconnect({ data: { appName: "stripe" } }, ctx())
+    install("connected")
+    mirrorRow("stripe_customers", { stripe_id: "cus_W", email: "w@acme.example" })
+    await runCustomerMatch("cus_W", {
+      ...linkCtx(),
+      resolveContact: async () => null,
+    } as never)
+    expect(linkOf("cus_W")).toEqual([COMPANY_A, null, "person"])
   })
 })
 

@@ -893,11 +893,8 @@ const SCOPE_READ_ALLOWLIST_LITERAL: ReadonlyArray<
     "if (!hasScope(reg.scope, aliasedScopes ?? callerScopes)) continue",
     REASONS.ATTN,
   ],
-  [
-    "apps/api/src/modules/apps/runtime.ts",
-    "const previous = new Set(deletedRows.map((r) => r.scope))",
-    REASONS.GRANT,
-  ],
+  // The role_scope_grants rows seedManifestRoles took back, grouped by role.
+  ["apps/api/src/modules/apps/runtime.ts", "set.add(r.scope)", REASONS.GRANT],
   // The role_scope_grants rows an INSERT ... RETURNING scope actually added.
   ["apps/api/src/modules/apps/runtime.ts", ").map((r) => r.scope),", REASONS.GRANT],
   [

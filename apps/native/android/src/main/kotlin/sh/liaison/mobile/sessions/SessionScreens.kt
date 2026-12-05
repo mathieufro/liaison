@@ -821,7 +821,7 @@ private fun decisionLine(item: TranscriptItem.Request): String {
 
 /** The Work tab's root: the apps that come with Liaison, as native screens, and Sessions. */
 @Composable
-fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit)? = null, onTickets: (() -> Unit)? = null, onCalendar: (() -> Unit)? = null, onMail: (() -> Unit)? = null, onProjects: () -> Unit = {}, onKnowledge: (() -> Unit)? = null, onAgents: (() -> Unit)? = null, onDashboards: (() -> Unit)? = null) {
+fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit)? = null, onTickets: (() -> Unit)? = null, onCalendar: (() -> Unit)? = null, onMail: (() -> Unit)? = null, onProjects: () -> Unit = {}, onKnowledge: (() -> Unit)? = null, onAgents: (() -> Unit)? = null, onDashboards: (() -> Unit)? = null, onHelp: (() -> Unit)? = null) {
     TabPage(stringResource(R.string.kernel_phoneTabWork), offline, AppTags.WORK) {
         // Scrolls: in landscape or at large text sizes the rows run past the screen.
         Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState())) {
@@ -893,6 +893,15 @@ fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit
                 onClick = onSessions,
                 testTag = WORK_SESSIONS,
             )
+            // The user docs (tab:kernel:help), as the web phone's Work screen opens them.
+            if (onHelp != null) {
+                ListRow(
+                    title = stringResource(R.string.kernel_help_title),
+                    leading = { Icon(sh.liaison.mobile.shared.SharedIcons.Page, contentDescription = null) },
+                    onClick = onHelp,
+                    testTag = sh.liaison.mobile.help.HelpTags.WORK_ROW,
+                )
+            }
         }
     }
 }

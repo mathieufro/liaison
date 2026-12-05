@@ -20988,6 +20988,16 @@
                         "description": "One day, YYYY-MM-DD, or MM-DD for its next occurrence.",
                         "type": "string"
                       },
+                      "rule": {
+                        "description": "A yearly day whose date moves with Easter, computed each year; replaces on, from, to and week.",
+                        "enum": [
+                          "good_friday",
+                          "easter_monday",
+                          "ascension",
+                          "whit_monday"
+                        ],
+                        "type": "string"
+                      },
                       "to": {
                         "description": "Last day of the range, included.",
                         "type": "string"

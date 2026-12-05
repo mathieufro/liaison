@@ -983,11 +983,16 @@
       "source": "bundled-apps/boxtal/app.manifest.json:644",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnNavigation.openSlot",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
-      }
+        "status": "implemented",
+        "symbol": "AddOnNavigation.openSlot",
+        "testId": "apphost-screen"
+      },
+      "note": "The invoicing frame's slot anchor (host API 1.6, FrameMessage.Anchor) opens the contribution as a pushed screen (D30): core FrameSession.onSlotAnchor (own slots only, a record, once per anchor) and AddOnDirectory.slotAnchorCard over the slot's panels for the person."
     },
     {
       "id": "addon-slot:invoicing:approval:detail:panel:MonthEndRunPanel",
@@ -2019,7 +2024,9 @@
       "source": "apps/native/contract/routes.json:286",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.withdrawCallGuest",
+        "testId": "caller CallsHost.swift"
       },
       "android": {
         "status": "implemented",
@@ -2238,7 +2245,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "Needs owner (crypto): the phone would generate or re-seal mailbox keys; native core has neither, and none is built without the owner. Mailbox security panel (mailbox password, passkeys)."
     },
     {
       "id": "api:DELETE /api/mcp-manager/connections/:id",
@@ -2338,10 +2346,14 @@
       "source": "apps/native/contract/routes.json:61",
       "phase": "P1",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.deletePushToken",
+        "testId": "caller LiveServerClient.swift"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.deletePushToken",
+        "testId": "caller core PushRegistrar (PushRegistrar.kt)"
       },
       "note": "core: LiaisonApi.deletePushToken (T1.4), PushRegistrar replaced-token delete (T1.7); UI pending"
     },
@@ -2523,10 +2535,14 @@
       "source": "apps/native/contract/routes.json:2211",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "MailboxAccessClient.people",
+        "testId": "mailbox-access.person.<userId>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "MailboxAccessClient.people",
+        "testId": "mailbox-access.person.<userId>"
       }
     },
     {
@@ -2811,7 +2827,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.followAgentTurn",
+        "testId": "caller core MailboxAgentRuntime (MailboxAgentRuntime.kt)"
       },
       "note": "core: LiaisonApi.followAgentTurn (T1.4); UI pending"
     },
@@ -2984,7 +3002,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listAppCatalog",
+        "testId": "caller AppStore.kt"
       }
     },
     {
@@ -3044,7 +3064,9 @@
         }
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listAppStoreCatalog",
+        "testId": "caller AppStore.kt"
       }
     },
     {
@@ -3108,7 +3130,9 @@
         }
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.getAppStoreInstallPermission",
+        "testId": "caller AddOnScreens.kt"
       }
     },
     {
@@ -3122,7 +3146,9 @@
         "testId": "addons-index"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listAddonManifests",
+        "testId": "caller AddOnsModel.kt"
       }
     },
     {
@@ -3152,7 +3178,9 @@
         "testId": "app-settings-section-screen-response-times"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.getAppSettings",
+        "testId": "caller core SettingsReadError (AppSettingsClient.kt)"
       }
     },
     {
@@ -3166,7 +3194,9 @@
         "testId": "app-settings-page-tickets"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.getAppSettingsSections",
+        "testId": "caller core ConnectionsClient (ConnectionsClient.kt)"
       }
     },
     {
@@ -3180,7 +3210,9 @@
         "testId": "app-settings-section-screen-signature"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.getAppSettings",
+        "testId": "caller core SettingsReadError (AppSettingsClient.kt)"
       }
     },
     {
@@ -3252,7 +3284,9 @@
       "source": "apps/native/contract/routes.json:111",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listAttentionItems",
+        "testId": "caller LiveServerClient.swift"
       },
       "android": {
         "status": "implemented",
@@ -3272,7 +3306,9 @@
         "testId": "bug-report-draft-d1"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listBugReportDrafts",
+        "testId": "caller BugReportModel.kt"
       }
     },
     {
@@ -3325,7 +3361,9 @@
       "source": "apps/native/contract/routes.json:281",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listCallGuests",
+        "testId": "caller CallsHost.swift"
       },
       "android": {
         "status": "implemented",
@@ -3415,10 +3453,14 @@
       "source": "apps/native/contract/routes.json:6",
       "phase": "P1",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.getClientPolicy",
+        "testId": "caller LiveServerClient.swift"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.getClientPolicy",
+        "testId": "caller SignInFlow.kt"
       },
       "note": "core: LiaisonApi.getClientPolicy (T1.4); UI pending"
     },
@@ -3776,10 +3818,14 @@
       "source": "apps/native/contract/routes.json:2286",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listAvailableModels",
+        "testId": "caller core AgentsClient (AgentsClient.kt)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listAvailableModels",
+        "testId": "caller core AgentsClient (AgentsClient.kt)"
       }
     },
     {
@@ -4164,10 +4210,14 @@
       "source": "apps/native/contract/routes.json:2586",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listDocumentRecordTypes",
+        "testId": "caller core AdminClient (AdminClient.kt)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listDocumentRecordTypes",
+        "testId": "caller core AdminClient (AdminClient.kt)"
       }
     },
     {
@@ -4188,10 +4238,14 @@
       "source": "apps/native/contract/routes.json:2676",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listFiles",
+        "testId": "caller core FilesClient (Files.kt)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listFiles",
+        "testId": "caller Dictation.kt"
       }
     },
     {
@@ -4203,7 +4257,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listRecordDocumentTemplates",
+        "testId": "caller core LiaisonAppHostKernel (LiaisonAppHostKernel.kt)"
       }
     },
     {
@@ -4215,7 +4271,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.printRecordDocuments",
+        "testId": "caller core LiaisonAppHostKernel (LiaisonAppHostKernel.kt)"
       }
     },
     {
@@ -4241,10 +4299,14 @@
       "source": "apps/native/contract/routes.json:1176",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.getFileInline",
+        "testId": "caller core MailClient (MailClient.kt)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.getFileInline",
+        "testId": "caller core MailClient (MailClient.kt)"
       }
     },
     {
@@ -4253,10 +4315,14 @@
       "source": "apps/native/contract/routes.json:161",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.getFileMetadata",
+        "testId": "caller core MailClient (MailClient.kt)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.getFileMetadata",
+        "testId": "caller core MailClient (MailClient.kt)"
       },
       "note": "core: LiaisonApi.getFileMetadata (T1.4); UI pending"
     },
@@ -4834,7 +4900,8 @@
         "status": "implemented",
         "symbol": "MailboxController.unlock",
         "testId": "mail.mailbox.submit"
-      }
+      },
+      "note": "Read by the unlock (MailboxController); adding or renewing a wrap: Needs owner (crypto): the phone would generate or re-seal mailbox keys; native core has neither, and none is built without the owner."
     },
     {
       "id": "api:GET /api/mailbox/client-jobs",
@@ -4858,10 +4925,14 @@
       "source": "apps/native/contract/routes.json:1146",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "MailAccountsClient.security",
+        "testId": "mail-account.<id>.make_private"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "MailAccountsClient.security",
+        "testId": "mail-account.<id>.make_private"
       }
     },
     {
@@ -4874,7 +4945,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "Needs owner (crypto): the phone would generate or re-seal mailbox keys; native core has neither, and none is built without the owner. Make transparent: the device opens every sealed row and hands the plaintext over; its pending/batch/finish routes and the `mailbox_transparent` step-up purpose are not in the native contract either (blocked by freeze)."
     },
     {
       "id": "api:GET /api/mailbox/migration-state",
@@ -4894,10 +4966,14 @@
       "source": "apps/native/contract/routes.json:1121",
       "phase": "triage",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listSealedMailboxMessages",
+        "testId": "caller core MailClient (MailClient.kt)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listSealedMailboxMessages",
+        "testId": "caller core MailClient (MailClient.kt)"
       }
     },
     {
@@ -5107,7 +5183,9 @@
         "testId": "new-conversation-to"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listMembers",
+        "testId": "caller TicketsNav.kt"
       }
     },
     {
@@ -5160,10 +5238,14 @@
       "source": "apps/native/contract/routes.json:2776",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listOrgApps",
+        "testId": "caller core AdminClient (AdminClient.kt)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listOrgApps",
+        "testId": "caller core AdminClient (AdminClient.kt)"
       }
     },
     {
@@ -5476,10 +5558,14 @@
       "source": "apps/native/contract/routes.json:2261",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listAiKeys",
+        "testId": "caller core ConnectionsClient (ConnectionsClient.kt)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listAiKeys",
+        "testId": "caller core ConnectionsClient (ConnectionsClient.kt)"
       }
     },
     {
@@ -5532,7 +5618,9 @@
       "source": "apps/native/contract/routes.json:296",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.getCallSettings",
+        "testId": "caller AdminService.swift"
       },
       "android": {
         "status": "implemented",
@@ -5546,10 +5634,14 @@
       "source": "apps/native/contract/routes.json:806",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listShareMembers",
+        "testId": "caller core ShareState (Sharing.kt)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listShareMembers",
+        "testId": "caller core ShareRole (Sharing.kt)"
       }
     },
     {
@@ -5558,10 +5650,14 @@
       "source": "apps/native/contract/routes.json:811",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listShareRoles",
+        "testId": "caller core ShareState (Sharing.kt)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listShareRoles",
+        "testId": "caller core ShareRole (Sharing.kt)"
       }
     },
     {
@@ -5679,10 +5775,14 @@
       "source": "apps/native/contract/routes.json:46",
       "phase": "P1",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.getOwnProfile",
+        "testId": "caller core MailboxUnlockOption (MailboxController.kt)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.getOwnProfile",
+        "testId": "caller core MailboxUnlockOption (MailboxController.kt)"
       },
       "note": "core: LiaisonApi.getOwnProfile (T1.4); UI pending"
     },
@@ -5708,10 +5808,14 @@
       "source": "apps/native/contract/routes.json:2446",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.updateMemory",
+        "testId": "caller core AgentsClient (AgentsClient.kt)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.updateMemory",
+        "testId": "caller core AgentsClient (AgentsClient.kt)"
       }
     },
     {
@@ -5757,7 +5861,9 @@
         "testId": "app-settings-field-response-times-emailTemplate.headerName"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.patchAppSettings",
+        "testId": "caller core SettingsReadError (AppSettingsClient.kt)"
       }
     },
     {
@@ -5771,7 +5877,9 @@
         "testId": "app-settings-field-signature-signature.text"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.patchAppSettings",
+        "testId": "caller core SettingsReadError (AppSettingsClient.kt)"
       }
     },
     {
@@ -6118,7 +6226,9 @@
       "source": "apps/native/contract/routes.json:301",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.updateCallSettings",
+        "testId": "caller AdminService.swift"
       },
       "android": {
         "status": "implemented",
@@ -6373,7 +6483,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.answerMailboxPlaintextRequest",
+        "testId": "caller core MailboxAgentRuntime (MailboxAgentRuntime.kt)"
       }
     },
     {
@@ -6385,7 +6497,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.answerMailboxSearchRequest",
+        "testId": "caller core MailboxAgentRuntime (MailboxAgentRuntime.kt)"
       }
     },
     {
@@ -6577,7 +6691,9 @@
         }
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.rollbackAppStoreApp",
+        "testId": "caller AppStore.kt"
       }
     },
     {
@@ -6609,7 +6725,9 @@
         }
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.applyAppStoreUpgrade",
+        "testId": "caller AppStore.kt"
       }
     },
     {
@@ -6625,7 +6743,9 @@
         }
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.previewAppStoreUpgrade",
+        "testId": "caller AppStore.kt"
       }
     },
     {
@@ -6641,7 +6761,9 @@
         }
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.installAppStoreApp",
+        "testId": "caller AppStore.kt"
       }
     },
     {
@@ -6655,7 +6777,9 @@
         "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.runAppSettingsTool",
+        "testId": "caller core SettingsReadError (AppSettingsClient.kt)"
       }
     },
     {
@@ -7056,10 +7180,14 @@
       "source": "apps/native/contract/routes.json:1586",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names days_off_list)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names days_off_list)"
       }
     },
     {
@@ -7068,10 +7196,14 @@
       "source": "apps/native/contract/routes.json:1591",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names days_off_remove)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names days_off_remove)"
       }
     },
     {
@@ -7080,10 +7212,14 @@
       "source": "apps/native/contract/routes.json:1596",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names days_off_set)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names days_off_set)"
       }
     },
     {
@@ -7136,10 +7272,14 @@
       "source": "apps/native/contract/routes.json:1601",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names labels.archive)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names labels.archive)"
       }
     },
     {
@@ -7148,10 +7288,14 @@
       "source": "apps/native/contract/routes.json:1606",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names labels.create)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names labels.create)"
       }
     },
     {
@@ -7176,10 +7320,14 @@
       "source": "apps/native/contract/routes.json:1611",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names labels.reorder)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names labels.reorder)"
       }
     },
     {
@@ -7188,10 +7336,14 @@
       "source": "apps/native/contract/routes.json:1616",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names labels.tree)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names labels.tree)"
       }
     },
     {
@@ -7200,10 +7352,14 @@
       "source": "apps/native/contract/routes.json:1621",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names labels.update)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names labels.update)"
       }
     },
     {
@@ -7264,10 +7420,14 @@
       "source": "apps/native/contract/routes.json:1566",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names time_settings_get)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (projects settings manifest names time_settings_get)"
       }
     },
     {
@@ -7340,10 +7500,14 @@
       "source": "apps/native/contract/routes.json:1366",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names apiKeys.create)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names apiKeys.create)"
       }
     },
     {
@@ -7352,10 +7516,14 @@
       "source": "apps/native/contract/routes.json:1371",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names apiKeys.list)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names apiKeys.list)"
       }
     },
     {
@@ -7364,10 +7532,14 @@
       "source": "apps/native/contract/routes.json:1376",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names apiKeys.revoke)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names apiKeys.revoke)"
       }
     },
     {
@@ -7392,10 +7564,14 @@
       "source": "apps/native/contract/routes.json:1381",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names categories.archive)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names categories.archive)"
       }
     },
     {
@@ -7404,10 +7580,14 @@
       "source": "apps/native/contract/routes.json:1386",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names categories.create)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names categories.create)"
       }
     },
     {
@@ -7432,10 +7612,14 @@
       "source": "apps/native/contract/routes.json:1391",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names categories.reorder)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names categories.reorder)"
       }
     },
     {
@@ -7444,10 +7628,14 @@
       "source": "apps/native/contract/routes.json:1396",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names categories.tree)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names categories.tree)"
       }
     },
     {
@@ -7456,10 +7644,14 @@
       "source": "apps/native/contract/routes.json:1401",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names categories.update)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller core AppSettingsClient (tickets settings manifest names categories.update)"
       }
     },
     {
@@ -7608,10 +7800,14 @@
       "source": "apps/native/contract/routes.json:1406",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller ios code names idSegment.get"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller android code names idSegment.get"
       }
     },
     {
@@ -7620,10 +7816,14 @@
       "source": "apps/native/contract/routes.json:1411",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller ios code names idSegment.set"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller android code names idSegment.set"
       }
     },
     {
@@ -7648,10 +7848,14 @@
       "source": "apps/native/contract/routes.json:1416",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller ios code names inboxes.create"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller android code names inboxes.create"
       }
     },
     {
@@ -7660,10 +7864,14 @@
       "source": "apps/native/contract/routes.json:1421",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller ios code names inboxes.disconnect"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller android code names inboxes.disconnect"
       }
     },
     {
@@ -7688,10 +7896,14 @@
       "source": "apps/native/contract/routes.json:1296",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller ios code names inboxes.update"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsClient.run",
+        "testId": "caller android code names inboxes.update"
       }
     },
     {
@@ -7904,7 +8116,9 @@
       "source": "apps/native/contract/routes.json:2646",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "Routes.appToolTicketsSetTeam",
+        "testId": "caller core TicketWrite (TicketsClient.kt)"
       },
       "android": {
         "status": "implemented",
@@ -7918,7 +8132,9 @@
       "source": "apps/native/contract/routes.json:1356",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "Routes.appToolTicketsTeamsList",
+        "testId": "caller core TicketWrite (TicketsClient.kt)"
       },
       "android": {
         "status": "implemented",
@@ -8127,10 +8343,14 @@
       "source": "apps/native/contract/routes.json:21",
       "phase": "P1",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.login",
+        "testId": "caller core SignIn (SignIn.kt)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.login",
+        "testId": "caller core SignIn (SignIn.kt)"
       },
       "note": "core: LiaisonApi.login (T1.4); UI pending"
     },
@@ -8140,10 +8360,14 @@
       "source": "apps/native/contract/routes.json:36",
       "phase": "P1",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.logout",
+        "testId": "caller LiveServerClient.swift"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.logout",
+        "testId": "caller AppModel.kt"
       },
       "note": "core: LiaisonApi.logout (T1.4); UI pending"
     },
@@ -8153,10 +8377,14 @@
       "source": "apps/native/contract/routes.json:11",
       "phase": "P1",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.requestMagicLink",
+        "testId": "caller core SignIn (SignIn.kt)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.requestMagicLink",
+        "testId": "caller core SignIn (SignIn.kt)"
       },
       "note": "core: LiaisonApi.requestMagicLink (T1.4); UI pending"
     },
@@ -8166,10 +8394,14 @@
       "source": "apps/native/contract/routes.json:16",
       "phase": "P1",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.verifyMagicLink",
+        "testId": "caller core SignIn (SignIn.kt)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.verifyMagicLink",
+        "testId": "caller core SignIn (SignIn.kt)"
       },
       "note": "core: LiaisonApi.verifyMagicLink (T1.4); UI pending"
     },
@@ -8208,10 +8440,14 @@
       "source": "apps/native/contract/routes.json:26",
       "phase": "P1",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.verifyTotp",
+        "testId": "caller LiveServerClient.swift"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.verifyTotp",
+        "testId": "caller SignInFlow.kt"
       },
       "note": "core: LiaisonApi.verifyTotp (T1.4); UI pending"
     },
@@ -8326,10 +8562,14 @@
       "source": "apps/native/contract/routes.json:241",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.endCall",
+        "testId": "caller AppModel.swift"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.endCall",
+        "testId": "caller CallsBridge.kt"
       }
     },
     {
@@ -8600,7 +8840,9 @@
       "source": "apps/native/contract/routes.json:691",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.unlinkCompanyContacts",
+        "testId": "caller LiveContactsClient.swift"
       },
       "android": {
         "status": "planned"
@@ -8943,10 +9185,14 @@
       "source": "apps/native/contract/routes.json:2686",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.moveFilesToParent",
+        "testId": "caller core FilesClient (Files.kt)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.moveFilesToParent",
+        "testId": "caller core FilesClient (Files.kt)"
       }
     },
     {
@@ -8989,10 +9235,14 @@
       "source": "apps/native/contract/routes.json:2486",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.startImport",
+        "testId": "caller AdminOrgModels.swift"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.startImport",
+        "testId": "caller AdminOrgModels.kt"
       }
     },
     {
@@ -9065,10 +9315,14 @@
       "source": "apps/native/contract/routes.json:2521",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.abortImportUpload",
+        "testId": "caller core NotionRefusal (NotionImport.kt)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.abortImportUpload",
+        "testId": "caller core NotionRefusal (NotionImport.kt)"
       }
     },
     {
@@ -9429,10 +9683,14 @@
       "source": "apps/native/contract/routes.json:1006",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveConnectionsService.syncMailAccount",
+        "testId": "mail-accounts"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "MailAccountsClient.sync",
+        "testId": "mail-accounts"
       }
     },
     {
@@ -9505,10 +9763,14 @@
       "source": "apps/native/contract/routes.json:1086",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "MailAccountsClient.setUp",
+        "testId": "mail-account.<id>.set_up_mailbox"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "MailAccountsClient.setUp",
+        "testId": "mail-account.<id>.set_up_mailbox"
       }
     },
     {
@@ -9521,7 +9783,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "Needs owner (crypto): the phone would generate or re-seal mailbox keys; native core has neither, and none is built without the owner. Setting up a mailbox without a mailbox password yet (with one, the phone arms it: POST /api/mailbox-keys/arm)."
     },
     {
       "id": "api:POST /api/mailbox-keys/integrity-alarm-cleared",
@@ -9549,7 +9812,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "Blocked by freeze: the emailed code needs step-up purpose `mailbox_reset`, which the native contract does not carry (apps/api auth native-contract allows only `account_delete`); the setup after a reset needs owner (crypto)."
     },
     {
       "id": "api:POST /api/mailbox-keys/wraps",
@@ -9561,7 +9825,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "Needs owner (crypto): the phone would generate or re-seal mailbox keys; native core has neither, and none is built without the owner. Mailbox security panel (mailbox password, passkeys)."
     },
     {
       "id": "api:POST /api/mailbox/client-jobs/:id",
@@ -9597,10 +9862,14 @@
       "source": "apps/native/contract/routes.json:1161",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "MailAccountsClient.makePrivate",
+        "testId": "mail-account.<id>.make_private"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "MailAccountsClient.makePrivate",
+        "testId": "mail-account.<id>.make_private"
       }
     },
     {
@@ -9613,7 +9882,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "Needs owner (crypto): the phone would generate or re-seal mailbox keys; native core has neither, and none is built without the owner. Make transparent: see the GET entry."
     },
     {
       "id": "api:POST /api/mailbox/verify-nonce",
@@ -9780,7 +10050,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.syncBadge",
+        "testId": "caller AppModel.kt"
       }
     },
     {
@@ -9789,10 +10061,14 @@
       "source": "apps/native/contract/routes.json:191",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.postNotificationReceipt",
+        "testId": "caller core PushRegistrar (PushRegistrar.kt)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.postNotificationReceipt",
+        "testId": "caller core PushRegistrar (PushRegistrar.kt)"
       }
     },
     {
@@ -10132,7 +10408,9 @@
         "testId": "push-offer"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.registerPushToken",
+        "testId": "caller core PushRegistrar (PushRegistrar.kt)"
       },
       "note": "core: LiaisonApi.registerPushToken (T1.4), PushRegistrar.register (T1.7); UI pending"
     },
@@ -10147,7 +10425,9 @@
         "testId": "settings-sign-out"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.unregisterPushDevice",
+        "testId": "caller core PushRegistrar (PushRegistrar.kt)"
       },
       "note": "core: LiaisonApi.unregisterPushDevice (T1.4), PushRegistrar.unregisterAfterSignOut (T1.7); UI pending"
     },
@@ -10217,10 +10497,14 @@
       "source": "apps/native/contract/routes.json:511",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.submitSecretRequest",
+        "testId": "caller LiveAgentClient.swift"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.submitSecretRequest",
+        "testId": "caller ToolCards.kt"
       }
     },
     {
@@ -10366,10 +10650,14 @@
       "source": "apps/native/contract/routes.json:346",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.addThreadParticipant",
+        "testId": "caller core AgentsClient (AgentsClient.kt)"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.addThreadParticipant",
+        "testId": "caller core AgentsClient (AgentsClient.kt)"
       }
     },
     {
@@ -10710,7 +10998,9 @@
         "testId": "calendar-settings"
       },
       "android": {
-        "status": "stubbed"
+        "status": "implemented",
+        "symbol": "CalendarsScreen",
+        "testId": "calendar.calendars"
       },
       "charter": {
         "mustShow": [
@@ -10730,7 +11020,8 @@
           "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
           "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
         ]
-      }
+      },
+      "note": "Android: App settings > Calendar opens the native Calendars screen (CalendarChoices is a native custom block on both apps); connect, reconnect and disconnect run in the system browser (D15)."
     },
     {
       "id": "app-settings:calendar:away",
@@ -10797,12 +11088,14 @@
       "source": "apps/api/src/apps/mail/app.manifest.json:1866",
       "phase": "P4",
       "ios": {
-        "status": "stubbed",
-        "symbol": "BrowserBlockRow",
-        "testId": "app-settings-section-screen-accounts"
+        "status": "implemented",
+        "symbol": "MailAccountsScreen",
+        "testId": "mail-accounts"
       },
       "android": {
-        "status": "stubbed"
+        "status": "implemented",
+        "symbol": "MailAccountsScreen",
+        "testId": "mail-accounts"
       },
       "charter": {
         "mustShow": [
@@ -10825,7 +11118,8 @@
           "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
           "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
         ]
-      }
+      },
+      "note": "Native page from the section's row (core MailAccountsSettings/MailAccountsClient): each mailbox with its chips, sync line, next try, Sync Now / Retry Sync, Re-authorize (Gmail, system browser) and Disconnect behind a confirm saying what is deleted; Connect Gmail and Connect IMAP/SMTP through the generic connect form with the page's ownership; Organization-owned accounts only with mail:accounts:admin. Still on the web: Mailbox security (make private/transparent with the emailed-code step-up), Set up / Reset the mailbox, Manage access, edit credentials."
     },
     {
       "id": "app-settings:mail:google-client",
@@ -10833,9 +11127,9 @@
       "source": "apps/api/src/apps/mail/app.manifest.json:1907",
       "phase": "P4",
       "ios": {
-        "status": "stubbed",
+        "status": "implemented",
         "symbol": "BrowserBlockRow",
-        "testId": "app-settings-section-screen-google-client"
+        "testId": "app-settings-google-client-0-browser"
       },
       "android": {
         "status": "implemented",
@@ -10861,7 +11155,8 @@
           "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
           "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
         ]
-      }
+      },
+      "note": "Both apps: the S30 fallback (the section's line + Open in browser), as the charter's finding allows. The read-only source and client-id lines need GET /api/settings/integrations/google in the native contract: blocked while apps/api is frozen (2026-12-05): apps/api registration."
     },
     {
       "id": "app-settings:mail:providers",
@@ -10901,9 +11196,9 @@
       "source": "apps/api/src/apps/projects/app.manifest.json:6622",
       "phase": "P4",
       "ios": {
-        "status": "stubbed",
+        "status": "implemented",
         "symbol": "ConnectionsBlockRow",
-        "testId": "app-settings-section-screen-ci"
+        "testId": "app-settings-ci-0-accounts"
       },
       "android": {
         "status": "implemented",
@@ -10926,7 +11221,8 @@
           "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
           "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
         ]
-      }
+      },
+      "note": "Both apps: the connections block opens the native connector page (credentials form for ci-source, Disconnect). The webhook address and signing secret lines are read on the web (no native contract route for webhook_info)."
     },
     {
       "id": "app-settings:projects:labels",
@@ -11800,7 +12096,9 @@
         "testId": "automations-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AutomationsScreen",
+        "testId": "automations-screen"
       },
       "charter": {
         "mustShow": [
@@ -11819,7 +12117,8 @@
           "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
           "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
         ]
-      }
+      },
+      "note": "The project's own or shared routines whose event filter names it (client side over ?visibility=mine/shared: the contract has no ?projectId), switch, last run, open on the owner's routine page; New automation from the projects flow templates with the missing statuses chosen in a picker (core ProjectAutomations, ProjectAutomationsTest). The web's full flow editor is not on the phone."
     },
     {
       "id": "app-tab:projects:capacity",
@@ -12172,11 +12471,33 @@
       "source": "apps/web/src/modules/shell/OrgSuspendedPage.tsx:1",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "OrgSuspendedView",
+        "testId": "org-suspended"
       },
       "android": {
-        "status": "planned"
-      }
+        "status": "implemented",
+        "symbol": "OrgSuspendedScreen",
+        "testId": "org.suspended"
+      },
+      "charter": {
+        "mustShow": [
+          "\"Workspace suspended\" and the one sentence why, on every screen of the workspace once the server answers 403 org_suspended (REST call or token refresh)",
+          "\"Billing questions:\" with the contact the server sent, as a mail link (never a contact written into the app)",
+          "For an admin while access remains (accessUntil ahead): \"As an admin you can export the data until {date}.\"",
+          "Retry (asks the server again) and Sign out"
+        ],
+        "mustNever": [
+          "Billing, a plan, a price, a payment link or the web's \"pay in Billing\" wording (S14)",
+          "The session dropped or the person sent to sign-in by the suspension itself",
+          "The export date shown to a member, or once the workspace is closed"
+        ],
+        "findings": [
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
+      },
+      "note": "core LiaisonApi.orgSuspended (403 org_suspended, accessUntil + contact from the refusal); Android AppPhase.OrgSuspended, iOS AppPhase.orgSuspended. Export stays on the web."
     },
     {
       "id": "gate:route-not-found",
@@ -12184,11 +12505,16 @@
       "source": "apps/web/src/modules/shell/RouteNotFound.tsx:1",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "RouteNotFoundScreen",
+        "testId": "route-not-found"
       },
       "android": {
-        "status": "planned"
-      }
+        "status": "implemented",
+        "symbol": "RouteNotFoundScreen",
+        "testId": "route-not-found"
+      },
+      "note": "A web path no page answers (RouteNotFound.isUnknownHere, RouteNotFoundTest): 'Nothing here' with Go to Home; a path the web has but the phone does not draw still opens on the web."
     },
     {
       "id": "gate:second-factor-enrollment",
@@ -12200,7 +12526,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "BLOCKED while apps/api is frozen (2026-12-05): POST /api/auth/totp/setup and /totp/confirm are not in the native contract (apps/api registration needed). Security shows the 2FA state read-only. Not built."
     },
     {
       "id": "gate:server-update-required",
@@ -12213,7 +12540,9 @@
         "testId": "server-update-required"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ServerUpdateScreen",
+        "testId": "update.server"
       },
       "charter": {
         "mustShow": [
@@ -12235,11 +12564,31 @@
       "source": "apps/web/src/modules/auth/WorkspaceUnreachable.tsx:1",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "OfflineBanner",
+        "testId": "workspace-unreachable"
       },
       "android": {
-        "status": "planned"
-      }
+        "status": "implemented",
+        "symbol": "OfflineBanner",
+        "testId": "kit.workspaceUnreachable"
+      },
+      "charter": {
+        "mustShow": [
+          "Signed in, network up, server not answering: \"Can't reach your workspace\" naming the host, \"You are still signed in\", and Retry, over the cached screens",
+          "No network at all: the plain offline line instead"
+        ],
+        "mustNever": [
+          "The sign-in screen or a signed-out look because the server does not answer",
+          "A blank screen while cached rows exist",
+          "Alarm colour"
+        ],
+        "findings": [
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
+      },
+      "note": "The phone keeps the shell and its cache (S17) instead of a full page: every offline line reads the unreachable workspace from the shell (Android LocalUnreachableWorkspace, iOS \\.unreachableWorkspace)."
     },
     {
       "id": "host:call:closeTab",
@@ -12247,10 +12596,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:58",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       }
     },
     {
@@ -12259,10 +12618,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:48",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       }
     },
     {
@@ -12271,10 +12640,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:55",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "clipboard-write"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "clipboard-write"
+        ]
       }
     },
     {
@@ -12283,10 +12662,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:40",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       }
     },
     {
@@ -12295,10 +12684,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:41",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "liaison-api"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "liaison-api"
+        ]
       }
     },
     {
@@ -12307,10 +12706,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:25",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "liaison-api"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "liaison-api"
+        ]
       }
     },
     {
@@ -12319,10 +12728,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:29",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "liaison-api"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "liaison-api"
+        ]
       }
     },
     {
@@ -12331,10 +12750,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:26",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "liaison-api"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "liaison-api"
+        ]
       }
     },
     {
@@ -12343,10 +12772,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:37",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "liaison-api"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "liaison-api"
+        ]
       }
     },
     {
@@ -12355,10 +12794,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:39",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "liaison-api"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "liaison-api"
+        ]
       }
     },
     {
@@ -12367,10 +12816,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:30",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       }
     },
     {
@@ -12379,10 +12838,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:56",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       }
     },
     {
@@ -12391,10 +12860,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:44",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       }
     },
     {
@@ -12403,10 +12882,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:49",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "file-out"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "file-out"
+        ]
       }
     },
     {
@@ -12415,10 +12904,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:27",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       }
     },
     {
@@ -12427,10 +12926,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:28",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       }
     },
     {
@@ -12439,10 +12948,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:42",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       }
     },
     {
@@ -12451,10 +12970,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:36",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "file-out"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "file-out"
+        ]
       }
     },
     {
@@ -12463,10 +12992,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:50",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       }
     },
     {
@@ -12475,10 +13014,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:43",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       }
     },
     {
@@ -12487,10 +13036,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:31",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       }
     },
     {
@@ -12499,10 +13058,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:38",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "liaison-api"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "liaison-api"
+        ]
       }
     },
     {
@@ -12511,10 +13080,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:33",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       }
     },
     {
@@ -12523,10 +13102,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:51",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       }
     },
     {
@@ -12535,10 +13124,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:54",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       }
     },
     {
@@ -12547,10 +13146,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:53",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       }
     },
     {
@@ -12559,10 +13168,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:52",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       }
     },
     {
@@ -12571,10 +13190,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:57",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       }
     },
     {
@@ -12583,10 +13212,20 @@
       "source": "apps/web/src/app-frame/protocol.ts:32",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       }
     },
     {
@@ -12595,11 +13234,18 @@
       "source": "apps/web/src/app-frame/protocol.ts:156",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
-      }
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
+      },
+      "note": "Discussion anchors (target `discussion`, host API 1.6) are not drawn on the phone: opening a record's discussion is POST /api/threads/entity-discussion, which is not in the native contract (blocked by freeze; its registration lives in apps/api). Slot anchors are drawn (addon-slot entries)."
     },
     {
       "id": "host:frame:frameError",
@@ -12607,10 +13253,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:148",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12619,10 +13271,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:144",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12631,10 +13289,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:146",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12643,10 +13307,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:138",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12655,10 +13325,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:142",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12667,10 +13343,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:143",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12679,10 +13361,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:141",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12691,10 +13379,20 @@
       "source": "packages/app-ui/src/ctx-iframe.ts:80",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       }
     },
     {
@@ -12703,10 +13401,20 @@
       "source": "packages/app-ui/src/ctx-iframe.ts:77",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "navigation"
+        ]
       }
     },
     {
@@ -12715,10 +13423,20 @@
       "source": "packages/app-ui/src/ctx-iframe.ts:83",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": [
+          "ui-chrome"
+        ]
       }
     },
     {
@@ -12727,10 +13445,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:132",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12739,10 +13463,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:134",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12751,10 +13481,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:140",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12763,10 +13499,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:127",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12775,10 +13517,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:87",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12787,10 +13535,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:124",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12799,10 +13553,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:123",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12811,10 +13571,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:121",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12823,10 +13589,16 @@
       "source": "apps/web/src/app-frame/protocol.ts:125",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "parity-gate:fixture",
+        "capabilities": []
       }
     },
     {
@@ -12840,7 +13612,9 @@
         "testId": "shell"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "MainShell",
+        "testId": "shell"
       },
       "charter": {
         "mustShow": [
@@ -13048,6 +13822,10 @@
       },
       "android": {
         "status": "planned"
+      },
+      "excluded": {
+        "reason": "the web's Google sign-in callback: the phone apps have no Google or Apple sign-in (email code, password, TOTP only)",
+        "decision": "D5, A6"
       }
     },
     {
@@ -13123,7 +13901,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SignupScreen",
+        "testId": "signup.form"
       },
       "charter": {
         "mustShow": [
@@ -13138,7 +13918,8 @@
         "findings": [
           "The waiting screen offers a way to pay or names a plan"
         ]
-      }
+      },
+      "note": "iOS join: no invite-accept route is in the native contract (apps/api registration needed); join opens the web. BLOCKED while apps/api is frozen (2026-12-05)."
     },
     {
       "id": "route:/reset-password",
@@ -13150,7 +13931,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "BLOCKED while apps/api is frozen (2026-12-05): no password-reset route is in the native contract (apps/api registration needed). Not built."
     },
     {
       "id": "route:/reset-password/confirm",
@@ -13162,7 +13944,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "BLOCKED while apps/api is frozen (2026-12-05): no password-reset route is in the native contract (apps/api registration needed). Not built."
     },
     {
       "id": "settings:kernel:agent-behavior",
@@ -13218,7 +14001,9 @@
       "source": "apps/web/src/framework/bootstrap.ts:814",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CallSettingsScreen",
+        "testId": "settings.calls"
       },
       "android": {
         "status": "implemented",
@@ -13247,7 +14032,8 @@
           "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
           "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
         ]
-      }
+      },
+      "note": "Workspace admin > Calls on iOS (org admins only), Android You > Calls; the lines are the core's CallSettingsRules (CallSettingsRulesTest)."
     },
     {
       "id": "settings:kernel:computers",
@@ -13356,7 +14142,7 @@
           "The row says on while the system permission is denied"
         ]
       },
-      "note": "T2.9: device permission state + system settings link on both; the web's notification groups (grid, digest, work hours, app rules) need routes the native contract does not carry yet -> P5 settings."
+      "note": "T2.9: device permission state + system settings link on both; the web's notification groups (grid, digest, work hours, app rules) need routes the native contract does not carry yet -> P5 settings. BLOCKED while apps/api is frozen (2026-12-05): /api/notifications/settings, /devices, /on-call and /api/attention/subscriptions are not in the native contract."
     },
     {
       "id": "settings:kernel:org",
@@ -13476,7 +14262,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "BLOCKED while apps/api is frozen (2026-12-05): the write PUT /api/user/preferences/hidden-apps is not in the native contract (apps/api registration needed); GET /api/user/preferences is. Not built."
     },
     {
       "id": "settings:kernel:store",
@@ -13877,11 +14664,16 @@
       "source": "apps/web/src/framework/bootstrap.ts:526",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "HelpScreen",
+        "testId": "help.screen"
       },
       "android": {
-        "status": "planned"
-      }
+        "status": "implemented",
+        "symbol": "HelpScreen",
+        "testId": "help.screen"
+      },
+      "note": "The server's /help-docs/ bundle read by the core (HelpDocsClient, HelpDocs.search, HelpDocsTest); pages in a script-free web view. iOS opens nothing on the product site (3.1.1); Android offers Open in browser. Android pages open at their top (no script to scroll to a heading)."
     },
     {
       "id": "tab:kernel:home",
@@ -14172,10 +14964,14 @@
       "source": "apps/web/src/framework/bootstrap.ts:476",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "WorkScreen",
+        "testId": "work-list"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "WorkScreen",
+        "testId": "work.screen"
       }
     },
     {
@@ -14436,7 +15232,9 @@
       "source": "apps/web/src/modules/calls/CallCard.tsx:1",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CallCardRow",
+        "testId": "call.card"
       },
       "android": {
         "status": "implemented",
@@ -14463,7 +15261,7 @@
           "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
         ]
       },
-      "note": "T3.4: rendered in the thread message list for metadata.type \"call\" (web CallCard). D64: Transcript and Summary open the call's Knowledge documents (Android CallDocumentScreen, read-only)."
+      "note": "T3.4: rendered in the thread message list for metadata.type \"call\" (web CallCard). D64: Transcript and Summary open the call's Knowledge documents (Android CallDocumentScreen, read-only). S1 2026-12-05: both apps read the card through the core (CallCards.card/view, CallCardsTest); iOS draws it in ThreadScreen (CallCardAndSettingsTests)."
     },
     {
       "id": "ui:call-entry",
@@ -14818,7 +15616,9 @@
         "testId": "push-offer"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PushCoordinator",
+        "testId": "you.row.notifications"
       },
       "note": "banner, badges and push registration"
     },

@@ -25,6 +25,11 @@
       "method": "store_get",
       "args": ["shipping", "config"],
       "reply": "{\"id\":\"config\",\"data\":{\"grid\":{\"source\":\"config\",\"currency\":\"USD\",\"services\":[{\"name\":\"Standard\",\"zones\":[{\"name\":\"Home\",\"countries\":[\"US\"],\"brackets\":[{\"maxGrams\":2000,\"price\":9.5},{\"minGrams\":2000,\"price\":19}]},{\"name\":\"World\",\"restOfWorld\":true,\"brackets\":[{\"price\":35}]}]}]},\"rules\":[{\"name\":\"home-free-over-100\",\"when\":{\"destination\":{\"countries\":[\"US\"]},\"minItems\":2,\"minSubtotal\":{\"shopCurrency\":100}},\"action\":{\"type\":\"free\"},\"title\":\"Free shipping\"}]},\"version\":1,\"updatedAt\":\"2026-11-12T08:17:35.003Z\"}"
+    },
+    {
+      "method": "store_get",
+      "args": ["shipping", "carrier"],
+      "reply": "null"
     }
   ]
 }

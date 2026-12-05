@@ -3996,7 +3996,10 @@ object GeneratedSamples {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsDaysOffSetRequest>(it) }
         return listOf(
             ContractSample("AppToolProjectsDaysOffSetRequest#0", "{}", decode),
-            ContractSample("AppToolProjectsDaysOffSetRequest#1", "{\"params\":{\"from\":\"x\",\"label\":\"x\",\"on\":\"x\",\"to\":\"x\",\"week\":1,\"weekYear\":1,\"yearly\":true},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsDaysOffSetRequest#1", "{\"params\":{\"from\":\"x\",\"label\":\"x\",\"on\":\"x\",\"rule\":\"good_friday\",\"to\":\"x\",\"week\":1,\"weekYear\":1,\"yearly\":true},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsDaysOffSetRequest#2", "{\"params\":{\"from\":\"x\",\"label\":\"x\",\"on\":\"x\",\"rule\":\"easter_monday\",\"to\":\"x\",\"week\":1,\"weekYear\":1,\"yearly\":true},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsDaysOffSetRequest#3", "{\"params\":{\"from\":\"x\",\"label\":\"x\",\"on\":\"x\",\"rule\":\"ascension\",\"to\":\"x\",\"week\":1,\"weekYear\":1,\"yearly\":true},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsDaysOffSetRequest#4", "{\"params\":{\"from\":\"x\",\"label\":\"x\",\"on\":\"x\",\"rule\":\"whit_monday\",\"to\":\"x\",\"week\":1,\"weekYear\":1,\"yearly\":true},\"threadId\":\"x\"}", decode),
         )
     }
 

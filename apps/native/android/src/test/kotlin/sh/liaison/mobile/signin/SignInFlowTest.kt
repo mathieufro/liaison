@@ -116,6 +116,17 @@ class SignInFlowTest {
     }
 
     @Test
+    fun aPastedInvitationLinkOpensItsJoinPageAndWaitsOnThatServersSignIn() {
+        val w = world()
+        val flow = w.app.signIn.value!!
+        val token = "invite-token-for-tests-0000"
+        w.onModel { flow.useSelfHosted() }
+        w.onModel { flow.submitAddress("https://liaison.example.com/register?token=$token") }
+        eventually { flow.state.value.step == SignInStep.ServerEmail(SERVER) }
+        assertEquals("the invitation's own join page", "https://liaison.example.com/register?token=$token", w.app.webPage.value)
+    }
+
+    @Test
     fun anAddressThatIsNotOneIsRefusedWithoutAsking() {
         val w = world()
         val flow = w.app.signIn.value!!

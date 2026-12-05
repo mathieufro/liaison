@@ -59,6 +59,20 @@
         "{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\\"query\\\":\\\"\\\\n  mutation ShippingProfileAttachCarrier($id: ID!, $profile: DeliveryProfileInput!) {\\\\n    deliveryProfileUpdate(id: $id, profile: $profile) {\\\\n      profile { id }\\\\n      userErrors { field message }\\\\n    }\\\\n  }\\\\n\\\",\\\"variables\\\":{\\\"id\\\":\\\"gid://shopify/DeliveryProfile/1\\\",\\\"profile\\\":{\\\"locationGroupsToUpdate\\\":[{\\\"id\\\":\\\"gid://shopify/DeliveryLocationGroup/1\\\",\\\"zonesToUpdate\\\":[{\\\"id\\\":\\\"gid://shopify/DeliveryZone/1\\\",\\\"methodDefinitionsToCreate\\\":[{\\\"active\\\":true,\\\"participant\\\":{\\\"carrierServiceId\\\":\\\"gid://shopify/DeliveryCarrierService/2\\\",\\\"adaptToNewServices\\\":true}}]}]}]}}}\",\"auth\":{\"connection\":\"shop\",\"identifier\":\"contract-shop.myshopify.com\",\"scheme\":\"header:X-Shopify-Access-Token\"}}"
       ],
       "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"deliveryProfileUpdate\\\":{\\\"profile\\\":{\\\"id\\\":\\\"gid://shopify/DeliveryProfile/1\\\"},\\\"userErrors\\\":[]}}}\"}"
+    },
+    {
+      "method": "store_get",
+      "args": ["shipping", "carrier"],
+      "reply": "null"
+    },
+    {
+      "method": "store_set",
+      "args": [
+        "shipping",
+        "carrier",
+        "{\"id\":\"gid://shopify/DeliveryCarrierService/2\",\"name\":\"Liaison shipping rates\"}"
+      ],
+      "reply": "{\"id\":\"carrier\",\"data\":{\"id\":\"gid://shopify/DeliveryCarrierService/2\",\"name\":\"Liaison shipping rates\"},\"version\":1,\"updatedAt\":\"2026-11-12T08:17:35.500Z\"}"
     }
   ]
 }

@@ -19,6 +19,7 @@ import sh.liaison.core.auth.SignOutReason
 import sh.liaison.core.realtime.RealtimeStatus
 import sh.liaison.core.routing.Destination
 import sh.liaison.core.server.ServerOrigin
+import sh.liaison.mobile.ATTENTION_JSON
 import sh.liaison.mobile.SERVER
 import sh.liaison.mobile.TestWorld
 import sh.liaison.mobile.eventually
@@ -102,10 +103,50 @@ class AppModelTest {
         w.server.unreachable = true
         w.onModel { w.app.workspace.value!!.refreshHome() }
         eventually(message = "server unreachable") { w.app.state.value.offline }
+        // Online but not answering: the line names the workspace's host (web WorkspaceUnreachable).
+        assertEquals(SERVER.host, w.app.state.value.unreachableHost)
         assertNotNull("the rows already shown stay", w.app.workspace.value!!.home.value.items)
         w.server.unreachable = false
         w.onModel { w.app.workspace.value!!.refreshHome() }
         eventually(message = "server back") { !w.app.state.value.offline }
+        assertNull(w.app.state.value.unreachableHost)
+        // No network at all is plain offline, never "can't reach your workspace".
+        w.server.unreachable = true
+        w.connectivity.set(false)
+        eventually(message = "offline again") { w.app.state.value.offline }
+        assertNull(w.app.state.value.unreachableHost)
+    }
+
+    @Test
+    fun aSuspendedWorkspaceShowsTheSuspendedScreenAndKeepsTheSession() {
+        val w = world()
+        w.signInWithPassword()
+        w.server.fail(
+            "/api/attention-items",
+            HttpStatusCode.Forbidden,
+            "org_suspended",
+            ""","accessUntil":"2099-01-10T00:00:00.000Z","contact":"billing@example.com"""",
+        )
+        w.onModel { w.app.workspace.value!!.refreshHome() }
+        eventually(message = "suspended screen") { w.app.state.value.phase is AppPhase.OrgSuspended }
+        val phase = w.app.state.value.phase as AppPhase.OrgSuspended
+        assertEquals("billing@example.com", phase.contact)
+        assertTrue("a suspension is not a sign-out", w.app.connection(SERVER).auth.isSignedIn)
+        // Retry asks again; once the server serves the workspace, the tabs come back.
+        w.server.ok("/api/attention-items", ATTENTION_JSON)
+        w.onModel { w.app.retrySuspended() }
+        eventually(message = "workspace again") { w.app.state.value.phase is AppPhase.Signed }
+    }
+
+    @Test
+    fun theExportDateShowsOnlyForAnAdminWhileItIsAhead() {
+        val ahead = sh.liaison.core.api.OrgSuspension("2099-01-10T00:00:00.000Z", null)
+        val now = java.time.Instant.parse("2026-12-05T00:00:00Z").toEpochMilli()
+        assertEquals("2099-01-10T00:00:00.000Z", suspensionAdminUntil(ahead, admin = true, nowMs = now))
+        assertNull("a member never sees it", suspensionAdminUntil(ahead, admin = false, nowMs = now))
+        val past = sh.liaison.core.api.OrgSuspension("2026-01-10T00:00:00.000Z", null)
+        assertNull("closed: the window is over", suspensionAdminUntil(past, admin = true, nowMs = now))
+        assertNull(suspensionAdminUntil(sh.liaison.core.api.OrgSuspension(null, null), admin = true, nowMs = now))
     }
 
     @Test

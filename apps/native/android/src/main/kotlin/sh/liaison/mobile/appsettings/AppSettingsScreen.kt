@@ -136,7 +136,27 @@ class AppSettingsActions(
     val onOpenWeb: (String) -> Unit,
     /** Opens the app's accounts natively (connect, disconnect; T5.7); null: the web page. */
     val onOpenAccounts: (() -> Unit)? = null,
+    /** Opens the native Calendars screen (the calendars to sync, Retry); null: the web page. */
+    val onOpenCalendars: (() -> Unit)? = null,
+    /** Opens the native mail accounts page (list, connect, disconnect); null: the web page. */
+    val onOpenMailAccounts: (() -> Unit)? = null,
 )
+
+/** Mail > Your email accounts: the mailboxes live on the native mail accounts page. */
+@Composable
+private fun MailAccountsRow(onOpen: () -> Unit) {
+    OutlinedButton(onClick = onOpen, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag(SettingsTags.MAIL_ACCOUNTS)) {
+        Text(stringResource(R.string.native_connections_manageAccounts))
+    }
+}
+
+/** Calendar > Calendar accounts: the calendars to sync live on the native Calendars screen. */
+@Composable
+private fun CalendarChoicesRow(onOpen: () -> Unit) {
+    OutlinedButton(onClick = onOpen, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag(SettingsTags.CALENDAR_CHOICES)) {
+        Text(stringResource(R.string.calendar_calendarsToSync))
+    }
+}
 
 /**
  * One app's settings page (charters `app-settings:<app>:<section>`): the sections the person
@@ -326,6 +346,9 @@ private fun BlockView(
             backend == null -> WebOnlyBlock(app, section, index, block, actions)
             block.kind == NativeCustomBlock.TICKETS_ID_SEGMENTS -> IdSegmentsView(backend, enabled)
             block.kind == NativeCustomBlock.TICKETS_INBOX_ROUTING -> InboxRoutingView(backend, enabled, actions.onOpenWeb, section.id)
+            block.kind == NativeCustomBlock.CALENDAR_CHOICES && actions.onOpenCalendars != null -> CalendarChoicesRow(actions.onOpenCalendars)
+            block.kind == NativeCustomBlock.MAIL_ACCOUNTS && actions.onOpenMailAccounts != null -> MailAccountsRow(actions.onOpenMailAccounts)
+            else -> WebOnlyBlock(app, section, index, block, actions)
         }
         is SettingsBlock.Connections -> ConnectionsView(app, section, block, backend, actions)
         is SettingsBlock.Frame -> {
@@ -428,7 +451,7 @@ private fun UnitBar(section: SettingsSection, state: AppSettingsState, enabled: 
 
 /** The page over the live workspace: the core session, the app's tools, the browser for web pages. */
 @Composable
-fun AppSettingsHost(workspace: WorkspaceModel, app: String, section: String?, offline: Boolean, onBack: () -> Unit, nav: androidx.navigation.NavController? = null, onOpenAccounts: (() -> Unit)? = null) {
+fun AppSettingsHost(workspace: WorkspaceModel, app: String, section: String?, offline: Boolean, onBack: () -> Unit, nav: androidx.navigation.NavController? = null, onOpenAccounts: (() -> Unit)? = null, onOpenCalendars: (() -> Unit)? = null, onOpenMailAccounts: (() -> Unit)? = null) {
     val api = workspace.connection.api
     // The session's one client: a save or create whose answer was lost keeps its request key
     // when the person leaves the page and comes back.
@@ -479,6 +502,8 @@ fun AppSettingsHost(workspace: WorkspaceModel, app: String, section: String?, of
             onDiscardUnit = session::discardUnit,
             onOpenWeb = { path -> BrowserPages.open(context, backend.webUrl(path)) },
             onOpenAccounts = onOpenAccounts,
+            onOpenCalendars = onOpenCalendars,
+            onOpenMailAccounts = onOpenMailAccounts,
         ),
     )
     }

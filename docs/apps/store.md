@@ -161,9 +161,9 @@ Shopify's own rates take one condition each (a weight or a price range) and cann
 The store needs carrier-calculated shipping: the Advanced plan or higher, or the feature added to its plan by Shopify Support. After an upgrade that adds this feature, deploy the Shopify app configuration again (it now asks for `read_shipping` and `write_shipping`) and click **Reconnect**.
 
 1. Keep your prices in Shopify. In a shipping profile, give each service (for example Standard and Express) one rate per zone and per weight or price range, all with the service's name. They can be inactive, so that checkout shows only Liaison's rates.
-2. Ask an agent to set the rules (`shipping_rules_set`, waits for approval). For example: free shipping in Europe from 2 items and 100 in shop currency; a single small accessory capped at 5.00; free shipping elsewhere from 150 USD or 20000 JPY unless the cart holds a bulky item.
+2. Ask an agent to set the rules (`shipping_rules_set`, waits for approval; the approval card lists each rule's conditions and what it does). For example: free shipping in Europe from 2 items and 100 in shop currency; a single small accessory capped at 5.00; free shipping elsewhere from 150 USD or 20000 JPY unless the cart holds a bulky item.
 3. Check them on a few carts with `shipping_rates_preview`: it gives each service's rate, the grid price, the zone and which rule fired, or why each rule did not.
-4. Ask the agent to register the carrier service (`carrier_service_register`, waits for approval). Shopify then asks `<your server>/webhooks/<organization id>/shopify/carrier-rates` for the rates of every checkout. `carrier_service_status` shows whether it is registered and in which zones it is offered.
+4. Ask the agent to register the carrier service (`carrier_service_register`, waits for approval). Shopify then asks `<your server>/webhooks/<organization id>/shopify/carrier-rates` for the rates of every checkout. Its answer lists the zones that offer the service, including those Shopify added by itself. `carrier_service_status` shows whether it is registered and in which zones it is offered. It finds the service by the id the registration remembered, or by its callback address; when Shopify reads that address back empty, by its name. When Shopify refuses (for example the store's access lacks `read_shipping`), both tools give Shopify's reason and what to do. When the server's public URL cannot be read from the store's webhook subscriptions, the agent asks you for it before it asks for approval.
 
 ### How rates are computed
 
@@ -180,7 +180,20 @@ A rule can check:
 
 It then makes the rate free, sets a fixed price, caps it, takes a percentage off, adds a surcharge or hides it, and can rename it, describe it and give a delivery estimate in days. A policy can also hold its price grid itself instead of reading Shopify's, and give one sales channel its own grid or rules.
 
-Shopify sends prices in the shop's currency and does not say the buyer's. When a rule has a per-currency bound, Liaison reads the buyer's currency and rate from Shopify's prices of the cart's products in the destination country. When it cannot, only the shop-currency bound counts. The subtotal is the cart's merchandise before discounts, as Shopify sends it. Shopify may leave lines that need no shipping (digital goods) out of the request: they then count in the subtotal but not as items.
+Shopify sends prices in the shop's currency, converted at its exchange rate, and does not say the buyer's currency. A market's price list does not follow that rate, so a per-currency bound compares the cart's subtotal at the market's own prices: Liaison reads the price of each product in the destination country from Shopify, adds them up in the buyer's currency, and never converts the prices Shopify sent. When a product has no price for the destination, the per-currency bound does not hold (the grid price applies) and a warning is logged. When the buyer's currency cannot be read at all, only the shop-currency bound counts. A shop-currency bound compares the prices Shopify sent. `shipping_rates_preview` reads the prices the same way, so it answers what checkout answers; to try a cart without Shopify, give `presentment_currency` and `presentment_subtotal` (the lines at the buyer's prices). The subtotal is the cart's merchandise before discounts, as Shopify sends it. Shopify may leave lines that need no shipping (digital goods) out of the request: they then count in the subtotal but not as items.
+
+### Count digital lines Shopify leaves out
+
+Shopify's rate request lists only the lines that need shipping, so a rule such as "free from 2 items" does not see a licence or a download in the cart. A storefront you build (a headless one, for example) can describe those lines on every line that needs shipping, as line item properties. A name starting with `_` keeps the property hidden at checkout:
+
+| Property | Value |
+| --- | --- |
+| `_nonshipping_items` | The number of units of the lines that need no shipping, for example `1` |
+| `_nonshipping_subtotal` | Their subtotal in the cart's currency, with a dot for decimals, for example `79.00` |
+
+Only rules with `countNonShipping` read them: the units count as items and the subtotal is added to the subtotal the rule compares: as written for a per-currency bound, converted to the shop's currency at Shopify's exchange rate for a shop-currency bound. When that rate cannot be read, the subtotal is left out of the shop-currency comparison and the units still count. When Shopify's own subtotal already covers those lines, Liaison takes the larger of the two, so a line never counts twice. A missing or unreadable value counts as 0 and is logged. To use other names, set `cartHints` in the policy: `{ "nonShippingItems": "<name>", "nonShippingSubtotal": "<name>" }`. `shipping_rates_preview` takes the same `properties` on its lines; a preview that lists a line with `requires_shipping: false` itself ignores them.
+
+Each rate request leaves one log line, without personal data: the destination country, the number of lines and units, the hints read, the rule that fired for each service (or the grid price) and how long the answer took.
 
 If anything fails after the grid is known (Shopify does not answer, a rule cannot be read), checkout gets the grid price, never a rule's. With no rules set, or no grid, Liaison answers an error and Shopify shows its backup rates. Liaison reads the shipping profile again at most every 5 minutes and keeps the last copy for when Shopify does not answer.
 

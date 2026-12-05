@@ -29,6 +29,7 @@
 import { handleStripeEvent, type IngestCtx } from "../dispatch"
 import { emitDisputeResponseState } from "../disputes-due"
 import { StripeApiError, stripeFetch } from "../http"
+import { restoreKeptLinkOf } from "../link-record"
 import { newTally, writeMirror } from "../mirror"
 import { blockedOverlay, HELD, type Install, moveState, readInstall } from "../states"
 import {
@@ -179,6 +180,9 @@ async function writePage(
       }
     }
     const written = await writeMirror(ctx.db, res.entity, row, started)
+    // A customer imported again after a reconnect takes the link it had (link-record.ts).
+    if (res.entity === "stripe_customers" && written !== "stale")
+      await restoreKeptLinkOf(ctx.db, obj.id)
     // An open chargeback is not history: the people who can answer it are told (disputes-due.ts).
     if (res.entity === "stripe_disputes" && written !== "stale")
       await emitDisputeResponseState(ctx, row, new Date(), { onlyOpen: true })

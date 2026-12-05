@@ -231,7 +231,8 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
             let data = try await connection.api.listAttentionItems(traceId: TraceId.shared.next())
             if let scope, let cache = connection.cache { cache.putAttentionItems(scope: scope, items: data.items) }
             let rows = data.items.map(Self.attentionRow).sorted { $0.urgency > $1.urgency }
-            return Rows(rows: rows, fromCache: false, failedApps: data.errors.map(\.app))
+            return Rows(rows: rows, fromCache: false, failedApps: data.errors.map(\.app),
+                        sourceErrors: data.errors.map { AttentionSourceError(app: $0.app, message: $0.message) })
         } catch {
             throw CoreFailure.from(error)
         }
@@ -343,6 +344,14 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
     /// per server, shared with the app).
     var api: LiaisonApi { connection.api }
 
+    func orgSuspension() async -> OrgSuspensionInfo? {
+        guard let s = api.orgSuspended.value else { return nil }
+        let admin = TokenScopes.shared.granted(scope: "kernel:org:admin", granted: (try? await api.grantedScopes()) ?? [])
+        return OrgSuspensionInfo.make(accessUntil: s.accessUntil, contact: s.contact, admin: admin)
+    }
+
+    func clearOrgSuspension() { api.clearOrgSuspension() }
+
     /// The VoIP token for this server, paired with this device's alert token row (D34).
     /// Nothing without a session or before the alert token is registered here.
     func registerVoIP(token: String, sandbox: Bool) async {
@@ -448,7 +457,9 @@ extension CoreFailure {
         case .serverUpdateRequired: return .serverUpdateRequired
         case .signedOut: return .signedOut
         case .rateLimited(let e): return .rateLimited(retryAfterSeconds: e.retryAfterSeconds.map { Int(truncating: $0) }, code: e.code)
-        case .http(let e): return e.isServerError ? .server : .rejected(status: Int(e.status), code: e.code)
+        case .http(let e):
+            if e.status == 403, e.code == LiaisonApi.companion.ORG_SUSPENDED_CODE { return .orgSuspended }
+            return e.isServerError ? .server : .rejected(status: Int(e.status), code: e.code)
         case .decode: return .invalidAnswer
         }
     }

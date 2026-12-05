@@ -13,6 +13,8 @@ enum AppPhase: Equatable, Sendable {
     case clientUpdateRequired(minimum: String?)
     /// The server predates native mode (S11): it needs an update.
     case serverUpdateRequired(host: String)
+    /// 403 `org_suspended`: the workspace is suspended or closed for billing (web OrgSuspendedPage).
+    case orgSuspended(OrgSuspensionInfo)
 }
 
 /// A list screen's state: the rows shown, where they came from, and the last failure.
@@ -44,6 +46,15 @@ final class AppModel {
 
     private(set) var phase: AppPhase = .launching
     private(set) var isOffline = false
+    /// The device's own network (NWPathMonitor); `isOffline` also covers a server that does not answer.
+    private(set) var networkOnline = true
+
+    /// Signed in, the network up, but the server does not answer: its host (web
+    /// WorkspaceUnreachable). The offline line names it and offers Retry.
+    var unreachableHost: String? {
+        guard isOffline, networkOnline, phase == .signedIn else { return nil }
+        return current?.host ?? ""
+    }
     private(set) var current: ServerAddress?
     private(set) var profile: Profile?
     var selectedTab: AppTab = .home
@@ -270,7 +281,7 @@ final class AppModel {
         do {
             let fresh = try await client.fetchAttention()
             attention = ListState(rows: fresh.rows, fromCache: false, loaded: true)
-            attentionFailedApps = fresh.failedApps
+            attentionFailedApps = splitSources(fresh)
             home?.noteUpdated()
             markOnline()
             if !homeSettled {
@@ -282,6 +293,31 @@ final class AppModel {
             attention.loaded = true
             _ = handle(error)
         }
+    }
+
+    /// When each attention source was first seen being recomputed (AttentionSources.split).
+    private var attentionUpdatingSince: [String: Int64] = [:]
+    private var attentionRecheck: Task<Void, Never>?
+
+    /// The feed's failed sources, leaving out those the server is recomputing (a reader back
+    /// after a while gets them at once); while any is, the feed is read again shortly so its
+    /// items show up, and one still refreshing after the grace counts as failed.
+    private func splitSources(_ fresh: Rows<AttentionRow>) -> [String] {
+        let errors = fresh.sourceErrors.isEmpty
+            ? fresh.failedApps.map { AttentionSourceError(app: $0, message: "") }
+            : fresh.sourceErrors
+        let split = AttentionSourceSplit.of(errors, since: attentionUpdatingSince)
+        attentionUpdatingSince = split.since
+        attentionRecheck?.cancel()
+        attentionRecheck = nil
+        if !split.updating.isEmpty {
+            attentionRecheck = Task { [weak self] in
+                try? await Task.sleep(for: AttentionSourceSplit.recheck)
+                guard !Task.isCancelled else { return }
+                await self?.refreshHome()
+            }
+        }
+        return split.failed
     }
 
     func refreshThreads() async {
@@ -404,6 +440,15 @@ final class AppModel {
         case .serverUpdateRequired:
             phase = .serverUpdateRequired(host: host ?? "")
             return true
+        case .orgSuspended:
+            if case .orgSuspended = phase { return true }
+            phase = .orgSuspended(OrgSuspensionInfo())
+            let client = client
+            Task { [weak self] in
+                guard let info = await client?.orgSuspension(), let self, case .orgSuspended = self.phase else { return }
+                self.phase = .orgSuspended(info)
+            }
+            return true
         case .offline:
             isOffline = true
             return false
@@ -416,6 +461,7 @@ final class AppModel {
 
     /// The device's network changed (NWPathMonitor).
     func setOnline(_ online: Bool) {
+        networkOnline = online
         for address in servers.servers { servers.client(for: address).setOnline(online) }
         if online {
             let wasOffline = isOffline
@@ -428,6 +474,13 @@ final class AppModel {
     }
 
     private func markOnline() { isOffline = false }
+
+    /// Retry on the suspended screen: forget the refusal and open the tabs; a new 403 brings it back.
+    func retrySuspended() {
+        client?.clearOrgSuspension()
+        phase = .signedIn
+        Task { await refreshAll() }
+    }
 
     /// The scene became active or went to the background.
     /// `background`: the scene went to the background (`.background`), not merely inactive
@@ -735,6 +788,9 @@ final class AppModel {
         search = nil
         sessions = nil
         attentionFailedApps = []
+        attentionUpdatingSince = [:]
+        attentionRecheck?.cancel()
+        attentionRecheck = nil
         bugReportShown = false
     }
 
@@ -775,12 +831,13 @@ final class AppModel {
     func makeAssist(getText: @escaping () -> String, setText: @escaping (String) -> Void) -> ComposerAssist? {
         guard let client else { return nil }
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("dictation-\(UUID().uuidString)", isDirectory: true)
+        // The stubs live in a Debug-only file: a Release build must not name them.
         #if DEBUG
         let stub = AppEnvironment.isStub
-        #else
-        let stub = false
-        #endif
         let permission: MicrophonePermission = stub ? StubMicrophonePermission() : SystemMicrophonePermission()
+        #else
+        let permission: MicrophonePermission = SystemMicrophonePermission()
+        #endif
         let dictation = DictationController(workspace: client.workspace, permission: permission, workDir: dir) {
             #if DEBUG
             if stub { return StubAudioCapture() }

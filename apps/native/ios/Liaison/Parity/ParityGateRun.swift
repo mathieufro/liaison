@@ -161,6 +161,11 @@ final class ParityGateRun {
                 continue
             }
             try write(await open(model, origin: origin, view: view, path: path, n: 1, warm: false))
+            // A walk (WalkShotsUITests) may keep a view on screen to tap on from it: `holdMs`.
+            if let hold = view["holdMs"] as? Int, hold > 0 {
+                status = "holding \(i + 1)/\(views.count)"
+                try? await Task.sleep(for: .milliseconds(min(hold, 180_000)))
+            }
             if view["kind"] as? String == "tab", !firstOfApp.contains(where: { $0.0 == app }) { firstOfApp.append((app, view)) }
         }
         // Warm first render: the same app version opened again (pool prewarmed, bundle cached).

@@ -523,7 +523,13 @@ final class LiveChatClient: ChatClient {
     private static func withTurn(
         _ message: ChatMessage, agentId: String?, metadataJSON: String?
     ) -> ChatMessage {
-        guard message.isAgent else { return message }
+        guard message.isAgent else {
+            // A call card (metadata.type "call", ui:call-card) keeps its metadata for the card.
+            guard CallCards.shared.cardOfJson(metadataJson: metadataJSON) != nil else { return message }
+            var card = message
+            card.metadataJSON = metadataJSON
+            return card
+        }
         var out = message
         out.agentId = agentId
         out.metadataJSON = metadataJSON

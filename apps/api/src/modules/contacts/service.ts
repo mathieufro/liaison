@@ -1390,6 +1390,12 @@ const MERGE_REFERENCES = [
   },
   // A billing customer mirrored from the payment connector, linked to this contact.
   { ...appTable("app_stripe.stripe_customers"), column: "contact_id", kind: "billing customers" },
+  // That customer's link, kept apart from the mirror so a reconnect puts it back.
+  {
+    ...appTable("app_stripe.customer_links"),
+    column: "contact_id",
+    kind: "kept billing customer links",
+  },
 ] as const
 
 /**
