@@ -1106,7 +1106,7 @@ data class ListDashboardTablesDataTablesItem(
     val name: String,
     val orgAccess: ListCompaniesDataItemOrgAccess,
     val rowCount: Long,
-    val syncRules: List<ListDashboardTablesDataTablesItemSyncRulesItem>,
+    val syncRules: List<ListDashboardTablesDataTablesItemSyncRulesItem>? = null,
     val updatedAt: String,
     val version: Long,
 )
