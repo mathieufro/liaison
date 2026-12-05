@@ -5,7 +5,14 @@ import kotlin.coroutines.cancellation.CancellationException
 import sh.liaison.core.api.ApiError
 import sh.liaison.core.api.LiaisonApi
 import sh.liaison.core.contract.GetCompanySharingDataDimensionsItemRole
+import sh.liaison.core.contract.GetCompanySharingDataDimensionsItem
+import sh.liaison.core.contract.GetCompanySharingDataRolesItem
+import sh.liaison.core.contract.GetCompanySharingDataUsersItem
 import sh.liaison.core.contract.ListCompaniesDataItemOrgAccess
+import sh.liaison.core.contract.SetCompanySharingRequest
+import sh.liaison.core.contract.SetCompanySharingRequestDimensionsItem
+import sh.liaison.core.contract.SetCompanySharingRequestRolesItem
+import sh.liaison.core.contract.SetCompanySharingRequestUsersItem
 import sh.liaison.core.contract.SetDashboardTableSharingRequest
 import sh.liaison.core.contract.SetDashboardTableSharingRequestRolesItem
 import sh.liaison.core.contract.SetDashboardTableSharingRequestUsersItem
@@ -14,7 +21,7 @@ import sh.liaison.core.contract.SetKnowledgeDocumentSharingRequestRoleSharesItem
 import sh.liaison.core.contract.SetKnowledgeDocumentSharingRequestSharesItem
 
 /** What a share sheet shares: each has its own routes and general-access options (web callers of `ShareDialog`). */
-enum class ShareResource { KNOWLEDGE_DOCUMENT, DASHBOARD, DASHBOARD_TABLE }
+enum class ShareResource { KNOWLEDGE_DOCUMENT, DASHBOARD, DASHBOARD_TABLE, CONTACT, COMPANY }
 
 enum class ShareRole(val wire: String) { VIEWER("viewer"), EDITOR("editor") }
 
@@ -32,6 +39,24 @@ data class UserShare(val userId: String, val role: ShareRole, val name: String? 
 
 data class RoleShare(val roleId: String, val role: ShareRole, val name: String? = null)
 
+/**
+ * A grant to everyone holding a dimension value (web `DimensionShare`), e.g. a shared
+ * mailbox's members for the senders found in it. [name] is the mailbox's name when known.
+ */
+data class DimensionShare(val key: String, val value: String, val role: ShareRole, val name: String? = null)
+
+/** How a dimension grant reads under "Also shared with" (web `describeDimension`). */
+sealed interface DimensionLabel {
+    /** `contacts.sharing.mailboxMembers`: "Everyone with access to {name}". */
+    data class Mailbox(val name: String) : DimensionLabel
+
+    /** `contacts.sharing.sharedMailboxMembers`: the mailbox's name is not readable. */
+    data object SharedMailbox : DimensionLabel
+
+    /** Any other grant, as the web writes it: `key = value`. */
+    data class Raw(val text: String) : DimensionLabel
+}
+
 data class ShareMember(val userId: String, val name: String, val email: String)
 
 data class ShareRoleTarget(val roleId: String, val name: String, val memberCount: Long)
@@ -46,6 +71,8 @@ data class ShareState(
     val canManage: Boolean,
     val ownerName: String? = null,
     val ownerUserId: String? = null,
+    /** Dimension grants (contacts and companies): kept on save, removable by a manager. */
+    val dimensions: List<DimensionShare> = emptyList(),
 )
 
 /**
@@ -73,6 +100,8 @@ data class ShareDraft(val loaded: ShareState, val current: ShareState = loaded) 
     fun setRoleRole(roleId: String, role: ShareRole): ShareDraft = edit { s -> s.copy(roles = s.roles.map { if (it.roleId == roleId) it.copy(role = role) else it }) }
 
     fun removeRole(roleId: String): ShareDraft = edit { s -> s.copy(roles = s.roles.filterNot { it.roleId == roleId }) }
+
+    fun removeDimension(key: String, value: String): ShareDraft = edit { s -> s.copy(dimensions = s.dimensions.filterNot { it.key == key && it.value == value }) }
 
     fun setGeneral(option: GeneralAccessOption): ShareDraft = edit { s -> s.copy(orgAccess = option.orgAccess, variant = option.variant) }
 
@@ -105,6 +134,21 @@ data class ShareDraft(val loaded: ShareState, val current: ShareState = loaded) 
         fun personName(share: UserShare, members: List<ShareMember>): String? =
             members.firstOrNull { it.userId == share.userId }?.name?.takeIf { it.isNotBlank() } ?: share.name?.takeIf { it.isNotBlank() }
 
+        /**
+         * The "Also shared with" line of a dimension grant: a contact's mailbox grant names
+         * the mailbox (or a neutral line when its name is not readable); a company's, and any
+         * other key, read `key = value` as on the web.
+         */
+        fun dimensionLabel(resource: ShareResource, share: DimensionShare): DimensionLabel =
+            if (resource == ShareResource.CONTACT && share.key == MAILBOX_DIMENSION) {
+                share.name?.takeIf { it.isNotBlank() }?.let { DimensionLabel.Mailbox(it) } ?: DimensionLabel.SharedMailbox
+            } else {
+                DimensionLabel.Raw("${share.key} = ${share.value}")
+            }
+
+        /** The dimension a shared mailbox's grants use. */
+        const val MAILBOX_DIMENSION: String = "mail:inbox"
+
         fun roleName(share: RoleShare, roles: List<ShareRoleTarget>): String? =
             roles.firstOrNull { it.roleId == share.roleId }?.name?.takeIf { it.isNotBlank() } ?: share.name?.takeIf { it.isNotBlank() }
     }
@@ -127,18 +171,25 @@ object ShareOptions {
         GeneralAccessOption("viewer", OrgAccess.VIEWER, null, "kernel.dashboards.tables.access.viewer", "kernel.dashboards.sharing.orgViewHint"),
         GeneralAccessOption("editor", OrgAccess.EDITOR, null, "kernel.dashboards.tables.access.editor", "kernel.dashboards.sharing.orgEditHint"),
     )
+    private val CONTACTS = listOf(
+        GeneralAccessOption("none", OrgAccess.NONE, null, "contacts.sharing.private", "contacts.sharing.privateHint"),
+        GeneralAccessOption("viewer", OrgAccess.VIEWER, null, "contacts.sharing.orgView", "contacts.sharing.orgViewHint"),
+        GeneralAccessOption("editor", OrgAccess.EDITOR, null, "contacts.sharing.orgEdit", "contacts.sharing.orgEditHint"),
+    )
 
     fun of(resource: ShareResource): List<GeneralAccessOption> = when (resource) {
         ShareResource.KNOWLEDGE_DOCUMENT -> KNOWLEDGE
         ShareResource.DASHBOARD -> DASHBOARD
         ShareResource.DASHBOARD_TABLE -> TABLE
+        ShareResource.CONTACT, ShareResource.COMPANY -> CONTACTS
     }
 }
 
 /**
  * Loads and saves a resource's sharing over its own routes (`GET|PUT .../sharing`), and the
  * people and roles to pick from (`/api/knowledge/{members,roles}` for knowledge,
- * `/api/sharing/{members,roles}` otherwise). [save] sends the whole sharing (set-style).
+ * `/api/sharing/{members,roles}` otherwise). [save] sends the whole sharing (set-style),
+ * a contact's or company's dimension grants included.
  */
 class SharingClient(private val api: LiaisonApi) {
     @Throws(ApiError::class, CancellationException::class)
@@ -163,7 +214,41 @@ class SharingClient(private val api: LiaisonApi) {
                 ownerUserId = s.ownerUserId,
             )
         }
+        ShareResource.CONTACT -> api.getContactSharing(id).let { s ->
+            people(s.orgAccess, s.users, s.roles, s.dimensions, s.canManage, s.ownerUserId, mailboxNames())
+        }
+        ShareResource.COMPANY -> api.getCompanySharing(id).let { s ->
+            people(s.orgAccess, s.users, s.roles, s.dimensions, s.canManage, s.createdBy, emptyMap())
+        }
     }
+
+    private fun people(
+        orgAccess: ListCompaniesDataItemOrgAccess,
+        users: List<GetCompanySharingDataUsersItem>,
+        roles: List<GetCompanySharingDataRolesItem>,
+        dimensions: List<GetCompanySharingDataDimensionsItem>,
+        canManage: Boolean,
+        ownerUserId: String?,
+        mailboxes: Map<String, String>,
+    ) = ShareState(
+        orgAccess = org(orgAccess),
+        variant = null,
+        users = users.map { UserShare(it.userId, role(it.role)) },
+        roles = roles.map { RoleShare(it.roleId, role(it.role)) },
+        canManage = canManage,
+        ownerUserId = ownerUserId,
+        dimensions = dimensions.map { DimensionShare(it.key, it.value, role(it.role), if (it.key == ShareDraft.MAILBOX_DIMENSION) mailboxes[it.value] else null) },
+    )
+
+    /** The mailboxes' names for a contact's mailbox grants; a reader without the mail app gets none. */
+    private suspend fun mailboxNames(): Map<String, String> =
+        try {
+            api.listMailAccounts().associate { it.id to (it.displayName?.takeIf { n -> n.isNotBlank() } ?: it.emailAddress) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: ApiError) {
+            emptyMap()
+        }
 
     /** Saves [state] whole; answers the sharing as the server stored it. */
     @Throws(ApiError::class, CancellationException::class)
@@ -185,6 +270,15 @@ class SharingClient(private val api: LiaisonApi) {
                     users = state.users.map { SetDashboardTableSharingRequestUsersItem(wire(it.role), it.userId) },
                 )
                 if (resource == ShareResource.DASHBOARD) api.setDashboardSharing(id, body) else api.setDashboardTableSharing(id, body)
+            }
+            ShareResource.CONTACT, ShareResource.COMPANY -> {
+                val body = SetCompanySharingRequest(
+                    dimensions = state.dimensions.map { SetCompanySharingRequestDimensionsItem(it.key, wire(it.role), it.value) },
+                    orgAccess = wire(state.orgAccess),
+                    roles = state.roles.map { SetCompanySharingRequestRolesItem(wire(it.role), it.roleId) },
+                    users = state.users.map { SetCompanySharingRequestUsersItem(wire(it.role), it.userId) },
+                )
+                if (resource == ShareResource.CONTACT) api.setContactSharing(id, body) else api.setCompanySharing(id, body)
             }
         }
         return load(resource, id)

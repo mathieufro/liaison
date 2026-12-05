@@ -50,6 +50,8 @@ enum AppDestination: Hashable, Sendable {
     case company(id: String)
     /// "Merge with..." of a contact (pushed; no link points at it).
     case mergeContact(id: String)
+    /// "Merge with..." of a company (pushed; no link points at it).
+    case mergeCompany(id: String)
     /// Read and sign of the signed-in signer.
     case clientAction(id: String)
     /// An app's entity panel (`/detail/<app>/<entity>/<id>`), dispatched by `DetailDispatch`.
