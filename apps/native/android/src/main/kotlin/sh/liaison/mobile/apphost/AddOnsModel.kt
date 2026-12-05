@@ -141,6 +141,7 @@ class AddOnsModel(
             navigation = navigation,
             clock = clock,
             storage = profile?.let { p -> AppHostFiles.storage(context, api.server.origin, p.orgId, p.userId) },
+            discussions = sh.liaison.core.apphost.EntityDiscussions(api),
         )
     }
 

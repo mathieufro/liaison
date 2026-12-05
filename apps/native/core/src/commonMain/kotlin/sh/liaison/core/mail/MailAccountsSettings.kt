@@ -12,6 +12,9 @@ import sh.liaison.core.contract.ListMailAccountsDataItem
 import sh.liaison.core.contract.ListMailAccountsDataItemConnectionHealthStatus
 import sh.liaison.core.contract.ListMailAccountsDataItemEncryptionConversion
 import sh.liaison.core.contract.ListMailAccountsDataItemEncryptionState
+import sh.liaison.core.contract.RequestStepUpCodeRequest
+import sh.liaison.core.contract.RequestStepUpCodeRequestPurpose
+import sh.liaison.core.contract.ResetMailboxRequest
 import sh.liaison.core.contract.ToggleAppSkillRequestScope
 
 /** The words beside a mailbox's sync dot (web MailAccounts: last synced, never synced, failed). */
@@ -82,6 +85,14 @@ enum class MailAccountAction {
 
     /** "Edit credentials": a failing organization IMAP mailbox's connect form again (it replaces them). */
     EDIT_CREDENTIALS,
+
+    /**
+     * "Reset mailbox" (`mail.resetMailbox`): a personal mailbox whose new mail could not be stored
+     * with its keys (`blocked`). An emailed code confirms it; the keys and every encrypted copy
+     * go, the connection stays, and the mailbox downloads again once set up (POST
+     * /api/mailbox-keys/reset). Choosing the new mailbox password after it is not on the phone.
+     */
+    RESET_MAILBOX,
 }
 
 /**
@@ -220,6 +231,7 @@ object MailAccountsSettings {
             if (!setupNeeded) add(if (failed) MailAccountAction.RETRY_SYNC else MailAccountAction.SYNC_NOW)
             if (reconnect && a.provider == GMAIL) add(MailAccountAction.REAUTHORIZE)
             if (!personal && a.provider == IMAP && failed && !reconnect) add(MailAccountAction.EDIT_CREDENTIALS)
+            if (stopped) add(MailAccountAction.RESET_MAILBOX)
             if (!personal) add(MailAccountAction.MANAGE_ACCESS)
             if (a.connectedAccountId != null) add(MailAccountAction.DISCONNECT)
         }
@@ -344,6 +356,49 @@ class MailAccountsClient(private val api: LiaisonApi) {
         }
     }
 
+    /** Email the code the mailbox reset asks for (purpose `mailbox_reset`: it confirms nothing else). */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun requestResetCode(): MailResetCode = try {
+        val sent = api.requestStepUpCode(RequestStepUpCodeRequest(purpose = RequestStepUpCodeRequestPurpose.MAILBOX_RESET))
+        MailResetCode.Sent(sent.retryAfterSeconds?.toInt())
+    } catch (_: ApiError.RateLimited) {
+        MailResetCode.RateLimited
+    }
+
+    /** "Reset mailbox" with the emailed code (web MailboxUnlock `confirmReset`, its refusal wording). */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun reset(code: String): MailResetOutcome {
+        val digits = code.filter { it.isDigit() }
+        if (digits.length != 6) return MailResetOutcome.Refused(MailResetProblem.BAD_CODE)
+        return try {
+            MailResetOutcome.Reset(api.resetMailbox(ResetMailboxRequest(stepUpCode = digits)).accountIds.size)
+        } catch (_: ApiError.RateLimited) {
+            MailResetOutcome.Refused(MailResetProblem.RATE_LIMITED)
+        } catch (e: ApiError.Http) {
+            MailResetOutcome.Refused(
+                when (e.status) {
+                    422 -> MailResetProblem.BAD_CODE
+                    409 -> MailResetProblem.NOTHING_TO_RESET
+                    else -> if (e.status >= 500) MailResetProblem.NETWORK else MailResetProblem.OTHER
+                },
+            )
+        } catch (_: ApiError.Offline) {
+            MailResetOutcome.Refused(MailResetProblem.NETWORK)
+        }
+    }
+
+    /**
+     * What "Edit credentials" opens with: the account's stored hosts, ports and username, never
+     * the password (GET /api/connections/:id/settings). Empty when it could not be read: the form
+     * still opens and the person types what is missing, as on the web.
+     */
+    @Throws(CancellationException::class)
+    suspend fun credentialSettings(connectionId: String): Map<String, String> = try {
+        api.getConnectionSettings(connectionId).settings
+    } catch (_: ApiError) {
+        emptyMap()
+    }
+
     /** The mailboxes the viewer sees (GET /api/mail/accounts). */
     @Throws(ApiError::class, CancellationException::class)
     suspend fun accounts(): List<ListMailAccountsDataItem> = api.listMailAccounts()
@@ -357,4 +412,28 @@ class MailAccountsClient(private val api: LiaisonApi) {
         if (e.status >= 500) throw e
         MailSyncOutcome.Refused(e.serverMessage)
     }
+}
+
+/** The mailbox reset's emailed code. */
+sealed interface MailResetCode {
+    /** Sent ([retryAfterSeconds]: a code already went out within the cooldown). */
+    data class Sent(val retryAfterSeconds: Int?) : MailResetCode
+
+    data object RateLimited : MailResetCode
+}
+
+sealed interface MailResetOutcome {
+    /** The keys and encrypted copies are gone for [mailboxes] mailboxes; they download again once set up. */
+    data class Reset(val mailboxes: Int) : MailResetOutcome
+
+    data class Refused(val problem: MailResetProblem) : MailResetOutcome
+}
+
+/** Why a reset did not happen (web `resetFailureCopy`), as catalog keys. */
+enum class MailResetProblem(val key: String) {
+    BAD_CODE("kernel.mailboxEncryption.unlock.resetFailures.badCode"),
+    RATE_LIMITED("kernel.mailboxEncryption.unlock.resetFailures.rateLimited"),
+    NOTHING_TO_RESET("kernel.mailboxEncryption.unlock.resetFailures.nothingToReset"),
+    NETWORK("kernel.mailboxEncryption.unlock.resetFailures.network"),
+    OTHER("kernel.mailboxEncryption.unlock.resetFailures.other"),
 }

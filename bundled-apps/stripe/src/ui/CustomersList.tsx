@@ -14,6 +14,7 @@ import {
   type CustomerItem,
   chipLabel,
   countLabel,
+  linkLabel,
   linkOffer,
   listRequest,
   maskedCard,
@@ -464,9 +465,7 @@ export const StripeCustomersList: Component = () => {
                     }}
                   >
                     <CustomerLabel c={r.customer} />
-                    <span class="text-[12.5px] text-text-secondary">
-                      {r.customer.companyId ? tr("Linked") : tr("Not linked")}
-                    </span>
+                    <span class="text-[12.5px] text-text-secondary">{linkLabel(r.customer)}</span>
                     <span class="text-[12.5px] text-text-secondary">{r.sub?.plan ?? ""}</span>
                     <span
                       data-testid={`stripe-customer-status-${r.customer.id}`}

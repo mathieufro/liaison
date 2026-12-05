@@ -2092,7 +2092,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "No web caller: the web has no group delete; nothing to build until it does."
     },
     {
       "id": "api:DELETE /api/dashboards/:id",
@@ -3718,10 +3719,14 @@
       "source": "apps/native/contract/routes.json:751",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PortalAdminClient.signInRequired",
+        "testId": "portal-sign-in"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PortalAdminClient.signInRequired",
+        "testId": "company.portal.signIn"
       }
     },
     {
@@ -3792,7 +3797,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "No web caller: the web lists a group's members through the contacts list filter (groupId), which both apps have."
     },
     {
       "id": "api:GET /api/contacts/portal-settings",
@@ -5950,7 +5956,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "No web caller: the web has no company details edit; nothing to build until it does."
     },
     {
       "id": "api:PATCH /api/contacts/groups/:id",
@@ -5962,7 +5969,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "No web caller: the web has no group rename (contact-groups-store); nothing to build until it does."
     },
     {
       "id": "api:PATCH /api/dashboards/:id",
@@ -6174,11 +6182,16 @@
       "source": "apps/native/contract/routes.json:921",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.setField",
+        "testId": "task-field-editor"
       },
       "android": {
-        "status": "planned"
-      }
+        "status": "implemented",
+        "symbol": "ProjectsClient.setField",
+        "testId": "projects.task.fieldEditor"
+      },
+      "note": "Task field values (web TaskFieldsSection): core TaskFields + ProjectsClient.setField, one key per PATCH; person and link fields read-only on the phone."
     },
     {
       "id": "api:PATCH /api/projects/:projectId/tasks/:taskId/checklist/:itemId",
@@ -8903,11 +8916,13 @@
       "phase": "P4",
       "ios": {
         "status": "implemented",
-        "symbol": "LiveContactsClient.endPortalAccess",
-        "testId": "portal-end"
+        "symbol": "PortalAdminClient.end",
+        "testId": "portal-end-confirm"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PortalAdminClient.end",
+        "testId": "company.portal.end.confirm"
       }
     },
     {
@@ -8916,11 +8931,13 @@
       "source": "apps/native/contract/routes.json:731",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PortalAdminClient.invite",
+        "testId": "portal-invite-send"
       },
       "android": {
         "status": "implemented",
-        "symbol": "LiaisonApi.invitePortalPerson",
+        "symbol": "PortalAdminClient.invite",
         "testId": "company.portal.inviteSheet.send"
       }
     },
@@ -8930,12 +8947,14 @@
       "source": "apps/native/contract/routes.json:736",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PortalAdminClient.remove",
+        "testId": "portal-remove-"
       },
       "android": {
         "status": "implemented",
-        "symbol": "LiaisonApi.removePortalPerson",
-        "testId": "company.portal.end.confirm"
+        "symbol": "PortalAdminClient.remove",
+        "testId": "company.portal.person."
       }
     },
     {
@@ -8956,10 +8975,14 @@
       "source": "apps/native/contract/routes.json:746",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PortalAdminClient.resetTotp",
+        "testId": "portal-reset-"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PortalAdminClient.resetTotp",
+        "testId": "company.portal.person."
       }
     },
     {
@@ -8968,10 +8991,14 @@
       "source": "apps/native/contract/routes.json:776",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PortalAdminClient.restore",
+        "testId": "portal-restore"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PortalAdminClient.restore",
+        "testId": "company.portal.restore"
       }
     },
     {
@@ -8992,10 +9019,14 @@
       "source": "apps/native/contract/routes.json:756",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PortalAdminClient.setRequireTotp",
+        "testId": "portal-sign-in"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PortalAdminClient.setRequireTotp",
+        "testId": "company.portal.signIn"
       }
     },
     {
@@ -9036,11 +9067,16 @@
       "source": "apps/native/contract/routes.json:606",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.toggleGroup",
+        "testId": "contact-group-toggle-"
       },
       "android": {
-        "status": "planned"
-      }
+        "status": "implemented",
+        "symbol": "ContactGroupsClient.toggle",
+        "testId": "contacts.groupSheet."
+      },
+      "note": "Web AddToGroupMenu: a ticked group leaves it (core ContactGroupsClient)."
     },
     {
       "id": "api:POST /api/contacts/merge",
@@ -9843,9 +9879,11 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "MailboxResetDialog",
+        "testId": "mail.reset.dialog"
       },
-      "note": "Blocked by freeze: the emailed code needs step-up purpose `mailbox_reset`, which the native contract does not carry (apps/api auth native-contract allows only `account_delete`); the setup after a reset needs owner (crypto)."
+      "note": "Android: a stopped (blocked) personal mailbox offers Reset mailbox: emailed code (purpose mailbox_reset), then the reset; choosing the new mailbox password stays on the web (crypto, owner). iOS opens the web page."
     },
     {
       "id": "api:POST /api/mailbox-keys/wraps",
@@ -11185,8 +11223,8 @@
       },
       "android": {
         "status": "implemented",
-        "symbol": "AppSettingsScreen",
-        "testId": "settings-unsupported-google-client-0"
+        "symbol": "GoogleClientView",
+        "testId": "settings-google-client"
       },
       "charter": {
         "mustShow": [
@@ -11208,7 +11246,7 @@
           "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
         ]
       },
-      "note": "Both apps: the S30 fallback (the section's line + Open in browser), as the charter's finding allows. The read-only source and client-id lines need GET /api/settings/integrations/google in the native contract: blocked while apps/api is frozen (2026-12-05): apps/api registration."
+      "note": "Android: the read lines (source, client id tail), Open in browser to set or replace, Remove behind a confirm (core GoogleClientSectionClient, NativeCustomBlock.GOOGLE_CLIENT). iOS: the S30 fallback (Open in browser)."
     },
     {
       "id": "app-settings:mail:providers",
@@ -12580,7 +12618,7 @@
       "android": {
         "status": "planned"
       },
-      "note": "BLOCKED while apps/api is frozen (2026-12-05): POST /api/auth/totp/setup and /totp/confirm are not in the native contract (apps/api registration needed). Security shows the 2FA state read-only. Not built."
+      "note": "Contract + core done (TwoFactorEnrollment, TokenScopes.secondFactorRequired). Android: the enrollment runs from You > Security; the gate itself (a `secondFactorRequired` session sees only the enrollment) is not wired on either app yet."
     },
     {
       "id": "gate:server-update-required",
@@ -13298,7 +13336,7 @@
         "testId": "parity-gate:fixture",
         "capabilities": []
       },
-      "note": "Discussion anchors (target `discussion`, host API 1.6) are not drawn on the phone: opening a record's discussion is POST /api/threads/entity-discussion, which is not in the native contract (blocked by freeze; its registration lives in apps/api). Slot anchors are drawn (addon-slot entries)."
+      "note": "Android: a discussion anchor (host API 1.6) shows a Discussion action in the view's bar that opens the record's thread (POST /api/threads/entity-discussion); iOS ignores discussion anchors for now. Slot anchors are drawn on both (addon-slot entries)."
     },
     {
       "id": "host:frame:frameError",
@@ -13972,7 +14010,7 @@
           "The waiting screen offers a way to pay or names a plan"
         ]
       },
-      "note": "iOS join: no invite-accept route is in the native contract (apps/api registration needed); join opens the web. BLOCKED while apps/api is frozen (2026-12-05)."
+      "note": "iOS join (and a native join on Android): contract + core ready (SignIn.inviteIsValid, SignIn.join); no screen yet, join still opens the web page."
     },
     {
       "id": "route:/reset-password",
@@ -13985,7 +14023,7 @@
       "android": {
         "status": "planned"
       },
-      "note": "BLOCKED while apps/api is frozen (2026-12-05): no password-reset route is in the native contract (apps/api registration needed). Not built."
+      "note": "Contract + core ready (SignIn.requestPasswordReset, confirmPasswordReset, PasswordResetLink); no screen on either app yet."
     },
     {
       "id": "route:/reset-password/confirm",
@@ -13998,7 +14036,7 @@
       "android": {
         "status": "planned"
       },
-      "note": "BLOCKED while apps/api is frozen (2026-12-05): no password-reset route is in the native contract (apps/api registration needed). Not built."
+      "note": "Contract + core ready (SignIn.requestPasswordReset, confirmPasswordReset, PasswordResetLink); no screen on either app yet."
     },
     {
       "id": "settings:kernel:agent-behavior",
@@ -14179,9 +14217,9 @@
         "testId": "notifications-screen"
       },
       "android": {
-        "status": "stubbed",
-        "symbol": "YouSectionScreen",
-        "testId": "you.section"
+        "status": "implemented",
+        "symbol": "NotificationSettingsSection",
+        "testId": "you.notifications"
       },
       "charter": {
         "mustShow": [
@@ -14195,7 +14233,7 @@
           "The row says on while the system permission is denied"
         ]
       },
-      "note": "T2.9: device permission state + system settings link on both; the web's notification groups (grid, digest, work hours, app rules) need routes the native contract does not carry yet -> P5 settings. BLOCKED while apps/api is frozen (2026-12-05): /api/notifications/settings, /devices, /on-call and /api/attention/subscriptions are not in the native contract."
+      "note": "Android: device permission + system settings link, then the web's kinds by section (interrupt / inbox only / off), email digest, approval reminders, work hours, muted conversations and channels, on call (core NotificationSettingsClient). Not on the phone: per-app rules (/api/attention/subscriptions, not in the contract) and the devices list. iOS: still the permission + link only."
     },
     {
       "id": "settings:kernel:org",
@@ -14314,9 +14352,11 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SidebarSection",
+        "testId": "you.sidebar"
       },
-      "note": "BLOCKED while apps/api is frozen (2026-12-05): the write PUT /api/user/preferences/hidden-apps is not in the native contract (apps/api registration needed); GET /api/user/preferences is. Not built."
+      "note": "Android: You > Sidebar switches the Work list's rows (core SidebarApps; PUT /api/user/preferences/hidden-apps); the Work tab leaves hidden rows out. iOS not built yet."
     },
     {
       "id": "settings:kernel:store",
@@ -15932,6 +15972,238 @@
         "reason": "web onboarding tours: native onboarding and first-run hints replace them",
         "decision": "G4"
       }
+    },
+    {
+      "id": "api:DELETE /api/settings/integrations/google",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3086",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "GoogleClientView",
+        "testId": "settings-google-client-remove"
+      },
+      "note": "Android built 2026-12-05 (S1 unblock); iOS not built yet."
+    },
+    {
+      "id": "api:GET /api/auth/invites/:token/validate",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3011",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      },
+      "note": "In the contract and the core (SignIn.inviteIsValid/join, requestPasswordReset/confirmPasswordReset, tested); no screen on either app yet."
+    },
+    {
+      "id": "api:GET /api/connections/:id/settings",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3071",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "ConnectFormModel",
+        "testId": "settings-mail-accounts"
+      },
+      "note": "Android: Edit credentials opens the IMAP form prefilled (ConnectAccountRoute.prefillFrom); iOS not built yet."
+    },
+    {
+      "id": "api:GET /api/notifications/conversations",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3051",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "NotificationSettingsSection",
+        "testId": "you.notifications"
+      },
+      "note": "Android built 2026-12-05 (S1 unblock); iOS not built yet."
+    },
+    {
+      "id": "api:GET /api/notifications/on-call",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3056",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "NotificationSettingsSection",
+        "testId": "you.notifications"
+      },
+      "note": "Android built 2026-12-05 (S1 unblock); iOS not built yet."
+    },
+    {
+      "id": "api:GET /api/notifications/settings",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3041",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "NotificationSettingsSection",
+        "testId": "you.notifications"
+      },
+      "note": "Android built 2026-12-05 (S1 unblock); iOS not built yet."
+    },
+    {
+      "id": "api:GET /api/settings/integrations/google",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3081",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "GoogleClientView",
+        "testId": "settings-google-client"
+      },
+      "note": "Android built 2026-12-05 (S1 unblock); iOS not built yet."
+    },
+    {
+      "id": "api:PATCH /api/notifications/settings",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3046",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "NotificationSettingsSection",
+        "testId": "you.notifications"
+      },
+      "note": "Android built 2026-12-05 (S1 unblock); iOS not built yet."
+    },
+    {
+      "id": "api:POST /api/auth/password-reset/confirm",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3026",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      },
+      "note": "In the contract and the core (SignIn.inviteIsValid/join, requestPasswordReset/confirmPasswordReset, tested); no screen on either app yet."
+    },
+    {
+      "id": "api:POST /api/auth/password-reset/request",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3021",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      },
+      "note": "In the contract and the core (SignIn.inviteIsValid/join, requestPasswordReset/confirmPasswordReset, tested); no screen on either app yet."
+    },
+    {
+      "id": "api:POST /api/auth/register",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3016",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      },
+      "note": "In the contract and the core (SignIn.inviteIsValid/join, requestPasswordReset/confirmPasswordReset, tested); no screen on either app yet."
+    },
+    {
+      "id": "api:POST /api/auth/totp/confirm",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3036",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "TwoFactorSection",
+        "testId": "you.twoFactor.confirm"
+      },
+      "note": "Android: see totp/setup. iOS not built yet."
+    },
+    {
+      "id": "api:POST /api/auth/totp/setup",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3031",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "TwoFactorSection",
+        "testId": "you.twoFactor"
+      },
+      "note": "Android: You > Security > Two-factor authentication (when off) runs the setup. The required-for-admins gate is not wired on either app yet; iOS not built yet."
+    },
+    {
+      "id": "api:POST /api/threads/entity-discussion",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3076",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "AppHostController",
+        "testId": "apphost-discussion"
+      },
+      "note": "Android: a discussion anchor puts a Discussion action in the add-on view's bar; it opens the record's thread. iOS: not offered yet."
+    },
+    {
+      "id": "api:PUT /api/notifications/on-call",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3061",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "NotificationSettingsSection",
+        "testId": "you.notifications"
+      },
+      "note": "Android built 2026-12-05 (S1 unblock); iOS not built yet."
+    },
+    {
+      "id": "api:PUT /api/user/preferences/hidden-apps",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3066",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "SidebarSection",
+        "testId": "you.sidebar"
+      },
+      "note": "Android built 2026-12-05 (S1 unblock); iOS not built yet."
     }
   ]
 }

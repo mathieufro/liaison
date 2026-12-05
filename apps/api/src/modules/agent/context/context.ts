@@ -117,6 +117,7 @@ import {
   ANTHROPIC_CACHE_TTL_MS,
   resolveAnthropicCacheTtl,
 } from "~/modules/agent/providers/anthropic-cache-ttl"
+import { nativeAppPurchaseLine } from "~/modules/agent/runtime/native-app-copy"
 import { truncateReplayedToolResult } from "~/modules/agent/runtime/result-truncation"
 import { currentRunContext } from "~/modules/agent/runtime/run-context"
 import {
@@ -596,6 +597,8 @@ interface AssembleContextParams {
    * Absent is unknown.
    */
   clientSurface?: ClientSurface
+  /** The turn comes from the iOS or Android app (native token mode): no purchase guidance (S14). */
+  nativeApp?: boolean
   appNames?: string[]
   /** Deferred-tool SDK names unlocked for this turn. They do not change the
    *  system prompt of a turn that can call tool_search (their guides are
@@ -1985,6 +1988,8 @@ Write numbers, amounts and dates the way that language writes them, never as a r
   // to their computer applies.
   const node = await nodePresenceRead
   tailLines.push(renderClientSurfaceLine(clientSurface, node?.presence, node?.recordedComputer))
+  const purchaseLine = nativeAppPurchaseLine(params.nativeApp === true)
+  if (purchaseLine) tailLines.push(purchaseLine)
 
   // A step budget, said where the model plans: the semi-stable suffix, the
   // same text on every step.

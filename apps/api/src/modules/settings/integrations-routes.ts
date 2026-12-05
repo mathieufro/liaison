@@ -14,6 +14,8 @@ import {
   GOOGLE_WORKSPACE_CLIENT_CONNECTIONS,
 } from "~/modules/apps/connections/oauth-client"
 import { hasScope } from "~/modules/permissions/permissions"
+// The native apps' contract for the Google client routes (lib/native-contract.ts).
+import "~/modules/settings/native-contract"
 import {
   clearGoogleIntegrationConfig,
   getGoogleIntegrationSummary,

@@ -27,6 +27,7 @@ import { canOpenDownloadedFile, openDownloadedFile } from "~/modules/desktop/des
 import { currentLocale } from "~/modules/i18n/i18n-context"
 import { openConnectDialog } from "~/modules/settings/connect-dialog-host"
 import { connectWithOAuth } from "~/modules/settings/oauth-connect"
+import { openEntity } from "~/modules/shell/entity-opener"
 import { trackOpenRecord, trackTabLabel } from "~/modules/shell/open-record"
 import { EntityDiscussionPanel } from "~/modules/threads/EntityDiscussionPanel"
 import { createStaleResource } from "~/primitives/createStaleResource"
@@ -367,6 +368,7 @@ export function buildHostServices(opts: BuildHostServicesOptions): HostServices 
     fetch: services.fetch,
     fetchBlob: services.fetchBlob as (path: string) => Promise<Blob>,
     navigate: services.navigate as (path: string) => void,
+    openEntity: (app, entity, id) => openEntity(kernelClient, app, entity, id),
     decide: (approvalId, body, label) =>
       queueDecision(kernelClient, "approval", approvalId, body, { label }),
   })

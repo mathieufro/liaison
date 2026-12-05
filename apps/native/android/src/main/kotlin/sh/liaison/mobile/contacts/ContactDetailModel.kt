@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sh.liaison.core.api.ApiError
+import sh.liaison.core.contacts.ContactGroupsClient
 import sh.liaison.core.contract.AddTrustedSenderRequest
 import sh.liaison.core.contract.ListAdminUsersDataItemRolesItem
 import sh.liaison.core.contract.GetCompanyActivityDataItemsItem
@@ -158,6 +159,22 @@ class ContactDetailModel(
             } finally {
                 _state.update { it.copy(busy = false) }
             }
+        }
+    }
+
+    /**
+     * "Add to group" (web AddToGroupMenu): a group the contact is in is left, any other joined;
+     * the page's groups are read again after.
+     */
+    fun toggleGroup(groupId: String, groupName: String) {
+        val isMember = _state.value.groups.any { it.id == groupId }
+        write({
+            ContactGroupsClient(api).toggle(listOf(contactId), groupId, isMember)
+            // As the web: leaving untick the row, joining says where it went.
+            if (!isMember) _notices.tryEmit(ContactsNotice.AddedToGroup(groupName))
+        }) {
+            runCatching { api.listGroupsOfContact(contactId) }.onSuccess { g -> _state.update { it.copy(groups = g) } }
+                .onFailure { if (it is CancellationException) throw it }
         }
     }
 

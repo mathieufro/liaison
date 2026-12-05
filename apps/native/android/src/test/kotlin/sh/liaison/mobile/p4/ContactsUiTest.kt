@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -101,6 +102,22 @@ class ContactsUiTest {
     }
 
     @Test
+    fun onAContactsPageItsGroupsAreTickedAndATickLeavesTheGroup() {
+        val picked = mutableListOf<String>()
+        set {
+            sh.liaison.mobile.contacts.GroupSheet(
+                ContactsFixtures.groups, allowNew = true, onDismiss = {}, onPick = { picked += it.id }, onNew = {},
+                memberOf = setOf("g1"),
+            )
+        }
+        val g1 = ContactsFixtures.groups.first { it.id == "g1" }
+        // Web AddToGroupMenu: the ticked group says the tap takes the contact out of it.
+        compose.onNodeWithContentDescription("Remove from ${g1.name}").assertExists()
+        compose.onNodeWithTag(ContactsTags.group("g1")).performClick()
+        assertEquals(listOf("g1"), picked)
+    }
+
+    @Test
     fun selectModeAddsTheSelectionToAGroup() {
         var added: Pair<List<String>, String?>? = null
         set {
@@ -185,6 +202,38 @@ class ContactsUiTest {
         scrollTo(ContactsTags.portalPerson("pu1"))
         compose.onNodeWithTag(ContactsTags.portalPerson("pu1")).assertExists()
         compose.onNodeWithTag(ContactsTags.COMPANY_PORTAL_LOG).assertDoesNotExist()
+    }
+
+    @Test
+    fun theClientPortalControlsAreTheWebs() {
+        val asked = mutableListOf<String>()
+        val people = ContactsFixtures.portalPeople
+        val signedIn = people.first { it.lastSignInAt != null }
+        var state by androidx.compose.runtime.mutableStateOf(
+            CompanyDetailState(company = ContactsFixtures.company("co1", "Halden Studio"), loading = false, portal = PortalState(people, signInRequired = false)),
+        )
+        val actions = sh.liaison.mobile.contacts.CompanyDetailActions(
+            onResetTotp = { asked += "reset:${it.userId}" },
+            onRequireTotp = { asked += "require:$it" },
+            onEndPortal = { asked += "end:$it" },
+            onRestorePortal = { asked += "restore" },
+        )
+        set { CompanyDetailScreen(state, offline = false, can = CompanyAbilities(write = true, portalAdmin = true), actions = actions) }
+        scrollTo(ContactsTags.portalResetTotp(signedIn.userId))
+        compose.onNodeWithTag(ContactsTags.portalResetTotp(signedIn.userId)).performClick()
+        scrollTo(ContactsTags.COMPANY_PORTAL_SIGN_IN)
+        compose.onNodeWithText("Require it").performClick()
+        scrollTo(ContactsTags.COMPANY_PORTAL_END)
+        compose.onNodeWithTag(ContactsTags.COMPANY_PORTAL_END).performClick()
+        // The dialog says what ending does before it is done.
+        compose.onNodeWithText("Everyone of this company is signed out", substring = true).assertExists()
+        compose.onNodeWithTag(ContactsTags.COMPANY_PORTAL_END_CONFIRM).performClick()
+        assertEquals(listOf("reset:${signedIn.userId}", "require:true", "end:"), asked)
+        // Ended: the one act left is to give access again.
+        state = state.copy(company = ContactsFixtures.company("co1", "Halden Studio").copy(portalEndedAt = "2026-12-01T10:00:00Z"))
+        scrollTo(ContactsTags.COMPANY_PORTAL_RESTORE)
+        compose.onNodeWithTag(ContactsTags.COMPANY_PORTAL_RESTORE).performClick()
+        assertEquals("restore", asked.last())
     }
 
     @Test

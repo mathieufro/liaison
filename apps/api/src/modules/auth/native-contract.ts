@@ -9,6 +9,10 @@ import {
   loginSchema,
   magicLinkRequestSchema,
   magicLinkVerifySchema,
+  passwordResetConfirmSchema,
+  passwordResetRequestSchema,
+  registerSchema,
+  totpConfirmSchema,
   totpStepUpSchema,
   totpVerifySchema,
 } from "@liaison/shared"
@@ -143,10 +147,12 @@ registerNativeRoute({
   path: "/api/auth/totp/step-up",
   operationId: "requestStepUpCode",
   summary:
-    "Email a 6-digit confirmation code for a sensitive action (`purpose: account_delete` for " +
-    "account and workspace deletion). Within the purpose's cooldown no new code is sent.",
+    "Email a 6-digit confirmation code for a sensitive action: no purpose for a two-step " +
+    "verification change (POST /api/auth/totp/setup), `account_delete` " +
+    "for account and workspace deletion, `mailbox_reset` for POST /api/mailbox-keys/reset. A " +
+    "code confirms only its own purpose. Within the purpose's cooldown no new code is sent.",
   auth: "bearer",
-  requestBody: z.object({ purpose: z.enum(["account_delete"]).optional() }),
+  requestBody: z.object({ purpose: z.enum(["account_delete", "mailbox_reset"]).optional() }),
   response: z.object({
     sent: z.boolean(),
     /** Seconds before another code can be sent. */
@@ -203,4 +209,88 @@ registerNativeRoute({
     409: ["NOT_SOLE_MEMBER", "OPERATOR_ORG", "WORKSPACE_BUSY"],
     503: ["WORKSPACE_CLOSE_UNAVAILABLE"],
   },
+})
+
+registerNativeRoute({
+  method: "GET",
+  path: "/api/auth/invites/:token/validate",
+  operationId: "validateInvite",
+  summary:
+    "Whether an invitation link is still good (not accepted, not expired, and for this server's " +
+    "host), before the join form. Any other answer is a 404.",
+  auth: "none",
+  pathParams: z.object({ token: z.string().min(1).max(256) }),
+  response: z.object({ valid: z.literal(true) }),
+})
+
+registerNativeRoute({
+  method: "POST",
+  path: "/api/auth/register",
+  operationId: "joinWithInvite",
+  summary:
+    "Accept an invitation: `{inviteToken, name}` creates the account (passwordless: the " +
+    "invitation proved the address) and signs it in. 400: the invitation is invalid, expired " +
+    "or spent, or its address already has an account; 429: too many attempts.",
+  auth: "none",
+  requestBody: registerSchema,
+  response: sessionTokensResponse,
+})
+
+registerNativeRoute({
+  method: "POST",
+  path: "/api/auth/password-reset/request",
+  operationId: "requestPasswordReset",
+  summary:
+    "Email a password reset link. The answer is the same whether or not the address exists; " +
+    "403 `EMAIL_PROVIDER_UNAVAILABLE`: this server cannot send mail now (the same for every " +
+    "address); 429: too many requests.",
+  auth: "none",
+  requestBody: passwordResetRequestSchema,
+  response: z.object({ message: z.string() }),
+  errors: { 403: ["EMAIL_PROVIDER_UNAVAILABLE"] },
+})
+
+registerNativeRoute({
+  method: "POST",
+  path: "/api/auth/password-reset/confirm",
+  operationId: "confirmPasswordReset",
+  summary:
+    "Set a new password with the emailed link's token (8 to 128 characters). 400: the link is " +
+    "invalid or expired; 429: too many attempts. Every session of the account ends.",
+  auth: "none",
+  requestBody: passwordResetConfirmSchema,
+  response: z.object({ message: z.string() }),
+})
+
+registerNativeRoute({
+  method: "POST",
+  path: "/api/auth/totp/setup",
+  operationId: "setupTotp",
+  summary:
+    "Start two-step verification, confirmed by the emailed code (POST /api/auth/totp/step-up, " +
+    "no purpose) or the password: the authenticator secret, its otpauth URI and, on a fresh " +
+    "start, the recovery codes (shown once). A setup still pending answers its secret again " +
+    "without codes; `?reset=true` starts over. Allowed for a session that must enroll first. " +
+    "A wrong code is a 422.",
+  auth: "bearer",
+  query: z.object({ reset: z.enum(["true"]).optional() }),
+  requestBody: totpStepUpSchema,
+  response: z.object({
+    secret: z.string().min(1),
+    otpauthUri: z.string().min(1),
+    recoveryCodes: z.array(z.string()).optional(),
+  }),
+})
+
+registerNativeRoute({
+  method: "POST",
+  path: "/api/auth/totp/confirm",
+  operationId: "confirmTotp",
+  summary:
+    "Finish two-step verification with a code from the authenticator. 400: wrong code or no " +
+    "setup in progress; 429: too many attempts. A session that had to enroll refreshes for " +
+    "its full access.",
+  auth: "bearer",
+  requestBody: totpConfirmSchema,
+  response: z.object({ message: z.string() }),
 })

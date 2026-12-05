@@ -65,6 +65,7 @@ import sh.liaison.core.contract.AllowMailSenderImagesData
 import sh.liaison.core.contract.AllowMailSenderImagesRequest
 import sh.liaison.core.contract.AnswerMailboxPlaintextRequestRequest
 import sh.liaison.core.contract.AnswerMailboxSearchRequestRequest
+import sh.liaison.core.contract.ApplyAppStoreUpgradeRequest
 import sh.liaison.core.contract.ArchiveAgentData
 import sh.liaison.core.contract.ArmMailboxesResponse
 import sh.liaison.core.contract.AssignRoleData
@@ -85,6 +86,8 @@ import sh.liaison.core.contract.CompleteMailboxClientJobRequest
 import sh.liaison.core.contract.CompleteSecretRequestResponse
 import sh.liaison.core.contract.ConfirmFileUploadData
 import sh.liaison.core.contract.ConfirmFileUploadRequest
+import sh.liaison.core.contract.ConfirmPasswordResetRequest
+import sh.liaison.core.contract.ConfirmTotpRequest
 import sh.liaison.core.contract.ContractJson
 import sh.liaison.core.contract.CreateAgentData
 import sh.liaison.core.contract.CreateAgentDmData
@@ -189,17 +192,8 @@ import sh.liaison.core.contract.GetAgentMemoryTreeData
 import sh.liaison.core.contract.GetAiModelsData
 import sh.liaison.core.contract.GetAppSettingsOrgData
 import sh.liaison.core.contract.GetAppSettingsSectionsData
-import sh.liaison.core.contract.ApplyAppStoreUpgradeRequest
-import sh.liaison.core.contract.GetAppStoreInstallPermissionData
-import sh.liaison.core.contract.ListAddonManifestsResponse
-import sh.liaison.core.contract.ListSlotPanelsData
-import sh.liaison.core.contract.ListSlotPanelsDataPanelsItem
-import sh.liaison.core.contract.ListAppStoreCatalogData
-import sh.liaison.core.contract.RunAppSettingsToolRequest
-import sh.liaison.core.contract.SetAppStoreOutboundRequest
-import sh.liaison.core.contract.SetAppStoreUiApprovalData
-import sh.liaison.core.contract.SetAppStoreUiApprovalRequest
 import sh.liaison.core.contract.GetAppSkillData
+import sh.liaison.core.contract.GetAppStoreInstallPermissionData
 import sh.liaison.core.contract.GetApprovalResultData
 import sh.liaison.core.contract.GetAssistCapabilitiesResponse
 import sh.liaison.core.contract.GetBadgeData
@@ -216,6 +210,7 @@ import sh.liaison.core.contract.GetClientPolicyData
 import sh.liaison.core.contract.GetCompanyActivityData
 import sh.liaison.core.contract.GetCompanySharingData
 import sh.liaison.core.contract.GetConnectionOAuthClientResponse
+import sh.liaison.core.contract.GetConnectionSettingsData
 import sh.liaison.core.contract.GetContactSharingData
 import sh.liaison.core.contract.GetCreditBalanceData
 import sh.liaison.core.contract.GetCreditUsageData
@@ -262,6 +257,9 @@ import sh.liaison.core.contract.GetMediaAnalysisSettingsData
 import sh.liaison.core.contract.GetMyCallRingData
 import sh.liaison.core.contract.GetMyClientActionLinkData
 import sh.liaison.core.contract.GetNodeSessionResponse
+import sh.liaison.core.contract.GetNotificationConversationsData
+import sh.liaison.core.contract.GetNotificationSettingsData
+import sh.liaison.core.contract.GetOnCallData
 import sh.liaison.core.contract.GetOrgData
 import sh.liaison.core.contract.GetOrgExportDownloadData
 import sh.liaison.core.contract.GetOrgUsageData
@@ -301,11 +299,13 @@ import sh.liaison.core.contract.InvitePortalPersonRequest
 import sh.liaison.core.contract.IssueMailboxVerifyNonceData
 import sh.liaison.core.contract.JoinCallData
 import sh.liaison.core.contract.JoinCallRequest
+import sh.liaison.core.contract.JoinWithInviteRequest
 import sh.liaison.core.contract.LeaveCallByBeaconData
 import sh.liaison.core.contract.LeaveCallByBeaconRequest
 import sh.liaison.core.contract.LeaveCallRequest
 import sh.liaison.core.contract.LinkCompanyContactsData
 import sh.liaison.core.contract.LinkCompanyContactsRequest
+import sh.liaison.core.contract.ListAddonManifestsResponse
 import sh.liaison.core.contract.ListAdminUsersDataItemRolesItem
 import sh.liaison.core.contract.ListAdminUsersResponse
 import sh.liaison.core.contract.ListAgentsDataItem
@@ -317,6 +317,7 @@ import sh.liaison.core.contract.ListAppConnectionViewsResponse
 import sh.liaison.core.contract.ListAppDimensionValuesResponse
 import sh.liaison.core.contract.ListAppDimensionsResponse
 import sh.liaison.core.contract.ListAppSkillsDataItem
+import sh.liaison.core.contract.ListAppStoreCatalogData
 import sh.liaison.core.contract.ListApprovalsDataItem
 import sh.liaison.core.contract.ListAttentionItemsData
 import sh.liaison.core.contract.ListAvailableModelsData
@@ -361,11 +362,10 @@ import sh.liaison.core.contract.ListKnowledgeVersionsDataItem
 import sh.liaison.core.contract.ListMailAccountAssigneesDataItem
 import sh.liaison.core.contract.ListMailAccountsDataItem
 import sh.liaison.core.contract.ListMailConversationsDataItem
-import sh.liaison.core.contract.ListSealedMailboxMessagesData
 import sh.liaison.core.contract.ListMailConversationsResponse
 import sh.liaison.core.contract.ListMailDraftsDataItem
-import sh.liaison.core.contract.ListMailboxClientJobsDataItem
 import sh.liaison.core.contract.ListMailProvidersDataItem
+import sh.liaison.core.contract.ListMailboxClientJobsDataItem
 import sh.liaison.core.contract.ListMcpClientConnectionsDataItem
 import sh.liaison.core.contract.ListMcpManagerConnectionAuditResponse
 import sh.liaison.core.contract.ListMcpManagerConnectionToolsResponse
@@ -394,8 +394,11 @@ import sh.liaison.core.contract.ListRoutineRunsResponse
 import sh.liaison.core.contract.ListRoutineTemplatesDataItem
 import sh.liaison.core.contract.ListRoutinesDataItem
 import sh.liaison.core.contract.ListScopeRequestsResponse
+import sh.liaison.core.contract.ListSealedMailboxMessagesData
 import sh.liaison.core.contract.ListSimilarCompaniesDataItem
 import sh.liaison.core.contract.ListSkillsDataItem
+import sh.liaison.core.contract.ListSlotPanelsData
+import sh.liaison.core.contract.ListSlotPanelsDataPanelsItem
 import sh.liaison.core.contract.ListThreadMessagesResponse
 import sh.liaison.core.contract.ListThreadsResponse
 import sh.liaison.core.contract.ListTrustedSendersDataItem
@@ -425,6 +428,7 @@ import sh.liaison.core.contract.MoveKnowledgeDocumentRequest
 import sh.liaison.core.contract.MoveTaskRequest
 import sh.liaison.core.contract.OpenClientActionResponse
 import sh.liaison.core.contract.OpenCompanyDiscussionData
+import sh.liaison.core.contract.OpenEntityDiscussionRequest
 import sh.liaison.core.contract.PostNotificationReceiptData
 import sh.liaison.core.contract.PostNotificationReceiptRequest
 import sh.liaison.core.contract.PostThreadMessageData
@@ -433,11 +437,11 @@ import sh.liaison.core.contract.PreviewBugReportForwardRequest
 import sh.liaison.core.contract.PreviewBugReportForwardResponse
 import sh.liaison.core.contract.PreviewDocumentTemplateData
 import sh.liaison.core.contract.PreviewDocumentTemplateRequest
-import sh.liaison.core.contract.PrintRecordDocumentsData
-import sh.liaison.core.contract.PrintRecordDocumentsRequest
 import sh.liaison.core.contract.PreviewImportData
 import sh.liaison.core.contract.PreviewImportRequest
 import sh.liaison.core.contract.PreviewPortalPersonData
+import sh.liaison.core.contract.PrintRecordDocumentsData
+import sh.liaison.core.contract.PrintRecordDocumentsRequest
 import sh.liaison.core.contract.ProbeMcpServerRequest
 import sh.liaison.core.contract.ProbeMcpServerResponse
 import sh.liaison.core.contract.ProofreadTextRequest
@@ -457,6 +461,7 @@ import sh.liaison.core.contract.RegisterPushTokenRequest
 import sh.liaison.core.contract.RemoveAgentAvatarResponse
 import sh.liaison.core.contract.RemoveFromKnowledgeCollectionData
 import sh.liaison.core.contract.RemoveFromKnowledgeCollectionRequest
+import sh.liaison.core.contract.RemoveGoogleIntegrationData
 import sh.liaison.core.contract.RemoveMessageReactionResponse
 import sh.liaison.core.contract.RemoveOrgAppResponse
 import sh.liaison.core.contract.RemovePortalPersonData
@@ -473,6 +478,7 @@ import sh.liaison.core.contract.RequestFileUploadData
 import sh.liaison.core.contract.RequestFileUploadRequest
 import sh.liaison.core.contract.RequestMagicLinkData
 import sh.liaison.core.contract.RequestMagicLinkRequest
+import sh.liaison.core.contract.RequestPasswordResetRequest
 import sh.liaison.core.contract.RequestStepUpCodeData
 import sh.liaison.core.contract.RequestStepUpCodeRequest
 import sh.liaison.core.contract.ResetMailboxData
@@ -491,6 +497,7 @@ import sh.liaison.core.contract.RingCallMembersRequest
 import sh.liaison.core.contract.RouteAuth
 import sh.liaison.core.contract.RouteSpec
 import sh.liaison.core.contract.Routes
+import sh.liaison.core.contract.RunAppSettingsToolRequest
 import sh.liaison.core.contract.RunKnowledgeSyncedSourceNowResponse
 import sh.liaison.core.contract.RunMailboxJobTurnRequest
 import sh.liaison.core.contract.RunRoutineNowRequest
@@ -518,6 +525,9 @@ import sh.liaison.core.contract.SendMailDraftRequest
 import sh.liaison.core.contract.SendNodeSessionCommandRequest
 import sh.liaison.core.contract.SendNodeSessionCommandResponse
 import sh.liaison.core.contract.SetAgentAvatarResponse
+import sh.liaison.core.contract.SetAppStoreOutboundRequest
+import sh.liaison.core.contract.SetAppStoreUiApprovalData
+import sh.liaison.core.contract.SetAppStoreUiApprovalRequest
 import sh.liaison.core.contract.SetCompanySharingRequest
 import sh.liaison.core.contract.SetConnectionOAuthClientRequest
 import sh.liaison.core.contract.SetConnectionOAuthClientResponse
@@ -542,8 +552,11 @@ import sh.liaison.core.contract.SetMcpManagerToolPoliciesResponse
 import sh.liaison.core.contract.SetMcpManagerToolPolicyRequest
 import sh.liaison.core.contract.SetMcpManagerToolPolicyResponse
 import sh.liaison.core.contract.SetMediaAnalysisSettingsRequest
+import sh.liaison.core.contract.SetOnCallRequest
 import sh.liaison.core.contract.SetOrgAppAccessRequest
 import sh.liaison.core.contract.SetOrgAppAccessResponse
+import sh.liaison.core.contract.SetOwnHiddenAppsData
+import sh.liaison.core.contract.SetOwnHiddenAppsRequest
 import sh.liaison.core.contract.SetPortalSettingsRequest
 import sh.liaison.core.contract.SetPortalShareData
 import sh.liaison.core.contract.SetPortalShareRequest
@@ -554,6 +567,8 @@ import sh.liaison.core.contract.SetProjectValidationLevelsRequest
 import sh.liaison.core.contract.SetTaskChecklistValidationsRequest
 import sh.liaison.core.contract.SetTranscriptionModelRequest
 import sh.liaison.core.contract.SetUserHiddenAppsRequest
+import sh.liaison.core.contract.SetupTotpData
+import sh.liaison.core.contract.SetupTotpRequest
 import sh.liaison.core.contract.ShareCallSummaryData
 import sh.liaison.core.contract.ShowPortalPersonWholeCompanyData
 import sh.liaison.core.contract.SignImportUploadPartsData
@@ -603,6 +618,7 @@ import sh.liaison.core.contract.UpdateMailDraftRequest
 import sh.liaison.core.contract.UpdateMcpManagerConnectionRequest
 import sh.liaison.core.contract.UpdateMcpManagerConnectionResponse
 import sh.liaison.core.contract.UpdateMemoryRequest
+import sh.liaison.core.contract.UpdateNotificationSettingsRequest
 import sh.liaison.core.contract.UpdateOrgRequest
 import sh.liaison.core.contract.UpdateOrgResponse
 import sh.liaison.core.contract.UpdateProjectRequest
@@ -614,6 +630,7 @@ import sh.liaison.core.contract.UpdateTaskRequest
 import sh.liaison.core.contract.UpdateThreadStateRequest
 import sh.liaison.core.contract.UpdateThreadStateResponse
 import sh.liaison.core.contract.UploadCallChunkData
+import sh.liaison.core.contract.ValidateInviteData
 import sh.liaison.core.contract.VerifyClientActionCodeRequest
 import sh.liaison.core.contract.VerifyContactAddressRequest
 import sh.liaison.core.contract.VerifyKnowledgeDocumentRequest
@@ -4927,6 +4944,82 @@ class LiaisonApi(
     /** A dashboard's filter values as the routes read them: `f.<filterId>=value`, one pair per value. */
     private fun filterQuery(filters: Map<String, List<String>>): List<Pair<String, String>> =
         filters.entries.sortedBy { it.key }.flatMap { (id, values) -> values.map { "f.$id" to it } }
+
+    // ---- Join, password reset, two-step verification (auth/native-contract.ts) -------------
+
+    /** Whether an invitation is still good; a 404 [ApiError.Http] when it is not. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun validateInvite(token: String, traceId: String = TraceId.next()): ValidateInviteData =
+        data(send(Routes.validateInvite, path = mapOf("token" to token), traceId = traceId))
+
+    /** Accept an invitation (`inviteToken` + `name`): the new member's session. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun joinWithInvite(body: JoinWithInviteRequest, traceId: String = TraceId.next()): RefreshSessionData =
+        data(send(Routes.joinWithInvite, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun requestPasswordReset(body: RequestPasswordResetRequest, traceId: String = TraceId.next()): LogoutData =
+        data(send(Routes.requestPasswordReset, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun confirmPasswordReset(body: ConfirmPasswordResetRequest, traceId: String = TraceId.next()): LogoutData =
+        data(send(Routes.confirmPasswordReset, body = encode(body), traceId = traceId))
+
+    /** [reset] starts over (`?reset=true`), dropping a setup still pending. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun setupTotp(body: SetupTotpRequest, reset: Boolean = false, traceId: String = TraceId.next()): SetupTotpData =
+        data(send(Routes.setupTotp, query = if (reset) listOf("reset" to "true") else emptyList(), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun confirmTotp(body: ConfirmTotpRequest, traceId: String = TraceId.next()): LogoutData =
+        data(send(Routes.confirmTotp, body = encode(body), traceId = traceId))
+
+    // ---- Settings > Notifications (notifications/native-contract.ts) ----------------------
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getNotificationSettings(traceId: String = TraceId.next()): GetNotificationSettingsData =
+        data(send(Routes.getNotificationSettings, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun updateNotificationSettings(body: UpdateNotificationSettingsRequest, traceId: String = TraceId.next()): GetNotificationSettingsData =
+        data(send(Routes.updateNotificationSettings, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getNotificationConversations(traceId: String = TraceId.next()): GetNotificationConversationsData =
+        data(send(Routes.getNotificationConversations, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getOnCall(traceId: String = TraceId.next()): GetOnCallData =
+        data(send(Routes.getOnCall, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun setOnCall(body: SetOnCallRequest, traceId: String = TraceId.next()): GetOnCallData =
+        data(send(Routes.setOnCall, body = encode(body), traceId = traceId))
+
+    // ---- Sidebar, connection settings, discussions, Google client ----------------------------
+
+    /** Replace the apps hidden from one's own Work list (Settings > Sidebar). */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun setOwnHiddenApps(body: SetOwnHiddenAppsRequest, traceId: String = TraceId.next()): SetOwnHiddenAppsData =
+        data(send(Routes.setOwnHiddenApps, body = encode(body), traceId = traceId))
+
+    /** A connected account's stored non-secret settings, to prefill its edit form. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getConnectionSettings(id: String, traceId: String = TraceId.next()): GetConnectionSettingsData =
+        data(send(Routes.getConnectionSettings, path = mapOf("id" to id), traceId = traceId))
+
+    /** A record's discussion thread, created on first open (404 `not_found`, 422 `discussion_not_declared`). */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun openEntityDiscussion(body: OpenEntityDiscussionRequest, traceId: String = TraceId.next()): OpenCompanyDiscussionData =
+        data(send(Routes.openEntityDiscussion, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getGoogleIntegration(traceId: String = TraceId.next()): RemoveGoogleIntegrationData =
+        data(send(Routes.getGoogleIntegration, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun removeGoogleIntegration(traceId: String = TraceId.next()): RemoveGoogleIntegrationData =
+        data(send(Routes.removeGoogleIntegration, traceId = traceId))
 
     companion object {
         const val NATIVE_HEADER: String = "X-Liaison-Native"

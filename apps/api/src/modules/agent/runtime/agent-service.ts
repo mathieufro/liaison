@@ -172,6 +172,7 @@ import {
   withFalseApprovalGuard,
 } from "~/modules/agent/runtime/false-approval-guard"
 import { resolveEffectiveAgentModel } from "~/modules/agent/runtime/model-override"
+import { refusalContent } from "~/modules/agent/runtime/native-app-copy"
 import { connectionClaimVerdict } from "~/modules/agent/runtime/open-cards"
 import { persistAgentTurn } from "~/modules/agent/runtime/persist-agent-turn"
 import { failureContextRequiredScopes } from "~/modules/agent/runtime/reinvoke"
@@ -1244,6 +1245,11 @@ interface RunAgentChatParams {
    */
   clientSurface?: ClientSurface
   /**
+   * The turn comes from the iOS or Android app (native token mode, S14): its
+   * context and its credit refusals carry no purchase guidance (native-app-copy.ts).
+   */
+  nativeApp?: boolean
+  /**
    * Share anyway: act as `agentId` at exactly `effectiveScope` instead of the
    * scope the room floor would give. Checked against a fresh `ceiling ∩
    * requester grants` and the actor's scopes; an entry outside either, or an
@@ -2009,7 +2015,12 @@ async function runAgentChatTurn(
           orgId,
           userId: actor.userId,
           threadId,
-          content: creditCheck.reason ?? "Out of agent usage",
+          content: refusalContent(
+            creditCheck.reason,
+            creditCheck.billingCode === PAYMENT_REQUIRED_CODE ||
+              creditCheck.billingCode === OUT_OF_CREDITS_CODE,
+            params.nativeApp === true,
+          ),
           authorType: "system",
           // The turn ends here, refused: the person who started it is told
           // like any other end of their turn (an agent's ask is not theirs).
@@ -2876,6 +2887,7 @@ async function runAgentChatTurn(
     actor,
     currentView,
     ...(params.clientSurface ? { clientSurface: params.clientSurface } : {}),
+    ...(params.nativeApp ? { nativeApp: true } : {}),
     appNames,
     discoveredTools,
     // The request's own apps: their anchored skills come first. Only a demo

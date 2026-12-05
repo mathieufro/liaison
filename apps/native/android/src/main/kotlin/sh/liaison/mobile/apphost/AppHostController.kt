@@ -99,6 +99,8 @@ class AppHostController(
     private val storage: AppHostStorage? = null,
     /** Bridges and loads a view (seam for tests: Robolectric has no web message listener). */
     private val attach: (WebView, AppHostWebEvents) -> (String) -> Unit = AppHostWebView::attach,
+    /** Opens a record's discussion (a discussion anchor); null: the anchor offers nothing. */
+    private val discussions: sh.liaison.core.apphost.EntityDiscussions? = null,
 ) : AppHostChrome, AppHostWebEvents {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val _phase = MutableStateFlow(AppHostPhase.LOADING)
@@ -107,12 +109,34 @@ class AppHostController(
 
     /** The frame's reported content height (inline frames size to it). */
     val height: StateFlow<Double> = _height.asStateFlow()
+    private val _empty = MutableStateFlow(false)
+
+    /** The view drew nothing once it settled: the screen says so instead of a blank page. */
+    val empty: StateFlow<Boolean> = _empty.asStateFlow()
     /** The one open approval dialog (ACS-1: never replaced while open, taps bound to its content). */
     private val gate = ApprovalConfirmGate(clock)
     private val _decision = MutableStateFlow<ApprovalPrompt?>(null)
 
     /** The approval dialog to draw, or null. */
     val decision: StateFlow<ApprovalPrompt?> = _decision.asStateFlow()
+
+    private val _discussion = MutableStateFlow<sh.liaison.core.apphost.DiscussionAnchor?>(null)
+
+    /** The record's discussion the frame shows (its Discussion action), or null. */
+    val discussion: StateFlow<sh.liaison.core.apphost.DiscussionAnchor?> = _discussion.asStateFlow()
+
+    /** The Discussion action: the record's thread opens (created the first time); a refusal is a toast. */
+    fun openDiscussion() {
+        val anchor = _discussion.value ?: return
+        val client = discussions ?: return
+        scope.launch {
+            when (val r = runCatching { client.open(anchor) }.getOrNull()) {
+                is sh.liaison.core.apphost.DiscussionOpen.Thread -> navigation.navigate("/threads/${r.threadId}")
+                is sh.liaison.core.apphost.DiscussionOpen.Refused -> _toasts.tryEmit((sh.liaison.mobile.appsettings.catalogString(context, r.problem.key) ?: r.problem.key) to "error")
+                null -> _toasts.tryEmit((sh.liaison.mobile.appsettings.catalogString(context, "native.discussion.notVisible") ?: "") to "error")
+            }
+        }
+    }
 
     private val _title = MutableStateFlow<String?>(null)
 
@@ -155,6 +179,7 @@ class AppHostController(
             return
         }
         _phase.value = AppHostPhase.LOADING
+        _empty.value = false
         session?.close()
         val listener = object : FrameSessionListener {
             override fun onReady() {
@@ -164,6 +189,10 @@ class AppHostController(
 
             override fun onHeight(height: Double) {
                 _height.value = height
+            }
+
+            override fun onEmpty(empty: Boolean) {
+                _empty.value = empty
             }
 
             override fun onMissingExport() {
@@ -178,6 +207,10 @@ class AppHostController(
 
             override fun onSlotAnchor(anchor: sh.liaison.core.apphost.SlotAnchor) {
                 scope.launch { navigation.openSlot(anchor) }
+            }
+
+            override fun onDiscussionAnchor(anchor: sh.liaison.core.apphost.DiscussionAnchor?) {
+                _discussion.value = anchor.takeIf { discussions != null }
             }
         }
         val dispatcher = AppHostDispatcher(frame, FrameCallState(entities), http, kernel, this, storage)

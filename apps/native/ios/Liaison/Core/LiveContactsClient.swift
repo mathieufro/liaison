@@ -216,6 +216,11 @@ final class LiveContactsClient: ContactsClient {
         }
     }
 
+    func toggleGroup(groupId: String, contactIds: [String], isMember: Bool) async throws(CoreFailure) {
+        let groups = ContactGroupsClient(api: api)
+        _ = try await call { try await groups.toggle(contactIds: contactIds, groupId: groupId, isMember: isMember) }
+    }
+
     func mergeContacts(sourceId: String, targetId: String) async throws(CoreFailure) -> ContactDetail {
         let api = api
         let merged = try await call {
@@ -347,9 +352,23 @@ final class LiveContactsClient: ContactsClient {
         }
     }
 
-    func endPortalAccess(companyId: String) async throws(CoreFailure) {
-        let api = api
-        _ = try await call { try await api.endPortalAccess(id: companyId, body: EndPortalAccessRequest(reason: nil), traceId: trace()) }
+    func fetchPortalSignIn(companyId: String) async -> Bool? {
+        try? await PortalAdminClient(api: api).signInRequired(companyId: companyId)?.boolValue
+    }
+
+    func portal(_ act: PortalAct, companyId: String) async throws(CoreFailure) -> PortalMessage {
+        let portal = PortalAdminClient(api: api)
+        let line = try await call { () async throws -> PortalLine in
+            switch act {
+            case .invite(let name, let email): try await portal.invite(companyId: companyId, name: name, email: email)
+            case .remove(let userId, let name): try await portal.remove(companyId: companyId, userId: userId, name: name)
+            case .resetTotp(let userId, let name): try await portal.resetTotp(companyId: companyId, userId: userId, name: name)
+            case .requireTotp(let on): try await portal.setRequireTotp(companyId: companyId, require: on)
+            case .end(let reason): try await portal.end(companyId: companyId, reason: reason)
+            case .restore: try await portal.restore(companyId: companyId)
+            }
+        }
+        return PortalMessage(key: line.key, values: line.args)
     }
 
     // ---- mapping -------------------------------------------------------------------
@@ -407,6 +426,7 @@ final class LiveContactsClient: ContactsClient {
             id: c.id, name: c.name, domain: c.domain, description: c.description_, peopleCount: Int(c.peopleCount),
             mainContactId: c.mainContactId,
             visibility: c.aclUserIds.isEmpty && c.aclRoleIds.isEmpty ? visibility(c.orgAccess, orgWide: c.orgWide?.boolValue) : .shared,
-            dealTitle: c.openDeal?.title, dealStage: c.openDeal?.stage, closed: c.closedAt != nil, createdAt: c.createdAt)
+            dealTitle: c.openDeal?.title, dealStage: c.openDeal?.stage, closed: c.closedAt != nil, createdAt: c.createdAt,
+            portalEnded: c.portalEndedAt != nil)
     }
 }

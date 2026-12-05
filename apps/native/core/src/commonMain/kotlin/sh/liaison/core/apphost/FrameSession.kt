@@ -5,6 +5,7 @@ import io.ktor.utils.io.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -66,6 +67,10 @@ class AppHostMetrics(val openedAt: Long) {
 
     /** The last content height the frame reported (0: nothing drawn yet). */
     var height: Double = 0.0
+        internal set
+
+    /** The view drew nothing, as it last said (`height.empty`); false until it says so. */
+    var empty: Boolean = false
         internal set
 
     /** The bundle has no such view (the chrome's "missing view" notice). */
@@ -138,6 +143,13 @@ interface FrameSessionListener {
 
     fun onHeight(height: Double) {}
 
+    /**
+     * The view drew nothing for [FrameSession.EMPTY_SETTLE_MS] after it started, with no host
+     * call left to answer ([empty] true: a screen of its own says so instead of a blank page),
+     * or it drew something again ([empty] false).
+     */
+    fun onEmpty(empty: Boolean) {}
+
     fun onMissingExport() {}
 
     /** The bundle could not be loaded (offline, refused token): the chrome's error view. */
@@ -150,7 +162,17 @@ interface FrameSessionListener {
      * Shipment tab): the phone opens it as a pushed screen (D30), once per anchor.
      */
     fun onSlotAnchor(anchor: SlotAnchor) {}
+
+    /**
+     * The record's discussion the frame shows now ([anchor]), or none any more (null): the
+     * chrome offers a "Discussion" action that opens its thread ([EntityDiscussions.open]).
+     * The latest visible anchor wins; its removal clears it.
+     */
+    fun onDiscussionAnchor(anchor: DiscussionAnchor?) {}
 }
+
+/** A discussion anchor the frame showed: the record [entityType] [entityId] of [app]. */
+data class DiscussionAnchor(val app: String, val entityType: String, val entityId: String)
 
 /** A slot anchor the frame showed: [app]'s contribution [contribution] to [slot], for [entityId]. */
 data class SlotAnchor(val slot: String, val app: String, val contribution: String, val entityId: String) {
@@ -209,12 +231,16 @@ class FrameSession(
     /** The slot anchors already opened (an anchor opens its contribution once, while it lives). */
     private val anchorsOpened = mutableSetOf<Long>()
 
+    /** The discussion anchor offered now, by its frame id (one at a time: the latest visible). */
+    private var discussionAnchor: Pair<Long, DiscussionAnchor>? = null
+
     /**
      * A visible slot anchor opens its contribution once: only a contribution to one
      * of this app's own slots (as the web page draws), for a record, at most [MAX_ANCHORS] live.
      * A discussion anchor is not drawn on the phone yet.
      */
     private fun anchor(message: FrameMessage.Anchor) {
+        message.discussion?.let { return discussion(message.id, message.visible, it) }
         val target = message.slot ?: return
         if (!message.visible || message.id in anchorsOpened) return
         if (!target.slot.startsWith("${frame.app}.")) return
@@ -222,6 +248,24 @@ class FrameSession(
         if (anchorsOpened.size >= MAX_ANCHORS) return
         anchorsOpened.add(message.id)
         listener.onSlotAnchor(SlotAnchor(target.slot, target.app, target.contribution, entityId))
+    }
+
+    /** A discussion anchor shown or hidden: the chrome's Discussion action follows the latest visible one. */
+    private fun discussion(id: Long, visible: Boolean, target: FrameDiscussionTarget) {
+        if (visible) {
+            val anchor = DiscussionAnchor(frame.app, target.entityType, target.entityId)
+            if (discussionAnchor?.second == anchor && discussionAnchor?.first == id) return
+            discussionAnchor = id to anchor
+            listener.onDiscussionAnchor(anchor)
+        } else {
+            clearDiscussion(id)
+        }
+    }
+
+    private fun clearDiscussion(id: Long) {
+        if (discussionAnchor?.first != id) return
+        discussionAnchor = null
+        listener.onDiscussionAnchor(null)
     }
 
     /** One post of the host page, as the web view handed it over. */
@@ -248,7 +292,10 @@ class FrameSession(
             // Host API 1.6: an error the frame caught is counted.
             is FrameMessage.FrameError -> metrics.frameErrors++
             is FrameMessage.Anchor -> anchor(message)
-            is FrameMessage.AnchorRemove -> anchorsOpened.remove(message.id)
+            is FrameMessage.AnchorRemove -> {
+                anchorsOpened.remove(message.id)
+                clearDiscussion(message.id)
+            }
             is FrameMessage.Height -> {
                 val height = message.height.coerceIn(0.0, 20_000.0)
                 metrics.height = height
@@ -257,6 +304,37 @@ class FrameSession(
                     listener.onFirstRender()
                 }
                 listener.onHeight(height)
+                message.empty?.let(::contentEmpty)
+            }
+        }
+    }
+
+    private var emptyJob: Job? = null
+    private var saidEmpty = false
+
+    /**
+     * What the view drew changed. Empty counts only once it held for [EMPTY_SETTLE_MS] with no
+     * call in flight (a panel loading its rows draws nothing yet); drawing anything ends it at once.
+     */
+    private fun contentEmpty(empty: Boolean) {
+        metrics.empty = empty
+        emptyJob?.cancel()
+        emptyJob = null
+        if (!empty) {
+            if (saidEmpty) {
+                saidEmpty = false
+                listener.onEmpty(false)
+            }
+            return
+        }
+        if (saidEmpty || metrics.initAt == null) return
+        emptyJob = scope.launch {
+            do {
+                delay(EMPTY_SETTLE_MS)
+            } while (metrics.pending.isNotEmpty())
+            if (!closed && metrics.empty && !saidEmpty) {
+                saidEmpty = true
+                listener.onEmpty(true)
             }
         }
     }
@@ -302,6 +380,7 @@ class FrameSession(
         subscriptions.values.forEach { it() }
         subscriptions.clear()
         initJob?.cancel()
+        emptyJob?.cancel()
         val inFlight = callJobs.filter { it.isActive }
         callJobs.clear()
         if (inFlight.isEmpty()) {
@@ -476,5 +555,8 @@ class FrameSession(
 
         /** The most slot anchors one frame opens (the web page's `MAX_ANCHORS`). */
         const val MAX_ANCHORS: Int = 20
+
+        /** How long a view must stay empty, its calls answered, before the chrome says so. */
+        const val EMPTY_SETTLE_MS: Long = 1_200
     }
 }

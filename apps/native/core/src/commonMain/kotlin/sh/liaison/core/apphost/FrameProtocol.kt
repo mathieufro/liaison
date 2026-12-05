@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.longOrNull
@@ -35,7 +36,8 @@ sealed interface FrameMessage {
 
     data class Unsubscribe(val subscription: Long) : FrameMessage
 
-    data class Height(val height: Double) : FrameMessage
+    /** [empty]: the view drew nothing (host page 1.6+ says so; null from an older page). */
+    data class Height(val height: Double, val empty: Boolean? = null) : FrameMessage
 
     /** An error the frame runtime caught (host API 1.6), counted in [AppHostMetrics.frameErrors]. */
     data class FrameError(val message: String) : FrameMessage
@@ -43,9 +45,15 @@ sealed interface FrameMessage {
     /**
      * `anchor` (host API 1.6): a place in the frame where the page draws what the frame cannot.
      * [slot]: another app's contribution to one of the frame app's slots (the phone opens it as a
-     * pushed screen, D30); null: the record's discussion, not drawn on the phone yet.
+     * pushed screen, D30); [discussion]: the record's discussion (the phone offers it as a
+     * "Discussion" action that opens its thread). At most one of the two.
      */
-    data class Anchor(val id: Long, val visible: Boolean, val slot: FrameSlotTarget?) : FrameMessage
+    data class Anchor(
+        val id: Long,
+        val visible: Boolean,
+        val slot: FrameSlotTarget?,
+        val discussion: FrameDiscussionTarget? = null,
+    ) : FrameMessage
 
     /** `anchorRemove`: the anchor is gone (its component unmounted). */
     data class AnchorRemove(val id: Long) : FrameMessage
@@ -53,6 +61,9 @@ sealed interface FrameMessage {
     /** The `@liaison/app-ui` string bridge (`ctx-iframe.ts`): toast and openTab are calls, closeTab chrome. */
     data class Legacy(val method: HostMethod?, val args: List<JsonElement>, val closeTab: Boolean = false) : FrameMessage
 }
+
+/** What a discussion anchor names: one record of the frame's own app, by its kind and id. */
+data class FrameDiscussionTarget(val entityType: String, val entityId: String)
 
 /** What a slot anchor names: [app]'s contribution [contribution] to [slot], for the record [entityId]. */
 data class FrameSlotTarget(val slot: String, val app: String, val contribution: String, val entityId: String?)
@@ -99,7 +110,8 @@ object FrameProtocol {
             "unsubscribe" -> FrameMessage.Unsubscribe(obj.safeInteger("subscription") ?: return null)
             "height" -> {
                 val height = (obj["height"] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull ?: return null
-                if (height.isFinite()) FrameMessage.Height(height) else null
+                val empty = (obj["empty"] as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull
+                if (height.isFinite()) FrameMessage.Height(height, empty) else null
             }
             "frameError" -> FrameMessage.FrameError(obj.string("message")?.take(500) ?: return null)
             "anchor" -> {
@@ -113,7 +125,15 @@ object FrameProtocol {
                 } else {
                     null
                 }
-                FrameMessage.Anchor(id, visible, slot)
+                // Protocol.ts `parseAnchor`: an identifier-safe kind and an id of 1 to 200 characters.
+                val discussion = if (obj.string("target") == "discussion") {
+                    val entityType = obj.string("entityType")?.takeIf { ANCHOR_NAME.matches(it) } ?: return null
+                    val entityId = obj.string("entityId")?.takeIf { it.isNotEmpty() && it.length <= 200 } ?: return null
+                    FrameDiscussionTarget(entityType, entityId)
+                } else {
+                    null
+                }
+                FrameMessage.Anchor(id, visible, slot, discussion)
             }
             "anchorRemove" -> FrameMessage.AnchorRemove(obj.safeInteger("id") ?: return null)
             else -> null

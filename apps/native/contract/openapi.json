@@ -33137,6 +33137,57 @@
         "summary": "Delete this workspace and my account, for the admin who is its only member, confirmed by the emailed code or the password (as for POST /api/auth/account/delete). Liaison Cloud: closed now, deleted at `deleteAfter` (show that date). Self-hosted: the deletion starts now (`deleting`) and the session ends with it. Code refusals as for POST /api/auth/account/delete."
       }
     },
+    "/api/auth/invites/{token}/validate": {
+      "get": {
+        "operationId": "validateInvite",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "maxLength": 256,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "valid": {
+                          "const": true,
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "valid"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [],
+        "summary": "Whether an invitation link is still good (not accepted, not expired, and for this server's host), before the join form. Any other answer is a 404."
+      }
+    },
     "/api/auth/login": {
       "post": {
         "operationId": "login",
@@ -33506,6 +33557,199 @@
         "summary": "Redeem the emailed code or link (a session, a TOTP challenge, or a handoff to confirm), or a native app's one-time Cloud token with `{challengeId, token, codeVerifier}`: the verifier must hash (S256) to the code challenge the token was minted for, and is refused for any other challenge. Every refusal is the same 401."
       }
     },
+    "/api/auth/password-reset/confirm": {
+      "post": {
+        "operationId": "confirmPasswordReset",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "newPassword": {
+                    "maxLength": 128,
+                    "minLength": 8,
+                    "type": "string"
+                  },
+                  "token": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token",
+                  "newPassword"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [],
+        "summary": "Set a new password with the emailed link's token (8 to 128 characters). 400: the link is invalid or expired; 429: too many attempts. Every session of the account ends."
+      }
+    },
+    "/api/auth/password-reset/request": {
+      "post": {
+        "operationId": "requestPasswordReset",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "email": {
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                    "type": "string"
+                  },
+                  "orgSlug": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "EMAIL_PROVIDER_UNAVAILABLE"
+                          ],
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "minimum": {
+                          "type": "string"
+                        },
+                        "workspaceDeletion": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "afterDays": {
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "type": "integer"
+                                },
+                                "timing": {
+                                  "const": "deferred",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing",
+                                "afterDays"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "properties": {
+                                "timing": {
+                                  "const": "immediate",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing"
+                              ],
+                              "type": "object"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "code"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Error envelope, error.code one of: EMAIL_PROVIDER_UNAVAILABLE"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [],
+        "summary": "Email a password reset link. The answer is the same whether or not the address exists; 403 `EMAIL_PROVIDER_UNAVAILABLE`: this server cannot send mail now (the same for every address); 429: too many requests."
+      }
+    },
     "/api/auth/refresh": {
       "post": {
         "operationId": "refreshSession",
@@ -33635,6 +33879,236 @@
         "summary": "Rotate the refresh token for a new access token. The presented token is spent."
       }
     },
+    "/api/auth/register": {
+      "post": {
+        "operationId": "joinWithInvite",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "email": {
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                    "type": "string"
+                  },
+                  "inviteToken": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "password": {
+                    "maxLength": 128,
+                    "minLength": 8,
+                    "type": "string"
+                  },
+                  "setupToken": {
+                    "maxLength": 256,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "accessToken": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "refreshToken": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "accessToken"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [],
+        "summary": "Accept an invitation: `{inviteToken, name}` creates the account (passwordless: the invitation proved the address) and signs it in. 400: the invitation is invalid, expired or spent, or its address already has an account; 429: too many attempts."
+      }
+    },
+    "/api/auth/totp/confirm": {
+      "post": {
+        "operationId": "confirmTotp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "code": {
+                    "maxLength": 6,
+                    "minLength": 6,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Finish two-step verification with a code from the authenticator. 400: wrong code or no setup in progress; 429: too many attempts. A session that had to enroll refreshes for its full access."
+      }
+    },
+    "/api/auth/totp/setup": {
+      "post": {
+        "operationId": "setupTotp",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "reset",
+            "required": false,
+            "schema": {
+              "enum": [
+                "true"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "currentPassword": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "stepUpCode": {
+                    "maxLength": 6,
+                    "minLength": 6,
+                    "pattern": "^\\d+$",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "otpauthUri": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "recoveryCodes": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "secret": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "secret",
+                        "otpauthUri"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Start two-step verification, confirmed by the emailed code (POST /api/auth/totp/step-up, no purpose) or the password: the authenticator secret, its otpauth URI and, on a fresh start, the recovery codes (shown once). A setup still pending answers its secret again without codes; `?reset=true` starts over. Allowed for a session that must enroll first. A wrong code is a 422."
+      }
+    },
     "/api/auth/totp/step-up": {
       "post": {
         "operationId": "requestStepUpCode",
@@ -33645,7 +34119,8 @@
                 "properties": {
                   "purpose": {
                     "enum": [
-                      "account_delete"
+                      "account_delete",
+                      "mailbox_reset"
                     ],
                     "type": "string"
                   }
@@ -33700,7 +34175,7 @@
             "bearer": []
           }
         ],
-        "summary": "Email a 6-digit confirmation code for a sensitive action (`purpose: account_delete` for account and workspace deletion). Within the purpose's cooldown no new code is sent."
+        "summary": "Email a 6-digit confirmation code for a sensitive action: no purpose for a two-step verification change (POST /api/auth/totp/setup), `account_delete` for account and workspace deletion, `mailbox_reset` for POST /api/mailbox-keys/reset. A code confirms only its own purpose. Within the purpose's cooldown no new code is sent."
       }
     },
     "/api/auth/totp/verify": {
@@ -37976,6 +38451,64 @@
           }
         ],
         "summary": "Disconnects an account (an org account: its connection's admins only)."
+      }
+    },
+    "/api/connections/{id}/settings": {
+      "get": {
+        "operationId": "getConnectionSettings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "settings": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "settings"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The non-secret settings a connected account stores (hosts, ports, username), to prefill its edit form; a password-type field is never sent back. A personal account only to its owner (404 otherwise); an org account only with the connection's admin scope (403)."
       }
     },
     "/api/contacts": {
@@ -94799,6 +95332,297 @@
         "summary": "The badge count plus, of the settle keys the phone's delivered notifications carry, the ones now read or resolved: the app withdraws exactly those and keeps the rest."
       }
     },
+    "/api/notifications/conversations": {
+      "get": {
+        "operationId": "getNotificationConversations",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "allPosts": {
+                          "items": {
+                            "properties": {
+                              "threadId": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "type": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "threadId",
+                              "title",
+                              "type"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "muted": {
+                          "items": {
+                            "properties": {
+                              "threadId": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "type": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "threadId",
+                              "title",
+                              "type"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "muted",
+                        "allPosts"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The conversations one muted and the channels one set to every post, read under one's own access (a conversation no longer visible drops out). Changed through PATCH /api/threads/:threadId/state."
+      }
+    },
+    "/api/notifications/on-call": {
+      "get": {
+        "operationId": "getOnCall",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "canEdit": {
+                          "type": "boolean"
+                        },
+                        "members": {
+                          "items": {
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "onCall": {
+                          "items": {
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "source": {
+                          "enum": [
+                            "list",
+                            "admins",
+                            "nobody"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "source",
+                        "onCall",
+                        "canEdit",
+                        "members"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Who is on call for incidents. Every member may read it."
+      },
+      "put": {
+        "operationId": "setOnCall",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "userIds": {
+                    "items": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    "maxItems": 200,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "userIds"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "canEdit": {
+                          "type": "boolean"
+                        },
+                        "members": {
+                          "items": {
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "onCall": {
+                          "items": {
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "source": {
+                          "enum": [
+                            "list",
+                            "admins",
+                            "nobody"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "source",
+                        "onCall",
+                        "canEdit",
+                        "members"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set who is on call (admins only, 403 otherwise); an empty list puts the admins back on call. 400: someone is not an active member."
+      }
+    },
     "/api/notifications/receipts": {
       "post": {
         "operationId": "postNotificationReceipt",
@@ -95110,6 +95934,598 @@
           }
         ],
         "summary": "Report what became of a push on this device, authorized by its receipt credential (`Authorization: Bearer lnr_...`), never a session. The server keeps the strongest outcome (received < shown < suppressed) and answers it. 404: no delivery of it to this device."
+      }
+    },
+    "/api/notifications/settings": {
+      "get": {
+        "operationId": "getNotificationSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "approvalReminder": {
+                          "enum": [
+                            "daily",
+                            "every_3_days",
+                            "weekly",
+                            "off"
+                          ],
+                          "type": "string"
+                        },
+                        "channels": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "defaults": {
+                          "additionalProperties": {
+                            "additionalProperties": {
+                              "type": "boolean"
+                            },
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          },
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "type": "object"
+                        },
+                        "digestCadence": {
+                          "enum": [
+                            "immediate",
+                            "hourly",
+                            "daily",
+                            "off"
+                          ],
+                          "type": "string"
+                        },
+                        "grid": {
+                          "additionalProperties": {
+                            "additionalProperties": {
+                              "type": "boolean"
+                            },
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          },
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "type": "object"
+                        },
+                        "groups": {
+                          "items": {
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "labelKey": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "label",
+                              "labelKey"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "kindModes": {
+                          "additionalProperties": {
+                            "enum": [
+                              "interrupt",
+                              "inbox",
+                              "off"
+                            ],
+                            "type": "string"
+                          },
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "type": "object"
+                        },
+                        "mutedGroups": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "sections": {
+                          "items": {
+                            "properties": {
+                              "groups": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "labelKey": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "label",
+                              "labelKey",
+                              "groups"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "workHours": {
+                          "properties": {
+                            "days": {
+                              "items": {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer"
+                              },
+                              "type": "array"
+                            },
+                            "end": {
+                              "type": "string"
+                            },
+                            "explicit": {
+                              "type": "boolean"
+                            },
+                            "quiet": {
+                              "type": "boolean"
+                            },
+                            "start": {
+                              "type": "string"
+                            },
+                            "timezone": {
+                              "type": "string"
+                            },
+                            "timezoneSource": {
+                              "enum": [
+                                "user",
+                                "org",
+                                "unknown"
+                              ],
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "start",
+                            "end",
+                            "days",
+                            "timezone",
+                            "explicit",
+                            "timezoneSource",
+                            "quiet"
+                          ],
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "channels",
+                        "groups",
+                        "sections",
+                        "grid",
+                        "defaults",
+                        "workHours",
+                        "digestCadence",
+                        "approvalReminder",
+                        "mutedGroups",
+                        "kindModes"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The signed-in person's notification settings: each kind's mode (interrupt, inbox only, off) by section, the channel grid behind it, work hours, the digest cadence and the approval reminder."
+      },
+      "patch": {
+        "operationId": "updateNotificationSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "approvalReminder": {
+                    "enum": [
+                      "daily",
+                      "every_3_days",
+                      "weekly",
+                      "off"
+                    ],
+                    "type": "string"
+                  },
+                  "detectedTimezone": {
+                    "type": "string"
+                  },
+                  "digestCadence": {
+                    "enum": [
+                      "immediate",
+                      "hourly",
+                      "daily",
+                      "off"
+                    ],
+                    "type": "string"
+                  },
+                  "grid": {
+                    "additionalProperties": {
+                      "additionalProperties": {
+                        "type": "boolean"
+                      },
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    },
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "type": "object"
+                  },
+                  "mutedGroups": {
+                    "additionalProperties": {
+                      "type": "boolean"
+                    },
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "type": "object"
+                  },
+                  "timezone": {
+                    "type": "string"
+                  },
+                  "workHours": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "days": {
+                        "items": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        "maxItems": 7,
+                        "type": "array"
+                      },
+                      "end": {
+                        "type": "string"
+                      },
+                      "explicit": {
+                        "type": "boolean"
+                      },
+                      "start": {
+                        "type": "string"
+                      },
+                      "timezone": {
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "approvalReminder": {
+                          "enum": [
+                            "daily",
+                            "every_3_days",
+                            "weekly",
+                            "off"
+                          ],
+                          "type": "string"
+                        },
+                        "channels": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "defaults": {
+                          "additionalProperties": {
+                            "additionalProperties": {
+                              "type": "boolean"
+                            },
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          },
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "type": "object"
+                        },
+                        "digestCadence": {
+                          "enum": [
+                            "immediate",
+                            "hourly",
+                            "daily",
+                            "off"
+                          ],
+                          "type": "string"
+                        },
+                        "grid": {
+                          "additionalProperties": {
+                            "additionalProperties": {
+                              "type": "boolean"
+                            },
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          },
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "type": "object"
+                        },
+                        "groups": {
+                          "items": {
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "labelKey": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "label",
+                              "labelKey"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "kindModes": {
+                          "additionalProperties": {
+                            "enum": [
+                              "interrupt",
+                              "inbox",
+                              "off"
+                            ],
+                            "type": "string"
+                          },
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "type": "object"
+                        },
+                        "mutedGroups": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "sections": {
+                          "items": {
+                            "properties": {
+                              "groups": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "labelKey": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "label",
+                              "labelKey",
+                              "groups"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "workHours": {
+                          "properties": {
+                            "days": {
+                              "items": {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer"
+                              },
+                              "type": "array"
+                            },
+                            "end": {
+                              "type": "string"
+                            },
+                            "explicit": {
+                              "type": "boolean"
+                            },
+                            "quiet": {
+                              "type": "boolean"
+                            },
+                            "start": {
+                              "type": "string"
+                            },
+                            "timezone": {
+                              "type": "string"
+                            },
+                            "timezoneSource": {
+                              "enum": [
+                                "user",
+                                "org",
+                                "unknown"
+                              ],
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "start",
+                            "end",
+                            "days",
+                            "timezone",
+                            "explicit",
+                            "timezoneSource",
+                            "quiet"
+                          ],
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "channels",
+                        "groups",
+                        "sections",
+                        "grid",
+                        "defaults",
+                        "workHours",
+                        "digestCadence",
+                        "approvalReminder",
+                        "mutedGroups",
+                        "kindModes"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "VALIDATION_ERROR"
+                          ],
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "minimum": {
+                          "type": "string"
+                        },
+                        "workspaceDeletion": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "afterDays": {
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "type": "integer"
+                                },
+                                "timing": {
+                                  "const": "deferred",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing",
+                                "afterDays"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "properties": {
+                                "timing": {
+                                  "const": "immediate",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing"
+                              ],
+                              "type": "object"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "code"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Error envelope, error.code one of: VALIDATION_ERROR"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change any subset of one's own settings (a grid cell, a kind muted, work hours, the cadence, the reminder); answers the whole settings as GET does. 400 `VALIDATION_ERROR`: an unknown group or channel, a bad time, day or timezone."
       }
     },
     "/api/org": {
@@ -112786,6 +114202,134 @@
         "summary": "Change the organisation's call settings (admins)."
       }
     },
+    "/api/settings/integrations/google": {
+      "delete": {
+        "operationId": "removeGoogleIntegration",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "clientIdHint": {
+                          "type": "string"
+                        },
+                        "configurationSource": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "org",
+                                "deployment"
+                              ],
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "configured": {
+                          "type": "boolean"
+                        },
+                        "provider": {
+                          "const": "google",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "provider",
+                        "configured",
+                        "configurationSource"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove the workspace's own Google client (the server's default applies again, if any); answers the summary as GET does. Org admins only (403 otherwise)."
+      },
+      "get": {
+        "operationId": "getGoogleIntegration",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "clientIdHint": {
+                          "type": "string"
+                        },
+                        "configurationSource": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "org",
+                                "deployment"
+                              ],
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "configured": {
+                          "type": "boolean"
+                        },
+                        "provider": {
+                          "const": "google",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "provider",
+                        "configured",
+                        "configurationSource"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The workspace's Google client for Gmail and Calendar: where it comes from and its id's tail. Org admins only (kernel:org:admin, 403 otherwise)."
+      }
+    },
     "/api/sharing/members": {
       "get": {
         "operationId": "listShareMembers",
@@ -113740,6 +115284,224 @@
           }
         ],
         "summary": "The caller's 1:1 chat with an agent, created (201) or the existing one (200); 404 personal_agent_missing."
+      }
+    },
+    "/api/threads/entity-discussion": {
+      "post": {
+        "operationId": "openEntityDiscussion",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "app": {
+                    "maxLength": 64,
+                    "pattern": "^[a-z][a-z0-9_-]*$",
+                    "type": "string"
+                  },
+                  "entityId": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "entityType": {
+                    "maxLength": 64,
+                    "pattern": "^[a-z][a-z0-9_-]*$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "app",
+                  "entityType",
+                  "entityId"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "created": {
+                          "type": "boolean"
+                        },
+                        "threadId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "threadId",
+                        "created"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "not_found"
+                          ],
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "minimum": {
+                          "type": "string"
+                        },
+                        "workspaceDeletion": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "afterDays": {
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "type": "integer"
+                                },
+                                "timing": {
+                                  "const": "deferred",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing",
+                                "afterDays"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "properties": {
+                                "timing": {
+                                  "const": "immediate",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing"
+                              ],
+                              "type": "object"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "code"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Error envelope, error.code one of: not_found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "discussion_not_declared"
+                          ],
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "minimum": {
+                          "type": "string"
+                        },
+                        "workspaceDeletion": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "afterDays": {
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "type": "integer"
+                                },
+                                "timing": {
+                                  "const": "deferred",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing",
+                                "afterDays"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "properties": {
+                                "timing": {
+                                  "const": "immediate",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing"
+                              ],
+                              "type": "object"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "code"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Error envelope, error.code one of: discussion_not_declared"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The discussion thread of one record (an add-on's discussion anchor), created the first time it is opened, with the caller enrolled. Needs kernel:threads:read. 404 `not_found`: the record does not exist or the caller cannot see it (nothing is created); 422 `discussion_not_declared`: that kind of record holds no discussion."
       }
     },
     "/api/threads/unread-count": {
@@ -117174,6 +118936,12 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "hiddenSidebarApps": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
                         }
                       },
                       "type": "object"
@@ -117198,6 +118966,76 @@
           }
         ],
         "summary": "The signed-in person's preferences. The apps read `agentMailAccess` (the relayed agent-mail-access switch: enabled, at, and the MAC an ON carries)."
+      }
+    },
+    "/api/user/preferences/hidden-apps": {
+      "put": {
+        "operationId": "setOwnHiddenApps",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "hiddenSidebarApps": {
+                    "items": {
+                      "maxLength": 100,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 100,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "hiddenSidebarApps"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {},
+                      "properties": {
+                        "hiddenSidebarApps": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "hiddenSidebarApps"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Replace the apps hidden from one's own Work list and sidebar (Settings > Sidebar). A display preference, never access: a hidden app still opens from search and links. The person's other devices get it live. Answers the preferences as GET does."
       }
     },
     "/api/users/me": {

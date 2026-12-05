@@ -333,7 +333,11 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
         calendarGraph(navController, { calendarDeps }) { offlineNow }
         mailGraph(navController, { mailDeps }) { offlineNow }
         threadsGraph(navController, threadsDeps) { offlineNow }
-        composable<WorkRoute> { WorkScreen(offline, onSessions = { navController.navigate(SessionsRoute) }, onContacts = { navController.navigate(sh.liaison.mobile.contacts.ContactsRoute) }, onTickets = { navController.navigate(TicketsRoute) }, onCalendar = { navController.navigate(CalendarRoute) }, onMail = { navController.navigate(sh.liaison.mobile.mail.MailRoute) }, onProjects = { navController.navigate(sh.liaison.mobile.projects.ProjectsHomeRoute) }, onKnowledge = if (canKnowledge) ({ navController.navigate(sh.liaison.mobile.knowledge.KnowledgeHomeRoute) }) else null, onDashboards = { navController.navigate(sh.liaison.mobile.dashboards.DashboardsRoute) }, onAgents = { navController.navigate(sh.liaison.mobile.agents.AgentRoute()) }, onHelp = { navController.navigate(sh.liaison.mobile.help.HelpRoute) }) }
+        composable<WorkRoute> {
+            val sidebarHidden by sh.liaison.mobile.you.SidebarStore.hidden.collectAsStateWithLifecycle()
+            LaunchedEffect(workspace) { if (workspace.server.origin !in sidebarHidden) sh.liaison.mobile.you.SidebarStore.load(workspace.server.origin, workspace.connection.api) }
+            WorkScreen(offline, hidden = sidebarHidden[workspace.server.origin].orEmpty(), onSessions = { navController.navigate(SessionsRoute) }, onContacts = { navController.navigate(sh.liaison.mobile.contacts.ContactsRoute) }, onTickets = { navController.navigate(TicketsRoute) }, onCalendar = { navController.navigate(CalendarRoute) }, onMail = { navController.navigate(sh.liaison.mobile.mail.MailRoute) }, onProjects = { navController.navigate(sh.liaison.mobile.projects.ProjectsHomeRoute) }, onKnowledge = if (canKnowledge) ({ navController.navigate(sh.liaison.mobile.knowledge.KnowledgeHomeRoute) }) else null, onDashboards = { navController.navigate(sh.liaison.mobile.dashboards.DashboardsRoute) }, onAgents = { navController.navigate(sh.liaison.mobile.agents.AgentRoute()) }, onHelp = { navController.navigate(sh.liaison.mobile.help.HelpRoute) })
+        }
         helpGraph(navController, workspace.server.origin) { offlineNow }
         knowledgeGraph(navController, { knowledge }, { offlineNow }, actions.onOpenWebPage)
         projectsGraph(navController, workspace, threadsDeps) { offlineNow }

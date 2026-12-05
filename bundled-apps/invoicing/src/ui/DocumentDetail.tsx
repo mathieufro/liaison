@@ -1688,7 +1688,9 @@ export const DocumentDetail: Component<DocumentDetailProps> = (props) => {
                         href={`/contacts/${encodeURIComponent(contactId())}`}
                         onClick={(e) => {
                           e.preventDefault()
-                          navigate(`/contacts/${encodeURIComponent(contactId())}`)
+                          // The contact is the kernel's record, outside this app: the host
+                          // opens it (a frame may only move within its own app).
+                          app.openRecord("kernel", "contact", contactId())
                         }}
                       >
                         {tr("Open the customer")}

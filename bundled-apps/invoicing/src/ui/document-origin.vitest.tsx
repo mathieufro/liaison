@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
 // An invoice's page names where it came from: the project it bills (by name, a link that opens the
-// project) and the recurring schedule that made it (a link that opens the schedule).
+// project), the recurring schedule that made it (a link that opens the schedule) and its customer.
 import { cleanup, fireEvent, render, screen, waitFor } from "@solidjs/testing-library"
 import { createResource } from "solid-js"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 const navigated: string[] = []
+const opened: string[][] = []
 const PROJECT = "7a000000-0000-4000-8000-00000000b1a1"
 const SCHEDULE = "5c000000-0000-4000-8000-0000000000a1"
 let doc: Record<string, unknown> = {}
@@ -30,6 +31,7 @@ vi.mock("@liaison/host", () => ({
   app: {
     createResource,
     tabLabel: () => {},
+    openRecord: (app: string, entity: string, id: string) => opened.push([app, entity, id]),
     invokeTool: async (tool: string) => {
       if (tool === "documents_get") return structuredClone(doc)
       if (tool === "kernel:slots.list") return { panels: [] }
@@ -60,6 +62,7 @@ const invoice = (over: Record<string, unknown> = {}) => ({
 afterEach(() => {
   cleanup()
   navigated.length = 0
+  opened.length = 0
   projectReadable = true
 })
 
@@ -81,6 +84,15 @@ describe("where an invoice came from", () => {
     const project = await screen.findByTestId("document-detail-open-project")
     await waitFor(() => expect(project.textContent).toBe("Open the project"))
     expect(screen.queryByTestId("document-detail-open-schedule")).toBeNull()
+  })
+
+  it("opens its customer through the host, never by moving the frame out of the app", async () => {
+    const contact = "c0000000-0000-4000-8000-0000000000c1"
+    doc = invoice({ counterparty_contact_id: contact })
+    render(() => <DocumentDetail documentId={String(doc.id)} />)
+    fireEvent.click(await screen.findByTestId("document-detail-open-contact"))
+    expect(opened).toEqual([["kernel", "contact", contact]])
+    expect(navigated).toEqual([])
   })
 
   it("an invoice from neither names neither", async () => {

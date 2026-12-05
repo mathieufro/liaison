@@ -69,6 +69,13 @@ object GetConnectionOAuthClientDataSourceSerializer : EnumFallbackSerializer<Get
 typealias GetConnectionOAuthClientResponse = Envelope<GetConnectionOAuthClientData>
 
 @Serializable
+data class GetConnectionSettingsData(
+    val settings: Map<String, String>,
+)
+
+typealias GetConnectionSettingsResponse = Envelope<GetConnectionSettingsData>
+
+@Serializable
 data class ListConnectionAccountsDataItem(
     val connectedAt: String,
     val connectedByName: String? = null,

@@ -14,45 +14,24 @@ enum NativeSettingsApps {
     ]
 }
 
-/// You > Settings > Apps: one row per app, each opening its settings page.
+/// You > Settings > Apps: one row per app, each opening its settings page. The page and its
+/// sections are path values (`AppDestination.appSettings`), never views the rows push: on the
+/// iPad a page pushed as a view stayed in the detail over the next screen the menu opened, and
+/// a path value pushed above it was dropped (P8-F48, P8-F49, P8-F57).
 struct AppSettingsAppsScreen: View {
-    let makeService: () -> AppSettingsService?
-    /// The app's connectivity, read live (the pages follow it while they are open).
-    let isOffline: @MainActor () -> Bool
     /// The add-ons of the session: those with a settings page get a row (S30).
     var addOns: AddOnsModel? = nil
-    var app: AppModel? = nil
 
     var body: some View {
         List {
             ForEach(NativeSettingsApps.all, id: \.app) { entry in
-                NavigationLink {
-                    if let service = makeService() {
-                        AppSettingsPageScreen(model: {
-                            let m = AppSettingsPageModel(app: entry.app, service: service, isOffline: isOffline)
-                            m.appModel = app
-                            return m
-                        }())
-                    } else {
-                        EmptyState(title: "kernel.settingsPage.appUnavailable", systemImage: "app.dashed", id: "app-settings-unavailable")
-                    }
-                } label: {
+                NavigationLink(value: AppDestination.appSettings(app: entry.app, section: nil)) {
                     Label(entry.title, systemImage: entry.systemImage)
                 }
                 .accessibilityIdentifier("app-settings-app-\(entry.app)")
             }
             ForEach(addOns?.directory?.withSettings(except: NativeSettingsApps.all.map(\.app)) ?? [], id: \.name) { addOn in
-                NavigationLink {
-                    if let service = makeService() {
-                        AppSettingsPageScreen(model: {
-                            let m = AppSettingsPageModel(app: addOn.name, service: service, isOffline: isOffline, addOn: addOn)
-                            m.appModel = app
-                            return m
-                        }())
-                    } else {
-                        EmptyState(title: "kernel.settingsPage.appUnavailable", systemImage: "app.dashed", id: "app-settings-unavailable")
-                    }
-                } label: {
+                NavigationLink(value: AppDestination.appSettings(app: addOn.name, section: nil)) {
                     Label { Text(verbatim: addOn.displayName) } icon: { Image(systemName: "square.stack.3d.up") }
                 }
                 .accessibilityIdentifier("app-settings-app-\(addOn.name)")
@@ -92,9 +71,8 @@ struct AppSettingsPageScreen: View {
                 AddOnUpdateRow(text: "native.addons.updateSettings").listRowInsets(EdgeInsets())
             }
             ForEach(model.sections) { section in
-                NavigationLink {
-                    AppSettingsSectionScreen(model: model, section: section)
-                } label: {
+                // A path value, as the page itself (P8-F57).
+                NavigationLink(value: AppDestination.appSettings(app: model.app, section: section.id)) {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
                             Text(verbatim: SettingsText.of(section.titleKey, section.title))
@@ -423,6 +401,8 @@ struct AppSettingsDestination: View {
     let app: String
     let section: String?
     @State private var page: AppSettingsPageModel?
+    /// No settings service on this session: nothing to load.
+    @State private var unavailable = false
 
     var body: some View {
         Group {
@@ -432,12 +412,18 @@ struct AppSettingsDestination: View {
                 } else {
                     AppSettingsPageScreen(model: page)
                 }
-            } else {
+            } else if unavailable {
                 EmptyState(title: "kernel.settingsPage.appUnavailable", systemImage: "app.dashed", id: "app-settings-unavailable")
+            } else {
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .task {
-            guard page == nil, let service = AppSettingsServices.make(model.client) else { return }
+            guard page == nil else { return }
+            guard let service = AppSettingsServices.make(model.client) else {
+                unavailable = true
+                return
+            }
             // Any app but the built-in pages is an add-on's (D28).
             let isAddOn = !NativeSettingsApps.all.contains { $0.app == app }
             if isAddOn { await model.addOns?.ensureLoaded() }

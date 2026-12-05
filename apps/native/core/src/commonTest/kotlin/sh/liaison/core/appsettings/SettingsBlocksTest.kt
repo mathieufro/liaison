@@ -28,10 +28,10 @@ class SettingsBlocksTest {
         )
         assertEquals(14, all.sumOf { it.sections.size }, "the 14 P4 sections")
         val unsupported = all.flatMap { p -> p.sections.flatMap { s -> s.blocks.filterIsInstance<SettingsBlock.Unsupported>().map { "${p.app}:${s.id}:${it.what}" } } }
-        assertEquals(
-            listOf("mail:google-client:custom:GoogleClientCard"),
-            unsupported,
-        )
+        assertEquals(emptyList(), unsupported)
+        // The Google client's read lines and Remove are drawn natively; setting it opens the web.
+        val google = all.first { it.app == "mail" }.sections.first { it.id == "google-client" }
+        assertEquals(listOf(NativeCustomBlock.GOOGLE_CLIENT), google.blocks.filterIsInstance<SettingsBlock.Custom>().map { it.kind })
         // The mailboxes are drawn natively (the apps' mail accounts page).
         val mailAccounts = all.first { it.app == "mail" }.sections.first { it.id == "accounts" }
         assertEquals(listOf(NativeCustomBlock.MAIL_ACCOUNTS), mailAccounts.blocks.filterIsInstance<SettingsBlock.Custom>().map { it.kind })
