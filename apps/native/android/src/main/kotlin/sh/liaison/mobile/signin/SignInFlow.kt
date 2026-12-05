@@ -18,6 +18,7 @@ import sh.liaison.core.cloud.CloudSignInException
 import sh.liaison.core.cloud.redeem
 import sh.liaison.core.cloud.select
 import sh.liaison.core.server.ServerConnection
+import sh.liaison.core.routing.InviteLink
 import sh.liaison.core.server.ServerOrigin
 
 /** One screen of the sign-in flow. Every step is a pushed screen (no modal, charter route:/login). */
@@ -128,6 +129,9 @@ interface SignInHost {
 
     /** A 426 or a pre-native server: the app shows its update screen. */
     fun updateRequired(error: ApiError)
+
+    /** An invitation's join page (S13a), opened in the browser: the account is made there. */
+    fun openJoinPage(url: String)
 }
 
 /**
@@ -246,7 +250,9 @@ class SignInFlow(
      * client policy (8 s) and only a Liaison that answers moves on. Nothing is saved yet.
      */
     fun submitAddress(text: String) {
-        val server = ServerOrigin.parse(text, allowEmulatorHost) ?: return fail(SignInError.InvalidAddress)
+        // A pasted invitation link (S13a): its server's sign-in, after its join page in the browser.
+        val invite = InviteLink.parse(text, allowEmulatorHost)
+        val server = invite?.server ?: ServerOrigin.parse(text, allowEmulatorHost) ?: return fail(SignInError.InvalidAddress)
         run {
             try {
                 withTimeout(PROBE_TIMEOUT_MS) { host.connection(server).api.getClientPolicy() }
@@ -259,6 +265,7 @@ class SignInFlow(
             } catch (_: ApiError.Offline) {
                 return@run fail(SignInError.Unreachable)
             }
+            invite?.let { host.openJoinPage(it.joinPage) }
             push(SignInStep.ServerEmail(server))
         }
     }

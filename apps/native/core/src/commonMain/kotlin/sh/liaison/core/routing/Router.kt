@@ -263,7 +263,7 @@ object Router {
             // `/register?token=<token>`: an invitation, one parameter, the token as issued.
             if (!query.startsWith("token=") || query.contains('&')) return null
             val token = query.substring("token=".length)
-            return if (INVITE_TOKEN.matches(token)) Destination.Join(token) else null
+            return if (InviteLink.TOKEN.matches(token)) Destination.Join(token) else null
         }
         APP_SETTINGS_PATH.matchEntire(path)?.let { m ->
             // `/settings/apps/<app>[?section=<id>]`: one parameter at most, both identifier-safe.
@@ -573,8 +573,6 @@ object Router {
     /** First segments excluded by prefix (`/ws*`, `/login*`, `/signup*`, `/pay*`). */
     private val NOT_VIEW_PREFIXES = listOf("ws", "login", "signup", "pay")
 
-    /** An invite token: base64url, as `generateToken` issues it. */
-    private val INVITE_TOKEN = Regex("^[A-Za-z0-9_-]{16,256}$")
 
     /** An app name in a detail link (manifest names). */
     private val DETAIL_NAME = Regex("^[a-z][a-z0-9_-]{0,63}$")
