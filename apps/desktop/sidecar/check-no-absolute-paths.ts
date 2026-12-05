@@ -130,6 +130,19 @@ export function forEachHaystack(
   visit("utf16le", buffer.toString("utf16le"))
 }
 
+/** Non-overlapping occurrences of `needle`, what `split(needle).length - 1` counts,
+ *  without building the pieces: split on a 300 MB haystack copies it out as
+ *  substrings, and with the whole-file decodes the desktop suite's bun process
+ *  reached 3.5 GB in vendored-baseline.test.ts alone (the 2026-12-05 nightly's
+ *  memory guard stop). */
+export function occurrences(haystack: string, needle: string): number {
+  if (needle.length === 0) return 0
+  let count = 0
+  for (let at = haystack.indexOf(needle); at !== -1; at = haystack.indexOf(needle, at + needle.length))
+    count++
+  return count
+}
+
 /** Count each prefix in one decoded haystack, accumulating into `into`. */
 export function countPrefixes(
   text: string,
@@ -145,7 +158,7 @@ export function countPrefixes(
     const haystack = windows ? folded : text
     let count = 0
     for (const needle of prefixNeedles(windows ? prefix.toLowerCase() : prefix)) {
-      count += haystack.split(needle).length - 1
+      count += occurrences(haystack, needle)
     }
     if (count === 0) continue
     const hit = into.get(name)
