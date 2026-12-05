@@ -983,12 +983,16 @@
       "source": "bundled-apps/boxtal/app.manifest.json:644",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnNavigation.openSlot",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnNavigation.openSlot",
+        "testId": "apphost-screen"
       },
-      "note": "An app-to-app slot drawn over an anchor inside the invoicing frame (host API 1.6 anchor): the phone does not draw anchors yet (FrameMessage.Anchor). Not built."
+      "note": "The invoicing frame's slot anchor (host API 1.6, FrameMessage.Anchor) opens the contribution as a pushed screen (D30): core FrameSession.onSlotAnchor (own slots only, a record, once per anchor) and AddOnDirectory.slotAnchorCard over the slot's panels for the person."
     },
     {
       "id": "addon-slot:invoicing:approval:detail:panel:MonthEndRunPanel",
@@ -9668,10 +9672,14 @@
       "source": "apps/native/contract/routes.json:1006",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveConnectionsService.syncMailAccount",
+        "testId": "mail-accounts"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "MailAccountsClient.sync",
+        "testId": "mail-accounts"
       }
     },
     {
@@ -11057,12 +11065,14 @@
       "source": "apps/api/src/apps/mail/app.manifest.json:1866",
       "phase": "P4",
       "ios": {
-        "status": "stubbed",
-        "symbol": "BrowserBlockRow",
-        "testId": "app-settings-section-screen-accounts"
+        "status": "implemented",
+        "symbol": "MailAccountsScreen",
+        "testId": "mail-accounts"
       },
       "android": {
-        "status": "stubbed"
+        "status": "implemented",
+        "symbol": "MailAccountsScreen",
+        "testId": "mail-accounts"
       },
       "charter": {
         "mustShow": [
@@ -11086,7 +11096,7 @@
           "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
         ]
       },
-      "note": "Not built in the S1 job of 2026-12-05 (routes are in the contract: mail accounts, sync, encryption, connections; the size of the web MailAccounts screen did not fit). Both apps show the S30 fallback with Open in browser."
+      "note": "Native page from the section's row (core MailAccountsSettings/MailAccountsClient): each mailbox with its chips, sync line, next try, Sync Now / Retry Sync, Re-authorize (Gmail, system browser) and Disconnect behind a confirm saying what is deleted; Connect Gmail and Connect IMAP/SMTP through the generic connect form with the page's ownership; Organization-owned accounts only with mail:accounts:admin. Still on the web: Mailbox security (make private/transparent with the emailed-code step-up), Set up / Reset the mailbox, Manage access, edit credentials."
     },
     {
       "id": "app-settings:mail:google-client",
