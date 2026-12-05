@@ -65,7 +65,9 @@ class NotificationSettingsTest {
                 else -> json("""{"data":{"success":true}}""")
             }
         }
-        val client = NotificationSettingsClient(server.api(this))
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        val client = NotificationSettingsClient(api)
         client.setMode("direct", KindMode.OFF)
         client.setWorkHours(WorkHoursDraft("09:00", "18:00", setOf(5, 1)))
         client.setOnCall(listOf("u1", "u1", "u2"))

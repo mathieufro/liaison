@@ -15,7 +15,9 @@ class GoogleClientSectionTest {
     fun theReadLinesFollowTheClientsSource() = runTest {
         var answer = """{"provider":"google","configured":true,"configurationSource":"org","clientIdHint":"...abc1234"}"""
         val server = FakeServer { json("""{"data":$answer}""") }
-        val client = GoogleClientSectionClient(server.api(this))
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        val client = GoogleClientSectionClient(api)
         val own = client.load()
         assertEquals(GoogleClientSource.WORKSPACE, own.source)
         assertEquals("...abc1234", own.clientIdHint)

@@ -114,7 +114,9 @@ class MailAccountsSettingsTest {
                 else -> json(answer)
             }
         }
-        val client = MailAccountsClient(server.api(this))
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        val client = MailAccountsClient(api)
         assertEquals(MailResetCode.Sent(null), client.requestResetCode())
         assertEquals("mailbox_reset", server.seen("/api/auth/totp/step-up").single().bodyString("purpose"))
         assertEquals(MailResetOutcome.Refused(MailResetProblem.BAD_CODE), client.reset("12"))

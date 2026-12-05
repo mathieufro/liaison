@@ -28,7 +28,9 @@ class SidebarAppsTest {
             if (seen.data.method.value == "GET") json("""{"data":{"hiddenSidebarApps":["mail"]}}""")
             else json("""{"data":{"hiddenSidebarApps":["mail","tickets"],"theme":"dark"}}""")
         }
-        val client = SidebarAppsClient(server.api(this))
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        val client = SidebarAppsClient(api)
         assertEquals(listOf("mail"), client.hidden())
         assertEquals(listOf("mail", "tickets"), client.save(listOf("mail", "tickets", "mail")))
         assertEquals("""["mail","tickets"]""", server.seen("/api/user/preferences/hidden-apps").single().json["hiddenSidebarApps"].toString())
