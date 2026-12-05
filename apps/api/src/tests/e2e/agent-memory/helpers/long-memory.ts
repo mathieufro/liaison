@@ -24,6 +24,7 @@
 import { sql } from "~/db"
 import { schemaRef } from "~/db/schema-ref"
 import { rootLogger } from "~/lib/logger"
+import { AGENT_MEMORY_SCOPE } from "~/modules/agent/memory/memory-recall"
 import type { CapturedTurn } from "./capture-requests"
 import { fullBuffer } from "./capture-requests"
 
@@ -66,6 +67,10 @@ export async function seedWorld(params: WorldParams): Promise<void> {
     VALUES (${orgId}, 'LongMemoryOrg', ${`long-memory-${orgId.slice(0, 8)}`}, '{"ai":{"history":{"budgetTokens":48000}}}'::jsonb)`
   await sql`INSERT INTO ${K()}.users (id, org_id, email, name)
     VALUES (${userId}, ${orgId}, ${params.userEmail}, 'Long Memory')`
+  // The memory tools' scope, which a real member holds through Full Member: a turn
+  // without it is pointed at no memory (no index, no memory paragraphs; turnHoldsMemory).
+  await sql`INSERT INTO ${K()}.user_scope_grants (user_id, org_id, scope)
+    VALUES (${userId}, ${orgId}, ${AGENT_MEMORY_SCOPE})`
   for (const agent of params.agents) {
     const ceiling = JSON.stringify(agent.scopeCeiling ?? ["*"])
     await sql`INSERT INTO ${K()}.agents (id, org_id, kind, handle, display_name, owner_user_id, scope_ceiling, system_prompt)

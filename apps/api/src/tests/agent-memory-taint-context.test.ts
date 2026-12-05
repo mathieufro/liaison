@@ -8,6 +8,7 @@ import {
   MEMORY_INDEX_NEAR_LIMIT,
   systemPartsToText,
 } from "~/modules/agent/context/context"
+import { AGENT_MEMORY_SCOPE } from "~/modules/agent/memory/memory-recall"
 import { toolRegistry } from "~/modules/apps/app-registries"
 import { executeTool } from "~/modules/apps/execute-tool"
 import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
@@ -359,7 +360,8 @@ describe("agent memory, taint and context integration", () => {
         orgId: ORG_ID,
         actor: actorA,
         agentId: ROLE_AGENT,
-        effectiveScope: ["tickets:read"],
+        // The index rides only in a turn that holds the memory tools (turnHoldsMemory).
+        effectiveScope: ["tickets:read", AGENT_MEMORY_SCOPE],
       })
       const tail = tailText(ctx)
       const system = systemPartsToText(ctx.system)
@@ -400,7 +402,8 @@ describe("agent memory, taint and context integration", () => {
         orgId: ORG_ID,
         actor: actorA,
         agentId: SCOPED_ROLE_AGENT,
-        effectiveScope: ["tickets:read"],
+        // The index rides only in a turn that holds the memory tools (turnHoldsMemory).
+        effectiveScope: ["tickets:read", AGENT_MEMORY_SCOPE],
       })
       const tail = tailText(ctx)
       for (const n of open) expect(tail).toContain(`- [Note ${n}](user/${n}.md)`)

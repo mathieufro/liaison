@@ -1804,6 +1804,10 @@
     "client_action": {
       "one": "client request",
       "other": "client requests"
+    },
+    "vies_wait": {
+      "one": "sale waiting for its VAT number check",
+      "other": "sales waiting for their VAT number check"
     }
   },
   "homeMarkAllRead": "Mark all read",

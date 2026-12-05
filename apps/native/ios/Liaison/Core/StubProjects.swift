@@ -8,6 +8,7 @@ import Foundation
 /// the stub's own rows; `offline` makes every call answer `.offline`; `failNext` refuses the next write.
 @MainActor
 final class StubProjectsClient: ProjectsClient {
+    let settings: ProjectSettingsService = StubProjectSettingsService()
     var offline = false
     var empty = false
     /// The next write answers this failure (then the stub works again).

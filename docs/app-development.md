@@ -287,6 +287,10 @@ if (!params.vatId) {
 }
 ```
 
+When approving the same call again can never pass (what it names is gone),
+pass `{ final: true }`: an approved call refused that way closes its approval
+instead of returning it to pending, and the person reads your message.
+
 The agent gets the message as the tool's error. The server answers with a
 4xx status (the code's own one when the server knows the code, otherwise 422)
 and logs it as a warning, not as an error. A refusal can never be a 5xx. Use it

@@ -5,7 +5,7 @@
 Security fixes land on `main` first and ship in the next release. Only the
 latest release of each part gets them:
 
-- **Server**: the latest `vX.Y.Z` release (the `ghcr.io/liaison-sh/liaison`
+- **Server**: the latest `vX.Y.Z` release (the `ghcr.io/mathieufro/liaison`
   image and the release's `docker-compose.yml`). Until the first tagged
   release, `main` is the only supported version.
 - **Desktop app**: the latest desktop release. The app updates itself; an

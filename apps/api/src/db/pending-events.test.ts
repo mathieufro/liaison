@@ -142,7 +142,7 @@ describe("transactional outbox via queueEvent", () => {
     const rows = await sql`
       SELECT * FROM kernel.pending_events
       WHERE org_id = '00000000-0000-0000-0000-b00000000001'
-      ORDER BY created_at
+      ORDER BY seq
     `
     expect(rows).toHaveLength(2)
     expect(rows[0].payload).toMatchObject({ action: "create" })

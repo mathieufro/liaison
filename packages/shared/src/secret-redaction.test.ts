@@ -546,24 +546,34 @@ function cpuMs(fn: (s: string) => unknown, input: string): number {
 }
 
 /**
- * The fastest of five runs. A GC pause or a busy machine only ever ADDS time, so
- * the minimum is the run's own cost; a median of three let one pause on the small
- * input pass for super-linear growth. A quadratic rule is slow on every run.
+ * CPU time(big) and time(big)/time(small), the small time floored at 1 ms (timer noise).
+ *
+ * Each is the fastest of five runs. A GC pause or a busy machine only ever ADDS
+ * time, so the minimum is the run's own cost; a median of three let one pause on
+ * the small input pass for super-linear growth. A quadratic rule is slow on every
+ * run.
+ *
+ * The two sizes take turns, small then big, rather than five big runs and then
+ * five small ones. The optimizing JIT compiles on background threads: on a box
+ * whose cores every suite keeps busy, its code arrived only after the five big
+ * runs, so the big time was the baseline tier's (about 7.6 ms here for 1 MiB)
+ * and the small time the optimized one's (0.65 ms, floored to 1): a linear rule
+ * read as 8x (the shared suite of the 2026-12-05 nightly). Taking turns gives
+ * both sizes the same tiers from the round the compiled code lands in.
  */
-function fastestMs(fn: (s: string) => unknown, input: string): number {
-  let best = Number.POSITIVE_INFINITY
-  for (let i = 0; i < 5; i++) best = Math.min(best, cpuMs(fn, input))
-  return best
-}
-
-/** CPU time(big) and time(big)/time(small), the small time floored at 1 ms (timer noise). */
 function growth(fn: (s: string) => unknown, unit: string, small: number, big: number) {
   // A pass at 1/16 of the size first: a quadratic chain would spend minutes on
   // 1 MiB, so one over 4x the linear share of 500 ms fails before that.
   if (big >= 1024 * KIB && cpuMs(fn, fill(unit, big / 16)) > 125)
     return { ms: Number.POSITIVE_INFINITY, ratio: 16 }
-  const tBig = fastestMs(fn, fill(unit, big))
-  const tSmall = fastestMs(fn, fill(unit, small))
+  const bigInput = fill(unit, big)
+  const smallInput = fill(unit, small)
+  let tBig = Number.POSITIVE_INFINITY
+  let tSmall = Number.POSITIVE_INFINITY
+  for (let i = 0; i < 5; i++) {
+    tSmall = Math.min(tSmall, cpuMs(fn, smallInput))
+    tBig = Math.min(tBig, cpuMs(fn, bigInput))
+  }
   return { ms: tBig, ratio: tBig / Math.max(tSmall, 1) }
 }
 

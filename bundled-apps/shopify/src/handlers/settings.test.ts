@@ -243,7 +243,7 @@ describe("settingsLoad", () => {
       "read_reports",
       // Requested since 0.4.23 (products_merge's redirect): a grant from before it lacks it.
       "write_online_store_navigation",
-      // Requested since the shipping rules and carrier service.
+      // Requested since 0.4.42 (the carrier service's shipping rates): a grant from before it lacks both.
       "read_shipping",
       "write_shipping",
     ])

@@ -68,6 +68,26 @@ describe("the payment reminder guard", () => {
     expect([held.error.code, asked]).toEqual(["send_guard_unavailable", 0])
   })
 
+  it("an invoice Stripe does not hold stops the reminder for good, with what was missing", async () => {
+    // Stripe answered (404 resource_missing): the invoice is not there, so waiting cannot help.
+    const out = await invoiceSendState(ref("in_FIXTUREGONE"), {
+      db: connectedDb(),
+      fetch: mockFetch,
+    })
+    expect(out).toEqual({
+      stop: true,
+      code: "invoice_not_found",
+      label: "Stripe has no invoice in_FIXTUREGONE",
+    })
+    // A 500 is not an answer about the invoice: the reminder waits.
+    stripeMockFailNext("/v1/invoices/in_FIXTUREGONE", 500)
+    const held = (await invoiceSendState(ref("in_FIXTUREGONE"), {
+      db: connectedDb(),
+      fetch: mockFetch,
+    })) as any
+    expect(held.error).toMatchObject({ code: "send_guard_unavailable", retryable: true })
+  })
+
   it("the guard is declared for Stripe invoices as a service message with its pill", () => {
     const m = JSON.parse(readFileSync(join(import.meta.dir, "..", "app.manifest.json"), "utf8"))
     expect(m.sendGuardProviders).toEqual({
