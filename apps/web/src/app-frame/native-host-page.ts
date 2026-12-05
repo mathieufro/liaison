@@ -71,6 +71,18 @@ export const NATIVE_FRAME_CSS = [
   "body{background-color:transparent;min-height:0;font-size:calc(13.5px * var(--liaison-font-scale, 1))}",
 ].join("\n")
 
+/**
+ * The frame stylesheet with every px font size following the system text size: apps size text
+ * with px classes (`text-[12.5px]`), which neither the root size nor the theme tokens reach, so
+ * at the largest accessibility sizes a frame kept its small text beside the native screen.
+ */
+export function scaleFontSizes(css: string): string {
+  return css.replace(
+    /font-size:\s*(\d+(?:\.\d+)?)px/g,
+    (_m, px: string) => `font-size:calc(${px}px * var(--liaison-font-scale, 1))`,
+  )
+}
+
 /** What the page gives every frame it starts. */
 export interface NativeHostPageOptions {
   /** The frame stylesheet compiled at build time (the web app's CSS, no font faces). */
@@ -172,7 +184,7 @@ export function startNativeHostPage(
   channel: NativeChannel,
   options: NativeHostPageOptions = { css: "" },
 ): HTMLIFrameElement {
-  const frameCss = `${options.css}\n${NATIVE_FRAME_CSS}`
+  const frameCss = `${scaleFontSizes(options.css)}\n${NATIVE_FRAME_CSS}`
   const doc = win.document
   const frame = doc.createElement("iframe")
   frame.setAttribute("sandbox", "allow-scripts allow-forms")
