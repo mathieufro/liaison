@@ -140,6 +140,8 @@ class AppSettingsActions(
     val onOpenCalendars: (() -> Unit)? = null,
     /** Opens the native mail accounts page (list, connect, disconnect); null: the web page. */
     val onOpenMailAccounts: (() -> Unit)? = null,
+    /** Reads and removes the workspace's Google client (mail's google-client section); null: the web page. */
+    val googleClient: sh.liaison.core.appsettings.GoogleClientSectionClient? = null,
 )
 
 /** Mail > Your email accounts: the mailboxes live on the native mail accounts page. */
@@ -348,6 +350,8 @@ private fun BlockView(
             block.kind == NativeCustomBlock.TICKETS_INBOX_ROUTING -> InboxRoutingView(backend, enabled, actions.onOpenWeb, section.id)
             block.kind == NativeCustomBlock.CALENDAR_CHOICES && actions.onOpenCalendars != null -> CalendarChoicesRow(actions.onOpenCalendars)
             block.kind == NativeCustomBlock.MAIL_ACCOUNTS && actions.onOpenMailAccounts != null -> MailAccountsRow(actions.onOpenMailAccounts)
+            block.kind == NativeCustomBlock.GOOGLE_CLIENT && actions.googleClient != null ->
+                GoogleClientView(actions.googleClient, enabled) { actions.onOpenWeb(settingsWebPath(app, section.id)) }
             else -> WebOnlyBlock(app, section, index, block, actions)
         }
         is SettingsBlock.Connections -> ConnectionsView(app, section, block, backend, actions)
@@ -504,6 +508,7 @@ fun AppSettingsHost(workspace: WorkspaceModel, app: String, section: String?, of
             onOpenAccounts = onOpenAccounts,
             onOpenCalendars = onOpenCalendars,
             onOpenMailAccounts = onOpenMailAccounts,
+            googleClient = remember(workspace) { sh.liaison.core.appsettings.GoogleClientSectionClient(workspace.connection.api) },
         ),
     )
     }

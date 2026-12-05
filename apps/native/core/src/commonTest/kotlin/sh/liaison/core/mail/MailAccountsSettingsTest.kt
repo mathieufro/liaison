@@ -7,6 +7,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
+import sh.liaison.core.api.json
 import sh.liaison.core.contract.ListMailAccountsDataItem
 
 /** app-settings:mail:accounts on both apps: rows, lines, chips, actions and who sees shared mailboxes. */
@@ -99,6 +100,30 @@ class MailAccountsSettingsTest {
 
         val stopped = MailAccountsSettings.row(account("e", "e@example.test", extra = ""","encryptionState":"blocked""""), now)
         assertEquals(MailAccountBadge.MAIL_STOPPED, stopped.badge)
+        assertTrue(MailAccountAction.RESET_MAILBOX in stopped.actions, "a stopped personal mailbox offers the reset")
+        assertFalse(MailAccountAction.RESET_MAILBOX in ok.actions)
+    }
+
+    @Test
+    fun theResetAsksForItsOwnCodeAndNamesItsRefusals() = kotlinx.coroutines.test.runTest {
+        val answer = """{"data":{"accountIds":["m1"],"counts":{"accounts":1,"approvalEventsCleared":0,"approvalEventsDeleted":0,"approvalPayloadsCleared":0,"approvalsCancelled":0,"clientJobs":0,"conversations":0,"drafts":0,"files":0,"identities":0,"messages":0,"threadsDeleted":0,"threadsNeutralised":0,"ticketLinksCleared":0,"wraps":0},"searchDocumentsDeleted":true}}"""
+        val server = sh.liaison.core.api.FakeServer { seen ->
+            when (seen.path) {
+                "/api/auth/totp/step-up" -> json("""{"data":{"sent":true}}""")
+                "/api/connections/c1/settings" -> json("""{"data":{"settings":{"imapHost":"imap.example.test","username":"a"}}}""")
+                else -> json(answer)
+            }
+        }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        val client = MailAccountsClient(api)
+        assertEquals(MailResetCode.Sent(null), client.requestResetCode())
+        assertEquals("mailbox_reset", server.seen("/api/auth/totp/step-up").single().bodyString("purpose"))
+        assertEquals(MailResetOutcome.Refused(MailResetProblem.BAD_CODE), client.reset("12"))
+        assertTrue(server.seen("/api/mailbox-keys/reset").isEmpty(), "a malformed code is not sent")
+        assertEquals(MailResetOutcome.Reset(1), client.reset("123456"))
+        assertEquals("123456", server.seen("/api/mailbox-keys/reset").single().bodyString("stepUpCode"))
+        assertEquals(mapOf("imapHost" to "imap.example.test", "username" to "a"), client.credentialSettings("c1"))
     }
 
     @Test

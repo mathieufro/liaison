@@ -18,6 +18,7 @@ import kotlinx.serialization.json.JsonElement
 @Serializable
 data class GetUserPreferencesData(
     val agentMailAccess: GetUserPreferencesDataAgentMailAccess? = null,
+    val hiddenSidebarApps: List<String>? = null,
 )
 
 @Serializable
@@ -28,3 +29,12 @@ data class GetUserPreferencesDataAgentMailAccess(
 )
 
 typealias GetUserPreferencesResponse = Envelope<GetUserPreferencesData>
+
+@Serializable
+data class SetOwnHiddenAppsData(
+    val hiddenSidebarApps: List<String>,
+)
+
+typealias SetOwnHiddenAppsRequest = SetUserHiddenAppsRequest
+
+typealias SetOwnHiddenAppsResponse = Envelope<SetOwnHiddenAppsData>

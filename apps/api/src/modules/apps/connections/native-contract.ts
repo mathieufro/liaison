@@ -191,3 +191,15 @@ route({
     reconnectToMove: z.number().int(),
   }),
 })
+
+route({
+  method: "GET",
+  path: "/api/connections/:id/settings",
+  operationId: "getConnectionSettings",
+  summary:
+    "The non-secret settings a connected account stores (hosts, ports, username), to prefill " +
+    "its edit form; a password-type field is never sent back. A personal account only to its " +
+    "owner (404 otherwise); an org account only with the connection's admin scope (403).",
+  pathParams: z.object({ id: z.string() }),
+  response: z.object({ settings: z.record(z.string(), z.string()) }),
+})

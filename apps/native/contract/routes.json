@@ -3007,6 +3007,86 @@
       "method": "GET",
       "path": "/api/v1/slots/:slot",
       "source": "apps/api/src/modules/slots/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/invites/:token/validate",
+      "source": "apps/api/src/modules/auth/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/register",
+      "source": "apps/api/src/modules/auth/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/password-reset/request",
+      "source": "apps/api/src/modules/auth/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/password-reset/confirm",
+      "source": "apps/api/src/modules/auth/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/totp/setup",
+      "source": "apps/api/src/modules/auth/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/totp/confirm",
+      "source": "apps/api/src/modules/auth/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/notifications/settings",
+      "source": "apps/api/src/modules/notifications/native-contract.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/notifications/settings",
+      "source": "apps/api/src/modules/notifications/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/notifications/conversations",
+      "source": "apps/api/src/modules/notifications/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/notifications/on-call",
+      "source": "apps/api/src/modules/notifications/native-contract.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/notifications/on-call",
+      "source": "apps/api/src/modules/notifications/native-contract.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/user/preferences/hidden-apps",
+      "source": "apps/api/src/modules/users/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/:id/settings",
+      "source": "apps/api/src/modules/apps/connections/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/threads/entity-discussion",
+      "source": "apps/api/src/modules/threads/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/integrations/google",
+      "source": "apps/api/src/modules/settings/native-contract.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/settings/integrations/google",
+      "source": "apps/api/src/modules/settings/native-contract.ts"
     }
   ]
 }

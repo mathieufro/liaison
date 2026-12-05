@@ -9,9 +9,11 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import sh.liaison.core.api.ApiError
 import sh.liaison.core.api.LiaisonApi
+import sh.liaison.core.contract.ConfirmPasswordResetRequest
 import sh.liaison.core.contract.DeleteAccountRequest
 import sh.liaison.core.contract.DeleteWorkspaceAndAccountDataClosed
 import sh.liaison.core.contract.DeleteWorkspaceAndAccountDataDeleting
+import sh.liaison.core.contract.JoinWithInviteRequest
 import sh.liaison.core.contract.LoginRequest
 import sh.liaison.core.contract.LogoutRequest
 import sh.liaison.core.contract.RequestMagicLinkData
@@ -151,6 +153,79 @@ class SignIn(private val api: LiaisonApi, private val auth: AuthStore) {
         orgSlug: String? = null,
         traceId: String = TraceId.next(),
     ): SignInResult = settle(api.login(LoginRequest(email = email, orgSlug = orgSlug, password = password), traceId), traceId)
+
+    /**
+     * Whether an invitation link is still good (S13a), before the join form: false for a
+     * spent, expired or unknown one (404), so the form says so instead of asking for a name.
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun inviteIsValid(token: String, traceId: String = TraceId.next()): Boolean =
+        try {
+            api.validateInvite(token, traceId).valid
+        } catch (e: ApiError.Http) {
+            if (e.status == 404 || e.status == 400) false else throw e
+        }
+
+    /**
+     * Accept an invitation with the new member's [name] (web Register): passwordless, the
+     * invitation proved the address. Signed in on success; a refusal is a [JoinProblem].
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun join(token: String, name: String, traceId: String = TraceId.next()): JoinOutcome {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return JoinOutcome.Refused(JoinProblem.NAME_REQUIRED)
+        return try {
+            val session = api.joinWithInvite(JoinWithInviteRequest(inviteToken = token, name = trimmed), traceId)
+            store(ParsedSignIn.Tokens(session.accessToken, session.refreshToken), traceId)
+            JoinOutcome.Joined
+        } catch (e: ApiError.Http) {
+            JoinOutcome.Refused(JoinProblem.of(e.status) ?: throw e)
+        } catch (_: ApiError.RateLimited) {
+            JoinOutcome.Refused(JoinProblem.RATE_LIMITED)
+        }
+    }
+
+    /**
+     * Email a reset link (web ResetPassword). The answer is the same for every address; only
+     * the server's own mail outage is said ([PasswordResetRequest.MailUnavailable]).
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun requestPasswordReset(email: String, orgSlug: String? = null, traceId: String = TraceId.next()): PasswordResetRequest =
+        try {
+            api.requestPasswordReset(RequestMagicLinkRequest(email = email.trim(), orgSlug = orgSlug), traceId)
+            PasswordResetRequest.Sent
+        } catch (_: ApiError.RateLimited) {
+            PasswordResetRequest.RateLimited
+        } catch (e: ApiError.Http) {
+            when {
+                e.code == EMAIL_PROVIDER_UNAVAILABLE -> PasswordResetRequest.MailUnavailable
+                e.status == 429 -> PasswordResetRequest.RateLimited
+                // Anything else reads as sent, so the screen never tells addresses apart.
+                e.status in 400..499 -> PasswordResetRequest.Sent
+                else -> throw e
+            }
+        }
+
+    /** Set the new password with the emailed link's [token] (web ResetPasswordConfirm). */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun confirmPasswordReset(token: String, password: String, confirm: String, traceId: String = TraceId.next()): PasswordResetOutcome {
+        PasswordRules.problem(password, confirm)?.let { return PasswordResetOutcome.Refused(it) }
+        return try {
+            api.confirmPasswordReset(ConfirmPasswordResetRequest(newPassword = password, token = token), traceId)
+            PasswordResetOutcome.Done
+        } catch (_: ApiError.RateLimited) {
+            PasswordResetOutcome.Refused(PasswordProblem.RATE_LIMITED)
+        } catch (e: ApiError.Http) {
+            PasswordResetOutcome.Refused(
+                when (e.status) {
+                    400, 404 -> PasswordProblem.LINK_INVALID
+                    410 -> PasswordProblem.LINK_USED
+                    429 -> PasswordProblem.RATE_LIMITED
+                    else -> throw e
+                },
+            )
+        }
+    }
 
     /** Exactly one of [code] and [recoveryCode]. */
     @Throws(ApiError::class, CancellationException::class)

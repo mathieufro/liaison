@@ -121,6 +121,9 @@ interface SwiftFrameListener {
 
     /** A slot anchor of the frame (an invoicing document's Shipment tab): its contribution as a pushed screen. */
     fun onSlotAnchor(anchor: SlotAnchor)
+
+    /** The record's discussion the frame shows now, or null: the chrome's Discussion action. */
+    fun onDiscussionAnchor(anchor: DiscussionAnchor?)
 }
 
 /**
@@ -200,6 +203,7 @@ class SwiftFrameHost(
                 override fun onLoadFailed(message: String) = listener.onLoadFailed(message)
                 override fun onCloseRequested() = listener.onCloseRequested()
                 override fun onSlotAnchor(anchor: SlotAnchor) = listener.onSlotAnchor(anchor = anchor)
+                override fun onDiscussionAnchor(anchor: DiscussionAnchor?) = listener.onDiscussionAnchor(anchor = anchor)
             },
         )
     }

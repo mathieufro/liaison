@@ -145,6 +145,9 @@ enum class NativeCustomBlock(val component: String) {
 
     /** Mail: the mailboxes with their sync state, Sync Now, Re-authorize, Disconnect and Connect (the native mail accounts page). */
     MAIL_ACCOUNTS("MailAccounts"),
+
+    /** Mail: the workspace's Google client, read lines and Remove ([GoogleClientSectionClient]); setting it stays on the web. */
+    GOOGLE_CLIENT("GoogleClientCard"),
     ;
 
     companion object {

@@ -104,6 +104,7 @@ enum MailAccountIds {
 }
 
 struct MailAccountsScreen: View {
+    @Environment(\.openURL) private var openURL
     let app: AppModel
     @State var model: MailAccountsModel
     @State private var confirm: ConnConfirm?
@@ -202,6 +203,9 @@ struct MailAccountsScreen: View {
             ) { Task { await model.makePrivate(r) } }
         case .manageAccess: app.push(.mailboxAccess(mailboxId: r.id, address: r.address), on: .you)
         case .editCredentials: connect(MailAccountsSettings.shared.editCredentialsOption(row: r))
+        // The reset (emailed code, then the reset) is native on Android; here it opens this page on the web.
+        case .resetMailbox:
+            if let url = URL(string: "\(model.session.service.origin)/settings/apps/mail?section=accounts") { openURL(url) }
         case .disconnect:
             confirm = ConnConfirm(
                 id: r.id, title: CNT.format("native.appSettings.disconnectTitle", r.address),
@@ -250,6 +254,7 @@ struct MailAccountsScreen: View {
         case .finishPrivate: "mail.encryption.finishPrivate"
         case .manageAccess: "mail.manageAccess"
         case .editCredentials: "mail.editCredentials"
+        case .resetMailbox: "mail.resetMailbox"
         }
     }
 

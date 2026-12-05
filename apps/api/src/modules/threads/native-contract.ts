@@ -596,3 +596,27 @@ registerNativeRoute({
   ),
   meta: z.object({ total: z.number().int(), limit: z.number().int() }),
 })
+
+const DISCUSSION_IDENT = /^[a-z][a-z0-9_-]*$/i
+
+/** POST /api/threads/entity-discussion: the record whose discussion to open. */
+export const entityDiscussionSchema = z.object({
+  app: z.string().regex(DISCUSSION_IDENT).max(64),
+  entityType: z.string().regex(DISCUSSION_IDENT).max(64),
+  entityId: z.string().min(1).max(200),
+})
+
+registerNativeRoute({
+  method: "POST",
+  path: "/api/threads/entity-discussion",
+  operationId: "openEntityDiscussion",
+  summary:
+    "The discussion thread of one record (an add-on's discussion anchor), created the first " +
+    "time it is opened, with the caller enrolled. Needs kernel:threads:read. 404 `not_found`: " +
+    "the record does not exist or the caller cannot see it (nothing is created); 422 " +
+    "`discussion_not_declared`: that kind of record holds no discussion.",
+  auth: "bearer",
+  requestBody: entityDiscussionSchema,
+  response: z.object({ threadId: z.string(), created: z.boolean() }),
+  errors: { 404: ["not_found"], 422: ["discussion_not_declared"] },
+})

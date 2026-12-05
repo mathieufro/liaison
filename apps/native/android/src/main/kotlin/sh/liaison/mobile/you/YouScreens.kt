@@ -84,6 +84,7 @@ fun YouScreen(
             HorizontalDivider()
             YouRow(stringResource(R.string.kernel_youGroupNotifications), AppTags.YOU_NOTIFICATIONS) { onSection(YouSectionRoute.NOTIFICATIONS) }
             YouRow(stringResource(R.string.kernel_security), AppTags.YOU_SECURITY) { onSection(YouSectionRoute.SECURITY) }
+            if (state.extras.api != null) YouRow(stringResource(R.string.kernel_sidebarSettings_title), YouSettingsTags.SIDEBAR_ROW) { onSection(YouSections.SIDEBAR) }
             if (state.appLockAvailable) AppLockRow(state.appLockEnabled, onAppLock)
             YouRow(stringResource(R.string.kernel_youRowLanguage), AppTags.YOU_LANGUAGE) { onSection(YouSectionRoute.LANGUAGE) }
             if (onApps != null) YouRow(stringResource(R.string.native_addons_appsRow), YouTags.APPS_ROW) { onApps() }
@@ -187,6 +188,8 @@ fun YouSectionScreen(
         YouSections.SERVERS -> stringResource(R.string.native_servers_title)
         YouSections.DELETE_ACCOUNT -> stringResource(R.string.kernel_deleteAccount_title)
         YouSections.LICENCES -> stringResource(R.string.native_about_licences)
+        YouSections.SIDEBAR -> stringResource(R.string.kernel_sidebarSettings_title)
+        YouSections.TWO_FACTOR -> stringResource(R.string.kernel_secondFactorRequired_title)
         else -> stringResource(R.string.native_you_about)
     }
     val context = LocalContext.current
@@ -208,7 +211,13 @@ fun YouSectionScreen(
                 YouSectionRoute.NOTIFICATIONS -> {
                     Padded { BodyText(stringResource(if (state.notificationsEnabled) R.string.native_you_notificationsOn else R.string.native_you_notificationsOff)) }
                     Padded { SecondaryButton(stringResource(R.string.native_you_openSystemSettings), { onOpenSystemSettings(section) }, testTag = AppTags.OPEN_SYSTEM_SETTINGS) }
+                    state.extras.api?.let { api ->
+                        HorizontalDivider()
+                        NotificationSettingsSection(api)
+                    }
                 }
+                YouSections.SIDEBAR -> state.extras.api?.let { SidebarSection(it, state.extras.origin) }
+                YouSections.TWO_FACTOR -> state.extras.api?.let { TwoFactorSection(it) }
                 YouSectionRoute.SECURITY -> {
                     if (state.appLockAvailable) {
                         AppLockRow(state.appLockEnabled, onAppLock)
@@ -216,8 +225,9 @@ fun YouSectionScreen(
                         Padded { BodyText(stringResource(R.string.native_you_appLockUnavailable), Modifier.testTag(YouTags.APP_LOCK_UNAVAILABLE)) }
                     }
                     HorizontalDivider()
+                    val twoFactorOff = state.profile?.totpEnabled != true && state.extras.api != null
                     ListItem(
-                        modifier = Modifier.testTag(YouTags.TWO_FACTOR),
+                        modifier = Modifier.testTag(YouTags.TWO_FACTOR).let { m -> if (twoFactorOff) m.clickable { onSection(YouSections.TWO_FACTOR) } else m },
                         headlineContent = { Text(stringResource(R.string.kernel_twoFactorAuthentication)) },
                         supportingContent = {
                             Text(stringResource(if (state.profile?.totpEnabled == true) R.string.kernel_twoFactorAuthenticationIsEnabled else R.string.native_you_twoFactorOff))

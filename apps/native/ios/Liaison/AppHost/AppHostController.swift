@@ -502,6 +502,8 @@ private final class AppHostProxy: NSObject, SwiftAppHostChrome, SwiftFrameListen
     func onLoadFailed(message: String) { onMain(()) { $0.loadFailed() } }
     func onCloseRequested() { onMain(()) { $0.closeRequested() } }
     func onSlotAnchor(anchor: SlotAnchor) { onMain(()) { $0.slotAnchor(anchor) } }
+    /// A discussion anchor: not offered on iOS yet (Android shows the Discussion action).
+    func onDiscussionAnchor(anchor: DiscussionAnchor?) {}
 
     // SwiftAppHostChrome
     func navigate(path: String) { onMain(()) { $0.navigate(path) } }

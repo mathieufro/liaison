@@ -60,7 +60,8 @@ import sh.liaison.mobile.platform.BrowserPages
 
 /** Connect an account of [app]'s [connection]. */
 /** [org]: the account's ownership chosen by the page that opened the form (null: the form's default). */
-@Serializable data class ConnectAccountRoute(val app: String, val connection: String, val org: Boolean? = null)
+/** [prefillFrom]: a connected account whose stored settings (never a secret) fill the form (Edit credentials). */
+@Serializable data class ConnectAccountRoute(val app: String, val connection: String, val org: Boolean? = null, val prefillFrom: String? = null)
 
 fun isConnectionsDestination(d: NavDestination): Boolean =
     d.hasRoute(ConnectionsIndexRoute::class) || d.hasRoute(ConnectionsRoute::class) || d.hasRoute(McpAddRoute::class) || d.hasRoute(ConnectAccountRoute::class)
@@ -266,7 +267,11 @@ fun NavGraphBuilder.connectionsGraph(
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
         Noticed { notify ->
-            val model = remember(workspace, route) { ConnectFormModel(ConnectionsDeps.of(workspace, offline, context), route.app, route.connection, scope, notify, route.org) }
+            val model = remember(workspace, route) { ConnectFormModel(
+                    ConnectionsDeps.of(workspace, offline, context), route.app, route.connection, scope, notify, route.org,
+                    prefill = route.prefillFrom?.let { id -> { sh.liaison.core.mail.MailAccountsClient(workspace.connection.api).credentialSettings(id) } },
+                )
+            }
             LaunchedEffect(model) { model.start() }
             val state by model.state.collectAsStateWithLifecycle()
             val completed by model.completed.collectAsStateWithLifecycle()

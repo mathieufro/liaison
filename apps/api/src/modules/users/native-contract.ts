@@ -2,7 +2,7 @@
 //
 // The native apps' contract for the signed-in user's own profile (routes.ts,
 // GET /api/users/me; the fields are getProfile's allowlist in service.ts).
-import { agentMailAccessSchema } from "@liaison/shared"
+import { agentMailAccessSchema, hiddenSidebarAppsSchema } from "@liaison/shared"
 import { z } from "zod"
 import { registerNativeRoute } from "~/lib/native-contract"
 
@@ -50,5 +50,22 @@ registerNativeRoute({
   summary:
     "The signed-in person's preferences. The apps read `agentMailAccess` (the relayed agent-mail-access switch: enabled, at, and the MAC an ON carries).",
   auth: "bearer",
-  response: z.looseObject({ agentMailAccess: agentMailAccessSchema.nullable().optional() }),
+  response: z.looseObject({
+    agentMailAccess: agentMailAccessSchema.nullable().optional(),
+    /** The apps hidden from the person's own Work list and sidebar (a display preference). */
+    hiddenSidebarApps: z.array(z.string()).optional(),
+  }),
+})
+
+registerNativeRoute({
+  method: "PUT",
+  path: "/api/user/preferences/hidden-apps",
+  operationId: "setOwnHiddenApps",
+  summary:
+    "Replace the apps hidden from one's own Work list and sidebar (Settings > Sidebar). A " +
+    "display preference, never access: a hidden app still opens from search and links. The " +
+    "person's other devices get it live. Answers the preferences as GET does.",
+  auth: "bearer",
+  requestBody: hiddenSidebarAppsSchema,
+  response: z.looseObject({ hiddenSidebarApps: z.array(z.string()) }),
 })
