@@ -161,7 +161,7 @@ fun MailboxUnlockSheet(
     val passphrase = state.options.firstOrNull { it.method == MailboxUnlockMethod.PASSPHRASE }
     val passkey = state.options.firstOrNull { it.method == MailboxUnlockMethod.PASSKEY_PRF }
     LiaisonBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag(MailTags.UNLOCK_SHEET)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.sheetTags().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(title, style = MaterialTheme.typography.titleLarge)
             Text(intro ?: stringResource(R.string.kernel_mailboxEncryption_unlock_intro), style = MaterialTheme.typography.bodyMedium)
             extra?.invoke()

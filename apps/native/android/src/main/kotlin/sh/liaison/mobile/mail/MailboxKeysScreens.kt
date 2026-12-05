@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -143,6 +144,13 @@ private fun changeText(c: MailboxKeyChange, notSaved: Int): Int = when (c) {
     MailboxKeyChange.FAILED -> notSaved
 }
 
+/**
+ * A sheet or dialog is a window of its own: its test tags become resource ids only when its own
+ * root says so (the app's root sets it for the main window).
+ */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+internal fun Modifier.sheetTags(): Modifier = semantics { testTagsAsResourceId = true }
+
 private fun rpIdOf(workspace: WorkspaceModel): String = runCatching { URI(workspace.server.origin).host }.getOrNull().orEmpty()
 
 /** The platform half of adding a passkey: register with PRF, then evaluate it under the core's salt. */
@@ -183,7 +191,7 @@ fun MailboxEnrollmentSheet(workspace: WorkspaceModel, address: String, onDone: (
     }
 
     LiaisonBottomSheet(onDismissRequest = { if (!busy) (if (done) onDone() else onDismiss()) }, modifier = Modifier.testTag(MailboxKeysTags.ENROLL_SHEET)) {
-        Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.sheetTags().padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when {
                 done -> {
                     Text(stringResource(R.string.kernel_mailboxEncryption_enrollment_done), style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag(MailboxKeysTags.ENROLL_DONE))
@@ -285,7 +293,7 @@ fun MailboxSetPasswordSheet(controller: MailboxController, onDone: () -> Unit) {
     // However the sheet goes (saved, Not now, the screen behind it closing), the window closes.
     DisposableEffect(controller) { onDispose { controller.endMinting() } }
     LiaisonBottomSheet(onDismissRequest = { if (!busy) close() }, modifier = Modifier.testTag(MailboxKeysTags.SET_PASSWORD_SHEET)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.sheetTags().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.kernel_mailboxEncryption_unlock_setPasswordTitle), style = MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.kernel_mailboxEncryption_unlock_noPasswordNote), style = MaterialTheme.typography.bodyMedium)
             SecretField(password, { password = it }, stringResource(R.string.kernel_mailboxEncryption_unlock_passwordLabel), MailboxKeysTags.ENROLL_PASSWORD, !busy, newPassword = true)
@@ -492,7 +500,7 @@ fun MakeTransparentDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(stringResource(if (resume) R.string.mail_encryption_finishTransparent else R.string.mail_encryption_makeTransparent)) },
         text = {
-            Column(Modifier.testTag(MailboxKeysTags.TRANSPARENT_DIALOG), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.sheetTags().testTag(MailboxKeysTags.TRANSPARENT_DIALOG), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(row.address)
                 Text(stringResource(R.string.native_mail_makeTransparentConfirm))
                 if (mailbox.status != MailboxStatus.UNLOCKED) {
@@ -532,6 +540,8 @@ fun MakeTransparentDialog(
             }
         },
         confirmButton = {
+            // The dialog's buttons sit outside its text: their tags need the window's switch too.
+            androidx.compose.foundation.layout.Box(Modifier.sheetTags()) {
             TextButton(
                 enabled = !busy && mailbox.status == MailboxStatus.UNLOCKED && (resume || code.length == 6),
                 onClick = {
@@ -564,6 +574,7 @@ fun MakeTransparentDialog(
                 },
                 modifier = Modifier.testTag(MailboxKeysTags.TRANSPARENT_CONFIRM),
             ) { Text(stringResource(if (resume) R.string.mail_encryption_finishTransparent else R.string.mail_encryption_makeTransparent)) }
+            }
         },
         dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.kernel_common_cancel)) } },
     )
