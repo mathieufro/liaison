@@ -123,7 +123,10 @@ enum AppDestination: Hashable, Sendable {
     case connectionsIndex
     case connection(section: String, itemId: String?)
     case mcpAdd(org: Bool)
-    case connectAccount(app: String, connection: String)
+    /// [org]: the ownership the opening page chose (Connect Gmail vs Connect shared Gmail); nil: the form's default.
+    case connectAccount(app: String, connection: String, org: Bool? = nil)
+    /// Mail > Your email accounts (app-settings:mail:accounts): the mailboxes, Sync Now, Disconnect, Connect.
+    case mailAccounts
 
     /// A tab's own root screen: opening it selects the tab instead of pushing.
     var rootTab: AppTab? {

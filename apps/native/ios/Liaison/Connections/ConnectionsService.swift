@@ -147,6 +147,11 @@ protocol ConnectionsService: AnyObject {
     func oauthClientConfigured(_ app: String, connection: String) async throws -> Bool?
     func disconnect(_ accountId: String) async throws -> ConnRemoval
 
+    // mail accounts (app-settings:mail:accounts): disconnect is [disconnect] of the row's connection
+    func mailAccounts() async throws -> [ListMailAccountsDataItem]
+    /// Sync Now / Retry Sync: nil when it started, else the server's words (may be empty).
+    func syncMailAccount(_ id: String) async throws -> String?
+
     /// Redeems a `liaison://oauth-complete` link when this session waits for it (nil: ignored).
     func completeOAuth(_ link: String) async -> ConnCompletion?
 
@@ -333,6 +338,15 @@ final class LiveConnectionsService: ConnectionsService {
     }
 
     func disconnect(_ accountId: String) async throws -> ConnRemoval { Self.removal(try await client.disconnect(accountId: accountId)) }
+
+    func mailAccounts() async throws -> [ListMailAccountsDataItem] { try await MailAccountsClient(api: connection.api).accounts() }
+
+    func syncMailAccount(_ id: String) async throws -> String? {
+        switch onEnum(of: try await MailAccountsClient(api: connection.api).sync(id: id)) {
+        case .started: nil
+        case .refused(let r): r.message
+        }
+    }
 
     func completeOAuth(_ link: String) async -> ConnCompletion? {
         guard let c = try? await client.completeOAuth(link: link) else { return nil }

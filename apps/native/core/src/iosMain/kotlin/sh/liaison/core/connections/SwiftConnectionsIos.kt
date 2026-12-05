@@ -83,6 +83,9 @@ object SwiftConnectionsJson {
 
     fun accounts(json: String): List<ListConnectionAccountsDataItem> = many(ListConnectionAccountsDataItem.serializer(), json)
 
+    fun mailAccounts(json: String): List<sh.liaison.core.contract.ListMailAccountsDataItem> =
+        many(sh.liaison.core.contract.ListMailAccountsDataItem.serializer(), json)
+
     fun aiModels(json: String): GetAiModelsData = one(GetAiModelsData.serializer(), json)
 
     fun transcription(json: String): GetTranscriptionSettingsData = one(GetTranscriptionSettingsData.serializer(), json)

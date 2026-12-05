@@ -256,6 +256,14 @@ class AddOnDirectory(
         return AddOnView(card.app, card.component, props, "/${card.app.name}", card.label)
     }
 
+    /**
+     * The card a frame's slot anchor opens (an invoicing document's Shipment tab, D30): [anchor]'s
+     * app and contribution among [cards] (the slot's panels for this person), or null when the
+     * person may not see it or the app does not draw here.
+     */
+    fun slotAnchorCard(anchor: SlotAnchor, cards: List<AddOnSlotCard>): AddOnSlotCard? =
+        cards.firstOrNull { it.app.name == anchor.app && it.id == anchor.contribution }
+
     /** The Apps index: add-ons drawn here with at least one view that opens with nothing more. */
     fun index(): List<AddOnIndexEntry> = drawable.mapNotNull { app ->
         val views = buildList {

@@ -189,6 +189,18 @@ final class AddOnNavigation: AppHostNavigation {
 
     func setOpenRecord(tabType: String, entityId: String?) {}
 
+    /// The slot's panels for this person, then the anchor's own: pushed as the contribution's view.
+    func openSlot(_ anchor: SlotAnchor) {
+        guard let model, let addOns = model.addOns else { return }
+        Task { @MainActor in
+            await addOns.loadCards(slot: anchor.slot, forTool: nil)
+            guard let dir = addOns.directory,
+                  let card = dir.slotAnchorCard(anchor: anchor, cards: addOns.cards[AddOnsModel.slotKey(anchor.slot, nil)] ?? [])
+            else { return }
+            model.push(.addOnSlot(app: card.app.name, component: card.component, label: card.label, entityId: anchor.entityId, hostKey: nil))
+        }
+    }
+
     func close() {
         guard let model else { return }
         var path = model.path(for: model.selectedTab)

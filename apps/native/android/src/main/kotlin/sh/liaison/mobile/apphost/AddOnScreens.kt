@@ -195,6 +195,12 @@ class AddOnNavigation(
         nav.navigate(ApprovalsRoute)
     }
 
+    override suspend fun openSlot(anchor: sh.liaison.core.apphost.SlotAnchor) {
+        val dir = workspace.addOns.current ?: return
+        val card = dir.slotAnchorCard(anchor, workspace.addOns.slotCards(anchor.slot)) ?: return
+        nav.navigate(AddOnSlotRoute(card.app.name, card.component, card.label, anchor.entityId))
+    }
+
     override fun close() {
         nav.popBackStack()
     }

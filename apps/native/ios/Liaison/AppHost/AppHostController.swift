@@ -140,6 +140,8 @@ protocol AppHostNavigation: AnyObject {
     func openRecord(app: String, entity: String, id: String)
     func openApprovals()
     func setOpenRecord(tabType: String, entityId: String?)
+    /// A slot anchor of the frame (an invoicing document's Shipment tab): its contribution as a pushed screen.
+    func openSlot(_ anchor: SlotAnchor)
     func close()
 }
 
@@ -337,6 +339,8 @@ final class AppHostController {
 
     fileprivate func closeRequested() { navigation?.close() }
 
+    fileprivate func slotAnchor(_ anchor: SlotAnchor) { navigation?.openSlot(anchor) }
+
     // MARK: Host calls
 
     fileprivate func navigate(_ path: String) { navigation?.navigate(path) }
@@ -488,6 +492,7 @@ private final class AppHostProxy: NSObject, SwiftAppHostChrome, SwiftFrameListen
     func onMissingExport() { onMain(()) { $0.missingExport() } }
     func onLoadFailed(message: String) { onMain(()) { $0.loadFailed() } }
     func onCloseRequested() { onMain(()) { $0.closeRequested() } }
+    func onSlotAnchor(anchor: SlotAnchor) { onMain(()) { $0.slotAnchor(anchor) } }
 
     // SwiftAppHostChrome
     func navigate(path: String) { onMain(()) { $0.navigate(path) } }
