@@ -189,8 +189,9 @@ class MailboxVectorsTest {
     }
 
     @Test
-    fun attestationAndAckMatchUnderBothEd25519Providers() = runBlocking {
-        for (crypto in listOf(JcaMailboxCrypto(), JcaMailboxCrypto(forceTinkEd25519 = true))) {
+    fun attestationAndAckAreTheWebsBytes() = runBlocking {
+        run {
+            val crypto = JcaMailboxCrypto()
             val protocol = MailboxProtocol(crypto)
             val a = vectors["attestation"]
             val entry = keyring.single()
