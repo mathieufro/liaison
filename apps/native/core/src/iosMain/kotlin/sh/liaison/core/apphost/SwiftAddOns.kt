@@ -56,6 +56,10 @@ object SwiftAddOns {
     /** [view]'s props as a JSON object text (the frame's `init`). */
     fun propsText(view: AddOnView): String = JsonObject(view.props).toString()
 
+    /** A view of [app] with no props (a settings page's own block, drawn inline). */
+    fun inlineView(app: AddOn, exportName: String, path: String, title: String): AddOnView =
+        AddOnView(app, exportName, emptyMap(), path, title)
+
     /** The contributions to the view's app's own slots, for the frame's `init.slots`. */
     fun slotsText(view: AddOnView): String = view.slots.toString()
 
