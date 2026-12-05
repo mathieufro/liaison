@@ -136,6 +136,20 @@ final class ShellScreenshotUITests: XCTestCase {
         }
     }
 
+    func testTheOfflineLineSitsBelowTheIPadsTabBar() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .pad, "the floating tab bar is the iPad's")
+        let app = launch(["-LiaisonStubSignedIn", "-LiaisonStubOffline"])
+        let banner = app.descendants(matching: .any)["offline-banner"]
+        XCTAssertTrue(banner.waitForExistence(timeout: 10))
+        let bar = app.tabBars.firstMatch
+        XCTAssertTrue(bar.exists)
+        XCTAssertGreaterThanOrEqual(banner.frame.minY, bar.frame.maxY - 1, "Home's offline line is not under the tab bar")
+        app.tabBars.buttons["Threads"].tap()
+        XCTAssertTrue(banner.waitForExistence(timeout: 5))
+        XCTAssertGreaterThanOrEqual(banner.frame.minY, bar.frame.maxY - 1, "Threads' offline line is not under the tab bar")
+        app.terminate()
+    }
+
     func testCaptureSignedInScreens() throws {
         try XCTSkipIf(dir == nil, "LIAISON_SCREENSHOT_DIR not set")
         for dark in [false, true] {

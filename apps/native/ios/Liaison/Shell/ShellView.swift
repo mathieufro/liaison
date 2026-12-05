@@ -90,10 +90,12 @@ struct ShellView: View {
                 }
                 // The decision toast sits at the foot of the detail column.
                 .decisionChrome(model.desk)
+                // Inside the column, as Work and You: on the split view itself the line sat at
+                // the window's top, under the iPad's floating tab bar.
+                .safeAreaInset(edge: .top, spacing: 0) { offlineBanner }
+                .animation(.default, value: model.isOffline)
             }
             .navigationSplitViewStyle(.balanced)
-            .safeAreaInset(edge: .top, spacing: 0) { offlineBanner }
-            .animation(.default, value: model.isOffline)
             .accessibilityIdentifier("split-\(tab.rawValue)")
         } else {
             stack(tab) { list(nil) }
