@@ -52,6 +52,9 @@ import sh.liaison.core.mail.MailAccountsSettings
 import sh.liaison.core.mail.MailAccountsView
 import sh.liaison.core.mail.MailConnectOption
 import sh.liaison.core.mail.MailEncryptionMode
+import sh.liaison.core.mail.MailMakePrivateOutcome
+import sh.liaison.core.mail.MailSetUpOutcome
+import sh.liaison.core.mail.MailboxSecurity
 import sh.liaison.core.mail.MailSyncLine
 import sh.liaison.core.mail.MailSyncOutcome
 import sh.liaison.mobile.R
@@ -76,6 +79,7 @@ object MailAccountsTags {
     const val SHARED = "mail-accounts.shared"
     const val LIST = "mail-accounts.list"
     const val DISCONNECT_DIALOG = "mail-account-disconnect-dialog"
+    const val MAKE_PRIVATE_DIALOG = "mail-account-make-private-dialog"
 
     fun row(id: String) = "mail-account.$id"
     fun connect(o: MailConnectOption) = "$CONNECT.${o.name.lowercase()}"
@@ -87,8 +91,9 @@ data class MailAccountsState(
     val accounts: Load<List<ListMailAccountsDataItem>> = Load(),
     val scopes: List<String> = emptyList(),
     val busy: Boolean = false,
+    val security: MailboxSecurity = MailboxSecurity.UNKNOWN,
 ) {
-    fun view(nowMillis: Long): MailAccountsView? = accounts.value?.let { MailAccountsSettings.view(it, scopes, nowMillis) }
+    fun view(nowMillis: Long): MailAccountsView? = accounts.value?.let { MailAccountsSettings.view(it, scopes, nowMillis, security) }
 }
 
 /** Reads the mailboxes, syncs one, disconnects one (its kernel connection). Connecting is the connect form's. */
@@ -108,8 +113,33 @@ class MailAccountsModel(
             val scopes = runCatching { deps.scopes() }.getOrDefault(emptyList())
             _state.update { it.copy(scopes = scopes) }
             loadInto(deps, accounts, null, null) { mail.accounts() }
-            _state.update { it.copy(accounts = accounts.value) }
+            val security = if (deps.offline()) _state.value.security else mail.security()
+            _state.update { it.copy(accounts = accounts.value, security = security) }
         }
+    }
+
+    /** "Turn on this mailbox": arms it to the mailbox password the person already has. */
+    fun setUp() = scope.write(deps, notify, busy) {
+        when (val r = mail.setUp()) {
+            MailSetUpOutcome.TurnedOn -> start()
+            MailSetUpOutcome.NeedsMailboxPassword -> {
+                notify(Notice.Text(R.string.kernel_mailboxEncryption_setupCard_turnOnFailed))
+                start()
+            }
+            is MailSetUpOutcome.Refused ->
+                notify(if (r.message.isBlank()) Notice.Text(R.string.kernel_mailboxEncryption_setupCard_turnOnFailed) else Notice.Server(r.message))
+        }
+    }
+
+    /** "Make private" / "Finish making private": the server re-encrypts it to the person's key. */
+    fun makePrivate(row: MailAccountRow) = scope.write(deps, notify, busy) {
+        when (val r = mail.makePrivate(row.id)) {
+            is MailMakePrivateOutcome.Converted -> notify(Notice.Text(R.string.mail_encryption_converted, listOf(r.items.toString())))
+            MailMakePrivateOutcome.NeedsMailboxPassword -> notify(Notice.Text(R.string.native_mail_actionFailed))
+            is MailMakePrivateOutcome.Refused ->
+                notify(if (r.message.isBlank()) Notice.Text(R.string.native_mail_actionFailed) else Notice.Text(R.string.mail_encryption_failed, listOf(r.message)))
+        }
+        start()
     }
 
     fun sync(row: MailAccountRow) = scope.write(deps, notify, busy) {
@@ -158,6 +188,13 @@ fun MailAccountsHost(workspace: WorkspaceModel, nav: NavController, offline: () 
                         nav.navigate(ConnectAccountRoute(MailAccountsSettings.APP, o.connection, org = o.shared))
                     }
                     MailAccountAction.DISCONNECT -> model.disconnect(row)
+                    MailAccountAction.SET_UP_MAILBOX -> model.setUp()
+                    MailAccountAction.MAKE_PRIVATE, MailAccountAction.FINISH_PRIVATE -> model.makePrivate(row)
+                    MailAccountAction.MANAGE_ACCESS -> nav.navigate(MailboxAccessRoute(row.id, row.address))
+                    MailAccountAction.EDIT_CREDENTIALS -> {
+                        val o = MailAccountsSettings.editCredentialsOption(row)
+                        nav.navigate(ConnectAccountRoute(MailAccountsSettings.APP, o.connection, org = o.shared))
+                    }
                 }
             },
         )
@@ -181,6 +218,7 @@ fun MailAccountsScreen(
     onAction: (MailAccountRow, MailAccountAction) -> Unit,
 ) {
     var confirm by remember { mutableStateOf<MailAccountRow?>(null) }
+    var confirmPrivate by remember { mutableStateOf<MailAccountRow?>(null) }
     TabPage(stringResource(R.string.mail_settingsPage_accounts_title), offline, MailAccountsTags.SCREEN, onBack = onBack) {
         Loaded(state.accounts, onRetry) { _ ->
             val view = state.view(nowMillis) ?: return@Loaded
@@ -194,7 +232,7 @@ fun MailAccountsScreen(
                         Text(stringResource(R.string.mail_settingsPage_accounts_description), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                items(view.mine, key = { "m-${it.id}" }) { row -> AccountRow(row, onAction) { confirm = it } }
+                items(view.mine, key = { "m-${it.id}" }) { row -> AccountRow(row, onAction, { confirmPrivate = it }) { confirm = it } }
                 item(key = "connect") { ConnectButtons(view.connectMine, onConnect) }
                 if (view.showShared) {
                     item(key = "shared") {
@@ -203,7 +241,7 @@ fun MailAccountsScreen(
                             Text(stringResource(R.string.mail_visibleOnlyToMailAdministrators), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                    items(view.shared, key = { "s-${it.id}" }) { row -> AccountRow(row, onAction) { confirm = it } }
+                    items(view.shared, key = { "s-${it.id}" }) { row -> AccountRow(row, onAction, { confirmPrivate = it }) { confirm = it } }
                     item(key = "connectShared") { ConnectButtons(view.connectShared, onConnect) }
                 }
             }
@@ -222,6 +260,19 @@ fun MailAccountsScreen(
             onDismiss = { confirm = null },
         )
     }
+    confirmPrivate?.let { row ->
+        ConfirmDialog(
+            title = row.address,
+            body = stringResource(R.string.mail_encryption_makePrivateConfirm),
+            action = stringResource(R.string.mail_encryption_makePrivate),
+            testTag = MailAccountsTags.MAKE_PRIVATE_DIALOG,
+            onConfirm = {
+                confirmPrivate = null
+                onAction(row, MailAccountAction.MAKE_PRIVATE)
+            },
+            onDismiss = { confirmPrivate = null },
+        )
+    }
 }
 
 @Composable
@@ -235,7 +286,12 @@ private fun Chip(text: String) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AccountRow(row: MailAccountRow, onAction: (MailAccountRow, MailAccountAction) -> Unit, onDisconnect: (MailAccountRow) -> Unit) {
+private fun AccountRow(
+    row: MailAccountRow,
+    onAction: (MailAccountRow, MailAccountAction) -> Unit,
+    onMakePrivate: (MailAccountRow) -> Unit,
+    onDisconnect: (MailAccountRow) -> Unit,
+) {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag(MailAccountsTags.row(row.id)), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(row.address, style = MaterialTheme.typography.bodyLarge)
         row.displayName?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -251,7 +307,13 @@ private fun AccountRow(row: MailAccountRow, onAction: (MailAccountRow, MailAccou
         FlowRow {
             row.actions.forEach { a ->
                 TextButton(
-                    onClick = { if (a == MailAccountAction.DISCONNECT) onDisconnect(row) else onAction(row, a) },
+                    onClick = {
+                        when (a) {
+                            MailAccountAction.DISCONNECT -> onDisconnect(row)
+                            MailAccountAction.MAKE_PRIVATE -> onMakePrivate(row)
+                            else -> onAction(row, a)
+                        }
+                    },
                     modifier = Modifier.testTag(MailAccountsTags.action(row.id, a)),
                 ) { Text(stringResource(actionText(a))) }
             }
@@ -290,6 +352,11 @@ private fun actionText(a: MailAccountAction): Int = when (a) {
     MailAccountAction.RETRY_SYNC -> R.string.mail_retrySync
     MailAccountAction.REAUTHORIZE -> R.string.mail_reAuthorize
     MailAccountAction.DISCONNECT -> R.string.kernel_common_disconnect
+    MailAccountAction.SET_UP_MAILBOX -> R.string.kernel_mailboxEncryption_setupCard_turnOn
+    MailAccountAction.MAKE_PRIVATE -> R.string.mail_encryption_makePrivate
+    MailAccountAction.FINISH_PRIVATE -> R.string.mail_encryption_finishPrivate
+    MailAccountAction.MANAGE_ACCESS -> R.string.mail_manageAccess
+    MailAccountAction.EDIT_CREDENTIALS -> R.string.mail_editCredentials
 }
 
 private fun connectText(o: MailConnectOption): Int = when (o) {

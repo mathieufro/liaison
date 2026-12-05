@@ -285,6 +285,36 @@ final class StubConnectionsService: ConnectionsService {
         return nil
     }
 
+    var security = MailboxSecurity.companion.UNKNOWN
+
+    func mailboxSecurity() async -> MailboxSecurity { security }
+
+    func setUpMailbox() async throws -> String? {
+        try call("setUpMailbox")
+        return security.hasMailboxPassword ? nil : ""
+    }
+
+    func makeMailboxPrivate(_ id: String) async throws -> ConnMakePrivate {
+        try call("makePrivate:\(id)")
+        return .converted(6)
+    }
+
+    var accessRows: [MailboxAccessRow] = [
+        MailboxAccessRow(userId: "u2", name: "Amy", email: "amy@acme.example", direct: false, viaRoles: ["Support"], inactive: false),
+        MailboxAccessRow(userId: "u1", name: "Zed", email: "zed@acme.example", direct: false, viaRoles: [], inactive: false),
+    ]
+
+    func mailboxAccess(_ mailboxId: String) async throws -> [MailboxAccessRow] {
+        try read("mailboxAccess:\(mailboxId)")
+        return accessRows
+    }
+
+    func setMailboxAccess(userId: String, mailboxId: String, on: Bool) async throws -> MailboxAccessRow {
+        try call("setMailboxAccess:\(userId):\(mailboxId):\(on)")
+        accessRows = accessRows.map { $0.userId == userId ? $0.doCopy(userId: $0.userId, name: $0.name, email: $0.email, direct: on, viaRoles: $0.viaRoles, inactive: $0.inactive) : $0 }
+        return accessRows.first { $0.userId == userId }!
+    }
+
     func completeOAuth(_ link: String) async -> ConnCompletion? {
         guard link.hasPrefix("liaison://oauth-complete?"), let target = pending else { return nil }
         pending = nil

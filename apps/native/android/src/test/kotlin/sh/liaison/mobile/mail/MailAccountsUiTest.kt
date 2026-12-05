@@ -21,6 +21,8 @@ import org.robolectric.annotation.Config
 import sh.liaison.core.contract.ListMailAccountsDataItem
 import sh.liaison.core.mail.MailAccountAction
 import sh.liaison.core.mail.MailConnectOption
+import sh.liaison.core.mail.MailboxAccessRow
+import sh.liaison.core.mail.MailboxSecurity
 import sh.liaison.mobile.connections.Load
 import sh.liaison.mobile.designsystem.LiaisonTheme
 
@@ -93,5 +95,36 @@ class MailAccountsUiTest {
         compose.onNodeWithTag(MailAccountsTags.LIST).performScrollToNode(hasTestTag(MailAccountsTags.connect(MailConnectOption.SHARED_GMAIL)))
         compose.onNodeWithTag(MailAccountsTags.connect(MailConnectOption.SHARED_GMAIL)).performClick()
         assertEquals(listOf(MailConnectOption.SHARED_GMAIL), connected)
+    }
+
+    @Test
+    fun makePrivateAsksFirstAndTheOrganizationMailboxOffersManageAccess() {
+        val acted = mutableListOf<Pair<String, MailAccountAction>>()
+        val st = state(listOf("mail:accounts:admin")).copy(security = MailboxSecurity(allowPrivate = true, hasMailboxPassword = true))
+        content { MailAccountsScreen(st, false, 0L, {}, {}, {}, { r, a -> acted += r.id to a }) }
+        compose.onNodeWithTag(MailAccountsTags.action("m1", MailAccountAction.MAKE_PRIVATE)).performClick()
+        assertEquals(emptyList<Pair<String, MailAccountAction>>(), acted)
+        compose.onNodeWithTag(MailAccountsTags.MAKE_PRIVATE_DIALOG).assertExists()
+        compose.onNodeWithText("Make this mailbox private?", substring = true).assertExists()
+        compose.onNodeWithTag(MailAccountsTags.MAKE_PRIVATE_DIALOG + ".confirm").performClick()
+        compose.onNodeWithTag(MailAccountsTags.LIST).performScrollToNode(hasTestTag(MailAccountsTags.action("s1", MailAccountAction.MANAGE_ACCESS)))
+        compose.onNodeWithTag(MailAccountsTags.action("s1", MailAccountAction.MANAGE_ACCESS)).performClick()
+        assertEquals(listOf("m1" to MailAccountAction.MAKE_PRIVATE, "s1" to MailAccountAction.MANAGE_ACCESS), acted)
+    }
+
+    @Test
+    fun manageAccessShowsEachPersonWithTheirSwitchAndRoles() {
+        val set = mutableListOf<Pair<String, Boolean>>()
+        val rows = listOf(
+            MailboxAccessRow("u2", "Amy", "amy@example.test", direct = false, viaRoles = listOf("Support"), inactive = false),
+            MailboxAccessRow("u1", "Zed", "zed@example.test", direct = false, viaRoles = emptyList(), inactive = true),
+        )
+        content { MailboxAccessScreen("support@example.test", Load(rows, loading = false), false, {}, {}) { r, on -> set += r.userId to on } }
+        compose.onNodeWithText("Manage access").assertExists()
+        compose.onNodeWithText("support@example.test").assertExists()
+        compose.onNodeWithText("from role Support", substring = true).assertExists()
+        compose.onNodeWithText("This teammate is deactivated", substring = true).assertExists()
+        compose.onNodeWithTag(MailboxAccessTags.person("u1")).performClick()
+        assertEquals(listOf("u1" to true), set)
     }
 }

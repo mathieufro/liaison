@@ -13,6 +13,7 @@ final class MailAccountsModel: ConnLoading {
     let session: ConnectionsSession
     private(set) var accounts = ConnLoad<[ListMailAccountsDataItem]>()
     private(set) var scopes: [String] = []
+    private(set) var security = MailboxSecurity.companion.UNKNOWN
     private var busy = false
 
     init(session: ConnectionsSession) { self.session = session }
@@ -21,12 +22,40 @@ final class MailAccountsModel: ConnLoading {
 
     /// The page at [now], once the rows are read.
     func view(now: Date = Date()) -> MailAccountsView? {
-        accounts.value.map { MailAccountsSettings.shared.view(accounts: $0, scopes: scopes, nowMillis: Int64(now.timeIntervalSince1970 * 1000)) }
+        accounts.value.map { MailAccountsSettings.shared.view(accounts: $0, scopes: scopes, nowMillis: Int64(now.timeIntervalSince1970 * 1000), security: security) }
     }
 
     func start() async {
         scopes = await service.scopes()
         await read(\.accounts, fresh: { [service] in try await service.mailAccounts() })
+        if !session.isOffline { security = await service.mailboxSecurity() }
+    }
+
+    /// "Turn on this mailbox": arms it to the mailbox password the person already has.
+    func setUp() async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        await session.write {
+            if let refused = try await service.setUpMailbox() {
+                session.notify(refused.isEmpty ? CNT.text("kernel.mailboxEncryption.setupCard.turnOnFailed") : refused)
+            }
+        }
+        await start()
+    }
+
+    /// "Make private" / "Finish making private": the server re-encrypts it to the person's key.
+    func makePrivate(_ row: MailAccountRow) async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        await session.write {
+            switch try await service.makeMailboxPrivate(row.id) {
+            case .converted(let n): session.notify(CNT.format("mail.encryption.converted", "\(n)"))
+            case .refused(let m): session.notify(m.isEmpty ? CNT.text("native.mail.actionFailed") : CNT.format("mail.encryption.failed", m))
+            }
+        }
+        await start()
     }
 
     /// A Gmail sign-in came back: the rows again.
@@ -165,6 +194,14 @@ struct MailAccountsScreen: View {
         switch a {
         case .syncNow, .retrySync: Task { await model.sync(r) }
         case .reauthorize: connect(MailAccountsSettings.shared.reauthorizeOption(row: r))
+        case .setUpMailbox: Task { await model.setUp() }
+        case .finishPrivate: Task { await model.makePrivate(r) }
+        case .makePrivate:
+            confirm = ConnConfirm(
+                id: r.id, title: r.address, message: CNT.text("mail.encryption.makePrivateConfirm"), action: CNT.text("mail.encryption.makePrivate")
+            ) { Task { await model.makePrivate(r) } }
+        case .manageAccess: app.push(.mailboxAccess(mailboxId: r.id, address: r.address), on: .you)
+        case .editCredentials: connect(MailAccountsSettings.shared.editCredentialsOption(row: r))
         case .disconnect:
             confirm = ConnConfirm(
                 id: r.id, title: CNT.format("native.appSettings.disconnectTitle", r.address),
@@ -208,6 +245,11 @@ struct MailAccountsScreen: View {
         case .retrySync: "mail.retrySync"
         case .reauthorize: "mail.reAuthorize"
         case .disconnect: "kernel.common.disconnect"
+        case .setUpMailbox: "kernel.mailboxEncryption.setupCard.turnOn"
+        case .makePrivate: "mail.encryption.makePrivate"
+        case .finishPrivate: "mail.encryption.finishPrivate"
+        case .manageAccess: "mail.manageAccess"
+        case .editCredentials: "mail.editCredentials"
         }
     }
 

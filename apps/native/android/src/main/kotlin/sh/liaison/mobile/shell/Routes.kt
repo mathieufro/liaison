@@ -291,7 +291,7 @@ object Routes {
             sh.liaison.mobile.help.HelpRoute, is sh.liaison.mobile.help.HelpPageRoute -> AppTab.WORK
             SearchRoute -> AppTab.SEARCH
             YouRoute, is YouSectionRoute, BugReportRoute, AppSettingsIndexRoute, is AppSettingsRoute,
-            sh.liaison.mobile.apphost.AppsIndexRoute, sh.liaison.mobile.apphost.AppStoreRoute, sh.liaison.mobile.mail.MailAccountsRoute -> AppTab.YOU
+            sh.liaison.mobile.apphost.AppsIndexRoute, sh.liaison.mobile.apphost.AppStoreRoute, sh.liaison.mobile.mail.MailAccountsRoute, is sh.liaison.mobile.mail.MailboxAccessRoute -> AppTab.YOU
             is ElsewhereRoute -> route.tab
             ApprovalsRoute, is ApprovalRoute, is EditApprovalRoute -> AppTab.HOME
             sh.liaison.mobile.dashboards.DashboardsRoute, sh.liaison.mobile.dashboards.NewTableRoute, is sh.liaison.mobile.dashboards.DashboardRoute,

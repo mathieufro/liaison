@@ -88,4 +88,39 @@ final class MailAccountsTests: XCTestCase {
         XCTAssertEqual(MailAccountsScreen.actionKey(.disconnect), "kernel.common.disconnect")
         XCTAssertNotEqual(CNT.text("mail.disconnectConfirmBody"), "mail.disconnectConfirmBody", "the catalog carries the confirm")
     }
+
+    func testMakePrivateAndSetUpAreOfferedWithAMailboxPasswordAndGoToTheServer() async throws {
+        let (s, service) = session()
+        let model = MailAccountsModel(session: s)
+        await model.start()
+        XCTAssertEqual(model.view()?.mine.first { $0.id == synced }?.actions, [.syncNow, .disconnect], "no password known: no switch")
+        service.security = MailboxSecurity(allowPrivate: true, hasMailboxPassword: true)
+        await model.start()
+        let row = try XCTUnwrap(model.view()?.mine.first { $0.id == synced })
+        XCTAssertEqual(row.actions, [.makePrivate, .syncNow, .disconnect])
+        await model.makePrivate(row)
+        XCTAssertTrue(service.calls.contains("makePrivate:\(synced)"))
+        offline = true
+        await model.setUp()
+        XCTAssertFalse(service.calls.contains("setUpMailbox"), "offline: nothing sent")
+        XCTAssertEqual(MailAccountsScreen.actionKey(.setUpMailbox), "kernel.mailboxEncryption.setupCard.turnOn")
+        XCTAssertNotEqual(CNT.text("mail.encryption.makePrivateConfirm"), "mail.encryption.makePrivateConfirm")
+    }
+
+    func testAnOrganizationMailboxOpensManageAccessAndTheSwitchGrantsIt() async throws {
+        let (s, service) = session()
+        let model = MailAccountsModel(session: s)
+        await model.start()
+        let shared = try XCTUnwrap(model.view()?.shared.first)
+        XCTAssertTrue(shared.actions.contains(.manageAccess))
+        let access = MailboxAccessModel(session: s, mailboxId: shared.id)
+        await access.start()
+        XCTAssertEqual(access.people.value?.map(\.userId), ["u2", "u1"])
+        let amy = try XCTUnwrap(access.people.value?.first)
+        XCTAssertEqual(MailboxAccessScreen.lines(amy), ["amy@acme.example", CNT.text("kernel.settingsUi.fromRole") + " Support"])
+        let zed = try XCTUnwrap(access.people.value?.last)
+        await access.set(zed, on: true)
+        XCTAssertTrue(service.calls.contains("setMailboxAccess:u1:\(shared.id):true"))
+        XCTAssertEqual(access.people.value?.last?.direct, true)
+    }
 }
