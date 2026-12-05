@@ -25,7 +25,7 @@ import { sql } from "~/db"
 import { withRlsContext } from "~/db/rls"
 import { CheckpointTestAccess } from "~/modules/agent/context/checkpoint"
 import { handleMemorySet } from "~/modules/agent/memory/memory"
-import { RECALLED_MEMORY_MARKER } from "~/modules/agent/memory/memory-recall"
+import { AGENT_MEMORY_SCOPE, RECALLED_MEMORY_MARKER } from "~/modules/agent/memory/memory-recall"
 import { invokeAgentForThread } from "~/modules/agent/runtime/agent-service"
 import { resetOrgRuntimeForTest } from "~/tests/helpers/org-runtime"
 import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
@@ -140,6 +140,9 @@ function memoryWriteFor(turnIndex: number): (() => Promise<void>) | undefined {
 async function seedWorld(): Promise<void> {
   await sql`INSERT INTO kernel.organizations (id, name, slug, settings) VALUES (${ORG_ID}, 'PrefixGuardOrg', 'prefix-guard-org', '{"ai":{"history":{"budgetTokens":48000}}}'::jsonb)`
   await sql`INSERT INTO kernel.users (id, org_id, email, name) VALUES (${USER_ID}, ${ORG_ID}, 'prefixguard@test.com', 'Prefix Guard')`
+  // The memory tools' scope, which a real member holds through Full Member: the charter's
+  // memory paragraphs (the memory root below) ride only in a turn that holds it.
+  await sql`INSERT INTO kernel.user_scope_grants (user_id, org_id, scope) VALUES (${USER_ID}, ${ORG_ID}, ${AGENT_MEMORY_SCOPE})`
   await sql`INSERT INTO kernel.agents (id, org_id, kind, handle, display_name, owner_user_id, scope_ceiling, system_prompt)
     VALUES (${AGENT_ID}, ${ORG_ID}, 'personal', '@prefixguard', 'Prefix Guard', ${USER_ID}, '["*"]'::jsonb, 'You help with logistics.')`
   await sql`INSERT INTO kernel.threads (id, org_id, handle, type, created_by, agent_model_id)

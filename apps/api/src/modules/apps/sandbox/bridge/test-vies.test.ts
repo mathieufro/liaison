@@ -14,7 +14,9 @@ describe("test VIES stand-in", () => {
     expect(testViesStubEnabled("test", "1")).toBe(true)
     expect(testViesStubEnabled("production", "1")).toBe(false)
     expect(testViesStubEnabled("development", "1")).toBe(false)
-    expect(testViesStubEnabled("test", undefined)).toBe(false)
+    // Unset is any value but "1" (an explicit undefined would take the default, this process's own env).
+    expect(testViesStubEnabled("test", "")).toBe(false)
+    expect(testViesStubEnabled("test", "0")).toBe(false)
     expect(maybeTestViesResponse(`${VIES}/DE/vat/298765432`, false)).toBeNull()
   })
 
