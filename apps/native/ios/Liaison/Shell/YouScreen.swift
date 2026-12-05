@@ -26,6 +26,12 @@ struct YouScreen: View {
                     Label("kernel.security", systemImage: "lock.shield")
                 }
                 .accessibilityIdentifier("settings-security")
+                if model.youSettings != nil {
+                    NavigationLink(value: AppDestination.youPage(.sidebar)) {
+                        Label("kernel.sidebarSettings.title", systemImage: "sidebar.left")
+                    }
+                    .accessibilityIdentifier(YouSettingsIds.sidebarRow)
+                }
                 AppLockToggle(lock: lock)
                 Button {
                     if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
@@ -167,12 +173,13 @@ struct SecuritySettingsScreen: View {
                 Text("native.settings.appLockFooter")
             }
             Section {
-                LabeledContent("kernel.twoFactorAuthentication") {
-                    Text(LocalizedStringKey(model.profile?.totpEnabled == true ? "kernel.twoFactorAuthenticationIsEnabled" : "native.you.twoFactorOff"))
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                if model.profile?.totpEnabled != true, model.youSettings != nil {
+                    // Off: set it up here (web SecondFactorEnrollment).
+                    NavigationLink(value: AppDestination.youPage(.twoFactor)) { twoFactorLine }
+                        .accessibilityIdentifier("security-two-factor")
+                } else {
+                    twoFactorLine.accessibilityIdentifier("security-two-factor")
                 }
-                .accessibilityIdentifier("security-two-factor")
             }
             Section {
                 NavigationLink {
@@ -188,6 +195,14 @@ struct SecuritySettingsScreen: View {
         }
         .navigationTitle("kernel.security")
         .accessibilityIdentifier("security-screen")
+    }
+
+    private var twoFactorLine: some View {
+        LabeledContent("kernel.twoFactorAuthentication") {
+            Text(LocalizedStringKey(model.profile?.totpEnabled == true ? "kernel.twoFactorAuthenticationIsEnabled" : "native.you.twoFactorOff"))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     @ViewBuilder
@@ -206,9 +221,11 @@ struct SecuritySettingsScreen: View {
     }
 }
 
-/// Notifications: the system permission, managed in the Settings app.
+/// Notifications: the system permission, managed in the Settings app, then the workspace's
+/// preferences (kinds, digest, reminders, work hours, muted conversations, on call).
 struct NotificationSettingsScreen: View {
     let push: PushCoordinator
+    var preferences: YouSettingsService?
     @State private var status: UNAuthorizationStatus?
 
     var body: some View {
@@ -235,6 +252,9 @@ struct NotificationSettingsScreen: View {
                 }
             } footer: {
                 Text("native.settings.notificationsFooter")
+            }
+            if let preferences {
+                NotificationPreferencesSections(model: NotificationPreferencesModel(service: preferences))
             }
         }
         .navigationTitle("kernel.shellUi.notifications")
@@ -285,12 +305,22 @@ struct YouPageScreen: View {
 
     var body: some View {
         switch page {
-        case .notifications: NotificationSettingsScreen(push: model.push)
+        case .notifications: NotificationSettingsScreen(push: model.push, preferences: model.youSettings)
         case .security: SecuritySettingsScreen(model: model, lock: lock)
         case .appSettings:
             AppSettingsAppsScreen(addOns: model.addOns)
         case .servers: ServersScreen(model: model)
         case .about: AboutScreen(host: model.current?.origin)
+        case .sidebar:
+            if let service = model.youSettings, let origin = model.current?.origin {
+                SidebarSettingsScreen(service: service, origin: origin)
+            }
+        case .twoFactor:
+            if let service = model.youSettings {
+                TwoFactorSetupView(model: TwoFactorSetupModel(flow: service.twoFactorFlow())) {
+                    Task { await model.refreshProfile() }
+                }
+            }
         }
     }
 }

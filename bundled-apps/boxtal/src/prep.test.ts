@@ -8,6 +8,7 @@
 //   • The category -> customs-basis mapping, including the dealer master pack of 5 cover case.
 
 import { describe, expect, it } from "bun:test"
+import { fakeProductCodesKernel } from "./__fixtures__/kernel-product-codes"
 import {
   makeOrderScanStub,
   type OrderScanStubOptions,
@@ -35,7 +36,6 @@ import {
 } from "./prep"
 import { pickSelectedOffer, resolveStageOffer } from "./prep-selection"
 import { queueCounts, toPrepareList } from "./queues"
-import { settingsProductCodesSet } from "./settings"
 import { createMockDb } from "./test-db"
 import { shipDisabledReason } from "./ui/prep-row-logic"
 
@@ -98,6 +98,8 @@ function singleLineInvoice(
 
 interface CtxOpts {
   invoices: Array<ReturnType<typeof singleLineInvoice>>
+  /** The kernel's product-code answers (none: every sku reads as itself, no rank). */
+  productCodes?: Parameters<typeof fakeProductCodesKernel>[0]
   seed?: Record<string, Array<Record<string, unknown>>>
   shopifyOrder?: (id: string) => { name: string; tags: string[]; createdAt: string } | null
   cotationXml?: string
@@ -192,9 +194,13 @@ function makeCtx(opts: CtxOpts): {
     )
   }
   const scanStub = makeOrderScanStub(opts.invoices as never, scanOpts)
+  const kernelCodes = fakeProductCodesKernel(opts.productCodes)
   const executeTool = async (target: string, args: unknown): Promise<CrossAppEnvelope> => {
     const scanned = scanStub(target, args as Record<string, unknown>)
     if (scanned) return scanned
+    if (target.startsWith("kernel:product_code")) {
+      return kernelCodes.executeTool(target, args as Record<string, unknown>)
+    }
     if (target === "invoicing:documents_get") {
       const ref =
         typeof args === "string"
@@ -649,7 +655,7 @@ describe("order-driven worklist scan", () => {
     expect(row.invoice.state).toBe("missing")
   })
 
-  it("(5b) the org's product-code mapping names a document-less row's skus; with none set they read as they are", async () => {
+  it("(5b) the kernel's product codes name a document-less row's skus; with none they read as they are", async () => {
     const order = {
       order_id: "701",
       name: "#7001",
@@ -666,14 +672,18 @@ describe("order-driven worklist scan", () => {
       "2xACME-K1-BLACK-B2B, 1xACME-K1-HARDCOVER-B2B, 1xACME-K1-MYSTERY-B2B",
     )
 
-    const mapped = makeCtx({ invoices: [], scan: { extraOrders: [order] } })
-    await settingsProductCodesSet(mapped.ctx, {
-      strip_prefixes: ["ACME-"],
-      strip_suffixes: ["-B2B"],
-      aliases: [
-        { sku: "K1-BLACK", code: "K1" },
-        { sku: "HARDCOVER", code: "HC" },
-      ],
+    // The codes the kernel gives these skus under strip ACME- / -B2B and aliases K1-BLACK -> K1,
+    // HARDCOVER -> HC (its resolver, apps/api product-codes.test.ts).
+    const mapped = makeCtx({
+      invoices: [],
+      scan: { extraOrders: [order] },
+      productCodes: {
+        codes: {
+          "ACME-K1-BLACK-B2B": "K1",
+          "ACME-K1-HARDCOVER-B2B": "HC",
+          "ACME-K1-MYSTERY-B2B": "K1-MYSTERY",
+        },
+      },
     })
     const { rows: after } = await prepList(mapped.ctx, {})
     expect(after[0]!.products).toBe("2xK1, 1xHC, 1xK1-MYSTERY")
@@ -691,13 +701,10 @@ describe("order-driven worklist scan", () => {
         { sku: "K6", title: "Kestrel 6", quantity: 1 },
       ],
     }
-    const { ctx } = makeCtx({ invoices: [], scan: { extraOrders: [order] } })
-    await settingsProductCodesSet(ctx, {
-      ranks: [
-        { code: "K6", rank: 1 },
-        { code: "MP", rank: 2 },
-        { code: "SOUND", rank: 1000 },
-      ],
+    const { ctx } = makeCtx({
+      invoices: [],
+      scan: { extraOrders: [order] },
+      productCodes: { ranks: { K6: 1, MP: 2, SOUND: 1000 } },
     })
     const { rows } = await prepList(ctx, {})
     expect(rows[0]!.products).toBe("1xK6, 1xMP, 1xBSkin, 1xSOUND")

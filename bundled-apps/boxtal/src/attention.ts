@@ -31,7 +31,7 @@ export interface AttentionFacts {
   carrier: string | null
   /** sale / repair / gift / sample. */
   category: string | null
-  /** The products summary the queues show, e.g. "1xET2, 2xHC". */
+  /** The products summary the queues show, e.g. "1xK1, 2xHC". */
   products: string | null
   /** Total gross weight, kg. */
   weight: number | null

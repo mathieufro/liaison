@@ -451,6 +451,7 @@ export const KERNEL_RESET_RULES: Record<string, KernelResetRule> = {
   contact_addresses: "clear",
   contact_group_members: "clear",
   product_attributes: "clear",
+  product_code_rules: "clear",
   // A visitor's document templates (0255) go; their files go with the files rule.
   document_templates: "clear",
   // A visitor's needed-template rules (0256) go with them.
@@ -461,6 +462,8 @@ export const KERNEL_RESET_RULES: Record<string, KernelResetRule> = {
   dashboards: "clear",
   dashboard_viewer_states: "clear",
   dashboard_versions: "clear",
+  // A visitor's table sync ledger (0384) goes before the tables its rows belong to.
+  dashboard_table_sync_ledger: "clear",
   // A visitor's dashboard tables and their row history (0298).
   dashboard_tables: "clear",
   dashboard_table_changes: "clear",

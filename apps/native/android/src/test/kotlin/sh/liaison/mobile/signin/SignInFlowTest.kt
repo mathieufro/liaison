@@ -116,14 +116,37 @@ class SignInFlowTest {
     }
 
     @Test
-    fun aPastedInvitationLinkOpensItsJoinPageAndWaitsOnThatServersSignIn() {
+    fun aPastedInvitationLinkOpensItsJoinScreenOverThatServersSignIn() {
         val w = world()
         val flow = w.app.signIn.value!!
         val token = "invite-token-for-tests-0000"
+        w.server.ok("/api/auth/invites/$token/validate", """{"data":{"valid":true}}""")
         w.onModel { flow.useSelfHosted() }
         w.onModel { flow.submitAddress("https://liaison.example.com/register?token=$token") }
-        eventually { flow.state.value.step == SignInStep.ServerEmail(SERVER) }
-        assertEquals("the invitation's own join page", "https://liaison.example.com/register?token=$token", w.app.webPage.value)
+        eventually { flow.state.value.step == SignInStep.Join(SERVER, token, valid = true) }
+        assertTrue(flow.back())
+        assertEquals("back is that server's sign-in", SignInStep.ServerEmail(SERVER), flow.state.value.step)
+    }
+
+    @Test
+    fun aJoinRefusalIsNamedAndAnAdminWhoMustSetUpTwoStepGetsTheGateFirst() {
+        val w = world()
+        val flow = w.app.signIn.value!!
+        val token = "invite-token-for-tests-0000"
+        w.server.ok("/api/auth/invites/$token/validate", """{"data":{"valid":true}}""")
+        w.server.fail("/api/auth/register", HttpStatusCode.Conflict, "exists")
+        w.onModel { flow.startJoin(SERVER, token) }
+        eventually { (flow.state.value.step as? SignInStep.Join)?.valid == true }
+        w.onModel { flow.submitJoin("Ada") }
+        eventually { flow.state.value.error == SignInError.Problem("native.join.accountExists") }
+        val gated = "x." + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString("""{"sub":"u1","secondFactorRequired":true}""".toByteArray()) + ".y"
+        w.server.ok("/api/auth/register", tokensJson(access = gated))
+        w.onModel { flow.submitJoin("Ada") }
+        eventually { w.app.state.value.phase == AppPhase.SecondFactorRequired(SERVER) }
+        w.onModel { w.app.secondFactorDone(SERVER) }
+        eventually { w.app.state.value.phase == AppPhase.SecondFactorRequired(SERVER) }
+        w.onModel { w.app.leaveSecondFactorGate(SERVER) }
+        eventually { w.app.state.value.phase == AppPhase.Onboarding }
     }
 
     @Test

@@ -40,6 +40,8 @@ import {
   getTable,
   getTableRows,
   isDeletedRow,
+  listSyncTargets,
+  syncCellsOf,
   type TableCells,
   type TableColumn,
   type TableInfo,
@@ -77,7 +79,9 @@ import {
   shownColumns,
   withLookupCells,
 } from "./table-cells"
+import { CellNoteBadge, ColumnNoteBadge } from "./table-notes"
 import { loadPeople, personName } from "./table-people"
+import { SyncBadge, SyncBulkConfirm, syncAppName, syncRuleColumns } from "./table-sync"
 
 /**
  * `next`, reusing each element of `prev` that reads the same (same id, same content). The grid
@@ -126,7 +130,12 @@ export interface EditableTableBlockProps {
   now?: number
   /** Test ids start with this (several blocks may show the same table). */
   testid?: string
+  /** A row a link points at (`/tables/<id>?row=<rowId>`): its page is shown, the row marked. */
+  focusRowId?: string
 }
+
+/** How many pages the grid reads looking for a linked row before it says the row is gone. */
+const FOCUS_PAGES = 10
 
 type Status = "loading" | "ready" | "error"
 
@@ -151,6 +160,8 @@ export const EditableTableBlock: Component<EditableTableBlockProps> = (props) =>
   const [nextCursor, setNextCursor] = createSignal<string | null>(null)
   // Why a lookup column is empty on the last read (its app read failed), by column key.
   const [columnNotes, setColumnNotes] = createSignal<Record<string, string>>({})
+  // Why single lookup cells are empty on the last read (no tool row for the value), by row id.
+  const [cellNotes, setCellNotes] = createSignal<Record<string, Record<string, string>>>({})
   const [sort, setSort] = createSignal<{ key: string; dir: "asc" | "desc" } | null>(null)
   const [editing, setEditing] = createSignal<Editing | null>(null)
   const [saving, setSaving] = createSignal(false)
@@ -165,7 +176,13 @@ export const EditableTableBlock: Component<EditableTableBlockProps> = (props) =>
   const [clock, setClock] = createSignal(Date.now())
   // A background change not shown yet because a cell was open or being saved.
   const [missed, setMissed] = createSignal(false)
+  // The sync targets whose access the reader holds (a row waiting for it offers them Apply).
+  const [heldTargets, setHeldTargets] = createSignal<ReadonlySet<string>>(new Set())
+  // The linked row was looked for and is not in the table.
+  const [focusMissing, setFocusMissing] = createSignal(false)
   let seq = 0
+  let targetsFor: string | null = null
+  let focusSought: string | null = null
 
   onMount(() => {
     void loadPeople(api)
@@ -179,6 +196,21 @@ export const EditableTableBlock: Component<EditableTableBlockProps> = (props) =>
     const role = table()?.myRole
     return role === "editor" || role === "owner"
   }
+  const syncRules = () => table()?.syncRules ?? []
+  const ruleOf = (id: string) => syncRules().find((r) => r.id === id)
+  /** Columns a live sync rule reads: their editor says a change moves stock. */
+  const ruleColumns = createMemo(() => syncRuleColumns(table()?.syncRules))
+  const EditorHint: Component<{ column: TableColumn; testid: string }> = (p) => (
+    <Show when={ruleColumns().get(p.column.key)}>
+      {(rule) => (
+        <span data-testid={p.testid} role="note" class="block text-[11.5px] text-text-tertiary">
+          {i18n.t("kernel.dashboards.tables.sync.editorHint", {
+            app: syncAppName(rule(), i18n.t),
+          })}
+        </span>
+      )}
+    </Show>
+  )
   const columns = createMemo<TableColumn[]>(
     (prev) =>
       keepOpen(
@@ -219,6 +251,7 @@ export const EditableTableBlock: Component<EditableTableBlockProps> = (props) =>
     })
     setNextCursor(page.nextCursor)
     setColumnNotes(page.columnNotes)
+    setCellNotes(page.cellNotes)
     return page.rows
   }
 
@@ -247,10 +280,17 @@ export const EditableTableBlock: Component<EditableTableBlockProps> = (props) =>
       if (mine !== seq) return
       setTable(info)
       props.onTable?.(info)
+      if ((info.syncRules?.length ?? 0) > 0 && targetsFor !== info.id) {
+        targetsFor = info.id
+        void listSyncTargets(api)
+          .then((ts) => setHeldTargets(new Set(ts.filter((x) => x.holdsScopes).map((x) => x.tool))))
+          .catch(() => {})
+      }
       const page = await readRows(cursor())
       if (mine !== seq) return
       setRows(freshRows(rows(), page))
       setStatus("ready")
+      void seekFocus()
     } catch (err) {
       if (mine !== seq) return
       setFailure(tableErrorFrom(err).code === "not_found" ? "not_found" : "error")
@@ -266,10 +306,55 @@ export const EditableTableBlock: Component<EditableTableBlockProps> = (props) =>
     return page
   }
 
+  /**
+   * A linked row (`?row=`) not on the page shown: the next pages are read (up to FOCUS_PAGES)
+   * and the one holding it is shown; a row found nowhere says so once, quietly.
+   */
+  async function seekFocus(): Promise<void> {
+    const id = props.focusRowId
+    if (!id || focusSought === id) return
+    focusSought = id
+    setFocusMissing(false)
+    if (rows().some((r) => r.id === id)) return
+    const mine = seq
+    const trail = [...cursors()]
+    let next = nextCursor()
+    const s = sort()
+    for (let i = 0; i < FOCUS_PAGES && next; i++) {
+      const at: string = next
+      const page = await getTableRows(api, props.tableId, {
+        cursor: at,
+        ...(s ? { sort: s.key, dir: s.dir } : {}),
+      }).catch(() => null)
+      if (!page || mine !== seq) return
+      trail.push(at)
+      if (page.rows.some((r) => r.id === id)) {
+        setCursors(trail)
+        setNextCursor(page.nextCursor)
+        setColumnNotes(page.columnNotes)
+        setCellNotes(page.cellNotes)
+        setRows(page.rows)
+        return
+      }
+      next = page.nextCursor
+    }
+    setFocusMissing(true)
+  }
+
   createEffect(
     on(
       () => [props.tableId, props.reloadKey] as const,
       () => void load(),
+    ),
+  )
+  // The same tab opened again from another link: look for that row.
+  createEffect(
+    on(
+      () => props.focusRowId,
+      () => {
+        if (status() === "ready") void seekFocus()
+      },
+      { defer: true },
     ),
   )
   // Live: another person's, an agent's or a routine's change reaches this grid (tables-store).
@@ -327,8 +412,10 @@ export const EditableTableBlock: Component<EditableTableBlockProps> = (props) =>
     const before = rows().find((r) => r.id === answered.id)
     const row = withLookupCells(table()?.columns ?? [], before, answered)
     setRows((prev) => prev.map((r) => (r.id === row.id ? row : r)))
-    // A write answers no formula: read the page again for the values it changed.
-    if (table()?.columns.some((c) => c.type === "formula")) void reloadRows().catch(() => {})
+    // A write answers no formula and no sync state: read the page again for what it changed.
+    if (table()?.columns.some((c) => c.type === "formula") || syncRules().length > 0) {
+      void reloadRows().catch(() => {})
+    }
     setHistoryKey((k) => k + 1)
     if (historyRow()?.id === row.id) setHistoryRow(row)
   }
@@ -677,14 +764,16 @@ export const EditableTableBlock: Component<EditableTableBlockProps> = (props) =>
   const ColumnNote: Component<{ column: TableColumn }> = (p) => (
     <Show when={columnNotes()[p.column.key]}>
       {(note) => (
-        <span
-          data-testid={`${tid()}-note-${p.column.key}`}
-          role="note"
-          title={note()}
-          class="block text-[11px] font-normal text-text-tertiary"
-        >
-          {i18n.t("kernel.dashboards.tables.lookupUnavailable")}
-        </span>
+        <ColumnNoteBadge note={note()} testid={`${tid()}-note-${p.column.key}`} class="block" />
+      )}
+    </Show>
+  )
+
+  /** Why an empty lookup cell is empty though its row names a value (hover for which). */
+  const CellNote: Component<{ row: TableRow; column: TableColumn }> = (p) => (
+    <Show when={isEmptyCell(p.row.cells[p.column.key]) && cellNotes()[p.row.id]?.[p.column.key]}>
+      {(note) => (
+        <CellNoteBadge note={note()} testid={`${tid()}-cellnote-${p.row.id}-${p.column.key}`} />
       )}
     </Show>
   )
@@ -803,6 +892,7 @@ export const EditableTableBlock: Component<EditableTableBlockProps> = (props) =>
                   testid={`${tid()}-add-${c.key}`}
                   onCommit={(v) => setDraft((d) => ({ ...d, [c.key]: v }))}
                 />
+                <EditorHint column={c} testid={`${tid()}-add-sync-hint-${c.key}`} />
               </div>
             )}
           </For>
@@ -873,6 +963,20 @@ export const EditableTableBlock: Component<EditableTableBlockProps> = (props) =>
           </div>
         </Match>
         <Match when={status() === "ready"}>
+          <Show when={focusMissing()}>
+            <p data-testid={`${tid()}-focus-missing`} class="text-[12px] text-text-tertiary">
+              {i18n.t("kernel.dashboards.tables.sync.rowNotHere")}
+            </p>
+          </Show>
+          <SyncBulkConfirm
+            tableId={props.tableId}
+            rows={rows()}
+            isOwner={table()?.myRole === "owner"}
+            rowName={(r) => rowLabel(columns(), r.cells, textOpts()) || r.id}
+            testid={`${tid()}-sync`}
+            api={api}
+            onDone={() => void reloadRows().catch(() => {})}
+          />
           <div class="min-w-0 overflow-x-auto">
             <table data-testid={`${tid()}-grid`} class="w-full border-collapse text-[13px]">
               <thead>
@@ -1034,7 +1138,22 @@ export const EditableTableBlock: Component<EditableTableBlockProps> = (props) =>
                     <>
                       <tr
                         data-testid={`${tid()}-row-${row.id}`}
-                        class="border-b border-border-subtle align-middle"
+                        data-focused={row.id === props.focusRowId ? "true" : undefined}
+                        aria-current={row.id === props.focusRowId ? "true" : undefined}
+                        title={
+                          row.id === props.focusRowId
+                            ? i18n.t("kernel.dashboards.tables.sync.rowFocused")
+                            : undefined
+                        }
+                        ref={(el) => {
+                          if (row.id === props.focusRowId) {
+                            queueMicrotask(() => el.scrollIntoView?.({ block: "center" }))
+                          }
+                        }}
+                        class={cn(
+                          "border-b border-border-subtle align-middle",
+                          row.id === props.focusRowId && "bg-accent-wash",
+                        )}
                       >
                         <For each={columns()}>
                           {(c) => (
@@ -1122,6 +1241,7 @@ export const EditableTableBlock: Component<EditableTableBlockProps> = (props) =>
                                       )}
                                     >
                                       <CellView row={row} column={c} />
+                                      <CellNote row={row} column={c} />
                                     </span>
                                   </Match>
                                   <Match when={isEditing(row, c)}>
@@ -1131,6 +1251,10 @@ export const EditableTableBlock: Component<EditableTableBlockProps> = (props) =>
                                       testid={`${tid()}-editor-${row.id}-${c.key}`}
                                       onCommit={(v) => void saveCell(row, c, v)}
                                       onCancel={() => setEditing(null)}
+                                    />
+                                    <EditorHint
+                                      column={c}
+                                      testid={`${tid()}-sync-hint-${row.id}-${c.key}`}
                                     />
                                   </Match>
                                   <Match when={isLinkCell(row.cells[c.key])}>
@@ -1189,6 +1313,26 @@ export const EditableTableBlock: Component<EditableTableBlockProps> = (props) =>
                           )}
                         </For>
                         <td class="px-1.5 py-1.5">
+                          <For each={syncCellsOf(row.cells)}>
+                            {(cell) => (
+                              <span class="mb-1 block">
+                                <SyncBadge
+                                  tableId={props.tableId}
+                                  rowId={row.id}
+                                  cell={cell}
+                                  rule={ruleOf(cell.ruleId)}
+                                  canApply={(() => {
+                                    const tool = ruleOf(cell.ruleId)?.target.tool
+                                    return tool !== undefined && heldTargets().has(tool)
+                                  })()}
+                                  isOwner={table()?.myRole === "owner"}
+                                  testid={`${tid()}-sync-${row.id}-${cell.ruleId}`}
+                                  api={api}
+                                  onApplied={() => void reloadRows().catch(() => {})}
+                                />
+                              </span>
+                            )}
+                          </For>
                           <Show when={isStale(row.updatedAt, now(), props.staleAfterDays)}>
                             <span
                               data-testid={`${tid()}-stale-${row.id}`}

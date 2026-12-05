@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// A table's settings (the table page's Settings tab): its columns, who sees and edits it, and
-// whether agents' row writes wait for approval. An editor's change applies at once (no approval
+// A table's settings (the table page's Settings tab): its columns, who sees and edits it,
+// whether agents' row writes wait for approval, and its sync rules (SyncRulesSettings.tsx). An editor's change applies at once (no approval
 // for a person), each one PATCH at the table's version: a change saved meanwhile by someone else
 // is refused, the table is read again and the person tries once more. A column's key never
 // changes; its label, its choices and whether it exists do. Dropping a column keeps its values in
@@ -27,6 +27,7 @@ import {
   tableErrorFrom,
   tableSharingPath,
 } from "./dashboards-client"
+import { SyncRulesSettings } from "./SyncRulesSettings"
 
 export interface TableSettingsProps {
   table: TableInfo
@@ -503,6 +504,10 @@ export const TableSettings: Component<TableSettingsProps> = (props) => {
             : i18n.t("kernel.dashboards.tables.agentApprovalOff")}
         </p>
       </section>
+
+      <Show when={!props.table.backing}>
+        <SyncRulesSettings table={props.table} onChanged={props.onChanged} />
+      </Show>
 
       <TableConfirmDialog
         open={dropping() !== null}

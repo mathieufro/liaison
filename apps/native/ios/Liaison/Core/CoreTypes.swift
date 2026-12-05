@@ -232,15 +232,6 @@ protocol ServerStore: AnyObject {
     func client(for address: ServerAddress) -> ServerClient
 }
 
-extension ServerStore {
-    /// An invitation link (`<server>/register?token=<token>`, the core's InviteLink rule): its
-    /// server and its join page, or nil when the text is not one.
-    func inviteLink(_ input: String) -> (address: ServerAddress, joinPage: URL)? {
-        guard let link = InviteLink.companion.parse(input: input, allowEmulatorHost: false),
-              let address = parse(link.server.origin), let page = URL(string: link.joinPage) else { return nil }
-        return (address, page)
-    }
-}
 
 extension CoreFailure {
     /// The HTTP answer this failure stands for (status 0: no answer at all), as the core's

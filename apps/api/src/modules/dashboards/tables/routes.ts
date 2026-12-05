@@ -36,11 +36,54 @@ import {
   updateTable,
   writeRows,
 } from "~/modules/dashboards/tables/service"
+import {
+  applyWaitingSync,
+  confirmSyncChangeSet,
+  listSyncTargets,
+  previewSyncRules,
+  resolveUnknownSync,
+  setSyncRules,
+} from "~/modules/dashboards/tables/sync-api"
 
 export const tablesRoutes = new Hono<AppEnv>()
 
+/**
+ * What a sync rule moves is decided by a person: a program on a capped (device-flow) session never
+ * saves rules, applies a row that waits for someone holding the target's scopes, confirms a bulk
+ * change or settles an unknown receipt. Its row writes go through, judged as an MCP client's.
+ */
+function personSession(c: Context<AppEnv>): void {
+  if (c.get("sessionRestricted") === true) {
+    throw new TableError(
+      "forbidden",
+      "a device sign-in cannot change what a table's sync rules apply; a person does it in the app",
+    )
+  }
+}
+
 const idParam = z.object({ id: z.string().uuid() })
 const changeParam = z.object({ id: z.string().uuid(), changeId: z.string().uuid() })
+// Sync rules (sync-api.ts): each rule is checked by the service, so the body takes it as sent.
+const syncRulesBody = z.object({
+  ifVersion: z.number().int().min(1),
+  rules: z.array(z.unknown()).max(5),
+  modes: z.record(z.string(), z.enum(["rebaseline", "apply_difference"])).optional(),
+})
+const syncPreviewBody = z.object({ rules: z.array(z.unknown()).max(5) })
+const syncApplyBody = z.object({
+  ruleId: z.string().min(1).max(40),
+  rowId: z.string().min(1).max(200),
+})
+const syncResolveBody = z.object({
+  ruleId: z.string().min(1).max(40),
+  rowId: z.string().min(1).max(200),
+  itemRef: z.string().min(1).max(500).optional(),
+  outcome: z.enum(["applied", "not_applied"]),
+})
+const syncConfirmBody = z.object({
+  changeSet: z.string().uuid(),
+  decision: z.enum(["apply", "skip"]),
+})
 
 const limitParam = z
   .string()
@@ -119,6 +162,10 @@ tablesRoutes
       }
     }),
   )
+  // The tools a sync rule may name (a sync contract, an enabled app), for the rule form.
+  .get("/sync-targets", (c) =>
+    run(c, async () => ({ targets: await listSyncTargets(extractRlsContext(c)) })),
+  )
   .get("/:id", zValidator("param", idParam), (c) =>
     run(c, () => getTable(extractRlsContext(c), c.req.valid("param").id)),
   )
@@ -141,10 +188,15 @@ tablesRoutes
     zValidator("json", tableRowsBody),
     (c) =>
       run(c, async () => ({
+        // Where the write came from: a person's own click, or a program on a capped
+        // (device-flow) session, which a table sync rule treats as an MCP client's (A3).
         rows: await writeRows(
           extractRlsContext(c),
           c.req.valid("param").id,
           c.req.valid("json").ops,
+          {
+            via: { origin: (await restToolCall(c)).origin },
+          },
         ),
       })),
   )
@@ -152,10 +204,79 @@ tablesRoutes
     run(c, () => listChanges(extractRlsContext(c), c.req.valid("param").id, c.req.valid("query"))),
   )
   .post("/:id/changes/:changeId/undo", zValidator("param", changeParam), (c) =>
-    run(c, () => {
+    run(c, async () => {
       const p = c.req.valid("param")
-      return undoChange(extractRlsContext(c), p.id, p.changeId)
+      return undoChange(extractRlsContext(c), p.id, p.changeId, {
+        via: { origin: (await restToolCall(c)).origin },
+      })
     }),
+  )
+  // The owner's sync rules: saved (baseline on enable; an edit names its mode), and previewed.
+  .put("/:id/sync-rules", zValidator("param", idParam), zValidator("json", syncRulesBody), (c) =>
+    run(c, () => {
+      personSession(c)
+      return setSyncRules(extractRlsContext(c), c.req.valid("param").id, c.req.valid("json"))
+    }),
+  )
+  .post(
+    "/:id/sync-rules/preview",
+    zValidator("param", idParam),
+    zValidator("json", syncPreviewBody),
+    (c) =>
+      run(c, async () => ({
+        rules: await previewSyncRules(
+          extractRlsContext(c),
+          c.req.valid("param").id,
+          c.req.valid("json").rules,
+        ),
+      })),
+  )
+  // A row waiting for someone holding the target's scopes: applied as the caller.
+  .post("/:id/sync/apply", zValidator("param", idParam), zValidator("json", syncApplyBody), (c) =>
+    run(c, () => {
+      personSession(c)
+      const b = c.req.valid("json")
+      return applyWaitingSync(extractRlsContext(c), c.req.valid("param").id, b.ruleId, b.rowId)
+    }),
+  )
+  // A receipt whose outcome is unknown: a person who checked the app's history settles it.
+  .post(
+    "/:id/sync/resolve",
+    zValidator("param", idParam),
+    zValidator("json", syncResolveBody),
+    (c) =>
+      run(c, () => {
+        personSession(c)
+        return resolveUnknownSync(
+          extractRlsContext(c),
+          c.req.valid("param").id,
+          c.req.valid("json"),
+        )
+      }),
+  )
+  // Every row of each change waiting for the owner (the banner lists the whole change).
+  .get("/:id/sync/held", zValidator("param", idParam), (c) =>
+    run(c, async () => {
+      const { listHeldSyncChanges } = await import("~/modules/dashboards/tables/sync-held")
+      return listHeldSyncChanges(extractRlsContext(c), c.req.valid("param").id)
+    }),
+  )
+  // A change that moved many rows at once: the owner lets it apply, or skips it.
+  .post(
+    "/:id/sync/confirm",
+    zValidator("param", idParam),
+    zValidator("json", syncConfirmBody),
+    (c) =>
+      run(c, () => {
+        personSession(c)
+        const b = c.req.valid("json")
+        return confirmSyncChangeSet(
+          extractRlsContext(c),
+          c.req.valid("param").id,
+          b.changeSet,
+          b.decision,
+        )
+      }),
   )
   .get("/:id/sharing", zValidator("param", idParam), (c) =>
     run(c, () => getTableSharing(extractRlsContext(c), c.req.valid("param").id)),

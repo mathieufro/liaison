@@ -687,6 +687,306 @@ const JOB_AND_EVENT_STEPS: PlanStep[] = [
   ),
 ]
 
+/** One run's own suffix: Shopify keeps idempotency keys and mirrored order tags across runs. */
+const RUN = Date.now().toString(36)
+const RX_VARIANT = (s: PlanState) => at(s, "rxVariant", "productVariants.0.id")
+const MIRROR_ID = `CF-${RUN}`
+const MIRROR_MARKETPLACE_ID = `CF-${RUN}-M`
+const shopCurrency = async (s: PlanState): Promise<string> =>
+  String(obj((await s.rest("shop.json")).shop).currency ?? "EUR")
+const mirror = async (s: PlanState, externalOrderId: string, fulfilledBy: string) =>
+  params({
+    channel: "amazon",
+    externalOrderId,
+    fulfilledBy,
+    taxesIncluded: true,
+    lines: [
+      {
+        sku: "CF-RECV-1",
+        qty: 1,
+        unitPrice: "24.00",
+        currency: await shopCurrency(s),
+        taxLines: [{ title: "VAT", rate: 0.2, amount: "4.00" }],
+      },
+    ],
+    shippingAddress: {
+      firstName: "Marie",
+      lastName: "Dupont",
+      address1: "1 Contract Street",
+      city: "Lyon",
+      zip: "69002",
+      countryCode: "FR",
+    },
+  })
+/** What the store answered the checks the spec left open (record-shopify.recorder.ts prints it). */
+const note = (s: PlanState, key: string, value: unknown) => {
+  const notes = obj(s.values.realStore)
+  notes[key] = value
+  s.values.realStore = notes
+}
+const ORDER_SEARCH = `query ($q: String!) { orders(first: 5, query: $q) { nodes { id name tags sourceIdentifier } } }`
+const ordersFound = async (s: PlanState, q: string) =>
+  arr(obj(obj(await s.admin(ORDER_SEARCH, { q })).orders).nodes).map((n) => String(n.name))
+const ORDER_DELETE =
+  "mutation ($id: ID!) { orderDelete(orderId: $id) { deletedId userErrors { message } } }"
+
+/**
+ * Stock receipts and the sales channel contract on a product made for it (SKU CF-RECV-1, tracked):
+ * a receipt prepared, checked and sent; the stock per product code; a channel order mirrored
+ * (merchant), cancelled, then a marketplace one (fulfilled at once from the mapped location); the
+ * orders left on a non-canonical variant. The mirrored orders are deleted at the end.
+ */
+const STOCK_AND_CHANNEL_STEPS: PlanStep[] = [
+  {
+    entry: "tool:products_create",
+    record: false,
+    input: () =>
+      params({
+        input: {
+          title: "Contract Fixture Receiver",
+          status: "ACTIVE",
+          productType: "Synthesizer",
+          vendor: "Contract Audio",
+          tags: ["contract-fixture"],
+        },
+      }),
+    after: keep("rxProduct"),
+  },
+  {
+    entry: "tool:variants_create",
+    record: false,
+    input: (s) =>
+      params({
+        input: {
+          productId: at(s, "rxProduct", "product.id"),
+          price: "24.00",
+          inventoryPolicy: "DENY",
+          inventoryItem: { sku: "CF-RECV-1", tracked: true },
+          // Stocked at the location the receipt names (a receipt never stocks an item itself).
+          inventoryQuantities: [{ availableQuantity: 0, locationId: LOCATION(s) }],
+          optionValues: [{ optionName: "Title", name: "Receiver" }],
+        },
+      }),
+    after: keep("rxVariant"),
+  },
+  { entry: "tool:inventory_receive_check", input: (s) => params({ locationId: LOCATION(s) }) },
+  {
+    entry: "tool:inventory_receive_prepare",
+    input: (s) =>
+      params({
+        variantId: RX_VARIANT(s),
+        locationId: LOCATION(s),
+        delta: 3,
+        defects: 1,
+        referenceDocumentUri: "logistics://contract/receipt",
+        idempotencyKey: `contract-receipt-${RUN}`,
+      }),
+    after: keep("rxPrepared"),
+  },
+  {
+    entry: "preflight:inventory_receive",
+    input: (s) => params({ request: obj(s.values.rxPrepared).request }),
+  },
+  {
+    entry: "tool:inventory_receive",
+    input: (s) => params({ request: obj(s.values.rxPrepared).request }),
+  },
+  { entry: "tool:stock_by_code", input: () => params({}) },
+  {
+    entry: "tool:orders_mirror_external",
+    input: (s) => mirror(s, MIRROR_ID, "merchant"),
+    after: async (a, s) => {
+      s.values.mirrorA = a
+      note(s, "mirror merchant", a)
+      // The external id as Shopify's search sees it, right after the create.
+      note(s, "search tag:external", await ordersFound(s, `tag:"external:${MIRROR_ID}"`))
+      note(s, "search free text", await ordersFound(s, `"${MIRROR_ID}"`))
+    },
+  },
+  {
+    entry: "tool:orders_mirror_external_cancel",
+    input: () => params({ channel: "amazon", externalOrderId: MIRROR_ID }),
+    after: (a, s) => note(s, "mirror cancel", a),
+  },
+  {
+    entry: "tool:orders_mirror_external",
+    record: false,
+    input: (s) => mirror(s, MIRROR_MARKETPLACE_ID, "marketplace"),
+    after: async (a, s) => {
+      s.values.mirrorM = a
+      const id = String(obj(a).orderId ?? "")
+      const read = id
+        ? await s.admin(
+            `query ($id: ID!) { order(id: $id) { displayFulfillmentStatus fulfillments { location { id } status } lineItems(first: 5) { nodes { quantity unfulfilledQuantity } } } }`,
+            { id },
+          )
+        : { error: a }
+      note(s, "mirror marketplace", read)
+    },
+  },
+  {
+    entry: "tool:orders_noncanonical_lines",
+    input: () => params({ first: 5 }),
+  },
+  {
+    entry: "tool:orders_get",
+    record: false,
+    input: (s) => params({ id: String(obj(s.values.mirrorA).orderId ?? "") }),
+    after: async (_a, s) => {
+      // An order made with sourceIdentifier, as another connector would: is it found by that id?
+      const sid = `CF-${RUN}-SRC`
+      const made = obj(
+        obj(
+          await s.admin(
+            `mutation ($order: OrderCreateOrderInput!) { orderCreate(order: $order) { order { id } userErrors { message } } }`,
+            {
+              order: {
+                currency: await shopCurrency(s),
+                sourceIdentifier: sid,
+                tags: ["contract-fixture"],
+                lineItems: [
+                  {
+                    title: "Contract line",
+                    quantity: 1,
+                    priceSet: {
+                      shopMoney: { amount: "1.00", currencyCode: await shopCurrency(s) },
+                    },
+                  },
+                ],
+              },
+            },
+          ),
+        ).orderCreate,
+      )
+      note(s, "source id order", made)
+      // Shopify's search index lags a create: each query is asked again for up to 2 minutes.
+      const settled = async (q: string) => {
+        const start = Date.now()
+        for (;;) {
+          const found = await ordersFound(s, q)
+          if (found.length > 0 || Date.now() - start > 120_000)
+            return { found, afterMs: Date.now() - start }
+          await new Promise((r) => setTimeout(r, 5_000))
+        }
+      }
+      note(s, "search tag:external, settled", await settled(`tag:"external:${MIRROR_ID}"`))
+      note(s, "search free text, settled", await settled(`"${MIRROR_ID}"`))
+      note(s, "search source_identifier", await settled(`source_identifier:"${sid}"`))
+      note(s, "search source id free text", await settled(`"${sid}"`))
+      for (const key of ["mirrorA", "mirrorM"]) {
+        const id = String(obj(s.values[key]).orderId ?? "")
+        if (id) note(s, `delete ${key}`, await s.admin(ORDER_DELETE, { id }))
+      }
+      console.log(`real-store answers: ${JSON.stringify(s.values.realStore, null, 2)}`)
+    },
+  },
+]
+
+const RX_VARIANT_2 = (s: PlanState) => at(s, "rxVariant2", "productVariants.0.id")
+const SWAP_ORDER = (s: PlanState) => at(s, "swapCompleted", "draftOrder.order.id")
+const swap = (s: PlanState) =>
+  params({
+    orderId: SWAP_ORDER(s),
+    lineItemId: at(s, "swapOrder", "lineItems.0.id"),
+    variantId: RX_VARIANT_2(s),
+  })
+const SWAP_READ = `query ($id: ID!, $a: ID!, $b: ID!) {
+  order(id: $id) { totalPriceSet { shopMoney { amount } } lineItems(first: 10) { nodes {
+    id sku quantity currentQuantity unfulfilledQuantity
+    originalUnitPriceSet { shopMoney { amount } }
+    discountedUnitPriceAfterAllDiscountsSet { shopMoney { amount } } } } }
+  a: productVariant(id: $a) { inventoryItem { inventoryLevels(first: 3) { nodes { quantities(names: ["on_hand", "committed", "available"]) { name quantity } } } } }
+  b: productVariant(id: $b) { inventoryItem { inventoryLevels(first: 3) { nodes { quantities(names: ["on_hand", "committed", "available"]) { name quantity } } } } }
+}`
+const swapState = (s: PlanState) =>
+  s.admin(SWAP_READ, { id: SWAP_ORDER(s), a: RX_VARIANT(s), b: RX_VARIANT_2(s) })
+
+/**
+ * The variant swap (needs the store to grant write_order_edits): an order of 3 units of CF-RECV-1
+ * with a fixed 1.00 per-unit line discount, swapped onto CF-RECV-2. The store's answers to the
+ * open questions are noted: are the old units restocked, does the old line keep its id, is the
+ * new line's fixed discount applied per unit (the order total unchanged).
+ */
+const SWAP_STEPS: PlanStep[] = [
+  {
+    entry: "tool:variants_create",
+    record: false,
+    input: (s) =>
+      params({
+        input: {
+          productId: at(s, "rxProduct", "product.id"),
+          price: "24.00",
+          inventoryPolicy: "DENY",
+          inventoryItem: { sku: "CF-RECV-2", tracked: true },
+          inventoryQuantities: [{ availableQuantity: 5, locationId: LOCATION(s) }],
+          optionValues: [{ optionName: "Title", name: "Receiver B" }],
+        },
+      }),
+    after: keep("rxVariant2"),
+  },
+  {
+    entry: "tool:draft_orders_create",
+    record: false,
+    input: (s) =>
+      params({
+        input: {
+          lineItems: [
+            {
+              variantId: RX_VARIANT(s),
+              quantity: 3,
+              appliedDiscount: { valueType: "FIXED_AMOUNT", value: 1, title: "Contract" },
+            },
+          ],
+          shippingAddress: {
+            address1: "1 Contract Street",
+            city: "Lyon",
+            zip: "69002",
+            countryCode: "FR",
+            firstName: "Marie",
+            lastName: "Dupont",
+          },
+          note: "Contract recorder swap order",
+          tags: ["contract-fixture"],
+        },
+      }),
+    after: (a, s) => {
+      s.values.swapDraft = a
+      if (!at(s, "swapDraft", "draftOrder.id")) note(s, "swap draft refused", a)
+    },
+  },
+  {
+    entry: "tool:draft_orders_complete",
+    record: false,
+    input: (s) => params({ id: at(s, "swapDraft", "draftOrder.id"), paymentPending: false }),
+    after: async (a, s) => {
+      s.values.swapCompleted = a
+      if (!SWAP_ORDER(s)) note(s, "swap draft not completed", a)
+      else note(s, "swap before", await swapState(s))
+    },
+  },
+  {
+    entry: "tool:orders_get",
+    record: false,
+    input: (s) => params({ id: SWAP_ORDER(s) }),
+    after: keep("swapOrder"),
+  },
+  { entry: "preflight:order_edit_swap_variant", input: swap },
+  {
+    entry: "tool:order_edit_swap_variant_preview",
+    input: swap,
+    after: (a, s) => note(s, "swap preview", a),
+  },
+  {
+    entry: "tool:order_edit_swap_variant",
+    input: swap,
+    after: async (a, s) => {
+      note(s, "swap", a)
+      note(s, "swap after", await swapState(s))
+      console.log(`real-store answers (swap): ${JSON.stringify(s.values.realStore, null, 2)}`)
+    },
+  },
+]
+
 interface Hook {
   key: string
   topic: string
@@ -1017,6 +1317,8 @@ export const SHOPIFY_RECORDING_PLAN: PlanStep[] = [
   ...DISCOUNT_STEPS,
   ...CUSTOMER_STEPS,
   ...ORDER_STEPS,
+  ...STOCK_AND_CHANNEL_STEPS,
+  ...SWAP_STEPS,
   ...SETTINGS_STEPS,
   ...JOB_AND_EVENT_STEPS,
   ...WEBHOOK_STEPS,

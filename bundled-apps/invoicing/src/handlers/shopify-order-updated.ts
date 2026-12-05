@@ -38,6 +38,8 @@ export interface OrderUpdatedPayload {
   shop_id: string
   updated_at?: string
   changed_fields?: string[]
+  /** Same-price variant swaps the Shopify app made on the order (see withoutSwappedLines). */
+  variantSwaps?: VariantSwapLike[]
 }
 
 export interface OrderUpdatedDoc {
@@ -56,7 +58,10 @@ interface OrderMoneyLike {
   currencyCode?: string | null
 }
 interface OrderLineLike {
+  id?: string | null
   quantity?: number | null
+  /** Units still on the line after edits and refunds (absent on an older payload). */
+  currentQuantity?: number | null
   priceSet?: OrderMoneyLike | null
   variant?: { id?: string | null; sku?: string | null } | null
   title?: string | null
@@ -100,6 +105,89 @@ function billingSignature(order: OrderBillingLike): string | null {
     .sort()
     .join("|")
   return `${total}||${lines}||${shipping}`
+}
+
+/** A same-price variant swap the Shopify app made on the order (its `order_edit_swap_variant`),
+ *  from the app's own record (never from anything a buyer can write on the order): the line, the
+ *  replaced and the new variant (numeric ids, as the webhook carries them), their SKUs, the units
+ *  moved and the units the old line keeps. */
+interface VariantSwapLike {
+  lineItemId?: string | null
+  from?: string | null
+  fromSku?: string | null
+  to?: string | null
+  toSku?: string | null
+  qty?: number | null
+  keptOnOldLine?: number | null
+}
+
+/** The units per line key in a signature (`key#qty@money` tokens). */
+function unitsByKey(sig: string): Map<string, number> {
+  const out = new Map<string, number>()
+  const lines = sig.split("||")[1] ?? ""
+  for (const token of lines.split("|")) {
+    if (token === "") continue
+    const hash = token.lastIndexOf("#")
+    const key = token.slice(0, hash)
+    const qty = Number(token.slice(hash + 1, token.indexOf("@", hash)))
+    out.set(key, (out.get(key) ?? 0) + (Number.isFinite(qty) ? qty : 0))
+  }
+  return out
+}
+
+/** The key a signature gives a variant's line (billingSignature: sku, else variant id). */
+function swapKey(sku: string | null | undefined, id: string | null | undefined): string {
+  return sku ?? id ?? ""
+}
+
+/**
+ * Whether every swap was made since the document's baseline, exactly as recorded: the new
+ * variant's units went up by the moved quantity, and the old line now holds only what it keeps
+ * (it was on the baseline). Anything else is not explained by the swaps.
+ */
+function swapsSinceBaseline(
+  priorSig: string,
+  currentSig: string,
+  order: OrderBillingLike,
+  swaps: VariantSwapLike[],
+): boolean {
+  if (swaps.length === 0) return false
+  const prior = unitsByKey(priorSig)
+  const current = unitsByKey(currentSig)
+  const movedTo = new Map<string, number>()
+  for (const w of swaps) {
+    if (typeof w.qty !== "number" || w.qty <= 0 || typeof w.lineItemId !== "string") return false
+    const toKey = swapKey(w.toSku, w.to)
+    movedTo.set(toKey, (movedTo.get(toKey) ?? 0) + w.qty)
+    if (!prior.has(swapKey(w.fromSku, w.from))) return false
+    const old = (order.lineItems ?? []).find((l) => l.id === w.lineItemId)
+    if (!old || typeof old.currentQuantity !== "number") return false
+    if (old.currentQuantity !== (w.keptOnOldLine ?? 0)) return false
+  }
+  for (const [key, qty] of movedTo) {
+    if ((current.get(key) ?? 0) - (prior.get(key) ?? 0) !== qty) return false
+  }
+  return true
+}
+
+/**
+ * The signature without the lines of the swapped variants (old and new). A same-price variant
+ * swap moves units from one variant of a product to another at the price already billed: the
+ * order total does not move, every other line stays, and only those two lines change (the new one
+ * appears; the old one's units go). When the two signatures agree with those lines left out, the
+ * change is that swap and nothing else: the issued document still bills what was sold.
+ */
+function withoutSwappedLines(sig: string, swaps: VariantSwapLike[]): string {
+  const keys = new Set<string>()
+  for (const w of swaps) {
+    for (const k of [w.from, w.fromSku, w.to, w.toSku]) if (typeof k === "string" && k) keys.add(k)
+  }
+  const [total = "", lines = "", shipping = ""] = sig.split("||")
+  const kept = lines
+    .split("|")
+    .filter((token) => token !== "" && !keys.has(token.slice(0, token.lastIndexOf("#"))))
+    .join("|")
+  return `${total}||${kept}||${shipping}`
 }
 
 function storedSignature(refs: Record<string, unknown> | undefined): string | null {
@@ -233,6 +321,7 @@ export async function observeShopifyOrderUpdated(
     orderId?: string
     id?: string
     changed_fields?: string[]
+    variantSwaps?: VariantSwapLike[]
   } & OrderBillingLike
   const orderId = String(event.entityId ?? src.orderId ?? src.id ?? "")
   const changedFields = src.changed_fields ?? event.changed_fields ?? []
@@ -250,8 +339,9 @@ export async function observeShopifyOrderUpdated(
   // `ctx.emit` queues the event (transactional outbox) and the kernel's
   // attention translator turns it into an attention item for holders of
   // `invoicing:documents:write` (manifest rule `detail:order_edited`).
+  const swaps = Array.isArray(src.variantSwaps) ? src.variantSwaps : []
   for (const doc of docs) {
-    const log = [
+    const log: Array<Record<string, unknown>> = [
       ...doc.lifecycle_log,
       {
         event: "downstream_change_observed",
@@ -271,10 +361,25 @@ export async function observeShopifyOrderUpdated(
         // First time we can assess this order: record the baseline silently.
         nextRefs = { ...doc.external_refs, downstream_order_sig: currentSig }
       } else if (priorSig !== currentSig) {
-        // Genuine billable change -> alert once and advance the baseline so
-        // subsequent identical webhooks don't re-raise the same item.
         nextRefs = { ...doc.external_refs, downstream_order_sig: currentSig }
-        raiseAttention = true
+        if (
+          swapsSinceBaseline(priorSig, currentSig, src, swaps) &&
+          withoutSwappedLines(priorSig, swaps) === withoutSwappedLines(currentSig, swaps)
+        ) {
+          // A same-price variant swap (same total, the same other lines): the invoice still bills
+          // what was sold. Advance the baseline silently; no credit note, no reissue.
+          log.push({
+            event: "variant_swap_observed",
+            actor,
+            ts: new Date().toISOString(),
+            shopify_order_id: orderId,
+            swaps,
+          })
+        } else {
+          // Genuine billable change -> alert once and advance the baseline so
+          // subsequent identical webhooks don't re-raise the same item.
+          raiseAttention = true
+        }
       }
       // priorSig === currentSig -> routine update, nothing to persist or alert.
     }

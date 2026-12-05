@@ -184,7 +184,7 @@ describe("summarizeCreateShipment — outbound vs return, address completeness",
         draft_id: "doc-43",
         offer_code: "FEDX-FedexRegionalEconomy",
         lines: [
-          { line_id: "l-et2", quantity: 4 },
+          { line_id: "l-k1", quantity: 4 },
           { line_id: "l-hc", quantity: 2 },
         ],
       },
@@ -193,7 +193,7 @@ describe("summarizeCreateShipment — outbound vs return, address completeness",
         context: {
           draft_id: "doc-43",
           lineSummaries: [
-            { line_id: "l-et2", label: "ET2", line_kind: "goods", quantity: 10 },
+            { line_id: "l-k1", label: "K1", line_kind: "goods", quantity: 10 },
             { line_id: "l-mp", label: "MP", line_kind: "goods", quantity: 12 },
             { line_id: "l-hc", label: "HC", line_kind: "goods", quantity: 12 },
             { line_id: "l-shi", label: "SHI", line_kind: "shipping", quantity: 1 },
@@ -202,10 +202,10 @@ describe("summarizeCreateShipment — outbound vs return, address completeness",
       },
     )
     const joined = s.lines.join("\n")
-    expect(joined).toMatch(/Contents \(this shipment\): 4x ET2, 2x HC/)
+    expect(joined).toMatch(/Contents \(this shipment\): 4x K1, 2x HC/)
     expect(joined).not.toMatch(/MP/)
     expect(joined).not.toMatch(/SHI/)
-    expect(joined).not.toMatch(/10x ET2/)
+    expect(joined).not.toMatch(/10x K1/)
   })
 
   // The card's customs line summed the WHOLE invoice's articles for a partial batch. A two-batch
@@ -217,7 +217,7 @@ describe("summarizeCreateShipment — outbound vs return, address completeness",
       customs_required: true,
       customsArticles: [
         {
-          line_id: "l-et2",
+          line_id: "l-k1",
           quantity: 3,
           unitValue: { value: 449.5, currency: "EUR" },
           tariffNumber: "854370",
@@ -230,7 +230,7 @@ describe("summarizeCreateShipment — outbound vs return, address completeness",
         },
       ],
       lineSummaries: [
-        { line_id: "l-et2", label: "ET2", line_kind: "goods", quantity: 3 },
+        { line_id: "l-k1", label: "K1", line_kind: "goods", quantity: 3 },
         { line_id: "l-hc", label: "HC", line_kind: "goods", quantity: 4 },
       ],
     }
@@ -251,14 +251,14 @@ describe("summarizeCreateShipment — outbound vs return, address completeness",
       /Customs export: 2 articles, declared 1397\.90 EUR, HS 854370, 420292/,
     )
     const first = await card([
-      { line_id: "l-et2", quantity: 2 },
+      { line_id: "l-k1", quantity: 2 },
       { line_id: "l-hc", quantity: 1 },
     ])
     expect(first).toMatch(
       /Customs export \(this shipment\): 2 articles, declared 911\.35 EUR, HS 854370, 420292/,
     )
     const second = await card([
-      { line_id: "l-et2", quantity: 1 },
+      { line_id: "l-k1", quantity: 1 },
       { line_id: "l-hc", quantity: 3 },
     ])
     expect(second).toMatch(/Customs export \(this shipment\): 2 articles, declared 486\.55 EUR/)
@@ -315,7 +315,7 @@ describe("summarizeCreateShipment — outbound vs return, address completeness",
             },
           ],
           lineSummaries: [
-            { label: "ET2", line_kind: "goods", quantity: 1 },
+            { label: "K1", line_kind: "goods", quantity: 1 },
             { label: "MP", line_kind: "goods", quantity: 1 },
             { label: "SW", line_kind: "software", quantity: 1 },
           ],
@@ -329,7 +329,7 @@ describe("summarizeCreateShipment — outbound vs return, address completeness",
     expect(joined).toMatch(
       /To: Stanley Fortson, 116 Chickasaw Dr\., 38572 Crossville, US \(\+16155730921\)/,
     )
-    expect(joined).toMatch(/Contents: 1x ET2, 1x MP/)
+    expect(joined).toMatch(/Contents: 1x K1, 1x MP/)
     expect(joined).not.toMatch(/1x SW/)
     expect(joined).toMatch(/Package: 1 parcel, 58x38x16 cm, 7\.20 kg total/)
     expect(joined).toMatch(/Invoice issued: 2026-07-09/)

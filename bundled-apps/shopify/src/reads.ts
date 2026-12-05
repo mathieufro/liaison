@@ -528,7 +528,12 @@ export interface OrderDetail extends NormalizedHit {
   lineItems: Array<{
     id: string
     title?: string
+    /** As first ordered. */
     quantity?: number
+    /** Units still on the line after edits and refunds; null when Shopify did not say. */
+    currentQuantity: number | null
+    /** Units still to ship; null when Shopify did not say. */
+    unfulfilledQuantity: number | null
     variant: { id: string | null; title: string | null; sku: string | null } | null
     /** LIST unit price (before any discount) — what the storefront displayed. */
     priceSet?: { amount: string; currencyCode: string }
@@ -888,6 +893,10 @@ export async function orders_get(
       id: n.id,
       title: n.title,
       quantity: n.quantity,
+      // Units still on the line (an edit or a refund lowers it; `quantity` stays as ordered) and
+      // units left to ship: what a packer or a customs declaration counts.
+      currentQuantity: typeof n.currentQuantity === "number" ? n.currentQuantity : null,
+      unfulfilledQuantity: typeof n.unfulfilledQuantity === "number" ? n.unfulfilledQuantity : null,
       variant: n.variant
         ? { id: n.variant.id ?? null, title: n.variant.title ?? null, sku: n.variant.sku ?? null }
         : null,
@@ -1747,7 +1756,10 @@ function normalizeProduct(node: ProductNode): NormalizedHit {
     attributes: {
       vendor: node.vendor ?? null,
       status: node.status ?? null,
-      totalInventory: node.totalInventory ?? 0,
+      // Shopify's Product.totalInventory: the AVAILABLE (sellable) units summed over the
+      // tracked variants at every location, not the units on hand. Null when not read (a
+      // products read refuses a node without it: incompleteProduct), never 0.
+      totalInventory: typeof node.totalInventory === "number" ? node.totalInventory : null,
       firstVariantPrice: firstPrice,
       variantCount: variants.length,
       customs_description: customsDescription,
@@ -1787,6 +1799,26 @@ const PRODUCTS_GET_QUERY = `
   }
 `
 
+/**
+ * Product nodes the query asked a total inventory for and got none: the whole read fails, naming
+ * every such product. Decided over "the good products plus a per-item error" (review fix 1):
+ * - A dashboard lookup reads one value path per row (`attributes.totalInventory`) and knows no
+ *   per-item error: a product kept with a null total shows an empty cell, and `ifempty` then
+ *   falls through to a typed figure as if the shop had none. A lookup must see a failure (D7).
+ * - It costs the other callers nothing real: `Product.totalInventory` is non-null (`Int!`) in the
+ *   Admin API and the app holds read_inventory, so Shopify never leaves it out of one product
+ *   alone; a scope or field denial is a GraphQL error that fails the query anyway. A node without
+ *   it is a broken answer, and a retry is the fix.
+ */
+function assertInventoryRead(nodes: readonly ProductNode[]): void {
+  const missing = nodes.filter((n) => typeof n.totalInventory !== "number").map((n) => n.id)
+  if (missing.length === 0) return
+  throw makeReadError(
+    "INCOMPLETE_READ",
+    `Shopify answered ${missing.length === 1 ? "product" : "products"} ${missing.join(", ")} without ${missing.length === 1 ? "its inventory total" : "their inventory totals"}: the read is incomplete, so it gives no product and no stock figure (try again)`,
+  )
+}
+
 export async function products_search(
   params: Record<string, unknown>,
   ctx: AppContext,
@@ -1800,7 +1832,13 @@ export async function products_search(
     first: limit,
     after: params.cursor ?? null,
   })
-  const edges = data.products?.edges ?? []
+  // A failed read is an error, never an empty catalog nor a stock of 0 (a dashboard lookup reads
+  // totalInventory: an empty value would fall back to a typed figure as if the shop had none).
+  if (!data.products) {
+    throw makeReadError("INCOMPLETE_READ", "Shopify answered no product list: try again")
+  }
+  const edges = data.products.edges ?? []
+  assertInventoryRead(edges.map((e) => e.node))
   return {
     results: edges.map((e) => normalizeProduct(e.node)),
     nextCursor: data.products?.pageInfo?.endCursor ?? null,
@@ -1818,6 +1856,7 @@ export async function products_get(
   const client = await getShopifyClient(ctx)
   const data = await client.query<{ product?: ProductNode }>(PRODUCTS_GET_QUERY, { id })
   if (!data.product) throw makeReadError("NOT_FOUND", `product ${id} not found`)
+  assertInventoryRead([data.product])
   return normalizeProduct(data.product)
 }
 

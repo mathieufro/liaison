@@ -691,6 +691,7 @@ const STEPS: RecordingStep<PlanState>[] = [
   { entry: "job:generate-order-documents", input: () => params({}) },
   { entry: "job:backfill-queue-facts", input: () => params({}) },
   { entry: "job:migrate-shipping-profiles", input: () => params({}) },
+  { entry: "job:migrate-product-code-rules", input: () => params({}) },
   { entry: "job:sync-product-codes", input: () => params({}) },
   // — imports —
   {

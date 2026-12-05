@@ -9,11 +9,26 @@
 import { describe, expect, it } from "bun:test"
 import * as mutations from "./mutations"
 
+// Non-function exports (constants), pinned with the functions.
+const EXPECTED_CONSTANTS: ReadonlyArray<string> = ["SYNC_CHECK_TARGET"]
+
 const EXPECTED_EXPORTS: ReadonlyArray<string> = [
+  "adjustKey",
+  "buildReceiveRequest",
+  "inventory_receive",
+  "inventory_receive_check",
+  "inventory_receive_preflight",
+  "inventory_receive_prepare",
+  "parseItemRef",
+  "parsePreparedReceive",
+  "receiveItemRef",
+  "receiveMutation",
+  "cancelExternalOrder",
   "canonicaliseAutomaticBasicDiscount",
   "canonicaliseBasicCodeDiscount",
   "canonicaliseBasicCodeDiscountPartial",
   "canonicalizeProductInput",
+  "commitSwap",
   "customers_email_marketing_consent_update",
   "customers_sms_marketing_consent_update",
   "customers_tag",
@@ -49,8 +64,10 @@ const EXPECTED_EXPORTS: ReadonlyArray<string> = [
   "inventory_adjust_preflight",
   "inventory_set_on_hand",
   "inventory_set_on_hand_preflight",
+  "mappedLocation",
   "metafields_delete",
   "metafields_set",
+  "mirrorExternalOrder",
   "normalizeDraftOrderInput",
   "normalizeEmailInput",
   "normalizeInventoryAdjustInput",
@@ -58,9 +75,16 @@ const EXPECTED_EXPORTS: ReadonlyArray<string> = [
   "normalizeTrackingInfo",
   "order_cancel",
   "order_cancel_preflight",
+  "order_edit_swap_variant",
+  "order_edit_swap_variant_preflight",
+  "order_edit_swap_variant_preview",
   "order_note_set",
   "order_update",
   "order_update_preflight",
+  "orders_mirror_external",
+  "orders_mirror_external_cancel",
+  "planSwap",
+  "previewSwap",
   "products_create",
   "products_delete",
   "products_delete_preflight",
@@ -95,7 +119,15 @@ const EXPECTED_EXPORTS: ReadonlyArray<string> = [
 
 describe("shopify mutations export set", () => {
   it("exports exactly the pinned names", () => {
-    expect(Object.keys(mutations).sort()).toEqual([...EXPECTED_EXPORTS].sort())
+    expect(Object.keys(mutations).sort()).toEqual(
+      [...EXPECTED_EXPORTS, ...EXPECTED_CONSTANTS].sort(),
+    )
+  })
+
+  it("every pinned constant is a string", () => {
+    for (const name of EXPECTED_CONSTANTS) {
+      expect(typeof (mutations as Record<string, unknown>)[name], name).toBe("string")
+    }
   })
 
   it("every pinned export is a function", () => {

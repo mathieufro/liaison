@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 const calls: Array<{ tool: string; params: Record<string, unknown> }> = []
 const navigated: string[] = []
+const opened: string[][] = []
 
 // Fixture copy, kept out of the copy guard's literal scan as the other rendered tests do.
 const [ADVANCE, ALPHA, BETA, LAUNCH] = ["Advance 20%", "Alpha", "Beta", "Launch"]
@@ -63,6 +64,7 @@ vi.mock("@liaison/host", () => ({
   hostLocale: () => "en",
   navigate: (path: string) => navigated.push(path),
   app: {
+    openRecord: (app: string, entity: string, id: string) => opened.push([app, entity, id]),
     invokeTool: async (tool: string, params: Record<string, unknown>) => {
       calls.push({ tool, params })
       return answer
@@ -77,6 +79,7 @@ afterEach(() => {
   cleanup()
   calls.length = 0
   navigated.length = 0
+  opened.length = 0
   answer = PLAN
 })
 
@@ -130,6 +133,8 @@ describe("the billing plan screen", () => {
     expect(screen.getByTestId("billing-plan-empty").textContent).toContain("make its quote")
     fireEvent.click(screen.getByTestId("billing-plan-new-quote"))
     fireEvent.click(screen.getByTestId("billing-plan-open-project"))
-    expect(navigated).toEqual(["/invoicing/editor/new:quote", "/projects/proj-2"])
+    // The project is the projects app's record: the host opens it (the frame stays in invoicing).
+    expect(navigated).toEqual(["/invoicing/editor/new:quote"])
+    expect(opened).toEqual([["projects", "project", "proj-2"]])
   })
 })

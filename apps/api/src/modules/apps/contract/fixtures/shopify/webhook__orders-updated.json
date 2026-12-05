@@ -1,30 +1,30 @@
 {
   "entry": "webhook:orders-updated",
   "params": {
-    "id": 19010984706214,
-    "admin_graphql_api_id": "gid://shopify/Order/19010984706214",
+    "id": 19073698496678,
+    "admin_graphql_api_id": "gid://shopify/Order/19073698496678",
     "app_id": 372991328257,
-    "browser_ip": "2a01:e0a:1195:af60:6567:df3a:4e86:d968",
+    "browser_ip": "2a01:4f8:c0c:fd00::1",
     "buyer_accepts_marketing": false,
     "cancel_reason": null,
     "cancelled_at": null,
     "cart_token": null,
-    "checkout_id": 72924886171814,
+    "checkout_id": 73242088046758,
     "checkout_token": "redacted",
     "client_details": {
       "accept_language": null,
       "browser_height": null,
-      "browser_ip": "2a01:e0a:1195:af60:6567:df3a:4e86:d968",
+      "browser_ip": "2a01:4f8:c0c:fd00::1",
       "browser_width": null,
       "session_hash": null,
       "user_agent": "Bun/1.4.4"
     },
     "closed_at": null,
     "company": null,
-    "confirmation_number": "R8FLP14GU",
+    "confirmation_number": "2PWG402IX",
     "confirmed": true,
     "contact_email": "marie@example.com",
-    "created_at": "2026-11-12T03:18:10-05:00",
+    "created_at": "2026-12-04T18:59:46-05:00",
     "currency": "USD",
     "current_subtotal_price": "885.95",
     "current_subtotal_price_set": {
@@ -85,11 +85,11 @@
     "location_id": null,
     "merchant_business_entity_id": "33610432678",
     "merchant_of_record_app_id": null,
-    "name": "#2802",
+    "name": "#2819",
     "note": "Recorded order",
     "note_attributes": [],
-    "number": 1802,
-    "order_number": 2802,
+    "number": 1819,
+    "order_number": 2819,
     "order_status_url": "https://contract-shop.myshopify.com/74673684646/orders/redacted-2/authenticate?key=redacted",
     "original_total_additional_fees_set": null,
     "original_total_duties_set": null,
@@ -97,7 +97,7 @@
     "phone": null,
     "po_number": null,
     "presentment_currency": "USD",
-    "processed_at": "2026-11-12T03:18:10-05:00",
+    "processed_at": "2026-12-04T18:59:46-05:00",
     "reference": null,
     "referring_site": null,
     "source_identifier": null,
@@ -197,15 +197,15 @@
     },
     "total_tip_received": "0.00",
     "total_weight": 0,
-    "updated_at": "2026-11-12T03:18:22-05:00",
+    "updated_at": "2026-12-04T18:59:57-05:00",
     "user_id": null,
     "billing_address": null,
     "customer": {
       "id": 24929659846822,
       "created_at": "2026-05-26T18:50:38-04:00",
-      "updated_at": "2026-11-12T03:18:26-05:00",
-      "first_name": "Marie",
-      "last_name": "Dupont",
+      "updated_at": "2026-12-04T19:00:09-05:00",
+      "first_name": "Given ba64eb8b",
+      "last_name": "Family 3bde3a59",
       "state": "disabled",
       "note": null,
       "verified_email": true,
@@ -226,17 +226,17 @@
       "default_address": {
         "id": 36147297386662,
         "customer_id": 24929659846822,
-        "first_name": "Marie",
-        "last_name": "Dupont",
+        "first_name": "Given ba64eb8b",
+        "last_name": "Family 3bde3a59",
         "company": null,
-        "address1": "12 Rue de Rivoli",
+        "address1": "ce395b70 Example Street",
         "address2": null,
         "city": "Paris",
         "province": null,
         "country": "France",
         "zip": "75004",
         "phone": null,
-        "name": "Marie Dupont",
+        "name": "Customer abb3d464",
         "province_code": null,
         "country_code": "FR",
         "country_name": "France",
@@ -246,12 +246,12 @@
     "discount_applications": [],
     "fulfillments": [
       {
-        "id": 8148355743910,
-        "admin_graphql_api_id": "gid://shopify/Fulfillment/8148355743910",
-        "created_at": "2026-11-12T03:18:15-05:00",
+        "id": 8209903943846,
+        "admin_graphql_api_id": "gid://shopify/Fulfillment/8209903943846",
+        "created_at": "2026-12-04T18:59:51-05:00",
         "location_id": 83457310886,
-        "name": "#2802.1",
-        "order_id": 19010984706214,
+        "name": "#2819.1",
+        "order_id": 19073698496678,
         "origin_address": {},
         "receipt": {},
         "service": "manual",
@@ -264,11 +264,11 @@
         "tracking_urls": [
           "https://www.ups.com/WebTracking?loc=en_US&requester=ST&trackNums=1Z999AA10123456785"
         ],
-        "updated_at": "2026-11-12T03:18:17-05:00",
+        "updated_at": "2026-12-04T18:59:53-05:00",
         "line_items": [
           {
-            "id": 50929465917606,
-            "admin_graphql_api_id": "gid://shopify/LineItem/50929465917606",
+            "id": 51056352428198,
+            "admin_graphql_api_id": "gid://shopify/LineItem/51056352428198",
             "attributed_staffs": [],
             "current_quantity": 1,
             "fulfillable_quantity": 1,
@@ -276,7 +276,7 @@
             "fulfillment_status": "partial",
             "gift_card": false,
             "grams": 0,
-            "name": "The Minimal Snowboard",
+            "name": "Item 970ebb5e",
             "price": "885.95",
             "price_set": {
               "shop_money": {
@@ -295,7 +295,7 @@
             "requires_shipping": true,
             "sku": null,
             "taxable": true,
-            "title": "The Minimal Snowboard",
+            "title": "Item 970ebb5e",
             "total_discount": "0.00",
             "total_discount_set": {
               "shop_money": {
@@ -320,8 +320,8 @@
     ],
     "line_items": [
       {
-        "id": 50929465917606,
-        "admin_graphql_api_id": "gid://shopify/LineItem/50929465917606",
+        "id": 51056352428198,
+        "admin_graphql_api_id": "gid://shopify/LineItem/51056352428198",
         "attributed_staffs": [],
         "current_quantity": 1,
         "fulfillable_quantity": 1,
@@ -329,7 +329,7 @@
         "fulfillment_status": "partial",
         "gift_card": false,
         "grams": 0,
-        "name": "The Minimal Snowboard",
+        "name": "Item 970ebb5e",
         "price": "885.95",
         "price_set": {
           "shop_money": {
@@ -348,7 +348,7 @@
         "requires_shipping": true,
         "sku": null,
         "taxable": true,
-        "title": "The Minimal Snowboard",
+        "title": "Item 970ebb5e",
         "total_discount": "0.00",
         "total_discount_set": {
           "shop_money": {
@@ -372,12 +372,12 @@
     "payment_terms": null,
     "refunds": [
       {
-        "id": 1214628528294,
-        "admin_graphql_api_id": "gid://shopify/Refund/1214628528294",
-        "created_at": "2026-11-12T03:18:19-05:00",
+        "id": 1221046567078,
+        "admin_graphql_api_id": "gid://shopify/Refund/1221046567078",
+        "created_at": "2026-12-04T18:59:55-05:00",
         "note": null,
-        "order_id": 19010984706214,
-        "processed_at": "2026-11-12T03:18:19-05:00",
+        "order_id": 19073698496678,
+        "processed_at": "2026-12-04T18:59:55-05:00",
         "restock": false,
         "total_duties_set": {
           "shop_money": {
@@ -394,8 +394,8 @@
         "transactions": [],
         "refund_line_items": [
           {
-            "id": 1165892321446,
-            "line_item_id": 50929465917606,
+            "id": 1173604794534,
+            "line_item_id": 51056352428198,
             "location_id": null,
             "quantity": 1,
             "restock_type": "no_restock",
@@ -422,8 +422,8 @@
               }
             },
             "line_item": {
-              "id": 50929465917606,
-              "admin_graphql_api_id": "gid://shopify/LineItem/50929465917606",
+              "id": 51056352428198,
+              "admin_graphql_api_id": "gid://shopify/LineItem/51056352428198",
               "attributed_staffs": [],
               "current_quantity": 1,
               "fulfillable_quantity": 1,
@@ -431,7 +431,7 @@
               "fulfillment_status": "partial",
               "gift_card": false,
               "grams": 0,
-              "name": "The Minimal Snowboard",
+              "name": "Item 970ebb5e",
               "price": "885.95",
               "price_set": {
                 "shop_money": {
@@ -450,7 +450,7 @@
               "requires_shipping": true,
               "sku": null,
               "taxable": true,
-              "title": "The Minimal Snowboard",
+              "title": "Item 970ebb5e",
               "total_discount": "0.00",
               "total_discount_set": {
                 "shop_money": {
@@ -475,12 +475,12 @@
         "duties": []
       },
       {
-        "id": 1214628561062,
-        "admin_graphql_api_id": "gid://shopify/Refund/1214628561062",
-        "created_at": "2026-11-12T03:18:22-05:00",
+        "id": 1221046599846,
+        "admin_graphql_api_id": "gid://shopify/Refund/1221046599846",
+        "created_at": "2026-12-04T18:59:57-05:00",
         "note": "Goodwill refund",
-        "order_id": 19010984706214,
-        "processed_at": "2026-11-12T03:18:22-05:00",
+        "order_id": 19073698496678,
+        "processed_at": "2026-12-04T18:59:57-05:00",
         "restock": false,
         "total_duties_set": {
           "shop_money": {
@@ -495,7 +495,7 @@
         "user_id": null,
         "order_adjustments": [
           {
-            "id": 619333222566,
+            "id": 623847833766,
             "amount": "875.95",
             "amount_set": {
               "shop_money": {
@@ -508,9 +508,9 @@
               }
             },
             "kind": "refund_discrepancy",
-            "order_id": 19010984706214,
+            "order_id": 19073698496678,
             "reason": "Refund discrepancy",
-            "refund_id": 1214628561062,
+            "refund_id": 1221046599846,
             "tax_amount": "0.00",
             "tax_amount_set": {
               "shop_money": {
@@ -526,11 +526,11 @@
         ],
         "transactions": [
           {
-            "id": 20951765090470,
-            "admin_graphql_api_id": "gid://shopify/OrderTransaction/20951765090470",
+            "id": 21058578677926,
+            "admin_graphql_api_id": "gid://shopify/OrderTransaction/21058578677926",
             "amount": "10.00",
             "authorization": null,
-            "created_at": "2026-11-12T03:18:22-05:00",
+            "created_at": "2026-12-04T18:59:57-05:00",
             "currency": "USD",
             "device_id": null,
             "error_code": null,
@@ -538,10 +538,10 @@
             "kind": "refund",
             "location_id": null,
             "message": "Refunded 10.00 USD from manual gateway",
-            "order_id": 19010984706214,
-            "parent_id": 20951764566182,
-            "payment_id": "#2802.1",
-            "processed_at": "2026-11-12T03:18:22-05:00",
+            "order_id": 19073698496678,
+            "parent_id": 21058578153638,
+            "payment_id": "#2819.1",
+            "processed_at": "2026-12-04T18:59:57-05:00",
             "receipt": {},
             "source_name": "372991328257",
             "status": "success",
@@ -554,19 +554,19 @@
       }
     ],
     "shipping_address": {
-      "first_name": "Marie",
-      "address1": "1 Contract Street",
+      "first_name": "Given ba64eb8b",
+      "address1": "9ceef886 Example Street",
       "phone": null,
       "city": "Lyon",
       "zip": "69002",
       "province": null,
       "country": "France",
-      "last_name": "Dupont",
+      "last_name": "Family 3bde3a59",
       "address2": null,
       "company": null,
       "latitude": 45.7477113,
       "longitude": 4.8240999,
-      "name": "Marie Dupont",
+      "name": "Customer abb3d464",
       "country_code": "FR",
       "province_code": null
     },
@@ -574,7 +574,7 @@
   },
   "extraArgs": [
     {
-      "x-shopify-hmac-sha256": "qi7E0YLBhhhYu5SKeHAZKQ19H88EEn4tZQ4rTLn+WZ4=",
+      "x-shopify-hmac-sha256": "fCzfMXEiC1NVWH3ir65zl8LTllusHt37GhxDQ5stb+0=",
       "x-shopify-webhook-id": "contract-orders-updated-2",
       "x-shopify-topic": "orders/updated",
       "x-shopify-shop-domain": "contract-shop.myshopify.com",
@@ -586,12 +586,12 @@
     {
       "method": "connections_getAccounts",
       "args": ["shop"],
-      "reply": "[{\"id\":\"f0d27712-e466-4bfb-9050-7b0a744ddd9f\",\"identifier\":\"contract-shop.myshopify.com\",\"displayName\":\"contract-shop.myshopify.com\",\"status\":\"active\"}]"
+      "reply": "[{\"id\":\"44ad8729-ff82-4526-aa6c-655c5d9715a6\",\"identifier\":\"contract-shop.myshopify.com\",\"displayName\":\"contract-shop.myshopify.com\",\"status\":\"active\"}]"
     },
     {
       "method": "db_findMany",
       "args": ["install_metadata", "{\"limit\":1}"],
-      "reply": "[{\"id\":\"3b94fcd6-1bcf-453a-b16b-dd41fa2b4ba5\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-11-12 08:17:35.003397+00\",\"updated_at\":\"2026-11-12 08:17:35.003397+00\",\"shop_domain\":\"contract-shop.myshopify.com\",\"installed_at\":\"2026-11-12 08:17:35.003397+00\",\"granted_o_auth_scopes\":[\"read_all_orders\",\"read_customers\",\"read_discounts\",\"read_draft_orders\",\"read_fulfillments\",\"read_inventory\",\"read_locations\",\"read_markets\",\"read_merchant_managed_fulfillment_orders\",\"read_orders\",\"read_products\",\"read_publications\",\"read_reports\",\"read_returns\",\"write_customers\",\"write_discounts\",\"write_draft_orders\",\"write_fulfillments\",\"write_inventory\",\"write_merchant_managed_fulfillment_orders\",\"write_orders\",\"write_products\",\"write_publications\",\"write_returns\"],\"connection_id\":\"f0d27712-e466-4bfb-9050-7b0a744ddd9f\",\"api_version\":\"2026-04\",\"api_base_url\":null,\"connection_status\":\"connected\",\"inventory_location_allowlist\":null,\"unfulfilled_threshold_hours\":24,\"consecutive_scope_mirror_failures\":0}]"
+      "reply": "[{\"id\":\"921e616d-44c9-4fb0-8da5-bf403bdc95c1\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-12-04T23:59:10.757447Z\",\"updated_at\":\"2026-12-04T23:59:10.757447Z\",\"shop_domain\":\"contract-shop.myshopify.com\",\"installed_at\":\"2026-12-04T23:59:10.759Z\",\"granted_o_auth_scopes\":[\"read_all_orders\",\"read_customers\",\"read_discounts\",\"read_draft_orders\",\"read_fulfillments\",\"read_inventory\",\"read_locations\",\"read_markets\",\"read_merchant_managed_fulfillment_orders\",\"read_orders\",\"read_products\",\"read_publications\",\"read_reports\",\"read_returns\",\"write_customers\",\"write_discounts\",\"write_draft_orders\",\"write_fulfillments\",\"write_inventory\",\"write_merchant_managed_fulfillment_orders\",\"write_orders\",\"write_products\",\"write_publications\",\"write_returns\"],\"connection_id\":\"44ad8729-ff82-4526-aa6c-655c5d9715a6\",\"api_version\":\"2026-04\",\"api_base_url\":null,\"connection_status\":\"connected\",\"inventory_location_allowlist\":null,\"unfulfilled_threshold_hours\":24,\"consecutive_scope_mirror_failures\":0}]"
     },
     {
       "method": "db_findMany",
@@ -602,9 +602,25 @@
       "reply": "[]"
     },
     {
+      "method": "enqueueJob",
+      "args": [
+        "check-order-lines",
+        "{\"orderId\":\"19073698496678\"}",
+        "{\"jobId\":\"check-order-lines:19073698496678\",\"delay\":30000}"
+      ]
+    },
+    {
+      "method": "store_query",
+      "args": [
+        "variant_swaps",
+        "{\"where\":{\"orderId\":\"19073698496678\",\"state\":\"pending\"},\"limit\":50}"
+      ],
+      "reply": "{\"items\":[],\"nextCursor\":null}"
+    },
+    {
       "method": "emit",
       "args": [
-        "{\"entity\":\"order\",\"action\":\"updated\",\"entityId\":\"19010984706214\",\"data\":{\"orderId\":\"19010984706214\",\"name\":\"#2802\",\"customer\":{\"id\":\"24929659846822\",\"email\":\"marie@example.com\",\"first_name\":\"Marie\",\"last_name\":\"Dupont\",\"country\":\"FR\",\"external_ids\":{\"shopify\":\"24929659846822\"}},\"customerId\":\"24929659846822\",\"poNumber\":null,\"buyerTaxId\":null,\"note\":\"Recorded order\",\"totalPrice\":{\"amount\":\"1771.90\",\"currencyCode\":\"USD\"},\"taxesIncluded\":false,\"billingAddress\":null,\"shippingAddress\":{\"name\":\"Marie Dupont\",\"company\":null,\"address1\":\"1 Contract Street\",\"address2\":null,\"zip\":\"69002\",\"city\":\"Lyon\",\"province\":null,\"country_code\":\"FR\",\"phone\":null},\"lineItems\":[{\"id\":\"50929465917606\",\"title\":\"The Minimal Snowboard\",\"quantity\":2,\"priceSet\":{\"amount\":\"885.95\",\"currencyCode\":\"USD\"},\"requiresShipping\":true,\"taxLines\":[],\"discountAllocations\":[],\"variant\":{\"id\":\"56534760784038\",\"title\":null,\"sku\":null}}],\"shippingLines\":[],\"fulfillmentStatus\":\"partial\",\"financialStatus\":\"partially_refunded\",\"marketId\":null,\"shopDomain\":\"contract-shop.myshopify.com\"},\"metadata\":{\"shopify_webhook_id\":\"contract-orders-updated-2\",\"market\":\"default\"}}"
+        "{\"entity\":\"order\",\"action\":\"updated\",\"entityId\":\"19073698496678\",\"data\":{\"orderId\":\"19073698496678\",\"name\":\"#2819\",\"customer\":{\"id\":\"24929659846822\",\"email\":\"marie@example.com\",\"first_name\":\"Given ba64eb8b\",\"last_name\":\"Family 3bde3a59\",\"country\":\"FR\",\"external_ids\":{\"shopify\":\"24929659846822\"}},\"customerId\":\"24929659846822\",\"poNumber\":null,\"buyerTaxId\":null,\"note\":\"Recorded order\",\"totalPrice\":{\"amount\":\"1771.90\",\"currencyCode\":\"USD\"},\"taxesIncluded\":false,\"billingAddress\":null,\"shippingAddress\":{\"name\":\"Customer abb3d464\",\"company\":null,\"address1\":\"9ceef886 Example Street\",\"address2\":null,\"zip\":\"69002\",\"city\":\"Lyon\",\"province\":null,\"country_code\":\"FR\",\"phone\":null},\"lineItems\":[{\"id\":\"51056352428198\",\"title\":\"Item 970ebb5e\",\"quantity\":2,\"currentQuantity\":1,\"priceSet\":{\"amount\":\"885.95\",\"currencyCode\":\"USD\"},\"requiresShipping\":true,\"taxLines\":[],\"discountAllocations\":[],\"variant\":{\"id\":\"56534760784038\",\"title\":null,\"sku\":null}}],\"shippingLines\":[],\"fulfillmentStatus\":\"partial\",\"financialStatus\":\"partially_refunded\",\"marketId\":null,\"shopDomain\":\"contract-shop.myshopify.com\"},\"metadata\":{\"shopify_webhook_id\":\"contract-orders-updated-2\",\"market\":\"default\"}}"
       ]
     },
     {
@@ -613,7 +629,7 @@
         "webhook_deliveries",
         "{\"webhookId\":\"contract-orders-updated-2\",\"topic\":\"orders/updated\",\"shopDomain\":\"contract-shop.myshopify.com\",\"failureCount\":0,\"receivedAt\":\"2026-01-01T00:00:00.000Z\",\"status\":\"processed\",\"processedAt\":\"2026-01-01T00:00:00.000Z\"}"
       ],
-      "reply": "{\"id\":\"e83ea9c5-d1f2-446f-b33a-74e711217407\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-11-12 08:18:33.371523+00\",\"updated_at\":\"2026-11-12 08:18:33.371523+00\",\"webhook_id\":\"contract-orders-updated-2\",\"topic\":\"orders/updated\",\"shop_domain\":\"contract-shop.myshopify.com\",\"status\":\"processed\",\"failure_count\":0,\"received_at\":\"2026-01-01 00:00:00+00\",\"processed_at\":\"2026-01-01 00:00:00+00\",\"raw_hmac\":null}"
+      "reply": "{\"id\":\"eb57fca6-3e92-4ddc-babf-082e486c6c56\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-12-05T00:00:28.557901Z\",\"updated_at\":\"2026-12-05T00:00:28.557901Z\",\"webhook_id\":\"contract-orders-updated-2\",\"topic\":\"orders/updated\",\"shop_domain\":\"contract-shop.myshopify.com\",\"status\":\"processed\",\"failure_count\":0,\"received_at\":\"2026-01-01T00:00:00Z\",\"processed_at\":\"2026-01-01T00:00:00Z\",\"raw_hmac\":null}"
     }
   ]
 }

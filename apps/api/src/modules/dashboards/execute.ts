@@ -74,8 +74,10 @@ import {
   loadTable,
   readAllRows,
   rowsOf,
+  SYNC_CELL,
   TableError,
 } from "~/modules/dashboards/tables/service"
+import { storedSyncRules } from "~/modules/dashboards/tables/sync-rules"
 import {
   type BlockData,
   extractRows,
@@ -147,6 +149,16 @@ function nextCursorOf(result: unknown): string | null {
   return typeof c === "string" && c !== "" ? c : null
 }
 
+/**
+ * Whether a tool's page says it holds only part of what matched, without a cursor to read the
+ * rest: `truncated`, `hasMore` or `has_more` set to true (a capped list, a page with no way on).
+ */
+export function pageSaysPartial(result: unknown): boolean {
+  if (!result || typeof result !== "object" || Array.isArray(result)) return false
+  const r = result as Record<string, unknown>
+  return r.truncated === true || r.hasMore === true || r.has_more === true
+}
+
 async function readToolSource(source: ToolSource, ctx: BlockRunContext, runId: string) {
   const viewer = ctx.viewer
   const check = await checkToolSource(viewer.orgId, source.tool, viewer)
@@ -158,6 +170,9 @@ async function readToolSource(source: ToolSource, ctx: BlockRunContext, runId: s
   const rows: Record<string, unknown>[] = []
   let cursor: string | null = null
   const seen = new Set<string>()
+  // Why the rows read are only part of what the tool holds (null: all of them): a cursor left
+  // when the page or row bound ran out, a cursor answered twice, a page that says it was cut.
+  let partial: string | null = null
   for (let page = 0; page < MAX_SOURCE_PAGES; page++) {
     // A viewer who left (tab closed, request timed out) stops the paging at the next page.
     if (ctx.signal?.aborted) return { outcome: cancelled() }
@@ -203,14 +218,28 @@ async function readToolSource(source: ToolSource, ctx: BlockRunContext, runId: s
     // A later page without a row list ends the paging and keeps the rows already read.
     if (!pageRows) {
       if (page === 0) return { result }
+      partial = `page ${page + 1} held no list of rows`
       break
     }
     rows.push(...pageRows)
     cursor = nextCursorOf(result)
-    if (!cursor || seen.has(cursor) || rows.length >= MAX_SOURCE_ROWS) break
+    if (pageSaysPartial(result) && !cursor) {
+      partial = "it says its list was cut"
+      break
+    }
+    if (!cursor) break
+    if (seen.has(cursor)) {
+      partial = "it answered the same page twice"
+      break
+    }
+    if (rows.length >= MAX_SOURCE_ROWS) {
+      partial = `more than ${MAX_SOURCE_ROWS} rows`
+      break
+    }
+    if (page === MAX_SOURCE_PAGES - 1) partial = `more than ${MAX_SOURCE_PAGES} pages`
     seen.add(cursor)
   }
-  return { result: rows, paged: true }
+  return { result: rows, paged: true, partial }
 }
 
 async function readStoreSource(source: StoreSource, ctx: BlockRunContext) {
@@ -264,7 +293,7 @@ async function readTableSource(source: TableSource, ctx: BlockRunContext) {
       const columns = allColumns(loaded)
       // Row links and rollup columns read their other table in this transaction, as the viewer.
       const { applyTableLinks } = await import("~/modules/dashboards/tables/rollup")
-      const { rows } = await applyTableLinks(
+      const { rows, notes: linkNotes } = await applyTableLinks(
         tx,
         viewer,
         source.table,
@@ -287,15 +316,48 @@ async function readTableSource(source: TableSource, ctx: BlockRunContext) {
             ).map((u) => [u.id, u.name]),
           )
         : new Map<string, string>()
-      return { rows, columns, names, truncated }
+      // The read-only `_sync` cell (a sync rule's state for each row), read as the viewer like the
+      // grid reads it: a table block shows each row's stock state and, to a viewer holding the
+      // target's access, the Apply a waiting row offers.
+      const rules = storedSyncRules(loaded.row.syncRules)
+      // Loaded on use, as the grid's read does (service.ts listRows): sync-api reaches the tool
+      // runner, which this module must not pull in at load.
+      const readSyncCells =
+        rules.length && rows.length
+          ? (await import("~/modules/dashboards/tables/sync-api")).readSyncCells
+          : null
+      const syncByRow = readSyncCells
+        ? await readSyncCells(
+            tx,
+            viewer.orgId,
+            source.table,
+            rows.map((r) => r.id),
+            rules,
+            { userId: viewer.userId, scopes: viewer.scopes, ownerUserId: loaded.row.ownerUserId },
+          )
+        : null
+      const syncTable: SourceSyncTable | null = syncByRow
+        ? {
+            tableId: source.table,
+            isOwner: loaded.row.ownerUserId === viewer.userId,
+            tools: Object.fromEntries(rules.map((r) => [r.id, r.target.tool])),
+          }
+        : null
+      return { rows, columns, names, truncated, linkNotes, syncByRow, syncTable }
     })
     // A lookup column runs its app's tool as the viewer, after the table's own transaction; the
     // formula columns are computed after it.
     const { applyComputedColumns } = await import("~/modules/dashboards/tables/computed")
     const { columns, names, truncated } = read
-    const { rows } = await applyComputedColumns(viewer, source.table, columns, read.rows, {
+    // A formula reading a rollup the viewer cannot read stays empty, as in the grid.
+    const computed = await applyComputedColumns(viewer, source.table, columns, read.rows, {
       ...(ctx.signal ? { signal: ctx.signal } : {}),
+      failed: read.linkNotes,
     })
+    const { rows } = computed
+    // Why a column or a single cell is empty on this read, as the grid says it: a table block
+    // shows the same notes instead of an empty cell that reads as nothing.
+    const columnNotes = { ...read.linkNotes, ...computed.notes }
     const flat = rows.map((r) => {
       const out: Record<string, unknown> = {}
       for (const col of columns) {
@@ -309,12 +371,22 @@ async function readTableSource(source: TableSource, ctx: BlockRunContext) {
           out[col.key] = v.join(", ")
         } else out[col.key] = v
       }
-      return { ...out, id: r.id, updated_at: r.updatedAt, updated_by: r.updatedBy.label }
+      const sync = read.syncByRow?.get(r.id)
+      return {
+        ...out,
+        id: r.id,
+        updated_at: r.updatedAt,
+        updated_by: r.updatedBy.label,
+        ...(sync ? { [SYNC_CELL]: sync } : {}),
+      }
     })
     return {
       result: flat,
       totalRows: truncated ? MAX_SOURCE_ROWS + 1 : flat.length,
       fieldLabels: Object.fromEntries(columns.map((c) => [c.key, c.label])),
+      ...(Object.keys(columnNotes).length ? { columnNotes } : {}),
+      ...(Object.keys(computed.cellNotes).length ? { cellNotes: computed.cellNotes } : {}),
+      ...(read.syncTable ? { syncTable: read.syncTable } : {}),
     }
   } catch (err) {
     if (err instanceof TableError) {
@@ -412,17 +484,45 @@ export interface SourceRows {
   /** Rows the source returned, before the cut. */
   totalRows: number
   /**
+   * Why the rows are only part of what the source holds (more pages than read, a list the tool
+   * says it cut, rows past MAX_SOURCE_ROWS); absent when they are all of it.
+   */
+  partial?: string
+  /**
    * The fields the source's rows carried before the cache kept only what the dashboard reads
    * (names only): what a person can add a filter on.
    */
   fieldNames?: string[]
   /** A dashboard table's column labels by key: a series drawn from a column is named by it. */
   fieldLabels?: Record<string, string>
+  /** A dashboard table's notes by column key: why the column is empty on this read. */
+  columnNotes?: Record<string, string>
+  /** A dashboard table's notes by row id, then column key: why one cell is empty ("no match"). */
+  cellNotes?: Record<string, Record<string, string>>
+  /** A dashboard table with sync rules: what its rows' `_sync` cells belong to. */
+  syncTable?: SourceSyncTable
+}
+
+/** The table a source's `_sync` cells come from, the reader's standing, each rule's target tool. */
+export interface SourceSyncTable {
+  tableId: string
+  isOwner: boolean
+  tools: Record<string, string>
 }
 
 export type SourceOutcome =
   | { ok: true; read: SourceRows }
   | { ok: false; error: BlockErrorCode; message: string }
+
+/** Why a read's rows are only part of the source's, as SourceRows says it; nothing when whole. */
+function partialOf(read: object, returned: number): { partial?: string } {
+  if ("partial" in read && typeof read.partial === "string") return { partial: read.partial }
+  const total = "totalRows" in read && typeof read.totalRows === "number" ? read.totalRows : 0
+  if (returned > MAX_SOURCE_ROWS || total > MAX_SOURCE_ROWS) {
+    return { partial: `more than ${MAX_SOURCE_ROWS} rows` }
+  }
+  return {}
+}
 
 /**
  * Reads one source (its tokens resolved) as the viewer: one run, one audit row. The rows are
@@ -472,6 +572,12 @@ export async function runSource(
               ...("fieldLabels" in read && read.fieldLabels
                 ? { fieldLabels: read.fieldLabels }
                 : {}),
+              ...("columnNotes" in read && read.columnNotes
+                ? { columnNotes: read.columnNotes }
+                : {}),
+              ...("cellNotes" in read && read.cellNotes ? { cellNotes: read.cellNotes } : {}),
+              ...("syncTable" in read && read.syncTable ? { syncTable: read.syncTable } : {}),
+              ...partialOf(read, rows.length),
             }
           : { rows: null, object, totalRows: 0 },
       }
@@ -520,6 +626,9 @@ export function mapBlock(
         window: opts.window ?? null,
         totalRows: read.totalRows,
         ...(read.fieldLabels ? { fieldLabels: read.fieldLabels } : {}),
+        ...(read.columnNotes ? { columnNotes: read.columnNotes } : {}),
+        ...(read.cellNotes ? { cellNotes: read.cellNotes } : {}),
+        ...(read.syncTable ? { syncTable: read.syncTable } : {}),
         ...(opts.where ? { where: opts.where } : {}),
         ...(opts.linkApp ? { linkApp: opts.linkApp } : {}),
         ...(opts.timeZone ? { timeZone: opts.timeZone } : {}),

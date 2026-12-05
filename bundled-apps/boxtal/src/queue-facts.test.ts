@@ -7,7 +7,7 @@ import { describe, expect, it } from "bun:test"
 import { buildQueueFacts, EMPTY_QUEUE_FACTS, formatParcelDims, readQueueFacts } from "./queue-facts"
 
 const DRAFT = {
-  products: "2xET2, 1xHC",
+  products: "2xK1, 1xHC",
   parcels: [
     { length: 30, width: 20, height: 10, weight: 2.5 },
     { length: 59, width: 38, height: 16, weight: 8 },
@@ -36,7 +36,7 @@ describe("buildQueueFacts", () => {
       destination: "FR",
       items: 3,
       // WHICH items, not just how many: the count alone still sent the operator to the invoice.
-      products: "2xET2, 1xHC",
+      products: "2xK1, 1xHC",
       weight: 10.5,
       package_count: 2,
       category: "repair",
@@ -61,7 +61,7 @@ describe("buildQueueFacts", () => {
 describe("products", () => {
   it("survives the round trip through the column", () => {
     const facts = buildQueueFacts(DRAFT)
-    expect(readQueueFacts(JSON.stringify(facts)).products).toBe("2xET2, 1xHC")
+    expect(readQueueFacts(JSON.stringify(facts)).products).toBe("2xK1, 1xHC")
   })
 
   it("is null, not a dash, when the summary could not name anything", () => {

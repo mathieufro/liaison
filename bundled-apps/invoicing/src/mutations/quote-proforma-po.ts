@@ -340,6 +340,10 @@ export type CreateAndIssueRawInput = QuoteCreateAndIssueInput & {
    *  manifest param; set by the Shopify draft-order sync when the quote's PO number came
    *  straight off the draft order with no human step in between. */
   po_number_source?: "shopify_sync" | "person"
+  /** Whether THESE lines' prices include tax, when the caller knows it from the sale (a channel
+   *  order's prices as the channel reports them), in place of the issuer's own
+   *  `prices_include_tax`. Gross lines are netted once, so the document adds no tax on top. */
+  prices_include_tax?: boolean
 }
 
 /**
@@ -509,7 +513,10 @@ async function preflightCreateAndIssueParams(
     input,
     notes,
     customerReference: customerReference.value ?? null,
-    issuer,
+    issuer:
+      typeof rawInput.prices_include_tax === "boolean"
+        ? { ...issuer, prices_include_tax: rawInput.prices_include_tax }
+        : issuer,
     currency,
     buyer,
   }
@@ -989,6 +996,9 @@ export interface ProformaCreateAndIssueInput extends QuoteCreateAndIssueInput {
    *  shipment batch of the same order while the legal invoice stays unique.
    *  NULL keeps the historical whole-order behavior. */
   shipment_ref?: string | null
+  /** Whether the lines' prices include tax, as the sale says (a channel order). Overrides the
+   *  issuer profile's prices_include_tax for this document (CreateAndIssueRawInput). */
+  prices_include_tax?: boolean
 }
 
 /**

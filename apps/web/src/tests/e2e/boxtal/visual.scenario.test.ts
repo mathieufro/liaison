@@ -410,7 +410,7 @@ const PREP_LIST = {
       order_created_at: "2026-06-03T00:00:00.000Z",
       customer: "Umbrella SARL",
       destination: "FR",
-      products: "1xET2",
+      products: "1xK1",
       grand_total_minor: 49900,
       parcels: [],
       package_count: 0,

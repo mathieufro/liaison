@@ -596,6 +596,7 @@ typealias DuplicateDashboardResponse = Envelope<CreateDashboardData>
 data class GetDashboardBlockDataData(
     val blockId: String,
     val cached: Boolean? = null,
+    val cellNotes: List<Map<String, String>?>? = null,
     val columns: List<GetDashboardBlockDataDataColumnsItem>? = null,
     val compareWindow: GetDashboardBlockDataDataCompareWindow? = null,
     val computedAt: String? = null,
@@ -610,12 +611,14 @@ data class GetDashboardBlockDataData(
     val markdown: String? = null,
     val message: String? = null,
     val meta: GetDashboardBlockDataDataLayersItemMeta? = null,
+    val notes: Map<String, String>? = null,
     val paint: GetDashboardBlockDataDataPaint? = null,
     val previous: JsonElement? = null,
     val previousError: GetDashboardBlockDataDataLayersItemError? = null,
     val rows: List<Map<String, JsonElement>>? = null,
     val series: List<GetDashboardBlockDataDataSeriesItem>? = null,
     val sparkline: GetDashboardBlockDataDataSparkline? = null,
+    val sync: GetDashboardBlockDataDataSync? = null,
     val target: Double? = null,
     val value: Double? = null,
     val window: GetDashboardBlockDataDataWindow? = null,
@@ -755,6 +758,26 @@ data class GetDashboardBlockDataDataSeriesItem(
 data class GetDashboardBlockDataDataSparkline(
     val labels: List<String>,
     val values: List<Double>,
+)
+
+@Serializable
+data class GetDashboardBlockDataDataSync(
+    val isOwner: Boolean,
+    val rowIds: List<String?>,
+    val rows: List<List<GetDashboardBlockDataDataSyncRowsItemItem>?>,
+    val tableId: String,
+    val tools: Map<String, String>,
+)
+
+@Serializable
+data class GetDashboardBlockDataDataSyncRowsItemItem(
+    val applied: Double,
+    val appliedDefects: Double,
+    val desired: Double,
+    val desiredDefects: Double,
+    val note: String? = null,
+    val ruleId: String,
+    val state: String,
 )
 
 @OptIn(ExperimentalSerializationApi::class)
@@ -1046,6 +1069,7 @@ typealias ListDashboardTableChangesResponse = Envelope<ListDashboardTableChanges
 
 @Serializable
 data class ListDashboardTableRowsData(
+    val cellNotes: Map<String, Map<String, String>>? = null,
     val columnNotes: Map<String, String>? = null,
     val nextCursor: String? = null,
     val rows: List<ListDashboardTableRowsDataRowsItem>,
@@ -1082,6 +1106,7 @@ data class ListDashboardTablesDataTablesItem(
     val name: String,
     val orgAccess: ListCompaniesDataItemOrgAccess,
     val rowCount: Long,
+    val syncRules: List<ListDashboardTablesDataTablesItemSyncRulesItem>? = null,
     val updatedAt: String,
     val version: Long,
 )
@@ -1240,6 +1265,44 @@ object ListDashboardTablesDataTablesItemMyRoleSerializer : EnumFallbackSerialize
     ListDashboardTablesDataTablesItemMyRole.entries.toTypedArray(),
     { it.wire },
     ListDashboardTablesDataTablesItemMyRole.UNKNOWN,
+)
+
+@Serializable
+data class ListDashboardTablesDataTablesItemSyncRulesItem(
+    val authorId: String? = null,
+    val enabled: Boolean,
+    val enabledAt: String? = null,
+    val id: String,
+    val qty: ListDashboardTablesDataTablesItemSyncRulesItemQty,
+    val suspended: ListDashboardTablesDataTablesItemSyncRulesItemSuspended? = null,
+    val target: ListDashboardTablesDataTablesItemSyncRulesItemTarget,
+    val `when`: ListDashboardTablesDataTablesItemSyncRulesItemWhen,
+)
+
+@Serializable
+data class ListDashboardTablesDataTablesItemSyncRulesItemQty(
+    val column: String,
+    val minus: String? = null,
+)
+
+@Serializable
+data class ListDashboardTablesDataTablesItemSyncRulesItemSuspended(
+    val at: String,
+    val reason: String,
+)
+
+@Serializable
+data class ListDashboardTablesDataTablesItemSyncRulesItemTarget(
+    val link: String,
+    val location: String? = null,
+    val through: String? = null,
+    val tool: String,
+)
+
+@Serializable
+data class ListDashboardTablesDataTablesItemSyncRulesItemWhen(
+    val column: String,
+    val `in`: List<String>,
 )
 
 typealias ListDashboardTablesResponse = Envelope<ListDashboardTablesData>

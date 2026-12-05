@@ -11,15 +11,19 @@
 
 import { describe, expect, it } from "bun:test"
 import type { BoxtalToolCtx, CrossAppEnvelope } from "./ctx"
+import { orderKeyForShopifyOrder } from "./order-state"
 import {
   customerShippingFromHit,
+  lineItemsFromHit,
   lookupOrderForPrefill,
   OPEN_ORDER_FULFILLMENT_VALUES,
   OPEN_ORDERS_QUERY,
   type OrderDocumentLink,
   openOrdersScan,
   pickGoodsInvoice,
+  salesChannelOfTags,
 } from "./orders"
+import { prepSync } from "./prep"
 import { createMockDb } from "./test-db"
 
 interface OrderFixture {
@@ -87,6 +91,12 @@ interface ScanCtxOpts {
   /** Order ids Shopify answers about with a null result (the order is gone). */
   ordersGetAbsent?: string[]
   issuedProformas?: Array<Record<string, unknown>>
+  /** The order detail's priced lines (orders_get `lineItems`), per order id. */
+  detailLines?: Record<string, Array<Record<string, unknown>>>
+  /** orders_get `taxesIncluded` per order id (absent: Shopify did not say). */
+  detailTaxesIncluded?: Record<string, boolean>
+  /** What invoicing answers to a proforma issue. */
+  proformaIssue?: CrossAppEnvelope
 }
 
 function makeCtx(opts: ScanCtxOpts = {}): {
@@ -127,12 +137,30 @@ function makeCtx(opts: ScanCtxOpts = {}): {
       const id = String(args.id ?? "").replace(/^.*\//, "")
       if (opts.ordersGetAbsent?.includes(id)) return { status: "completed", result: null }
       const found = byId.get(id)
-      return { status: "completed", result: found ? hitFor(found) : null }
+      const lines = opts.detailLines?.[id]
+      return {
+        status: "completed",
+        result: found
+          ? {
+              ...hitFor(found),
+              ...(lines ? { lineItems: lines } : {}),
+              ...(opts.detailTaxesIncluded?.[id] !== undefined
+                ? { taxesIncluded: opts.detailTaxesIncluded[id] }
+                : {}),
+            }
+          : null,
+      }
     }
     if (target === "invoicing:documents_for_orders") {
       const ids = (args.shopify_order_ids as string[] | undefined) ?? []
       const links = ids.flatMap((id) => opts.documents?.[id] ?? [])
       return { status: "completed", result: { links } }
+    }
+    if (target === "invoicing:settings_issuer_profile_list") {
+      return { status: "completed", result: { items: [{ id: "issuer-1" }] } }
+    }
+    if (target === "invoicing:proforma_create_and_issue" && opts.proformaIssue) {
+      return opts.proformaIssue
     }
     if (target === "invoicing:documents_search") {
       return { status: "completed", result: { results: opts.issuedProformas ?? [] } }
@@ -575,5 +603,210 @@ describe("customerShippingFromHit: what the customer paid for shipping", () => {
       customerShippingFromHit({ currency: "EUR", attributes: { shippingAmount: null } }),
     ).toEqual(unknown)
     expect(customerShippingFromHit(undefined)).toEqual(unknown)
+  })
+})
+
+describe("line items count the units still on the order", () => {
+  it("after a variant swap the emptied legacy line is dropped and the new line counts once", () => {
+    // An order edit moved 2 units of K1-OLD onto ACME-K1: the old line keeps quantity 2 (what was
+    // first ordered) but currentQuantity 0.
+    const lines = lineItemsFromHit({
+      lineItems: [
+        {
+          title: "K1 keyboard",
+          quantity: 2,
+          currentQuantity: 0,
+          variant: { id: "v2", sku: "K1-OLD" },
+        },
+        {
+          title: "K1 keyboard",
+          quantity: 2,
+          currentQuantity: 2,
+          variant: { id: "v1", sku: "ACME-K1" },
+        },
+      ],
+    })
+    expect(lines).toEqual([{ title: "K1 keyboard", sku: "ACME-K1", quantity: 2, variant_id: "v1" }])
+  })
+
+  it("a partly shipped swapped line keeps its shipped units; the search summary reads the same", () => {
+    const lines = lineItemsFromHit({
+      attributes: {
+        lineItems: [
+          { sku: "K1-OLD", title: "K1 keyboard", quantity: 3, currentQuantity: 1 },
+          { sku: "ACME-K1", title: "K1 keyboard", quantity: 2, currentQuantity: 2 },
+          { sku: "CASE-1", title: "Case", quantity: 1 },
+        ],
+      },
+    })
+    expect(lines.map((l) => [l.sku, l.quantity])).toEqual([
+      ["K1-OLD", 1],
+      ["ACME-K1", 2],
+      ["CASE-1", 1],
+    ])
+  })
+})
+
+// ── orders another sales channel took (orders_mirror_external) ─────────────────────────────────
+
+const MERCHANT_TAGS = [
+  "liaison-mirror",
+  "channel:amazon",
+  "external:402-1",
+  "fulfilled-by:merchant",
+]
+const MARKETPLACE_TAGS = [
+  "liaison-mirror",
+  "channel:amazon",
+  "external:402-2",
+  "fulfilled-by:marketplace",
+]
+
+describe("channel orders on the worklist", () => {
+  it("reads the channel from the mirror tags only", () => {
+    expect(salesChannelOfTags(MERCHANT_TAGS)).toEqual({
+      channel: "amazon",
+      fulfilledBy: "merchant",
+    })
+    expect(salesChannelOfTags(MARKETPLACE_TAGS)?.fulfilledBy).toBe("marketplace")
+    expect(salesChannelOfTags(["channel:amazon"])).toBeNull()
+  })
+
+  it("a merchant-fulfilled channel order is on the worklist with no invoice and says why; a marketplace-fulfilled one never is", async () => {
+    const { ctx } = makeCtx({
+      orders: [
+        { order_id: "7001", tags: MERCHANT_TAGS },
+        { order_id: "7002", tags: MARKETPLACE_TAGS },
+        { order_id: "7003" },
+      ],
+    })
+    const scan = await openOrdersScan(ctx)
+    const ids = scan.candidates.map((c) => c.shopify_order_id)
+    expect(ids).toContain("7001")
+    expect(ids).toContain("7003")
+    expect(ids).not.toContain("7002")
+    const channel = scan.candidates.find((c) => c.shopify_order_id === "7001")!
+    expect(channel.sales_channel).toBe("amazon")
+    expect(channel.anchor_ref).toBeNull()
+    expect(channel.no_anchor_reason).toContain("Sold on amazon")
+    const own = scan.candidates.find((c) => c.shopify_order_id === "7003")!
+    expect(own.sales_channel).toBeUndefined()
+    expect(own.no_anchor_reason).toBeNull()
+  })
+
+  it("a channel order with its channel proforma is anchored on it, like an invoice", async () => {
+    const { ctx } = makeCtx({
+      orders: [{ order_id: "7001", tags: MERCHANT_TAGS }],
+      seed: {
+        prep_order_state: [
+          {
+            id: "st-1",
+            order_key: orderKeyForShopifyOrder("7001"),
+            shopify_order_id: "7001",
+            category: "sale",
+            proforma_document_ref: "pf-1",
+            proforma_number: "PF-0001",
+          },
+        ],
+      },
+    })
+    const scan = await openOrdersScan(ctx)
+    const row = scan.candidates.find((c) => c.shopify_order_id === "7001")!
+    expect(row).toMatchObject({
+      anchor_ref: "pf-1",
+      anchor_kind: "proforma",
+      anchor_number: "PF-0001",
+    })
+  })
+
+  it("an issued invoice still wins when the channel is invoiced in Liaison", async () => {
+    const { ctx } = makeCtx({
+      orders: [{ order_id: "7001", tags: MERCHANT_TAGS }],
+      documents: { "7001": [GOODS("inv-1", "INV-1", "7001")] },
+    })
+    const scan = await openOrdersScan(ctx)
+    expect(scan.candidates[0]).toMatchObject({ anchor_ref: "inv-1", anchor_kind: "invoice" })
+  })
+
+  it("prep_sync issues the channel proforma at the price the buyer paid and anchors the row", async () => {
+    const { ctx, calls, db } = makeCtx({
+      orders: [{ order_id: "7001", tags: MERCHANT_TAGS, email: "buyer@example.com" }],
+      detailLines: {
+        "7001": [
+          {
+            title: "Desk lamp",
+            quantity: 2,
+            variant: { id: "gid://shopify/ProductVariant/11", sku: "LAMP-1" },
+            discountedUnitPriceSet: { amount: "49.90", currencyCode: "EUR" },
+          },
+        ],
+      },
+      proformaIssue: {
+        status: "completed",
+        result: { status: "completed", document_id: "pf-9", number: "PF-0009" },
+      },
+    })
+    await prepSync(ctx, { order_keys: [orderKeyForShopifyOrder("7001")] })
+    const issue = calls.find((c) => c.target === "invoicing:proforma_create_and_issue")
+    expect(issue).toBeDefined()
+    const args = issue!.args as Record<string, unknown>
+    expect(args.items).toEqual([
+      {
+        description: "2x Desk lamp: SOLD ON AMAZON - INVOICED BY AMAZON",
+        quantity: 2,
+        unit_price_minor: 4990,
+        external_id: "gid://shopify/ProductVariant/11",
+        product_source: "shopify",
+      },
+    ])
+    expect(args).toMatchObject({
+      currency: "EUR",
+      declared_value_minor: 9980,
+      shipment_ref: `prep:${orderKeyForShopifyOrder("7001")}`,
+    })
+    const state = db
+      .__all("prep_order_state")
+      .find((r) => r.order_key === orderKeyForShopifyOrder("7001"))
+    expect(state?.proforma_document_ref).toBe("pf-9")
+    // The next read anchors the row on it.
+    const scan = await openOrdersScan(ctx)
+    expect(scan.candidates[0]).toMatchObject({ anchor_ref: "pf-9", anchor_kind: "proforma" })
+    // A second sync issues nothing more.
+    const before = calls.filter((c) => c.target === "invoicing:proforma_create_and_issue").length
+    await prepSync(ctx, { order_keys: [orderKeyForShopifyOrder("7001")] })
+    expect(calls.filter((c) => c.target === "invoicing:proforma_create_and_issue")).toHaveLength(
+      before,
+    )
+  })
+
+  it("a channel order priced VAT-inclusive is declared gross, never taxed on top", async () => {
+    const { ctx, calls } = makeCtx({
+      orders: [{ order_id: "7001", tags: MERCHANT_TAGS, email: "buyer@example.com" }],
+      detailLines: {
+        "7001": [
+          {
+            title: "Desk lamp",
+            quantity: 2,
+            variant: { id: "gid://shopify/ProductVariant/11", sku: "LAMP-1" },
+            discountedUnitPriceSet: { amount: "59.88", currencyCode: "EUR" },
+          },
+        ],
+      },
+      detailTaxesIncluded: { "7001": true },
+      proformaIssue: {
+        status: "completed",
+        result: { status: "completed", document_id: "pf-9", number: "PF-0009" },
+      },
+    })
+    await prepSync(ctx, { order_keys: [orderKeyForShopifyOrder("7001")] })
+    const issue = calls.find((c) => c.target === "invoicing:proforma_create_and_issue")
+    // Invoicing nets gross lines once (prices_include_tax), so the total is the sale's 119.76.
+    expect(issue?.args).toMatchObject({ prices_include_tax: true, declared_value_minor: 11976 })
+  })
+
+  it("prep_sync never issues a proforma for the shop's own orders", async () => {
+    const { ctx, calls } = makeCtx({ orders: [{ order_id: "7003" }] })
+    await prepSync(ctx, { order_keys: [orderKeyForShopifyOrder("7003")] })
+    expect(calls.some((c) => c.target === "invoicing:proforma_create_and_issue")).toBe(false)
   })
 })

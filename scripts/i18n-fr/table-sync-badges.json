@@ -1,0 +1,15 @@
+{
+  "key": {
+    "kernel.dashboards.tables.sync.column": "Synchro",
+    "kernel.dashboards.tables.sync.checkHistory": "Vérifiez l'historique de {{app}} pour cette ligne : chaque changement qu'il a fait porte ce lien.",
+    "kernel.dashboards.tables.sync.resolveApplied": "Il a été appliqué",
+    "kernel.dashboards.tables.sync.resolveNotApplied": "Il n'a pas été appliqué",
+    "kernel.dashboards.tables.sync.resolveConfirmApplied": "Enregistrer que {{app}} a pris le changement ? Rien n'est renvoyé.",
+    "kernel.dashboards.tables.sync.resolveConfirmNotApplied": "Enregistrer que {{app}} ne l'a pas pris ? La ligne est appliquée de nouveau.",
+    "kernel.dashboards.tables.sync.resolveConfirm": "Confirmer",
+    "kernel.dashboards.tables.sync.resolveCancel": "Annuler",
+    "kernel.dashboards.tables.sync.resolved": "Enregistré.",
+    "kernel.dashboards.tables.sync.resolveFailed": "Non enregistré : {{reason}}",
+    "kernel.dashboards.tables.sync.resolveOwnerOnly": "Le propriétaire du tableau le vérifie et enregistre la réponse."
+  }
+}

@@ -761,7 +761,7 @@ export interface IssueCtx {
     render(p: {
       template_kind: string
       data: unknown
-      /** Download name for the stored PDF (e.g. `invoice-EMB-2026-8201.pdf`);
+      /** Download name for the stored PDF (e.g. `invoice-ACME-2026-8201.pdf`);
        *  sanitised host-side. Omitted -> the generic template-kind name. */
       filename?: string
       /** BL-191 — commit `<table>.<column> = file_id` in the host's privileged file-write tx so an
@@ -2118,7 +2118,7 @@ export async function prepareIssue(ctx: IssueCtx, input: IssueInput): Promise<Pr
       try {
         const rendered = (await ctx.pdf.render({
           template_kind: `invoicing:${type}_v1`,
-          // Name the file after the document (e.g. `invoice-EMB-2026-8201.pdf`) so a
+          // Name the file after the document (e.g. `invoice-ACME-2026-8201.pdf`) so a
           // downloaded/emailed PDF is identifiable, not the generic template-kind name.
           filename: `${type}-${documentInsert.number}.pdf`,
           data: templateData,

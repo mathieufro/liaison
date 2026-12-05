@@ -234,6 +234,8 @@ describe("settingsLoad", () => {
     const bundle = await settingsLoad({}, ctx)
     expect(bundle.connection.scopesKnown).toBe(true)
     expect(bundle.connection.missingScopes).toEqual([
+      // Requested since order_edit_swap_variant (a same-price variant swap is an order edit).
+      "write_order_edits",
       "read_locations",
       "read_merchant_managed_fulfillment_orders",
       "write_merchant_managed_fulfillment_orders",

@@ -88,6 +88,8 @@ export const KERNEL_DASHBOARD_SOURCES: ReadonlySet<string> = new Set([
   "document_rules_match",
   "document_record_types_list",
   "product_attributes_list",
+  "product_codes_resolve",
+  "product_code_rules_get",
   "data_collections_list",
   "dashboards_list",
   "dashboards_get",
@@ -108,10 +110,11 @@ export const KERNEL_DASHBOARD_SOURCES: ReadonlySet<string> = new Set([
   "sidebar_apps_get",
   "setup_state",
   // Dashboard tables (modules/dashboards/tables), under the viewer's RLS: the tables, one
-  // table's columns and counts, its rows.
+  // table's columns and counts, its rows, its sync rules.
   "tables_list",
   "tables_get",
   "tables_query",
+  "tables_sync_rules_get",
 ])
 
 /**

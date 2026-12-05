@@ -295,6 +295,34 @@ export const blockDataSchema = z.object({
     .optional(),
   rows: z.array(z.record(z.string(), scalar)).optional(),
   links: z.array(recordLink.nullable()).optional(),
+  /** Why a shown column is empty on this read (a dashboard table source), by field. */
+  notes: z.record(z.string(), z.string()).optional(),
+  /** Why single cells are empty ("no match for <value>"), row by row then by field. */
+  cellNotes: z.array(z.record(z.string(), z.string()).nullable()).optional(),
+  /** Each row's sync state (a dashboard table with sync rules), index by index. */
+  sync: z
+    .object({
+      tableId: z.string(),
+      isOwner: z.boolean(),
+      tools: z.record(z.string(), z.string()),
+      rows: z.array(
+        z
+          .array(
+            z.object({
+              ruleId: z.string(),
+              state: z.string(),
+              applied: z.number(),
+              appliedDefects: z.number(),
+              desired: z.number(),
+              desiredDefects: z.number(),
+              note: z.string().nullable(),
+            }),
+          )
+          .nullable(),
+      ),
+      rowIds: z.array(z.string().nullable()),
+    })
+    .optional(),
   // charts
   labels: z.array(z.string()).optional(),
   series: series.optional(),
@@ -400,6 +428,27 @@ export const tableInfoSchema = z.object({
   ),
   droppedKeys: z.array(z.string()),
   agentWritesNeedApproval: z.boolean(),
+  /** Its sync rules (a row's state applied to an app's records, tables/sync-rules.ts). Optional
+   *  in the contract: a server older than sync rules leaves it out, and a phone still decodes. */
+  syncRules: z
+    .array(
+      z.object({
+        id: z.string(),
+        enabled: z.boolean(),
+        when: z.object({ column: z.string(), in: z.array(z.string()) }),
+        qty: z.object({ column: z.string(), minus: z.string().optional() }),
+        target: z.object({
+          link: z.string(),
+          through: z.string().optional(),
+          tool: z.string(),
+          location: z.string().optional(),
+        }),
+        authorId: z.string().optional(),
+        enabledAt: z.string().optional(),
+        suspended: z.object({ reason: z.string(), at: z.string() }).optional(),
+      }),
+    )
+    .optional(),
   orgAccess,
   myRole: z.enum(["viewer", "editor", "owner"]),
   rowCount: z.number().int(),
@@ -786,6 +835,7 @@ route({
     nextCursor: z.string().nullable(),
     truncated: z.boolean().optional(),
     columnNotes: z.record(z.string(), z.string()).optional(),
+    cellNotes: z.record(z.string(), z.record(z.string(), z.string())).optional(),
   }),
   errors: tableErrors,
 })

@@ -1,0 +1,9 @@
+# Canonical variants per product code: the resolver and draft-order preflight, the order line
+# check and its non-canonical worklist, stock by code, the line swap onto the canonical variant,
+# the external-channel order mirror, and the stock receipt tools (pure, fake shop and mem store).
+src/canonical.test.ts
+src/order-lines-check.test.ts
+src/stock-by-code.test.ts
+src/mutations/order-edit-swap.test.ts
+src/mutations/orders-mirror.test.ts
+src/inventory-receive.test.ts

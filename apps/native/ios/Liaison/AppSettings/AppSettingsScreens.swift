@@ -222,6 +222,13 @@ struct AppSettingsSectionScreen: View {
                 Label("native.connections.manageAccounts", systemImage: "envelope")
             }
             .accessibilityIdentifier("settings-mail-accounts")
+        case .custom(let component, let fallback) where model.app == "mail" && component == "GoogleClientCard":
+            // The source and the client id's tail read here, Remove behind a confirm; the client is set on the web.
+            if let service = model.appModel?.youSettings {
+                GoogleClientView(service: service, enabled: !model.isOffline) { openPath(fallback?.href ?? "/settings/apps/mail?section=\(section.id)") }
+            } else {
+                BrowserBlockRow(fallback: fallback, id: id) { openPath(fallback?.href ?? "/settings/apps/\(model.app)") }
+            }
         case .custom(let component, _) where model.app == "tickets" && component == "TicketsIdSegments":
             TicketsIdSegmentsView(model: TicketsIdSegmentsModel(service: model.service, isOffline: { [model] in model.isOffline }))
         case .custom(let component, _) where model.app == "tickets" && component == "TicketsInboxRouting":

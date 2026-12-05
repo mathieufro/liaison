@@ -140,11 +140,11 @@ describe("Shopify app.manifest.json", () => {
     expect(m.search.timeoutMs).toBe(5000)
   })
 
-  it("declares 9 attention translations with kernel-legal event names (^[a-z_]+:[a-z_]+$)", () => {
+  it("declares 12 attention translations with kernel-legal event names (^[a-z_]+:[a-z_]+$)", () => {
     const m = loadManifest() as {
       attention: { translations: Array<{ event: string; kind: string; urgency: number }> }
     }
-    expect(m.attention.translations.length).toBe(9)
+    expect(m.attention.translations.length).toBe(12)
     const eventPattern = /^[a-z_]+:[a-z_]+$/
     for (const t of m.attention.translations) {
       expect(t.event).toMatch(eventPattern)
@@ -184,6 +184,14 @@ describe("Shopify app.manifest.json", () => {
       "return:approved",
       "return:closed",
       "return:declined",
+    ])
+    // An order on a non-canonical variant stops needing attention once a check finds no such line
+    // (count 0, e.g. after the swap), or once it ships or is cancelled.
+    const lineResolvers = resolversFor("shopify:order.noncanonical_lines")
+    expect(lineResolvers.map((t) => t.event).sort()).toEqual([
+      "order:cancelled",
+      "order:fulfilled",
+      "order:noncanonical_lines",
     ])
     // The unfulfilled digest resolves on its own count reaching zero.
     const digestResolvers = resolversFor("shopify:orders.unfulfilled")

@@ -23,6 +23,7 @@ import {
   toolRegistry,
 } from "~/modules/apps/app-registries"
 import { registerApprovalSummarizer } from "~/modules/apps/approval-summarizers"
+import type { ToolOrigin } from "~/modules/apps/execute-tool"
 import { backingProvider, backingSchema, parseBacking } from "~/modules/dashboards/tables/backing"
 import {
   type Column,
@@ -58,6 +59,15 @@ import {
   WRITE_SCOPE,
   writeRows,
 } from "~/modules/dashboards/tables/service"
+import {
+  checkSyncRuleSet,
+  listSyncTargets,
+  previewSyncRules,
+  type SetSyncRulesInput,
+  setSyncRules,
+} from "~/modules/dashboards/tables/sync-api"
+import { isLedgerCurrent } from "~/modules/dashboards/tables/sync-ledger"
+import { MAX_SYNC_RULES } from "~/modules/dashboards/tables/sync-rules"
 import { viewerOf } from "~/modules/dashboards/tools"
 import { ownerOnlyText } from "~/modules/permissions/refusal"
 
@@ -73,6 +83,10 @@ interface HandlerCtx {
   dimensionGrants?: Record<string, string[]>
   /** Set on an approved re-entry: the approval the change is recorded under. */
   approvalRequestId?: string
+  /** Where the call came from (execute-tool.ts sets it on every kernel handler's ctx). */
+  origin?: ToolOrigin
+  /** The app that made this call app-to-app (execute-tool.ts), when one did. */
+  callerApp?: string
 }
 
 type Handler = (params: unknown, ctx: any) => Promise<unknown>
@@ -248,12 +262,19 @@ async function cardTable(tx: RlsClient, id: unknown) {
   return row ?? null
 }
 
+/** Each stored column's label by key, read from the jsonb row as it is (a card never throws). */
+function columnLabels(columns: Record<string, unknown>[] | undefined): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const c of columns ?? []) {
+    if (typeof c.key === "string" && typeof c.label === "string") out.set(c.key, c.label)
+  }
+  return out
+}
+
 const summarizeRowsWrite: ApprovalSummarizer = async (raw, ctx) => {
   const p = (raw ?? {}) as { tableId?: string; ops?: RowOp[] }
   const table = await cardTable(ctx.tx, p.tableId)
-  const labels = new Map(
-    ((table?.columns ?? []) as unknown as Column[]).map((c) => [c.key, c.label]),
-  )
+  const labels = columnLabels(table?.columns)
   const ops = Array.isArray(p.ops) ? p.ops.slice(0, 50) : []
   return {
     kind: "dashboard_table_rows",
@@ -387,9 +408,7 @@ const summarizeEdit: ApprovalSummarizer = async (raw, ctx) => {
       ],
     }
   }
-  const labels = new Map(
-    ((table?.columns ?? []) as unknown as Column[]).map((c) => [c.key, c.label]),
-  )
+  const labels = columnLabels(table?.columns)
   const cols = (p.columns ?? {}) as {
     add?: Partial<Column>[]
     rename?: { key: string; label: string }[]
@@ -590,7 +609,7 @@ interface EditParams {
 }
 
 const TABLES_EDIT_DESCRIPTION =
-  'Create a dashboard table, change it, or delete it; always waits for a person\'s approval. {action:"create", name, columns:[{key, label, type, required?, choices?, currency?, linkTo?, lookup?, rollup?, formula?, horizon?, fromOffset?, emphasis?}], fromDashboardId? (shared like that dashboard), agentWritesNeedApproval?}; {action:"alter", tableId, ifVersion, name?, description?, agentWritesNeedApproval?, columns?: {add?, rename?: [{key,label}], setChoices?: [{key,choices}], setOptions?: [{key, horizon?, fromOffset?, emphasis? (null removes it)}], drop?: [keys]}}; {action:"delete", tableId}. backing (create, alter) {app, entity, parentId, fields:[...]} makes the rows the records of one parent record of an app: fields names the record values read through (the app\'s instructions list them), edits to them change the record in its app (pass the row\'s recordVersion as ifRecordVersion), and columns are only the table\'s own, kept per record: never repeat a key that is in backing.fields (give an own column another key). Column types: text, number, amount (+currency), date, choice, choices, checkbox, person, link, lookup, months, rollup, formula. A link column linking the rows of another dashboard table has linkTo {app:"kernel", entityType:"table_row", table:<table id>} (you must be able to read that table); its cell is {app:"kernel", entityType:"table_row", id:<row id>, label:<the row\'s first text column>}, and a link to a row deleted since reads with missing:true. A rollup column is read-only, computed on every read from the rows of another table that link to each row of this one, as each reader (empty with a note in columnNotes for a reader who cannot read that table): {key, label, type:"rollup", rollup:{table:<other table id>, link:<its link column whose linkTo.table is this table>, value:<its number or amount column>|null, agg:"sum"|"count" (count: value null), where?:<a tables_query where on that table>, byMonth?:<its date column>}}, optional emphasis; without byMonth the cell is a number (0 when no row links), with byMonth it is {"YYYY-MM": number} like a months column, shown over horizon and fromOffset (setOptions changes them). Add a rollup with alter once the other table has its link column; it cannot be written, required, filtered or sorted on. A lookup column is read-only, read live from an app\'s read tool as each reader (their access; empty with a note for a reader who may not run it): {key, label, type:"lookup", lookup:{source:{tool:"<app>:<tool>", params?, rowsPath?}, match:{field:<path in the tool\'s rows>, on:<this table\'s column key>}, value:<path in the matched row>, valueType:"number"|"text"}}; the tool must be a dashboard source (kernel__dashboards_sources) you may call, read once per table read; a link column matches by its record id, another by its text (case-insensitive); several matching tool rows add up (number) or join (text); a lookup cannot be written, required, filtered or sorted on, and to change one drop it and add another key. A months column holds one number per month, typed by people (planned deliveries per month, a monthly budget): horizon 1-12 months shown (default 3), fromOffset 0 starts at the current month (default), 1 at the next, in the organisation timezone; its cell is {"YYYY-MM": number}, and tables_get gives each months column its current months. A formula column is read-only, computed on every read from the other columns of its row: {key, label, type:"formula", formula:{expr:"stock - sold + cumsum(expected)"}, horizon?, fromOffset?, emphasis?}; expr uses + - * / and parentheses, numbers, and the keys of the number, amount, number lookup, rollup, months and formula columns of the table; functions min, max, abs, round(x, decimals), cumsum(x) (running sum across the months shown), ifempty(x, fallback) (the fallback where x is empty, e.g. ifempty(shop_stock, stock)). A formula that reads a months column, a rollup by month or calls cumsum is months-shaped: its cell is {"YYYY-MM": number} over its own horizon/fromOffset (default 3 months from this month), computed month by month, single numbers applied to every month. An empty number operand empties the result; a month without a value in a months operand counts as 0; a division by zero empties that value. Unknown keys, text or date columns, and formulas reading each other in a circle are refused; a formula cannot be written, required, filtered or sorted on. emphasis on a number, amount, months, rollup or formula column draws a value bold in the accent colour: "nonzero" (any value but 0) or "negative" (below 0). A key is lowercase a-z, 0-9, _ and never changes. To show a table on a dashboard, add a block with source {kind:"table", table:<id>} (map.editable true for a table people edit) with kernel__dashboards_edit in the same turn: both wait on one card.'
+  'Create a dashboard table, change it, or delete it; always waits for a person\'s approval. {action:"create", name, columns:[{key, label, type, required?, choices?, currency?, linkTo?, lookup?, rollup?, formula?, horizon?, fromOffset?, emphasis?}], fromDashboardId? (shared like that dashboard), agentWritesNeedApproval?}; {action:"alter", tableId, ifVersion, name?, description?, agentWritesNeedApproval?, columns?: {add?, rename?: [{key,label}], setChoices?: [{key,choices}], setOptions?: [{key, horizon?, fromOffset?, emphasis? (null removes it)}], drop?: [keys]}}; {action:"delete", tableId}. backing (create, alter) {app, entity, parentId, fields:[...]} makes the rows the records of one parent record of an app: fields names the record values read through (the app\'s instructions list them), edits to them change the record in its app (pass the row\'s recordVersion as ifRecordVersion), and columns are only the table\'s own, kept per record: never repeat a key that is in backing.fields (give an own column another key). Column types: text, number, amount (+currency), date, choice, choices, checkbox, person, link, lookup, months, rollup, formula. A link column linking the rows of another dashboard table has linkTo {app:"kernel", entityType:"table_row", table:<table id>} (you must be able to read that table); its cell is {app:"kernel", entityType:"table_row", id:<row id>, label:<the row\'s first text column>}, and a link to a row deleted since reads with missing:true. A rollup column is read-only, computed on every read from the rows of another table that link to each row of this one, as each reader (empty with a note in columnNotes for a reader who cannot read that table): {key, label, type:"rollup", rollup:{table:<other table id>, link:<its link column whose linkTo.table is this table>, value:<its number or amount column>|null, agg:"sum"|"count" (count: value null), where?:<a tables_query where on that table>, byMonth?:<its date column>}}, optional emphasis; without byMonth the cell is a number (0 when no row links), with byMonth it is {"YYYY-MM": number} like a months column, shown over horizon and fromOffset (setOptions changes them). Add a rollup with alter once the other table has its link column. A lookup column is read-only, read live from an app\'s read tool as each reader (their access; empty with a note for a reader who may not run it): {key, label, type:"lookup", lookup:{source:{tool:"<app>:<tool>", params?, rowsPath?}, match:{field:<path in the tool\'s rows>, on:<this table\'s column key>}, value:<path in the matched row>, valueType:"number"|"text"}}; the tool must be a dashboard source (kernel__dashboards_sources) you may call, read once per table read; a link column matches by its record id, another by its text (case-insensitive); several matching tool rows add up (number) or join (text); to change a lookup drop it and add another key. A months column holds one number per month, typed by people (planned deliveries per month, a monthly budget): horizon 1-12 months shown (default 3), fromOffset 0 starts at the current month (default), 1 at the next, in the organisation timezone; its cell is {"YYYY-MM": number}, and tables_get gives each months column its current months. A formula column is read-only, computed on every read from the other columns of its row: {key, label, type:"formula", formula:{expr:"stock - sold + cumsum(expected)"}, horizon?, fromOffset?, emphasis?}; expr uses + - * / and parentheses, numbers, and the keys of the number, amount, number lookup, rollup, months and formula columns of the table; functions min, max, abs, round(x, decimals), cumsum(x) (running sum across the months shown), ifempty(x, fallback) (the fallback where x is empty, e.g. ifempty(shop_stock, stock); an unmatched lookup is empty, a failed lookup read empties the formula, with a note). A formula that reads a months column, a rollup by month or calls cumsum is months-shaped: its cell is {"YYYY-MM": number} over its own horizon/fromOffset (default 3 months from this month), computed month by month, single numbers applied to every month. An empty number operand empties the result; a month without a value in a months operand counts as 0; a division by zero empties that value. Unknown keys, text or date columns, and formulas reading each other in a circle are refused. Rollup, lookup and formula columns cannot be written, required, filtered or sorted on. emphasis on a number, amount, months, rollup or formula column draws a value bold in the accent colour: "nonzero" (any value but 0) or "negative" (below 0). A key is lowercase a-z, 0-9, _ and never changes. To show a table on a dashboard, add a block with source {kind:"table", table:<id>} (map.editable true for a table people edit) with kernel__dashboards_edit in the same turn: both wait on one card.'
 
 /**
  * The table backings the org's apps declare (`entities.<e>.tableBacking`), as tables_edit names
@@ -604,9 +623,110 @@ export function backingHint(orgId: string): string {
   return offered.length > 0 ? ` Backings offered here: ${offered.join(", ")}.` : ""
 }
 
+// ── Sync rules ──────────────────────────────────────────────────────────────
+
+const syncRulesSetParams = z.object({
+  tableId: z.string().uuid(),
+  ifVersion: z.number().int().min(1),
+  rules: z.array(z.record(z.string(), z.unknown())).max(MAX_SYNC_RULES),
+  modes: z.record(z.string(), z.enum(["rebaseline", "apply_difference"])).optional(),
+  dryRun: z.boolean().optional(),
+})
+type SyncRulesSetParams = z.infer<typeof syncRulesSetParams>
+
+const setInput = (p: SyncRulesSetParams): SetSyncRulesInput => ({
+  ifVersion: p.ifVersion,
+  rules: p.rules,
+  ...(p.modes ? { modes: p.modes } : {}),
+})
+
+/** One rule, as its card reads it: when it acts, what it moves, where. */
+export function syncRuleWords(raw: unknown, labels: Map<string, string>): string {
+  const r = (raw ?? {}) as {
+    id?: unknown
+    enabled?: unknown
+    when?: { column?: unknown; in?: unknown }
+    qty?: { column?: unknown; minus?: unknown }
+    target?: { link?: unknown; tool?: unknown; location?: unknown }
+  }
+  const col = (k: unknown) => `"${labels.get(String(k)) ?? String(k ?? "")}"`
+  const listed = r.when?.in
+  const values = Array.isArray(listed) ? listed.map(String).join(", ") : ""
+  const qty = r.qty?.minus ? `${col(r.qty?.column)} minus ${col(r.qty?.minus)}` : col(r.qty?.column)
+  const where = r.target?.location ? ` at ${String(r.target.location)}` : ""
+  const off = r.enabled === false ? " (off)" : ""
+  return `Rule ${r.id ? `'${String(r.id)}'` : "(new)"}${off}: when ${col(r.when?.column)} is ${values}, ${String(r.target?.tool ?? "")} receives ${qty} for the item in ${col(r.target?.link)}${where}`
+}
+
+const summarizeSyncRulesSet: ApprovalSummarizer = async (raw, ctx) => {
+  const p = (raw ?? {}) as Partial<SyncRulesSetParams>
+  const table = await cardTable(ctx.tx, p.tableId)
+  const labels = columnLabels(table?.columns)
+  const rules = Array.isArray(p.rules) ? p.rules : []
+  const modes = Object.entries(p.modes ?? {}).map(([id, m]) =>
+    m === "rebaseline"
+      ? `Rule '${id}' changed: what was applied stands for the new rule (nothing moves now)`
+      : `Rule '${id}' changed: rows move by the difference with what was applied`,
+  )
+  return {
+    kind: "dashboard_table_edit",
+    title: `Change the sync rules of the table "${table?.name ?? "a table"}"`.slice(0, 200),
+    subtitle: "A rule moves stock (or another app's records) when a row reaches a state.",
+    impact: "internal",
+    lines: [
+      ...(rules.length === 0 ? ["Remove every sync rule (nothing applied is reversed)"] : []),
+      ...rules.map((r) => syncRuleWords(r, labels)),
+      ...modes,
+    ]
+      .map((l, i) => `${i + 1}. ${l}`.slice(0, 500))
+      .slice(0, 50),
+  }
+}
+
+const SYNC_RULES_SET_DESCRIPTION = `Set the sync rules of a dashboard table you own (the whole list, up to ${MAX_SYNC_RULES}): a rule turns a row's state into a change in another app, such as stock received when a delivery row is marked arrived. Waits for a person's approval when an agent asks. Read the table, its current rules and the tools a rule may target with kernel__tables_sync_rules_get first. A rule: {id? (keep an existing rule's id to edit it), enabled?, when:{column:<a choice column>, in:[its values]}, qty:{column:<a number column>, minus?:<a number column of defects>}, target:{link:<a link column naming the item, or a link to another table's rows>, through?:<that other table's link column naming the item>, tool:<a target from tables_sync_rules_get>, location?:<the target's location id when the app has several>}}. A new or re-enabled rule records the rows already in state as its baseline (nothing moves for them); enabled:false freezes a rule; a rule left out is removed (nothing it applied is reversed). Changing a live rule's columns, values or target needs modes {<rule id>: "rebaseline" (what was applied stands for the new rule) | "apply_difference" (rows move by the difference)}: call with dryRun:true first to see, per rule, the rows that would move (applied vs desired); a dry run changes nothing and needs no approval. Refused in plain words when a column is missing or of the wrong type, the target is not offered, you do not hold its scopes, the app needs a location, or the table changed since ifVersion.`
+
 // ── Registration ────────────────────────────────────────────────────────────
 
 export function registerTableTools(orgId: string): void {
+  // The read a sync target makes before sending a change a table sync rule asked for
+  // (contract `stock_receive` v1, sync-ledger.ts): is that ledger entry still at this version?
+  // Answered only to the app a rule targets, about that rule's own entries: anyone else (a
+  // person, an agent, another app) would read it as an oracle on tables it may not read.
+  toolRegistry.set([orgId, "kernel", "table_sync_check"], {
+    appName: "kernel",
+    name: "table_sync_check",
+    // Answers only the app a sync rule targets (below): never an agent's tool.
+    agentVisible: false,
+    readOnly: true,
+    deferLoading: true,
+    description:
+      "For apps only: whether a table sync rule's ledger entry (entryId, ruleId, rowId, itemRef) is still at ledgerVersion. A sync target calls it right before sending a change; a stale entry means the row or the rule changed since and the change must do nothing.",
+    searchKeywords: ["table", "sync"],
+    requiredScopes: [READ_SCOPE],
+    params: z.object({
+      entryId: z.string().uuid(),
+      ruleId: z.string().min(1).max(40),
+      rowId: z.string().min(1).max(200),
+      itemRef: z.string().min(1).max(500),
+      ledgerVersion: z.number().int().min(0),
+    }),
+    handler: (async (params: unknown, ctx: HandlerCtx) => {
+      const p = params as {
+        entryId: string
+        ruleId: string
+        rowId: string
+        itemRef: string
+        ledgerVersion: number
+      }
+      if (!ctx.callerApp) {
+        return asToolError(
+          new TableError("forbidden", "table_sync_check answers only the app a sync rule targets"),
+        )
+      }
+      return { current: await isLedgerCurrent(ctx.orgId, p, ctx.callerApp) }
+    }) as Handler,
+  })
+
   toolRegistry.set([orgId, "kernel", "tables_list"], {
     appName: "kernel",
     name: "tables_list",
@@ -672,7 +792,7 @@ export function registerTableTools(orgId: string): void {
     resultRowPath: "tableId",
     deferLoading: true,
     description:
-      'Read rows of a dashboard table: each with its id, version (pass it as ifVersion to change the row), recordVersion in a backed table (pass it as ifRecordVersion to change a read-through cell), cells (a months cell as {"YYYY-MM": number} with every month kept; the months shown are those of its column in kernel__tables_get, and a shown month without a value is still to fill) and who changed it last. A formula column\'s cells are computed on read (a number, or {"YYYY-MM": number} over its months when months-shaped; empty when a number it reads is empty). A lookup column\'s cells are read live from its app, a rollup column\'s computed from another table\'s rows (a number, or {"YYYY-MM": number} by month); columnNotes says why one is empty (its read failed, you may not run its tool or read that table). A link to a row of another table carries that row\'s label now, or missing:true when the row is gone. Filter with where on column keys ({status: "arrived"}, {qty: {gte: 5}}, {status: {in: ["a","b"]}}), sort by a column key or updated_at, page with cursor. Also a dashboard source.',
+      'Read rows of a dashboard table: each with its id, version (ifVersion to change the row), recordVersion in a backed table (ifRecordVersion to change a read-through cell), cells (a months cell as {"YYYY-MM": number} with every month kept; kernel__tables_get names the months shown, and a shown month with no value is still to fill) and who changed it last. Formula cells are computed on read (a number, or {"YYYY-MM": number} when months-shaped), empty when a number they read is empty. Lookup cells are read live, rollup cells from another table\'s rows (a number, or one per month); columnNotes says why one is empty (its read failed, its tool or table is closed to you), and so is a formula reading it, ifempty included; cellNotes {<row id>: {<key>: "no match for <value>"}} marks a lookup cell with no matching row. A link to another table\'s row carries its current label, or missing:true once gone. Filter with where on column keys ({status: "arrived"}, {qty: {gte: 5}}, {status: {in: ["a","b"]}}), sort by a column key or updated_at, page with cursor. Also a dashboard source.',
     searchKeywords: ["table", "rows", "lignes", "query", "lire"],
     requiredScopes: [READ_SCOPE],
     params: z.object({
@@ -714,6 +834,7 @@ export function registerTableTools(orgId: string): void {
           nextCursor: page.nextCursor,
           ...(page.truncated ? { truncated: true } : {}),
           ...(page.columnNotes ? { columnNotes: page.columnNotes } : {}),
+          ...(page.cellNotes ? { cellNotes: page.cellNotes } : {}),
         }
       })) as Handler,
   })
@@ -734,7 +855,12 @@ export function registerTableTools(orgId: string): void {
         const p = params as { tableId: string; ops: RowOp[] }
         const rows = await writeRows(await viewerOf(ctx), p.tableId, p.ops, {
           tx: ctx.db,
-          ...(ctx.approvalRequestId ? { via: { approvalId: ctx.approvalRequestId } } : {}),
+          via: {
+            ...(ctx.approvalRequestId ? { approvalId: ctx.approvalRequestId } : {}),
+            // Who the write is for a table sync rule (tables/sync-ledger.ts): an MCP client's
+            // or a job's write is never a person's own, whatever token it holds.
+            ...(ctx.origin ? { origin: ctx.origin } : {}),
+          },
         })
         return {
           rows: rows.map((r) =>
@@ -859,5 +985,84 @@ export function registerTableTools(orgId: string): void {
       params.action === "create"
         ? createDecider(ctx.orgId, params, ctx.requestedBy)
         : tableDecider(ctx.orgId, params.tableId, ctx.requestedBy),
+  })
+
+  toolRegistry.set([orgId, "kernel", "tables_sync_rules_get"], {
+    appName: "kernel",
+    name: "tables_sync_rules_get",
+    readOnly: true,
+    deferLoading: true,
+    description:
+      "Read a dashboard table's sync rules (a row reaching a state changes another app's records, such as stock received when a delivery is marked arrived): each rule {id, enabled, when, qty, target, enabledAt, suspended?}, the table's version and columns, and the tools a rule may target here (targets: {tool, app, links: the record kinds a link column may name, checked, holdsScopes}). Use it before kernel__tables_sync_rules_set, or to explain why a row's _sync cell (kernel__tables_query) says what it says. Also a dashboard source.",
+    searchKeywords: ["table", "sync", "synchro", "rule", "stock", "receive", "réception", "règle"],
+    requiredScopes: [READ_SCOPE],
+    params: z.object({ tableId: z.string().uuid() }),
+    handler: (async (params: unknown, ctx: HandlerCtx) =>
+      guarded(async () => {
+        const viewer = await viewerOf(ctx)
+        const id = (params as { tableId: string }).tableId
+        const info = await getTable(viewer, id, ctx.db)
+        return {
+          tableId: id,
+          version: info.version,
+          myRole: info.myRole,
+          columns: info.columns.map((c) => ({
+            key: c.key,
+            label: c.label,
+            type: c.type,
+            ...(c.choices ? { choices: c.choices } : {}),
+            ...(c.linkTo ? { linkTo: c.linkTo } : {}),
+          })),
+          rules: info.syncRules,
+          targets: await listSyncTargets(viewer),
+        }
+      })) as Handler,
+  })
+
+  toolRegistry.set([orgId, "kernel", "tables_sync_rules_set"], {
+    appName: "kernel",
+    name: "tables_sync_rules_set",
+    deferLoading: true,
+    description: SYNC_RULES_SET_DESCRIPTION,
+    searchKeywords: ["table", "sync", "synchro", "rule", "stock", "receive", "réception", "règle"],
+    requiredScopes: [WRITE_SCOPE],
+    params: syncRulesSetParams,
+    handler: (async (params: unknown, ctx: HandlerCtx) =>
+      guarded(async () => {
+        const p = syncRulesSetParams.parse(params)
+        const viewer = await viewerOf(ctx)
+        if (p.dryRun) {
+          return { dryRun: true, preview: await previewSyncRules(viewer, p.tableId, p.rules) }
+        }
+        const saved = await setSyncRules(viewer, p.tableId, setInput(p))
+        return { version: saved.version, rules: saved.syncRules }
+      })) as Handler,
+    writesToTable: TABLES_SINK,
+    // A rule moves another app's records on every later row change: an agent's rule set always
+    // waits for a person (as a column change does); a dry run reads only.
+    gatedWhen: async (params: unknown) => (params as { dryRun?: unknown } | null)?.dryRun !== true,
+    approveScope: ADMIN_SCOPE,
+    approvalImpact: "internal",
+    // The very checks the save makes (owner, columns, target, scopes, location, version, modes),
+    // so nobody approves a rule set the save would refuse.
+    refuseBeforeGate: async (params: unknown, ctx) => {
+      if (ctx.userId === "system") return null
+      const parsed = syncRulesSetParams.safeParse(params)
+      if (!parsed.success) return null
+      const p = parsed.data
+      // A dry run is the handler's own read: its refusal comes from it.
+      if (p.dryRun) return null
+      const ownerless = await ownerlessRefusal(ctx.orgId, p.tableId, true)
+      if (ownerless) return ownerless
+      const viewer = await viewerOf({ ...ctx, scopes: [...ctx.scopes] })
+      return guarded(async () => {
+        await checkSyncRuleSet(viewer, p.tableId, setInput(p))
+        return null
+      })
+    },
+  })
+  registerApprovalSummarizer(orgId, "kernel", "tables_sync_rules_set", summarizeSyncRulesSet)
+  approvalResourceOwnerRegistry.set([orgId, "kernel", "tables_sync_rules_set"], {
+    resolveOwner: (params, ctx) => tableDecider(ctx.orgId, params.tableId, ctx.requestedBy),
   })
 }

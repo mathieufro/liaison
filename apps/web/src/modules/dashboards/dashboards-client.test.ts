@@ -54,6 +54,23 @@ describe("parseBlockResponse", () => {
     })
   })
 
+  it("reads a table's column and cell notes, dropping malformed ones", () => {
+    const r = parseBlockResponse({
+      kind: "table",
+      columns: [{ field: "n", label: "N" }],
+      rows: [{ n: null }, { n: null }],
+      notes: { n: "'N' could not be read: timeout", bad: 3 },
+      cellNotes: [{ n: "no match for X" }, "junk"],
+    })
+    expect(r).toMatchObject({
+      ok: true,
+      data: {
+        notes: { n: "'N' could not be read: timeout" },
+        cellNotes: [{ n: "no match for X" }, null],
+      },
+    })
+  })
+
   it("reads bar and line from the server's labels + series, and from x", () => {
     const series = [{ name: "total", values: [1, 2] }]
     expect(parseBlockResponse({ kind: "bar", labels: ["a", "b"], series })).toEqual({

@@ -599,6 +599,8 @@ export function bootstrapKernelApps(): void {
         defaultLabelKey: "kernel.nav.dashboardTable",
         resolveLabel: (entityId) => tableTitle(entityId),
         referenceable: false,
+        // A link to one row rides in the URL (`?row=`, TablePage), so the tab keeps it.
+        preserveSubRoutes: true,
       },
       // A staff signer's own Read and sign (Home, kind client_action): the link is made in
       // this session and the document is read and signed here (modules/staff-sign).

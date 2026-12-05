@@ -857,11 +857,11 @@ describe("shipmentDraftCreate", () => {
   })
 
   it("appends corrective guidance when document_ref is a number/reference, not a UUID (BL-228)", async () => {
-    // The agent commonly passes the invoice NUMBER (e.g. "EMB-2026-00412") instead of its UUID id;
+    // The agent commonly passes the invoice NUMBER (e.g. "ACME-2026-00412") instead of its UUID id;
     // documents_get then fails opaquely and the agent gives up with a false "can't edit" claim. The
     // error must tell it to pass the id (UUID), found via invoicing:documents_search.
     const { ctx } = makeCtx({ executeTool: async () => ({ status: "error" }) })
-    const p = shipmentDraftCreate(ctx, { document_ref: "EMB-2026-00412" })
+    const p = shipmentDraftCreate(ctx, { document_ref: "ACME-2026-00412" })
     await expect(p).rejects.toThrow(/needs the invoice's id \(a UUID\)/i)
     await expect(p).rejects.toThrow(/documents_search/i)
     // A genuine UUID that fails gets NO corrective hint (the ref shape was fine — a real failure).
@@ -882,7 +882,7 @@ describe("shipmentDraftCreate", () => {
     await expect(p).rejects.not.toThrow(/cannot read property/i)
     // A non-UUID ref on the not-found path gets the same corrective UUID-vs-number guidance (BL-228).
     const q = makeCtx({ executeTool: async () => ({ status: "completed", result: null }) })
-    const r = shipmentDraftCreate(q.ctx, { document_ref: "EMB-2026-00412" })
+    const r = shipmentDraftCreate(q.ctx, { document_ref: "ACME-2026-00412" })
     await expect(r).rejects.toThrow(/needs the invoice's id \(a UUID\)/i)
     await expect(r).rejects.toThrow(/documents_search/i)
   })
@@ -915,7 +915,7 @@ describe("shipmentDraftCreate", () => {
 
   it("auto-resolves a NON-UUID document_ref (invoice number / order reference) to the invoice UUID (l712)", async () => {
     // The l712 robustness fix: a flash-lite ROUTINE TICK very commonly passes the invoice NUMBER
-    // ("EMB-2026-8201") or the Shopify ORDER reference ("#2357") as document_ref. documents_get resolves
+    // ("ACME-2026-8201") or the Shopify ORDER reference ("#2357") as document_ref. documents_get resolves
     // only a UUID and 22P02s ("invalid input syntax for type uuid") on a number — a backend crash that
     // failed the order-check-prepare-shipment tick with "0 of 6 staged". shipment_draft_create now FIRST
     // resolves a non-UUID ref via documents_search → the invoice UUID, so the draft opens instead of
@@ -925,7 +925,7 @@ describe("shipmentDraftCreate", () => {
     const resolved = {
       ...INVOICE,
       id: docUuid,
-      number: "EMB-2026-8201",
+      number: "ACME-2026-8201",
       status: "issued",
       shopify_order_id: "#2357",
     }
@@ -945,12 +945,12 @@ describe("shipmentDraftCreate", () => {
     }
     const { ctx } = makeCtx({ executeTool })
     // Pass the invoice NUMBER (not the UUID).
-    const draft = await shipmentDraftCreate(ctx, { document_ref: "EMB-2026-8201" })
+    const draft = await shipmentDraftCreate(ctx, { document_ref: "ACME-2026-8201" })
     expect(draft.unresolved).toHaveLength(0)
     expect(draft.parcels).toHaveLength(1)
     // The resolver searched by the number, then documents_get was called with the resolved UUID.
     const search = calls.find((c) => c.target === "invoicing:documents_search")
-    expect(search?.args).toMatchObject({ query: "EMB-2026-8201" })
+    expect(search?.args).toMatchObject({ query: "ACME-2026-8201" })
     // The retry get (the LAST documents_get) is asked for the RESOLVED UUID; the first get (raw number)
     // missed and triggered the search-resolve.
     const gets = calls.filter((c) => c.target === "invoicing:documents_get")

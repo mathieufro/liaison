@@ -50,7 +50,6 @@ const SECRET_TOOLS = join(SRC, "modules", "agent", "tools", "secret-request-tool
 const TABLE_TOOLS = join(SRC, "modules", "dashboards", "tables", "tools.ts")
 const MCP_PROJECTOR = join(SRC, "modules", "mcp-client", "projector.ts")
 const REPORT_BUG_TOOL = join(SRC, "modules", "bug-reports", "tool.ts")
-const APP_BUILDER_TOOLS = join(SRC, "modules", "app-builder", "tools.ts")
 const DASHBOARD_TOOLS = join(SRC, "modules", "dashboards", "tools.ts")
 
 /**
@@ -97,8 +96,6 @@ const HOST_ONLY_FIELDS: Record<string, string> = {
   ownerUserId: MCP_PROJECTOR,
   // An inbound MCP tool's own tools/list annotations, set when the tool is projected.
   mcpAnnotations: MCP_PROJECTOR,
-  // The app builder's publish: its pending approval takes no edit, a change is a new request.
-  payloadImmutable: APP_BUILDER_TOOLS,
 }
 
 /** Recursively list every non-test .ts source file under a directory. */
@@ -241,6 +238,12 @@ describe("registry field closure", () => {
 
   it("copies decideInContext onto the registry entry", () => {
     expect(/entry\.decideInContext\s*=/.test(runtime)).toBe(true)
+  })
+
+  it("copies payloadImmutable and syncTarget onto the registry entry", () => {
+    // A manifest may declare both (the app builder's publish sets payloadImmutable in code too).
+    expect(/entry\.payloadImmutable\s*=/.test(runtime)).toBe(true)
+    expect(/entry\.syncTarget\s*=/.test(runtime)).toBe(true)
   })
 
   it("copies approvalImpact onto the registry entry", () => {

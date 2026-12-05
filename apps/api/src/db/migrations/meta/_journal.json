@@ -2668,6 +2668,20 @@
       "when": 1900003452021,
       "tag": "0382_days_off_easter_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 381,
+      "version": "7",
+      "when": 1900003452022,
+      "tag": "0383_product_code_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 382,
+      "version": "7",
+      "when": 1900003452023,
+      "tag": "0384_table_sync_rules",
+      "breakpoints": true
     }
   ]
 }

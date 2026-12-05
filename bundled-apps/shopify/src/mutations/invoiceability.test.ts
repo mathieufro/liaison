@@ -7,6 +7,7 @@
 import { describe, expect, it } from "bun:test"
 import type { AppContext } from "@liaison/app-sdk"
 import { ordersInvoiceabilityCheck } from "../../../invoicing/src/order-invoiceability"
+import { neutralCanonicalFactsReply } from "../lib/canonical.testutil"
 import {
   draft_orders_complete,
   draft_orders_complete_preflight,
@@ -74,6 +75,8 @@ function makeCtx(opts: {
       },
     },
     fetch: async (_url: string, init?: { body?: string }) => {
+      const canonicalProbe = neutralCanonicalFactsReply(init?.body)
+      if (canonicalProbe) return { status: 200, headers: {}, body: canonicalProbe }
       calls.push({ body: init?.body ?? "" })
       return { status: 200, headers: {}, body: JSON.stringify(responses.shift() ?? {}) }
     },

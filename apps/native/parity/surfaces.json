@@ -9949,7 +9949,9 @@
       "source": "apps/native/contract/routes.json:1091",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "MailboxResetSheet",
+        "testId": "mail.reset.dialog"
       },
       "android": {
         "status": "implemented",
@@ -14068,7 +14070,9 @@
       "source": "apps/web/src/App.tsx:139",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "JoinScreen",
+        "testId": "onboarding-join"
       },
       "android": {
         "status": "implemented",
@@ -14089,7 +14093,7 @@
           "The waiting screen offers a way to pay or names a plan"
         ]
       },
-      "note": "iOS join (and a native join on Android): contract + core ready (SignIn.inviteIsValid, SignIn.join); no screen yet, join still opens the web page."
+      "note": "iOS join (and a native join on Android): contract + core ready (SignIn.inviteIsValid, SignIn.join); no screen yet, join still opens the web page. iOS 2026-12-06: the join screen (an invitation's link, pasted or tapped); no create-workspace route (S14)."
     },
     {
       "id": "route:/reset-password",
@@ -14291,9 +14295,9 @@
       "source": "apps/web/src/framework/bootstrap.ts:658",
       "phase": "P2",
       "ios": {
-        "status": "stubbed",
-        "symbol": "NotificationSettingsScreen",
-        "testId": "notifications-screen"
+        "status": "implemented",
+        "symbol": "NotificationPreferencesSections",
+        "testId": "you.notifications"
       },
       "android": {
         "status": "implemented",
@@ -14312,7 +14316,7 @@
           "The row says on while the system permission is denied"
         ]
       },
-      "note": "Android: device permission + system settings link, then the web's kinds by section (interrupt / inbox only / off), email digest, approval reminders, work hours, muted conversations and channels, on call (core NotificationSettingsClient). Not on the phone: per-app rules (/api/attention/subscriptions, not in the contract) and the devices list. iOS: still the permission + link only."
+      "note": "Both apps: device permission + system settings link, then the web's kinds by section (interrupt / inbox only / off), email digest, approval reminders, work hours, muted conversations, on call."
     },
     {
       "id": "settings:kernel:org",
@@ -14428,7 +14432,9 @@
       "source": "apps/web/src/framework/bootstrap.ts:669",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SidebarSettingsScreen",
+        "testId": "you.sidebar"
       },
       "android": {
         "status": "implemented",
@@ -16058,14 +16064,16 @@
       "source": "apps/native/contract/routes.json:3086",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "GoogleClientView",
+        "testId": "settings-google-client-remove"
       },
       "android": {
         "status": "implemented",
         "symbol": "GoogleClientView",
         "testId": "settings-google-client-remove"
       },
-      "note": "Android built 2026-12-05 (S1 unblock); iOS not built yet."
+      "note": "Both apps (Android 2026-12-05, iOS 2026-12-06)."
     },
     {
       "id": "api:GET /api/auth/invites/:token/validate",
@@ -16073,12 +16081,16 @@
       "source": "apps/native/contract/routes.json:3011",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "JoinScreen",
+        "testId": "onboarding-join"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "JoinScreen",
+        "testId": "signin.join"
       },
-      "note": "In the contract and the core (SignIn.inviteIsValid/join, requestPasswordReset/confirmPasswordReset, tested); no screen on either app yet."
+      "note": "Both apps 2026-12-06: join from an invitation (pasted or tapped link) and forgot password (email, the link pasted from the email, a new password typed twice), over the core's SignIn."
     },
     {
       "id": "api:GET /api/connections/:id/settings",
@@ -16086,7 +16098,9 @@
       "source": "apps/native/contract/routes.json:3071",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectFormModel",
+        "testId": "mail-account"
       },
       "android": {
         "status": "implemented",
@@ -16101,14 +16115,16 @@
       "source": "apps/native/contract/routes.json:3051",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "NotificationPreferencesModel",
+        "testId": "you.notifications"
       },
       "android": {
         "status": "implemented",
         "symbol": "NotificationSettingsSection",
         "testId": "you.notifications"
       },
-      "note": "Android built 2026-12-05 (S1 unblock); iOS not built yet."
+      "note": "Both apps (Android 2026-12-05, iOS 2026-12-06)."
     },
     {
       "id": "api:GET /api/notifications/on-call",
@@ -16116,14 +16132,16 @@
       "source": "apps/native/contract/routes.json:3056",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "NotificationPreferencesModel",
+        "testId": "you.notifications"
       },
       "android": {
         "status": "implemented",
         "symbol": "NotificationSettingsSection",
         "testId": "you.notifications"
       },
-      "note": "Android built 2026-12-05 (S1 unblock); iOS not built yet."
+      "note": "Both apps (Android 2026-12-05, iOS 2026-12-06)."
     },
     {
       "id": "api:GET /api/notifications/settings",
@@ -16131,14 +16149,16 @@
       "source": "apps/native/contract/routes.json:3041",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "NotificationPreferencesModel",
+        "testId": "you.notifications"
       },
       "android": {
         "status": "implemented",
         "symbol": "NotificationSettingsSection",
         "testId": "you.notifications"
       },
-      "note": "Android built 2026-12-05 (S1 unblock); iOS not built yet."
+      "note": "Both apps (Android 2026-12-05, iOS 2026-12-06)."
     },
     {
       "id": "api:GET /api/settings/integrations/google",
@@ -16146,14 +16166,16 @@
       "source": "apps/native/contract/routes.json:3081",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "GoogleClientView",
+        "testId": "settings-google-client"
       },
       "android": {
         "status": "implemented",
         "symbol": "GoogleClientView",
         "testId": "settings-google-client"
       },
-      "note": "Android built 2026-12-05 (S1 unblock); iOS not built yet."
+      "note": "Both apps (Android 2026-12-05, iOS 2026-12-06)."
     },
     {
       "id": "api:PATCH /api/notifications/settings",
@@ -16161,14 +16183,16 @@
       "source": "apps/native/contract/routes.json:3046",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "NotificationPreferencesModel",
+        "testId": "you.notifications"
       },
       "android": {
         "status": "implemented",
         "symbol": "NotificationSettingsSection",
         "testId": "you.notifications"
       },
-      "note": "Android built 2026-12-05 (S1 unblock); iOS not built yet."
+      "note": "Both apps (Android 2026-12-05, iOS 2026-12-06)."
     },
     {
       "id": "api:POST /api/auth/password-reset/confirm",
@@ -16176,12 +16200,16 @@
       "source": "apps/native/contract/routes.json:3026",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ResetConfirmScreen",
+        "testId": "onboarding-reset-confirm"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ResetConfirmScreen",
+        "testId": "signin.reset.confirm"
       },
-      "note": "In the contract and the core (SignIn.inviteIsValid/join, requestPasswordReset/confirmPasswordReset, tested); no screen on either app yet."
+      "note": "Both apps 2026-12-06: join from an invitation (pasted or tapped link) and forgot password (email, the link pasted from the email, a new password typed twice), over the core's SignIn."
     },
     {
       "id": "api:POST /api/auth/password-reset/request",
@@ -16189,12 +16217,16 @@
       "source": "apps/native/contract/routes.json:3021",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ResetRequestScreen",
+        "testId": "onboarding-reset-request"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ResetRequestScreen",
+        "testId": "signin.reset.request"
       },
-      "note": "In the contract and the core (SignIn.inviteIsValid/join, requestPasswordReset/confirmPasswordReset, tested); no screen on either app yet."
+      "note": "Both apps 2026-12-06: join from an invitation (pasted or tapped link) and forgot password (email, the link pasted from the email, a new password typed twice), over the core's SignIn."
     },
     {
       "id": "api:POST /api/auth/register",
@@ -16202,12 +16234,16 @@
       "source": "apps/native/contract/routes.json:3016",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "JoinScreen",
+        "testId": "onboarding-join"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "JoinScreen",
+        "testId": "signin.join"
       },
-      "note": "In the contract and the core (SignIn.inviteIsValid/join, requestPasswordReset/confirmPasswordReset, tested); no screen on either app yet."
+      "note": "Both apps 2026-12-06: join from an invitation (pasted or tapped link) and forgot password (email, the link pasted from the email, a new password typed twice), over the core's SignIn."
     },
     {
       "id": "api:POST /api/auth/totp/confirm",
@@ -16215,7 +16251,9 @@
       "source": "apps/native/contract/routes.json:3036",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TwoFactorSetupView",
+        "testId": "you.twoFactor"
       },
       "android": {
         "status": "implemented",
@@ -16230,7 +16268,9 @@
       "source": "apps/native/contract/routes.json:3031",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TwoFactorSetupView",
+        "testId": "you.twoFactor"
       },
       "android": {
         "status": "implemented",
@@ -16245,7 +16285,9 @@
       "source": "apps/native/contract/routes.json:3076",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppHostController.openDiscussion",
+        "testId": "apphost-discussion"
       },
       "android": {
         "status": "implemented",
@@ -16260,14 +16302,16 @@
       "source": "apps/native/contract/routes.json:3061",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "NotificationPreferencesModel",
+        "testId": "you.notifications.onCallSave"
       },
       "android": {
         "status": "implemented",
         "symbol": "NotificationSettingsSection",
         "testId": "you.notifications"
       },
-      "note": "Android built 2026-12-05 (S1 unblock); iOS not built yet."
+      "note": "Both apps (Android 2026-12-05, iOS 2026-12-06)."
     },
     {
       "id": "api:PUT /api/user/preferences/hidden-apps",
@@ -16275,14 +16319,16 @@
       "source": "apps/native/contract/routes.json:3066",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SidebarSettingsScreen",
+        "testId": "you.sidebar"
       },
       "android": {
         "status": "implemented",
         "symbol": "SidebarSection",
         "testId": "you.sidebar"
       },
-      "note": "Android built 2026-12-05 (S1 unblock); iOS not built yet."
+      "note": "Both apps (Android 2026-12-05, iOS 2026-12-06)."
     }
   ]
 }

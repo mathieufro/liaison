@@ -96,7 +96,7 @@ beforeAll(async () => {
 describe("tickets.search category-name affordance (daily-exception-triage)", () => {
   it("filters by category NAME (case-insensitive) and surfaces categoryName", async () => {
     const shipApproaching = await seedTicket({
-      subject: "Stuck in Japan customs #EMB-2026-00731",
+      subject: "Stuck in Japan customs #ACME-2026-00731",
       categoryId: shippingCatId,
       deadlineHours: 1.5,
       firstResponded: false,
@@ -128,13 +128,13 @@ describe("tickets.search category-name affordance (daily-exception-triage)", () 
     // shipping + approaching (the target), shipping + NOT approaching (answered),
     // billing + approaching (wrong category). Only the first must come back.
     const shipApproaching = await seedTicket({
-      subject: "Delivery failed #EMB-2026-00748",
+      subject: "Delivery failed #ACME-2026-00748",
       categoryId: shippingCatId,
       deadlineHours: 2,
       firstResponded: false,
     })
     const shipAnswered = await seedTicket({
-      subject: "Thanks order arrived #EMB-2026-00701",
+      subject: "Thanks order arrived #ACME-2026-00701",
       categoryId: shippingCatId,
       deadlineHours: 20,
       firstResponded: true,

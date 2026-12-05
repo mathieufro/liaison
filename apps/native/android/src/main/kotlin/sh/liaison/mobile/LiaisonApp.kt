@@ -104,14 +104,7 @@ fun LiaisonApp(app: AppModel, platform: AppPlatform) {
     val signIn by app.signIn.collectAsStateWithLifecycle()
     val navigation by app.navigation.collectAsStateWithLifecycle()
     val pushPrompt by app.pushPermission.state.collectAsStateWithLifecycle()
-    val webPage by app.webPage.collectAsStateWithLifecycle()
     val deletionNotice by app.deletionNotice.collectAsStateWithLifecycle()
-    LaunchedEffect(webPage) {
-        webPage?.let {
-            platform.openWebPage(it)
-            app.consumeWebPage()
-        }
-    }
     LaunchedEffect(pushPrompt) {
         // Due only after a sign-in, with Home calm on screen (PushPermissionGate).
         if (pushPrompt == PushPermissionGate.State.DUE) platform.requestNotificationPermission(app::pushPermissionAnswered)
@@ -188,6 +181,11 @@ private fun AppContent(
             }
             is AppPhase.ClientUpdateRequired -> ClientUpdateScreen(platform::openStore)
             is AppPhase.ServerUpdateRequired -> ServerUpdateScreen(phase.host, onBack = app::backToSignIn)
+            is AppPhase.SecondFactorRequired -> sh.liaison.mobile.you.SecondFactorGateScreen(
+                api = app.secondFactorApi(phase.server),
+                onDone = { app.secondFactorDone(phase.server) },
+                onSignOut = { app.leaveSecondFactorGate(phase.server) },
+            )
             is AppPhase.OrgSuspended -> {
                 val uri = androidx.compose.ui.platform.LocalUriHandler.current
                 OrgSuspendedScreen(

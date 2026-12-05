@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@solidjs/testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { ApiClient } from "~/lib/api-client"
 import { ApiContext } from "~/modules/shell/ApiContext"
+import { openTab, resetTabStore } from "~/modules/shell/tab-store"
 import type { TableInfo } from "./dashboards-client"
 import { TablePage } from "./TablePage"
 import { resetTablesStore, tablesList, tableTitle } from "./tables-store"
@@ -68,7 +69,10 @@ function mount(tableRead: () => Promise<TableInfo> | TableInfo = () => TABLE) {
 }
 
 beforeEach(resetTablesStore)
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  resetTabStore()
+})
 
 describe("TablePage", () => {
   it("names the table, shows the grid, and keeps the table for the tab label and the sidebar", async () => {
@@ -116,5 +120,18 @@ describe("TablePage", () => {
     await new Promise((r) => setTimeout(r, 0))
     fireEvent.click(screen.getByTestId("table-page-tab-settings"))
     expect(await screen.findByTestId("table-settings-column-batch")).toBeTruthy()
+  })
+
+  it("a link to one row (`?row=`) opens the grid with that row marked", async () => {
+    openTab({
+      type: "kernel:dashboard-table",
+      entityId: "t1",
+      label: "Inbound batches",
+      routePath: "/dashboard-table/t1?row=r1",
+    })
+    mount()
+    const row = await screen.findByTestId("table-page-grid-row-r1")
+    await waitFor(() => expect(row.getAttribute("data-focused")).toBe("true"))
+    expect(screen.getByTestId("table-page-tab-grid").getAttribute("aria-selected")).toBe("true")
   })
 })

@@ -1,0 +1,5 @@
+Two concurrent mirrors never make two orders: claim in the app store, MIRROR_IN_PROGRESS retryable -> bundled-apps/shopify/src/mutations/orders-mirror.ts (takeClaim)
+Dead claim taken over after 10 minutes once Shopify shows no order with the tags -> bundled-apps/shopify/src/mutations/orders-mirror.ts (MIRROR_CLAIM_STALE_MS, mirrorExternalOrder)
+fulfilled-by:merchant|marketplace tag -> bundled-apps/shopify/src/mutations/orders-mirror.ts (FULFILLED_BY_TAG_PREFIX)
+Invoicing skips a mirrored order unless invoiceChannels lists it -> bundled-apps/invoicing/src/handlers/shopify-order-paid.ts (issueOrderFlow)
+Boxtal ships a merchant one on a proforma at the sale value; a marketplace one never reaches the worklist -> bundled-apps/boxtal/src/prep.ts (issueChannelProformas); bundled-apps/boxtal/src/orders.ts (isWorklistOrder)

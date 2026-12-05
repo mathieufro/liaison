@@ -565,6 +565,11 @@ export const IMPORT_COVERAGE: Readonly<Record<string, CoverageEntry>> = {
     exempt: "system",
     reason: "the history of a dashboard table's rows, written with each row change",
   },
+  "kernel.dashboard_table_sync_ledger": {
+    exempt: "sync",
+    reason:
+      "the record of each call a table's sync rule sent to an app, written by the rule; never imported",
+  },
   "kernel.dashboard_viewer_states": {
     exempt: "config",
     reason: "the time range each person last chose on a dashboard, set in the workspace",
@@ -636,6 +641,10 @@ export const IMPORT_COVERAGE: Readonly<Record<string, CoverageEntry>> = {
   "kernel.product_attributes": {
     exempt: "config",
     reason: "per-SKU product configuration (short codes), set in the apps or by an agent",
+  },
+  "kernel.product_code_rules": {
+    exempt: "config",
+    reason: "per-org product-code rules (strip, alias, rank), set in the apps or by an agent",
   },
   "kernel.push_tokens": { exempt: "system", reason: "per-user and per-device state" },
   "kernel.reply_thread_followers": {

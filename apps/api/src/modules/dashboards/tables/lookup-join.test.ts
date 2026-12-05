@@ -15,8 +15,10 @@ import {
   joinKey,
   joinLookup,
   lookupIndex,
+  lookupMisses,
   lookupPairs,
   lookupValue,
+  partialReadNote,
 } from "~/modules/dashboards/tables/lookup"
 
 const STOCK: LookupDef = {
@@ -168,6 +170,32 @@ describe("the join", () => {
     expect(text.get("a")).toBe("Paris, Lyon")
   })
 
+  it("notes each row whose value no tool row carried: `no match for <value>`", () => {
+    const pairs = lookupPairs(STOCK, [
+      { id: "P-1", inventory: { on_hand: 12 } },
+      { id: "P-9", inventory: { on_hand: 40 } },
+    ])
+    // r2 links P-2, which no tool row carries: named by its label. r3 has nothing to match.
+    expect(lookupMisses(COLS[3]!, pairs, rows)).toEqual({ r2: "no match for Panel" })
+    const byCode: Column = {
+      key: "waiting",
+      label: "Waiting",
+      type: "lookup",
+      lookup: { ...STOCK, match: { field: "code", on: "code" }, value: "units" },
+    }
+    const codes = lookupPairs(byCode.lookup!, [{ code: "W-1", units: 2 }])
+    // A text cell is named as typed, trimmed.
+    expect(lookupMisses(byCode, codes, rows)).toEqual({ r2: "no match for W-2" })
+  })
+
+  it("does not note a row a tool row carries without a value (matched, nothing to show)", () => {
+    const pairs = lookupPairs(STOCK, [
+      { id: "P-1", inventory: { on_hand: 12 } },
+      { id: "P-2", inventory: { on_hand: null } },
+    ])
+    expect(lookupMisses(COLS[3]!, pairs, rows)).toEqual({})
+  })
+
   it("reads keys and values as the column shows them", () => {
     expect(joinKey({ id: 42 })).toBe("42")
     expect(joinKey("  ")).toBeNull()
@@ -176,5 +204,25 @@ describe("the join", () => {
     expect(lookupValue("twelve", "number")).toBeNull()
     expect(lookupValue(true, "text")).toBe("true")
     expect(lookupValue({ a: 1 }, "text")).toBeNull()
+  })
+})
+
+describe("a lookup read cut short", () => {
+  const rows = [{ id: "P-1" }, { id: "P-2" }]
+  it("is whole when the tool answered all its rows", () => {
+    expect(partialReadNote("shop:products_search", { rows, totalRows: 2 })).toBeNull()
+  })
+
+  it("fails as a whole when pages were left, the tool cut its list, or rows passed the bound", () => {
+    const paged = partialReadNote("shop:products_search", {
+      rows,
+      totalRows: 2,
+      partial: "more than 10 pages",
+    })
+    expect(paged).toContain("shop:products_search answered only part of its rows")
+    expect(paged).toContain("more than 10 pages")
+    expect(partialReadNote("shop:products_search", { rows, totalRows: 2001 })).toContain(
+      "2001 rows matched",
+    )
   })
 })

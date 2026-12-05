@@ -1,0 +1,6 @@
+{
+  "key": {
+    "kernel.approvalActions.shopify.inventory_receive": "enregistrer une réception de stock",
+    "kernel.approvalActions.shopify.order_edit_swap_variant": "remplacer la variante d'une ligne de commande"
+  }
+}

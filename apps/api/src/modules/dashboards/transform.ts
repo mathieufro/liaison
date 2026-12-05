@@ -142,6 +142,12 @@ export type BlockData =
       meta: BlockMeta
       /** Each row's record link, index by index (when map.link). */
       links?: (RecordLink | null)[]
+      /** Why a shown column is empty on this read, by its field (a dashboard table source). */
+      notes?: Record<string, string>
+      /** Why single cells are empty, index by index then by field; null: none on that row. */
+      cellNotes?: (Record<string, string> | null)[]
+      /** Each row's sync state (a dashboard table with sync rules). */
+      sync?: TableBlockSync
     }
   | {
       kind: ChartKind
@@ -457,6 +463,67 @@ export interface TransformOptions {
   today?: string
   /** Field labels by key (a dashboard table's columns): a single series is named by its field's. */
   fieldLabels?: Record<string, string>
+  /** A dashboard table source's notes by column key: why that column is empty on this read. */
+  columnNotes?: Record<string, string>
+  /** A dashboard table source's notes by row id then column key: why one cell is empty. */
+  cellNotes?: Record<string, Record<string, string>>
+  /** A dashboard table source with sync rules: its rows carry `_sync` cells (tables/sync-api.ts). */
+  syncTable?: { tableId: string; isOwner: boolean; tools: Record<string, string> }
+}
+
+/** A row's sync state under one rule, as a table block shows it (the `_sync` cell). */
+export interface TableSyncCellOut {
+  ruleId: string
+  state: string
+  applied: number
+  appliedDefects: number
+  desired: number
+  desiredDefects: number
+  note: string | null
+}
+
+/** The sync side of a table block: which table, the viewer's standing, each row's cells. */
+export interface TableBlockSync {
+  tableId: string
+  isOwner: boolean
+  /** Each rule's target tool, by rule id (the badge names the app). */
+  tools: Record<string, string>
+  /** The `_sync` cells of each row, index by index; null: no rule follows that row. */
+  rows: (TableSyncCellOut[] | null)[]
+  /** Each row's id in the table, index by index (an Apply or an answer names the row). */
+  rowIds: (string | null)[]
+}
+
+function syncCellOut(v: unknown): TableSyncCellOut | null {
+  if (!v || typeof v !== "object") return null
+  const c = v as Record<string, unknown>
+  if (typeof c.ruleId !== "string" || typeof c.state !== "string") return null
+  const num = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x : 0)
+  return {
+    ruleId: c.ruleId,
+    state: c.state,
+    applied: num(c.applied),
+    appliedDefects: num(c.appliedDefects),
+    desired: num(c.desired),
+    desiredDefects: num(c.desiredDefects),
+    note: typeof c.note === "string" ? c.note : null,
+  }
+}
+
+/** The kept rows' `_sync` cells, when the source is a table with sync rules. */
+function tableSync(rows: Row[], opts: Pick<TransformOptions, "syncTable">): TableBlockSync | null {
+  if (!opts.syncTable) return null
+  const out = rows.map((r) => {
+    const raw = r._sync
+    if (!Array.isArray(raw)) return null
+    const cells = raw.map(syncCellOut).filter((c): c is TableSyncCellOut => c !== null)
+    return cells.length ? cells : null
+  })
+  return {
+    ...opts.syncTable,
+    rows: out,
+    rowIds: rows.map((r) => (typeof r.id === "string" ? r.id : null)),
+  }
 }
 
 /** The rows a block aggregates: the source's rows (cut to MAX_SOURCE_ROWS), where applied. */
@@ -606,6 +673,8 @@ export function transformBlock(
     const limit = map.limit ?? MAX_BLOCK_OUTPUT
     if (out.length > limit) meta.truncated = true
     const kept = out.slice(0, limit)
+    const notes = tableNotes(columns, kept, opts)
+    const sync = tableSync(kept, opts)
     return {
       kind: "table",
       columns: columns.map((c) => ({
@@ -616,6 +685,8 @@ export function transformBlock(
       rows: kept.map((r) => projectRow(r, columns)),
       meta,
       ...(map.link ? { links: kept.map((r) => recordLink(r, map.link, opts.linkApp)) } : {}),
+      ...notes,
+      ...(sync ? { sync } : {}),
     }
   }
 
@@ -957,6 +1028,40 @@ export function sortedTableRows(rows: Row[], map: BlockMap): Row[] {
   return [...rows].sort(
     (a, b) => compare(readPath(a, field), readPath(b, field)) * (dir === "desc" ? -1 : 1),
   )
+}
+
+/**
+ * A dashboard table source's notes for the columns a table block shows: a column whose read
+ * failed (its field's top-level key) and the cells with no match, row by row (by the row's id).
+ */
+function tableNotes(
+  columns: { field: string }[],
+  rows: Row[],
+  opts: Pick<TransformOptions, "columnNotes" | "cellNotes">,
+): { notes?: Record<string, string>; cellNotes?: (Record<string, string> | null)[] } {
+  const keyOf = (field: string) => field.split(".")[0] ?? field
+  const notes: Record<string, string> = {}
+  for (const c of columns) {
+    const note = opts.columnNotes?.[keyOf(c.field)]
+    if (note) notes[c.field] = note
+  }
+  let anyCell = false
+  const cellNotes = rows.map((r) => {
+    const byKey = typeof r.id === "string" ? opts.cellNotes?.[r.id] : undefined
+    if (!byKey) return null
+    const out: Record<string, string> = {}
+    for (const c of columns) {
+      const note = byKey[keyOf(c.field)]
+      if (note) out[c.field] = note
+    }
+    if (!Object.keys(out).length) return null
+    anyCell = true
+    return out
+  })
+  return {
+    ...(Object.keys(notes).length ? { notes } : {}),
+    ...(anyCell ? { cellNotes } : {}),
+  }
 }
 
 /** A row reduced to its columns' values. */

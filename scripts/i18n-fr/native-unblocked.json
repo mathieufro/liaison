@@ -21,6 +21,7 @@
     "native.discussion.notVisible": "La discussion de cette fiche n'a pas pu s'ouvrir : elle n'existe plus ou vous ne pouvez pas la voir.",
     "native.discussion.notDeclared": "Ce type de fiche n'a pas de discussion.",
     "native.mail.resetSetUpOnWeb": "Après la réinitialisation, choisissez le nouveau mot de passe de la boîte ; le courrier se télécharge alors à nouveau.",
-    "native.appSettings.googleClientRemoveBody": "Gmail et Agenda passent alors par le client par défaut du serveur, s'il en a un. Les comptes connectés avec ce client cessent de se synchroniser jusqu'à leur reconnexion."
+    "native.appSettings.googleClientRemoveBody": "Gmail et Agenda passent alors par le client par défaut du serveur, s'il en a un. Les comptes connectés avec ce client cessent de se synchroniser jusqu'à leur reconnexion.",
+    "native.passwordReset.linkLabel": "Lien reçu par e-mail"
   }
 }

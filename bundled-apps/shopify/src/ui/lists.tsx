@@ -852,8 +852,8 @@ export const ShopifyProductsList: Component = () => {
             align: "right",
             numeric: true,
             cell: (p) => {
-              const totalInventory = p.attributes?.totalInventory as number | undefined
-              return totalInventory === undefined ? (
+              const totalInventory = p.attributes?.totalInventory
+              return typeof totalInventory !== "number" ? (
                 <span class="text-text-tertiary">-</span>
               ) : (
                 totalInventory

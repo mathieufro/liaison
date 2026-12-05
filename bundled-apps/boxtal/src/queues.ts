@@ -51,8 +51,8 @@ import {
 } from "./order-state"
 import { type OpenOrdersScan, type OrderCandidate, openOrdersScan } from "./orders"
 import { carrierFamilyOf } from "./print-record"
-import { type QueueFacts, readQueueFacts } from "./queue-facts"
-import { loadProductCodeConfig } from "./settings"
+import { loadProductCodeBook } from "./products-summary"
+import { type QueueFacts, queueFactsTokens, readQueueFacts } from "./queue-facts"
 
 // ── Row shapes (mirror the UI's expected props) ──────────────────────────────
 //
@@ -402,7 +402,7 @@ export async function readyList(ctx: BoxtalToolCtx): Promise<{ rows: ReadyRow[] 
   // A freshly bought label sits at order_status PENDING (then REQUESTED) until Boxtal confirms
   // the order, so the print-station queue must include every live state, not just CONFIRMED —
   // the operator prints and packs off the label, not off Boxtal's confirmation.
-  const [rows, attentionRules, productCodes] = await Promise.all([
+  const [rows, attentionRules] = await Promise.all([
     // Bounded by STATE, read completely: a live order whose parcel the carrier has not taken yet.
     // Two reads because SQL cannot put NULL in an IN list; an empty string is kept for rows written
     // before the column carried an enum.
@@ -414,8 +414,11 @@ export async function readyList(ctx: BoxtalToolCtx): Promise<{ rows: ReadyRow[] 
       },
     ]),
     loadAttentionRules(ctx),
-    loadProductCodeConfig(ctx),
   ])
+  const productCodes = await loadProductCodeBook(
+    ctx,
+    queueFactsTokens(rows.map((r) => r.queue_facts)),
+  )
   // The order facts for exactly these rows (not the first 1000 of a table that grows per order).
   const orderFacts = await orderFactsByDocumentRef(
     ctx,
@@ -579,11 +582,12 @@ async function orderFactsByDocumentRef(
 
 // ── returns_list ─────────────────────────────────────────────────────────────
 export async function returnsList(ctx: BoxtalToolCtx): Promise<{ rows: ReturnRow[] }> {
-  const [all, productCodes] = await Promise.all([
-    findAllShipments(ctx, { kind: "return" }),
-    loadProductCodeConfig(ctx),
-  ])
+  const all = await findAllShipments(ctx, { kind: "return" })
   const rows = all.reverse().filter((r) => isLiveShipment(r))
+  const productCodes = await loadProductCodeBook(
+    ctx,
+    queueFactsTokens(rows.map((r) => r.queue_facts)),
+  )
   const numbers = await documentNumbersById(
     ctx,
     rows.map((r) => r.document_ref ?? null),
@@ -895,10 +899,11 @@ export const EXCEPTION_STATES = ["INCIDENT", "RETURNED", "LOST", "EXCEPTION"]
  * (INCIDENT / RETURNED / LOST). Returns `[]` for a healthy fleet — not an error.
  */
 export async function exceptionsList(ctx: BoxtalToolCtx): Promise<{ rows: ExceptionRow[] }> {
-  const [rows, productCodes] = await Promise.all([
-    findAllShipments(ctx, { tracking_status: { in: EXCEPTION_STATES } }),
-    loadProductCodeConfig(ctx),
-  ])
+  const rows = await findAllShipments(ctx, { tracking_status: { in: EXCEPTION_STATES } })
+  const productCodes = await loadProductCodeBook(
+    ctx,
+    queueFactsTokens(rows.map((r) => r.queue_facts)),
+  )
   const out = rows
     .filter((r) => r.tracking_status != null && EXCEPTION_STATES.includes(r.tracking_status))
     .map((r) => ({
@@ -1019,14 +1024,15 @@ export interface StuckRow extends QueueFacts {
  * shipment's LIVE carrier checkpoint detail it can still call track.
  */
 export async function stuckList(ctx: BoxtalToolCtx): Promise<{ rows: StuckRow[] }> {
-  const [rows, productCodes] = await Promise.all([
-    findShipmentsInAny(ctx, [
-      { tracking_status: { in: [...EXCEPTION_STATES, FAILED_DELIVERY_STATE, PICKUP_POINT_STATE] } },
-      { link_state: { in: [...UNFINISHED_LINK_STATES] } },
-      { fulfillment_state: "failed" },
-    ]),
-    loadProductCodeConfig(ctx),
+  const rows = await findShipmentsInAny(ctx, [
+    { tracking_status: { in: [...EXCEPTION_STATES, FAILED_DELIVERY_STATE, PICKUP_POINT_STATE] } },
+    { link_state: { in: [...UNFINISHED_LINK_STATES] } },
+    { fulfillment_state: "failed" },
   ])
+  const productCodes = await loadProductCodeBook(
+    ctx,
+    queueFactsTokens(rows.map((r) => r.queue_facts)),
+  )
   const out: StuckRow[] = []
   const nowMs = Date.now()
   for (const r of rows) {

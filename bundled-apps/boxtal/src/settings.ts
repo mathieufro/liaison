@@ -16,17 +16,11 @@ import {
   packagingPolicyFromValue,
   packagingPolicyProblems,
 } from "./packaging-policy"
-import {
-  MAX_PRODUCT_CODE_LENGTH,
-  type ProductCodeConfig,
-  productCodeConfigFromValue,
-} from "./product-codes"
 
 const SENDER_CONFIG_KEY = "sender_address"
 const CARRIER_ALLOWLIST_KEY = "carrier_allowlist"
 const EXCLUDE_PICKUP_POINT_KEY = "exclude_pickup_point_services"
 const LABEL_FORMAT_KEY = "label_format"
-const PRODUCT_CODES_KEY = "product_code_aliases"
 
 /** The label geometries Boxtal will emit. `PDF_A4` is an office sheet carrying the
  *  4x6 label plus carrier boilerplate; `PDF_10x15` is the bare thermal label. */
@@ -333,122 +327,6 @@ export async function settingsFormSet(
     })
   }
   return settingsFormGet(ctx)
-}
-
-// — product codes —
-
-async function productCodesRow(ctx: SettingsCtx): Promise<{ id: string; value: unknown } | null> {
-  const rows = (await ctx.db.findMany("app_config", {
-    where: { key: PRODUCT_CODES_KEY },
-    limit: 1,
-  })) as Array<{ id: string; value: unknown }>
-  return rows[0] ?? null
-}
-
-/** The org's sku to short-code mapping. Unset or corrupt reads as the empty default: skus are
- *  shown as they are, never renamed. */
-export async function loadProductCodeConfig(ctx: SettingsCtx): Promise<ProductCodeConfig> {
-  return productCodeConfigFromValue((await productCodesRow(ctx))?.value)
-}
-
-export interface ProductCodesInput {
-  strip_prefixes?: string[]
-  strip_suffixes?: string[]
-  aliases?: Array<{ sku: string; code: string }>
-  ranks?: Array<{ code: string; rank: number }>
-}
-
-export async function settingsProductCodesGet(ctx: SettingsCtx): Promise<{
-  strip_prefixes: string[]
-  strip_suffixes: string[]
-  aliases: Array<{ sku: string; code: string }>
-  ranks: Array<{ code: string; rank: number }>
-}> {
-  const cfg = await loadProductCodeConfig(ctx)
-  return {
-    strip_prefixes: cfg.strip_prefixes,
-    strip_suffixes: cfg.strip_suffixes,
-    aliases: Object.entries(cfg.aliases).map(([sku, code]) => ({ sku, code })),
-    ranks: Object.entries(cfg.ranks ?? {})
-      .map(([code, rank]) => ({ code, rank }))
-      .sort((a, b) => a.rank - b.rank || (a.code < b.code ? -1 : a.code > b.code ? 1 : 0)),
-  }
-}
-
-/** Persist the org's product-code mapping. Each field present in `input` REPLACES the stored one;
- *  an omitted field is kept. An empty list clears that part. A malformed alias is rejected with
- *  the offending entry named, never silently dropped. */
-export async function settingsProductCodesSet(
-  ctx: SettingsCtx,
-  input: ProductCodesInput,
-): Promise<Awaited<ReturnType<typeof settingsProductCodesGet>>> {
-  const current = await loadProductCodeConfig(ctx)
-  const next: ProductCodeConfig = {
-    strip_prefixes: current.strip_prefixes,
-    strip_suffixes: current.strip_suffixes,
-    aliases: current.aliases,
-    ...(current.ranks ? { ranks: current.ranks } : {}),
-  }
-  const cleanList = (field: string, v: unknown): string[] => {
-    if (!Array.isArray(v) || v.some((x) => typeof x !== "string" || x.trim() === "")) {
-      throw new Error(`${field} must be a list of non-empty strings`)
-    }
-    return [...new Set(v.map((x) => String(x).trim()))]
-  }
-  if (input.strip_prefixes !== undefined)
-    next.strip_prefixes = cleanList("strip_prefixes", input.strip_prefixes)
-  if (input.strip_suffixes !== undefined)
-    next.strip_suffixes = cleanList("strip_suffixes", input.strip_suffixes)
-  if (input.aliases !== undefined) {
-    if (!Array.isArray(input.aliases)) throw new Error("aliases must be a list of { sku, code }")
-    const aliases: Record<string, string> = {}
-    const bad: string[] = []
-    for (const a of input.aliases) {
-      const sku = typeof a?.sku === "string" ? a.sku.trim().toUpperCase() : ""
-      const code = typeof a?.code === "string" ? a.code.trim() : ""
-      if (sku === "" || code === "" || code.length > MAX_PRODUCT_CODE_LENGTH) {
-        bad.push(JSON.stringify(a))
-        continue
-      }
-      aliases[sku] = code
-    }
-    if (bad.length > 0) {
-      throw new Error(
-        `Invalid alias(es): ${bad.join(", ")}. Each needs a non-empty sku and a code of 1 to ${MAX_PRODUCT_CODE_LENGTH} characters.`,
-      )
-    }
-    next.aliases = aliases
-  }
-  if (input.ranks !== undefined) {
-    if (!Array.isArray(input.ranks)) throw new Error("ranks must be a list of { code, rank }")
-    const ranks: Record<string, number> = {}
-    const bad: string[] = []
-    for (const r of input.ranks) {
-      const code = typeof r?.code === "string" ? r.code.trim().toUpperCase() : ""
-      const rank = r?.rank
-      if (
-        code === "" ||
-        code.length > MAX_PRODUCT_CODE_LENGTH ||
-        typeof rank !== "number" ||
-        !Number.isInteger(rank)
-      ) {
-        bad.push(JSON.stringify(r))
-        continue
-      }
-      ranks[code] = rank
-    }
-    if (bad.length > 0) {
-      throw new Error(
-        `Invalid rank(s): ${bad.join(", ")}. Each needs a code of 1 to ${MAX_PRODUCT_CODE_LENGTH} characters and an integer rank.`,
-      )
-    }
-    if (Object.keys(ranks).length > 0) next.ranks = ranks
-    else delete next.ranks
-  }
-  const row = await productCodesRow(ctx)
-  if (row) await ctx.db.update("app_config", row.id, { value: next })
-  else await ctx.db.insert("app_config", { key: PRODUCT_CODES_KEY, value: next })
-  return settingsProductCodesGet(ctx)
 }
 
 // — packaging policy —

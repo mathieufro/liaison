@@ -447,7 +447,7 @@ describe("invoicing pdf templates — command shape", () => {
             line_items: [
               {
                 position: 1,
-                description: "Erae 2",
+                description: "Acme 2",
                 quantity: "1",
                 unit_price_minor: 148300n,
                 discount_minor: 28177n,
@@ -514,7 +514,7 @@ describe("invoicing pdf templates — command shape", () => {
       )
     }
     // Stored from 0 (a create-and-issue line written before positions were 1-based).
-    expect(indexCells([line(0, "Erae Sound licence")])).toEqual(["1"])
+    expect(indexCells([line(0, "Acme Sound licence")])).toEqual(["1"])
     expect(indexCells([line(0, "a"), line(1, "b")])).toEqual(["1", "2"])
     // Stored from 1, as Shopify, Stripe and drafts store them: unchanged.
     expect(indexCells([line(1, "a"), line(2, "b"), line(3, "c")])).toEqual(["1", "2", "3"])

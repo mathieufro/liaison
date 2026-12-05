@@ -34,6 +34,8 @@ export interface BoxtalToolCtx {
   config: { get(key: string): Promise<unknown>; has(key: string): Promise<boolean> }
   executeTool: (target: string, args: string | Record<string, unknown>) => Promise<CrossAppEnvelope>
   logger?: BoxtalLogger
+  /** Host bridge: whether this call's actor holds a scope (any namespace, wildcards applied). */
+  hasScope?: (scope: string) => Promise<boolean>
   /** Emit one of the app's declared events (manifest `events.emits`); the attention
    *  translations turn some of them into attention items. */
   emit?: (event: {

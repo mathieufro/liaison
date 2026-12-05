@@ -1,0 +1,8 @@
+{
+  "entry": "tool:inventory_receive_check",
+  "params": {
+    "locationId": "gid://shopify/Location/83457310886"
+  },
+  "recordedFrom": "a Shopify development store, record-shopify.recorder.ts",
+  "calls": []
+}

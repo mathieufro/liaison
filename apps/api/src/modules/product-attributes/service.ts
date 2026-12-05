@@ -9,7 +9,10 @@
 // provider reads and writes the same rows. Keys are free-form lowercase
 // identifiers. Documented keys:
 //   short_code   the short operator-facing code a product reads as in a cart
-//                summary ("E2"), at most SHORT_CODE_MAX characters.
+//                summary ("E2"), at most SHORT_CODE_MAX characters. It wins over the
+//                org's code rules (product-codes.ts).
+//   stock_exclude "true" or "false": units of this SKU (demo or replacement stock)
+//                are left out of per-code stock sums and listed on their own.
 //
 // Every read and write runs under the caller's RLS context, so a row is only
 // ever visible or writable inside its own org.
@@ -24,6 +27,8 @@ type Db = RlsClient | RlsTx
 
 /** The documented key for a product's short display code. */
 export const SHORT_CODE_KEY = "short_code"
+/** The documented boolean key marking a SKU whose units stay out of per-code stock sums. */
+export const STOCK_EXCLUDE_KEY = "stock_exclude"
 /** Longest short code accepted, in characters (a cart summary chip). */
 export const SHORT_CODE_MAX = 12
 export const SKU_MAX = 255
@@ -72,6 +77,13 @@ function cleanValue(key: string, raw: string | null): string | null {
     throw invalid(`An attribute value is at most ${VALUE_MAX} characters`)
   if (key === SHORT_CODE_KEY && value.length > SHORT_CODE_MAX) {
     throw invalid(`A ${SHORT_CODE_KEY} is at most ${SHORT_CODE_MAX} characters, got "${value}"`)
+  }
+  if (key === STOCK_EXCLUDE_KEY) {
+    const flag = value.toLowerCase()
+    if (flag !== "true" && flag !== "false") {
+      throw invalid(`A ${STOCK_EXCLUDE_KEY} is "true" or "false", got "${value}"`)
+    }
+    return flag
   }
   return value
 }

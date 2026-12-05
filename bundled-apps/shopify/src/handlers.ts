@@ -25,9 +25,11 @@ import * as homeHandlers from "./handlers/home"
 import * as inventoryValueHandlers from "./inventory-value"
 import { withShopifyConnectionEnvelope } from "./lib/get-client"
 import * as mutationHandlers from "./mutations"
+import * as orderLinesHandlers from "./order-lines-check"
 import * as readHandlers from "./reads"
 import * as repeatRateHandlers from "./repeat-rate"
 import * as shippingTools from "./shipping/tools"
+import * as stockByCodeHandlers from "./stock-by-code"
 
 // — home tool (manifest.tools.home_load.handler) — backs the kernel-mounted
 //   Shopify Home tab. Returns connection + attention bundle + recent orders.
@@ -45,6 +47,8 @@ export { probeWebhookUpstreamJob } from "./handlers/probe-webhook-upstream" // w
 export { pruneWebhookDeliveriesJob } from "./handlers/prune-webhook-deliveries" // §3.4 ledger prune
 export { reconcileCustomersJob } from "./handlers/reconcile-customers" // Task B12
 export { scanUnfulfilledOrdersJob } from "./handlers/scan-unfulfilled" // Task B12
+// Canonical-variant check of one order, queued by the orders/create and orders/updated webhooks.
+export const checkOrderLinesJob = orderLinesHandlers.checkOrderLinesJob
 export { applySeedSuggestion, scopeSeedJob } from "./handlers/scope-seed" // Task B10
 // — settings tools (manifest.tools.{settings_load,connection_disconnect}.handler) — Task B14
 //   `settings_load` backs the Settings panel data fetch (read-only, ungated);
@@ -65,6 +69,15 @@ export const analytics_query = withShopifyConnectionEnvelope(analyticsHandlers.a
 // — inventory_value (manifest.tools.inventory_value.handler) — BL-169 #2: total retail
 //   value of on-hand stock across the catalog (server-side iteration in one call)
 export const inventory_value = withShopifyConnectionEnvelope(inventoryValueHandlers.inventory_value)
+
+// — stock_by_code (manifest.tools.stock_by_code.handler) — physical stock per product code:
+//   on_hand / committed / available summed over every variant whose SKU resolves to the code
+export const stock_by_code = withShopifyConnectionEnvelope(stockByCodeHandlers.stock_by_code)
+
+// — orders_noncanonical_lines — open orders whose lines do not sell their code's canonical variant
+export const orders_noncanonical_lines = withShopifyConnectionEnvelope(
+  orderLinesHandlers.orders_noncanonical_lines,
+)
 
 // — repeat_rate (manifest.tools.repeat_rate.handler) — BL-169 #1: base-wide repeat-
 //   purchase rate (share of customers with >1 order), server-side in one call
@@ -319,6 +332,18 @@ export const variants_update = gatedMutation(mutationHandlers.variants_update)
 export const variants_delete = gatedMutation(mutationHandlers.variants_delete)
 export const inventory_adjust = gatedMutation(mutationHandlers.inventory_adjust)
 export const inventory_set_on_hand = gatedMutation(mutationHandlers.inventory_set_on_hand)
+export const inventory_receive = gatedMutation(mutationHandlers.inventory_receive)
+export const inventory_receive_preflight = withShopifyConnectionEnvelope(
+  mutationHandlers.inventory_receive_preflight,
+)
+// Read only: the exact request inventory_receive would send now (stored by the caller first).
+export const inventory_receive_prepare = withShopifyConnectionEnvelope(
+  mutationHandlers.inventory_receive_prepare,
+)
+// Read only: whether a receipt finds its location (asked when a table sync rule is saved).
+export const inventory_receive_check = withShopifyConnectionEnvelope(
+  mutationHandlers.inventory_receive_check,
+)
 export const discounts_create = gatedMutation(mutationHandlers.discounts_create)
 export const discounts_bulk_create = gatedMutation(mutationHandlers.discounts_bulk_create)
 // The tool's `pollHandler`: asked by the kernel's poll job while the codes are still being added.
@@ -345,6 +370,20 @@ export const order_cancel = gatedMutation(mutationHandlers.order_cancel)
 // only guard here, NOT gatedMutation -- that composition wraps withApprovalProtocol, whose
 // name would lie on a tool that never gates. withShopifyConnectionEnvelope only.
 export const order_note_set = withShopifyConnectionEnvelope(mutationHandlers.order_note_set)
+// Same-price variant swap of an order line (gated), its read-only preview and stage-time check.
+export const order_edit_swap_variant = gatedMutation(mutationHandlers.order_edit_swap_variant)
+// The sales channel contract: a marketplace app mirrors its orders (and cancellations) as Shopify
+// orders, so every channel drains the one stock. Gated by scope, not by approval.
+export const orders_mirror_external = gatedMutation(mutationHandlers.orders_mirror_external)
+export const orders_mirror_external_cancel = gatedMutation(
+  mutationHandlers.orders_mirror_external_cancel,
+)
+export const order_edit_swap_variant_preflight = withShopifyConnectionEnvelope(
+  mutationHandlers.order_edit_swap_variant_preflight,
+)
+export const order_edit_swap_variant_preview = withShopifyConnectionEnvelope(
+  mutationHandlers.order_edit_swap_variant_preview,
+)
 export const draft_orders_update = gatedMutation(mutationHandlers.draft_orders_update)
 export const draft_orders_delete = gatedMutation(mutationHandlers.draft_orders_delete)
 export const draft_orders_send = gatedMutation(mutationHandlers.draft_orders_send)

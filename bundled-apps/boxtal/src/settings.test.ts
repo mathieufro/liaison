@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { describe, expect, it } from "bun:test"
+import { fakeProductCodesKernel } from "./__fixtures__/kernel-product-codes"
 import { HOUSE_PACKAGING_POLICY } from "./__fixtures__/packaging-policy"
 import { NEUTRAL_PACKAGING_POLICY } from "./packaging-policy"
+import { settingsProductCodesGet, settingsProductCodesSet } from "./product-code-rules"
 import {
   loadCarrierAllowlist,
   loadExcludePickupPointServices,
   loadLabelFormat,
   loadPackagingPolicy,
-  loadProductCodeConfig,
   settingsCarrierAllowlistGet,
   settingsCarrierAllowlistSet,
   settingsFormGet,
@@ -16,8 +17,6 @@ import {
   settingsLabelFormatSet,
   settingsPackagingPolicyGet,
   settingsPackagingPolicySet,
-  settingsProductCodesGet,
-  settingsProductCodesSet,
   settingsSenderAddressGet,
   settingsSenderAddressSet,
   settingsSenderFormGet,
@@ -212,102 +211,84 @@ describe("label format (ticket-10201)", () => {
 })
 
 describe("settingsProductCodes", () => {
-  it("reads the empty default when unset, so skus are shown as they are", async () => {
-    const { ctx } = makeCtx()
+  // The rules are the kernel's (kernel:product_code_rules_get / _set): these tools keep their names
+  // and shapes and forward there. The kernel's own validation and storage are tested in apps/api
+  // (product-code-rules-store.test.ts). The old stored value's merge: product-code-rules.test.ts.
+  function codesCtx(
+    kernel = fakeProductCodesKernel(),
+    opts: { scopes?: string[]; seed?: Record<string, Array<Record<string, unknown>>> } = {},
+  ) {
+    const db = createMockDb({ seed: opts.seed ?? {} })
+    const scopes = opts.scopes ?? ["boxtal:catalog:write", "kernel:products:write"]
+    return {
+      db,
+      kernel,
+      ctx: {
+        db,
+        executeTool: kernel.executeTool,
+        hasScope: async (scope: string) => scopes.includes(scope),
+      },
+    }
+  }
+
+  it("reads the empty default when the kernel holds no rules", async () => {
+    const { kernel, ctx } = codesCtx()
     expect(await settingsProductCodesGet(ctx)).toEqual({
       strip_prefixes: [],
       strip_suffixes: [],
       aliases: [],
       ranks: [],
     })
-    expect(await loadProductCodeConfig(ctx)).toEqual({
-      strip_prefixes: [],
-      strip_suffixes: [],
-      aliases: {},
-    })
+    expect(kernel.calls.map((c) => c.target)).toEqual(["kernel:product_code_rules_get"])
   })
 
-  it("persists one row, upper-cases alias keys, and replaces only the fields sent", async () => {
-    const { ctx, db } = makeCtx()
+  it("round-trips through the kernel, sending only the fields given", async () => {
+    const { kernel, ctx } = codesCtx()
     await settingsProductCodesSet(ctx, {
       strip_prefixes: ["ACME-"],
       strip_suffixes: ["-B2B"],
-      aliases: [{ sku: "k1-hardcover", code: "HC" }],
+      aliases: [{ sku: "K1-HARDCOVER", code: "HC" }],
     })
-    const after = await settingsProductCodesSet(ctx, { aliases: [{ sku: "PLATE", code: "MP" }] })
-    expect(after).toEqual({
+    const after = await settingsProductCodesSet(ctx, {
+      aliases: [{ sku: "PLATE", code: "MP" }],
+      ranks: [{ code: "K1", rank: 1 }],
+    })
+    const expected = {
       strip_prefixes: ["ACME-"],
       strip_suffixes: ["-B2B"],
       aliases: [{ sku: "PLATE", code: "MP" }],
-      ranks: [],
+      ranks: [{ code: "K1", rank: 1 }],
+    }
+    expect(after).toEqual(expected)
+    expect(await settingsProductCodesGet(ctx)).toEqual(expected)
+    expect(kernel.calls[1]).toEqual({
+      target: "kernel:product_code_rules_set",
+      args: { aliases: [{ sku: "PLATE", code: "MP" }], ranks: [{ code: "K1", rank: 1 }] },
     })
-    expect(db.__all("app_config").filter((r) => r.key === "product_code_aliases")).toHaveLength(1)
   })
 
-  it("rejects a malformed alias with the entry named, writing nothing", async () => {
-    const { ctx, db } = makeCtx()
+  it("refuses a caller without kernel:products:write, whatever Boxtal scope they hold", async () => {
+    const { kernel, ctx } = codesCtx(fakeProductCodesKernel(), { scopes: ["boxtal:catalog:write"] })
     await expect(
-      settingsProductCodesSet(ctx, {
-        aliases: [
-          { sku: "K1", code: "" },
-          { sku: "K2", code: "WAY-TOO-LONG-CODE" },
-        ],
-      }),
-    ).rejects.toThrow(/Invalid alias\(es\).*"K1".*"K2"/)
-    expect(db.__all("app_config")).toHaveLength(0)
+      settingsProductCodesSet(ctx, { aliases: [{ sku: "PLATE", code: "MP" }] }),
+    ).rejects.toThrow(/kernel:products:write/)
+    expect(kernel.calls).toEqual([])
   })
 
-  it("round-trips display ranks, upper-cased and sorted, and keeps them when other fields change", async () => {
-    const { ctx } = makeCtx([
-      // A value stored before ranks existed keeps working.
-      {
-        id: "c1",
-        key: "product_code_aliases",
-        value: { strip_prefixes: [], strip_suffixes: [], aliases: { PLATE: "MP" } },
-      },
-    ])
-    expect((await settingsProductCodesGet(ctx)).ranks).toEqual([])
-    const after = await settingsProductCodesSet(ctx, {
-      ranks: [
-        { code: "sound", rank: 1000 },
-        { code: "ET2", rank: 1 },
-        { code: "MP", rank: 2 },
-      ],
+  it("says an agent's write waits for approval instead of claiming it done", async () => {
+    const { ctx } = codesCtx(fakeProductCodesKernel({ parkSetAs: "appr-1" }))
+    expect(await settingsProductCodesSet(ctx, { ranks: [{ code: "K1", rank: 1 }] })).toMatchObject({
+      status: "pending_approval",
+      approval_id: "appr-1",
     })
-    expect(after.ranks).toEqual([
-      { code: "ET2", rank: 1 },
-      { code: "MP", rank: 2 },
-      { code: "SOUND", rank: 1000 },
-    ])
-    expect(after.aliases).toEqual([{ sku: "PLATE", code: "MP" }])
-    const kept = await settingsProductCodesSet(ctx, { strip_suffixes: ["-B2B"] })
-    expect(kept.ranks).toEqual(after.ranks)
-    expect((await loadProductCodeConfig(ctx)).ranks).toEqual({ ET2: 1, MP: 2, SOUND: 1000 })
-    // An empty list clears them.
-    expect((await settingsProductCodesSet(ctx, { ranks: [] })).ranks).toEqual([])
-    expect((await loadProductCodeConfig(ctx)).ranks).toBeUndefined()
   })
 
-  it("rejects a malformed rank with the entry named, writing nothing", async () => {
-    const { ctx, db } = makeCtx()
+  it("surfaces the kernel's refusal of a malformed alias, entry named", async () => {
+    const { kernel, ctx } = codesCtx()
     await expect(
-      settingsProductCodesSet(ctx, {
-        ranks: [
-          { code: "ET2", rank: 1.5 },
-          { code: "", rank: 1 },
-        ],
-      }),
-    ).rejects.toThrow(/Invalid rank\(s\).*"ET2"/)
-    expect(db.__all("app_config")).toHaveLength(0)
-  })
-
-  it("degrades a corrupt stored value to the empty default instead of throwing", async () => {
-    const { ctx } = makeCtx([{ id: "c1", key: "product_code_aliases", value: "not an object" }])
-    expect(await loadProductCodeConfig(ctx)).toEqual({
-      strip_prefixes: [],
-      strip_suffixes: [],
-      aliases: {},
-    })
+      settingsProductCodesSet(ctx, { aliases: [{ sku: "K2", code: "WAY-TOO-LONG-CODE" }] }),
+    ).rejects.toThrow(/Invalid alias\(es\).*"K2"/)
+    expect(kernel.rules).toBeNull()
   })
 })
 

@@ -49,7 +49,7 @@ The worklist refreshes in the background (when you come back to it, once a minut
 1. Open **Boxtal**, click **Shipping worklist** in the sidebar and pick **To prepare**.
 2. Click **Pull orders** to fetch new orders and refresh quotes. **Refresh stale** re-quotes only the rows whose estimate is out of date.
 3. On each row, set the status: **To prepare**, **Validated** or **On hold** (waiting on stock, a customer or a repair). An agent's call names the row by its `order_key` or its invoice's `document_ref`: one that names no row, order or document is refused and writes nothing, and so are two that name different rows.
-4. Set the category, which decides the shipping document: **Sale** ships on the order's issued invoice. **Repair** and **Sample** ship on a proforma the app issues through [Invoicing](invoicing.md). That proforma may wait for approval, and the category is locked until it is decided.
+4. Set the category, which decides the shipping document: **Sale** ships on the order's issued invoice. **Repair** and **Sample** ship on a proforma the app issues through [Invoicing](invoicing.md). That proforma may wait for approval, and the category is locked until it is decided. An order another sales channel took and the merchant ships (a marketplace order mirrored into the shop, see [Shopify](store.md)) has no invoice when that channel invoices its buyer: the next sync issues it a proforma at the price the buyer paid, worded "SOLD ON <CHANNEL> - INVOICED BY <CHANNEL>", and the row ships on it. An order the marketplace ships itself never reaches the worklist.
 5. Pick the carrier offer if you do not want the cheapest one. Under the offer's price, **Paid** shows in blue what the customer paid for shipping on the Shopify order, in the order's currency, so you can compare the two. It stays when you pick another offer, and is left out when the order has no shipping line.
 6. Click **Ship**. A label purchase waits for approval. Someone who can approve sees **Approve and buy** and **Decline** on the row.
 
@@ -181,6 +181,12 @@ An import never changes a row that is already there. The run can be undone under
 
 A dashboard table's link cell can point at a Boxtal shipment: the picker searches your shipments with your access ([Keep data in tables](../agents/dashboard-tables.md)).
 
+## Short product codes
+
+The products column and `to_ship_by_product` show each SKU under its short product code. The rules (house prefixes and channel suffixes to strip, aliases, display ranks) are the organisation's own, kept by Liaison and shared by every app and dashboard: `settings_product_codes_get` and `settings_product_codes_set` read and change them. Changing them needs `kernel:products:write` as well as `boxtal:catalog:write`; a change an agent asks for waits for a person's approval.
+
+Rules an older version of Boxtal kept on its own are moved there once, within a minute of the upgrade, and merged entry by entry: an alias, rank, prefix or suffix set since in the organisation's rules keeps its value, and every other old entry is added. Until then the settings read shows the merge, and a change made through the settings includes it. If the old rules cannot be moved (Liaison refuses them, or 30 tries fail), they are kept aside and the settings read says so in `migration_problem`; setting the rules replaces them.
+
 ## Count units to ship per product
 
 `to_ship_by_product` adds up the To prepare queue by product: one row per short product code, with the units still to ship (`units`) and how many orders need it (`orders`), plus `total_units` and the time it read the queue (`as_of`). It uses your short product codes (`settings_product_codes_get`), the same codes as the products column, so a wholesale variant counts under its retail code. A partially shipped order counts only what it still has to ship, and excluded rows are left out. Rows follow your code ranks. It never calls Boxtal.
@@ -220,7 +226,8 @@ Tools marked "Always" file an approval and nothing happens until a person approv
 | `settings_sender_address_set` | Set the ship-from address | Always |
 | `settings_carrier_allowlist_get`, `settings_carrier_allowlist_set` | Carriers used in routine quoting | No |
 | `settings_label_format_get`, `settings_label_format_set` | Default label format | No |
-| `settings_product_codes_get`, `settings_product_codes_set` | Short product codes in the To prepare grid | No |
+| `settings_product_codes_get` | Read the organisation's product code rules, the short codes in the To prepare grid | No |
+| `settings_product_codes_set` | Change the organisation's product code rules (also needs `kernel:products:write`) | For an agent |
 | `settings_packaging_policy_get`, `settings_packaging_policy_set` | How leftover items are boxed, nominal proforma value | No |
 | `webhooks_repair` | Re-register the Boxtal webhooks | No |
 

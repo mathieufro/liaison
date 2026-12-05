@@ -196,6 +196,9 @@ Small facts kept per product SKU, whichever app sells or ships the product. The 
 | --- | --- | --- | --- |
 | `product_attributes_list` | List product attributes by SKU and key. | `kernel:products:read` | No |
 | `product_attributes_upsert` | Set or remove product attributes. | `kernel:products:write` | Yes |
+| `product_codes_resolve` | Read the short product code each SKU goes by, the code every app and dashboard shows. | `kernel:products:read` | No |
+| `product_code_rules_get` | Read the organisation's product code rules: prefixes and suffixes to strip, aliases, display ranks. | `kernel:products:read` | No |
+| `product_code_rules_set` | Change the organisation's product code rules. | `kernel:products:write` | Yes |
 
 ### Documents and templates
 

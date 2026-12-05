@@ -164,6 +164,10 @@ export interface Sale {
     placed_at?: string | null
     /** The market (sales channel country) the source sold it in. */
     market_country?: string | null
+    /** Another sales channel that took the sale (a marketplace, "amazon"), when the provider only
+     *  records it for the stock (a mirrored order). That channel invoices its buyer: the consumer
+     *  invoices such a sale only when a person turned the channel on. */
+    sales_channel?: string | null
   }
   /** The instant of payment: the sale date printed on the invoice (ISO instant). */
   sold_at: string

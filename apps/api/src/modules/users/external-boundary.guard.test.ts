@@ -218,6 +218,10 @@ const TREATED: Record<string, [Treatment, string]> = {
     "the names and status of a company's previous and new manager, by the ids an event carries",
   ],
   "modules/contacts/erasure.ts": ["member-filter", "who to tell of an erasure, by role"],
+  "modules/dashboards/tables/sync-ledger.ts": [
+    "member-filter",
+    "whether the person a table sync acts for (rule author, writer, approver) is an active member",
+  ],
   "modules/dashboards/execute.ts": [
     "stored-ids",
     "the names of the people a table block's person cells hold",

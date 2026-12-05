@@ -23,6 +23,7 @@ import { withPrivilegedDb } from "~/db/privileged"
 import { schemaRef } from "~/db/schema-ref"
 import type { AppEvent } from "~/infra/events/event-bus"
 import { appsLogger as log } from "~/lib/logger"
+import { UUID_RE } from "~/lib/uuid"
 import { enqueueRoutineDecisionTurn } from "~/modules/approvals/approval-result-turn"
 import { loadApprovalSummary } from "~/modules/approvals/event-data"
 import { appBridgeManifestRegistry } from "~/modules/apps/app-registries"
@@ -167,6 +168,47 @@ export async function withdrawDraftsForClosedRecord(
       return rows
     },
   )
+  await continueRoutinesAfterWithdrawal(orgId, cancelled)
+  return cancelled
+}
+
+/**
+ * Cancel these undecided approvals of `orgId` with `reason` (a caller that raised them and knows
+ * they are superseded: a table sync rule whose row changed since, dashboards/tables/sync-ledger.ts).
+ * Only rows still `pending`, or `deferred` (a step waiting on its bundle head: the head's approval
+ * then finds it no longer deferred and skips it), move, under the row lock, so a card being
+ * approved right now stays as it is; returns the ids cancelled. The routines waiting on them carry on after the commit.
+ */
+export async function cancelPendingApprovals(
+  orgId: string,
+  ids: string[],
+  opts: { reason: string; actor: WithdrawActor },
+): Promise<string[]> {
+  const valid = ids.filter((id) => UUID_RE.test(id))
+  if (valid.length === 0) return []
+  const cancelled = await withPrivilegedDb(orgId, "approvals-cancel-superseded", async (tx) => {
+    const rows = extractRows<{ id: string }>(
+      await tx.execute(drizzleSql`
+        UPDATE ${K}.approval_requests
+           SET status = 'cancelled', decided_at = now(), reason = ${opts.reason}
+         WHERE org_id = ${orgId}::uuid AND status IN ('pending', 'deferred')
+           AND id = ANY(${`{${valid.join(",")}}`}::uuid[])
+        RETURNING id::text AS id`),
+    ).map((r) => r.id)
+    for (const id of rows) {
+      await tx.queueEvent({
+        app: "kernel",
+        entity: "approval_request",
+        action: "update",
+        entityId: id,
+        orgId,
+        actorId: opts.actor.actorId,
+        actorType: opts.actor.actorType,
+        data: await loadApprovalSummary(tx, orgId, id),
+      })
+    }
+    return rows
+  })
   await continueRoutinesAfterWithdrawal(orgId, cancelled)
   return cancelled
 }

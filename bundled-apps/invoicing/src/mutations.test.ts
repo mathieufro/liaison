@@ -1423,7 +1423,7 @@ describe("draft round-trip — VAT not dropped when no per-line rate", () => {
 
   test("drafts_update persists counterparty_country and tax_treatment (whitelist regression)", async () => {
     // updateDraftRow's field whitelist omitted counterparty_country + tax_treatment, so the agent's
-    // correction (Juno: switch eu_reverse_charge → UK export) was silently dropped and the stale
+    // correction (a customer: switch eu_reverse_charge → UK export) was silently dropped and the stale
     // treatment/country survived to issue. Both must now round-trip through drafts_update.
     const { ctx } = makeCtx()
     const { draft_id } = await draftsCreate(ctx, {
@@ -7675,6 +7675,33 @@ describe("issuer prices_include_tax", () => {
     // The stored LINE carries the net unit price, which is what the document model means.
     const line = db.__all("document_lines").find((l) => l.document_id === doc.id)!
     expect(String(line.unit_price_minor)).toBe("10000")
+  })
+
+  test("a proforma whose sale says its prices include tax nets them once, under an issuer that does not", async () => {
+    // A channel order recorded VAT-inclusive: the proforma's total is the sale's, never 1.2x it.
+    const { ctx, db } = makeCtx({
+      seed: {
+        issuer_profiles: [
+          { ...seedIssuer(defaultIssuer, { invoice: null, po: null }), prices_include_tax: false },
+        ],
+      },
+      // proforma_create_and_issue is always gated: run it as the approved call.
+      approval: PRE_APPROVED,
+    })
+    const r = await proformaCreateAndIssue(ctx, {
+      counterparty: defaultCounterparty,
+      issuer_profile_id: "iss-1",
+      currency: "EUR",
+      reason: "SOLD ON AMAZON - INVOICED BY AMAZON",
+      declared_value_minor: 12_000n,
+      prices_include_tax: true,
+      items: typed120,
+    })
+    expect(r.status).toBe("completed")
+    const doc = issuedDocs(db).find((d) => d.type === "proforma")!
+    expect(String(doc.subtotal_minor)).toBe("10000")
+    expect(String(doc.tax_total_minor)).toBe("2000")
+    expect(String(doc.grand_total_minor)).toBe("12000")
   })
 
   test("standalone quote with the setting OFF: 120.00 typed is net, VAT is added on top", async () => {

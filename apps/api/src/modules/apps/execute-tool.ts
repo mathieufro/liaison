@@ -467,6 +467,26 @@ interface ExecuteToolParams {
    * source marks both. Absent: only `threadId`, as before.
    */
   alsoJudgeTaintOnThreadId?: string
+  /**
+   * A kernel rule acting for whoever made the change that triggered it (a table sync rule,
+   * dashboards/tables/sync-ledger.ts), with origin "system": never a forged human click.
+   * `actorType: "user"` says the change was a person's OWN write (`actor` is that person, read
+   * fresh by the caller): the call is then decided as their own call is, by the tool's own
+   * scopes (runs when they hold them, refused otherwise, never parked); an org N-eyes policy
+   * still parks it. Any other actorType (an agent, a routine, an MCP client, an import, an undo)
+   * keeps the normal gate: a gated tool parks an approval for the people who may decide it.
+   * `changeId` and `via` (the rule) are what the call is audited under.
+   */
+  onBehalfOf?: OnBehalfOf
+}
+
+/** Who a kernel rule acts for (`ExecuteToolParams.onBehalfOf`). */
+export interface OnBehalfOf {
+  actorType: "user" | "agent" | "routine" | "mcp" | "system"
+  actorId: string | null
+  changeId: string | null
+  /** The rule acting, e.g. `table_sync:<tableId>:<ruleId>`. */
+  via: string
 }
 
 // `requesterCanApprove` is the spec-accurate decision-audience membership
@@ -6084,6 +6104,15 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
   // of silently reading as a human click (this is the fix for the discriminator
   // that used absence of origin as proof of a human UI click).
   const isDirectHumanCall = opts.origin === "human-ui" && opts.actor.actorType === "user"
+  // A kernel rule acting for a person's own change (`onBehalfOf`, origin "system"): decided as
+  // that person's own call, by the tool's scopes, never parked for them (approvals are for
+  // agents). Only when the acting context IS that person, so a rule cannot lend one person's
+  // change to another's scopes.
+  const actsForOwnChange =
+    opts.origin === "system" &&
+    opts.onBehalfOf?.actorType === "user" &&
+    opts.actor.actorType === "user" &&
+    opts.onBehalfOf.actorId === opts.actor.userId
   // Host rules that make an agent call a gated one (scopes/host-approval-gates.ts): a write to
   // memory after the turn read outside text, a calendar event inviting an address
   // nobody in the organisation has dealt with. The normal approval flow follows, which an
@@ -6464,7 +6493,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
   } = await computeSkipGate({
     // A write the scope taint parks (rule 8) is gated for this call, whatever its declaration.
     gated: (tool.gated ?? false) || hostGated || paramGated || taintForcedApprovalScopes !== null,
-    isDirectHumanCall,
+    isDirectHumanCall: isDirectHumanCall || actsForOwnChange,
     sequenceAfter: afterRefs.length > 0,
     personHoldsToolScopes: scopeCheck.authorized,
     requesterCanApprove: callerCanApprove,
@@ -6683,8 +6712,13 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
       } catch (err) {
         if (!(err instanceof ApproversUnavailableError)) throw err
         if (idemKey) await invalidateIdempotency(opts.orgId, opts.toolName, idemKey)
+        // Refused at stage time, before the handler: nothing ran (a caller keeping a request it
+        // may have sent, a table sync rule, reads it as such).
         return {
-          error: { code: err.code, message: err.message, retryable: false, status: err.status },
+          error: markRefusedBeforeRun(
+            { code: err.code, message: err.message, retryable: false, status: err.status },
+            opts.toolName,
+          ),
         }
       }
     }

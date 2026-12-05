@@ -13,6 +13,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import type { AppContext } from "@liaison/app-sdk"
 import * as handlers from "./handlers"
+import { neutralCanonicalFactsReply } from "./lib/canonical.testutil"
 import {
   channelName,
   createEnforcingEmit,
@@ -917,7 +918,7 @@ describe("variants_* use the API-2026 productVariantsBulk* mutations", () => {
       {
         input: {
           id: "gid://shopify/ProductVariant/9",
-          sku: "EMB-ET2",
+          sku: "ACME-K1",
           hs_code: "854370",
           country_of_origin: "FR",
         },
@@ -929,7 +930,7 @@ describe("variants_* use the API-2026 productVariantsBulk* mutations", () => {
     }
     const inv = update.variables.variants[0]!.inventoryItem as Record<string, string>
     // All three land together — sku normalization must not drop the customs keys.
-    expect(inv.sku).toBe("EMB-ET2")
+    expect(inv.sku).toBe("ACME-K1")
     expect(inv.harmonizedSystemCode).toBe("854370")
     expect(inv.countryCodeOfOrigin).toBe("FR")
   })
@@ -2275,6 +2276,8 @@ function makeCtx(opts: {
       },
     },
     fetch: async (url: string, init?: { body?: string }) => {
+      const canonicalProbe = neutralCanonicalFactsReply(init?.body)
+      if (canonicalProbe) return { status: 200, headers: {}, body: canonicalProbe }
       calls.push({ url, body: init?.body ?? "" })
       const next = responses.shift()
       return { status: 200, headers: {}, body: JSON.stringify(next ?? {}) }

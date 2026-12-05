@@ -15,6 +15,11 @@
 // - A division by zero, or a non-finite result, empties that value (that month of a months
 //   result); cumsum carries an empty month forward (every later month is empty too).
 //   `ifempty(x, fallback)` reads the fallback where x is empty (a shop stock, else a typed one).
+// - A failed read is not an empty value: a formula reading a column whose read failed on this read
+//   (a lookup whose tool failed, a rollup of a table the reader cannot read), directly or through
+//   another formula, is empty on every row with a note naming that column and why
+//   (failedFormulas). `ifempty` included: its fallback would show a figure as if the read had
+//   found nothing. A lookup with no matching row is a real empty, and still falls through.
 // - Refused at save (formulaProblems): a syntax error, a key that is not a column of this table,
 //   a column that is not a number, cycles among formulas.
 import type { ExprFunction, ExprNode } from "~/modules/dashboards/expr"
@@ -227,6 +232,38 @@ export function formulaOrder(columns: readonly Column[]): Column[] {
   return out
 }
 
+/**
+ * The formula columns that read a column whose read failed (`failed`: why, by column key),
+ * directly or through another formula, each with a note naming the column that failed and why.
+ * Such a formula is empty on every row (applyFormulas). A note on a column no formula can read (a
+ * link to a table the reader cannot read) changes nothing.
+ */
+export function failedFormulas(
+  columns: readonly Column[],
+  failed: Readonly<Record<string, string>>,
+): Record<string, string> {
+  const out: Record<string, string> = {}
+  if (Object.keys(failed).length === 0) return out
+  const byKey = new Map(columns.map((c) => [c.key, c]))
+  for (const col of formulaOrder(columns)) {
+    for (const name of formulaNames(col.formula!.expr)) {
+      const operand = byKey.get(name)
+      if (!operand) continue
+      const note =
+        operand.type === "formula"
+          ? out[name]
+          : failed[name] !== undefined && operandShape(operand, byKey) !== null
+            ? `'${operand.label}' could not be read: ${failed[name]}`
+            : undefined
+      if (note !== undefined) {
+        out[col.key] = note
+        break
+      }
+    }
+  }
+  return out
+}
+
 /** A value while computing: one number, or one per month of the window (null: empty). */
 type Val = { s: number | null } | { m: (number | null)[] }
 
@@ -359,15 +396,19 @@ export function evaluateFormula(
 /**
  * Each row's cells with every formula column's value in, computed in dependency order from the
  * row's computed cell values (own cells, lookups, and any later computed kind: a value that is a
- * number or a months map). `windowOf` gives a months-shaped formula's months.
+ * number or a months map). `windowOf` gives a months-shaped formula's months. `failed` names the
+ * columns whose read failed on this read (why, by key): a formula reading one stays empty
+ * (failedFormulas gives its note).
  */
 export function applyFormulas<R extends { cells: Record<string, unknown> }>(
   columns: readonly Column[],
   rows: readonly R[],
   windowOf: (col: Column) => string[],
+  failed: Readonly<Record<string, string>> = {},
 ): R[] {
   const order = formulaOrder(columns)
   if (order.length === 0) return [...rows]
+  const dead = failedFormulas(columns, failed)
   const byKey = new Map(columns.map((c) => [c.key, c]))
   const shapes = new Map<string, ValueShape>()
   for (const c of columns) {
@@ -388,6 +429,7 @@ export function applyFormulas<R extends { cells: Record<string, unknown> }>(
     for (const p of plans) {
       // A stored value under a formula's key (from before it was one) is never read.
       delete cells[p.col.key]
+      if (dead[p.col.key] !== undefined) continue
       const v = evaluateFormula(p.node, cells, shapes, p.months, p.shape)
       if (v !== null) cells[p.col.key] = v
     }

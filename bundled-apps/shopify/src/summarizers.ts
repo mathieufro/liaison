@@ -1410,6 +1410,43 @@ export function summarizeInventoryAdjust(params: unknown): Promise<ApprovalSumma
   })
 }
 
+/** inventory_receive: what the receipt moves, from a prepared request or the raw change. */
+export function summarizeInventoryReceive(params: unknown): Promise<ApprovalSummaryShape> {
+  const p = isRec(params) ? params : {}
+  const src = isRec(p.request) ? p.request : p
+  const delta = typeof src.delta === "number" ? src.delta : 0
+  const defects = typeof src.defects === "number" ? src.defects : 0
+  // A table sync rule names the item as `<inventoryItemId>@<locationId>` (itemRef).
+  const ref = str(src.itemRef)
+  const at = ref ? ref.lastIndexOf("@") : -1
+  const item =
+    str(src.inventoryItemId) ??
+    str(src.variantId) ??
+    (ref && at > 0 ? ref.slice(0, at) : undefined) ??
+    str(src.productId)
+  const location = str(src.locationId) ?? (ref && at > 0 ? ref.slice(at + 1) : undefined)
+  const sign = (n: number): string => `${n > 0 ? "+" : ""}${n}`
+  const lines: string[] = [
+    `${sign(delta)} unit(s) received on ${item ? `item ${gidShort(item)}` : "(no item)"}${location ? ` at location ${gidShort(location)}` : " at the shop's only location"}`,
+  ]
+  if (defects !== 0) {
+    lines.push(
+      `Of which ${sign(defects)} defective: available ${sign(delta - defects)}, damaged ${sign(defects)}`,
+    )
+  }
+  if (delta < 0) lines.push("A reversal: available may go below zero.")
+  const reference = str(src.referenceDocumentUri)
+  if (reference) lines.push(`Reference: ${reference}`)
+  if (isRec(p.syncCorrelation))
+    lines.push("From a table sync rule: it does nothing if the row changed since.")
+  return Promise.resolve({
+    kind: "inventory_receive",
+    title: `Receive stock (${sign(delta)})`,
+    subtitle: "received",
+    lines,
+  })
+}
+
 export function summarizeInventorySetOnHand(params: unknown): Promise<ApprovalSummaryShape> {
   const p = unwrapInput(params)
   const reason = str(p.reason) ?? "(no reason given)"
@@ -2020,5 +2057,57 @@ export function summarizeCarrierServiceRegister(params: unknown): Promise<Approv
     title: "Let Shopify ask Liaison for shipping rates",
     subtitle: "Checkout shows the rates Liaison computes",
     lines,
+  })
+}
+
+// ─── Order edit: same-price variant swap ─────────────────────────────────────
+
+/**
+ * `order_edit_swap_variant`: the line, the variant it moves to, the units and the price kept. The
+ * numbers come from the preview (`summarizerContext`: order_edit_swap_variant_preview, a dry run of
+ * the same edit), so the approver reads what the commit will do; without it, the ids alone.
+ */
+export function summarizeOrderEditSwapVariant(
+  params: unknown,
+  _ctx?: unknown,
+  meta?: SummarizerMeta,
+): Promise<ApprovalSummaryShape> {
+  const p = isRec(params) ? params : {}
+  const ctx = isRec(meta?.context) ? meta.context : null
+  const from = ctx && isRec(ctx.from) ? ctx.from : null
+  const to = ctx && isRec(ctx.to) ? ctx.to : null
+  const lines: string[] = []
+  if (ctx && from && to) {
+    lines.push(
+      `${String(ctx.quantity)} unfulfilled unit(s) of ${str(from.sku) ?? gidShort(from.variantId)} (${str(from.productStatus) ?? "?"}) move to ${str(to.sku) ?? gidShort(to.variantId)} (${str(to.productTitle) ?? "?"})`,
+      ctx.newVariantPrice === undefined
+        ? `Unit price kept: ${String(ctx.unitPrice)} ${String(ctx.currency)}`
+        : `Unit price kept: ${String(ctx.unitPrice)} ${String(ctx.currency)} (new variant ${String(ctx.newVariantPrice)}, discount ${String(ctx.discountPerUnit)} per unit)`,
+      `Order total unchanged: ${String(ctx.orderTotal)} ${String(ctx.currency)}`,
+    )
+    if (typeof ctx.keptOnOldLine === "number" && ctx.keptOnOldLine > 0)
+      lines.push(`${ctx.keptOnOldLine} unit(s) already shipped stay on the old line`)
+  } else {
+    lines.push(
+      `Line ${gidShort(p.lineItemId)} moves to ${p.variantId ? gidShort(p.variantId) : "the canonical variant of its product code"}`,
+    )
+  }
+  lines.push(
+    "The old variant's unshipped units go back in stock (the new variant's are reserved); the customer is not notified",
+  )
+  const name = ctx ? str(ctx.orderName) : null
+  return Promise.resolve({
+    kind: "order_edit_swap_variant",
+    title: `Swap a line's variant on ${name ? `order ${name}` : `order ${gidShort(p.orderId)}`}`,
+    subtitle: "Same price, same total",
+    lines,
+    links: adminLink(
+      meta,
+      "Open order in Shopify",
+      "orders",
+      numericId(p.orderId),
+      "Open orders in Shopify",
+      "orders",
+    ),
   })
 }

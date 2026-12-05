@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { describe, expect, it } from "bun:test"
+import { fakeProductCodesKernel } from "./__fixtures__/kernel-product-codes"
 import { makeOrderScanStub, type OrderScanStubOptions } from "./__fixtures__/order-scan"
 import type { BoxtalToolCtx, CrossAppEnvelope } from "./ctx"
 import type { Offer } from "./lib/boxtal-v1-client"
@@ -51,8 +52,11 @@ function makeCtx(opts: {
   docs?: Record<string, unknown> | Array<{ id: string; [k: string]: unknown }>
   /** Order-scan fixture knobs (extra document-less orders, refunded orders, failures). */
   scan?: OrderScanStubOptions
+  /** The kernel's product-code answers (none: every sku reads as itself, no rank). */
+  productCodes?: Parameters<typeof fakeProductCodesKernel>[0]
 }): BoxtalToolCtx {
   const db = createMockDb({ seed: opts.seed ?? {} })
+  const kernelCodes = fakeProductCodesKernel(opts.productCodes)
   // The worklist is ORDER-driven now: one synthetic open order per invoice fixture, joined back to
   // it through documents_for_orders, so a test still expresses itself as "these invoices exist".
   const scanStub = makeOrderScanStub(opts.invoices ?? [], opts.scan ?? {})
@@ -62,6 +66,7 @@ function makeCtx(opts: {
   ): Promise<CrossAppEnvelope> => {
     const scanned = scanStub(target, args)
     if (scanned) return scanned
+    if (target.startsWith("kernel:product_code")) return kernelCodes.executeTool(target, args ?? {})
     if (target === "invoicing:documents_search") {
       // Fixture invoices stand in for Shopify-generated goods invoices (the only
       // kind the worklist covers); a test can override channel to assert exclusion.
@@ -239,37 +244,29 @@ describe("readyList", () => {
         order_status: "CONFIRMED",
         recipient_summary: "A",
         document_ref: "inv-1",
-        queue_facts: { products: "1xMP, 1xBSkin, 1xSOUND, 1xET2" },
+        queue_facts: { products: "1xMP, 1xBSkin, 1xSOUND, 1xK1" },
       },
       {
         id: "r2",
         order_status: "CONFIRMED",
         recipient_summary: "B",
         document_ref: "inv-2",
-        queue_facts: { products: "1xSOUND, 1xET2, 1xBSkin, 1xMP" },
+        queue_facts: { products: "1xSOUND, 1xK1, 1xBSkin, 1xMP" },
       },
     ]
     const ranked = makeCtx({
-      seed: {
-        shipment,
-        app_config: [
-          {
-            id: "pc",
-            key: "product_code_aliases",
-            value: { aliases: {}, ranks: { ET2: 1, MP: 2, SOUND: 1000 } },
-          },
-        ],
-      },
+      seed: { shipment },
+      productCodes: { ranks: { K1: 1, MP: 2, SOUND: 1000 } },
     })
     const { rows } = await readyList(ranked)
     expect(rows.map((r) => r.products)).toEqual([
-      "1xET2, 1xMP, 1xBSkin, 1xSOUND",
-      "1xET2, 1xMP, 1xBSkin, 1xSOUND",
+      "1xK1, 1xMP, 1xBSkin, 1xSOUND",
+      "1xK1, 1xMP, 1xBSkin, 1xSOUND",
     ])
     const plain = await readyList(makeCtx({ seed: { shipment } }))
     expect(plain.rows.map((r) => r.products)).toEqual([
-      "1xMP, 1xBSkin, 1xSOUND, 1xET2",
-      "1xSOUND, 1xET2, 1xBSkin, 1xMP",
+      "1xMP, 1xBSkin, 1xSOUND, 1xK1",
+      "1xSOUND, 1xK1, 1xBSkin, 1xMP",
     ])
   })
 
@@ -1602,7 +1599,7 @@ describe("boxtal exceptions_list", () => {
           {
             id: "E1",
             tracking_status: "EXCEPTION",
-            external_id: "#EMB-2026-00731",
+            external_id: "#ACME-2026-00731",
             recipient_summary: "Aki Sato",
             offer_code: "UPS",
             tracking_number: "1Z-9",
@@ -1611,7 +1608,7 @@ describe("boxtal exceptions_list", () => {
           {
             id: "E2",
             tracking_status: "DELIVERED",
-            external_id: "#EMB-2026-00701",
+            external_id: "#ACME-2026-00701",
             recipient_summary: "Healthy",
             order_status: "CONFIRMED",
           },
@@ -1620,7 +1617,7 @@ describe("boxtal exceptions_list", () => {
     })
     const out = await exceptionsList(ctx)
     expect(out.rows.map((r) => r.id)).toEqual(["E1"])
-    expect(out.rows[0]?.external_id).toBe("#EMB-2026-00731")
+    expect(out.rows[0]?.external_id).toBe("#ACME-2026-00731")
   })
 
   it("returns an empty list (not an error) when no shipments are in exception", async () => {

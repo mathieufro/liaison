@@ -1080,7 +1080,8 @@
     "tooShort": "Utilisez au moins 8 caractères.",
     "tooLong": "Utilisez au plus 128 caractères.",
     "mismatch": "Les deux mots de passe ne sont pas identiques.",
-    "linkUsed": "Ce lien de réinitialisation a déjà servi."
+    "linkUsed": "Ce lien de réinitialisation a déjà servi.",
+    "linkLabel": "Lien reçu par e-mail"
   },
   "twoFactor": {
     "codeFormat": "Saisissez le code à 6 chiffres.",

@@ -142,6 +142,39 @@ describe("TableBlock", () => {
     expect(cols.map((c) => c.role)).toEqual(["anchor", "meta", "secondary", "meta", "fold"])
     expect(cols[1]).toMatchObject({ align: "right", numeric: true })
   })
+
+  it("says why a cell is empty: a failed column reads 'Not available', an unmatched lookup 'No match'", () => {
+    const stock = {
+      kind: "table" as const,
+      columns: [
+        { field: "code", label: "Code" },
+        { field: "on_hand", label: "On hand", format: "number" as const },
+        { field: "dispo", label: "Available", format: "number" as const },
+      ],
+      rows: [
+        { code: "K1", on_hand: 12, dispo: null },
+        { code: "ZZ", on_hand: null, dispo: null },
+      ],
+      notes: { dispo: "'Available' could not be read: shop timed out" },
+      cellNotes: [null, { on_hand: "no match for ZZ" }],
+    }
+    render(() => <TableBlock data={stock} locale="en" />)
+    const header = screen.getByTestId("block-table-note-dispo")
+    expect(header.textContent).toBe("Not available")
+    expect(header.getAttribute("title")).toBe("'Available' could not be read: shop timed out")
+    expect(screen.getByTestId("block-table-cellnote-0-dispo").textContent).toBe("Not available")
+    const miss = screen.getByTestId("block-table-cellnote-1-on_hand")
+    expect(miss.textContent).toBe("No match")
+    expect(miss.getAttribute("title")).toBe("no match for ZZ")
+    // A cell with a value shows its value, never a note.
+    expect(screen.queryByTestId("block-table-cellnote-0-on_hand")).toBeNull()
+    expect(screen.getByTestId("block-table-row-0").textContent).toContain("12")
+  })
+
+  it("no notes: no note line and plain empty cells", () => {
+    render(() => <TableBlock data={data} locale="en" />)
+    expect(screen.queryByRole("note")).toBeNull()
+  })
 })
 
 describe("Chart", () => {

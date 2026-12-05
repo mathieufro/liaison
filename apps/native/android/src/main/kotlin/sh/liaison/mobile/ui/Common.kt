@@ -155,6 +155,8 @@ fun signInErrorText(error: SignInError): String =
         SignInError.SignInExpired -> stringResource(R.string.native_onboarding_signInExpired)
         SignInError.TotpCodesExhausted -> stringResource(R.string.native_onboarding_totpCodesExhausted)
         is SignInError.TooManyAttempts -> stringResource(R.string.kernel_auth_tooManyAttempts, retryDelayText(error.retryAfterSeconds))
+        is SignInError.Problem -> sh.liaison.mobile.appsettings.catalogString(androidx.compose.ui.platform.LocalContext.current, error.key)
+            ?: stringResource(R.string.kernel_auth_didNotWork)
     }
 
 /** "Try again in about 59 minutes": the web's units for a Retry-After (core [RetryDelay]). */
@@ -204,6 +206,23 @@ object AppTags {
     const val PASSWORD_FIELD = "signin.password.field"
     const val SIGN_IN = "signin.password.signIn"
     const val USE_CODE = "signin.useCode"
+    const val FORGOT_PASSWORD = "signin.password.forgot"
+    const val JOIN = "signin.join"
+    const val JOIN_NAME = "signin.join.name"
+    const val JOIN_SUBMIT = "signin.join.submit"
+    const val JOIN_INVALID = "signin.join.invalid"
+    const val RESET_REQUEST = "signin.reset.request"
+    const val RESET_EMAIL = "signin.reset.email"
+    const val RESET_SEND = "signin.reset.send"
+    const val RESET_LINK = "signin.reset.link"
+    const val RESET_LINK_FIELD = "signin.reset.link.field"
+    const val RESET_LINK_CONTINUE = "signin.reset.link.continue"
+    const val RESET_CONFIRM = "signin.reset.confirm"
+    const val RESET_PASSWORD = "signin.reset.password"
+    const val RESET_PASSWORD_AGAIN = "signin.reset.passwordAgain"
+    const val RESET_SAVE = "signin.reset.save"
+    const val RESET_DONE = "signin.reset.done"
+    const val RESET_SIGN_IN = "signin.reset.signIn"
     const val TOTP = "signin.totp"
     const val TOTP_FIELD = "signin.totp.field"
     const val TOTP_VERIFY = "signin.totp.verify"

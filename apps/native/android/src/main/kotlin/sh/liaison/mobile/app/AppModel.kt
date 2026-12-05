@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.app
 
+import sh.liaison.core.auth.secondFactorRequired
 import sh.liaison.core.auth.AccountDeletion
 import sh.liaison.mobile.you.AccountDeletionModel
 import sh.liaison.mobile.you.CoreAccountDeleter
@@ -61,6 +62,12 @@ sealed interface AppPhase {
 
     /** Signed in on [server]: the tabs ([AppModel.workspace]). */
     data class Signed(val server: ServerOrigin) : AppPhase
+
+    /**
+     * Signed in on [server], whose admins must use two-step verification and this one has not set
+     * it up yet (the session's `secondFactorRequired`): its setup comes before the tabs.
+     */
+    data class SecondFactorRequired(val server: ServerOrigin) : AppPhase
 
     /** A 426 (S10): this app is below the server's minimum. */
     data class ClientUpdateRequired(val message: String?) : AppPhase
@@ -144,11 +151,6 @@ class AppModel(
     val desk: StateFlow<AgentDesk?> = _desk.asStateFlow()
     val signIn: StateFlow<SignInFlow?> = _signIn.asStateFlow()
 
-    private val _webPage = MutableStateFlow<String?>(null)
-
-    /** A page of a server to open in the browser (an invitation's join page), then [consumeWebPage]. */
-    val webPage: StateFlow<String?> = _webPage.asStateFlow()
-
     /** A link or push to open in the tabs; the shell builds its back stack, then [consumeNavigation]. */
     val navigation: StateFlow<RouteResult.Open?> = _navigation.asStateFlow()
 
@@ -226,8 +228,36 @@ class AppModel(
         signedOut.remove(server)
         env.registry.add(server)
         _state.update { it.copy(shellSession = it.shellSession + 1) }
+        if (connection(server).auth.secondFactorRequired()) {
+            // The web's gate: nothing else opens until two-step verification is on.
+            stopRealtime()
+            setPhase(AppPhase.SecondFactorRequired(server))
+            return
+        }
         enterWorkspace(server)
         push.registerAll()
+    }
+
+    /** The API of the server whose two-step setup is required (the gate's setup runs on it). */
+    fun secondFactorApi(server: ServerOrigin): sh.liaison.core.api.LiaisonApi = connection(server).api
+
+    /** Two-step verification is on (the session was refreshed): the tabs open. */
+    fun secondFactorDone(server: ServerOrigin) {
+        scope.launch {
+            if (connection(server).auth.secondFactorRequired()) return@launch
+            enterWorkspace(server)
+            push.registerAll()
+        }
+    }
+
+    /** Sign out from the two-step gate: the session ends and the sign-in opens again. */
+    fun leaveSecondFactorGate(server: ServerOrigin) {
+        scope.launch {
+            runCatching { connection(server).signIn.logout() }
+            signedOut.add(server)
+            enterOnboarding()
+            _signIn.value?.startAt(server)
+        }
     }
 
     override fun updateRequired(error: ApiError) {
@@ -766,22 +796,10 @@ class AppModel(
         _navigation.value = null
     }
 
-    /**
-     * An invitation (S13a): the server's own join page, in the browser (the app has no
-     * account-creation screen for an existing workspace); its link names that workspace.
-     */
+    /** An invitation (S13a): the join screen of the workspace its link names. */
     private fun join(server: ServerOrigin, invite: Destination.Join) {
-        _webPage.value = "${server.origin}/register?token=${invite.token}"
-    }
-
-    /** A pasted invitation link (sign-in's server field): the same join page as a tapped one. */
-    override fun openJoinPage(url: String) {
-        _webPage.value = url
-    }
-
-    /** The shell opened [webPage]. */
-    fun consumeWebPage() {
-        _webPage.value = null
+        enterOnboarding()
+        _signIn.value?.startJoin(server, invite.token)
     }
 
     /** The confirm screen's Connect: a known server becomes current, else its sign-in opens. */
@@ -792,11 +810,6 @@ class AppModel(
         val invite = confirm.then?.destination as? Destination.Join
         if (invite != null) {
             join(target, invite)
-            // Accepted on the web, the new member then signs in here, on that server.
-            if (!(env.registry.contains(target) && connection(target).auth.isSignedIn)) {
-                enterOnboarding()
-                _signIn.value?.startAt(target)
-            }
             return
         }
         if (confirm.known || (env.registry.contains(target) && connection(target).auth.isSignedIn)) {

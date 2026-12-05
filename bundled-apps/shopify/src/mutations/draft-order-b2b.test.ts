@@ -11,6 +11,7 @@
 import { describe, expect, it } from "bun:test"
 import type { AppContext } from "@liaison/app-sdk"
 import { companies_get, companies_search, companiesQueryString } from "../companies"
+import { neutralCanonicalFactsReply } from "../lib/canonical.testutil"
 import { summarizeDraftOrderCreate, summarizeDraftOrdersUpdate } from "../summarizers"
 import { PRICE_EXCEPTION_ATTRIBUTE, parsePriceException } from "./draft-order-b2b"
 import { normalizeDraftOrderInput } from "./draft-order-input"
@@ -276,6 +277,8 @@ function makeCtx(store: Store) {
       },
     },
     fetch: async (_url: string, init?: { body?: string }) => {
+      const canonicalProbe = neutralCanonicalFactsReply(init?.body)
+      if (canonicalProbe) return { status: 200, headers: {}, body: canonicalProbe }
       const body = JSON.parse(init?.body ?? "{}") as {
         query: string
         variables?: Record<string, unknown>
@@ -801,6 +804,8 @@ describe("companies_search / companies_get", () => {
     const ctx = {
       ...makeCtx({}).ctx,
       fetch: async (_url: string, init?: { body?: string }) => {
+        const canonicalProbe = neutralCanonicalFactsReply(init?.body)
+        if (canonicalProbe) return { status: 200, headers: {}, body: canonicalProbe }
         const body = JSON.parse(init?.body ?? "{}") as {
           query: string
           variables?: Record<string, unknown>
@@ -889,6 +894,8 @@ describe("companies_search / companies_get", () => {
     const ctx = {
       ...makeCtx({}).ctx,
       fetch: async (_url: string, init?: { body?: string }) => {
+        const canonicalProbe = neutralCanonicalFactsReply(init?.body)
+        if (canonicalProbe) return { status: 200, headers: {}, body: canonicalProbe }
         const body = JSON.parse(init?.body ?? "{}") as {
           query: string
           variables?: Record<string, unknown>
@@ -965,6 +972,8 @@ describe("companies_search / companies_get", () => {
     const broken = {
       ...ctx,
       fetch: async (url: string, init?: { body?: string }) => {
+        const canonicalProbe = neutralCanonicalFactsReply(init?.body)
+        if (canonicalProbe) return { status: 200, headers: {}, body: canonicalProbe }
         const body = JSON.parse(init?.body ?? "{}") as { query: string }
         if (body.query.includes("B2bMarketsList")) {
           return {

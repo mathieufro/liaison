@@ -82,6 +82,8 @@ const KERNEL_CASES: Case[] = [
   },
   { tool: "kernel:document_record_types_list", expect: "reaches" },
   { tool: "kernel:product_attributes_list", expect: "reaches" },
+  { tool: "kernel:product_codes_resolve", params: { skus: ["SKU-1"] } },
+  { tool: "kernel:product_code_rules_get", rowsPath: "aliases", expect: "reaches" },
   { tool: "kernel:data_collections_list", expect: "reaches" },
   { tool: "kernel:dashboards_list", expect: "reaches" },
   { tool: "kernel:dashboards_get", params: { id: NO_SUCH_ID }, expect: "reaches" },

@@ -147,8 +147,14 @@ export {
   type DashboardTableChangeOp,
   type DashboardTableChangeRow,
   type DashboardTableRow,
+  type DashboardTableSyncLedgerRow,
   dashboardTableChanges,
+  dashboardTableSyncLedger,
   dashboardTables,
+  type StoredSyncActor,
+  type StoredSyncRule,
+  SYNC_LEDGER_STATES,
+  type SyncLedgerState,
 } from "./dashboard-tables"
 export {
   type DashboardOrgAccess,
@@ -289,7 +295,12 @@ export type { OrgClass } from "./organizations"
 export { kernel, ORG_CLASSES, organizations } from "./organizations"
 export { passwordResets } from "./password-resets"
 export { pendingEvents } from "./pending-events"
-export { type ProductAttributeRow, productAttributes } from "./product-attributes"
+export {
+  type ProductAttributeRow,
+  type ProductCodeRulesRow,
+  productAttributes,
+  productCodeRules,
+} from "./product-attributes"
 export type { NewPushToken, PushToken } from "./push-tokens"
 export {
   isNativePushApp,
