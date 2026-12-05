@@ -52,6 +52,34 @@ final class ContactsScreenshotUITests: XCTestCase {
         XCTAssertTrue(element(app, "contact-c-1").waitForExistence(timeout: 10))
     }
 
+    /// A company's Client portal controls (web CompanyPortalSection): invite on a screen of its own,
+    /// the sign-in rule, and each act said as the web says it.
+    func testTheClientPortalControls() {
+        let app = launch(variants[0].1)
+        openContacts(app)
+        let companies = element(app, "contacts-companies")
+        XCTAssertTrue(companies.waitForExistence(timeout: 10))
+        companies.tap()
+        XCTAssertTrue(element(app, "company-co-1").waitForExistence(timeout: 10))
+        element(app, "company-co-1").tap()
+        let invite = element(app, "portal-invite")
+        for _ in 0..<8 where !invite.isHittable { app.swipeUp() }
+        XCTAssertTrue(invite.waitForExistence(timeout: 10))
+        let signIn = element(app, "portal-sign-in")
+        XCTAssertTrue(signIn.exists, "the sign-in rule")
+        signIn.tap()
+        XCTAssertTrue(app.staticTexts["People of this company now need a second step to sign in."].waitForExistence(timeout: 5))
+        for _ in 0..<8 where !invite.isHittable { app.swipeUp() }
+        invite.tap()
+        XCTAssertTrue(element(app, "portal-invite-screen").waitForExistence(timeout: 5))
+        element(app, "portal-invite-name").tap()
+        element(app, "portal-invite-name").typeText("Mia Rossi")
+        element(app, "portal-invite-email").tap()
+        element(app, "portal-invite-email").typeText("mia@halden.example")
+        element(app, "portal-invite-send").tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Mia Rossi was invited'")).firstMatch.waitForExistence(timeout: 5))
+    }
+
     func testContactsSurfaces() {
         for (name, args) in variants {
             let app = launch(args)
