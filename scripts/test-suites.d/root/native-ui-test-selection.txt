@@ -1,0 +1,2 @@
+# The iOS UI test runner refuses an -only-testing that names no test. Pure (reads the UI test sources).
+apps/native/ios/scripts/ui-tests.test.ts

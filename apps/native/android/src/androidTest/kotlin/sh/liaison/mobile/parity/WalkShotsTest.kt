@@ -10,6 +10,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import java.io.File
 import kotlinx.serialization.json.buildJsonObject
@@ -73,13 +74,13 @@ class WalkShotsTest {
                 }
                 if (tap.startsWith("type:")) {
                     val (tag, text) = tap.removePrefix("type:").split(':', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
-                    val field = device.wait(Until.findObject(By.res(tag)), TAP_TIMEOUT_MS)
+                    val field = find(By.res(tag))
                     if (field == null) missed += "$name: $tag" else field.text = text
                     SystemClock.sleep(TAP_SETTLE_MS)
                     continue
                 }
                 val selector: BySelector = if (tap.startsWith("text:")) By.text(tap.removePrefix("text:")) else By.res(tap)
-                val found = device.wait(Until.findObject(selector), TAP_TIMEOUT_MS)
+                val found = find(selector)
                 if (found == null) missed += "$name: $tap" else found.click()
                 SystemClock.sleep(TAP_SETTLE_MS)
             }
@@ -90,7 +91,23 @@ class WalkShotsTest {
         assertTrue("taps not found: $missed", missed.isEmpty())
     }
 
+    /**
+     * The element, waited for; one below the fold (a long settings page) is scrolled to: the
+     * screen is swiped up a few times, then back down, before it counts as missing.
+     */
+    private fun find(selector: BySelector): UiObject2? {
+        device.wait(Until.findObject(selector), TAP_TIMEOUT_MS)?.let { return it }
+        val x = device.displayWidth / 2
+        val h = device.displayHeight
+        repeat(SCROLLS * 2) { i ->
+            if (i < SCROLLS) device.swipe(x, h * 3 / 4, x, h / 3, 20) else device.swipe(x, h / 3, x, h * 3 / 4, 20)
+            device.wait(Until.findObject(selector), 2_000L)?.let { return it }
+        }
+        return null
+    }
+
     private companion object {
+        const val SCROLLS = 5
         const val SETTLE_MS = 6_000L
         const val TAP_TIMEOUT_MS = 20_000L
         const val TAP_SETTLE_MS = 1_500L

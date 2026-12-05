@@ -46,7 +46,13 @@ struct LiaisonApp: App {
                 lockWindow.start()
                 model.start()
                 delegate.hub.attach(model)
-                network.start { [model] online in model.setOnline(online) }
+                // A stub launch that is offline by argument never hears the Mac's own network:
+                // the path monitor's first answer (online) would clear it a moment later.
+                if let forced = AppEnvironment.forcedNetwork {
+                    model.setOnline(forced)
+                } else {
+                    network.start { [model] online in model.setOnline(online) }
+                }
                 AppEnvironment.applyLaunchState(model)
             }
             .onOpenURL { url in model.open(link: url.absoluteString) }
@@ -138,7 +144,6 @@ enum AppEnvironment {
     static func applyLaunchState(_ model: AppModel) {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
-        if args.contains("-LiaisonStubOffline") { model.setOnline(false) }
         // `-LiaisonStubUpdateRequired`: the server answered 426 (the update screen).
         if args.contains("-LiaisonStubUpdateRequired") { model.handle(.clientUpdateRequired(minimum: nil)) }
         if let i = args.firstIndex(of: "-LiaisonStubTab"), i + 1 < args.count, let tab = AppTab(rawValue: args[i + 1]) {
@@ -167,6 +172,14 @@ enum AppEnvironment {
         #else
         return false
         #endif
+    }
+
+    /// `-LiaisonStubOffline` (Debug stub): the device network is down for the whole launch.
+    static var forcedNetwork: Bool? {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-LiaisonStubOffline") { return false }
+        #endif
+        return nil
     }
 
     /// Stub launches can force dark mode (`-LiaisonStubDark`, screenshots).

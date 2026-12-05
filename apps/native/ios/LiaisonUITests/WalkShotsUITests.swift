@@ -80,7 +80,29 @@ final class WalkShotsUITests: XCTestCase {
         }
         XCTAssertEqual(last, "done", "the run ended with: \(last)")
         // Screens reached by taps: `name=id1>id2>…`, separated by `;`.
-        for spec in (env["WALK_TAPS"] ?? "").split(separator: ";") {
+        runTaps(app, out, env["WALK_TAPS"] ?? "", mail: env["WALK_MAIL"])
+    }
+
+    /// The signed-out flows (join from an invitation, forgot password, the admins' two-step gate):
+    /// the app starts on its own sign-in screen, no session given, and `WALK_SIGNED_OUT_TAPS`
+    /// (same syntax as `WALK_TAPS`) drives it. Run on a fresh simulator.
+    func testSignedOutTaps() throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let out = env["WALK_OUT"], let taps = env["WALK_SIGNED_OUT_TAPS"], !out.isEmpty, !taps.isEmpty
+        else { throw XCTSkip("no WALK_OUT/WALK_SIGNED_OUT_TAPS: not a walk") }
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        Thread.sleep(forTimeInterval: 3)
+        runTaps(app, out, taps, mail: env["WALK_MAIL"])
+    }
+
+    /// `name=step>step;…`: a step taps an element by identifier (scrolled to when below the
+    /// fold), `type:<id>:<text>` types, `wait:<s>` waits, and `mail:<id>:<to>:link|code` types
+    /// the newest mail to `<to>`'s link (one carrying `token=`) or six-digit code, read from the
+    /// box's mail sink (`WALK_MAIL`, its Mailpit API origin over the tunnel).
+    private func runTaps(_ app: XCUIApplication, _ out: String, _ spec: String, mail: String?) {
+        for spec in spec.split(separator: ";") {
             let parts = spec.split(separator: "=", maxSplits: 1)
             guard parts.count == 2 else { continue }
             for step in parts[1].split(separator: ">") {
@@ -94,9 +116,19 @@ final class WalkShotsUITests: XCTestCase {
                     let typed = step.dropFirst(5).split(separator: ":", maxSplits: 1)
                     id = String(typed.first ?? "")
                     text = typed.count > 1 ? String(typed[1]) : ""
+                } else if step.hasPrefix("mail:") {
+                    let m = step.dropFirst(5).split(separator: ":").map(String.init)
+                    guard m.count == 3, let found = mailValue(mail, to: m[1], kind: m[2]) else {
+                        XCTFail("\(parts[0]): no mail value for \(step)")
+                        continue
+                    }
+                    id = m[0]
+                    text = found
                 }
                 let element = app.descendants(matching: .any)[id].firstMatch
                 if element.waitForExistence(timeout: 20) {
+                    var swipes = 0
+                    while !element.isHittable && swipes < 5 { app.swipeUp(); swipes += 1 }
                     element.tap()
                     if let text { element.typeText(text) }
                 } else {
@@ -107,5 +139,24 @@ final class WalkShotsUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 4)
             save(app, out, String(parts[0]))
         }
+    }
+
+    /// The newest sink mail to `to`: its link carrying `token=` (`link`) or its six-digit code.
+    private func mailValue(_ origin: String?, to: String, kind: String) -> String? {
+        guard let origin, let list = URL(string: "\(origin)/api/v1/search?query=to:\(to)&limit=1") else { return nil }
+        func json(_ url: URL) -> [String: Any]? {
+            guard let data = try? Data(contentsOf: url) else { return nil }
+            return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        }
+        for _ in 0..<10 {
+            if let id = ((json(list)?["messages"] as? [[String: Any]])?.first?["ID"] as? String),
+               let url = URL(string: "\(origin)/api/v1/message/\(id)"),
+               let body = json(url)?["Text"] as? String {
+                let pattern = kind == "code" ? #"\b\d{6}\b"# : #"https?://[^\s\]\)>"]*token=[^\s\]\)>"]+"#
+                if let r = body.range(of: pattern, options: .regularExpression) { return String(body[r]) }
+            }
+            Thread.sleep(forTimeInterval: 3)
+        }
+        return nil
     }
 }
