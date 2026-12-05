@@ -110,6 +110,9 @@ interface SwiftFrameListener {
 
     fun onHeight(height: Double)
 
+    /** The view drew nothing (true, after a settle) or drew again (false): [FrameSessionListener.onEmpty]. */
+    fun onEmpty(empty: Boolean)
+
     fun onMissingExport()
 
     fun onLoadFailed(message: String)
@@ -192,6 +195,7 @@ class SwiftFrameHost(
                 override fun onReady() = listener.onReady()
                 override fun onFirstRender() = listener.onFirstRender()
                 override fun onHeight(height: Double) = listener.onHeight(height)
+                override fun onEmpty(empty: Boolean) = listener.onEmpty(empty)
                 override fun onMissingExport() = listener.onMissingExport()
                 override fun onLoadFailed(message: String) = listener.onLoadFailed(message)
                 override fun onCloseRequested() = listener.onCloseRequested()

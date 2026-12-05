@@ -22,15 +22,20 @@ struct AppHostScreen: View {
             if controller.phase == .loading || controller.phase == .shown {
                 AppHostFrameView(controller: controller, pool: pool)
                     .id(attempt)
-                    .opacity(controller.phase == .shown ? 1 : 0)
-                    .accessibilityHidden(controller.phase != .shown)
+                    .opacity(controller.phase == .shown && !controller.empty ? 1 : 0)
+                    .accessibilityHidden(controller.phase != .shown || controller.empty)
                     .accessibilityIdentifier("apphost-frame")
             }
             switch controller.phase {
             case .loading:
                 ProgressView().accessibilityIdentifier("apphost-loading")
             case .shown:
-                EmptyView()
+                // The view drew nothing (a slot panel with nothing for this record): say so, calmly.
+                if controller.empty {
+                    EmptyState(
+                        title: "native.appHost.emptyTitle", systemImage: "tray",
+                        message: "native.appHost.emptyBody", id: "apphost-empty")
+                }
             case .failed:
                 ErrorState(
                     title: "native.appHost.loadFailedTitle", message: "native.appHost.loadFailedBody", id: "apphost-failed"
