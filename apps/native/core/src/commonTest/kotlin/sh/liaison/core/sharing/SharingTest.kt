@@ -123,4 +123,46 @@ class SharingTest {
         val e = runCatching { SharingClient(api).load(ShareResource.DASHBOARD, "x") }.exceptionOrNull()!!
         assertTrue(SharingClient.isForbidden(e))
     }
+
+    @Test
+    fun contactsKeepTheirMailboxGrantsAndNameTheMailbox() = runTest {
+        val server = FakeServer { s ->
+            when {
+                s.data.method == HttpMethod.Put -> json("""{"data":{"canManage":true,"dimensions":[],"orgAccess":"viewer","roles":[],"users":[]}}""")
+                s.path == "/api/mail/accounts" -> json("""{"data":[{"id":"m1","emailAddress":"support@x.example","displayName":"Support","allowedImageSenderDomains":[],"messagesSynced":0,"ownerType":"org","provider":"imap","syncStatus":"idle","unreadCount":0}]}""")
+                else -> json("""{"data":{"canManage":true,"dimensions":[{"key":"mail:inbox","value":"m1","role":"viewer"},{"key":"mail:inbox","value":"m9","role":"viewer"}],"orgAccess":"none","ownerUserId":"me","roles":[],"users":[{"userId":"u1","role":"editor"}]}}""")
+            }
+        }
+        val api = server.api(this).also { it.auth.saveSession("A0", "R0") }
+        val client = SharingClient(api)
+        val state = client.load(ShareResource.CONTACT, "c1")
+        assertEquals("me", state.ownerUserId)
+        assertEquals(DimensionLabel.Mailbox("Support"), ShareDraft.dimensionLabel(ShareResource.CONTACT, state.dimensions[0]))
+        assertEquals(DimensionLabel.SharedMailbox, ShareDraft.dimensionLabel(ShareResource.CONTACT, state.dimensions[1]))
+        assertEquals(DimensionLabel.Raw("mail:inbox = m1"), ShareDraft.dimensionLabel(ShareResource.COMPANY, state.dimensions[0]))
+        assertEquals(listOf("contacts.sharing.private", "contacts.sharing.orgView", "contacts.sharing.orgEdit"), ShareOptions.of(ShareResource.CONTACT).map { it.label })
+        val draft = ShareDraft(state).removeDimension("mail:inbox", "m9").setGeneral(ShareOptions.of(ShareResource.CONTACT)[1])
+        client.save(ShareResource.CONTACT, "c1", draft.current)
+        val put = server.seen.first { it.data.method == HttpMethod.Put }
+        assertEquals("/api/contacts/c1/sharing", put.path)
+        assertEquals("viewer", put.json["orgAccess"]!!.jsonPrimitive.content)
+        assertEquals(listOf("m1"), put.json["dimensions"]!!.jsonArray.map { it.jsonObject["value"]!!.jsonPrimitive.content })
+        assertEquals("editor", put.json["users"]!!.jsonArray.single().jsonObject["role"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun companiesUseTheirOwnRoutes() = runTest {
+        val server = FakeServer { s ->
+            if (s.data.method == HttpMethod.Put) json("""{"data":{"canManage":false,"dimensions":[],"orgAccess":"none","roles":[],"users":[]}}""")
+            else json("""{"data":{"canManage":false,"createdBy":"o1","dimensions":[],"orgAccess":"editor","roles":[{"roleId":"r1","role":"viewer"}],"users":[]}}""")
+        }
+        val api = server.api(this).also { it.auth.saveSession("A0", "R0") }
+        val state = SharingClient(api).load(ShareResource.COMPANY, "k1")
+        assertEquals("/api/contacts/companies/k1/sharing", server.seen.last().path)
+        assertFalse(state.canManage)
+        assertEquals(OrgAccess.EDITOR, state.orgAccess)
+        assertEquals("o1", state.ownerUserId)
+        SharingClient(api).save(ShareResource.COMPANY, "k1", state)
+        assertEquals(HttpMethod.Put, server.seen.first { it.path == "/api/contacts/companies/k1/sharing" && it.data.method == HttpMethod.Put }.data.method)
+    }
 }

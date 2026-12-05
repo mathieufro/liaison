@@ -196,10 +196,34 @@ final class CompanyDetailModelTests: XCTestCase {
         await model.start()
         XCTAssertEqual(model.company?.name, "Northwind Audio")
         XCTAssertEqual(model.suggestion?.id, "co-2")
-        model.keepSeparate(model.suggestion!)
+        let other = model.suggestion!
+        await model.keepSeparate(other)
         XCTAssertNil(model.suggestion)
+        XCTAssertEqual(model.keptApart, other)
+        // Undo: the pair is suggested again.
+        await model.keepSeparate(other, undo: true)
+        XCTAssertEqual(model.suggestion?.id, "co-2")
         XCTAssertEqual(model.portalPeople?.count, 1)
         model.stop()
+    }
+
+    func testAMergeKeepsTheEstablishedCompanyAndUndoMergesNothing() async {
+        let client = StubContactsClient()
+        let page = CompanyDetailModel(client: client, id: "co-1")
+        await page.start()
+        // Northwind Audio has the open deal and more people: it is kept, whichever page merges.
+        XCTAssertEqual(page.mergePlan?.keep.id, "co-1")
+        XCTAssertEqual(page.mergePlan?.away.id, "co-2")
+        page.startMerge()
+        XCTAssertNotNil(page.holding)
+        page.undoMerge()
+        XCTAssertNil(page.holding)
+        XCTAssertTrue(client.merges.isEmpty)
+        XCTAssertEqual(try? await client.mergeCandidates(for: "co-1", query: "north").map(\.id), ["co-2"])
+        _ = try? await client.mergeCompany("co-2", into: "co-1")
+        await page.load()
+        XCTAssertNil(page.suggestion)
+        page.stop()
     }
 
     func testThePortalPanelIsHiddenWithoutItsScope() async {

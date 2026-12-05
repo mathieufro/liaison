@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import Observation
 import SwiftUI
+@preconcurrency import LiaisonCore
 
 /// The companies list (charter `app-tab:contacts:company-list`): search, paging to the end,
 /// cached offline, refreshed on `kernel/company` events.
@@ -176,8 +177,17 @@ final class CompanyDetailModel {
     private(set) var company: CompanyDetail?
     private(set) var notFound = false
     private(set) var failure: CoreFailure?
-    private(set) var similar: [SimilarCompany] = []
-    private(set) var dismissedSimilar = Set<String>()
+    /// The companies this one looks like; the panel shows the first.
+    private(set) var duplicates: [SimilarCompany] = []
+    /// The first duplicate as read: its people and deal, and which company a merge keeps.
+    private(set) var duplicateOther: CompanyDetail?
+    /// "Merge into" waiting its few seconds with Undo: the company merged away and the one kept.
+    private(set) var holding: (away: String, keep: String)?
+    /// The pair just kept apart, for Undo.
+    private(set) var keptApart: SimilarCompany?
+    /// Set after a merge that kept the other company: the screen opens it.
+    private(set) var mergedInto: String?
+    private var holdTask: Task<Void, Never>?
     private(set) var activity: [ActivityItem] = []
     private(set) var activityNext: String?
     private(set) var activityUnavailable: [String] = []
@@ -217,6 +227,7 @@ final class CompanyDetailModel {
     func stop() {
         eventsTask?.cancel()
         eventsTask = nil
+        undoMerge()
     }
 
     func load() async {
@@ -225,7 +236,7 @@ final class CompanyDetailModel {
             company = fresh
             failure = nil
             notFound = false
-            similar = (try? await client.similarCompanies(to: fresh)) ?? []
+            await loadDuplicates()
             portalPeople = try? await client.fetchPortalPeople(companyId: id) ?? nil
             portalLog = try? await client.fetchPortalLog(companyId: id) ?? nil
             await loadActivity()
@@ -256,11 +267,80 @@ final class CompanyDetailModel {
         activityNext = page.nextBefore
     }
 
-    var suggestion: SimilarCompany? { similar.first { !dismissedSimilar.contains($0.id) } }
+    var suggestion: SimilarCompany? { duplicates.first }
 
-    func keepSeparate(_ other: SimilarCompany) {
-        dismissedSimilar.insert(other.id)
-        toast = ToastMessage(text: String(format: String(localized: "contacts.companies.keptSeparate"), other.name))
+    func loadDuplicates() async {
+        duplicates = (try? await client.companyDuplicates(of: id)) ?? []
+        duplicateOther = nil
+        if let first = duplicates.first { duplicateOther = try? await client.fetchCompany(id: first.id) }
+    }
+
+    private static func candidate(_ c: CompanyDetail) -> MergeCandidate {
+        MergeCandidate(id: c.id, name: c.name, domain: c.domain, hasOpenDeal: c.dealTitle != nil, peopleCount: Int64(c.peopleCount), createdAt: c.createdAt)
+    }
+
+    /// The company a duplicate merge keeps and the one it merges away (the core's rule, as on the web).
+    var mergePlan: (away: MergeCandidate, keep: MergeCandidate)? {
+        guard let company, let dup = duplicates.first else { return nil }
+        let here = Self.candidate(company)
+        let other = duplicateOther.map(Self.candidate)
+        let keep = CompanyMerge.shared.survivor(here: here, other: other)
+        let away = keep.id == here.id ? (other ?? MergeCandidate(id: dup.id, name: dup.name, domain: nil, hasOpenDeal: false, peopleCount: 0, createdAt: nil)) : here
+        return (away, keep)
+    }
+
+    /// "Merge into": held a few seconds with Undo, then merged; leaving the page merges nothing.
+    func startMerge() {
+        guard holding == nil, let plan = mergePlan else { return }
+        keptApart = nil
+        holding = (plan.away.name, plan.keep.name)
+        holdTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(CompanyMerge.shared.HOLD_MS))
+            guard !Task.isCancelled, let self else { return }
+            await self.merge(away: plan.away, keep: plan.keep)
+        }
+    }
+
+    func undoMerge() {
+        holdTask?.cancel()
+        holdTask = nil
+        holding = nil
+    }
+
+    private func merge(away: MergeCandidate, keep: MergeCandidate) async {
+        defer { holding = nil }
+        var done = false
+        if await write("contacts.companies.mergeFailed", { () throws(CoreFailure) in
+            done = try await client.mergeCompany(away.id, into: keep.id)
+        }) {
+            guard done else {
+                toast = ToastMessage(text: String(localized: "native.appSettings.pending"))
+                return
+            }
+            toast = ToastMessage(text: String(format: String(localized: "contacts.companies.mergeDone"), away.name, keep.name))
+            if keep.id == id { await load() } else { mergedInto = keep.id }
+        }
+    }
+
+    /// "Keep them separate" (and its Undo): the pair is no longer suggested.
+    func keepSeparate(_ other: SimilarCompany, undo: Bool = false) async {
+        var done = false
+        if await write("contacts.companies.notSameFailed", { () throws(CoreFailure) in
+            done = try await client.keepCompaniesApart(id, other.id, undo: undo)
+        }) {
+            guard done else {
+                toast = ToastMessage(text: String(localized: "native.appSettings.pending"))
+                return
+            }
+            if undo {
+                keptApart = nil
+                await loadDuplicates()
+            } else {
+                keptApart = other
+                duplicates.removeAll { $0.id == other.id }
+                duplicateOther = nil
+            }
+        }
     }
 
     private func write(_ failedKey: String.LocalizationValue, _ body: () async throws(CoreFailure) -> Void) async -> Bool {
@@ -340,11 +420,29 @@ private struct CompanyDetailBody: View {
     @State private var addingPerson = false
     @State private var confirmDelete = false
     @State private var confirmEndPortal = false
+    @State private var sharing = false
+    @State private var shareModel: ShareSheetModel?
 
     var body: some View {
         content
             .toast($model.toast)
             .toolbar { toolbar }
+            .shareSheet(isPresented: $sharing) {
+                if let shareModel, let company = model.company {
+                    ShareSheetView(
+                        title: String(format: String(localized: "contacts.companies.shareTitle"), company.name), model: shareModel,
+                        offline: app.isOffline, selfId: app.meId, copyLink: nil
+                    ) {
+                        sharing = false
+                        Task { await model.load() }
+                    }
+                }
+            }
+            .onChange(of: model.mergedInto) { _, kept in
+                guard let kept else { return }
+                dismiss()
+                app.push(.company(id: kept))
+            }
             .sheet(isPresented: $addingPerson) {
                 if let client = app.client {
                     AddPersonSheet(client: client.contacts) { person in await model.addPerson(person) }
@@ -424,20 +522,47 @@ private struct CompanyDetailBody: View {
 
     @ViewBuilder
     private func overview(_ company: CompanyDetail) -> some View {
-        if let other = model.suggestion {
+        if let holding = model.holding {
+            Section {
+                HStack {
+                    Text(String(format: String(localized: "contacts.companies.mergeHolding"), holding.away, holding.keep))
+                    Spacer()
+                    Button("contacts.companies.undo") { model.undoMerge() }
+                        .buttonStyle(.borderless)
+                        .accessibilityIdentifier("company-merge-undo")
+                }
+                .accessibilityIdentifier("company-merge-holding")
+            }
+        } else if let kept = model.keptApart {
+            Section {
+                HStack {
+                    Text(String(format: String(localized: "contacts.companies.keptSeparate"), kept.name))
+                    Spacer()
+                    Button("contacts.companies.undo") { Task { await model.keepSeparate(kept, undo: true) } }
+                        .buttonStyle(.borderless)
+                        .accessibilityIdentifier("company-kept-undo")
+                }
+                .accessibilityIdentifier("company-kept")
+            }
+        } else if let other = model.suggestion {
             Section {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(String(format: String(localized: "contacts.companies.duplicateTitle"), other.name)).font(.headline)
                     Text(Self.reasonKey(other.reason)).font(.subheadline).foregroundStyle(.secondary)
-                    HStack {
-                        NavigationLink(value: AppDestination.company(id: other.id)) {
-                            Text(String(format: String(localized: "native.contacts.openCompany"), other.name))
-                        }
-                        .accessibilityIdentifier("company-duplicate-open")
+                    NavigationLink(value: AppDestination.company(id: other.id)) {
+                        Text(Self.otherLine(other, model.duplicateOther))
                     }
-                    Button("contacts.companies.keepSeparate") { model.keepSeparate(other) }
-                        .buttonStyle(.borderless)
-                        .accessibilityIdentifier("company-keep-separate")
+                    .accessibilityIdentifier("company-duplicate-open")
+                    HStack(spacing: 16) {
+                        Button(String(format: String(localized: "contacts.companies.mergeInto"), model.mergePlan?.keep.name ?? company.name)) { model.startMerge() }
+                            .buttonStyle(.borderless)
+                            .disabled(model.busy)
+                            .accessibilityIdentifier("company-duplicate-merge")
+                        Button("contacts.companies.keepSeparate") { Task { await model.keepSeparate(other) } }
+                            .buttonStyle(.borderless)
+                            .disabled(model.busy)
+                            .accessibilityIdentifier("company-keep-separate")
+                    }
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("company-duplicate")
@@ -502,11 +627,16 @@ private struct CompanyDetailBody: View {
     }
 
     static func reasonKey(_ reason: String) -> LocalizedStringKey {
-        switch reason {
-        case "domain": "contacts.companies.duplicateSameDomain"
-        case "name": "contacts.companies.duplicateSameName"
-        default: "contacts.companies.duplicateBoth"
-        }
+        LocalizedStringKey(DuplicateSignal.companion.of(wire: reason).reasonKey)
+    }
+
+    /// "{name}: 3 people · Spring order" once the other company is read, else its name.
+    static func otherLine(_ other: SimilarCompany, _ detail: CompanyDetail?) -> String {
+        guard let detail else { return other.name }
+        let people = detail.peopleCount == 1
+            ? String(localized: "contacts.companies.personOne")
+            : String(format: String(localized: "contacts.companies.personMany"), "\(detail.peopleCount)")
+        return "\(other.name): \(people) · \(detail.dealTitle ?? String(localized: "contacts.companies.noOpenDeal"))"
     }
 
     static func visibilityKey(_ v: ContactVisibility) -> LocalizedStringKey {
@@ -530,6 +660,19 @@ private struct CompanyDetailBody: View {
         if model.company != nil {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
+                    Button("contacts.sharing.share", systemImage: "person.2") {
+                        if let client = app.client {
+                            shareModel = ShareSheetModel(service: client.contacts.sharing, resource: .company, id: model.id)
+                            sharing = true
+                        }
+                    }
+                    .accessibilityIdentifier("company-share")
+                    if let company = model.company {
+                        NavigationLink(value: AppDestination.mergeCompany(id: company.id)) {
+                            Label("contacts.companies.mergeWith", systemImage: "arrow.triangle.merge")
+                        }
+                        .accessibilityIdentifier("company-merge")
+                    }
                     Button("native.contacts.deleteCompany", systemImage: "trash", role: .destructive) { confirmDelete = true }
                         .accessibilityIdentifier("company-delete")
                 } label: {
