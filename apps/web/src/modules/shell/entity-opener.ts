@@ -123,7 +123,12 @@ export async function openEntity(
     openTab({
       type: target.tabType,
       entityId: target.entityId,
-      label: target.label ?? defaultLabel ?? reg?.resolveLabel?.(target.entityId) ?? reg?.defaultLabel ?? target.tabType,
+      label:
+        target.label ??
+        defaultLabel ??
+        reg?.resolveLabel?.(target.entityId) ??
+        reg?.defaultLabel ??
+        target.tabType,
       routePath: options?.routePath ?? target.routePath,
     })
   } else {

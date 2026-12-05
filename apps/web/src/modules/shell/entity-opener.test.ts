@@ -127,11 +127,18 @@ describe("entity opener registry", () => {
       localType: "project",
       resolveLabel: (id) => (id === "known" ? "Japan dealer onboarding" : undefined),
     })
-    registerEntityOpener("projects", "project", (_api, id) => ({ tabType: "projects:project", entityId: id }))
+    registerEntityOpener("projects", "project", (_api, id) => ({
+      tabType: "projects:project",
+      entityId: id,
+    }))
     await openEntity(mockApi, "projects", "project", "known")
-    expect(openTabMock).toHaveBeenLastCalledWith(expect.objectContaining({ entityId: "known", label: "Japan dealer onboarding" }))
+    expect(openTabMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ entityId: "known", label: "Japan dealer onboarding" }),
+    )
     await openEntity(mockApi, "projects", "project", "other")
-    expect(openTabMock).toHaveBeenLastCalledWith(expect.objectContaining({ entityId: "other", label: "Project" }))
+    expect(openTabMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ entityId: "other", label: "Project" }),
+    )
   })
 
   it("routes an app detail-panel entity through the generic detail tab", async () => {
