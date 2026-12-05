@@ -177,7 +177,7 @@
     "openSystemSettings": "Ouvrir les réglages du système",
     "notificationsOn": "Les notifications sont activées sur cet appareil.",
     "notificationsOff": "Les notifications sont désactivées sur cet appareil. Activez-les dans les réglages du système.",
-    "twoFactorOff": "L'authentification à deux facteurs est désactivée. Vous pouvez l'activer dans Liaison sur le web.",
+    "twoFactorOff": "L'authentification à deux facteurs est désactivée. Configurez-la avec une application d'authentification.",
     "signOutTitle": "Se déconnecter de {{host}} ?",
     "signOutBody": "Cet appareil oublie votre session sur ce serveur. Vos données restent sur le serveur."
   },
