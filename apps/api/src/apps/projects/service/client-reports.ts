@@ -15,6 +15,13 @@ import { sql as drizzleSql } from "drizzle-orm"
 import { kernelRel, projectsRel } from "~/apps/projects/schema-refs"
 import { extractRows, type RlsClient } from "~/db"
 import { UUID_RE } from "~/lib/uuid"
+import {
+  describeStop,
+  evaluateSendGuard,
+  isPinnedSendGuard,
+  type SendGuardVerdict,
+  withoutThirdParty,
+} from "~/modules/mail/send-guard"
 import { ProjectsServiceError } from "./statuses"
 
 /** The share kinds a section may belong to: the per-project kinds of the portal. */
@@ -688,6 +695,21 @@ export function reportText(sections: ReportSection[]): string {
 }
 
 /**
+ * Why the check stopped the report's send, for the person who approved it: the report stays a
+ * draft. A reply or a bounce closes the card (approving the same text again cannot pass); an
+ * automatic reply or a check that could not run returns it to pending.
+ */
+function reportStopMessage(verdict: SendGuardVerdict, r: { project_name: string }): string {
+  const v = withoutThirdParty(verdict)
+  const what = `The report on ${r.project_name} was not sent and stays a draft.`
+  if (v.state === "held") {
+    const until = v.holdUntil ? ` until ${v.holdUntil.slice(0, 10)} UTC` : ""
+    return `${what} ${v.who ?? "The client"} sent an automatic reply, so it is held${until}. The request is back to pending. Next: approve it again after that date.`
+  }
+  return `${what} ${describeStop(v, "approved")}`
+}
+
+/**
  * Writes what goes out (once), mails it, then marks it sent. Runs only as a person's act:
  * the approved re-entry of an agent's card (`approverId`), or a person's own click.
  */
@@ -729,6 +751,22 @@ export async function clientReportSend(
         "SEND_GUARD_MISMATCH",
         `The report on ${r.project_name} no longer matches the card that was approved (its text or its recipient changed). Nothing was sent. Next: send it again for a new decision.`,
       )
+  }
+  // The card's pinned check, read again now, before anything is written or mailed (as every
+  // guarded send does): the client's newer mail, a bounce or an automatic reply stops it.
+  if (isPinnedSendGuard(guard)) {
+    const verdict = await evaluateSendGuard({
+      orgId: b.orgId,
+      guard,
+      recipients: [ready.recipient.email],
+      at: "send",
+    })
+    if (verdict.state !== "clear") {
+      refuse(409, `SEND_GUARD_${verdict.state.toUpperCase()}`, reportStopMessage(verdict, r), {
+        guard: withoutThirdParty(verdict),
+        ...(verdict.final ? { final: true } : {}),
+      })
+    }
   }
   await b.tx.execute(drizzleSql`
     UPDATE ${projectsRel("client_reports")}
