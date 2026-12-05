@@ -540,6 +540,8 @@ fun MakeTransparentDialog(
             }
         },
         confirmButton = {
+            // The dialog's buttons sit outside its text: their tags need the window's switch too.
+            androidx.compose.foundation.layout.Box(Modifier.sheetTags()) {
             TextButton(
                 enabled = !busy && mailbox.status == MailboxStatus.UNLOCKED && (resume || code.length == 6),
                 onClick = {
@@ -572,6 +574,7 @@ fun MakeTransparentDialog(
                 },
                 modifier = Modifier.testTag(MailboxKeysTags.TRANSPARENT_CONFIRM),
             ) { Text(stringResource(if (resume) R.string.mail_encryption_finishTransparent else R.string.mail_encryption_makeTransparent)) }
+            }
         },
         dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.kernel_common_cancel)) } },
     )
