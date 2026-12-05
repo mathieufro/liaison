@@ -130,6 +130,26 @@ final class ThreadModelTests: XCTestCase {
         XCTAssertFalse(model.messages.contains { $0.id == "other" })
     }
 
+    /// An agent reply arrives twice (persist-agent-turn: the outbox copy without the turn races
+    /// the low-latency copy with it): the turn is kept whichever copy lands last.
+    func testAnAgentReplyArrivingTwiceKeepsItsTurn() async {
+        let model = await opened([msg("m1")])
+        let turn = #"{"turnId":"t-1","timeline":[{"kind":"text","text":"**Done**"}]}"#
+        func reply(_ id: String, _ metadata: String) -> ChatMessage {
+            var m = msg(id, minutesAgo: 0, text: "**Done**")
+            m.authorType = "agent"
+            m.metadataJSON = metadata
+            return m
+        }
+        await model.apply(.messageCreated(reply("a1", turn)))
+        await model.apply(.messageCreated(reply("a1", #"{"agentAuthorLabel":"x"}"#)))
+        XCTAssertTrue(model.messages.first { $0.id == "a1" }!.carriesTimeline, "the thin copy does not drop the turn")
+        await model.apply(.messageCreated(reply("a2", #"{"agentAuthorLabel":"x"}"#)))
+        await model.apply(.messageCreated(reply("a2", turn)))
+        XCTAssertTrue(model.messages.first { $0.id == "a2" }!.carriesTimeline, "the turn replaces the thin copy")
+        XCTAssertEqual(model.messages.filter { $0.id == "a2" }.count, 1)
+    }
+
     /// P3T-10: a quote travels by reference. The quoted words never enter the new
     /// message's text; a bar shows it and can remove it.
     func testQuoteIsAReferenceNotCopiedText() async {
