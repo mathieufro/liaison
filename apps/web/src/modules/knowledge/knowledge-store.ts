@@ -422,6 +422,27 @@ export async function knowledgeSocketConnected(): Promise<void> {
   )
 }
 
+/**
+ * Someone's autosave of a page (its `saved` frame: the update event of a burst of
+ * autosaves is coalesced to one a minute). A page open here and older than that save is
+ * read again; its view takes the newer revision as it takes any save. Nothing else
+ * (the tree, the home feed) moves for it.
+ */
+export async function knowledgePageSaved(
+  data: { id?: string; revision?: number } | null,
+): Promise<void> {
+  const id = data?.id
+  const open = id ? openPages.get(id) : undefined
+  if (!id || !open) return
+  const held = knowledgeStore.documentsById[id]?.revision
+  if (typeof held === "number" && typeof data?.revision === "number" && held >= data.revision)
+    return
+  const fresh = (await getKnowledgeDocument(open.api, id).catch(
+    () => null,
+  )) as KnowledgeDocument | null
+  if (fresh && openPages.has(id)) setKnowledgeStore("documentsById", id, fresh)
+}
+
 export function getPulseUpdated(id: string): boolean {
   return knowledgeStore.pulseUpdatedIds[id] === true
 }

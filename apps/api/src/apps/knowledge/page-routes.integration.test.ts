@@ -16,6 +16,7 @@ import { app } from "~/app"
 import { knowledgeRel } from "~/apps/knowledge/schema-refs"
 import { extractRows } from "~/db"
 import { withPrivilegedDb } from "~/db/privileged"
+import { type AppEvent, onEvent } from "~/infra/events/event-bus"
 import { initializedOrgRuntimes } from "~/modules/apps/app-registries"
 import * as minimal from "~/seed/tiers/minimal"
 import { createTestOrg } from "~/tests/helpers/org"
@@ -261,6 +262,32 @@ describe("autosave PATCH", () => {
     await patch(doc.id, "mine", `?autosave=1&session=${s}`)
     await patch(doc.id, "mine again", `?autosave=1&session=${s}&fresh=1`)
     expect((await rows(doc.id)).map((r) => r.body)).toEqual(["start", "mine", "mine again"])
+  })
+
+  it("each autosave that stores a text tells the page's open views at once", async () => {
+    // The update event of a burst of autosaves is coalesced to one a minute: a view with
+    // the page open hears of each save from its own ephemeral frame (id and revision).
+    const frames: AppEvent[] = []
+    onEvent(
+      async (e) => {
+        if (e.ephemeral && e.app === "knowledge" && e.action === "saved") frames.push(e)
+      },
+      { delivery: "per-replica" },
+    )
+    const doc = await page()
+    const s = crypto.randomUUID()
+    const revisions: number[] = []
+    for (const body of ["a", "ab", "ab", "abc"])
+      revisions.push((await patch(doc.id, body, `?autosave=1&session=${s}`)).revision)
+    const mine = () => frames.filter((f) => (f.data as { id: string }).id === doc.id)
+    for (let i = 0; i < 50 && mine().length < 3; i++) await Bun.sleep(100)
+    // The save of the stored text ("ab" again) stores nothing and says nothing.
+    expect(mine().map((f) => (f.data as { revision: number }).revision)).toEqual([
+      revisions[0],
+      revisions[1],
+      revisions[3],
+    ])
+    expect(mine().every((f) => f.orgId === orgId && f.entity === "document")).toBe(true)
   })
 
   it("an autosave of the stored text keeps the revision", async () => {

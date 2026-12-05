@@ -39,11 +39,20 @@ async function api<T>(env: Env, token: string, method: string, path: string, bod
   return { status: res.status, data: ((await res.json()) as { data: T }).data }
 }
 
-/** Everything the browser received: response bodies and WebSocket frames. */
+/**
+ * Everything the browser received: response bodies and WebSocket frames. A body is read
+ * once its request finished: a response still streaming has no end to wait for (the read
+ * hung until the test timed out, seen on a loaded machine).
+ */
 function recordTraffic(page: Page): () => Promise<string> {
   const pending: Array<Promise<string>> = []
-  page.on("response", (res) => {
-    pending.push(res.text().catch(() => ""))
+  page.on("requestfinished", (req) => {
+    pending.push(
+      req
+        .response()
+        .then((res) => res?.text() ?? "")
+        .catch(() => ""),
+    )
   })
   page.on("websocket", (ws) => {
     ws.on("framereceived", (frame) => {

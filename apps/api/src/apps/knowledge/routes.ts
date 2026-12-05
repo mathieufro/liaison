@@ -28,6 +28,7 @@ import {
   requireCollectionsScope,
   updateKnowledgeCollection,
 } from "~/apps/knowledge/collections"
+import { announceAutosave } from "~/apps/knowledge/event-coalesce"
 import {
   attachSyncedSourceApp,
   federatedKnowledgeSearch,
@@ -262,6 +263,9 @@ knowledgeRoutes.patch(
       const doc = await withRequestRls(c, (tx) =>
         updateKnowledgeDocument(tx, input, actor, [], autosave ?? {}),
       )
+      // Committed: the page's open views hear of it now, not with the coalesced event.
+      if (autosave && doc.revision !== input.revision)
+        announceAutosave(actor.orgId, actor.userId, id, doc.revision)
       return success(c, doc)
     } catch (err) {
       // Writes against rows the actor cannot read must also zero-knowledge.
