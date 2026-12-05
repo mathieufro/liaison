@@ -4,7 +4,6 @@ package sh.liaison.core.projects
 import java.lang.reflect.Modifier
 import kotlin.coroutines.Continuation
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import sh.liaison.core.api.ApiError
 
@@ -18,10 +17,12 @@ class ProjectsClientThrowsTest {
     @Test
     fun everyPublicSuspendFunctionDeclaresTheApiFailure() {
         val suspending = ProjectsClient::class.java.declaredMethods.filter {
-            Modifier.isPublic(it.modifiers) && it.parameterTypes.lastOrNull() == Continuation::class.java
+            // Public in Kotlin: an `internal` function compiles to a public method whose name carries `$`.
+            Modifier.isPublic(it.modifiers) && !it.isSynthetic && '$' !in it.name &&
+                it.parameterTypes.lastOrNull() == Continuation::class.java
         }
         assertTrue(suspending.size >= 20, "found ${suspending.size} suspend functions")
-        val undeclared = suspending.filter { m -> m.exceptionTypes.none { it == ApiError::class.java } }.map { it.name }.sorted()
-        assertEquals(emptyList(), undeclared, "suspend functions Swift calls without a declared ApiError")
+        val undeclared = suspending.filter { m -> m.exceptionTypes.none { it == ApiError::class.java } }.map { m -> "${m.name}${m.exceptionTypes.map { it.simpleName }}" }.sorted()
+        assertTrue(undeclared.isEmpty(), "suspend functions Swift calls without a declared ApiError: $undeclared")
     }
 }
