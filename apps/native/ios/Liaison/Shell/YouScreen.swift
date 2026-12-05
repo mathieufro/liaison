@@ -288,10 +288,7 @@ struct YouPageScreen: View {
         case .notifications: NotificationSettingsScreen(push: model.push)
         case .security: SecuritySettingsScreen(model: model, lock: lock)
         case .appSettings:
-            AppSettingsAppsScreen(
-                makeService: { AppSettingsServices.make(model.client) },
-                isOffline: { [weak model] in model?.isOffline ?? false },
-                addOns: model.addOns, app: model)
+            AppSettingsAppsScreen(addOns: model.addOns)
         case .servers: ServersScreen(model: model)
         case .about: AboutScreen(host: model.current?.origin)
         }

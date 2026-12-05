@@ -159,4 +159,20 @@ final class AppSettingsUITests: XCTestCase {
         XCTAssertTrue(element(app, "conn.connectors").waitForExistence(timeout: 10), "Connectors shows in the detail")
         XCTAssertFalse(element(app, "app-settings-app-tickets").exists, "App settings is gone from the detail")
     }
+
+    /// iPad: with an app's settings section open, a view chosen in You > Apps shows in the detail
+    /// (P8-F57: the App settings page and section, pushed as views, stayed over it).
+    func testAnAppsViewReplacesAnOpenSettingsSectionOnTheIPad() throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("list and detail side by side: iPad") }
+        let app = launch()
+        openSection(app, "tickets", "signature")
+        let apps = scrollTo(app, "you.row.apps")
+        XCTAssertTrue(apps.waitForExistence(timeout: 5))
+        apps.tap()
+        let view = element(app, "addons-index-view-/parity-fixture/calls")
+        XCTAssertTrue(view.waitForExistence(timeout: 10))
+        view.tap()
+        XCTAssertTrue(app.navigationBars["Host calls"].waitForExistence(timeout: 10), "the add-on view shows in the detail")
+        XCTAssertFalse(element(app, "app-settings-section-screen-signature").exists, "the section is gone from the detail")
+    }
 }

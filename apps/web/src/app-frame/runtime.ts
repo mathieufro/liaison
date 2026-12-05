@@ -155,6 +155,14 @@ export function applyAppearance(root: HTMLElement, theme: unknown, fontScale?: u
   }
 }
 
+/**
+ * Whether the view drew nothing in [root]: no element and no text (a slot panel that shows only
+ * when it has something, still empty). The host may then say so instead of a blank screen.
+ */
+export function contentEmpty(root: Element): boolean {
+  return root.firstElementChild === null && (root.textContent ?? "").trim() === ""
+}
+
 export function startFrameRuntime(win: Window & typeof globalThis = window): void {
   const parent = win.parent
   // On its own origin the frame speaks to its org's page only: posts carry that
@@ -658,8 +666,19 @@ export function startFrameRuntime(win: Window & typeof globalThis = window): voi
       }
       return createComponent(component as solid.Component<Record<string, FrameProp>>, props)
     }, root)
-    const report = () => send({ kind: "height", height: win.document.documentElement.scrollHeight })
+    let lastEmpty: boolean | null = null
+    const report = () => {
+      lastEmpty = contentEmpty(root)
+      send({ kind: "height", height: win.document.documentElement.scrollHeight, empty: lastEmpty })
+    }
     new win.ResizeObserver(report).observe(win.document.documentElement)
+    // A view that draws its first element (or removes its last) may not change the page's
+    // height (a full-screen frame): the host still hears that it is no longer empty.
+    if (typeof win.MutationObserver === "function") {
+      new win.MutationObserver(() => {
+        if (contentEmpty(root) !== lastEmpty) report()
+      }).observe(root, { childList: true, characterData: true, subtree: true })
+    }
     report()
   }
 

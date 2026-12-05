@@ -44,13 +44,30 @@ export const NATIVE_HOST_PAGE_POLICY =
   "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src 'self'; connect-src 'none'; img-src 'none'; form-action 'none'; base-uri 'none'"
 
 /**
+ * The web theme's text sizes (styles/theme.css `--text-*`), in px. A px token does not follow
+ * the root size, so a native frame scales each one itself (a guard test reads theme.css).
+ */
+export const NATIVE_FRAME_TEXT_TOKENS: Readonly<Record<string, number>> = {
+  xs: 11,
+  sm: 12.5,
+  base: 13.5,
+  lg: 15,
+  xl: 18,
+  "2xl": 22,
+}
+
+/**
  * What a native frame adds to the web stylesheet: the page under it is the native screen
  * (transparent, sized to its content, so an inline card or a settings block takes the native
  * surface), and its text follows the system text size (`--liaison-font-scale`, set by the frame
- * runtime from `appearance`): the root size scales every `rem`, the body its base 13.5px.
+ * runtime from `appearance`): the root size scales every `rem`, the theme's px text tokens
+ * (`text-xs` .. `text-2xl`) are scaled one by one, and the body takes its base 13.5px.
  */
 export const NATIVE_FRAME_CSS = [
   "html{font-size:calc(100% * var(--liaison-font-scale, 1))}",
+  `:root{${Object.entries(NATIVE_FRAME_TEXT_TOKENS)
+    .map(([name, px]) => `--text-${name}:calc(${px}px * var(--liaison-font-scale, 1))`)
+    .join(";")}}`,
   "body{background-color:transparent;min-height:0;font-size:calc(13.5px * var(--liaison-font-scale, 1))}",
 ].join("\n")
 
