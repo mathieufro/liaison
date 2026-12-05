@@ -1,0 +1,6 @@
+{
+  "key": {
+    "kernel.homeKind.vies_wait.one": "vente en attente de la vérification de son numéro de TVA",
+    "kernel.homeKind.vies_wait.other": "ventes en attente de la vérification de leur numéro de TVA"
+  }
+}

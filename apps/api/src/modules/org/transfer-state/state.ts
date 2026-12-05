@@ -466,10 +466,21 @@ export async function initOrgTransferSync(): Promise<void> {
   await orgTransferView.refresh()
 }
 
-/** Stop the ticker (tests). */
+/**
+ * Stop the ticker and the broadcast listener (tests, the operator CLI). Undoes
+ * `initOrgTransferSync` whole, so a later call starts it again: stopped with the
+ * listener left on and `syncStarted` still set, the next init in the same process
+ * (a later file of a test batch) silently ran with no ticker at all.
+ */
 export function stopOrgTransferSync(): void {
   if (ticker) clearInterval(ticker)
   ticker = null
+  if (!syncStarted) return
+  syncStarted = false
+  redisSub.off("message", onOrgTransferBroadcast)
+  void redisSub
+    .unsubscribe(ORG_TRANSFER_CHANGED)
+    .catch((err) => log.warn({ err }, "org transfer state unsubscribe failed"))
 }
 
 // ── The writer (the move's driver, the operator CLI, the resolver) ───────────

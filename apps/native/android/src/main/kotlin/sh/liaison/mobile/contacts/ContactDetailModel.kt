@@ -18,12 +18,6 @@ import kotlinx.coroutines.withContext
 import sh.liaison.core.api.ApiError
 import sh.liaison.core.contract.AddTrustedSenderRequest
 import sh.liaison.core.contract.ListAdminUsersDataItemRolesItem
-import sh.liaison.core.contract.GetContactSharingData
-import sh.liaison.core.contract.ListCompaniesDataItemOrgAccess
-import sh.liaison.core.contract.SetCompanySharingRequest
-import sh.liaison.core.contract.SetCompanySharingRequestDimensionsItem
-import sh.liaison.core.contract.SetCompanySharingRequestRolesItem
-import sh.liaison.core.contract.SetCompanySharingRequestUsersItem
 import sh.liaison.core.contract.GetCompanyActivityDataItemsItem
 import sh.liaison.core.contract.GetCompanyActivityDataUnavailableItem
 import sh.liaison.core.contract.ListContactAddressesDataItem
@@ -206,31 +200,6 @@ class ContactDetailModel(
             api.removeTrustedSender(entry.id)
             _state.update { s -> s.copy(trusted = s.trusted.filterNot { it.id == entry.id }) }
         })
-
-    /** The contact's sharing, for the Share sheet (null: not readable). */
-    suspend fun sharing(): GetContactSharingData? =
-        try {
-            api.getContactSharing(contactId)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: ApiError) {
-            null
-        }
-
-    /** Sets who in the organization sees it; the people, roles and dimensions it is shared with stay. */
-    fun setOrgAccess(current: GetContactSharingData, access: ListCompaniesDataItemOrgAccess, done: () -> Unit) =
-        write({
-            api.setContactSharing(
-                contactId,
-                SetCompanySharingRequest(
-                    dimensions = current.dimensions.map { SetCompanySharingRequestDimensionsItem(it.key, it.role, it.value) },
-                    orgAccess = access,
-                    roles = current.roles.map { SetCompanySharingRequestRolesItem(it.role, it.roleId) },
-                    users = current.users.map { SetCompanySharingRequestUsersItem(it.role, it.userId) },
-                ),
-            )
-            _state.update { s -> s.copy(contact = s.contact?.copy(orgAccess = access)) }
-        }, after = { done() })
 
     fun delete() =
         write({

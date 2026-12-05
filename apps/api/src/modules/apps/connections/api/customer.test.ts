@@ -25,6 +25,7 @@ import { apiConnectorRoutes } from "~/modules/apps/connections/api/routes.test-h
 import { upsertAdapterRow } from "~/modules/apps/connections/api/store"
 import { createCredentialConnection } from "~/modules/apps/connections/service"
 import { ensureAppsForOrg } from "~/modules/apps/init"
+import { stopOrgTransferSync } from "~/modules/org/transfer-state/state"
 import { createScope } from "~/modules/permissions/types"
 import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
 
@@ -537,6 +538,10 @@ describe("GET /api/api-connector/customer: privileged pool use", () => {
       if (/^\/c\/w\d$/.test(url.pathname)) return json({ tier: "gold" })
       return json({ data: [{ id: "x1" }] })
     }) as typeof fetch)
+    // The org-transfer ticker (started by any earlier file of the batch that booted the app)
+    // reads every second on a privileged slot of its own; landing beside the card's audit
+    // write it made the peak 2. The count is the card's alone.
+    stopOrgTransferSync()
     PrivilegedDbTestAccess.usePool({ db: small.db, acquireTimeoutMs: 5_000 })
     PrivilegedDbTestAccess.resetPeak()
     let r: Awaited<ReturnType<typeof customer>>

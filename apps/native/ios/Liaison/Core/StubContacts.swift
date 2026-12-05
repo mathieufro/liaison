@@ -271,10 +271,37 @@ final class StubContactsClient: ContactsClient {
         try gate("unlinkPeople")
     }
 
-    func similarCompanies(to company: CompanyDetail) async throws(CoreFailure) -> [SimilarCompany] {
-        try gate("similarCompanies")
-        return company.id == "co-1" ? [SimilarCompany(id: "co-2", name: "Northwind", reason: "both")] : []
+    /// Pairs kept apart and merges, for the tests.
+    private(set) var keptApart: [String] = []
+    private(set) var merges: [(String, String)] = []
+
+    func companyDuplicates(of id: String) async throws(CoreFailure) -> [SimilarCompany] {
+        try gate("companyDuplicates")
+        guard id == "co-1", !keptApart.contains("co-2"), companies.contains(where: { $0.id == "co-2" }) else { return [] }
+        return [SimilarCompany(id: "co-2", name: "Northwind", reason: "same_name_and_domain")]
     }
+
+    func keepCompaniesApart(_ id: String, _ otherId: String, undo: Bool) async throws(CoreFailure) -> Bool {
+        try gate("keepCompaniesApart")
+        if undo { keptApart.removeAll { $0 == otherId } } else { keptApart.append(otherId) }
+        return true
+    }
+
+    func mergeCompany(_ sourceId: String, into targetId: String) async throws(CoreFailure) -> Bool {
+        try gate("mergeCompany")
+        merges.append((sourceId, targetId))
+        companies.removeAll { $0.id == sourceId }
+        return true
+    }
+
+    func mergeCandidates(for id: String, query: String) async throws(CoreFailure) -> [CompanyRow] {
+        try gate("mergeCandidates")
+        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !q.isEmpty else { return [] }
+        return companies.filter { $0.id != id && $0.name.lowercased().contains(q) }
+    }
+
+    let sharing: SharingService = StubSharingService(canManage: true)
 
     func deleteCompany(id: String) async throws(CoreFailure) {
         try gate("deleteCompany")

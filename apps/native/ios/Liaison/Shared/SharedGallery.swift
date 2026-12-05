@@ -45,7 +45,8 @@ enum SharedSamples {
             orgAccess: .viewer, variant: nil,
             users: [UserShare(userId: "u1", role: .editor, name: nil), UserShare(userId: "u2", role: .viewer, name: nil)],
             roles: [RoleShare(roleId: "r1", role: .viewer, name: nil)],
-            canManage: canManage, ownerName: canManage ? nil : "Margot Dufour", ownerUserId: nil
+            canManage: canManage, ownerName: canManage ? nil : "Margot Dufour", ownerUserId: nil,
+            dimensions: []
         )
     }
 

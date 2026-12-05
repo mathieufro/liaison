@@ -234,6 +234,7 @@ struct DestinationScreen: View {
         case .companiesList: CompaniesListScreen(app: model)
         case .company(let id): CompanyDetailScreen(app: model, companyId: id).id(id)
         case .mergeContact(let id): MergeContactScreen(app: model, contactId: id)
+        case .mergeCompany(let id): MergeCompanyScreen(app: model, companyId: id)
         case .clientAction(let id): ClientActionScreen(app: model, actionId: id).id(id)
         case .detail(let app, let entity, let entityId, let orderId):
             DetailDispatchScreen(model: model, target: DetailTarget(app: app, entity: entity, entityId: entityId, orderId: orderId))

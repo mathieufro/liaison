@@ -1801,6 +1801,10 @@
     "client_action": {
       "one": "demande au client",
       "other": "demandes aux clients"
+    },
+    "vies_wait": {
+      "one": "vente en attente de la vérification de son numéro de TVA",
+      "other": "ventes en attente de la vérification de leur numéro de TVA"
     }
   },
   "homeMarkAllRead": "Tout marquer comme lu",
