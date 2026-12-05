@@ -1587,6 +1587,7 @@
     "kernel.mailboxEncryption.downgrade.kinds.ledgerRowMissing",
     "kernel.mailboxEncryption.enrollment.acceptPassword",
     "kernel.mailboxEncryption.enrollment.addPasskey",
+    "kernel.mailboxEncryption.enrollment.begin",
     "kernel.mailboxEncryption.enrollment.done",
     "kernel.mailboxEncryption.enrollment.emptyPassword",
     "kernel.mailboxEncryption.enrollment.existingKeyring",

@@ -571,6 +571,9 @@ class MailboxController(
 
     private val mint = MailboxKeyMint(crypto)
 
+    /** A fresh PRF salt (32 CSPRNG bytes, base64) for a passkey this device is about to register. */
+    fun newPasskeySalt(): String = MailboxBytes.toBase64(primitives.randomBytes(MailboxKeyMint.PASSKEY_SALT_BYTES))
+
     /** crypto-session.ts `endMinting`: the set-password step was skipped or is done. */
     fun endMinting() = session.endMinting()
 
