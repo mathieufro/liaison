@@ -434,6 +434,10 @@ describe("authorization: the binding only an administrator sets, and the dispatc
   })
   afterAll(async () => {
     await restoreFilesSelectPolicy()
+    // This block makes the two stand-in app schemas again (the first block's afterAll dropped
+    // them): left behind, they are tables without RLS for every later test of the database
+    // (rls-completeness's dynamic sweep).
+    for (const app of [CALLER, SECOND]) await sql.unsafe(`DROP SCHEMA IF EXISTS app_${app} CASCADE`)
     for (const t of Object.values(OPS2)) toolRegistry.delete([ORG2, PROVIDER, t])
     toolRegistry.delete([ORG2, CALLER, "send"])
     toolRegistry.delete([ORG2, CALLER, "loose"])
