@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import org.junit.Assert.assertEquals
 import androidx.compose.ui.platform.testTag
@@ -50,6 +51,28 @@ class ProjectsUiTest {
         compose.setContent { LiaisonTheme(dynamicColor = false) { ProjectScreen(ProjectState(board = Loaded(Px.BOARD, loading = false), permissions = readOnly), emptyList(), false, NO_PROJECT) } }
         compose.onAllNodesWithTag(ProjectTags.cardMenu("2")).assertCountEquals(0)
         compose.onAllNodesWithTag(ProjectTags.NEW_TASK).assertCountEquals(0)
+    }
+
+    @Test
+    fun aFieldIsEditedOnItsOwnScreenAndOnlyItsKeyIsSent() {
+        val sent = mutableListOf<Pair<String, kotlinx.serialization.json.JsonElement>>()
+        val actions = TaskActions({}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, { _, _, _, _, _ -> }, {}, onSetField = { k, v -> sent += k to v })
+        compose.setContent { LiaisonTheme(dynamicColor = false) { TaskScreen(TaskState(task = Loaded(Px.TASK_SNAPSHOT, loading = false), permissions = Px.ALL), Px.ME, false, actions) } }
+        compose.onNodeWithTag(ProjectTags.TASK_LIST).performScrollToNode(hasTestTag("projects.task.field.budget"))
+        compose.onNodeWithTag("projects.task.field.budget").performClick()
+        compose.onNodeWithTag("projects.task.fieldEditor").assertIsDisplayed()
+        // The web's check and words: not a number is refused, nothing sent.
+        compose.onNodeWithTag(sh.liaison.mobile.dashboards.DashTags.CELL_INPUT).performTextClearance()
+        compose.onNodeWithTag(sh.liaison.mobile.dashboards.DashTags.CELL_INPUT).performTextInput("abc")
+        compose.onNodeWithTag(sh.liaison.mobile.dashboards.DashTags.CELL_SAVE).performClick()
+        compose.onAllNodes(hasText("Enter a number.")).assertCountEquals(1)
+        assertEquals(0, sent.size)
+        compose.onNodeWithTag(sh.liaison.mobile.dashboards.DashTags.CELL_INPUT).performTextClearance()
+        compose.onNodeWithTag(sh.liaison.mobile.dashboards.DashTags.CELL_INPUT).performTextInput("1 500,5")
+        compose.onNodeWithTag(sh.liaison.mobile.dashboards.DashTags.CELL_SAVE).performClick()
+        assertEquals(listOf("budget" to kotlinx.serialization.json.JsonPrimitive(1500.5)), sent)
+        // Back on the task.
+        compose.onNodeWithTag(ProjectTags.TASK_LIST).assertExists()
     }
 
     @Test

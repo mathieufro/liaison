@@ -350,8 +350,9 @@ private fun ContactHost(nav: NavController, workspace: WorkspaceModel, contactId
             groups = groups.orEmpty(),
             allowNew = true,
             onDismiss = { groupSheet = false },
-            onPick = { g -> groupSheet = false; contacts.addToGroup(listOf(contactId), g) },
-            onNew = { name -> groupSheet = false; contacts.addToGroup(listOf(contactId), null, name) },
+            onPick = { g -> groupSheet = false; model.toggleGroup(g.id, g.name) },
+            onNew = { name -> groupSheet = false; contacts.addToGroup(listOf(contactId), null, name) { model.retry() } },
+            memberOf = state.groups.map { it.id }.toSet(),
         )
     }
     if (sharing) {

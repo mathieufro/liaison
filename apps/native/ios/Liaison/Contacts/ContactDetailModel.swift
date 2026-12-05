@@ -162,11 +162,16 @@ final class ContactDetailModel {
         if let fresh = try? await client.fetchAddresses(contactId: id) { addresses = fresh }
     }
 
-    func addToGroup(_ group: ContactGroup) async {
+    /// Whether the contact is in [group] (its row shows ticked in Add to group).
+    func isMember(_ group: ContactGroup) -> Bool { groups.contains { $0.id == group.id } }
+
+    /// Web AddToGroupMenu: a group the contact is in is left, any other joined.
+    func toggleGroup(_ group: ContactGroup) async {
+        let member = isMember(group)
         if await write("contacts.groups.addFailed", { () throws(CoreFailure) in
-            try await client.addToGroup(groupId: group.id, contactIds: [id])
+            try await client.toggleGroup(groupId: group.id, contactIds: [id], isMember: member)
         }) {
-            toast = ToastMessage(text: String(format: String(localized: "contacts.groups.addedTo"), group.name))
+            if !member { toast = ToastMessage(text: String(format: String(localized: "contacts.groups.addedTo"), group.name)) }
             groups = (try? await client.fetchGroups(ofContact: id)) ?? groups
         }
     }

@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -98,6 +99,22 @@ class ContactsUiTest {
         compose.onNodeWithText("No contacts match “zed”.").assertExists()
         compose.onNodeWithText("Search all senders instead").performClick()
         assertEquals(true, all)
+    }
+
+    @Test
+    fun onAContactsPageItsGroupsAreTickedAndATickLeavesTheGroup() {
+        val picked = mutableListOf<String>()
+        set {
+            sh.liaison.mobile.contacts.GroupSheet(
+                ContactsFixtures.groups, allowNew = true, onDismiss = {}, onPick = { picked += it.id }, onNew = {},
+                memberOf = setOf("g1"),
+            )
+        }
+        val g1 = ContactsFixtures.groups.first { it.id == "g1" }
+        // Web AddToGroupMenu: the ticked group says the tap takes the contact out of it.
+        compose.onNodeWithContentDescription("Remove from ${g1.name}").assertExists()
+        compose.onNodeWithTag(ContactsTags.group("g1")).performClick()
+        assertEquals(listOf("g1"), picked)
     }
 
     @Test

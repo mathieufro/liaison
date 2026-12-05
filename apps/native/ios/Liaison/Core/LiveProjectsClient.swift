@@ -336,6 +336,12 @@ final class LiveProjectsClient: ProjectsClient {
         }
     }
 
+    func setField(projectId: String, taskId: String, key: String, beforeJSON: String?, valueJSON: String) async throws(CoreFailure) {
+        guard let change = SwiftProjects.shared.fieldChange(key: key, beforeJson: beforeJSON, valueJson: valueJSON) else { return }
+        let core = core
+        _ = try await call { try await core.setField(projectId: projectId, taskId: taskId, change: change) }
+    }
+
     func delete(projectId: String, taskId: String) async throws(CoreFailure) {
         let core = core
         try await call { try await core.delete(projectId: projectId, taskId: taskId) }
@@ -568,6 +574,7 @@ final class LiveProjectsClient: ProjectsClient {
         return TaskDetail(
             row: row, description: t.description_, createdByName: t.createdByName, createdByAgent: t.createdByAgentLabel,
             createdAt: ProjectDates.parse(t.createdAt), fieldValues: SwiftProjects.shared.fieldTexts(task: t),
+            fieldJSON: SwiftProjects.shared.fieldJson(task: t),
             timeboxMinutes: t.timeboxMinutes.map { Int($0.int64Value) },
             transitions: t.transitions.map { tr in
                 let actor: TransitionActor = switch tr.actorType {
