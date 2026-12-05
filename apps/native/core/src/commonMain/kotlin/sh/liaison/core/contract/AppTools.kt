@@ -613,10 +613,27 @@ data class AppToolProjectsDaysOffSetRequestParams(
     val from: String? = null,
     val label: String? = null,
     val on: String? = null,
+    val rule: AppToolProjectsDaysOffSetRequestParamsRule? = null,
     val to: String? = null,
     val week: Long? = null,
     val weekYear: Long? = null,
     val yearly: Boolean? = null,
+)
+
+@Serializable(with = AppToolProjectsDaysOffSetRequestParamsRuleSerializer::class)
+enum class AppToolProjectsDaysOffSetRequestParamsRule(val wire: String) {
+    @SerialName("good_friday") GOOD_FRIDAY("good_friday"),
+    @SerialName("easter_monday") EASTER_MONDAY("easter_monday"),
+    @SerialName("ascension") ASCENSION("ascension"),
+    @SerialName("whit_monday") WHIT_MONDAY("whit_monday"),
+    UNKNOWN(""),
+}
+
+object AppToolProjectsDaysOffSetRequestParamsRuleSerializer : EnumFallbackSerializer<AppToolProjectsDaysOffSetRequestParamsRule>(
+    "sh.liaison.core.contract.AppToolProjectsDaysOffSetRequestParamsRule",
+    AppToolProjectsDaysOffSetRequestParamsRule.entries.toTypedArray(),
+    { it.wire },
+    AppToolProjectsDaysOffSetRequestParamsRule.UNKNOWN,
 )
 
 typealias AppToolProjectsDaysOffSetResponse = Envelope<JsonElement>

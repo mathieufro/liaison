@@ -5,11 +5,62 @@
 import { personLocalDate } from "../approvals/authority"
 import { addDays, dayLabel, isoWeekRange, isoWeeksIn, isoYearOf, isRealDate } from "./dates"
 
-/** One company day off. `yearly` repeats it on the same dates every year from `startsOn` on. */
+/** Yearly days off whose date moves with Easter, by their offset in days from Easter Sunday. */
+export const EASTER_RULE_OFFSETS = {
+  good_friday: -2,
+  easter_monday: 1,
+  ascension: 39,
+  whit_monday: 50,
+} as const
+
+export type EasterRule = keyof typeof EASTER_RULE_OFFSETS
+
+export const EASTER_RULES = Object.keys(EASTER_RULE_OFFSETS) as EasterRule[]
+
+export function isEasterRule(value: unknown): value is EasterRule {
+  return typeof value === "string" && Object.hasOwn(EASTER_RULE_OFFSETS, value)
+}
+
+/** Western (Gregorian) Easter Sunday of `year`, YYYY-MM-DD (anonymous Gregorian algorithm). */
+export function easterSunday(year: number): string {
+  const a = year % 19
+  const b = Math.floor(year / 100)
+  const c = year % 100
+  const d = Math.floor(b / 4)
+  const e = b % 4
+  const f = Math.floor((b + 8) / 25)
+  const g = Math.floor((b - f + 1) / 3)
+  const h = (19 * a + b - d - g + 15) % 30
+  const i = Math.floor(c / 4)
+  const k = c % 4
+  const l = (32 + 2 * e + 2 * i - h - k) % 7
+  const m = Math.floor((a + 11 * h + 22 * l) / 451)
+  const month = Math.floor((h + l - 7 * m + 114) / 31)
+  const day = ((h + l - 7 * m + 114) % 31) + 1
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`
+}
+
+/** The day an Easter-relative rule falls on in `year`. */
+export function easterRuleDay(rule: EasterRule, year: number): string {
+  return addDays(easterSunday(year), EASTER_RULE_OFFSETS[rule])
+}
+
+/** The rule's first day on or after `onOrAfter`. */
+export function nextEasterRuleDay(rule: EasterRule, onOrAfter: string): string {
+  const year = Number(onOrAfter.slice(0, 4))
+  const thisYear = easterRuleDay(rule, year)
+  return thisYear >= onOrAfter ? thisYear : easterRuleDay(rule, year + 1)
+}
+
+/**
+ * One company day off. `yearly` repeats it on the same dates every year from `startsOn` on;
+ * with `rule`, it falls each year on that Easter-relative day instead (from `startsOn` on).
+ */
 export interface DaysOffRow {
   startsOn: string
   endsOn: string
   yearly?: boolean
+  rule?: EasterRule | null
 }
 
 const MAX_RANGE_DAYS = 366
@@ -20,6 +71,18 @@ export function expandDaysOff(rows: readonly DaysOffRow[], from: string, to: str
   const out = new Set<string>()
   for (const row of rows) {
     if (row.endsOn < row.startsOn) continue
+    if (row.rule) {
+      const lastYear = Number(to.slice(0, 4))
+      for (
+        let y = Number((from > row.startsOn ? from : row.startsOn).slice(0, 4));
+        y <= lastYear;
+        y++
+      ) {
+        const day = easterRuleDay(row.rule, y)
+        if (day >= from && day <= to && day >= row.startsOn) out.add(day)
+      }
+      continue
+    }
     if (!row.yearly) {
       const start = row.startsOn > from ? row.startsOn : from
       const end = row.endsOn < to ? row.endsOn : to

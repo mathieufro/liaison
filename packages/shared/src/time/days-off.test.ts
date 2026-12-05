@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 
 import { describe, expect, it } from "bun:test"
-import { expandDaysOff, resolveDayForm } from "./days-off"
+import {
+  easterRuleDay,
+  easterSunday,
+  expandDaysOff,
+  isEasterRule,
+  nextEasterRuleDay,
+  resolveDayForm,
+} from "./days-off"
 
 describe("resolveDayForm", () => {
   it("week 52 asked on 6 Nov 2026 is 21 to 27 Dec 2026", () => {
@@ -140,5 +147,64 @@ describe("expandDaysOff", () => {
     ]
     expect(expandDaysOff(rows, "2027-01-01", "2027-01-02")).toEqual(["2027-01-01", "2027-01-02"])
     expect(expandDaysOff(rows, "2027-01-05", "2027-01-01")).toEqual([])
+  })
+})
+
+describe("Easter-relative days off", () => {
+  it("Easter Sunday matches the published dates, including the earliest and latest years", () => {
+    const known: Record<number, string> = {
+      2000: "2000-04-23",
+      2008: "2008-03-23",
+      2011: "2011-04-24",
+      2019: "2019-04-21",
+      2024: "2024-03-31",
+      2025: "2025-04-20",
+      2026: "2026-04-05",
+      2027: "2027-03-28",
+      2028: "2028-04-16",
+      2029: "2029-04-01",
+      2030: "2030-04-21",
+      2038: "2038-04-25",
+    }
+    for (const [year, day] of Object.entries(known)) expect(easterSunday(Number(year))).toBe(day)
+  })
+
+  it("each rule falls on its offset from Easter", () => {
+    expect(easterRuleDay("good_friday", 2026)).toBe("2026-04-03")
+    expect(easterRuleDay("easter_monday", 2026)).toBe("2026-04-06")
+    expect(easterRuleDay("ascension", 2026)).toBe("2026-05-14")
+    expect(easterRuleDay("whit_monday", 2026)).toBe("2026-05-25")
+    expect(easterRuleDay("easter_monday", 2027)).toBe("2027-03-29")
+    expect(easterRuleDay("ascension", 2027)).toBe("2027-05-06")
+    expect(easterRuleDay("whit_monday", 2027)).toBe("2027-05-17")
+    expect(easterRuleDay("good_friday", 2028)).toBe("2028-04-14")
+  })
+
+  it("the next occurrence is this year's while it is ahead, else next year's", () => {
+    expect(nextEasterRuleDay("easter_monday", "2026-04-06")).toBe("2026-04-06")
+    expect(nextEasterRuleDay("easter_monday", "2026-11-09")).toBe("2027-03-29")
+  })
+
+  it("one rule row expands to its day in every year of the window, from its first day on", () => {
+    const row = {
+      startsOn: "2027-03-29",
+      endsOn: "2027-03-29",
+      yearly: true,
+      rule: "easter_monday" as const,
+    }
+    expect(expandDaysOff([row], "2026-01-01", "2031-12-31")).toEqual([
+      "2027-03-29",
+      "2028-04-17",
+      "2029-04-02",
+      "2030-04-22",
+      "2031-04-14",
+    ])
+    expect(expandDaysOff([row], "2028-04-18", "2028-12-31")).toEqual([])
+  })
+
+  it("knows only the four rules", () => {
+    expect(isEasterRule("whit_monday")).toBe(true)
+    expect(isEasterRule("toString")).toBe(false)
+    expect(isEasterRule("easter")).toBe(false)
   })
 })
