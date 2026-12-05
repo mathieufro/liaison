@@ -208,9 +208,10 @@ class ContactsUiTest {
         compose.onNodeWithText("Require it").performClick()
         scrollTo(ContactsTags.COMPANY_PORTAL_END)
         compose.onNodeWithTag(ContactsTags.COMPANY_PORTAL_END).performClick()
-        compose.onNodeWithTag(ContactsTags.COMPANY_PORTAL_END_REASON).performTextInput("Contract over")
+        // The dialog says what ending does and takes an optional reason (empty here).
+        compose.onNodeWithTag(ContactsTags.COMPANY_PORTAL_END_REASON).assertExists()
         compose.onNodeWithTag(ContactsTags.COMPANY_PORTAL_END_CONFIRM).performClick()
-        assertEquals(listOf("reset:${signedIn.userId}", "require:true", "end:Contract over"), asked)
+        assertEquals(listOf("reset:${signedIn.userId}", "require:true", "end:"), asked)
         // Ended: the one act left is to give access again.
         state = state.copy(company = ContactsFixtures.company("co1", "Halden Studio").copy(portalEndedAt = "2026-12-01T10:00:00Z"))
         scrollTo(ContactsTags.COMPANY_PORTAL_RESTORE)
