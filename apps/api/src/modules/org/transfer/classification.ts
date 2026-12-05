@@ -80,7 +80,8 @@ export const NOT_OBJECT_KEY_COLUMNS: Record<string, string> = {
   "kernel.config_applied_fields.path": "a config field path",
   "kernel.contacts.audience_key": "an audience id",
   "kernel.dashboard_table_sync_ledger.link_key": "the record a table sync rule's link column names",
-  "kernel.dashboard_table_sync_ledger.through_key": "the id of the linked table row a sync link went through",
+  "kernel.dashboard_table_sync_ledger.through_key":
+    "the id of the linked table row a sync link went through",
   "kernel.effect_ledger.key": "an idempotency key",
   "kernel.import_ledger.record_key": "a source record id",
   "kernel.mailbox_server_keys.wrapped_key": "key material, re-keyed with its family",
