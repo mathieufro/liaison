@@ -333,6 +333,8 @@ describe("writesToTable annotations on kernel tools", () => {
       dashboards_delete: "kernel.dashboards",
       // Dashboard tables: rows in the data store (judged by the table's readers), the tables.
       tables_rows_write: "kernel.app_documents",
+      // The table's sync_rules column.
+      tables_sync_rules_set: "kernel.dashboard_tables",
       tables_edit: "kernel.dashboard_tables",
       // The app data store: a document of an app's declared collection.
       data_set: "kernel.app_documents",
@@ -606,6 +608,9 @@ describe("writesToTable annotations on kernel tools", () => {
         "tables_get",
         "tables_list",
         "tables_query",
+        // A table's sync rules, and the check a sync target app makes before it sends a change.
+        "tables_sync_rules_get",
+        "table_sync_check",
         "data_collections_list",
         "data_get",
         "data_query",

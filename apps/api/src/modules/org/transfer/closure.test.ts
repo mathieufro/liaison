@@ -151,6 +151,7 @@ const EXPECTED_CLOSURE: Record<string, string> = {
   "kernel.dashboard_versions": "direct",
   "kernel.dashboard_tables": "direct",
   "kernel.dashboard_table_changes": "direct",
+  "kernel.dashboard_table_sync_ledger": "direct",
   "kernel.demo_world_marks": "direct",
   "kernel.desktop_devices": "direct",
   "kernel.device_flow_requests": "direct",
