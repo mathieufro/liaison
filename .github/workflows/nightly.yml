@@ -3,7 +3,7 @@
 # The nightly channel: once a day, build the commit the day's `nightly-YYYYMMDD`
 # tag names when a maintainer's full test run already pushed that tag (the
 # whole suite passed on it), else the newest commit of main whose `ci` run is
-# green, publish it as `ghcr.io/liaison-sh/liaison:nightly` and
+# green, publish it as `ghcr.io/mathieufro/liaison:nightly` and
 # `:nightly-YYYYMMDD`, sign it, and publish a GitHub pre-release `nightly-YYYYMMDD`
 # carrying the pinned compose file and `.env.example`. A nightly is one per UTC
 # day: its tag never moves. Later on the same day, a newer green commit waits
@@ -39,7 +39,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  IMAGE: ghcr.io/liaison-sh/liaison
+  IMAGE: ghcr.io/mathieufro/liaison
 
 jobs:
   # ----- What to build, if anything -----

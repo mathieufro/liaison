@@ -11,6 +11,7 @@
 
 import type { Browser, Page } from "@playwright/test"
 import { expect, loginAs, test } from "./fixtures/test"
+import { caretToEnd } from "./helpers/caret"
 import { createKnowledgeDocument } from "./helpers/knowledge-seed"
 
 type Env = Parameters<typeof createKnowledgeDocument>[0]
@@ -88,8 +89,7 @@ async function openPage(page: Page, env: Env, docId: string) {
 /** Type at the end of the page's text. */
 async function typeAtEnd(page: Page, docId: string, text: string) {
   const field = view(page, docId).getByTestId("knowledge-doc-body-editor")
-  await field.click()
-  await page.keyboard.press("ControlOrMeta+End")
+  await caretToEnd(page, field)
   await page.keyboard.type(text)
 }
 

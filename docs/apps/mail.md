@@ -75,7 +75,7 @@ A mailbox belongs to whoever connected it: you alone, or the organization. Conne
 
 Whoever runs the server can limit how many mailboxes an organization connects. At the limit, connecting a new Gmail or IMAP mailbox is refused with "This organization uses all of its mailboxes. Whoever runs the server can raise the limit, or an admin can disconnect a mailbox first." Saving new credentials for a mailbox that is already connected is never refused. Admins see the limit under Settings → Organization → **Usage and limits**.
 
-A send from a mailbox whose connection is gone (disconnected, or its account deleted) is refused before anything leaves: the composer says "This mailbox is no longer connected, so nothing was sent. Reconnect it in Settings → Connections, or send from another mailbox.", and the reply tool answers `connection_not_connected` naming the mailbox.
+A send from a mailbox whose connection is gone (disconnected, or its account deleted) is refused before anything leaves: the composer says "This mailbox is no longer connected, so nothing was sent. Reconnect it in Settings → Connections, or send from another mailbox.", and the reply tool answers `connection_not_connected` naming the mailbox. A mailbox with no stored credentials is refused the same way (`connection_credentials_missing`). An approved mail refused like this is not sent: the request goes back to pending with that next step, never "held for review".
 
 ### Keep a mailbox healthy
 

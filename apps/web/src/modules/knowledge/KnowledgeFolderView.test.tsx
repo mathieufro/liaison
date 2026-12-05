@@ -311,6 +311,28 @@ describe("the folder's own page", () => {
     await waitFor(() => expect(api.page()?.body).toBe("Abc"), { timeout: 4000 })
   })
 
+  it("a space typed just before the page takes over is kept: the next word does not run into it", async () => {
+    const api = makeApi(folderView())
+    api.hold = true
+    renderFolder(api)
+    const field = await screen.findByTestId("knowledge-folder-start-editor", {}, { timeout: 4000 })
+    const editor = editorOf(field)
+    editor.view.focus()
+    typeInto(editor, "What")
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1))
+    typeInto(editor, " we ")
+    api.release()
+    // The start editor's markdown is trimmed ("What we"): the space shown at its end
+    // goes over with the text, so the next word lands after it.
+    const body = await screen.findByTestId("knowledge-doc-body-editor", {}, { timeout: 4000 })
+    const page = editorOf(body)
+    await waitFor(() => expect(page.state.doc.textContent).toBe("What we "))
+    page.commands.focus("end")
+    typeInto(page, "promise")
+    expect(page.getMarkdown().trim()).toBe("What we promise")
+    await waitFor(() => expect(api.page()?.body).toBe("What we promise"), { timeout: 4000 })
+  })
+
   it("a failed start keeps the text, says so with Copy text, and sends nothing per key", async () => {
     const api = makeApi(folderView())
     api.failStart = true

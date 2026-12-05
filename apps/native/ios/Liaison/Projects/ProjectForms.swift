@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import SwiftUI
+@preconcurrency import LiaisonCore
 
 /// "New project" (pushed): name required, description, columns, the time and budgets switch.
 struct NewProjectScreen: View {
@@ -195,38 +196,256 @@ struct EditProjectScreen: View {
     }
 }
 
-/// The project's statuses (read on the phone, in board order; "Counts as done" shown).
-struct ProjectStatusesScreen: View {
-    let app: AppModel
+/// The project's statuses (web StatusManager, DeleteStatusDialog), in board order: add, rename,
+/// "Counts as done", move up or down, delete (tasks still on it move to another status first).
+/// Without the projects write scope the list is read only. Writes are refused offline.
+@Observable
+@MainActor
+final class ProjectStatusesModel {
+    let service: ProjectSettingsService
     let projectId: String
-    @State private var project: ProjectDetail?
+    private(set) var statuses: [EditableStatus] = []
+    private(set) var loaded = false
+    private(set) var failed = false
+    private(set) var busy = false
+    var error: String?
+    /// Deleting this status found tasks still on it: where they can go.
+    var inUse: (status: EditableStatus, targets: [EditableStatus])?
+    private let isOffline: () -> Bool
 
-    var body: some View {
-        List {
-            ForEach(project?.statuses ?? []) { status in
-                LabeledContent(status.label) {
-                    if status.terminal { Text("projects.countsAsDone").foregroundStyle(.secondary) }
-                }
-                .accessibilityIdentifier("status-row.\(status.label)")
+    init(service: ProjectSettingsService, projectId: String, isOffline: @escaping () -> Bool) {
+        self.service = service
+        self.projectId = projectId
+        self.isOffline = isOffline
+    }
+
+    func load() async {
+        do {
+            statuses = try await service.statuses(projectId)
+            loaded = true
+            failed = false
+        } catch {
+            failed = !loaded
+        }
+    }
+
+    private func write(_ body: () async throws(CoreFailure) -> Void) async {
+        if isOffline() {
+            error = String(localized: "native.projects.offlineWrite")
+            return
+        }
+        guard !busy else { return }
+        busy = true
+        error = nil
+        defer { busy = false }
+        do { try await body() } catch {
+            self.error = ProjectsText.failure(error, fallback: "projects.projectUpdateFailed")
+        }
+    }
+
+    func add(_ label: String) async -> Bool {
+        let l = label.trimmingCharacters(in: .whitespaces)
+        guard !l.isEmpty else { return false }
+        var ok = false
+        await write { () throws(CoreFailure) in
+            statuses = try await service.add(projectId, label: l)
+            ok = true
+        }
+        return ok
+    }
+
+    func relabel(_ status: EditableStatus, _ label: String) async {
+        let l = label.trimmingCharacters(in: .whitespaces)
+        guard !l.isEmpty, l != status.label else { return }
+        await write { () throws(CoreFailure) in statuses = try await service.relabel(projectId, statusId: status.id, label: l) }
+    }
+
+    func setTerminal(_ status: EditableStatus, _ on: Bool) async {
+        await write { () throws(CoreFailure) in statuses = try await service.setTerminal(projectId, statusId: status.id, terminal: on) }
+    }
+
+    func move(_ status: EditableStatus, by: Int) async {
+        await write { () throws(CoreFailure) in statuses = try await service.move(projectId, current: statuses, statusId: status.id, by: by) }
+    }
+
+    func delete(_ status: EditableStatus) async {
+        await write { () throws(CoreFailure) in
+            if let targets = try await service.delete(projectId, current: statuses, statusId: status.id) {
+                inUse = (status, targets)
+            } else {
+                statuses = try await service.statuses(projectId)
             }
         }
-        .listStyle(.insetGrouped)
-        .navigationTitle("projects.statuses")
-        .task(id: app.current) { project = await ProjectLoad.project(app, projectId) }
+    }
+
+    func moveTasksAndDelete(to target: EditableStatus) async {
+        guard let status = inUse?.status else { return }
+        await write { () throws(CoreFailure) in
+            try await service.moveTasksAndDelete(projectId, statusId: status.id, targetId: target.id)
+            inUse = nil
+            statuses = try await service.statuses(projectId)
+        }
     }
 }
 
-/// The project's task fields (read on the phone).
+struct ProjectStatusesScreen: View {
+    let app: AppModel
+    let projectId: String
+    @State private var model: ProjectStatusesModel?
+    @State private var canWrite = false
+    @State private var newLabel = ""
+    @State private var renaming: EditableStatus?
+    @State private var renameText = ""
+    @State private var deleting: EditableStatus?
+
+    var body: some View {
+        Group {
+            if let model { list(model) } else { ProgressView() }
+        }
+        .navigationTitle("projects.statuses")
+        .navigationBarTitleDisplayMode(.inline)
+        .task(id: app.current) {
+            guard let client = app.client?.projects else { return }
+            let made = model ?? ProjectStatusesModel(service: client.settings, projectId: projectId) { [weak app] in app?.isOffline ?? false }
+            model = made
+            canWrite = await client.abilities().projectsWrite
+            await made.load()
+        }
+    }
+
+    @ViewBuilder
+    private func list(_ model: ProjectStatusesModel) -> some View {
+        @Bindable var model = model
+        List {
+            if let error = model.error {
+                Section { Text(error).foregroundStyle(.red).accessibilityIdentifier("statuses-error") }
+            }
+            Section {
+                ForEach(Array(model.statuses.enumerated()), id: \.element.id) { index, status in
+                    row(model, status, index: index)
+                }
+            }
+            if canWrite {
+                Section {
+                    HStack {
+                        TextField("projects.newStatusLabel", text: $newLabel).accessibilityIdentifier("status-new")
+                        Button("projects.addStatus") {
+                            Task { if await model.add(newLabel) { newLabel = "" } }
+                        }
+                        .disabled(newLabel.trimmingCharacters(in: .whitespaces).isEmpty || model.busy)
+                        .accessibilityIdentifier("status-add")
+                    }
+                }
+            }
+            if let inUse = model.inUse {
+                Section {
+                    ForEach(inUse.targets, id: \.id) { target in
+                        Button(ProjectStatusText.display(target.label)) { Task { await model.moveTasksAndDelete(to: target) } }
+                            .disabled(model.busy)
+                            .accessibilityIdentifier("status-move-target.\(target.id)")
+                    }
+                    Button("kernel.common.cancel") { model.inUse = nil }
+                } header: {
+                    Text(String(localized: "projects.deleteStatus") + ": " + ProjectStatusText.display(inUse.status.label))
+                } footer: {
+                    Text("projects.moveDelete")
+                }
+                .accessibilityIdentifier("status-move-targets")
+            }
+        }
+        .listStyle(.insetGrouped)
+        .overlay {
+            if model.failed { ErrorState(title: "projects.thisProjectCanTBeOpened", id: "statuses-failed") { Task { await model.load() } } }
+        }
+        .refreshable { await model.load() }
+        .confirmationDialog("projects.deleteStatus", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
+            Button("kernel.common.delete", role: .destructive) {
+                if let status = deleting { Task { await model.delete(status) } }
+                deleting = nil
+            }
+            .accessibilityIdentifier("status-delete-confirm")
+            Button("kernel.common.cancel", role: .cancel) { deleting = nil }
+        } message: {
+            Text(verbatim: deleting.map { ProjectStatusText.display($0.label) } ?? "")
+        }
+    }
+
+    @ViewBuilder
+    private func row(_ model: ProjectStatusesModel, _ status: EditableStatus, index: Int) -> some View {
+        let label = ProjectStatusText.display(status.label)
+        if renaming?.id == status.id {
+            HStack {
+                TextField("projects.newStatusLabel", text: $renameText)
+                    .onSubmit { save(model, status) }
+                    .accessibilityIdentifier("status-rename-field")
+                Button("projects.save") { save(model, status) }
+                    .buttonStyle(.borderless)
+                    .disabled(renameText.trimmingCharacters(in: .whitespaces).isEmpty || model.busy)
+                    .accessibilityIdentifier("status-rename-save")
+                Button("kernel.common.cancel") { renaming = nil }.buttonStyle(.borderless)
+            }
+        } else if canWrite {
+            HStack {
+                Toggle(isOn: Binding(get: { status.terminal }, set: { on in Task { await model.setTerminal(status, on) } })) {
+                    VStack(alignment: .leading) {
+                        Text(verbatim: label)
+                        Text("projects.countsAsDone").font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                .disabled(model.busy)
+                .accessibilityIdentifier("status-done.\(status.id)")
+                Menu {
+                    Button("kernel.common.rename", systemImage: "pencil") {
+                        renameText = status.label
+                        renaming = status
+                    }
+                    .accessibilityIdentifier("status-rename.\(status.id)")
+                    if index > 0 {
+                        Button("projects.fields.moveUp", systemImage: "arrow.up") { Task { await model.move(status, by: -1) } }
+                            .accessibilityIdentifier("status-up.\(status.id)")
+                    }
+                    if index < model.statuses.count - 1 {
+                        Button("projects.fields.moveDown", systemImage: "arrow.down") { Task { await model.move(status, by: 1) } }
+                            .accessibilityIdentifier("status-down.\(status.id)")
+                    }
+                    Button("kernel.common.delete", systemImage: "trash", role: .destructive) { deleting = status }
+                        .accessibilityIdentifier("status-delete.\(status.id)")
+                } label: {
+                    Image(systemName: "ellipsis.circle").accessibilityLabel(Text("projects.projectActions"))
+                }
+                .disabled(model.busy)
+                .accessibilityIdentifier("status-menu.\(status.id)")
+            }
+            .accessibilityIdentifier("status-row.\(status.label)")
+        } else {
+            LabeledContent(label) {
+                if status.terminal { Text("projects.countsAsDone").foregroundStyle(.secondary) }
+            }
+            .accessibilityIdentifier("status-row.\(status.label)")
+        }
+    }
+}
+
+extension ProjectStatusesScreen {
+    fileprivate func save(_ model: ProjectStatusesModel, _ status: EditableStatus) {
+        let text = renameText
+        renaming = nil
+        Task { await model.relabel(status, text) }
+    }
+}
+
+/// The project's task fields (`GET /api/projects/:id/fields`, read on the phone).
 struct ProjectFieldsScreen: View {
     let app: AppModel
     let projectId: String
-    @State private var project: ProjectDetail?
+    @State private var fields: [FieldSummary]?
 
     var body: some View {
         List {
             Section {
-                ForEach(project?.fields ?? []) { field in
+                ForEach(fields ?? [], id: \.key) { field in
                     LabeledContent(field.label) { Text(field.type).foregroundStyle(.secondary) }
+                        .accessibilityIdentifier("field-row.\(field.key)")
                 }
             } footer: {
                 Text("projects.fields.managerHint")
@@ -234,12 +453,19 @@ struct ProjectFieldsScreen: View {
         }
         .listStyle(.insetGrouped)
         .overlay {
-            if project != nil, project?.fields.isEmpty == true {
+            if fields?.isEmpty == true {
                 EmptyState(title: "projects.fields.none", systemImage: "list.bullet.rectangle", id: "fields-empty")
             }
         }
         .navigationTitle("projects.fields.managerTitle")
-        .task(id: app.current) { project = await ProjectLoad.project(app, projectId) }
+        .task(id: app.current) {
+            guard let client = app.client?.projects else { return }
+            if let read = try? await client.settings.fields(projectId) {
+                fields = read
+            } else if let project = await ProjectLoad.project(app, projectId) {
+                fields = project.fields.map { FieldSummary(key: $0.key, label: $0.label, type: $0.type, required: $0.required) }
+            }
+        }
     }
 }
 

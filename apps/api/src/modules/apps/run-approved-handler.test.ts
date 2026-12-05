@@ -1,14 +1,21 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { afterAll, beforeAll, describe, expect, it } from "bun:test"
+import { sql } from "~/db/connection"
 import type { UserContext } from "~/db/rls"
 import { toolRegistry } from "~/modules/apps/app-registries"
+import { ConnectionCredentialsMissingError } from "~/modules/apps/connections/credentials-missing"
+import { NoConnectedAccountError } from "~/modules/apps/connections/no-connected-account"
 import {
   approvalExecutionActor,
   delegateDeciderAuthority,
   handlerErrorMessage,
   RequesterLostScopeError,
+  refusedBeforeEffect,
   runApprovedToolHandler,
 } from "~/modules/apps/run-approved-handler"
+import { seedContext } from "~/seed/context"
+import { seedApprovalRequests } from "~/seed/factories/approvals/requests"
+import * as minimal from "~/seed/tiers/minimal"
 
 function user(scopes: string[], dimensionGrants: Record<string, string[]> = {}): UserContext {
   return { actorType: "user", userId: "u1", orgId: "o1", scopes, dimensionGrants }
@@ -98,16 +105,39 @@ describe("runApprovedToolHandler authorizes on the tool's resolved scope set", (
   // single `scope`, which such a tool does not have, so every approval of it was
   // refused ("neither the requester nor the approver holds scope undefined"),
   // whoever approved: every Boxtal shipment stopped at its approval.
-  const ORG = crypto.randomUUID()
-  const APP = `rq${ORG.slice(0, 6)}`
+  // The tool is registered per run under a fixed app name; the org and requester are a real
+  // workspace's (the factories), so the execution row the handler writes has its approval.
+  const APP = `rq${crypto.randomUUID().slice(0, 6)}`
   const TOOL = "ship_it"
-  const REQUESTER = crypto.randomUUID()
+  let ORG = ""
+  let REQUESTER = ""
 
   function ctx(userId: string, scopes: string[]): UserContext {
     return { actorType: "user", userId, orgId: ORG, scopes, dimensionGrants: {} }
   }
 
-  function run(requesterScopes: string[], deciderScopes?: string[]) {
+  /** A real approval of the tool, as a parked card holds it: its execution row needs one. */
+  async function approvalRow(): Promise<{ approvalRequestId: string; threadId: string }> {
+    const threadId = await minimal.thread(ORG, REQUESTER, { title: "Approval" })
+    const approvalRequestId = crypto.randomUUID()
+    await seedApprovalRequests(seedContext({ orgId: ORG, now: new Date() }), [
+      {
+        id: approvalRequestId,
+        handle: `APR-${approvalRequestId.slice(0, 8)}`,
+        threadId,
+        toolName: `${APP}:${TOOL}`,
+        payload: {},
+        requestedBy: REQUESTER,
+        agentId: null,
+        notifyUserIds: [REQUESTER],
+        status: "pending",
+        createdAt: new Date(),
+      },
+    ])
+    return { approvalRequestId, threadId }
+  }
+
+  async function run(requesterScopes: string[], deciderScopes?: string[]) {
     return runApprovedToolHandler({
       orgId: ORG,
       requesterContext: ctx(REQUESTER, requesterScopes),
@@ -115,12 +145,16 @@ describe("runApprovedToolHandler authorizes on the tool's resolved scope set", (
       ...(deciderScopes ? { deciderContext: ctx(crypto.randomUUID(), deciderScopes) } : {}),
       toolName: `${APP}:${TOOL}`,
       payload: {},
-      approvalRequestId: crypto.randomUUID(),
-      threadId: crypto.randomUUID(),
+      // As the cascade passes it from the card: the proposing turn read nothing scoped.
+      proposingTurnScopes: [],
+      ...(await approvalRow()),
     })
   }
 
-  beforeAll(() => {
+  beforeAll(async () => {
+    const org = await minimal.secondOrg({ name: "Approved scope set" })
+    ORG = org.orgId
+    REQUESTER = org.adminUserId
     toolRegistry.set([ORG, APP, TOOL], {
       appName: APP,
       name: TOOL,
@@ -131,14 +165,22 @@ describe("runApprovedToolHandler authorizes on the tool's resolved scope set", (
   })
   afterAll(() => toolRegistry.deleteByPrefix([ORG]))
 
+  const succeeded = async () =>
+    (
+      await sql`SELECT count(*)::int AS n FROM kernel.approved_handler_executions
+        WHERE org_id = ${ORG} AND status = 'succeeded'`
+    )[0]?.n as number
+
   it("lets a requester holding every required scope past the authority check", async () => {
-    const err = await run([`${APP}:shipments:write`, `${APP}:quotes:read`]).catch((e) => e)
-    expect(err).not.toBeInstanceOf(RequesterLostScopeError)
+    const before = await succeeded()
+    expect(await run([`${APP}:shipments:write`, `${APP}:quotes:read`])).toEqual({ ok: true })
+    expect(await succeeded()).toBe(before + 1)
   })
 
   it("lets a decider lend the scopes the requester lacks", async () => {
-    const err = await run([], [`${APP}:*`]).catch((e) => e)
-    expect(err).not.toBeInstanceOf(RequesterLostScopeError)
+    const before = await succeeded()
+    expect(await run([], [`${APP}:*`])).toEqual({ ok: true })
+    expect(await succeeded()).toBe(before + 1)
   })
 
   it("refuses when a required scope is held by neither, and names it", async () => {
@@ -174,5 +216,42 @@ describe("handlerErrorMessage -> the approval card text for a handler that threw
 
   it("keeps a plain handler error as is", () => {
     expect(handlerErrorMessage(new Error("collection not found"))).toBe("collection not found")
+  })
+})
+
+describe("refusedBeforeEffect: a connection the host refused before any I/O", () => {
+  it("reads missing credentials from a typed error, a recorded payload and a message that crossed the sandbox", () => {
+    const own =
+      "The mailbox a@example.com has no stored credentials, so nothing was sent. Reconnect it in Settings → Connections, or send from another mailbox."
+    expect(refusedBeforeEffect(new ConnectionCredentialsMissingError())).toEqual({
+      code: "connection_credentials_missing",
+      message:
+        "No credentials are stored for this connection. Reconnect it in Settings → Connections.",
+    })
+    expect(
+      refusedBeforeEffect({
+        code: "connection_credentials_missing",
+        message: `connection_credentials_missing: ${own}`,
+        status: 422,
+      }),
+    ).toEqual({ code: "connection_credentials_missing", message: own })
+    expect(
+      refusedBeforeEffect(
+        new Error(`connection_credentials_missing: ${own}\n    at sendViaSmtp (sandbox)`),
+      ),
+    ).toEqual({ code: "connection_credentials_missing", message: own })
+  })
+
+  it("reads a connection with no connected account", () => {
+    expect(refusedBeforeEffect(new NoConnectedAccountError("imap"))).toEqual({
+      code: "connection_not_connected",
+      message: 'No connected account for connection "imap". Connect it in Settings → Connections.',
+    })
+  })
+
+  it("leaves every other failure alone: a send that may have left stays unknown", () => {
+    expect(refusedBeforeEffect(new Error("SMTP connection failed: ETIMEDOUT"))).toBeNull()
+    expect(refusedBeforeEffect({ code: "handler_outcome_unknown", status: "started" })).toBeNull()
+    expect(refusedBeforeEffect(undefined)).toBeNull()
   })
 })

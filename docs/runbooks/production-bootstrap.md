@@ -516,7 +516,7 @@ the server, and a failed migration stops the container before it serves traffic.
    ```
 2. Set the new image tag in `.env` (the `app` service reads `LIAISON_IMAGE`):
    ```sh
-   LIAISON_IMAGE=ghcr.io/liaison-sh/liaison:v0.1.1
+   LIAISON_IMAGE=ghcr.io/mathieufro/liaison:v0.1.1
    ```
 3. Pull the image and restart the stack:
    ```sh
