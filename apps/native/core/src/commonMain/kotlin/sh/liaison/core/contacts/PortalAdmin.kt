@@ -72,6 +72,9 @@ class PortalAdminClient(private val api: LiaisonApi) {
 
 /** What a portal act did, as the web says it: a `portal.staff.*` key and its `{{values}}`. */
 data class PortalLine(val key: String, val values: Map<String, String> = emptyMap()) {
+    /** The values in the line's order (a platform string with positional placeholders). */
+    val args: List<String> get() = values.values.toList()
+
     /** The line with its values put in a template read from the platform's catalog. */
     fun fill(template: String): String = values.entries.fold(template) { t, (k, v) -> t.replace("{{$k}}", v) }
 }

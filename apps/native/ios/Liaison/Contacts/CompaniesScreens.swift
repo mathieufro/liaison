@@ -194,6 +194,8 @@ final class CompanyDetailModel {
     private(set) var activityFailed = false
     private(set) var portalPeople: [PortalPerson]?
     private(set) var portalLog: [PortalLogEntry]?
+    /// The company's sign-in rule (second step required), or nil when not read.
+    private(set) var portalSignIn: Bool?
     private(set) var busy = false
     private(set) var gone = false
     var section: Section = .overview
@@ -239,6 +241,7 @@ final class CompanyDetailModel {
             await loadDuplicates()
             portalPeople = try? await client.fetchPortalPeople(companyId: id) ?? nil
             portalLog = try? await client.fetchPortalLog(companyId: id) ?? nil
+            if portalPeople != nil { portalSignIn = await client.fetchPortalSignIn(companyId: id) }
             await loadActivity()
         } catch .rejected(let status, _) where status == 404 || status == 403 {
             company = nil
@@ -369,10 +372,15 @@ final class CompanyDetailModel {
         }
     }
 
-    func endPortal() async {
-        if await write("native.contacts.saveFailed", { () throws(CoreFailure) in
-            try await client.endPortalAccess(companyId: id)
-        }) { portalPeople = try? await client.fetchPortalPeople(companyId: id) ?? nil }
+    /// A Client portal act (web CompanyPortalSection); the server's answer is said as the web says it.
+    func portal(_ act: PortalAct) async {
+        var said: PortalMessage?
+        if await write("portal.staff.failed", { () throws(CoreFailure) in
+            said = try await client.portal(act, companyId: id)
+        }) {
+            if let said { toast = ToastMessage(text: said.text) }
+            await load()
+        }
     }
 
     func delete() async {
@@ -420,6 +428,7 @@ private struct CompanyDetailBody: View {
     @State private var addingPerson = false
     @State private var confirmDelete = false
     @State private var confirmEndPortal = false
+    @State private var endReason = ""
     @State private var sharing = false
     @State private var shareModel: ShareSheetModel?
 
@@ -454,9 +463,18 @@ private struct CompanyDetailBody: View {
                     .accessibilityIdentifier("company-delete-confirm")
                 Button("contacts.cancel", role: .cancel) {}
             }
-            .confirmationDialog("native.contacts.endPortalConfirm", isPresented: $confirmEndPortal, titleVisibility: .visible) {
-                Button("native.contacts.endPortal", role: .destructive) { Task { await model.endPortal() } }
-                Button("contacts.cancel", role: .cancel) {}
+            .alert("portal.staff.end", isPresented: $confirmEndPortal) {
+                TextField("portal.staff.endReason", text: $endReason)
+                    .accessibilityIdentifier("portal-end-reason")
+                Button("portal.staff.endConfirm", role: .destructive) {
+                    let reason = endReason
+                    endReason = ""
+                    Task { await model.portal(.end(reason: reason)) }
+                }
+                .accessibilityIdentifier("portal-end-confirm")
+                Button("portal.staff.cancel", role: .cancel) { endReason = "" }
+            } message: {
+                Text("portal.staff.endExplain")
             }
             .onChange(of: model.gone) { _, gone in if gone { dismiss() } }
     }
@@ -597,20 +615,57 @@ private struct CompanyDetailBody: View {
             }
         }
         if let people = model.portalPeople {
+            // The Client portal controls (web CompanyPortalSection).
             Section {
-                if people.isEmpty { Text("native.contacts.portalNobody").foregroundStyle(.secondary) }
-                ForEach(people) { person in
-                    LabeledContent(person.name) { Text(Self.portalStatusKey(person.status)) }
-                        .accessibilityIdentifier("portal-person-\(person.id)")
-                }
-                if people.contains(where: { $0.status == "active" }) {
-                    Button("native.contacts.endPortal", role: .destructive) { confirmEndPortal = true }
+                if company.portalEnded {
+                    Text("portal.staff.endedState").foregroundStyle(.secondary)
+                    Button("portal.staff.restore") { Task { await model.portal(.restore) } }
+                        .accessibilityIdentifier("portal-restore")
+                } else {
+                    if people.isEmpty { Text("portal.staff.empty").foregroundStyle(.secondary) }
+                    ForEach(people) { person in
+                        LabeledContent(person.name) { Text(Self.portalStatusKey(person.status)) }
+                            .accessibilityIdentifier("portal-person-\(person.id)")
+                            .swipeActions {
+                                Button(person.status == "active" ? "portal.staff.remove" : "portal.staff.cancelInvite", role: .destructive) {
+                                    Task { await model.portal(.remove(userId: person.id, name: person.name)) }
+                                }
+                                if person.status == "active" {
+                                    Button("portal.staff.resetTotp") { Task { await model.portal(.resetTotp(userId: person.id, name: person.name)) } }
+                                }
+                            }
+                            .contextMenu {
+                                if person.status == "active" {
+                                    Button("portal.staff.resetTotp") { Task { await model.portal(.resetTotp(userId: person.id, name: person.name)) } }
+                                        .accessibilityIdentifier("portal-reset-\(person.id)")
+                                }
+                                Button(person.status == "active" ? "portal.staff.remove" : "portal.staff.cancelInvite", role: .destructive) {
+                                    Task { await model.portal(.remove(userId: person.id, name: person.name)) }
+                                }
+                                .accessibilityIdentifier("portal-remove-\(person.id)")
+                            }
+                    }
+                    NavigationLink {
+                        PortalInviteScreen { name, email in await model.portal(.invite(name: name, email: email)) }
+                    } label: {
+                        Label("portal.staff.invite", systemImage: "person.badge.plus")
+                    }
+                    .accessibilityIdentifier("portal-invite")
+                    if let required = model.portalSignIn {
+                        LabeledContent("portal.staff.signInOptions") {
+                            Button(required ? "portal.staff.optionalTotp" : "portal.staff.requireTotp") {
+                                Task { await model.portal(.requireTotp(!required)) }
+                            }
+                            .accessibilityIdentifier("portal-sign-in")
+                        }
+                    }
+                    Button("portal.staff.end", role: .destructive) { confirmEndPortal = true }
                         .accessibilityIdentifier("portal-end")
                 }
             } header: {
-                Text("native.contacts.portalTitle")
+                Text("portal.staff.title")
             } footer: {
-                Text("native.contacts.portalInviteOnWeb")
+                if !company.portalEnded { Text("portal.staff.sameForAll") }
             }
             .accessibilityIdentifier("company-portal")
         }
@@ -728,5 +783,44 @@ struct AddPersonSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("contacts.cancel") { dismiss() } }
             }
         }
+    }
+}
+
+/// "Invite someone" to the company's client portal, as a screen of its own: name and email, then
+/// "Send the invitation"; the server says who was invited and the screen goes back.
+struct PortalInviteScreen: View {
+    let send: (String, String) async -> Void
+    @State private var name = ""
+    @State private var email = ""
+    @State private var sending = false
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        Form {
+            TextField("portal.staff.name", text: $name)
+                .textContentType(.name)
+                .accessibilityIdentifier("portal-invite-name")
+            TextField("portal.staff.email", text: $email)
+                .textContentType(.emailAddress)
+                .keyboardType(.emailAddress)
+                .textInputAutocapitalization(.never)
+                .accessibilityIdentifier("portal-invite-email")
+            Section {
+                Button("portal.staff.inviteSend") {
+                    sending = true
+                    Task {
+                        await send(name, email)
+                        sending = false
+                        dismiss()
+                    }
+                }
+                .disabled(sending || name.trimmingCharacters(in: .whitespaces).isEmpty || !email.contains("@"))
+                .accessibilityIdentifier("portal-invite-send")
+            } footer: {
+                Text("portal.staff.sameForAll")
+            }
+        }
+        .navigationTitle(Text("portal.staff.invite"))
+        .accessibilityIdentifier("portal-invite-screen")
     }
 }
