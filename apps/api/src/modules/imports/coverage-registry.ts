@@ -565,6 +565,10 @@ export const IMPORT_COVERAGE: Readonly<Record<string, CoverageEntry>> = {
     exempt: "system",
     reason: "the history of a dashboard table's rows, written with each row change",
   },
+  "kernel.dashboard_table_sync_ledger": {
+    exempt: "sync",
+    reason: "the record of each call a table's sync rule sent to an app, written by the rule; never imported",
+  },
   "kernel.dashboard_viewer_states": {
     exempt: "config",
     reason: "the time range each person last chose on a dashboard, set in the workspace",
