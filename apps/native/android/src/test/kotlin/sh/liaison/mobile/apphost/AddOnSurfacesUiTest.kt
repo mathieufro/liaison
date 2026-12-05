@@ -239,6 +239,20 @@ class AddOnSurfacesUiTest {
     }
 
     @Test
+    fun aViewThatDrewNothingSaysSoInsteadOfABlankScreen() {
+        var empty by mutableStateOf(true)
+        compose.setContent {
+            LiaisonTheme(dynamicColor = false) {
+                AppHostScreen("Agreements", AppHostPhase.SHOWN, null, onBack = {}, onRetry = {}, empty = empty)
+            }
+        }
+        compose.onNodeWithTag(AppHostTags.EMPTY).assertExists()
+        empty = false
+        compose.waitForIdle()
+        compose.onNodeWithTag(AppHostTags.EMPTY).assertDoesNotExist()
+    }
+
+    @Test
     fun slotCardsOpenTheContributionAndShowNothingWhenThereIsNone() {
         val panel = sh.liaison.core.contract.ListSlotPanelsDataPanelsItem(app = "parity-fixture", component = "FixtureTicketPanel", id = "FixtureTicketPanel", label = "Fixture")
         val opened = mutableListOf<String>()

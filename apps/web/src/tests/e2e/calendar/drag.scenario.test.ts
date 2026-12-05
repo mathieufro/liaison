@@ -4,7 +4,7 @@
 // event), drag an event to another time and day, drag its bottom edge to resize, Esc cancels a
 // drag, and Undo puts a moved event back. Pointer driven, like a person with a mouse.
 
-import type { Page } from "@playwright/test"
+import type { Locator, Page } from "@playwright/test"
 import { expect, test } from "../fixtures/test"
 import { seedCalendar } from "./helpers/seed-calendar"
 
@@ -17,6 +17,31 @@ async function geometry(page: Page) {
   const second = await columns.nth(1).boundingBox()
   expect(first && second).toBeTruthy()
   return { top: first!.y, x0: first!.x, colWidth: second!.x - first!.x }
+}
+
+/**
+ * 13:00 to 18:00 in view, whatever the grid's initial scroll: a week holding today opens on
+ * the current time less 90 minutes, so at night (the nightly run) it opens at 00:00 and the
+ * afternoon is below the window, where the pointer reaches nothing.
+ */
+async function showAfternoon(page: Page) {
+  await page
+    .locator('[data-testid^="calendar-day-column-"]')
+    .nth(1)
+    .evaluate((el, px) => el.parentElement?.parentElement?.scrollTo({ top: px }), 12 * HOUR_PX)
+}
+
+/**
+ * One measure of an event block for a poll: NaN while the block is being drawn again (the
+ * save's reload of the week replaces its element, and a box read then is null), so the poll
+ * reads it again instead of failing on the moment between the two.
+ */
+async function measure(
+  block: Locator,
+  read: (b: { x: number; y: number; height: number }) => number,
+) {
+  const b = await block.boundingBox()
+  return b ? Math.round(read(b)) : Number.NaN
 }
 
 async function drag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }) {
@@ -46,11 +71,7 @@ test.describe("Calendar — drag", () => {
     await page.goto(`${viteUrl}/calendar/week`)
     await page.getByTestId("calendar-view-week").click()
     await expect(page.getByTestId("calendar-week-grid")).toBeVisible({ timeout: 15000 })
-    // 13:00 to 17:00 in view, whatever the grid's initial scroll.
-    await page
-      .locator('[data-testid^="calendar-day-column-"]')
-      .nth(1)
-      .evaluate((el, px) => el.parentElement?.parentElement?.scrollTo({ top: px }), 12 * HOUR_PX)
+    await showAfternoon(page)
     const g = await geometry(page)
     const colX = (i: number) => g.x0 + g.colWidth * i + g.colWidth / 2
     const atHour = (h: number) => g.top + h * HOUR_PX
@@ -82,15 +103,14 @@ test.describe("Calendar — drag", () => {
 
     // Move one day right and one hour down: painted at once, kept after the save.
     await drag(page, { x: colX(1), y: atHour(14) + 10 }, { x: colX(2), y: atHour(15) + 10 })
-    await expect
-      .poll(async () => Math.round((await block.boundingBox())!.x - created!.x))
-      .toBeGreaterThan(g.colWidth / 2)
+    await expect.poll(() => measure(block, (b) => b.x - created!.x)).toBeGreaterThan(g.colWidth / 2)
     await expect(page.getByTestId("toast-info")).toBeVisible()
     await page.reload()
     await expect(block).toBeVisible({ timeout: 15000 })
+    // The reload scrolled the grid back to its opening position.
+    await showAfternoon(page)
     const g2 = await geometry(page)
-    const moved = await block.boundingBox()
-    expect(Math.round((moved!.y - g2.top) / HOUR_PX)).toBe(15)
+    await expect.poll(() => measure(block, (b) => (b.y - g2.top) / HOUR_PX)).toBe(15)
 
     // Resize: the bottom edge down one hour (15:00-17:00 becomes 15:00-18:00).
     const handle = block.getByTestId("calendar-event-resize")
@@ -100,14 +120,10 @@ test.describe("Calendar — drag", () => {
       { x: h!.x + h!.width / 2, y: h!.y + 2 },
       { x: h!.x + h!.width / 2, y: h!.y + 2 + HOUR_PX },
     )
-    await expect
-      .poll(async () => Math.round((await block.boundingBox())!.height))
-      .toBeGreaterThan(3 * HOUR_PX - 8)
+    await expect.poll(() => measure(block, (b) => b.height)).toBeGreaterThan(3 * HOUR_PX - 8)
 
     // Undo the resize: back to two hours.
     await page.getByTestId("toast-info").last().getByTestId("toast-action").click()
-    await expect
-      .poll(async () => Math.round((await block.boundingBox())!.height))
-      .toBeLessThan(2 * HOUR_PX + 4)
+    await expect.poll(() => measure(block, (b) => b.height)).toBeLessThan(2 * HOUR_PX + 4)
   })
 })

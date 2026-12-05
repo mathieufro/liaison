@@ -20,7 +20,7 @@
 // A card number in the reason is refused, and logs carry brand, last 4 and
 // expiry only.
 import { refuseTool, type ToolRefusal } from "@liaison/app-sdk/errors"
-import { StripeApiError, type StripeHttpCtx, stripeFetch } from "../http"
+import { isStripeNotFound, StripeApiError, type StripeHttpCtx, stripeFetch } from "../http"
 import {
   chargedAt,
   invoiceOfCharge,
@@ -131,19 +131,25 @@ export function cardNumberRefusal(field: string, text: unknown): ToolRefusal | n
   )
 }
 
-/** A Stripe failure while reading, as a refusal that names what did not happen. */
+/**
+ * A Stripe failure while reading, as a refusal that names what did not happen. Stripe's
+ * "no such object" (404, or 400 `resource_missing`) is an answer, not an outage: the
+ * refusal is final, so an approved card naming it closes instead of waiting forever.
+ * Only a call Stripe did not answer stays "did not answer" and retryable.
+ */
 export function readRefusal(err: unknown, what: string, id: string): ToolRefusal {
+  if (isStripeNotFound(err)) {
+    return refuseTool(
+      `${what.replace(/ /g, "_")}_not_found`,
+      `Stripe has no ${what} ${id}, so nothing was staged or sent.`,
+      { final: true },
+    )
+  }
   if (err instanceof StripeApiError) {
     if (err.code === "key_invalid") {
       return refuseTool(
         "key_invalid",
         `Stripe refuses the saved key (401), so ${what} ${id} could not be read and nothing was sent to Stripe. Next step: an admin saves a working restricted key in the Stripe card.`,
-      )
-    }
-    if (err.status === 404) {
-      return refuseTool(
-        `${what.replace(/ /g, "_")}_not_found`,
-        `Stripe has no ${what} ${id}, so nothing was staged or sent.`,
       )
     }
     if (err.code === "permission_missing") {

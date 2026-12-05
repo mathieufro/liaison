@@ -2896,6 +2896,8 @@
     "native.appHost.decisionAskedBy",
     "native.appHost.deny",
     "native.appHost.denyTitle",
+    "native.appHost.emptyBody",
+    "native.appHost.emptyTitle",
     "native.appHost.fileFailed",
     "native.appHost.loadFailedBody",
     "native.appHost.loadFailedTitle",

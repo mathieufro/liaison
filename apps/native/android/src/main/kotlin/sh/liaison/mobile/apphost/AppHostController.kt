@@ -109,6 +109,10 @@ class AppHostController(
 
     /** The frame's reported content height (inline frames size to it). */
     val height: StateFlow<Double> = _height.asStateFlow()
+    private val _empty = MutableStateFlow(false)
+
+    /** The view drew nothing once it settled: the screen says so instead of a blank page. */
+    val empty: StateFlow<Boolean> = _empty.asStateFlow()
     /** The one open approval dialog (ACS-1: never replaced while open, taps bound to its content). */
     private val gate = ApprovalConfirmGate(clock)
     private val _decision = MutableStateFlow<ApprovalPrompt?>(null)
@@ -175,6 +179,7 @@ class AppHostController(
             return
         }
         _phase.value = AppHostPhase.LOADING
+        _empty.value = false
         session?.close()
         val listener = object : FrameSessionListener {
             override fun onReady() {
@@ -184,6 +189,10 @@ class AppHostController(
 
             override fun onHeight(height: Double) {
                 _height.value = height
+            }
+
+            override fun onEmpty(empty: Boolean) {
+                _empty.value = empty
             }
 
             override fun onMissingExport() {

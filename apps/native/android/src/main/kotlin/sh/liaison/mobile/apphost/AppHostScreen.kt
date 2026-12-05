@@ -3,6 +3,7 @@ package sh.liaison.mobile.apphost
 
 import android.view.ViewGroup
 import android.webkit.WebView
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -57,6 +58,7 @@ object AppHostTags {
     const val LOADING = "apphost-loading"
     const val FAILED = "apphost-failed"
     const val MISSING = "apphost-missing-export"
+    const val EMPTY = "apphost-empty"
     const val WEBVIEW = "apphost-webview-outdated"
     const val DECISION = "apphost-decision"
     const val DECISION_CONFIRM = "apphost-decision-confirm"
@@ -91,6 +93,8 @@ fun AppHostScreen(
     /** The frame's own `confirm` dialog, or null; [onConfirm] gets the person's answer. */
     confirmation: HostConfirmPrompt? = null,
     onConfirm: (Boolean) -> Unit = {},
+    /** The view drew nothing once it settled (a slot panel with nothing for this record). */
+    empty: Boolean = false,
     frame: (@Composable () -> Unit)? = null,
     /** The record's discussion the frame shows (a discussion anchor): the bar's Discussion action. */
     onDiscussion: (() -> Unit)? = null,
@@ -127,7 +131,16 @@ fun AppHostScreen(
                 AppHostPhase.LOADING -> Box(Modifier.fillMaxSize().testTag(AppHostTags.LOADING), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
-                AppHostPhase.SHOWN -> Unit
+                // The view drew nothing: say so, calmly, over the blank page.
+                AppHostPhase.SHOWN -> if (empty) {
+                    EmptyState(
+                        title = stringResource(R.string.native_appHost_emptyTitle),
+                        body = stringResource(R.string.native_appHost_emptyBody),
+                        icon = LiaisonIcons.Inbox,
+                        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+                        testTag = AppHostTags.EMPTY,
+                    )
+                }
                 AppHostPhase.FAILED -> ErrorState(
                     title = stringResource(R.string.native_appHost_loadFailedTitle),
                     body = stringResource(R.string.native_appHost_loadFailedBody),
@@ -251,6 +264,7 @@ fun AppHostRoute(
     val confirmation by controller.confirmation.collectAsState()
     val frameTitle by controller.title.collectAsState()
     val discussion by controller.discussion.collectAsState()
+    val empty by controller.empty.collectAsState()
     val snackbar = remember { SnackbarHostState() }
     val fileFailed = stringResource(R.string.native_appHost_fileFailed)
     var attempt by remember(controller) { mutableIntStateOf(0) }
@@ -275,6 +289,7 @@ fun AppHostRoute(
         notice = notice,
         confirmation = confirmation,
         onConfirm = controller::answerConfirm,
+        empty = empty,
         frame = {
             key(attempt) { FrameWebView(pool, controller::start) }
         },

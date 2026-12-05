@@ -10,6 +10,7 @@ import {
   buildRows,
   type CustomerItem,
   countLabel,
+  linkLabel,
   linkOffer,
   listRequest,
   planTotals,
@@ -136,6 +137,12 @@ describe("the list reads the mirror", () => {
     expect(src).toContain('pageKind(h) === "not_connected"')
     expect(src).toContain('data-testid="stripe-customers-not-connected"')
     expect(src).toContain('navigate("/settings/apps/stripe?open=stripe")')
+  })
+
+  it("a row reads Linked for a company or a contact, as the customer page and the Not linked filter do", () => {
+    expect(linkLabel(cust("a", { contactId: "c1" }))).toBe("Linked")
+    expect(linkLabel(cust("b", { companyId: "co1" }))).toBe("Linked")
+    expect(linkLabel(cust("c"))).toBe("Not linked")
   })
 
   it("a personal address gets no company suggestion", () => {

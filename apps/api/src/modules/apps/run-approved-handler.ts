@@ -24,6 +24,14 @@ import {
 } from "~/modules/approvals/handler-protocol"
 import { toolRegistry } from "~/modules/apps/app-registries"
 import {
+  CONNECTION_CREDENTIALS_MISSING,
+  ConnectionCredentialsMissingError,
+} from "~/modules/apps/connections/credentials-missing"
+import {
+  CONNECTION_NOT_CONNECTED,
+  NoConnectedAccountError,
+} from "~/modules/apps/connections/no-connected-account"
+import {
   executeApprovedToolHandlerInternal,
   type ToolOrigin,
   validateToolResult,
@@ -552,7 +560,11 @@ async function throwPersistedHandlerOutcome(
   }
 
   if (row?.status === "failed_no_effect") {
-    throw new HandlerNoEffectError(toolName, row.error ?? originalError)
+    // A connection refused before any I/O reads as its own next step, not the host's code.
+    throw new HandlerNoEffectError(
+      toolName,
+      refusedBeforeEffect(row.error) ?? row.error ?? originalError,
+    )
   }
 
   // A REFUSAL THAT FIRED BEFORE THE EFFECT is a definite failure, whatever the
@@ -593,6 +605,22 @@ async function throwPersistedHandlerOutcome(
     }
     await recordNoEffect(orgId, approvalRequestId, toolName, deciderId, errPayload)
     throw new HandlerNoEffectError(toolName, errPayload)
+  }
+
+  // A connection the host refused to use before any I/O: no account connected
+  // for it, or no credentials stored. The host raises these while resolving the
+  // connection, before anything is opened, so nothing can have left, whatever
+  // the handler recorded (a mail handler marks the send dispatched just before
+  // the bridge call, so it records `ambiguous`). Recorded no effect: the request
+  // returns to pending with the product's own next step (reconnect it), never a
+  // bare `handler_ambiguous` parked at `approving`.
+  const refused =
+    failed && row?.status !== "succeeded" && row?.status !== "awaiting_output"
+      ? (refusedBeforeEffect(row?.error) ?? refusedBeforeEffect(originalError))
+      : null
+  if (refused) {
+    await recordNoEffect(orgId, approvalRequestId, toolName, deciderId, refused)
+    throw new HandlerNoEffectError(toolName, refused)
   }
 
   if (row?.status === "ambiguous") {
@@ -699,6 +727,50 @@ async function recordStartedAsAmbiguous(
       "failed to settle a started handler row as ambiguous; it stays started",
     )
   }
+}
+
+/**
+ * The refusal behind an error the host raises while resolving a connection,
+ * before any I/O (`connection_credentials_missing`, `connection_not_connected`),
+ * as the code and the sentence a person reads; null for any other error. Reads a
+ * typed error, a recorded `{ code, message }`, or a message that crossed the
+ * sandbox (which carries only its text, the sandbox stack after it).
+ */
+export function refusedBeforeEffect(err: unknown): { code: string; message: string } | null {
+  if (err === undefined || err === null) return null
+  const rec =
+    isRecord(err) || err instanceof Error ? (err as { code?: unknown; message?: unknown }) : null
+  const raw = typeof rec?.message === "string" ? rec.message : typeof err === "string" ? err : ""
+  const text = raw.split("\n")[0]?.trim() ?? ""
+  const credentialsPrefix = `${CONNECTION_CREDENTIALS_MISSING}:`
+  if (
+    rec?.code === CONNECTION_CREDENTIALS_MISSING ||
+    ConnectionCredentialsMissingError.fromMessage(text)
+  ) {
+    const own = text.includes(credentialsPrefix)
+      ? text.slice(text.indexOf(credentialsPrefix) + credentialsPrefix.length).trim()
+      : ""
+    return {
+      code: CONNECTION_CREDENTIALS_MISSING,
+      message:
+        own ||
+        new ConnectionCredentialsMissingError().message.slice(credentialsPrefix.length).trim(),
+    }
+  }
+  const notConnected =
+    rec?.code === CONNECTION_NOT_CONNECTED
+      ? text
+      : NoConnectedAccountError.fromMessage(text)
+        ? text
+        : null
+  if (notConnected) {
+    const at = notConnected.indexOf("No connected account for connection")
+    return {
+      code: CONNECTION_NOT_CONNECTED,
+      message: at >= 0 ? notConnected.slice(at) : notConnected,
+    }
+  }
+  return null
 }
 
 function demoCodeOf(err: unknown): string {

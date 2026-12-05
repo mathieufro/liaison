@@ -446,10 +446,15 @@ const KnowledgeDocumentView: Component<{ entityId: string; folder?: DocumentInFo
 
   // Someone else's save arrives (the socket refreshed the page in the store): taken
   // in place while this view has nothing unsaved; otherwise the next save meets it.
+  // Watched by its revision: the store merges a page read again into the row it holds,
+  // so the row stays the same object and watching it saw only the first save.
   createEffect(
     on(
-      () => knowledgeStore.documentsById[props.entityId] as SavedRow | undefined,
-      (remote) => {
+      () => (knowledgeStore.documentsById[props.entityId] as SavedRow | undefined)?.revision,
+      () => {
+        const remote = untrack(
+          () => knowledgeStore.documentsById[props.entityId] as SavedRow | undefined,
+        )
         const s = saver
         if (!remote || !s || typeof remote.revision !== "number") return
         // Our own save comes back here too: its revision is not newer.

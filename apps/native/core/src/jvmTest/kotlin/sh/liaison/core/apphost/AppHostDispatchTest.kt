@@ -458,6 +458,42 @@ class AppHostDispatchTest {
     }
 
     @Test
+    fun aViewThatDrawsNothingIsSaidEmptyOnceItSettlesAndNotWhileItLoads() = runTest {
+        val said = mutableListOf<Boolean>()
+        val s = session(out = mutableListOf(), listener = object : FrameSessionListener {
+            override fun onEmpty(empty: Boolean) { said += empty }
+        })
+        // Before init, an empty page is the page loading, never "nothing to show".
+        s.onPageMessage(frame("""{"kind":"height","height":0,"empty":true}"""))
+        advanceTimeBy(FrameSession.EMPTY_SETTLE_MS * 3)
+        assertEquals(emptyList(), said)
+        s.onPageMessage(frame("""{"kind":"ready"}"""))
+        advanceUntilIdle()
+
+        // A panel loading its rows draws nothing yet: not said empty before the settle.
+        s.onPageMessage(frame("""{"kind":"height","height":812,"empty":true}"""))
+        advanceTimeBy(FrameSession.EMPTY_SETTLE_MS - 1)
+        assertEquals(emptyList(), said)
+        s.onPageMessage(frame("""{"kind":"height","height":812,"empty":false}"""))
+        advanceTimeBy(FrameSession.EMPTY_SETTLE_MS * 2)
+        assertEquals(emptyList(), said, "it drew in time")
+
+        // Still nothing after the settle: said once, then cleared as soon as it draws.
+        s.onPageMessage(frame("""{"kind":"height","height":812,"empty":true}"""))
+        s.onPageMessage(frame("""{"kind":"height","height":812,"empty":true}"""))
+        advanceTimeBy(FrameSession.EMPTY_SETTLE_MS + 1)
+        assertEquals(listOf(true), said)
+        assertTrue(s.metrics.empty)
+        s.onPageMessage(frame("""{"kind":"height","height":812,"empty":false}"""))
+        assertEquals(listOf(true, false), said)
+        // An older page never says: never empty.
+        s.onPageMessage(frame("""{"kind":"height","height":0}"""))
+        advanceTimeBy(FrameSession.EMPTY_SETTLE_MS * 3)
+        assertEquals(listOf(true, false), said)
+        s.close()
+    }
+
+    @Test
     fun readyGetsInitAndEveryCallExactlyOneResult() = runTest {
         val out = mutableListOf<Posted>()
         var rendered = false

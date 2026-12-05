@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.longOrNull
@@ -35,7 +36,8 @@ sealed interface FrameMessage {
 
     data class Unsubscribe(val subscription: Long) : FrameMessage
 
-    data class Height(val height: Double) : FrameMessage
+    /** [empty]: the view drew nothing (host page 1.6+ says so; null from an older page). */
+    data class Height(val height: Double, val empty: Boolean? = null) : FrameMessage
 
     /** An error the frame runtime caught (host API 1.6), counted in [AppHostMetrics.frameErrors]. */
     data class FrameError(val message: String) : FrameMessage
@@ -108,7 +110,8 @@ object FrameProtocol {
             "unsubscribe" -> FrameMessage.Unsubscribe(obj.safeInteger("subscription") ?: return null)
             "height" -> {
                 val height = (obj["height"] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull ?: return null
-                if (height.isFinite()) FrameMessage.Height(height) else null
+                val empty = (obj["empty"] as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull
+                if (height.isFinite()) FrameMessage.Height(height, empty) else null
             }
             "frameError" -> FrameMessage.FrameError(obj.string("message")?.take(500) ?: return null)
             "anchor" -> {

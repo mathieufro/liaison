@@ -183,6 +183,9 @@ final class AppHostController {
     private(set) var phase: AppHostPhase = .loading
     /// The frame's reported content height (inline frames size to it).
     private(set) var height: Double = 0
+    /// The view drew nothing once it settled (a slot panel with nothing for this record): the
+    /// screen says so instead of a blank page (core [FrameSessionListener.onEmpty]).
+    private(set) var empty = false
     var decision: PendingDecision?
     var toast: ToastMessage?
     /// A file the host fetched, shown in Quick Look.
@@ -250,6 +253,7 @@ final class AppHostController {
         host?.close()
         isClosed = false
         phase = .loading
+        empty = false
         let host = SwiftFrameHost(
             app: spec.app, externalHosts: spec.externalHosts, serverOrigin: spec.serverOrigin, exportName: spec.exportName,
             propsText: spec.propsText, locale: spec.locale, theme: appearance.theme, fontScale: appearance.fontScale,
@@ -334,6 +338,8 @@ final class AppHostController {
     }
 
     fileprivate func setHeight(_ value: Double) { height = value }
+
+    fileprivate func setEmpty(_ value: Bool) { empty = value }
 
     fileprivate func missingExport() { phase = .missingExport }
 
@@ -491,6 +497,7 @@ private final class AppHostProxy: NSObject, SwiftAppHostChrome, SwiftFrameListen
     func onReady() { onMain(()) { $0.ready() } }
     func onFirstRender() {}
     func onHeight(height: Double) { onMain(()) { $0.setHeight(height) } }
+    func onEmpty(empty: Bool) { onMain(()) { $0.setEmpty(empty) } }
     func onMissingExport() { onMain(()) { $0.missingExport() } }
     func onLoadFailed(message: String) { onMain(()) { $0.loadFailed() } }
     func onCloseRequested() { onMain(()) { $0.closeRequested() } }

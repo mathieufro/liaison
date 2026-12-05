@@ -15,10 +15,16 @@ import { withRlsContext } from "~/db/rls"
 import { type EmailMessage, type EmailProvider, setSystemEmailProvider } from "~/infra/email"
 import { validateToolResult } from "~/modules/apps/execute-tool"
 import { createRpcBridge } from "~/modules/apps/sandbox/rpc-bridge"
+import { seedContext } from "~/seed/context"
 import { insertSql } from "~/seed/factories/org/test-rows"
 import * as minimal from "~/seed/tiers/minimal"
 import { createTestOrg } from "~/tests/helpers/org"
 import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
+import {
+  appendMailMessages,
+  ensureMailAccount,
+  seedMailConversation,
+} from "../../../../test-support/seed/mail"
 import projectsManifest from "../app.manifest.json"
 import { clientReportWarnings, reportText } from "./client-reports"
 
@@ -283,6 +289,78 @@ describe("a client report waits for a person", () => {
       guardKey: fresh.guardKey,
     })
     expect(sent.status).toBe("sent")
+  })
+
+  it("the client's mail after the card was staged stops the approved send: nothing goes out, the report stays a draft", async () => {
+    const saved = await draft(week(6), [summary("The gallery page is live.")])
+    const card = await call<{ pinnedParams: { sendGuard: unknown; guardKey: string } }>(
+      "projects_clientReportSendPreflight",
+      { reportId: saved.reportId },
+      { origin: "in-app-agent" },
+    )
+    // The client writes after the card was staged.
+    const ctx = seedContext({ orgId, now: new Date() })
+    const { accountId } = await ensureMailAccount(ctx, {
+      ownerType: "org",
+      userId: owner.userId,
+      email: `studio-${crypto.randomUUID().slice(0, 8)}@org.test`,
+      provider: "imap",
+    })
+    const { conversationId } = await seedMailConversation(ctx, {
+      accountId,
+      subject: "Before Friday's report",
+      status: "open",
+      labels: [],
+      isRead: false,
+      isStarred: false,
+      messageCount: 1,
+      messages: [],
+    })
+    await appendMailMessages(ctx, {
+      conversationId,
+      messages: [
+        {
+          direction: "inbound",
+          from: { email: clientEmail },
+          to: [{ email: "studio@org.test" }],
+          textBody: "Before you send the report: the launch date moved.",
+          sentAt: new Date().toISOString(),
+        },
+      ],
+      updateConversation: false,
+      announce: false,
+    })
+    const out = await call<{
+      status?: string
+      error?: { code: string; message: string; final?: boolean }
+    }>(
+      "projects_clientReportSend",
+      { reportId: saved.reportId, ...card.pinnedParams },
+      {
+        origin: "in-app-agent",
+        approval: {
+          approvalRequestId: crypto.randomUUID(),
+          approvalDeciderId: lead,
+          toolName: "projects:client_report_send",
+        },
+      },
+    )
+    expect(out.status).toBeUndefined()
+    expect(out.error?.code).toBe("SEND_GUARD_REPLIED")
+    // A reply closes the card: approving the same text again cannot pass.
+    expect(out.error?.final).toBe(true)
+    expect(out.error?.message).toContain("was not sent and stays a draft")
+    expect(out.error?.message).toContain("replied")
+    const [row] = extractRows<{ status: string; sections_sent: unknown }>(
+      await db.execute(drizzleSql`
+        SELECT status, sections_sent FROM app_projects.client_reports WHERE id = ${saved.reportId}::uuid`),
+    )
+    expect(row).toEqual({ status: "draft", sections_sent: null })
+    expect(
+      mail.sent.filter(
+        (m) => m.template === "projects.client-report" && (m.text ?? "").includes("gallery"),
+      ),
+    ).toHaveLength(0)
   })
 
   it("the send tool parks for a person and no auto-approve policy can take it", async () => {
