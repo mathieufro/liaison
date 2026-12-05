@@ -12,12 +12,12 @@
         }
       ],
       "shippingAddress": {
-        "address1": "1 Contract Street",
+        "address1": "9ceef886 Example Street",
         "city": "Lyon",
         "zip": "69002",
         "countryCode": "FR",
-        "firstName": "Marie",
-        "lastName": "Dupont"
+        "firstName": "Given ba64eb8b",
+        "lastName": "Family 3bde3a59"
       },
       "note": "Contract recorder order",
       "tags": ["contract-fixture"]
@@ -28,12 +28,12 @@
     {
       "method": "db_findMany",
       "args": ["install_metadata", "{\"limit\":1}"],
-      "reply": "[{\"id\":\"3b94fcd6-1bcf-453a-b16b-dd41fa2b4ba5\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-11-12 08:17:35.003397+00\",\"updated_at\":\"2026-11-12 08:17:35.003397+00\",\"shop_domain\":\"contract-shop.myshopify.com\",\"installed_at\":\"2026-11-12 08:17:35.003397+00\",\"granted_o_auth_scopes\":[\"read_all_orders\",\"read_customers\",\"read_discounts\",\"read_draft_orders\",\"read_fulfillments\",\"read_inventory\",\"read_locations\",\"read_markets\",\"read_merchant_managed_fulfillment_orders\",\"read_orders\",\"read_products\",\"read_publications\",\"read_reports\",\"read_returns\",\"write_customers\",\"write_discounts\",\"write_draft_orders\",\"write_fulfillments\",\"write_inventory\",\"write_merchant_managed_fulfillment_orders\",\"write_orders\",\"write_products\",\"write_publications\",\"write_returns\"],\"connection_id\":\"f0d27712-e466-4bfb-9050-7b0a744ddd9f\",\"api_version\":\"2026-04\",\"api_base_url\":null,\"connection_status\":\"connected\",\"inventory_location_allowlist\":null,\"unfulfilled_threshold_hours\":24,\"consecutive_scope_mirror_failures\":0}]"
+      "reply": "[{\"id\":\"9e9e0f60-c1af-4d67-b0b9-333198a20bbc\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-12-05T00:06:07.205536Z\",\"updated_at\":\"2026-12-05T00:06:07.205536Z\",\"shop_domain\":\"contract-shop.myshopify.com\",\"installed_at\":\"2026-12-05T00:06:07.206Z\",\"granted_o_auth_scopes\":[\"read_all_orders\",\"read_customers\",\"read_discounts\",\"read_draft_orders\",\"read_fulfillments\",\"read_inventory\",\"read_locations\",\"read_markets\",\"read_merchant_managed_fulfillment_orders\",\"read_orders\",\"read_products\",\"read_publications\",\"read_reports\",\"read_returns\",\"write_customers\",\"write_discounts\",\"write_draft_orders\",\"write_fulfillments\",\"write_inventory\",\"write_merchant_managed_fulfillment_orders\",\"write_orders\",\"write_products\",\"write_publications\",\"write_returns\"],\"connection_id\":\"686c8a8d-8ac3-4d2c-879b-752f5914486b\",\"api_version\":\"2026-04\",\"api_base_url\":null,\"connection_status\":\"connected\",\"inventory_location_allowlist\":null,\"unfulfilled_threshold_hours\":24,\"consecutive_scope_mirror_failures\":0}]"
     },
     {
       "method": "connections_getAccounts",
       "args": ["shop"],
-      "reply": "[{\"id\":\"f0d27712-e466-4bfb-9050-7b0a744ddd9f\",\"identifier\":\"contract-shop.myshopify.com\",\"displayName\":\"contract-shop.myshopify.com\",\"status\":\"active\"}]"
+      "reply": "[{\"id\":\"686c8a8d-8ac3-4d2c-879b-752f5914486b\",\"identifier\":\"contract-shop.myshopify.com\",\"displayName\":\"contract-shop.myshopify.com\",\"status\":\"active\"}]"
     },
     {
       "method": "fetch",
@@ -42,6 +42,24 @@
         "{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\\"query\\\":\\\"\\\\n  query B2bCustomerCompanies($id: ID!) {\\\\n    customer(id: $id) {\\\\n      id\\\\n      companyContactProfiles {\\\\n        id\\\\n        company { id name }\\\\n        roleAssignments(first: 50) { nodes { companyLocation { id name } } }\\\\n      }\\\\n    }\\\\n  }\\\\n\\\",\\\"variables\\\":{\\\"id\\\":\\\"gid://shopify/Customer/24929659846822\\\"}}\",\"auth\":{\"connection\":\"shop\",\"identifier\":\"contract-shop.myshopify.com\",\"scheme\":\"header:X-Shopify-Access-Token\"}}"
       ],
       "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"customer\\\":{\\\"id\\\":\\\"gid://shopify/Customer/24929659846822\\\",\\\"companyContactProfiles\\\":[]}},\\\"extensions\\\":{\\\"cost\\\":{\\\"requestedQueryCost\\\":19,\\\"actualQueryCost\\\":2,\\\"throttleStatus\\\":{\\\"maximumAvailable\\\":20000,\\\"currentlyAvailable\\\":19998,\\\"restoreRate\\\":1000}}}}\"}"
+    },
+    {
+      "method": "db_findMany",
+      "args": ["install_metadata", "{\"limit\":1}"],
+      "reply": "[{\"id\":\"9e9e0f60-c1af-4d67-b0b9-333198a20bbc\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-12-05T00:06:07.205536Z\",\"updated_at\":\"2026-12-05T00:06:07.205536Z\",\"shop_domain\":\"contract-shop.myshopify.com\",\"installed_at\":\"2026-12-05T00:06:07.206Z\",\"granted_o_auth_scopes\":[\"read_all_orders\",\"read_customers\",\"read_discounts\",\"read_draft_orders\",\"read_fulfillments\",\"read_inventory\",\"read_locations\",\"read_markets\",\"read_merchant_managed_fulfillment_orders\",\"read_orders\",\"read_products\",\"read_publications\",\"read_reports\",\"read_returns\",\"write_customers\",\"write_discounts\",\"write_draft_orders\",\"write_fulfillments\",\"write_inventory\",\"write_merchant_managed_fulfillment_orders\",\"write_orders\",\"write_products\",\"write_publications\",\"write_returns\"],\"connection_id\":\"686c8a8d-8ac3-4d2c-879b-752f5914486b\",\"api_version\":\"2026-04\",\"api_base_url\":null,\"connection_status\":\"connected\",\"inventory_location_allowlist\":null,\"unfulfilled_threshold_hours\":24,\"consecutive_scope_mirror_failures\":0}]"
+    },
+    {
+      "method": "connections_getAccounts",
+      "args": ["shop"],
+      "reply": "[{\"id\":\"686c8a8d-8ac3-4d2c-879b-752f5914486b\",\"identifier\":\"contract-shop.myshopify.com\",\"displayName\":\"contract-shop.myshopify.com\",\"status\":\"active\"}]"
+    },
+    {
+      "method": "fetch",
+      "args": [
+        "https://contract-shop.myshopify.com/admin/api/2026-04/graphql.json",
+        "{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\\"query\\\":\\\"\\\\n  query CanonicalLineFacts($ids: [ID!]!) {\\\\n    nodes(ids: $ids) {\\\\n      ... on ProductVariant { id sku product { id title status } }\\\\n    }\\\\n  }\\\",\\\"variables\\\":{\\\"ids\\\":[\\\"gid://shopify/ProductVariant/56534760784038\\\"]}}\",\"auth\":{\"connection\":\"shop\",\"identifier\":\"contract-shop.myshopify.com\",\"scheme\":\"header:X-Shopify-Access-Token\"}}"
+      ],
+      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"nodes\\\":[{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534760784038\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332593336486\\\",\\\"title\\\":\\\"The Minimal Snowboard\\\",\\\"status\\\":\\\"ACTIVE\\\"}}]},\\\"extensions\\\":{\\\"cost\\\":{\\\"requestedQueryCost\\\":2,\\\"actualQueryCost\\\":2,\\\"throttleStatus\\\":{\\\"maximumAvailable\\\":20000,\\\"currentlyAvailable\\\":19998,\\\"restoreRate\\\":1000}}}}\"}"
     },
     {
       "method": "fetch",
@@ -54,17 +72,17 @@
     {
       "method": "db_findMany",
       "args": ["install_metadata", "{\"limit\":1}"],
-      "reply": "[{\"id\":\"3b94fcd6-1bcf-453a-b16b-dd41fa2b4ba5\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-11-12 08:17:35.003397+00\",\"updated_at\":\"2026-11-12 08:17:35.003397+00\",\"shop_domain\":\"contract-shop.myshopify.com\",\"installed_at\":\"2026-11-12 08:17:35.003397+00\",\"granted_o_auth_scopes\":[\"read_all_orders\",\"read_customers\",\"read_discounts\",\"read_draft_orders\",\"read_fulfillments\",\"read_inventory\",\"read_locations\",\"read_markets\",\"read_merchant_managed_fulfillment_orders\",\"read_orders\",\"read_products\",\"read_publications\",\"read_reports\",\"read_returns\",\"write_customers\",\"write_discounts\",\"write_draft_orders\",\"write_fulfillments\",\"write_inventory\",\"write_merchant_managed_fulfillment_orders\",\"write_orders\",\"write_products\",\"write_publications\",\"write_returns\"],\"connection_id\":\"f0d27712-e466-4bfb-9050-7b0a744ddd9f\",\"api_version\":\"2026-04\",\"api_base_url\":null,\"connection_status\":\"connected\",\"inventory_location_allowlist\":null,\"unfulfilled_threshold_hours\":24,\"consecutive_scope_mirror_failures\":0}]"
+      "reply": "[{\"id\":\"9e9e0f60-c1af-4d67-b0b9-333198a20bbc\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-12-05T00:06:07.205536Z\",\"updated_at\":\"2026-12-05T00:06:07.205536Z\",\"shop_domain\":\"contract-shop.myshopify.com\",\"installed_at\":\"2026-12-05T00:06:07.206Z\",\"granted_o_auth_scopes\":[\"read_all_orders\",\"read_customers\",\"read_discounts\",\"read_draft_orders\",\"read_fulfillments\",\"read_inventory\",\"read_locations\",\"read_markets\",\"read_merchant_managed_fulfillment_orders\",\"read_orders\",\"read_products\",\"read_publications\",\"read_reports\",\"read_returns\",\"write_customers\",\"write_discounts\",\"write_draft_orders\",\"write_fulfillments\",\"write_inventory\",\"write_merchant_managed_fulfillment_orders\",\"write_orders\",\"write_products\",\"write_publications\",\"write_returns\"],\"connection_id\":\"686c8a8d-8ac3-4d2c-879b-752f5914486b\",\"api_version\":\"2026-04\",\"api_base_url\":null,\"connection_status\":\"connected\",\"inventory_location_allowlist\":null,\"unfulfilled_threshold_hours\":24,\"consecutive_scope_mirror_failures\":0}]"
     },
     {
       "method": "db_findMany",
       "args": ["install_metadata", "{\"limit\":1}"],
-      "reply": "[{\"id\":\"3b94fcd6-1bcf-453a-b16b-dd41fa2b4ba5\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-11-12 08:17:35.003397+00\",\"updated_at\":\"2026-11-12 08:17:35.003397+00\",\"shop_domain\":\"contract-shop.myshopify.com\",\"installed_at\":\"2026-11-12 08:17:35.003397+00\",\"granted_o_auth_scopes\":[\"read_all_orders\",\"read_customers\",\"read_discounts\",\"read_draft_orders\",\"read_fulfillments\",\"read_inventory\",\"read_locations\",\"read_markets\",\"read_merchant_managed_fulfillment_orders\",\"read_orders\",\"read_products\",\"read_publications\",\"read_reports\",\"read_returns\",\"write_customers\",\"write_discounts\",\"write_draft_orders\",\"write_fulfillments\",\"write_inventory\",\"write_merchant_managed_fulfillment_orders\",\"write_orders\",\"write_products\",\"write_publications\",\"write_returns\"],\"connection_id\":\"f0d27712-e466-4bfb-9050-7b0a744ddd9f\",\"api_version\":\"2026-04\",\"api_base_url\":null,\"connection_status\":\"connected\",\"inventory_location_allowlist\":null,\"unfulfilled_threshold_hours\":24,\"consecutive_scope_mirror_failures\":0}]"
+      "reply": "[{\"id\":\"9e9e0f60-c1af-4d67-b0b9-333198a20bbc\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-12-05T00:06:07.205536Z\",\"updated_at\":\"2026-12-05T00:06:07.205536Z\",\"shop_domain\":\"contract-shop.myshopify.com\",\"installed_at\":\"2026-12-05T00:06:07.206Z\",\"granted_o_auth_scopes\":[\"read_all_orders\",\"read_customers\",\"read_discounts\",\"read_draft_orders\",\"read_fulfillments\",\"read_inventory\",\"read_locations\",\"read_markets\",\"read_merchant_managed_fulfillment_orders\",\"read_orders\",\"read_products\",\"read_publications\",\"read_reports\",\"read_returns\",\"write_customers\",\"write_discounts\",\"write_draft_orders\",\"write_fulfillments\",\"write_inventory\",\"write_merchant_managed_fulfillment_orders\",\"write_orders\",\"write_products\",\"write_publications\",\"write_returns\"],\"connection_id\":\"686c8a8d-8ac3-4d2c-879b-752f5914486b\",\"api_version\":\"2026-04\",\"api_base_url\":null,\"connection_status\":\"connected\",\"inventory_location_allowlist\":null,\"unfulfilled_threshold_hours\":24,\"consecutive_scope_mirror_failures\":0}]"
     },
     {
       "method": "connections_getAccounts",
       "args": ["shop"],
-      "reply": "[{\"id\":\"f0d27712-e466-4bfb-9050-7b0a744ddd9f\",\"identifier\":\"contract-shop.myshopify.com\",\"displayName\":\"contract-shop.myshopify.com\",\"status\":\"active\"}]"
+      "reply": "[{\"id\":\"686c8a8d-8ac3-4d2c-879b-752f5914486b\",\"identifier\":\"contract-shop.myshopify.com\",\"displayName\":\"contract-shop.myshopify.com\",\"status\":\"active\"}]"
     },
     {
       "method": "fetch",
@@ -72,38 +90,38 @@
         "https://contract-shop.myshopify.com/admin/api/2026-04/graphql.json",
         "{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\\"query\\\":\\\"query InvoiceabilityCustomer($id: ID!) { customer(id: $id) { id email firstName lastName taxExempt defaultAddress { name company address1 address2 zip city province countryCodeV2 } } }\\\",\\\"variables\\\":{\\\"id\\\":\\\"gid://shopify/Customer/24929659846822\\\"}}\",\"auth\":{\"connection\":\"shop\",\"identifier\":\"contract-shop.myshopify.com\",\"scheme\":\"header:X-Shopify-Access-Token\"}}"
       ],
-      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"customer\\\":{\\\"id\\\":\\\"gid://shopify/Customer/24929659846822\\\",\\\"email\\\":\\\"marie@example.com\\\",\\\"firstName\\\":\\\"Marie\\\",\\\"lastName\\\":\\\"Dupont\\\",\\\"taxExempt\\\":false,\\\"defaultAddress\\\":{\\\"name\\\":\\\"Marie Dupont\\\",\\\"company\\\":null,\\\"address1\\\":\\\"12 Rue de Rivoli\\\",\\\"address2\\\":null,\\\"zip\\\":\\\"75004\\\",\\\"city\\\":\\\"Paris\\\",\\\"province\\\":null,\\\"countryCodeV2\\\":\\\"FR\\\"}}},\\\"extensions\\\":{\\\"cost\\\":{\\\"requestedQueryCost\\\":1,\\\"actualQueryCost\\\":1,\\\"throttleStatus\\\":{\\\"maximumAvailable\\\":20000,\\\"currentlyAvailable\\\":19999,\\\"restoreRate\\\":1000}}}}\"}"
+      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"customer\\\":{\\\"id\\\":\\\"gid://shopify/Customer/24929659846822\\\",\\\"email\\\":\\\"marie@example.com\\\",\\\"firstName\\\":\\\"Given ba64eb8b\\\",\\\"lastName\\\":\\\"Family 3bde3a59\\\",\\\"taxExempt\\\":false,\\\"defaultAddress\\\":{\\\"name\\\":\\\"Given ba64eb8b Family 3bde3a59\\\",\\\"company\\\":null,\\\"address1\\\":\\\"ce395b70 Example Street\\\",\\\"address2\\\":null,\\\"zip\\\":\\\"75004\\\",\\\"city\\\":\\\"Paris\\\",\\\"province\\\":null,\\\"countryCodeV2\\\":\\\"FR\\\"}}},\\\"extensions\\\":{\\\"cost\\\":{\\\"requestedQueryCost\\\":1,\\\"actualQueryCost\\\":1,\\\"throttleStatus\\\":{\\\"maximumAvailable\\\":20000,\\\"currentlyAvailable\\\":19999,\\\"restoreRate\\\":1000}}}}\"}"
     },
     {
       "method": "executeTool",
       "args": [
         "invoicing:orders_invoiceability_check",
-        "{\"shop_id\":\"contract-shop.myshopify.com\",\"stage\":\"create\",\"draft_order_id\":null,\"customer_id\":\"gid://shopify/Customer/24929659846822\",\"email\":\"marie@example.com\",\"legal_name\":\"Marie Dupont\",\"billing_address\":null,\"shipping_address\":{\"name\":\"Marie Dupont\",\"company\":null,\"address1\":\"1 Contract Street\",\"address2\":null,\"zip\":\"69002\",\"city\":\"Lyon\",\"province\":null,\"country_code\":\"FR\"},\"customer_default_address\":{\"name\":\"Marie Dupont\",\"company\":null,\"address1\":\"12 Rue de Rivoli\",\"address2\":null,\"zip\":\"75004\",\"city\":\"Paris\",\"province\":null,\"country_code\":\"FR\"},\"vat_id\":null,\"tax_exempt\":false,\"total_price\":null,\"total_tax\":null}"
+        "{\"shop_id\":\"contract-shop.myshopify.com\",\"stage\":\"create\",\"draft_order_id\":null,\"customer_id\":\"gid://shopify/Customer/24929659846822\",\"email\":\"marie@example.com\",\"legal_name\":\"Given ba64eb8b Family 3bde3a59\",\"billing_address\":null,\"shipping_address\":{\"name\":\"Given ba64eb8b Family 3bde3a59\",\"company\":null,\"address1\":\"9ceef886 Example Street\",\"address2\":null,\"zip\":\"69002\",\"city\":\"Lyon\",\"province\":null,\"country_code\":\"FR\"},\"customer_default_address\":{\"name\":\"Given ba64eb8b Family 3bde3a59\",\"company\":null,\"address1\":\"ce395b70 Example Street\",\"address2\":null,\"zip\":\"75004\",\"city\":\"Paris\",\"province\":null,\"country_code\":\"FR\"},\"vat_id\":null,\"tax_exempt\":false,\"total_price\":null,\"total_tax\":null}"
       ],
       "reply": "{\"status\":\"error\",\"error\":{\"code\":\"tool_not_found\",\"message\":\"tool invoicing:orders_invoiceability_check not registered\",\"retryable\":false}}"
     },
     {
       "method": "db_findMany",
       "args": ["install_metadata", "{\"limit\":1}"],
-      "reply": "[{\"id\":\"3b94fcd6-1bcf-453a-b16b-dd41fa2b4ba5\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-11-12 08:17:35.003397+00\",\"updated_at\":\"2026-11-12 08:17:35.003397+00\",\"shop_domain\":\"contract-shop.myshopify.com\",\"installed_at\":\"2026-11-12 08:17:35.003397+00\",\"granted_o_auth_scopes\":[\"read_all_orders\",\"read_customers\",\"read_discounts\",\"read_draft_orders\",\"read_fulfillments\",\"read_inventory\",\"read_locations\",\"read_markets\",\"read_merchant_managed_fulfillment_orders\",\"read_orders\",\"read_products\",\"read_publications\",\"read_reports\",\"read_returns\",\"write_customers\",\"write_discounts\",\"write_draft_orders\",\"write_fulfillments\",\"write_inventory\",\"write_merchant_managed_fulfillment_orders\",\"write_orders\",\"write_products\",\"write_publications\",\"write_returns\"],\"connection_id\":\"f0d27712-e466-4bfb-9050-7b0a744ddd9f\",\"api_version\":\"2026-04\",\"api_base_url\":null,\"connection_status\":\"connected\",\"inventory_location_allowlist\":null,\"unfulfilled_threshold_hours\":24,\"consecutive_scope_mirror_failures\":0}]"
+      "reply": "[{\"id\":\"9e9e0f60-c1af-4d67-b0b9-333198a20bbc\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-12-05T00:06:07.205536Z\",\"updated_at\":\"2026-12-05T00:06:07.205536Z\",\"shop_domain\":\"contract-shop.myshopify.com\",\"installed_at\":\"2026-12-05T00:06:07.206Z\",\"granted_o_auth_scopes\":[\"read_all_orders\",\"read_customers\",\"read_discounts\",\"read_draft_orders\",\"read_fulfillments\",\"read_inventory\",\"read_locations\",\"read_markets\",\"read_merchant_managed_fulfillment_orders\",\"read_orders\",\"read_products\",\"read_publications\",\"read_reports\",\"read_returns\",\"write_customers\",\"write_discounts\",\"write_draft_orders\",\"write_fulfillments\",\"write_inventory\",\"write_merchant_managed_fulfillment_orders\",\"write_orders\",\"write_products\",\"write_publications\",\"write_returns\"],\"connection_id\":\"686c8a8d-8ac3-4d2c-879b-752f5914486b\",\"api_version\":\"2026-04\",\"api_base_url\":null,\"connection_status\":\"connected\",\"inventory_location_allowlist\":null,\"unfulfilled_threshold_hours\":24,\"consecutive_scope_mirror_failures\":0}]"
     },
     {
       "method": "connections_getAccounts",
       "args": ["shop"],
-      "reply": "[{\"id\":\"f0d27712-e466-4bfb-9050-7b0a744ddd9f\",\"identifier\":\"contract-shop.myshopify.com\",\"displayName\":\"contract-shop.myshopify.com\",\"status\":\"active\"}]"
+      "reply": "[{\"id\":\"686c8a8d-8ac3-4d2c-879b-752f5914486b\",\"identifier\":\"contract-shop.myshopify.com\",\"displayName\":\"contract-shop.myshopify.com\",\"status\":\"active\"}]"
     },
     {
       "method": "fetch",
       "args": [
         "https://contract-shop.myshopify.com/admin/api/2026-04/graphql.json",
-        "{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\\"query\\\":\\\"\\\\n  mutation DraftOrderCreate($input: DraftOrderInput!) {\\\\n    draftOrderCreate(input: $input) {\\\\n      draftOrder { id name poNumber totalPriceSet { presentmentMoney { amount currencyCode } } }\\\\n      userErrors { field message }\\\\n    }\\\\n  }\\\\n\\\",\\\"variables\\\":{\\\"input\\\":{\\\"purchasingEntity\\\":{\\\"customerId\\\":\\\"gid://shopify/Customer/24929659846822\\\"},\\\"lineItems\\\":[{\\\"variantId\\\":\\\"gid://shopify/ProductVariant/56534760784038\\\",\\\"quantity\\\":2}],\\\"shippingAddress\\\":{\\\"address1\\\":\\\"1 Contract Street\\\",\\\"city\\\":\\\"Lyon\\\",\\\"zip\\\":\\\"69002\\\",\\\"countryCode\\\":\\\"FR\\\",\\\"firstName\\\":\\\"Marie\\\",\\\"lastName\\\":\\\"Dupont\\\"},\\\"note\\\":\\\"Contract recorder order\\\",\\\"tags\\\":[\\\"contract-fixture\\\"]}}}\",\"auth\":{\"connection\":\"shop\",\"identifier\":\"contract-shop.myshopify.com\",\"scheme\":\"header:X-Shopify-Access-Token\"}}"
+        "{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\\"query\\\":\\\"\\\\n  mutation DraftOrderCreate($input: DraftOrderInput!) {\\\\n    draftOrderCreate(input: $input) {\\\\n      draftOrder { id name poNumber totalPriceSet { presentmentMoney { amount currencyCode } } }\\\\n      userErrors { field message }\\\\n    }\\\\n  }\\\\n\\\",\\\"variables\\\":{\\\"input\\\":{\\\"purchasingEntity\\\":{\\\"customerId\\\":\\\"gid://shopify/Customer/24929659846822\\\"},\\\"lineItems\\\":[{\\\"variantId\\\":\\\"gid://shopify/ProductVariant/56534760784038\\\",\\\"quantity\\\":2}],\\\"shippingAddress\\\":{\\\"address1\\\":\\\"9ceef886 Example Street\\\",\\\"city\\\":\\\"Lyon\\\",\\\"zip\\\":\\\"69002\\\",\\\"countryCode\\\":\\\"FR\\\",\\\"firstName\\\":\\\"Given ba64eb8b\\\",\\\"lastName\\\":\\\"Family 3bde3a59\\\"},\\\"note\\\":\\\"Contract recorder order\\\",\\\"tags\\\":[\\\"contract-fixture\\\"]}}}\",\"auth\":{\"connection\":\"shop\",\"identifier\":\"contract-shop.myshopify.com\",\"scheme\":\"header:X-Shopify-Access-Token\"}}"
       ],
-      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"draftOrderCreate\\\":{\\\"draftOrder\\\":{\\\"id\\\":\\\"gid://shopify/DraftOrder/1674823762086\\\",\\\"name\\\":\\\"#D949\\\",\\\"poNumber\\\":null,\\\"totalPriceSet\\\":{\\\"presentmentMoney\\\":{\\\"amount\\\":\\\"1771.9\\\",\\\"currencyCode\\\":\\\"USD\\\"}}},\\\"userErrors\\\":[]}},\\\"extensions\\\":{\\\"cost\\\":{\\\"requestedQueryCost\\\":10,\\\"actualQueryCost\\\":10,\\\"throttleStatus\\\":{\\\"maximumAvailable\\\":20000,\\\"currentlyAvailable\\\":19990,\\\"restoreRate\\\":1000}}}}\"}"
+      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"draftOrderCreate\\\":{\\\"draftOrder\\\":{\\\"id\\\":\\\"gid://shopify/DraftOrder/1682984861862\\\",\\\"name\\\":\\\"#D975\\\",\\\"poNumber\\\":null,\\\"totalPriceSet\\\":{\\\"presentmentMoney\\\":{\\\"amount\\\":\\\"1771.9\\\",\\\"currencyCode\\\":\\\"USD\\\"}}},\\\"userErrors\\\":[]}},\\\"extensions\\\":{\\\"cost\\\":{\\\"requestedQueryCost\\\":10,\\\"actualQueryCost\\\":10,\\\"throttleStatus\\\":{\\\"maximumAvailable\\\":20000,\\\"currentlyAvailable\\\":19990,\\\"restoreRate\\\":1000}}}}\"}"
     },
     {
       "method": "emit",
       "args": [
-        "{\"entity\":\"draft_order\",\"action\":\"created\",\"entityId\":\"gid://shopify/DraftOrder/1674823762086\",\"data\":{\"draftOrder\":{\"id\":\"gid://shopify/DraftOrder/1674823762086\",\"name\":\"#D949\",\"poNumber\":null,\"totalPriceSet\":{\"presentmentMoney\":{\"amount\":\"1771.9\",\"currencyCode\":\"USD\"}}},\"userErrors\":[]}}"
+        "{\"entity\":\"draft_order\",\"action\":\"created\",\"entityId\":\"gid://shopify/DraftOrder/1682984861862\",\"data\":{\"draftOrder\":{\"id\":\"gid://shopify/DraftOrder/1682984861862\",\"name\":\"#D975\",\"poNumber\":null,\"totalPriceSet\":{\"presentmentMoney\":{\"amount\":\"1771.9\",\"currencyCode\":\"USD\"}}},\"userErrors\":[]}}"
       ]
     }
   ]

@@ -239,7 +239,16 @@ describe("record Shopify contract fixtures", () => {
       createdBy: CONTRACT_USER_ID,
       metadata: { grantedOAuthScopes: manifest.scopes },
     })
-    const appConfig = { shopifyWebhookSecret: SYNTHETIC_WEBHOOK_SECRET }
+    // The store's first location takes the marketplace-fulfilled channel orders (orders_mirror_external).
+    const firstLocation = (
+      (await adminGraphql("{ locations(first: 1) { nodes { id } } }")).locations as {
+        nodes?: Array<{ id: string }>
+      }
+    )?.nodes?.[0]?.id
+    const appConfig = {
+      shopifyWebhookSecret: SYNTHETIC_WEBHOOK_SECRET,
+      ...(firstLocation ? { channelLocations: `amazon=${firstLocation}` } : {}),
+    }
     const configured = await sql`UPDATE kernel.apps SET config = ${JSON.stringify(appConfig)}::jsonb
       WHERE org_id = ${CONTRACT_ORG_ID} AND name = ${APP} RETURNING id`
     if (configured.length === 0) {

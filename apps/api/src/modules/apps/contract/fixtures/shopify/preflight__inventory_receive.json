@@ -1,0 +1,32 @@
+{
+  "entry": "preflight:inventory_receive",
+  "params": {
+    "request": {
+      "v": 1,
+      "inventoryItemId": "gid://shopify/InventoryItem/57336208457894",
+      "locationId": "gid://shopify/Location/83457310886",
+      "itemRef": "gid://shopify/InventoryItem/57336208457894@gid://shopify/Location/83457310886",
+      "reason": "received",
+      "referenceDocumentUri": "logistics://contract/receipt",
+      "idempotencyKey": "contract-receipt-mx9nal1z",
+      "delta": 3,
+      "defects": 1,
+      "parts": [
+        {
+          "name": "available",
+          "delta": 2,
+          "changeFromQuantity": 0,
+          "key": "contract-receipt-mx9nal1z:available"
+        },
+        {
+          "name": "damaged",
+          "delta": 1,
+          "changeFromQuantity": 0,
+          "key": "contract-receipt-mx9nal1z:damaged"
+        }
+      ]
+    }
+  },
+  "recordedFrom": "a Shopify development store, record-shopify.recorder.ts",
+  "calls": []
+}

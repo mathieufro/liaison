@@ -391,6 +391,20 @@ describe("surfaceFor", () => {
     const once = scrubValue(fixture, [])
     expect(JSON.stringify(scrubValue(once, []))).toBe(JSON.stringify(once))
   })
+  it("scrubs a full name built from a given and a family name as the parts' stand-ins joined", () => {
+    const out = scrubStoreIdentity({
+      reply: { customer: { firstName: "Marie", lastName: "Dupont", email: "m@example.com" } },
+      args: JSON.stringify({ email: "m@example.com", legal_name: "Marie Dupont" }),
+      address: { name: "Marie Dupont", address1: "1 Rue Haute" },
+    }) as { reply: { customer: { firstName: string; lastName: string } }; args: string }
+    const { firstName, lastName } = out.reply.customer
+    expect(firstName).toMatch(/^Given [0-9a-f]{8}$/)
+    expect(lastName).toMatch(/^Family [0-9a-f]{8}$/)
+    // What a replay builds from the scrubbed parts is what the recorded call carries.
+    expect(JSON.parse(out.args).legal_name).toBe(`${firstName} ${lastName}`)
+    expect(JSON.stringify(out)).not.toContain("Dupont")
+    expect(scrubStoreIdentity(out)).toEqual(out)
+  })
   it("scrubs a SKU inside a quantity-prefixed summary the same as the bare SKU", () => {
     const out = JSON.stringify(
       scrubStoreIdentity({

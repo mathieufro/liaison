@@ -1,0 +1,162 @@
+{
+  "entry": "tool:orders_mirror_external",
+  "params": {
+    "channel": "amazon",
+    "externalOrderId": "CF-mx9nal1z",
+    "fulfilledBy": "merchant",
+    "taxesIncluded": true,
+    "lines": [
+      {
+        "sku": "CF-RECV-1",
+        "qty": 1,
+        "unitPrice": "24.00",
+        "currency": "USD",
+        "taxLines": [
+          {
+            "title": "VAT",
+            "rate": 0.2,
+            "amount": "4.00"
+          }
+        ]
+      }
+    ],
+    "shippingAddress": {
+      "firstName": "Given ba64eb8b",
+      "lastName": "Family 3bde3a59",
+      "address1": "9ceef886 Example Street",
+      "city": "Lyon",
+      "zip": "69002",
+      "countryCode": "FR"
+    }
+  },
+  "recordedFrom": "a Shopify development store, record-shopify.recorder.ts",
+  "calls": [
+    {
+      "method": "config_get",
+      "args": ["channelLocations"],
+      "reply": "amazon=gid://shopify/Location/83457310886"
+    },
+    {
+      "method": "db_findMany",
+      "args": ["install_metadata", "{\"limit\":1}"],
+      "reply": "[{\"id\":\"921e616d-44c9-4fb0-8da5-bf403bdc95c1\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-12-04T23:59:10.757447Z\",\"updated_at\":\"2026-12-04T23:59:10.757447Z\",\"shop_domain\":\"contract-shop.myshopify.com\",\"installed_at\":\"2026-12-04T23:59:10.759Z\",\"granted_o_auth_scopes\":[\"read_all_orders\",\"read_customers\",\"read_discounts\",\"read_draft_orders\",\"read_fulfillments\",\"read_inventory\",\"read_locations\",\"read_markets\",\"read_merchant_managed_fulfillment_orders\",\"read_orders\",\"read_products\",\"read_publications\",\"read_reports\",\"read_returns\",\"write_customers\",\"write_discounts\",\"write_draft_orders\",\"write_fulfillments\",\"write_inventory\",\"write_merchant_managed_fulfillment_orders\",\"write_orders\",\"write_products\",\"write_publications\",\"write_returns\"],\"connection_id\":\"44ad8729-ff82-4526-aa6c-655c5d9715a6\",\"api_version\":\"2026-04\",\"api_base_url\":null,\"connection_status\":\"connected\",\"inventory_location_allowlist\":null,\"unfulfilled_threshold_hours\":24,\"consecutive_scope_mirror_failures\":0}]"
+    },
+    {
+      "method": "connections_getAccounts",
+      "args": ["shop"],
+      "reply": "[{\"id\":\"44ad8729-ff82-4526-aa6c-655c5d9715a6\",\"identifier\":\"contract-shop.myshopify.com\",\"displayName\":\"contract-shop.myshopify.com\",\"status\":\"active\"}]"
+    },
+    {
+      "method": "fetch",
+      "args": [
+        "https://contract-shop.myshopify.com/admin/api/2026-04/graphql.json",
+        "{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\\"query\\\":\\\"\\\\n  query MirrorFind($query: String!) {\\\\n    orders(first: 10, query: $query) {\\\\n      nodes { id name cancelledAt tags sourceName sourceIdentifier }\\\\n    }\\\\n  }\\\",\\\"variables\\\":{\\\"query\\\":\\\"tag:\\\\\\\"channel:amazon\\\\\\\" AND tag:\\\\\\\"external:CF-mx9nal1z\\\\\\\"\\\"}}\",\"auth\":{\"connection\":\"shop\",\"identifier\":\"contract-shop.myshopify.com\",\"scheme\":\"header:X-Shopify-Access-Token\"}}"
+      ],
+      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"orders\\\":{\\\"nodes\\\":[]}},\\\"extensions\\\":{\\\"cost\\\":{\\\"requestedQueryCost\\\":6,\\\"actualQueryCost\\\":6,\\\"throttleStatus\\\":{\\\"maximumAvailable\\\":20000,\\\"currentlyAvailable\\\":19994,\\\"restoreRate\\\":1000}}}}\"}"
+    },
+    {
+      "method": "store_get",
+      "args": ["channel_mirrors", "amazon:CF-mx9nal1z"],
+      "reply": "null"
+    },
+    {
+      "method": "fetch",
+      "args": [
+        "https://contract-shop.myshopify.com/admin/api/2026-04/graphql.json",
+        "{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\\"query\\\":\\\"\\\\n  query MirrorFind($query: String!) {\\\\n    orders(first: 10, query: $query) {\\\\n      nodes { id name cancelledAt tags sourceName sourceIdentifier }\\\\n    }\\\\n  }\\\",\\\"variables\\\":{\\\"query\\\":\\\"source_name:\\\\\\\"amazon\\\\\\\"\\\"}}\",\"auth\":{\"connection\":\"shop\",\"identifier\":\"contract-shop.myshopify.com\",\"scheme\":\"header:X-Shopify-Access-Token\"}}"
+      ],
+      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"orders\\\":{\\\"nodes\\\":[]}},\\\"extensions\\\":{\\\"cost\\\":{\\\"requestedQueryCost\\\":6,\\\"actualQueryCost\\\":6,\\\"throttleStatus\\\":{\\\"maximumAvailable\\\":20000,\\\"currentlyAvailable\\\":19994,\\\"restoreRate\\\":1000}}}}\"}"
+    },
+    {
+      "method": "fetch",
+      "args": [
+        "https://contract-shop.myshopify.com/admin/api/2026-04/graphql.json",
+        "{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\\"query\\\":\\\"\\\\n  query MirrorFind($query: String!) {\\\\n    orders(first: 10, query: $query) {\\\\n      nodes { id name cancelledAt tags sourceName sourceIdentifier }\\\\n    }\\\\n  }\\\",\\\"variables\\\":{\\\"query\\\":\\\"\\\\\\\"CF-mx9nal1z\\\\\\\"\\\"}}\",\"auth\":{\"connection\":\"shop\",\"identifier\":\"contract-shop.myshopify.com\",\"scheme\":\"header:X-Shopify-Access-Token\"}}"
+      ],
+      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"orders\\\":{\\\"nodes\\\":[]}},\\\"extensions\\\":{\\\"cost\\\":{\\\"requestedQueryCost\\\":6,\\\"actualQueryCost\\\":6,\\\"throttleStatus\\\":{\\\"maximumAvailable\\\":20000,\\\"currentlyAvailable\\\":19994,\\\"restoreRate\\\":1000}}}}\"}"
+    },
+    {
+      "method": "fetch",
+      "args": [
+        "https://contract-shop.myshopify.com/admin/api/2026-04/graphql.json",
+        "{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\\"query\\\":\\\"\\\\n  query CanonicalCatalogCount {\\\\n    productVariantsCount { count precision }\\\\n  }\\\",\\\"variables\\\":{}}\",\"auth\":{\"connection\":\"shop\",\"identifier\":\"contract-shop.myshopify.com\",\"scheme\":\"header:X-Shopify-Access-Token\"}}"
+      ],
+      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"productVariantsCount\\\":{\\\"count\\\":45,\\\"precision\\\":\\\"EXACT\\\"}},\\\"extensions\\\":{\\\"cost\\\":{\\\"requestedQueryCost\\\":10,\\\"actualQueryCost\\\":10,\\\"throttleStatus\\\":{\\\"maximumAvailable\\\":20000,\\\"currentlyAvailable\\\":19990,\\\"restoreRate\\\":1000}}}}\"}"
+    },
+    {
+      "method": "fetch",
+      "args": [
+        "https://contract-shop.myshopify.com/admin/api/2026-04/graphql.json",
+        "{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\\"query\\\":\\\"\\\\n  query CanonicalCatalog($first: Int!, $after: String) {\\\\n    productVariants(first: $first, after: $after) {\\\\n      nodes { id sku product { id title status } }\\\\n      pageInfo { hasNextPage endCursor }\\\\n    }\\\\n  }\\\",\\\"variables\\\":{\\\"first\\\":250,\\\"after\\\":null}}\",\"auth\":{\"connection\":\"shop\",\"identifier\":\"contract-shop.myshopify.com\",\"scheme\":\"header:X-Shopify-Access-Token\"}}"
+      ],
+      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"productVariants\\\":{\\\"nodes\\\":[{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534760784038\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332593336486\\\",\\\"title\\\":\\\"The Minimal Snowboard\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534760816806\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332593139878\\\",\\\"title\\\":\\\"The Archived Snowboard\\\",\\\"status\\\":\\\"ARCHIVED\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534760849574\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332593238182\\\",\\\"title\\\":\\\"The Compare at Price Snowboard\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534760882342\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332593303718\\\",\\\"title\\\":\\\"Selling Plans Ski Wax\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534760915110\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332593303718\\\",\\\"title\\\":\\\"Selling Plans Ski Wax\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534760947878\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332593303718\\\",\\\"title\\\":\\\"Selling Plans Ski Wax\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534760980646\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332593074342\\\",\\\"title\\\":\\\"Gift Card\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534761013414\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332593074342\\\",\\\"title\\\":\\\"Gift Card\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534761046182\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332593074342\\\",\\\"title\\\":\\\"Gift Card\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534761078950\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332593074342\\\",\\\"title\\\":\\\"Gift Card\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534761111718\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332593402022\\\",\\\"title\\\":\\\"The Collection Snowboard: Hydrogen\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534761144486\\\",\\\"sku\\\":\\\"SKU-C3533F8E\\\",\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332593107110\\\",\\\"title\\\":\\\"The Inventory Not Tracked Snowboard\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534761177254\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332593205414\\\",\\\"title\\\":\\\"The Hidden Snowboard\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534761210022\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332593270950\\\",\\\"title\\\":\\\"The Out of Stock Snowboard\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534761242790\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332593369254\\\",\\\"title\\\":\\\"The Videographer Snowboard\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534761275558\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332593172646\\\",\\\"title\\\":\\\"The Draft Snowboard\\\",\\\"status\\\":\\\"DRAFT\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534761341094\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332593434790\\\",\\\"title\\\":\\\"The Complete Snowboard\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534761373862\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332593434790\\\",\\\"title\\\":\\\"The Complete Snowboard\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534761406630\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332593434790\\\",\\\"title\\\":\\\"The Complete Snowboard\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534761439398\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332593434790\\\",\\\"title\\\":\\\"The Complete Snowboard\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534761472166\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332593434790\\\",\\\"title\\\":\\\"The Complete Snowboard\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534761537702\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332593467558\\\",\\\"title\\\":\\\"The Multi-location Snowboard\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534761636006\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332593500326\\\",\\\"title\\\":\\\"The Collection Snowboard: Oxygen\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534761668774\\\",\\\"sku\\\":\\\"SKU-575DB3B9\\\",\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332593533094\\\",\\\"title\\\":\\\"The Multi-managed Snowboard\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534761701542\\\",\\\"sku\\\":\\\"SKU-1C527137\\\",\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332593565862\\\",\\\"title\\\":\\\"The 3p Fulfilled Snowboard\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534761767078\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332593598630\\\",\\\"title\\\":\\\"The Collection Snowboard: Liquid\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534768255142\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332594811046\\\",\\\"title\\\":\\\"EROSS Modular Controller\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534768320678\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332594876582\\\",\\\"title\\\":\\\"Snap Pad\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534768353446\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332594909350\\\",\\\"title\\\":\\\"Foot Switch\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534768386214\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332594942118\\\",\\\"title\\\":\\\"Hub V2\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56534768418982\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15332594974886\\\",\\\"title\\\":\\\"Cable Set\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56547256336550\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15336719614118\\\",\\\"title\\\":\\\"Liaison E2E — Customs Test Product\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56563565920422\\\",\\\"sku\\\":\\\"SKU-1ACF2EEC\\\",\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15342095564966\\\",\\\"title\\\":\\\"Lumen II\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56563565953190\\\",\\\"sku\\\":\\\"SKU-C90BEE95\\\",\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15342095597734\\\",\\\"title\\\":\\\"Overlay Pack\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56563566051494\\\",\\\"sku\\\":\\\"SKU-18586368\\\",\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15342095696038\\\",\\\"title\\\":\\\"Travel Case\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56563566248102\\\",\\\"sku\\\":\\\"SKU-283198BF\\\",\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15342095925414\\\",\\\"title\\\":\\\"Cable Kit\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56563566379174\\\",\\\"sku\\\":\\\"SKU-CA734524\\\",\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15342096023718\\\",\\\"title\\\":\\\"CV Expander\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56632267800742\\\",\\\"sku\\\":\\\"SKU-A8EDE3DC\\\",\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15360499482790\\\",\\\"title\\\":\\\"Lumen Touch Gen 1\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56669053419686\\\",\\\"sku\\\":\\\"SKU-609465D1\\\",\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15370621976742\\\",\\\"title\\\":\\\"Black Friday Studio Bundle\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56669074358438\\\",\\\"sku\\\":\\\"SKU-5C2242E9\\\",\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15370627776678\\\",\\\"title\\\":\\\"Modular Bundle\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56690821136550\\\",\\\"sku\\\":\\\"SKU-6917EF4E\\\",\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15376371450022\\\",\\\"title\\\":\\\"Lumen II Controller\\\",\\\"status\\\":\\\"ACTIVE\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56693121646758\\\",\\\"sku\\\":\\\"SKU-61A7469F\\\",\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15376796647590\\\",\\\"title\\\":\\\"Lumen II v2.5 bundle\\\",\\\"status\\\":\\\"DRAFT\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/56709680169126\\\",\\\"sku\\\":\\\"SKU-5170D182\\\",\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/15381767782566\\\",\\\"title\\\":\\\"Lumen III\\\",\\\"status\\\":\\\"DRAFT\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/58857537896614\\\",\\\"sku\\\":null,\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/16345462767782\\\",\\\"title\\\":\\\"Contract Fixture Synth (duplicate)\\\",\\\"status\\\":\\\"DRAFT\\\"}},{\\\"id\\\":\\\"gid://shopify/ProductVariant/58857538027686\\\",\\\"sku\\\":\\\"CF-RECV-1\\\",\\\"product\\\":{\\\"id\\\":\\\"gid://shopify/Product/16345462833318\\\",\\\"title\\\":\\\"Contract Fixture Receiver\\\",\\\"status\\\":\\\"ACTIVE\\\"}}],\\\"pageInfo\\\":{\\\"hasNextPage\\\":false,\\\"endCursor\\\":\\\"eyJsYXN0X2lkIjo1ODg1NzUzODAyNzY4NiwibGFzdF92YWx1ZSI6IjU4ODU3NTM4MDI3Njg2In0=\\\"}}},\\\"extensions\\\":{\\\"cost\\\":{\\\"requestedQueryCost\\\":24,\\\"actualQueryCost\\\":6,\\\"throttleStatus\\\":{\\\"maximumAvailable\\\":20000,\\\"currentlyAvailable\\\":19994,\\\"restoreRate\\\":1000}}}}\"}"
+    },
+    {
+      "method": "executeTool",
+      "args": [
+        "kernel:product_codes_resolve",
+        "{\"skus\":[\"SKU-C3533F8E\",\"SKU-575DB3B9\",\"SKU-1C527137\",\"SKU-1ACF2EEC\",\"SKU-C90BEE95\",\"SKU-18586368\",\"SKU-283198BF\",\"SKU-CA734524\",\"SKU-A8EDE3DC\",\"SKU-609465D1\",\"SKU-5C2242E9\",\"SKU-6917EF4E\",\"SKU-61A7469F\",\"SKU-5170D182\",\"CF-RECV-1\"]}"
+      ],
+      "reply": "{\"status\":\"completed\",\"result\":{\"rows\":[{\"sku\":\"SKU-C3533F8E\",\"code\":\"SKU-C3533F8E\",\"source\":\"raw\",\"rank\":null},{\"sku\":\"SKU-575DB3B9\",\"code\":\"SKU-575DB3B9\",\"source\":\"raw\",\"rank\":null},{\"sku\":\"SKU-1C527137\",\"code\":\"SKU-1C527137\",\"source\":\"raw\",\"rank\":null},{\"sku\":\"SKU-1ACF2EEC\",\"code\":\"SKU-1ACF2EEC\",\"source\":\"raw\",\"rank\":null},{\"sku\":\"SKU-C90BEE95\",\"code\":\"SKU-C90BEE95\",\"source\":\"raw\",\"rank\":null},{\"sku\":\"SKU-18586368\",\"code\":\"SKU-18586368\",\"source\":\"raw\",\"rank\":null},{\"sku\":\"SKU-283198BF\",\"code\":\"SKU-283198BF\",\"source\":\"raw\",\"rank\":null},{\"sku\":\"SKU-CA734524\",\"code\":\"SKU-CA734524\",\"source\":\"raw\",\"rank\":null},{\"sku\":\"SKU-A8EDE3DC\",\"code\":\"SKU-A8EDE3DC\",\"source\":\"raw\",\"rank\":null},{\"sku\":\"SKU-609465D1\",\"code\":\"SKU-609465D1\",\"source\":\"raw\",\"rank\":null},{\"sku\":\"SKU-5C2242E9\",\"code\":\"SKU-5C2242E9\",\"source\":\"raw\",\"rank\":null},{\"sku\":\"SKU-6917EF4E\",\"code\":\"SKU-6917EF4E\",\"source\":\"raw\",\"rank\":null},{\"sku\":\"SKU-61A7469F\",\"code\":\"SKU-61A7469F\",\"source\":\"raw\",\"rank\":null},{\"sku\":\"SKU-5170D182\",\"code\":\"SKU-5170D182\",\"source\":\"raw\",\"rank\":null},{\"sku\":\"CF-RECV-1\",\"code\":\"CF-RECV-1\",\"source\":\"raw\",\"rank\":null}]}}"
+    },
+    {
+      "method": "executeTool",
+      "args": [
+        "kernel:product_attributes_list",
+        "{\"skus\":[\"SKU-C3533F8E\",\"SKU-575DB3B9\",\"SKU-1C527137\",\"SKU-1ACF2EEC\",\"SKU-C90BEE95\",\"SKU-18586368\",\"SKU-283198BF\",\"SKU-CA734524\",\"SKU-A8EDE3DC\",\"SKU-609465D1\",\"SKU-5C2242E9\",\"SKU-6917EF4E\",\"SKU-61A7469F\",\"SKU-5170D182\",\"CF-RECV-1\"],\"keys\":[\"stock_exclude\"],\"limit\":2000}"
+      ],
+      "reply": "{\"status\":\"completed\",\"result\":{\"attributes\":[],\"truncated\":false}}"
+    },
+    {
+      "method": "executeTool",
+      "args": ["kernel:product_codes_resolve", "{\"skus\":[\"CF-RECV-1\"]}"],
+      "reply": "{\"status\":\"completed\",\"result\":{\"rows\":[{\"sku\":\"CF-RECV-1\",\"code\":\"CF-RECV-1\",\"source\":\"raw\",\"rank\":null}]}}"
+    },
+    {
+      "method": "fetch",
+      "args": [
+        "https://contract-shop.myshopify.com/admin/api/2026-04/graphql.json",
+        "{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\\"query\\\":\\\"\\\\n  query MirrorShop {\\\\n    shop { currencyCode }\\\\n  }\\\",\\\"variables\\\":{}}\",\"auth\":{\"connection\":\"shop\",\"identifier\":\"contract-shop.myshopify.com\",\"scheme\":\"header:X-Shopify-Access-Token\"}}"
+      ],
+      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"shop\\\":{\\\"currencyCode\\\":\\\"USD\\\"}},\\\"extensions\\\":{\\\"cost\\\":{\\\"requestedQueryCost\\\":1,\\\"actualQueryCost\\\":1,\\\"throttleStatus\\\":{\\\"maximumAvailable\\\":20000,\\\"currentlyAvailable\\\":19999,\\\"restoreRate\\\":1000}}}}\"}"
+    },
+    {
+      "method": "store_get",
+      "args": ["channel_mirrors", "amazon:CF-mx9nal1z"],
+      "reply": "null"
+    },
+    {
+      "method": "store_set",
+      "args": [
+        "channel_mirrors",
+        "amazon:CF-mx9nal1z",
+        "{\"state\":\"claimed\",\"claimedAt\":\"2026-01-01T00:00:00.000Z\"}",
+        "{\"ifVersion\":0}"
+      ],
+      "reply": "{\"id\":\"amazon:CF-mx9nal1z\",\"data\":{\"state\":\"claimed\",\"claimedAt\":\"2026-01-01T00:00:00.000Z\"},\"version\":1,\"updatedAt\":\"2026-12-05T00:00:16.511Z\"}"
+    },
+    {
+      "method": "store_get",
+      "args": ["channel_mirrors", "amazon:CF-mx9nal1z"],
+      "reply": "{\"id\":\"amazon:CF-mx9nal1z\",\"data\":{\"state\":\"claimed\",\"claimedAt\":\"2026-01-01T00:00:00.000Z\"},\"version\":1,\"updatedAt\":\"2026-12-05T00:00:16.511Z\"}"
+    },
+    {
+      "method": "fetch",
+      "args": [
+        "https://contract-shop.myshopify.com/admin/api/2026-04/graphql.json",
+        "{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\\"query\\\":\\\"\\\\n  mutation MirrorCreate($order: OrderCreateOrderInput!, $options: OrderCreateOptionsInput) {\\\\n    orderCreate(order: $order, options: $options) {\\\\n      order { id name }\\\\n      userErrors { field message }\\\\n    }\\\\n  }\\\",\\\"variables\\\":{\\\"order\\\":{\\\"currency\\\":\\\"USD\\\",\\\"taxesIncluded\\\":true,\\\"financialStatus\\\":\\\"PAID\\\",\\\"tags\\\":[\\\"liaison-mirror\\\",\\\"channel:amazon\\\",\\\"external:CF-mx9nal1z\\\",\\\"fulfilled-by:merchant\\\"],\\\"note\\\":\\\"amazon order CF-mx9nal1z\\\",\\\"lineItems\\\":[{\\\"variantId\\\":\\\"gid://shopify/ProductVariant/58857538027686\\\",\\\"quantity\\\":1,\\\"priceSet\\\":{\\\"shopMoney\\\":{\\\"amount\\\":\\\"24.00\\\",\\\"currencyCode\\\":\\\"USD\\\"}},\\\"taxLines\\\":[{\\\"title\\\":\\\"VAT\\\",\\\"rate\\\":0.2,\\\"priceSet\\\":{\\\"shopMoney\\\":{\\\"amount\\\":\\\"4.00\\\",\\\"currencyCode\\\":\\\"USD\\\"}}}]}],\\\"shippingAddress\\\":{\\\"firstName\\\":\\\"Given ba64eb8b\\\",\\\"lastName\\\":\\\"Family 3bde3a59\\\",\\\"address1\\\":\\\"9ceef886 Example Street\\\",\\\"city\\\":\\\"Lyon\\\",\\\"zip\\\":\\\"69002\\\",\\\"countryCode\\\":\\\"FR\\\"}},\\\"options\\\":{\\\"inventoryBehaviour\\\":\\\"DECREMENT_IGNORING_POLICY\\\",\\\"sendReceipt\\\":false,\\\"sendFulfillmentReceipt\\\":false}}}\",\"auth\":{\"connection\":\"shop\",\"identifier\":\"contract-shop.myshopify.com\",\"scheme\":\"header:X-Shopify-Access-Token\"}}"
+      ],
+      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"orderCreate\\\":{\\\"order\\\":{\\\"id\\\":\\\"gid://shopify/Order/19073699283110\\\",\\\"name\\\":\\\"#2822\\\"},\\\"userErrors\\\":[]}},\\\"extensions\\\":{\\\"cost\\\":{\\\"requestedQueryCost\\\":10,\\\"actualQueryCost\\\":10,\\\"throttleStatus\\\":{\\\"maximumAvailable\\\":20000,\\\"currentlyAvailable\\\":19990,\\\"restoreRate\\\":1000}}}}\"}"
+    },
+    {
+      "method": "store_set",
+      "args": [
+        "channel_mirrors",
+        "amazon:CF-mx9nal1z",
+        "{\"state\":\"done\",\"claimedAt\":\"2026-01-01T00:00:00.000Z\",\"orderId\":\"gid://shopify/Order/19073699283110\",\"name\":\"#2822\"}",
+        "{\"ifVersion\":1}"
+      ],
+      "reply": "{\"id\":\"amazon:CF-mx9nal1z\",\"data\":{\"name\":\"#2822\",\"state\":\"done\",\"orderId\":\"gid://shopify/Order/19073699283110\",\"claimedAt\":\"2026-01-01T00:00:00.000Z\"},\"version\":2,\"updatedAt\":\"2026-12-05T00:00:17.508Z\"}"
+    }
+  ]
+}

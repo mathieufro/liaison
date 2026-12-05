@@ -1,0 +1,48 @@
+{
+  "entry": "tool:inventory_receive_prepare",
+  "params": {
+    "variantId": "gid://shopify/ProductVariant/58857538027686",
+    "locationId": "gid://shopify/Location/83457310886",
+    "delta": 3,
+    "defects": 1,
+    "referenceDocumentUri": "logistics://contract/receipt",
+    "idempotencyKey": "contract-receipt-mx9nal1z"
+  },
+  "recordedFrom": "a Shopify development store, record-shopify.recorder.ts",
+  "calls": [
+    {
+      "method": "db_findMany",
+      "args": ["install_metadata", "{\"limit\":1}"],
+      "reply": "[{\"id\":\"921e616d-44c9-4fb0-8da5-bf403bdc95c1\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-12-04T23:59:10.757447Z\",\"updated_at\":\"2026-12-04T23:59:10.757447Z\",\"shop_domain\":\"contract-shop.myshopify.com\",\"installed_at\":\"2026-12-04T23:59:10.759Z\",\"granted_o_auth_scopes\":[\"read_all_orders\",\"read_customers\",\"read_discounts\",\"read_draft_orders\",\"read_fulfillments\",\"read_inventory\",\"read_locations\",\"read_markets\",\"read_merchant_managed_fulfillment_orders\",\"read_orders\",\"read_products\",\"read_publications\",\"read_reports\",\"read_returns\",\"write_customers\",\"write_discounts\",\"write_draft_orders\",\"write_fulfillments\",\"write_inventory\",\"write_merchant_managed_fulfillment_orders\",\"write_orders\",\"write_products\",\"write_publications\",\"write_returns\"],\"connection_id\":\"44ad8729-ff82-4526-aa6c-655c5d9715a6\",\"api_version\":\"2026-04\",\"api_base_url\":null,\"connection_status\":\"connected\",\"inventory_location_allowlist\":null,\"unfulfilled_threshold_hours\":24,\"consecutive_scope_mirror_failures\":0}]"
+    },
+    {
+      "method": "connections_getAccounts",
+      "args": ["shop"],
+      "reply": "[{\"id\":\"44ad8729-ff82-4526-aa6c-655c5d9715a6\",\"identifier\":\"contract-shop.myshopify.com\",\"displayName\":\"contract-shop.myshopify.com\",\"status\":\"active\"}]"
+    },
+    {
+      "method": "fetch",
+      "args": [
+        "https://contract-shop.myshopify.com/admin/api/2026-04/graphql.json",
+        "{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\\"query\\\":\\\"\\\\n  query ReceiveVariantItem($id: ID!) {\\\\n    productVariant(id: $id) { id inventoryItem { id } }\\\\n  }\\\\n\\\",\\\"variables\\\":{\\\"id\\\":\\\"gid://shopify/ProductVariant/58857538027686\\\"}}\",\"auth\":{\"connection\":\"shop\",\"identifier\":\"contract-shop.myshopify.com\",\"scheme\":\"header:X-Shopify-Access-Token\"}}"
+      ],
+      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"productVariant\\\":{\\\"id\\\":\\\"gid://shopify/ProductVariant/58857538027686\\\",\\\"inventoryItem\\\":{\\\"id\\\":\\\"gid://shopify/InventoryItem/57336208457894\\\"}}},\\\"extensions\\\":{\\\"cost\\\":{\\\"requestedQueryCost\\\":2,\\\"actualQueryCost\\\":2,\\\"throttleStatus\\\":{\\\"maximumAvailable\\\":20000,\\\"currentlyAvailable\\\":19998,\\\"restoreRate\\\":1000}}}}\"}"
+    },
+    {
+      "method": "fetch",
+      "args": [
+        "https://contract-shop.myshopify.com/admin/api/2026-04/graphql.json",
+        "{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\\"query\\\":\\\"\\\\n  query ReceiveItem($id: ID!) {\\\\n    inventoryItem(id: $id) { id tracked }\\\\n    locations(first: 2) { nodes { id name } }\\\\n  }\\\\n\\\",\\\"variables\\\":{\\\"id\\\":\\\"gid://shopify/InventoryItem/57336208457894\\\"}}\",\"auth\":{\"connection\":\"shop\",\"identifier\":\"contract-shop.myshopify.com\",\"scheme\":\"header:X-Shopify-Access-Token\"}}"
+      ],
+      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"inventoryItem\\\":{\\\"id\\\":\\\"gid://shopify/InventoryItem/57336208457894\\\",\\\"tracked\\\":true},\\\"locations\\\":{\\\"nodes\\\":[{\\\"id\\\":\\\"gid://shopify/Location/83457310886\\\",\\\"name\\\":\\\"Shop location\\\"},{\\\"id\\\":\\\"gid://shopify/Location/83457343654\\\",\\\"name\\\":\\\"Toulouse\\\"}]}},\\\"extensions\\\":{\\\"cost\\\":{\\\"requestedQueryCost\\\":4,\\\"actualQueryCost\\\":4,\\\"throttleStatus\\\":{\\\"maximumAvailable\\\":20000,\\\"currentlyAvailable\\\":19996,\\\"restoreRate\\\":1000}}}}\"}"
+    },
+    {
+      "method": "fetch",
+      "args": [
+        "https://contract-shop.myshopify.com/admin/api/2026-04/graphql.json",
+        "{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\"},\"body\":\"{\\\"query\\\":\\\"\\\\n  query ReceiveLevel($id: ID!, $loc: ID!) {\\\\n    inventoryItem(id: $id) {\\\\n      inventoryLevel(locationId: $loc) { quantities(names: [\\\\\\\"available\\\\\\\", \\\\\\\"damaged\\\\\\\"]) { name quantity } }\\\\n    }\\\\n  }\\\\n\\\",\\\"variables\\\":{\\\"id\\\":\\\"gid://shopify/InventoryItem/57336208457894\\\",\\\"loc\\\":\\\"gid://shopify/Location/83457310886\\\"}}\",\"auth\":{\"connection\":\"shop\",\"identifier\":\"contract-shop.myshopify.com\",\"scheme\":\"header:X-Shopify-Access-Token\"}}"
+      ],
+      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":\"{\\\"data\\\":{\\\"inventoryItem\\\":{\\\"inventoryLevel\\\":{\\\"quantities\\\":[{\\\"name\\\":\\\"available\\\",\\\"quantity\\\":0},{\\\"name\\\":\\\"damaged\\\",\\\"quantity\\\":0}]}}},\\\"extensions\\\":{\\\"cost\\\":{\\\"requestedQueryCost\\\":3,\\\"actualQueryCost\\\":3,\\\"throttleStatus\\\":{\\\"maximumAvailable\\\":20000,\\\"currentlyAvailable\\\":19997,\\\"restoreRate\\\":1000}}}}\"}"
+    }
+  ]
+}

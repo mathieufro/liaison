@@ -266,11 +266,33 @@ function escapeRe(s: string): string {
 }
 
 /**
+ * A full name an app builds from a given and a family name ("Marie Dupont" from firstName and
+ * lastName) takes the two parts' stand-ins joined, not a stand-in of its own: a replay builds it
+ * from the scrubbed parts, so a call that passes it on (a cross-app check's buyer name) still
+ * matches its recording.
+ */
+function joinedNames(found: Map<string, string>): Map<string, string> {
+  for (const [live, stand] of found) {
+    if (stand.startsWith("Given ") || stand.startsWith("Family ")) continue
+    const words = live.split(/\s+/)
+    for (let i = 1; i < words.length; i++) {
+      const given = found.get(words.slice(0, i).join(" "))
+      const family = found.get(words.slice(i).join(" "))
+      if (given?.startsWith("Given ") && family?.startsWith("Family ")) {
+        found.set(live, `${given} ${family}`)
+        break
+      }
+    }
+  }
+  return found
+}
+
+/**
  * Replace the store's identity in `value` with stable invented stand-ins (see
  * above). Exported for the recorder's test; `scrubValue` applies it.
  */
 export function scrubStoreIdentity(value: unknown): unknown {
-  const found = collectIdentity(value, new Map())
+  const found = joinedNames(collectIdentity(value, new Map()))
   if (found.size === 0) return value
   // Each live value in the forms a string can hold it: raw, and URL-encoded.
   const pairs: Array<[string, string]> = []
