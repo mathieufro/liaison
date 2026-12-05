@@ -544,7 +544,10 @@ describe("an empty view", () => {
       height: 0,
       empty: true,
     })
-    expect(parseFrameMessage({ kind: "height", height: 640 })).toEqual({ kind: "height", height: 640 })
+    expect(parseFrameMessage({ kind: "height", height: 640 })).toEqual({
+      kind: "height",
+      height: 640,
+    })
     // Anything but a boolean is dropped, never passed on.
     expect(parseFrameMessage({ kind: "height", height: 640, empty: "yes" })).toEqual({
       kind: "height",

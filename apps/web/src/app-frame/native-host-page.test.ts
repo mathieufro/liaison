@@ -116,12 +116,17 @@ describe("the native host page", () => {
     // at the largest accessibility sizes while the native screen around them grew.
     const theme = readFileSync(join(import.meta.dirname, "../styles/theme.css"), "utf8")
     const tokens = Object.fromEntries(
-      [...theme.matchAll(/^\s*--text-([a-z0-9]+):\s*([\d.]+)px;/gm)].map((m) => [m[1], Number(m[2])]),
+      [...theme.matchAll(/^\s*--text-([a-z0-9]+):\s*([\d.]+)px;/gm)].map((m) => [
+        m[1],
+        Number(m[2]),
+      ]),
     )
     expect(Object.keys(tokens).length).toBeGreaterThan(0)
     expect(NATIVE_FRAME_TEXT_TOKENS).toEqual(tokens)
     for (const [name, px] of Object.entries(tokens)) {
-      expect(NATIVE_FRAME_CSS).toContain(`--text-${name}:calc(${px}px * var(--liaison-font-scale, 1))`)
+      expect(NATIVE_FRAME_CSS).toContain(
+        `--text-${name}:calc(${px}px * var(--liaison-font-scale, 1))`,
+      )
     }
   })
 
