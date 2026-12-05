@@ -4,7 +4,8 @@
 // the page, and none of them is the user's token.
 import { createRoot } from "solid-js"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { FONT_SCALE_PROPERTY, startFrameRuntime } from "./runtime"
+import { parseFrameMessage } from "./protocol"
+import { contentEmpty, FONT_SCALE_PROPERTY, startFrameRuntime } from "./runtime"
 
 afterEach(() => {
   for (const key of [
@@ -523,5 +524,34 @@ describe("the frame runtime, host API 1.6", () => {
     expect(posted.at(-1)).toEqual({ kind: "frameError", message: "boom" })
     win.dispatchEvent(Object.assign(new Event("unhandledrejection"), { reason: "nope" }))
     expect(posted.at(-1)).toEqual({ kind: "frameError", message: "nope" })
+  })
+})
+
+describe("an empty view", () => {
+  it("is a root with no element and no text; the height message carries it to the host", () => {
+    const root = document.createElement("div")
+    expect(contentEmpty(root)).toBe(true)
+    root.appendChild(document.createTextNode("  \n "))
+    expect(contentEmpty(root)).toBe(true)
+    root.appendChild(document.createTextNode("No agreement"))
+    expect(contentEmpty(root)).toBe(false)
+    const panel = document.createElement("div")
+    panel.appendChild(document.createElement("section"))
+    expect(contentEmpty(panel)).toBe(false)
+
+    expect(parseFrameMessage({ kind: "height", height: 0, empty: true })).toEqual({
+      kind: "height",
+      height: 0,
+      empty: true,
+    })
+    expect(parseFrameMessage({ kind: "height", height: 640 })).toEqual({
+      kind: "height",
+      height: 640,
+    })
+    // Anything but a boolean is dropped, never passed on.
+    expect(parseFrameMessage({ kind: "height", height: 640, empty: "yes" })).toEqual({
+      kind: "height",
+      height: 640,
+    })
   })
 })

@@ -2,14 +2,18 @@
 //
 // The native apps' host page: it relays to native only what comes from the
 // frame and parses with the protocol, and builds the frame's Blob answers.
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import {
   MAX_NATIVE_BLOB_BYTES,
   MAX_NATIVE_MESSAGE_CHARS,
   NATIVE_FRAME_CSS,
+  NATIVE_FRAME_TEXT_TOKENS,
   NATIVE_HOST_PAGE_POLICY,
   nativeChannel,
   nativeHostPageDocument,
+  scaleFontSizes,
   startNativeHostPage,
 } from "./native-host-page"
 
@@ -98,14 +102,43 @@ describe("the native host page", () => {
       deliver(JSON.stringify({ t: "frame", m: { kind: "appearance", theme, fontScale: 1.5 } }))
     }
     expect(toFrame).toEqual([
-      { kind: "init", theme: "dark", css: `${css}\n${NATIVE_FRAME_CSS}` },
+      { kind: "init", theme: "dark", css: `${scaleFontSizes(css)}\n${NATIVE_FRAME_CSS}` },
       { kind: "appearance", theme: "dark", fontScale: 1.5 },
-      { kind: "init", theme: "light", css: `${css}\n${NATIVE_FRAME_CSS}` },
+      { kind: "init", theme: "light", css: `${scaleFontSizes(css)}\n${NATIVE_FRAME_CSS}` },
       { kind: "appearance", theme: "light", fontScale: 1.5 },
     ])
     // Text follows the system size; the page under the frame is the native screen.
     expect(NATIVE_FRAME_CSS).toContain("var(--liaison-font-scale, 1)")
     expect(NATIVE_FRAME_CSS).toContain("background-color:transparent")
+  })
+
+  it("scales the px font sizes apps use (text-[12.5px]) with the system text size", () => {
+    expect(scaleFontSizes(".a{font-size:12.5px;line-height:1.4}.b{font-size: 11px}")).toBe(
+      ".a{font-size:calc(12.5px * var(--liaison-font-scale, 1));line-height:1.4}.b{font-size:calc(11px * var(--liaison-font-scale, 1))}",
+    )
+    // Anything but a px size is left as it is (rem already follows the root, tokens are scaled).
+    expect(scaleFontSizes(".c{font-size:var(--text-sm)}.d{font-size:0.875rem}")).toBe(
+      ".c{font-size:var(--text-sm)}.d{font-size:0.875rem}",
+    )
+  })
+
+  it("scales every px text token of the web theme with the system text size", () => {
+    // The theme's `text-sm` & co. are px: the root size alone left them at their default size
+    // at the largest accessibility sizes while the native screen around them grew.
+    const theme = readFileSync(join(import.meta.dirname, "../styles/theme.css"), "utf8")
+    const tokens = Object.fromEntries(
+      [...theme.matchAll(/^\s*--text-([a-z0-9]+):\s*([\d.]+)px;/gm)].map((m) => [
+        m[1],
+        Number(m[2]),
+      ]),
+    )
+    expect(Object.keys(tokens).length).toBeGreaterThan(0)
+    expect(NATIVE_FRAME_TEXT_TOKENS).toEqual(tokens)
+    for (const [name, px] of Object.entries(tokens)) {
+      expect(NATIVE_FRAME_CSS).toContain(
+        `--text-${name}:calc(${px}px * var(--liaison-font-scale, 1))`,
+      )
+    }
   })
 
   it("posts native answers to the frame and turns blob answers into a Blob", async () => {

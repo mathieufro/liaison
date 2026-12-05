@@ -147,7 +147,11 @@ export type FrameToHost =
   | { kind: "unsupported"; id: number; method: string }
   | { kind: "subscribe"; subscription: number; keys: string[]; debounceMs?: number }
   | { kind: "unsubscribe"; subscription: number }
-  | { kind: "height"; height: number }
+  /**
+   * The frame's content height; [empty]: its view drew nothing (a slot panel with nothing to
+   * show), so a host that gives the view a whole screen can say so instead of a blank page.
+   */
+  | { kind: "height"; height: number; empty?: boolean }
   /** The bundle has no such export: the page shows its own notice instead of the frame. */
   | { kind: "missingExport" }
   /** An uncaught error or rejection in the frame (1.6): counted and logged by the page. */
@@ -255,9 +259,10 @@ export function parseFrameMessage(data: unknown): FrameToHost | null {
         ? { kind: "unsubscribe", subscription: data.subscription }
         : null
     case "height":
-      return typeof data.height === "number" && Number.isFinite(data.height)
-        ? { kind: "height", height: data.height }
-        : null
+      if (typeof data.height !== "number" || !Number.isFinite(data.height)) return null
+      return typeof data.empty === "boolean"
+        ? { kind: "height", height: data.height, empty: data.empty }
+        : { kind: "height", height: data.height }
     case "frameError":
       return {
         kind: "frameError",

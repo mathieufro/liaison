@@ -5,6 +5,7 @@ import io.ktor.utils.io.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -66,6 +67,10 @@ class AppHostMetrics(val openedAt: Long) {
 
     /** The last content height the frame reported (0: nothing drawn yet). */
     var height: Double = 0.0
+        internal set
+
+    /** The view drew nothing, as it last said (`height.empty`); false until it says so. */
+    var empty: Boolean = false
         internal set
 
     /** The bundle has no such view (the chrome's "missing view" notice). */
@@ -137,6 +142,13 @@ interface FrameSessionListener {
     fun onFirstRender() {}
 
     fun onHeight(height: Double) {}
+
+    /**
+     * The view drew nothing for [FrameSession.EMPTY_SETTLE_MS] after it started, with no host
+     * call left to answer ([empty] true: a screen of its own says so instead of a blank page),
+     * or it drew something again ([empty] false).
+     */
+    fun onEmpty(empty: Boolean) {}
 
     fun onMissingExport() {}
 
@@ -257,6 +269,37 @@ class FrameSession(
                     listener.onFirstRender()
                 }
                 listener.onHeight(height)
+                message.empty?.let(::contentEmpty)
+            }
+        }
+    }
+
+    private var emptyJob: Job? = null
+    private var saidEmpty = false
+
+    /**
+     * What the view drew changed. Empty counts only once it held for [EMPTY_SETTLE_MS] with no
+     * call in flight (a panel loading its rows draws nothing yet); drawing anything ends it at once.
+     */
+    private fun contentEmpty(empty: Boolean) {
+        metrics.empty = empty
+        emptyJob?.cancel()
+        emptyJob = null
+        if (!empty) {
+            if (saidEmpty) {
+                saidEmpty = false
+                listener.onEmpty(false)
+            }
+            return
+        }
+        if (saidEmpty || metrics.initAt == null) return
+        emptyJob = scope.launch {
+            do {
+                delay(EMPTY_SETTLE_MS)
+            } while (metrics.pending.isNotEmpty())
+            if (!closed && metrics.empty && !saidEmpty) {
+                saidEmpty = true
+                listener.onEmpty(true)
             }
         }
     }
@@ -302,6 +345,7 @@ class FrameSession(
         subscriptions.values.forEach { it() }
         subscriptions.clear()
         initJob?.cancel()
+        emptyJob?.cancel()
         val inFlight = callJobs.filter { it.isActive }
         callJobs.clear()
         if (inFlight.isEmpty()) {
@@ -476,5 +520,8 @@ class FrameSession(
 
         /** The most slot anchors one frame opens (the web page's `MAX_ANCHORS`). */
         const val MAX_ANCHORS: Int = 20
+
+        /** How long a view must stay empty, its calls answered, before the chrome says so. */
+        const val EMPTY_SETTLE_MS: Long = 1_200
     }
 }
