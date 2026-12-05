@@ -7,6 +7,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
+import sh.liaison.core.api.json
 import sh.liaison.core.contract.ListMailAccountsDataItem
 
 /** app-settings:mail:accounts on both apps: rows, lines, chips, actions and who sees shared mailboxes. */
@@ -105,12 +106,12 @@ class MailAccountsSettingsTest {
 
     @Test
     fun theResetAsksForItsOwnCodeAndNamesItsRefusals() = kotlinx.coroutines.test.runTest {
-        var answer = """{"data":{"accountIds":["m1"],"counts":{"accounts":1,"approvalEventsCleared":0,"approvalEventsDeleted":0},"searchDocumentsDeleted":true}}"""
+        val answer = """{"data":{"accountIds":["m1"],"counts":{"accounts":1,"approvalEventsCleared":0,"approvalEventsDeleted":0},"searchDocumentsDeleted":true}}"""
         val server = sh.liaison.core.api.FakeServer { seen ->
             when (seen.path) {
-                "/api/auth/totp/step-up" -> sh.liaison.core.api.json("""{"data":{"sent":true}}""")
-                "/api/connections/c1/settings" -> sh.liaison.core.api.json("""{"data":{"settings":{"imapHost":"imap.example.test","username":"a"}}}""")
-                else -> sh.liaison.core.api.json(answer)
+                "/api/auth/totp/step-up" -> json("""{"data":{"sent":true}}""")
+                "/api/connections/c1/settings" -> json("""{"data":{"settings":{"imapHost":"imap.example.test","username":"a"}}}""")
+                else -> json(answer)
             }
         }
         val client = MailAccountsClient(server.api(this))
