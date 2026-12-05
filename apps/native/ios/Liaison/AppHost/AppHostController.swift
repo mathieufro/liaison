@@ -162,6 +162,8 @@ struct AppHostSpec {
     var path: String
     /// Org and person as a JSON object (never a token).
     var contextText: String?
+    /// The contributions to the app's own slots as a JSON object (`AddOnView.slots`).
+    var slotsText: String?
     /// This app's record types.
     var entities: [String] = []
     var bundle: SwiftBundle
@@ -252,7 +254,7 @@ final class AppHostController {
             app: spec.app, externalHosts: spec.externalHosts, serverOrigin: spec.serverOrigin, exportName: spec.exportName,
             propsText: spec.propsText, locale: spec.locale, theme: appearance.theme, fontScale: appearance.fontScale,
             hostOrigin: AppHostAssets.origin,
-            path: spec.path, contextText: spec.contextText, entities: spec.entities, bundle: spec.bundle, http: http,
+            path: spec.path, contextText: spec.contextText, slotsText: spec.slotsText, entities: spec.entities, bundle: spec.bundle, http: http,
             kernel: kernel, entityChanges: entityChanges, chrome: proxy, listener: proxy,
             post: { [weak self] text in MainActor.assumeIsolated { self?.send?(text) } }, storage: spec.storage)
         self.host = host

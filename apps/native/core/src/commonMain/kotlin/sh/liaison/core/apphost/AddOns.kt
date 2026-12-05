@@ -126,6 +126,11 @@ data class AddOn(
     val settingsSchema: Int?,
     /** The app has a declarative settings page. */
     val hasSettings: Boolean,
+    /**
+     * What this app contributes to other apps' slots (manifest `slots.<host>.<slot>.tabs[]` and
+     * `slots.<host>.<slot>.panels[]`): `<host>.<slot>` to the contributions' ids.
+     */
+    val slotContributions: Map<String, List<String>> = emptyMap(),
 ) {
     /** The interface is served to this person here. */
     val drawable: Boolean get() = bundleUrl != null
@@ -144,6 +149,11 @@ data class AddOnView(
     val path: String,
     /** The native title (the tab label, the panel label, the app's name). */
     val title: String,
+    /**
+     * The contributions to this app's own slots the frame may ask the page to draw (host API 1.6
+     * `init.slots`: `<host>.<slot>` to `[{app, id}]`), as the web page lists them.
+     */
+    val slots: JsonObject = JsonObject(emptyMap()),
 )
 
 /**
@@ -208,7 +218,7 @@ class AddOnDirectory(
             if (orderId != null) put("orderId", JsonPrimitive(orderId))
         }
         val idSegment = orderId?.let { encode(it) + ":" + encode(id) } ?: encode(id)
-        return AddOnView(addOn, export, props, "/detail/$app/$entity/$idSegment", addOn.displayName)
+        return AddOnView(addOn, export, props, "/detail/$app/$entity/$idSegment", addOn.displayName, frameSlots(addOn.name))
     }
 
     /** A frame's `openTab(type, entityId, label)`: one of [app]'s tab types, or null. */
@@ -264,6 +274,23 @@ class AddOnDirectory(
     fun slotAnchorCard(anchor: SlotAnchor, cards: List<AddOnSlotCard>): AddOnSlotCard? =
         cards.firstOrNull { it.app.name == anchor.app && it.id == anchor.contribution }
 
+    /**
+     * The contributions other apps drawn here make to [hostApp]'s own slots (web
+     * `slotContributionsOf`): the frame's `init.slots`, so its `mountSlot` resolves them.
+     */
+    fun frameSlots(hostApp: String): JsonObject {
+        val out = LinkedHashMap<String, MutableList<JsonObject>>()
+        for (a in drawable) {
+            for ((slot, ids) in a.slotContributions) {
+                if (!slot.startsWith("$hostApp.")) continue
+                ids.forEach { id ->
+                    out.getOrPut(slot) { mutableListOf() } += JsonObject(mapOf("app" to JsonPrimitive(a.name), "id" to JsonPrimitive(id)))
+                }
+            }
+        }
+        return JsonObject(out.mapValues { JsonArray(it.value) })
+    }
+
     /** The Apps index: add-ons drawn here with at least one view that opens with nothing more. */
     fun index(): List<AddOnIndexEntry> = drawable.mapNotNull { app ->
         val views = buildList {
@@ -284,7 +311,7 @@ class AddOnDirectory(
         addOns.filter { it.hasSettings && it.name !in unavailable && it.name !in except }.sortedBy { it.displayName.lowercase() }
 
     private fun tabView(app: AddOn, tab: AddOnTab, entityId: String, path: String): AddOnView =
-        AddOnView(app, tab.component, mapOf("entityId" to JsonPrimitive(entityId)), path, tab.label)
+        AddOnView(app, tab.component, mapOf("entityId" to JsonPrimitive(entityId)), path, tab.label, frameSlots(app.name))
 
     companion object {
         /** The directory out of the manifests answer (D27). */
@@ -365,7 +392,24 @@ class AddOnDirectory(
                 hostRange = m.host ?: HostCompat.DEFAULT_HOST_RANGE,
                 settingsSchema = m.requires?.settingsSchema?.toInt(),
                 hasSettings = ((settings?.get("sections") as? JsonArray)?.size ?: 0) > 0,
+                slotContributions = slotContributionsOf(m.slots as? JsonObject),
             )
+        }
+
+        /** web define-app: `slots.<host>.<slot>.{tabs,panels}[].id`, keyed `<host>.<slot>`. */
+        private fun slotContributionsOf(slots: JsonObject?): Map<String, List<String>> {
+            val out = LinkedHashMap<String, List<String>>()
+            for ((host, raw) in slots.orEmpty()) {
+                val nested = raw as? JsonObject ?: continue
+                for ((slotId, def) in nested) {
+                    val d = def as? JsonObject ?: continue
+                    val ids = listOf("tabs", "panels").flatMap { k ->
+                        (d[k] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.str("id")?.takeIf { id -> id.isNotBlank() } }
+                    }
+                    if (ids.isNotEmpty()) out["$host.$slotId"] = ids
+                }
+            }
+            return out
         }
 
         private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull

@@ -2,6 +2,7 @@
 package sh.liaison.core.apphost
 
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -172,6 +173,29 @@ class AddOnsTest {
         assertEquals("FixtureTicketPanel", v.exportName)
         assertEquals(JsonPrimitive("t-1"), v.props["entityId"])
         assertEquals(JsonPrimitive("t-1"), v.props["ticketId"])
+    }
+
+    @Test
+    fun aHostFrameIsToldTheContributionsToItsOwnSlots() {
+        val contributor = buildJsonObject {
+            put("name", "shipper")
+            put("views", buildJsonObject { })
+            put("slots", Json.parseToJsonElement(
+                """{"parity-fixture":{"item_detail":{"tabs":[{"id":"shipment","label":"Shipment","component":"ShipTab"}]}},
+                   "other":{"x":{"tabs":[{"id":"no","label":"No","component":"No"}]}}}""",
+            ))
+        }
+        val d = directory(entry(fixture), entry(contributor))
+        val slots = d.frameSlots("parity-fixture")
+        assertEquals(setOf("parity-fixture.item_detail"), slots.keys)
+        assertEquals("""[{"app":"shipper","id":"shipment"}]""", slots.getValue("parity-fixture.item_detail").toString())
+        assertEquals(slots, d.resolve("/parity-fixture/calls")?.slots, "a tab view carries them")
+        assertEquals(slots, d.detail("parity-fixture", "item", "i-1")?.slots, "a detail view too")
+        // A contributor not drawn here contributes nothing the phone could open.
+        assertTrue(directory(entry(fixture), entry(contributor, bundle = false)).frameSlots("parity-fixture").isEmpty())
+        // The frame names a nested slot `<host>.<slot>`; the server lists it as `.tabs` or `.panels`.
+        assertEquals(listOf("a.b.tabs", "a.b.panels"), SlotAnchor("a.b", "x", "y", "z").panelSlots)
+        assertEquals(listOf("tickets.detail.tabs"), SlotAnchor("tickets.detail.tabs", "x", "y", "z").panelSlots)
     }
 
     @Test

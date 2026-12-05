@@ -161,6 +161,8 @@ class SwiftFrameHost(
     path: String,
     /** Org and person as a JSON object, or null. */
     contextText: String?,
+    /** The contributions to the app's own slots (`AddOnView.slots`) as a JSON object, or null. */
+    slotsText: String?,
     /** This app's record types (`listDocumentTemplates`, `printDocuments`). */
     entities: List<String>,
     bundle: SwiftBundle,
@@ -180,7 +182,8 @@ class SwiftFrameHost(
     init {
         val props = (SwiftAppHost.parse(propsText) as? JsonObject).orEmpty()
         val context = SwiftAppHost.parse(contextText) as? JsonObject
-        val init = FrameInit(exportName, props, locale, theme, fontScale, hostOrigin, path, context)
+        val slots = (SwiftAppHost.parse(slotsText) as? JsonObject).orEmpty()
+        val init = FrameInit(exportName, props, locale, theme, fontScale, hostOrigin, path, context, JsonObject(slots))
         dispatcher = AppHostDispatcher(frame, FrameCallState(entities, SwiftAppHost::nowMs), http, kernel, ChromeAdapter(chrome), storage)
         session = FrameSession(
             frame, init, bundle.load, dispatcher, entityChanges,

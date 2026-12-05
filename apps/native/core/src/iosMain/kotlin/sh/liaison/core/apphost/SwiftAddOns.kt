@@ -56,6 +56,9 @@ object SwiftAddOns {
     /** [view]'s props as a JSON object text (the frame's `init`). */
     fun propsText(view: AddOnView): String = JsonObject(view.props).toString()
 
+    /** The contributions to the view's app's own slots, for the frame's `init.slots`. */
+    fun slotsText(view: AddOnView): String = view.slots.toString()
+
     /** The add-on bundles of [server] under [root] (that server's folder, purged at its sign-out). */
     fun bundleCache(server: ServerOrigin, root: String): BundleCache = AddOnBundles.cache(server, root, SwiftAppHost::nowMs)
 

@@ -381,6 +381,14 @@ class AppHostDispatchTest {
     private fun frame(m: String) = """{"t":"frame","m":$m}"""
 
     @Test
+    fun theSlotsListShimIsTheOneKernelToolAFrameMayCall() = runTest {
+        http.invokeTool(app, "kernel:slots.list", buildJsonObject { put("slot", "$app.item_detail.tabs") })
+        assertTrue(requests.any { it.endsWith("/api/apps/$app/tools/kernel:slots.list") })
+        val refused = runCatching { http.invokeTool(app, "kernel:users.list", buildJsonObject { }) }.exceptionOrNull()
+        assertTrue(refused is FrameCallException, "any other kernel name keeps the app's alphabet")
+    }
+
+    @Test
     fun aVisibleSlotAnchorOfTheFramesOwnSlotOpensOncePerAnchor() = runTest {
         val out = mutableListOf<Posted>()
         val opened = mutableListOf<SlotAnchor>()
@@ -422,6 +430,7 @@ class AppHostDispatchTest {
         assertEquals("init", init["kind"]!!.jsonPrimitive.content)
         assertEquals("export const FixtureCalls = 1", init["source"]!!.jsonPrimitive.content)
         assertEquals(setOf("a"), init["props"]!!.jsonObject.keys, "plain data props only")
+        assertEquals(JsonObject(emptyMap()), init["slots"], "the contributions to its own slots (none here)")
 
         s.onPageMessage(frame("""{"kind":"height","height":0}"""))
         assertFalse(rendered)
