@@ -3829,6 +3829,16 @@
     "C203|shipping carrier": "5tl",
     "C204|carrier service": "15tl",
     "C204|register carrier": "15tl",
-    "C204|service de transport": "15tl"
+    "C204|service de transport": "15tl",
+    "SR01|stock par produit": "15tl",
+    "SR02|stock by product code": "15tl",
+    "SR03|réception stock": "5tl",
+    "SR04|commandes variante canonique": "15tl",
+    "SR05|swap order line variant": "15tl",
+    "SR06|aperçu remplacer variante commande": "5t",
+    "SR07|code produit sku": "15tl",
+    "SR08|product code rules": "15tl",
+    "SR09|règle synchro tableau": "15t",
+    "SR10|table sync rules": "15tl"
   }
 }

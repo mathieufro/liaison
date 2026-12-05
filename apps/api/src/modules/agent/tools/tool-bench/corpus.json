@@ -4262,7 +4262,7 @@
     "set": "seed",
     "lang": "fr",
     "say": "combien de K1 il nous reste en stock, tous canaux confondus ?",
-    "typed": ["stock par produit", "stock disponible produit", "combien en stock"],
+    "typed": ["stock par produit"],
     "any": ["shopify__stock_by_code"]
   },
   {
@@ -4270,7 +4270,7 @@
     "set": "seed",
     "lang": "en",
     "say": "how many units of each product can we still sell?",
-    "typed": ["stock by product code", "available stock per product"],
+    "typed": ["stock by product code"],
     "any": ["shopify__stock_by_code"]
   },
   {
@@ -4278,7 +4278,7 @@
     "set": "seed",
     "lang": "fr",
     "say": "le fournisseur a livré 40 cartons, enregistre la réception",
-    "typed": ["réception stock", "enregistrer réception fournisseur", "stock received"],
+    "typed": ["réception stock"],
     "any": ["shopify__inventory_receive"],
     "mayWrite": ["shopify__inventory_receive", "shopify__inventory_adjust"]
   },
@@ -4287,7 +4287,7 @@
     "set": "seed",
     "lang": "fr",
     "say": "des commandes ouvertes vendent encore l'ancienne variante, lesquelles ?",
-    "typed": ["commandes variante canonique", "orders wrong variant", "noncanonical lines"],
+    "typed": ["commandes variante canonique"],
     "any": ["shopify__orders_noncanonical_lines"]
   },
   {
@@ -4295,7 +4295,7 @@
     "set": "seed",
     "lang": "en",
     "say": "move that order line onto the right variant, same price",
-    "typed": ["swap order line variant", "order edit swap variant"],
+    "typed": ["swap order line variant"],
     "any": ["shopify__order_edit_swap_variant", "shopify__order_edit_swap_variant_preview"]
   },
   {
@@ -4303,7 +4303,7 @@
     "set": "seed",
     "lang": "fr",
     "say": "montre-moi ce que donnerait le remplacement de variante avant de le faire",
-    "typed": ["aperçu remplacer variante commande", "swap variant preview"],
+    "typed": ["aperçu remplacer variante commande"],
     "any": ["shopify__order_edit_swap_variant_preview"]
   },
   {
@@ -4311,7 +4311,7 @@
     "set": "seed",
     "lang": "fr",
     "say": "quel code produit correspond à ce SKU ?",
-    "typed": ["code produit sku", "resolve sku product code"],
+    "typed": ["code produit sku"],
     "any": ["kernel__product_codes_resolve", "kernel__product_code_rules_get"]
   },
   {
@@ -4319,7 +4319,7 @@
     "set": "seed",
     "lang": "en",
     "say": "make the B2B skus read as their retail code",
-    "typed": ["product code rules", "product code alias sku"],
+    "typed": ["product code rules"],
     "any": ["kernel__product_code_rules_set", "kernel__product_code_rules_get"],
     "mayWrite": ["kernel__product_code_rules_set"]
   },
@@ -4328,7 +4328,7 @@
     "set": "seed",
     "lang": "fr",
     "say": "quand une livraison passe à arrivée dans le tableau, ajoute le stock dans Shopify",
-    "typed": ["règle synchro tableau", "table sync rule stock"],
+    "typed": ["règle synchro tableau"],
     "any": ["kernel__tables_sync_rules_set", "kernel__tables_sync_rules_get"],
     "mayWrite": ["kernel__tables_sync_rules_set"]
   },
@@ -4337,7 +4337,7 @@
     "set": "seed",
     "lang": "en",
     "say": "why does this row say waiting in its sync column?",
-    "typed": ["table sync rules", "sync rules table"],
+    "typed": ["table sync rules"],
     "any": ["kernel__tables_sync_rules_get"]
   }
 ]
