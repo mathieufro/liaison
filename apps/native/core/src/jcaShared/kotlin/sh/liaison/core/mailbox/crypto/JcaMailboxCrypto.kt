@@ -19,7 +19,6 @@ import java.security.spec.ECParameterSpec
 import java.security.spec.ECPoint
 import java.security.spec.ECPublicKeySpec
 import java.security.spec.PKCS8EncodedKeySpec
-import java.security.spec.X509EncodedKeySpec
 import java.text.Normalizer
 import javax.crypto.AEADBadTagException
 import javax.crypto.BadPaddingException
@@ -36,17 +35,15 @@ import javax.crypto.spec.SecretKeySpec
  * on. One source file, compiled into both targets (src/jcaShared), so the vectors
  * the JVM tests check exercise the code the phone runs.
  *
- * Ed25519: the platform's `Ed25519` KeyFactory/Signature where it exists (JDK 15+,
- * recent Android), else Tink's Ed25519 (`tink-android`), the library decision D9
- * names for Android below API 33. Both are deterministic RFC 8032 Ed25519, so the
- * signatures are the same bytes.
+ * Ed25519: Tink's pure-Java RFC 8032 implementation (`tink-android`, the library
+ * decision D9 names) on every target, never the platform's `Ed25519` provider (see
+ * [ed25519Sign]). Deterministic, so the signatures are the web's bytes.
  *
  * Every ECDH public point is validated here, explicitly, before the private key
  * touches it (range, on-curve; P-256 has cofactor 1), whatever the provider's own
  * checks: WebCrypto's validating `importKey("spki")` is what the web relies on.
  */
 class JcaMailboxCrypto(
-    private val forceTinkEd25519: Boolean = false,
     /** The AES-KW cipher (a seam: tests stand in a provider that has none). */
     private val keyWrapCipher: () -> Cipher = ::defaultKeyWrapCipher,
 ) : MailboxCrypto {
@@ -186,61 +183,29 @@ class JcaMailboxCrypto(
         return left == right
     }
 
-    private val jcaEd25519: Boolean by lazy {
-        !forceTinkEd25519 &&
-            try {
-                KeyFactory.getInstance("Ed25519")
-                java.security.Signature.getInstance("Ed25519")
-                true
-            } catch (_: NoSuchAlgorithmException) {
-                false
-            }
-    }
-
+    /**
+     * Tink's pure-Java RFC 8032 Ed25519 (`Ed25519Sign(seed)`; the constructor, not
+     * `create`, which would hand the key to a JCE provider). Never the platform's
+     * `Ed25519` provider: on Android that name resolves to the Android Keystore,
+     * which imports no PKCS#8/SPKI, and which provider answers differs by OS
+     * version. One implementation means the JVM vectors exercise the bytes the
+     * phone signs, and no secret seed is ever handed to a provider that may refuse
+     * it. Deterministic: the web's signatures, byte for byte.
+     */
     override fun ed25519Sign(seed: ByteArray, message: ByteArray): ByteArray {
         require(seed.size == 32) { "an Ed25519 seed is 32 bytes" }
-        if (!jcaEd25519) return Ed25519Sign(seed).sign(message)
-        val pkcs8 = ED25519_PKCS8_PREFIX + seed
-        try {
-            val key = KeyFactory.getInstance("Ed25519").generatePrivate(PKCS8EncodedKeySpec(pkcs8))
-            return java.security.Signature.getInstance("Ed25519").run {
-                initSign(key)
-                update(message)
-                sign()
-            }
-        } catch (_: GeneralSecurityException) {
-            // Android resolves "Ed25519" to the Android Keystore, which imports no PKCS#8
-            // (InvalidKeySpecException): Tink's RFC 8032 signer gives the same deterministic bytes.
-            return Ed25519Sign(seed).sign(message)
-        } finally {
-            pkcs8.fill(0)
-        }
+        return Ed25519Sign(seed).sign(message)
     }
 
+    /**
+     * True only when Tink's verify returns without throwing: a bad signature, a
+     * wrong-length key or signature, or any error answers false.
+     */
     override fun ed25519Verify(publicKey: ByteArray, message: ByteArray, signature: ByteArray): Boolean {
         if (publicKey.size != 32 || signature.size != 64) return false
         return try {
-            if (!jcaEd25519) {
-                Ed25519Verify(publicKey).verify(signature, message)
-                true
-            } else {
-                val key = try {
-                    KeyFactory.getInstance("Ed25519").generatePublic(X509EncodedKeySpec(ED25519_SPKI_PREFIX + publicKey))
-                } catch (_: GeneralSecurityException) {
-                    // The Android Keystore imports no SPKI either: verify with Tink.
-                    null
-                }
-                if (key == null) {
-                    Ed25519Verify(publicKey).verify(signature, message)
-                    true
-                } else {
-                    java.security.Signature.getInstance("Ed25519").run {
-                        initVerify(key)
-                        update(message)
-                        verify(signature)
-                    }
-                }
-            }
+            Ed25519Verify(publicKey).verify(signature, message)
+            true
         } catch (_: GeneralSecurityException) {
             false
         } catch (_: IllegalArgumentException) {
@@ -287,8 +252,6 @@ class JcaMailboxCrypto(
         val P256_P = BigInteger("ffffffff00000001000000000000000000000000ffffffffffffffffffffffff", 16)
         val P256_B = BigInteger("5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b", 16)
         val THREE: BigInteger = BigInteger.valueOf(3)
-        val ED25519_PKCS8_PREFIX = byteArrayOf(0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20)
-        val ED25519_SPKI_PREFIX = byteArrayOf(0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00)
     }
 }
 
