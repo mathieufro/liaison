@@ -216,6 +216,11 @@ final class LiveContactsClient: ContactsClient {
         }
     }
 
+    func toggleGroup(groupId: String, contactIds: [String], isMember: Bool) async throws(CoreFailure) {
+        let groups = ContactGroupsClient(api: api)
+        _ = try await call { try await groups.toggle(contactIds: contactIds, groupId: groupId, isMember: isMember) }
+    }
+
     func mergeContacts(sourceId: String, targetId: String) async throws(CoreFailure) -> ContactDetail {
         let api = api
         let merged = try await call {

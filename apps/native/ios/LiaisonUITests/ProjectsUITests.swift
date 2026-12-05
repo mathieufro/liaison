@@ -91,6 +91,29 @@ final class ProjectsUITests: XCTestCase {
         XCTAssertTrue(moved.waitForExistence(timeout: 5), "the card is in Done")
     }
 
+    /// A task's field opens its editor as a screen of its own; the web's check and words, then
+    /// only that field is saved and the task shows it.
+    func testAFieldIsEditedOnItsOwnScreen() {
+        let app = launch(["-LiaisonStubOpen", "liaison://attention/projects/task/t1"])
+        XCTAssertTrue(element(app, "task-screen").waitForExistence(timeout: 10))
+        let field = element(app, "task-field.estimate")
+        for _ in 0..<6 where !field.isHittable { app.swipeUp() }
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        XCTAssertTrue(element(app, "task-field-editor").waitForExistence(timeout: 5))
+        let input = element(app, "dashboards.cell.input")
+        XCTAssertTrue(input.waitForExistence(timeout: 5))
+        input.tap()
+        input.typeText("abc")
+        element(app, "dashboards.cell.save").tap()
+        XCTAssertTrue(app.staticTexts["Enter a number."].waitForExistence(timeout: 5), "the web's words")
+        input.tap()
+        input.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + "3")
+        element(app, "dashboards.cell.save").tap()
+        XCTAssertTrue(element(app, "task-screen").waitForExistence(timeout: 5), "back on the task")
+        XCTAssertTrue(app.staticTexts["3"].waitForExistence(timeout: 5) || app.staticTexts["3.0"].waitForExistence(timeout: 1), "the task shows it")
+    }
+
     func testALinkOpensTheTaskWithTheProjectsHomeUnderneathColdAndWarm() {
         let app = launch(["-LiaisonStubOpen", "liaison://attention/projects/task/t4"])
         XCTAssertTrue(element(app, "task-screen").waitForExistence(timeout: 10))

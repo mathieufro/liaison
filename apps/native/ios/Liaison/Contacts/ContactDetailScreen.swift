@@ -285,7 +285,15 @@ private struct ContactDetailBody: View {
                     if !model.allGroups.isEmpty {
                         Menu("contacts.groups.addToGroup", systemImage: "person.3") {
                             ForEach(model.allGroups) { group in
-                                Button(group.name) { Task { await model.addToGroup(group) } }
+                                // The contact's groups show ticked; a tick takes it out (web AddToGroupMenu).
+                                if model.isMember(group) {
+                                    Button(group.name, systemImage: "checkmark") { Task { await model.toggleGroup(group) } }
+                                        .accessibilityLabel(Text(String(format: String(localized: "contacts.groups.removeFrom"), group.name)))
+                                        .accessibilityIdentifier("contact-group-toggle-\(group.id)")
+                                } else {
+                                    Button(group.name) { Task { await model.toggleGroup(group) } }
+                                        .accessibilityIdentifier("contact-group-toggle-\(group.id)")
+                                }
                             }
                         }
                     }

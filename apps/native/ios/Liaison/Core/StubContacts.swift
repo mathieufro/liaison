@@ -193,6 +193,11 @@ final class StubContactsClient: ContactsClient {
         groupMembers[groupId, default: []].formUnion(contactIds)
     }
 
+    func toggleGroup(groupId: String, contactIds: [String], isMember: Bool) async throws(CoreFailure) {
+        try gate("toggleGroup")
+        if isMember { groupMembers[groupId, default: []].subtract(contactIds) } else { groupMembers[groupId, default: []].formUnion(contactIds) }
+    }
+
     func mergeContacts(sourceId: String, targetId: String) async throws(CoreFailure) -> ContactDetail {
         try gate("mergeContacts")
         contacts.removeAll { $0.id == sourceId }
