@@ -774,6 +774,11 @@ class AppModel(
         _webPage.value = "${server.origin}/register?token=${invite.token}"
     }
 
+    /** A pasted invitation link (sign-in's server field): the same join page as a tapped one. */
+    override fun openJoinPage(url: String) {
+        _webPage.value = url
+    }
+
     /** The shell opened [webPage]. */
     fun consumeWebPage() {
         _webPage.value = null

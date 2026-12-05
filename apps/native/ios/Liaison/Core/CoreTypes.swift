@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import Foundation
+@preconcurrency import LiaisonCore
 
 /// The Swift side of the shared core, as the app's screens and its model see it.
 ///
@@ -229,6 +230,16 @@ protocol ServerStore: AnyObject {
     func setCurrent(_ address: ServerAddress)
     /// The one client of a server: the same object for every call with that origin.
     func client(for address: ServerAddress) -> ServerClient
+}
+
+extension ServerStore {
+    /// An invitation link (`<server>/register?token=<token>`, the core's InviteLink rule): its
+    /// server and its join page, or nil when the text is not one.
+    func inviteLink(_ input: String) -> (address: ServerAddress, joinPage: URL)? {
+        guard let link = InviteLink.companion.parse(input: input, allowEmulatorHost: false),
+              let address = parse(link.server.origin), let page = URL(string: link.joinPage) else { return nil }
+        return (address, page)
+    }
 }
 
 extension CoreFailure {

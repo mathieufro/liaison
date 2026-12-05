@@ -82,6 +82,20 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(store.fake(address("liaison.example.com")).calls.last, "password:elodie@example.com")
     }
 
+    func testAPastedInvitationLinkOpensItsJoinPageAndWaitsOnThatServersSignIn() async {
+        model.start()
+        let onboarding = model.onboarding
+        onboarding.useSelfHosted()
+        let token = "invite-token-for-tests-0000"
+        onboarding.addressInput = "https://liaison.example.com/register?token=\(token)"
+        await onboarding.submitAddress()
+        XCTAssertEqual(onboarding.path, [.signIn], "the new member signs in here once the account exists")
+        XCTAssertEqual(onboarding.server?.host, "liaison.example.com")
+        XCTAssertEqual(onboarding.joinPage?.absoluteString, "https://liaison.example.com/register?token=\(token)")
+        onboarding.joinPageOpened()
+        XCTAssertNil(onboarding.joinPage)
+    }
+
     func testEmailCodeThenTotpStep() async {
         model.start()
         let onboarding = model.onboarding
