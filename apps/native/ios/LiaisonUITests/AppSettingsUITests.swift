@@ -125,4 +125,38 @@ final class AppSettingsUITests: XCTestCase {
         configure.tap()
         XCTAssertTrue(element(app, "inbox-configure-save").waitForExistence(timeout: 5))
     }
+
+    /// A section's links to other screens open them (P8-F48: on a section pushed as a view, a
+    /// path value was dropped, so Manage accounts and Calendars to sync did nothing).
+    func testASectionsLinksOpenTheirScreens() {
+        let app = launch()
+        openSection(app, "calendar", "accounts")
+        let choices = element(app, "settings-calendar-choices")
+        XCTAssertTrue(choices.waitForExistence(timeout: 5))
+        choices.tap()
+        let calendars = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-settings-'")).firstMatch
+        XCTAssertTrue(calendars.waitForExistence(timeout: 10), "Calendars to sync opens the calendars screen")
+        app.navigationBars.buttons.firstMatch.tap()
+        let accounts = element(app, "app-settings-accounts-0-accounts")
+        XCTAssertTrue(accounts.waitForExistence(timeout: 5))
+        accounts.tap()
+        XCTAssertTrue(element(app, "conn.connectorPage").waitForExistence(timeout: 10), "Manage accounts opens the connector page")
+    }
+
+    /// iPad: after App settings, a row of Connections and AI shows its page in the detail
+    /// (P8-F49: the App settings page stayed on top of it).
+    func testAnotherMenuRowReplacesAppSettingsOnTheIPad() throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("list and detail side by side: iPad") }
+        let app = launch()
+        let apps = scrollTo(app, "settings-apps")
+        XCTAssertTrue(apps.waitForExistence(timeout: 10))
+        apps.tap()
+        XCTAssertTrue(element(app, "app-settings-app-tickets").waitForExistence(timeout: 5))
+        element(app, "you.connections").tap()
+        let connectors = element(app, "conn.section.connectors")
+        XCTAssertTrue(connectors.waitForExistence(timeout: 5))
+        connectors.tap()
+        XCTAssertTrue(element(app, "conn.connectors").waitForExistence(timeout: 10), "Connectors shows in the detail")
+        XCTAssertFalse(element(app, "app-settings-app-tickets").exists, "App settings is gone from the detail")
+    }
 }

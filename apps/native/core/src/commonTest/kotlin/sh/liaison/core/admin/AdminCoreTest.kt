@@ -366,4 +366,14 @@ class AdminCoreTest {
         )
         assertEquals(listOf(Destination.Settings, Destination.AdminSettings("org")), Router.backStackFor(Destination.AdminSettings("org")))
     }
+
+    @Test
+    fun aTemplatesRecordTypeReadsAsItsLabel() {
+        val types = listOf(
+            sh.liaison.core.contract.ListDocumentRecordTypesDataItem(app = "invoicing", entity = "document", fields = emptyList(), label = "Invoice", recordType = "invoicing:document"),
+        )
+        assertEquals("Invoice", TemplateList.recordTypeLabel("invoicing:document", types))
+        assertEquals("agreements:agreement", TemplateList.recordTypeLabel("agreements:agreement", types), "no label: the key")
+        assertNull(TemplateList.recordTypeLabel(null, types))
+    }
 }

@@ -18,15 +18,11 @@ struct YouScreen: View {
                 ProfileHeader(profile: model.profile, host: model.current?.label)
             }
             Section("kernel.common.settings") {
-                NavigationLink {
-                    NotificationSettingsScreen(push: model.push)
-                } label: {
+                NavigationLink(value: AppDestination.youPage(.notifications)) {
                     Label("kernel.shellUi.notifications", systemImage: "bell.badge")
                 }
                 .accessibilityIdentifier("settings-notifications")
-                NavigationLink {
-                    SecuritySettingsScreen(model: model, lock: lock)
-                } label: {
+                NavigationLink(value: AppDestination.youPage(.security)) {
                     Label("kernel.security", systemImage: "lock.shield")
                 }
                 .accessibilityIdentifier("settings-security")
@@ -42,12 +38,7 @@ struct YouScreen: View {
                 }
                 .foregroundStyle(.primary)
                 .accessibilityIdentifier("settings-language")
-                NavigationLink {
-                    AppSettingsAppsScreen(
-                        makeService: { AppSettingsServices.make(model.client) },
-                        isOffline: { [weak model] in model?.isOffline ?? false },
-                        addOns: model.addOns, app: model)
-                } label: {
+                NavigationLink(value: AppDestination.youPage(.appSettings)) {
                     Label("native.appSettings.title", systemImage: "square.grid.2x2")
                 }
                 .accessibilityIdentifier("settings-apps")
@@ -58,15 +49,11 @@ struct YouScreen: View {
                     Label("native.addons.appsRow", systemImage: "square.stack.3d.up")
                 }
                 .accessibilityIdentifier("you.row.apps")
-                NavigationLink {
-                    ServersScreen(model: model)
-                } label: {
+                NavigationLink(value: AppDestination.youPage(.servers)) {
                     Label("native.servers.row", systemImage: "server.rack")
                 }
                 .accessibilityIdentifier("settings-servers")
-                NavigationLink {
-                    AboutScreen(host: model.current?.origin)
-                } label: {
+                NavigationLink(value: AppDestination.youPage(.about)) {
                     Label("native.settings.about", systemImage: "info.circle")
                 }
                 .accessibilityIdentifier("settings-about")
@@ -286,5 +273,27 @@ struct AboutScreen: View {
         }
         .navigationTitle("native.settings.about")
         .accessibilityIdentifier("about-screen")
+    }
+}
+
+/// One of You's settings pages, opened as a path value (`AppDestination.youPage`). The lock comes
+/// from the environment, where the shell puts it.
+struct YouPageScreen: View {
+    let model: AppModel
+    let page: YouPage
+    @Environment(AppLock.self) private var lock
+
+    var body: some View {
+        switch page {
+        case .notifications: NotificationSettingsScreen(push: model.push)
+        case .security: SecuritySettingsScreen(model: model, lock: lock)
+        case .appSettings:
+            AppSettingsAppsScreen(
+                makeService: { AppSettingsServices.make(model.client) },
+                isOffline: { [weak model] in model?.isOffline ?? false },
+                addOns: model.addOns, app: model)
+        case .servers: ServersScreen(model: model)
+        case .about: AboutScreen(host: model.current?.origin)
+        }
     }
 }

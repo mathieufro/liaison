@@ -507,7 +507,7 @@ struct TemplatesScreen: View {
                             Button { app.push(.admin(section: "documents", itemId: t.id), on: .you) } label: {
                                 AdminRow(
                                     title: t.name,
-                                    subtitle: [AdminFormat.kind(t.kind), t.recordType ?? ADT.text("kernel.documentsUi.noRecordType")].joined(separator: " · "),
+                                    subtitle: [AdminFormat.kind(t.kind), model.recordTypeText(t.recordType) ?? ADT.text("kernel.documentsUi.noRecordType")].joined(separator: " · "),
                                     meta: AdminFormat.onOff(t.enabled))
                             }
                             .accessibilityIdentifier(AdminIds.template(t.id))
@@ -578,7 +578,7 @@ private struct TemplateBody: View {
         List {
             Section {
                 LabeledContent { Text(verbatim: AdminFormat.kind(t.kind)) } label: { Text("kernel.documentsUi.kind") }
-                LabeledContent { Text(verbatim: t.recordType ?? ADT.text("kernel.documentsUi.noRecordType")) } label: { Text("kernel.documentsUi.recordType") }
+                LabeledContent { Text(verbatim: model.recordTypeText(t.recordType) ?? ADT.text("kernel.documentsUi.noRecordType")) } label: { Text("kernel.documentsUi.recordType") }
                 LabeledContent { Text(verbatim: AdminFormat.onOff(t.enabled)) } label: { Text("kernel.documentsUi.status") }
             } footer: {
                 Text("kernel.documentsUi.previewSampleNote")

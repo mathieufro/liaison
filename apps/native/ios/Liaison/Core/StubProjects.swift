@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 #if DEBUG
 import Foundation
+@preconcurrency import LiaisonCore
 
 /// Projects for unit tests and the UI-test build: a software project with a board, a checklist
 /// with validation levels and a status history, and a sales pipeline with deals. Writes change
@@ -467,6 +468,41 @@ final class StubProjectsClient: ProjectsClient {
         return CapacityMoveResult(
             taskId: taskId, taskTitle: tasksById[taskId]?.title ?? "", toName: name,
             told: ["Amina Cherif", "Tobias Braun"], fromPersonId: from)
+    }
+
+    // ---- automations (decoded from the server's JSON, never hand-built) ----------------
+    nonisolated static func routineJSON(id: String, name: String, title: String, projectId: String, enabled: Bool, lastRun: String?) -> String {
+        let last = lastRun.map { #","lastRun":{"id":"run-\#(id)","ranAt":"\#($0)","status":"succeeded"}"# } ?? ""
+        return #"{"id":"\#(id)","name":"\#(name)","title":"\#(title)","approver":"owner","canWrite":true,"createdAt":"2026-12-01T09:00:00Z","createdByActorType":"user","description":"d","enabled":\#(enabled),"followUp":false,"kind":"event","orgId":"o","ownerUserId":"u-elodie","prompt":"p","runsOn":"server","scopes":[],"sourceKind":"user","status":"active","updatedAt":"2026-12-01T09:00:00Z","visibility":"shared","event":"projects:task:status_changed","eventFilter":{"projectId":"\#(projectId)"}\#(last)}"#
+    }
+
+    var automationRows: [String: Bool] = ["r-assign": true, "r-remind": false]
+    private(set) var createdAutomations: [AutomationDraft] = []
+
+    func automations(projectId: String) async throws(CoreFailure) -> [ListRoutinesDataItem] {
+        try check()
+        let rows = [
+            Self.routineJSON(id: "r-assign", name: "assign-on-review", title: "Assign the reviewer", projectId: "p-app", enabled: automationRows["r-assign"] ?? true, lastRun: "2026-12-04T10:00:00Z"),
+            Self.routineJSON(id: "r-remind", name: "remind-if-still", title: "Remind if still in review", projectId: "p-app", enabled: automationRows["r-remind"] ?? false, lastRun: nil),
+        ].map { ProjectAutomations.shared.rowOfJson(text: $0) }
+        return ProjectAutomations.shared.forProject(mine: [], shared: rows, projectId: projectId)
+    }
+
+    func automationTemplates() async throws(CoreFailure) -> [ListRoutineTemplatesDataItem] {
+        try check()
+        let t = #"{"appName":"projects","description":"Assign someone when a task reaches a status.","enabled":false,"event":"projects:task:status_changed","kind":"event","templateKey":"assign-on-status","flow":{"steps":[{"kind":"assign","to":{"leastLoaded":true}}]},"eventFilter":{"projectId":"{{projectId}}","toStatusId":"{{status:Ready for QA}}"}}"#
+        return ProjectAutomations.shared.templates(all: [ProjectAutomations.shared.templateOfJson(text: t)])
+    }
+
+    func setAutomationEnabled(id: String, on: Bool) async throws(CoreFailure) -> Bool {
+        try checkWrite("automation.enabled")
+        automationRows[id] = on
+        return on
+    }
+
+    func createAutomation(_ draft: AutomationDraft) async throws(CoreFailure) {
+        try checkWrite("automation.create")
+        createdAutomations.append(draft)
     }
 
     func timesheet(projectId: String, month: String) async throws(CoreFailure) -> Timesheet {

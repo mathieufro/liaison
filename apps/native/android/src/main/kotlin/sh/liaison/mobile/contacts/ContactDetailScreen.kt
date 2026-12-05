@@ -33,9 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import sh.liaison.core.contract.GetContactSharingData
 import sh.liaison.core.contract.ListApprovalsDataItemSendGuardRecipientsItemBasis
-import sh.liaison.core.contract.ListCompaniesDataItemOrgAccess
 import sh.liaison.core.contract.ListContactAddressesDataItem
 import sh.liaison.core.contract.ListContactAddressesDataItemRole
 import sh.liaison.core.contract.ListContactAddressesDataItemSource
@@ -333,30 +331,3 @@ private fun VerifySheet(onDismiss: () -> Unit, onSubmit: (ListContactAddressesDa
     }
 }
 
-/** Share: who in the organization sees it (private, org can view, org can edit); the rest of the sharing stays. */
-@Composable
-fun ShareSheet(name: String, sharing: GetContactSharingData, onDismiss: () -> Unit, onPick: (ListCompaniesDataItemOrgAccess) -> Unit) {
-    LiaisonBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag("contact.shareSheet")) {
-        SectionTitle(stringResource(R.string.contacts_sharing_title, name))
-        val options = listOf(
-            Triple(ListCompaniesDataItemOrgAccess.NONE, R.string.contacts_sharing_private, R.string.contacts_sharing_privateHint),
-            Triple(ListCompaniesDataItemOrgAccess.VIEWER, R.string.contacts_sharing_orgView, R.string.contacts_sharing_orgViewHint),
-            Triple(ListCompaniesDataItemOrgAccess.EDITOR, R.string.contacts_sharing_orgEdit, R.string.contacts_sharing_orgEditHint),
-        )
-        options.forEach { (value, label, hint) ->
-            Row(
-                Modifier.fillMaxWidth()
-                    .selectable(selected = sharing.orgAccess == value, enabled = sharing.canManage, onClick = { onPick(value) }, role = Role.RadioButton)
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .testTag("contact.shareSheet.${value.wire}"),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(selected = sharing.orgAccess == value, onClick = null, enabled = sharing.canManage)
-                Column(Modifier.padding(start = 8.dp)) {
-                    Text(stringResource(label))
-                    Text(stringResource(hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
-    }
-}

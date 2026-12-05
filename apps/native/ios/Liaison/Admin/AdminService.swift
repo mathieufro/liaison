@@ -148,10 +148,16 @@ protocol AdminService: AnyObject {
     func versionCheck() async throws -> GetVersionCheckData
     func health() async throws -> GetSystemHealthResponse
 
+    // calls (settings:kernel:calls)
+    func callSettings() async throws -> GetCallSettingsData
+    func updateCallSettings(enabled: Bool?, transcriptionDefault: Bool?) async throws -> GetCallSettingsData
+
     // documents
     func templates() async throws -> [ListDocumentTemplatesDataItem]
     func template(_ id: String) async throws -> GetDocumentTemplateData
     func rules(recordType: String?) async throws -> [ListDocumentTemplateRulesDataItem]
+    /// The record types that print documents, with their labels.
+    func recordTypes() async throws -> [ListDocumentRecordTypesDataItem]
     /// The template rendered with sample values, saved as a PDF in this server's file folder.
     func previewTemplate(_ id: String) async throws -> URL
     func archiveTemplate(_ id: String) async throws
@@ -227,6 +233,14 @@ final class LiveAdminService: AdminService {
     func hiddenApps(_ userId: String) async throws -> [String] { try await client.hiddenApps(userId: userId) }
     func setHiddenApps(_ userId: String, apps: [String]) async throws -> [String] { try await client.setHiddenApps(userId: userId, apps: apps) }
     func orgApps() async throws -> [String] { try await client.orgApps() }
+    func callSettings() async throws -> GetCallSettingsData { try await connection.api.getCallSettings(traceId: TraceId.shared.next()) }
+    func updateCallSettings(enabled: Bool?, transcriptionDefault: Bool?) async throws -> GetCallSettingsData {
+        try await connection.api.updateCallSettings(
+            body: UpdateCallSettingsRequest(
+                enabled: enabled.map { KotlinBoolean(bool: $0) },
+                transcriptionDefault: transcriptionDefault.map { KotlinBoolean(bool: $0) }),
+            traceId: TraceId.shared.next())
+    }
     func merge(placeholderId: String, targetId: String, dryRun: Bool) async throws -> MergeImportedUserData {
         try await client.merge(placeholderId: placeholderId, targetUserId: targetId, dryRun: dryRun)
     }
@@ -310,6 +324,7 @@ final class LiveAdminService: AdminService {
     func templates() async throws -> [ListDocumentTemplatesDataItem] { try await client.templates() }
     func template(_ id: String) async throws -> GetDocumentTemplateData { try await client.template(id: id) }
     func rules(recordType: String?) async throws -> [ListDocumentTemplateRulesDataItem] { try await client.rules(recordType: recordType) }
+    func recordTypes() async throws -> [ListDocumentRecordTypesDataItem] { try await client.recordTypes() }
 
     func previewTemplate(_ id: String) async throws -> URL {
         // The PDF comes in the answer (never a storage URL): written to this server's file folder.

@@ -41,10 +41,16 @@ struct RootView: View {
             OnboardingView(model: model.onboarding)
         case .signedIn:
             ShellView(model: model, lock: lock)
+                .environment(lock)
+                .environment(\.unreachableWorkspace, model.unreachableHost.map { host in
+                    UnreachableWorkspace(host: host) { Task { await model.refreshAll() } }
+                })
         case .clientUpdateRequired:
             ClientUpdateRequiredView()
         case .serverUpdateRequired(let host):
             ServerUpdateRequiredView(host: host) { model.chooseAnotherServer() }
+        case .orgSuspended(let info):
+            OrgSuspendedView(info: info, retry: { model.retrySuspended() }, signOut: { Task { await model.signOut() } })
         }
     }
 }
@@ -81,6 +87,49 @@ struct ServerUpdateRequiredView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("server-update-required")
+    }
+}
+
+/// The workspace is suspended or closed for billing (web OrgSuspendedPage): one sentence,
+/// the billing contact the server sent, and for an admin while access remains the date until
+/// which the data can be exported (on the web). No Billing and nothing about paying (S14).
+struct OrgSuspendedView: View {
+    let info: OrgSuspensionInfo
+    let retry: () -> Void
+    let signOut: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("cloud-limits.suspended.title")
+                    .font(.title2.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text("cloud-limits.suspended.sentence")
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let until = info.adminUntil {
+                    Text(String(format: String(localized: "cloud-limits.native.adminUntil"), until.formatted(date: .long, time: .omitted)))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("org-suspended-until")
+                }
+                if let contact = info.contact, let mail = URL(string: "mailto:\(contact)") {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("cloud-limits.suspended.contact")
+                        Link(contact, destination: mail)
+                            .accessibilityIdentifier("org-suspended-contact")
+                    }
+                }
+                PrimaryButton(title: "native.kit.retry", id: "org-suspended-retry", fullWidth: true, action: retry)
+                SecondaryButton(title: "cloud-limits.suspended.signOut", id: "org-suspended-sign-out", fullWidth: true, action: signOut)
+            }
+            .padding(24)
+            .frame(maxWidth: 560, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("org-suspended")
     }
 }
 

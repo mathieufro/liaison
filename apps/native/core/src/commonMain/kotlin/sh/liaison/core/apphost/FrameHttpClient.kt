@@ -113,7 +113,9 @@ class FrameHttpClient(
 
     /** Runs one of the app's own tools (`POST /api/apps/<app>/tools/<tool>`, the `params` envelope). */
     suspend fun invokeTool(app: String, tool: String, args: JsonObject): FrameResponse {
-        if (!TOOL_NAME.matches(tool)) throw FrameCallException("invokeTool: a tool name is required")
+        // `kernel:slots.list` is the one kernel shim a frame calls by tool name (the server
+        // answers the slot's panels for this person); any other name keeps the app's alphabet.
+        if (!TOOL_NAME.matches(tool) && tool != SLOTS_LIST) throw FrameCallException("invokeTool: a tool name is required")
         PersonOnly.tool(app, tool)?.let { throw FrameCallException(PersonOnly.refusal(it)) }
         val body = buildJsonObject {
             put("params", args)
@@ -176,6 +178,7 @@ class FrameHttpClient(
         /** At most one token rotation a frame's 401s can cause in this window. */
         const val REFRESH_WINDOW_MS: Long = 60_000
         private val TOOL_NAME = Regex("^[A-Za-z0-9_.-]{1,128}$")
+        const val SLOTS_LIST = "kernel:slots.list"
 
         /**
          * What a frame's `fetch` resolves to, as the web's api client: a JSON envelope's `data`,

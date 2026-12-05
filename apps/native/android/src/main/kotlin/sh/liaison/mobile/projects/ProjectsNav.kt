@@ -45,8 +45,6 @@ import sh.liaison.core.projects.isPipeline
 import sh.liaison.mobile.R
 import sh.liaison.mobile.app.WorkspaceModel
 import sh.liaison.mobile.designsystem.Toast
-import sh.liaison.mobile.shell.AppTab
-import sh.liaison.mobile.shell.ElsewhereRoute
 import sh.liaison.mobile.shell.ThreadRoute
 import sh.liaison.mobile.threads.AttachmentFiles
 import sh.liaison.mobile.threads.AttachmentStore
@@ -76,13 +74,15 @@ import sh.liaison.mobile.threads.ThreadsDeps
 /** The routes of this graph, for the shell's tab selection. */
 fun isProjectsRoute(route: Any?): Boolean =
     route is ProjectsHomeRoute || route is ArchivedProjectsRoute || route is NewProjectRoute || route is ProjectRoute ||
-        route is NewTaskRoute || route is TaskRoute || route is CapacityRoute || route is TimesheetRoute || route is ReconcileRoute
+        route is NewTaskRoute || route is TaskRoute || route is CapacityRoute || route is TimesheetRoute || route is ReconcileRoute ||
+        route is AutomationsRoute || route is NewAutomationRoute
 
 /** Whether [d] is one of the projects screens (they live under the Work tab). */
 fun isProjectsDestination(d: androidx.navigation.NavDestination): Boolean =
     d.hasRoute(ProjectsHomeRoute::class) || d.hasRoute(ArchivedProjectsRoute::class) || d.hasRoute(NewProjectRoute::class) ||
         d.hasRoute(ProjectRoute::class) || d.hasRoute(NewTaskRoute::class) || d.hasRoute(TaskRoute::class) ||
-        d.hasRoute(CapacityRoute::class) || d.hasRoute(TimesheetRoute::class) || d.hasRoute(ReconcileRoute::class)
+        d.hasRoute(CapacityRoute::class) || d.hasRoute(TimesheetRoute::class) || d.hasRoute(ReconcileRoute::class) ||
+        d.hasRoute(AutomationsRoute::class) || d.hasRoute(NewAutomationRoute::class)
 
 /** The web path of a project (Copy link, Automations meanwhile on the web). */
 fun projectPath(projectId: String) = "/projects/$projectId"
@@ -91,6 +91,9 @@ fun taskPath(taskId: String) = "/projects/tasks/$taskId"
 
 /** The projects screens, for [workspace]. */
 fun NavGraphBuilder.projectsGraph(nav: NavController, workspace: WorkspaceModel, threads: ThreadsDeps, offline: () -> Boolean) {
+    automationsGraph(nav, workspace, offline) { row ->
+        nav.navigate(sh.liaison.mobile.agents.RoutineRoute(row.ownerAgentId ?: "self", row.id))
+    }
     composable<ProjectsHomeRoute> { ProjectsPane(nav, workspace, offline, selected = null) }
     composable<ArchivedProjectsRoute> {
         val scope = rememberCoroutineScope()
@@ -328,10 +331,7 @@ private fun ProjectHost(nav: NavController, workspace: WorkspaceModel, projectId
                     copy(context, workspace.server.origin + projectPath(projectId))
                     notify(ProjectNotice.LinkCopied)
                 },
-                onAutomations = {
-                    // The automations list reads the routine routes, which land with P5: the web meanwhile.
-                    nav.navigate(ElsewhereRoute("automations", AppTab.WORK, projectId, webPath = "/projects/automations/${projectId}"))
-                },
+                onAutomations = { nav.navigate(AutomationsRoute(projectId)) },
                 onTimesheet = { nav.navigate(TimesheetRoute(projectId)) },
                 onSaveLostReason = model::saveLostReason,
                 onDismissLostReason = model::dismissLostReason,

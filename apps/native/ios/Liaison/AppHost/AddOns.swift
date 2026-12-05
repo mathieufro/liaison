@@ -67,7 +67,8 @@ enum AddOnSpecs {
         AppHostSpec(
             app: view.app.name, title: view.title, exportName: view.exportName, externalHosts: view.app.externalHosts,
             serverOrigin: origin, propsText: SwiftAddOns.shared.propsText(view: view), locale: locale, theme: theme,
-            path: view.path, contextText: contextText, entities: view.app.entities, bundle: bundle, storage: storage)
+            path: view.path, contextText: contextText, slotsText: SwiftAddOns.shared.slotsText(view: view), entities: view.app.entities,
+            bundle: bundle, storage: storage)
     }
 
     /// The org and person a frame is told (never a token).
@@ -188,6 +189,20 @@ final class AddOnNavigation: AppHostNavigation {
     func openApprovals() { model?.push(.approvalsList) }
 
     func setOpenRecord(tabType: String, entityId: String?) {}
+
+    /// The slot's panels for this person, then the anchor's own: pushed as the contribution's view.
+    func openSlot(_ anchor: SlotAnchor) {
+        guard let model, let addOns = model.addOns else { return }
+        Task { @MainActor in
+            var found: AddOnSlotCard?
+            for slot in anchor.panelSlots where found == nil {
+                await addOns.loadCards(slot: slot, forTool: nil)
+                found = addOns.directory?.slotAnchorCard(anchor: anchor, cards: addOns.cards[AddOnsModel.slotKey(slot, nil)] ?? [])
+            }
+            guard let card = found else { return }
+            model.push(.addOnSlot(app: card.app.name, component: card.component, label: card.label, entityId: anchor.entityId, hostKey: nil))
+        }
+    }
 
     func close() {
         guard let model else { return }
