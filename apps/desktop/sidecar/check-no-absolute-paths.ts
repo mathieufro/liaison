@@ -127,7 +127,14 @@ export function forEachHaystack(
   visit: (encoding: string, text: string) => void,
 ): void {
   visit("latin1", buffer.toString("latin1"))
+  // Each decode of a 300 MB binary is garbage the moment its visit returns, and a
+  // collection is not due by allocation count alone: the vendored-baseline test
+  // scans three such files and its bun process held over 3 GB of dead decodes
+  // (the 2026-12-05 nightly's memory guard stop). Collected here, one decode is
+  // alive at a time, as the comment above promises.
+  Bun.gc(true)
   visit("utf16le", buffer.toString("utf16le"))
+  Bun.gc(true)
 }
 
 /** Non-overlapping occurrences of `needle`, what `split(needle).length - 1` counts,
