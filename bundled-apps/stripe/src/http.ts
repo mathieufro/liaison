@@ -56,10 +56,25 @@ export class StripeApiError extends Error {
     readonly status: number,
     readonly resource: string,
     message: string,
+    /** Stripe's own error code from the answer's body (`resource_missing`, ...), when it gave one. */
+    readonly stripeCode: string | null = null,
   ) {
     super(message)
     this.name = "StripeApiError"
   }
+}
+
+/**
+ * Stripe answered that the object named does not exist: a 404, or a 400
+ * `resource_missing` (a list filtered by an id Stripe does not hold, such as
+ * `GET /v1/refunds?charge=`). An answer, not an outage: asking again cannot
+ * change it.
+ */
+export function isStripeNotFound(err: unknown): err is StripeApiError {
+  return (
+    err instanceof StripeApiError &&
+    (err.status === 404 || (err.status === 400 && err.stripeCode === "resource_missing"))
+  )
 }
 
 export type FormValue =
@@ -99,12 +114,15 @@ export function resourceOf(path: string): string {
   return seg || path
 }
 
-function stripeMessage(body: string): string | null {
+function stripeErrorOf(body: string): { message: string | null; code: string | null } {
   try {
-    const parsed = JSON.parse(body) as { error?: { message?: unknown } }
-    return typeof parsed.error?.message === "string" ? parsed.error.message : null
+    const parsed = JSON.parse(body) as { error?: { message?: unknown; code?: unknown } }
+    return {
+      message: typeof parsed.error?.message === "string" ? parsed.error.message : null,
+      code: typeof parsed.error?.code === "string" ? parsed.error.code : null,
+    }
   } catch {
-    return null
+    return { message: null, code: null }
   }
 }
 
@@ -146,7 +164,7 @@ export async function stripeFetch<T = unknown>(
     auth: STRIPE_AUTH,
   })
   if (res.status >= 200 && res.status < 300) return JSON.parse(res.body) as T
-  const detail = stripeMessage(res.body)
+  const { message: detail, code: stripeCode } = stripeErrorOf(res.body)
   if (res.status === 429) {
     // No wait and no retry inside the run: a job's next run resumes from its stored place.
     throw new StripeApiError(
@@ -177,5 +195,6 @@ export async function stripeFetch<T = unknown>(
     res.status,
     resource,
     `Stripe answered ${res.status} for ${resource}${detail ? `: ${detail}` : "."}`,
+    stripeCode,
   )
 }

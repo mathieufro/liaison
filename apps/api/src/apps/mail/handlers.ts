@@ -5096,7 +5096,8 @@ function sentNote(
 
 /**
  * A send whose mailbox has no connected account any more (deleted or
- * disconnected): nothing left, so it is recorded as failed without effect, and
+ * disconnected), or whose credentials are not stored: nothing left, so it is
+ * recorded as failed without effect, and
  * the message names the mailbox and the next step. It keeps the host error's
  * `No connected account for connection "<name>"` prefix, from which the host
  * restores the typed 422 (`NoConnectedAccountError.fromMessage`). Any other
@@ -5104,6 +5105,16 @@ function sentNote(
  */
 function mailboxNotConnected(err: unknown, accountEmail: string): unknown {
   const message = String((err as { message?: unknown } | null)?.message ?? err)
+  // No credentials stored for the mailbox: refused before connecting, so nothing left.
+  // The `connection_credentials_missing:` prefix is what the host restores the typed 422 from.
+  if (message.includes("connection_credentials_missing:")) {
+    return Object.assign(
+      new Error(
+        `connection_credentials_missing: The mailbox ${accountEmail} has no stored credentials, so nothing was sent. Reconnect it in Settings → Connections, or send from another mailbox.`,
+      ),
+      { code: "connection_credentials_missing", deliveryState: "not_delivered" },
+    )
+  }
   const match = /No connected account for connection "[^"]*"/.exec(message)
   if (!match) return err
   return Object.assign(

@@ -2,11 +2,14 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test"
 import type { UserContext } from "~/db/rls"
 import { toolRegistry } from "~/modules/apps/app-registries"
+import { ConnectionCredentialsMissingError } from "~/modules/apps/connections/credentials-missing"
+import { NoConnectedAccountError } from "~/modules/apps/connections/no-connected-account"
 import {
   approvalExecutionActor,
   delegateDeciderAuthority,
   handlerErrorMessage,
   RequesterLostScopeError,
+  refusedBeforeEffect,
   runApprovedToolHandler,
 } from "~/modules/apps/run-approved-handler"
 
@@ -174,5 +177,42 @@ describe("handlerErrorMessage -> the approval card text for a handler that threw
 
   it("keeps a plain handler error as is", () => {
     expect(handlerErrorMessage(new Error("collection not found"))).toBe("collection not found")
+  })
+})
+
+describe("refusedBeforeEffect: a connection the host refused before any I/O", () => {
+  it("reads missing credentials from a typed error, a recorded payload and a message that crossed the sandbox", () => {
+    const own =
+      "The mailbox a@example.com has no stored credentials, so nothing was sent. Reconnect it in Settings → Connections, or send from another mailbox."
+    expect(refusedBeforeEffect(new ConnectionCredentialsMissingError())).toEqual({
+      code: "connection_credentials_missing",
+      message:
+        "No credentials are stored for this connection. Reconnect it in Settings → Connections.",
+    })
+    expect(
+      refusedBeforeEffect({
+        code: "connection_credentials_missing",
+        message: `connection_credentials_missing: ${own}`,
+        status: 422,
+      }),
+    ).toEqual({ code: "connection_credentials_missing", message: own })
+    expect(
+      refusedBeforeEffect(
+        new Error(`connection_credentials_missing: ${own}\n    at sendViaSmtp (sandbox)`),
+      ),
+    ).toEqual({ code: "connection_credentials_missing", message: own })
+  })
+
+  it("reads a connection with no connected account", () => {
+    expect(refusedBeforeEffect(new NoConnectedAccountError("imap"))).toEqual({
+      code: "connection_not_connected",
+      message: 'No connected account for connection "imap". Connect it in Settings → Connections.',
+    })
+  })
+
+  it("leaves every other failure alone: a send that may have left stays unknown", () => {
+    expect(refusedBeforeEffect(new Error("SMTP connection failed: ETIMEDOUT"))).toBeNull()
+    expect(refusedBeforeEffect({ code: "handler_outcome_unknown", status: "started" })).toBeNull()
+    expect(refusedBeforeEffect(undefined)).toBeNull()
   })
 })

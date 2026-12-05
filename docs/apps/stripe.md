@@ -195,10 +195,12 @@ A refund or a cancellation always waits for a person's approval: no policy appro
 | `no_invoice_for_refund` | Liaison issues your card subscriptions' invoices (invoicing's **Who issues what**) and no Liaison invoice is behind this payment: say which invoice its credit note goes against |
 | `issuer_unknown` | Liaison could not read who issues your card subscriptions' invoices: try again in a minute |
 | `card_number_refused` | The reason holds a card number. Liaison never takes card numbers |
+| `charge_not_found` | Stripe has no such payment (a wrong id, or one from another account) |
 
 - The approval card shows the payment, the card (brand and last 4 digits) and the amount, which the approver can change.
 - One refund waits per payment. Asking again edits your own waiting refund; someone else's waiting refund is never changed, and the answer names it.
 - When the refund is approved, Liaison reads the payment again and refuses an amount above what is left now, so two refunds approved at once never refund more than the payment holds.
+- If Stripe answers that it has no such payment, the request is closed with that answer (`charge_not_found`): approving it again cannot work, so it does not wait. Only a Stripe that does not answer leaves it to try again.
 - If Stripe's answer is lost on the way back, the request is marked as unknown and nothing is sent again by itself. Approving it again first looks in Stripe for the refund this approval made, and sends nothing if it exists, however long ago that was.
 - With a ticket, the refund adds an internal note on that ticket. It never replies to the customer: a reply is its own approval.
 
@@ -212,7 +214,7 @@ A refund or a cancellation always waits for a person's approval: no policy appro
 
 The answer carries the sentence that is true for the link it gives, so a reminder says exactly what the link does. The link is never stored.
 
-**Payment reminders.** A reminder about a Stripe invoice is a mail with a follow-up on that invoice. Just before it is sent, Liaison reads the invoice from Stripe: if it is paid, void or uncollectible the reminder is not sent, and if Stripe cannot be reached the reminder waits. It is a service message, so it carries no unsubscribe footer. The **failed-payments** routine (every morning at 07:00, off until you turn it on) drafts these reminders for card payments Stripe no longer retries, from a mailbox its owner may use.
+**Payment reminders.** A reminder about a Stripe invoice is a mail with a follow-up on that invoice. Just before it is sent, Liaison reads the invoice from Stripe: if it is paid, void or uncollectible, or Stripe has no such invoice, the reminder is not sent and its request is closed with the reason; if Stripe cannot be reached the reminder waits. It is a service message, so it carries no unsubscribe footer. The **failed-payments** routine (every morning at 07:00, off until you turn it on) drafts these reminders for card payments Stripe no longer retries, from a mailbox its owner may use.
 
 Disputes have no write tool: answer them in Stripe's dashboard.
 

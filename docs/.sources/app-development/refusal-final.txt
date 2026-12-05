@@ -1,0 +1,1 @@
+refuseTool's final option closes an approved call's approval instead of returning it to pending -> packages/app-sdk/src/errors.ts (refuseTool) ; apps/api/src/modules/apps/run-approved-handler.ts (softErrorOf) ; apps/api/src/modules/approvals/decide.ts (revertToPending)
