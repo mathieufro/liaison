@@ -104,6 +104,9 @@ enum SettingsBlock: Equatable {
     /// An add-on's own custom block: an export of its interface bundle, drawn inline in its
     /// sandboxed frame (S30); where the app draws nothing here, its fallback line or the web page.
     case frame(component: String, fallback: SettingsFallback?)
+    /// A connection's write-only secrets (`appSecrets`): set on the web, where the secret is typed
+    /// once and never read back; this build offers that page (the section), never "update Liaison".
+    case appSecrets(connection: String, fallback: SettingsFallback?)
     /// A block, or a field type, this build cannot draw.
     case unsupported(kind: String, fallback: SettingsFallback?)
 }
@@ -163,7 +166,7 @@ enum SettingsMapping {
                 maxDepth: Int(t.maxDepth), fallback: fallback(t.fallback)))
         case .custom(let c): return .custom(component: c.kind.component, fallback: fallback(c.fallback))
         case .frame(let f): return .frame(component: f.component, fallback: fallback(f.fallback))
-        case .appSecrets(let a): return .unsupported(kind: "block:appSecrets", fallback: fallback(a.fallback))
+        case .appSecrets(let a): return .appSecrets(connection: a.connection, fallback: fallback(a.fallback))
         case .unsupported(let u):
             // A web custom screen with no native counterpart opens on the server's page.
             if u.what.hasPrefix("custom:") {

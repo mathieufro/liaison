@@ -260,6 +260,11 @@ struct AppSettingsSectionScreen: View {
             // A web screen this build has no native counterpart for: the manifest's fallback line
             // and link when it declares one, else the server's own page.
             BrowserBlockRow(fallback: fallback, id: id) { openPath(fallback?.href ?? "/settings/apps/\(model.app)") }
+        case .appSecrets(_, let fallback):
+            // The secrets are typed on the web (write-only); this section's page there, as on Android.
+            BrowserBlockRow(fallback: fallback, id: id) {
+                openPath(fallback?.href ?? "/settings/apps/\(model.app)?section=\(section.id)")
+            }
         case .unsupported(_, let fallback):
             UnsupportedBlockRow(fallback: fallback, id: id, open: openPath)
         }
