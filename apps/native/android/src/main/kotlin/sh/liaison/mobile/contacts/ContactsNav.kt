@@ -24,7 +24,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import sh.liaison.core.contract.GetContactSharingData
+import sh.liaison.core.sharing.ShareResource
+import sh.liaison.core.sharing.SharingClient
+import sh.liaison.mobile.shared.ShareSheet
+import sh.liaison.mobile.shared.ShareSheetActions
+import sh.liaison.mobile.shared.ShareSheetModel
 import sh.liaison.core.sign.SignFlow
 import sh.liaison.core.sign.SignState
 import sh.liaison.mobile.R
@@ -49,6 +53,8 @@ import sh.liaison.mobile.threads.DownloadedFile
 @Serializable data class CompanyRoute(val companyId: String, val section: Int = 0)
 
 @Serializable data object NewCompanyRoute
+
+@Serializable data class MergeCompanyRoute(val companyId: String)
 
 /** The member's own Read and sign of one request (Home, a push, `/sign/<id>`). */
 @Serializable data class SignRoute(val actionId: String)
@@ -111,6 +117,30 @@ fun NavGraphBuilder.contactsGraph(nav: NavController, workspace: WorkspaceModel,
                 nav.navigate(CompanyRoute(id))
             }
             id != null
+        }
+    }
+    composable<MergeCompanyRoute> { e ->
+        val route = e.toRoute<MergeCompanyRoute>()
+        val scope = rememberCoroutineScope()
+        val model = remember(route.companyId) { CompanyDetailModel(route.companyId, workspace.connection, scope, Dispatchers.IO, workspace.contacts::isOffline) }
+        val state by model.state.collectAsStateWithLifecycle()
+        val toasts = remember { SnackbarHostState() }
+        LaunchedEffect(model) { model.open(portalAdmin = false, portalLogs = false) }
+        CompanyNotices(model, toasts)
+        val company = state.company
+        if (company != null) {
+            MergeCompanyScreen(
+                company = company,
+                offline = offline(),
+                busy = state.busy,
+                search = model::mergeCandidates,
+                onBack = { nav.popBackStack() },
+                onConfirm = { keep ->
+                    model.mergeInto(keep) {
+                        nav.navigate(CompanyRoute(keep.id)) { popUpTo<CompaniesRoute>() }
+                    }
+                },
+            )
         }
     }
     composable<CompanyRoute> { e -> e.toRoute<CompanyRoute>().let { r -> CompaniesPane(nav, workspace, offline, selected = r.companyId, section = r.section) } }
@@ -206,6 +236,10 @@ private fun CompanyNotices(model: CompanyDetailModel, toasts: SnackbarHostState)
                     is CompanyNotice.PersonAdded -> res.getString(R.string.contacts_companies_addPersonDone, n.name, n.company)
                     is CompanyNotice.Invited -> res.getString(R.string.portal_staff_invited, n.name, n.email)
                     is CompanyNotice.Removed -> res.getString(R.string.portal_staff_removed, n.name)
+                    is CompanyNotice.Merged -> res.getString(R.string.contacts_companies_mergeDone, n.source, n.target)
+                    CompanyNotice.MergeFailed -> res.getString(R.string.contacts_companies_mergeFailed)
+                    CompanyNotice.MergePending -> res.getString(R.string.native_appSettings_pending)
+                    CompanyNotice.NotSameFailed -> res.getString(R.string.contacts_companies_notSameFailed)
                 },
             )
         }
@@ -272,7 +306,7 @@ private fun ContactHost(nav: NavController, workspace: WorkspaceModel, contactId
     val groups by contacts.groups.collectAsStateWithLifecycle()
     val toasts = remember { SnackbarHostState() }
     var groupSheet by remember { mutableStateOf(false) }
-    var sharing by remember { mutableStateOf<GetContactSharingData?>(null) }
+    var sharing by remember { mutableStateOf(false) }
     val discussionFailed = stringResource(R.string.contacts_discussionUnavailable)
     LaunchedEffect(model) { model.open() }
     LaunchedEffect(model) { workspace.realtime.collectLatest { s -> s?.events?.collect(model::onRealtime) } }
@@ -305,7 +339,7 @@ private fun ContactHost(nav: NavController, workspace: WorkspaceModel, contactId
                 contacts.loadGroups()
                 groupSheet = true
             },
-            onShare = { scope.launch { sharing = model.sharing() } },
+            onShare = { sharing = true },
             onTrust = model::trust,
             onUntrust = model::untrust,
             onDelete = model::delete,
@@ -320,14 +354,33 @@ private fun ContactHost(nav: NavController, workspace: WorkspaceModel, contactId
             onNew = { name -> groupSheet = false; contacts.addToGroup(listOf(contactId), null, name) },
         )
     }
-    sharing?.let { current ->
-        ShareSheet(
-            name = state.contact?.let { contactName(it.name, it.email) }.orEmpty(),
-            sharing = current,
-            onDismiss = { sharing = null },
-            onPick = { access -> model.setOrgAccess(current, access) { sharing = null } },
-        )
+    if (sharing) {
+        val name = state.contact?.let { contactName(it.name, it.email) }.orEmpty()
+        ContactsShare(workspace, ShareResource.CONTACT, contactId, stringResource(R.string.contacts_sharing_title, name), offline) {
+            sharing = false
+            model.retry()
+        }
     }
+}
+
+/** Who a contact or company is shared with: the shared share sheet (web ContactShareDialog / CompanyShareDialog). */
+@Composable
+private fun ContactsShare(workspace: WorkspaceModel, resource: ShareResource, id: String, title: String, offline: () -> Boolean, onClose: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val model = remember(id) { ShareSheetModel(SharingClient(workspace.connection.api), resource, id, scope) }
+    LaunchedEffect(model) { model.load() }
+    val state by model.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.saved) { if (state.saved) onClose() }
+    val profile by workspace.profile.collectAsStateWithLifecycle()
+    ShareSheet(
+        title,
+        model.options,
+        state,
+        offline(),
+        profile?.userId,
+        ShareSheetActions(onEdit = model::edit, onDone = { model.save(offline()) }, onCancel = onClose, onRetry = model::load, onCopyLink = null),
+        resource,
+    )
 }
 
 @Composable
@@ -374,7 +427,15 @@ private fun CompanyHost(nav: NavController, workspace: WorkspaceModel, companyId
     LaunchedEffect(model, scopes) { model.open(can.portalAdmin, can.portalLogs) }
     LaunchedEffect(model) { workspace.realtime.collectLatest { s -> s?.events?.collect(model::onRealtime) } }
     LaunchedEffect(state.gone) { if (state.gone) nav.popBackStack() }
+    LaunchedEffect(state.mergedInto) { state.mergedInto?.let { kept -> nav.navigate(CompanyRoute(kept)) { popUpTo<CompaniesRoute>() } } }
+    var sharing by remember { mutableStateOf(false) }
     CompanyNotices(model, toasts)
+    if (sharing) {
+        ContactsShare(workspace, ShareResource.COMPANY, companyId, stringResource(R.string.contacts_companies_shareTitle, state.company?.name.orEmpty()), offline) {
+            sharing = false
+            model.retry()
+        }
+    }
     CompanyDetailScreen(
         state = state,
         offline = offline(),
@@ -398,6 +459,14 @@ private fun CompanyHost(nav: NavController, workspace: WorkspaceModel, companyId
             onInvite = model::invite,
             onEndAccess = model::endAccess,
             onDelete = model::delete,
+            onShare = { sharing = true },
+            onMergeWith = { nav.navigate(MergeCompanyRoute(companyId)) },
+            onOpenCompany = { nav.navigate(CompanyRoute(it)) },
+            onMergeDuplicate = model::startMerge,
+            onUndoMerge = model::undoMerge,
+            onKeepSeparate = { model.keepSeparate(it) },
+            onUndoKeep = { model.keepSeparate(it, undo = true) },
+            mergeKeeps = { model.mergePlan()?.second?.name },
         ),
     )
 }

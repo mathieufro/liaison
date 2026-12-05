@@ -3586,11 +3586,13 @@
       "source": "apps/native/contract/routes.json:556",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SharingClient.load",
+        "testId": "contact-share"
       },
       "android": {
         "status": "implemented",
-        "symbol": "LiaisonApi.getContactSharing",
+        "symbol": "SharingClient.load",
         "testId": "contact.menu.share"
       }
     },
@@ -3728,10 +3730,14 @@
       "source": "apps/native/contract/routes.json:701",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SharingClient.load",
+        "testId": "company-share"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SharingClient.load",
+        "testId": "company.menu.share"
       }
     },
     {
@@ -3752,12 +3758,12 @@
       "source": "apps/native/contract/routes.json:651",
       "phase": "P4",
       "ios": {
-        "status": "implemented",
-        "symbol": "LiveContactsClient.similarCompanies",
-        "testId": "company-duplicate"
+        "status": "planned",
+        "note": "No web screen calls it: the company page's duplicate panel reads companies_find_duplicates (as on the web), which replaced the phone's own similar-company lookup."
       },
       "android": {
-        "status": "planned"
+        "status": "planned",
+        "note": "No web screen calls it: the company page's duplicate panel reads companies_find_duplicates (as on the web)."
       }
     },
     {
@@ -6978,10 +6984,14 @@
       "source": "apps/native/contract/routes.json:1626",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CompanyDuplicatesClient.find",
+        "testId": "company-duplicate"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CompanyDuplicatesClient.find",
+        "testId": "company.duplicate"
       }
     },
     {
@@ -6990,10 +7000,14 @@
       "source": "apps/native/contract/routes.json:1631",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CompanyDuplicatesClient.markNotSame",
+        "testId": "company-keep-separate"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CompanyDuplicatesClient.markNotSame",
+        "testId": "company.duplicate.keep"
       }
     },
     {
@@ -7002,10 +7016,14 @@
       "source": "apps/native/contract/routes.json:1636",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CompanyDuplicatesClient.merge",
+        "testId": "company-merge-confirm"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CompanyDuplicatesClient.merge",
+        "testId": "company.merge.confirm"
       }
     },
     {
@@ -10801,12 +10819,14 @@
       "source": "apps/native/contract/routes.json:561",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SharingClient.save",
+        "testId": "contact-share"
       },
       "android": {
         "status": "implemented",
-        "symbol": "LiaisonApi.setContactSharing",
-        "testId": "contact.shareSheet"
+        "symbol": "SharingClient.save",
+        "testId": "contact.menu.share"
       }
     },
     {
@@ -10815,10 +10835,14 @@
       "source": "apps/native/contract/routes.json:706",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SharingClient.save",
+        "testId": "company-share"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SharingClient.save",
+        "testId": "company.menu.share"
       }
     },
     {
@@ -11659,7 +11683,7 @@
         "status": "implemented",
         "symbol": "CompanyDetailScreen",
         "testId": "company.screen",
-        "note": "The people list, the account manager, merge and the duplicate suggestion read kernel tools (companies_read, companies_write, companies_merge) through the in-tree app tool route (D19), not merged yet: the overview shows the main contact, the people count and Add person meanwhile; the company Share sheet follows with it."
+        "note": "The duplicate panel (Merge into with Undo, Keep them separate), More: Share, Merge with..., Delete. The people list and the account manager (companies_read, companies_write) are not on the phone yet: the overview shows the main contact, the people count and Add person."
       },
       "charter": {
         "mustShow": [

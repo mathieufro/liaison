@@ -62,6 +62,10 @@ object SharedTags {
 
     fun sharePersonRemove(userId: String) = "share.person.$userId.remove"
 
+    fun shareDimension(key: String, value: String) = "share.dimension.$key=$value"
+
+    fun shareDimensionRemove(key: String, value: String) = "share.dimension.$key=$value.remove"
+
     fun shareRole(roleId: String) = "share.role.$roleId"
 
     fun shareRoleRole(roleId: String) = "share.role.$roleId.role"
