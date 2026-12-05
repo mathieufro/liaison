@@ -2,7 +2,6 @@
 package sh.liaison.mobile.apphost
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -21,7 +20,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.navigation.NavController
 import sh.liaison.core.apphost.AddOnView
 import sh.liaison.mobile.R
@@ -68,12 +66,23 @@ fun AddOnInlineFrame(workspace: WorkspaceModel, view: AddOnView, nav: NavControl
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag(AddOnInlineTags.failed(view.exportName)),
         )
-        else -> Box(Modifier.fillMaxWidth().height(height.coerceIn(48.0, 4000.0).dp).testTag(AddOnInlineTags.frame(view.exportName))) {
-            key(controller) {
-                AndroidView(factory = { pool.acquire().also(controller::start) }, onRelease = pool::release, modifier = Modifier.fillMaxSize())
-            }
-            if (phase == AppHostPhase.LOADING) LinearProgressIndicator(Modifier.fillMaxWidth())
+        else -> key(controller) {
+            InlineFrameBox(pool, height, phase == AppHostPhase.LOADING, AddOnInlineTags.frame(view.exportName), controller::start)
         }
     }
     decision?.let { d -> key(d.fingerprint) { DecisionDialog(d, controller::decide, controller.msUntilArmed()) } }
+}
+
+/**
+ * The inline frame's box: as tall as the frame reports (48 dp until it does), its web view
+ * filling it through [FrameWebView]. A web view left at the interop's wrap-content size lays the
+ * host page out 0 tall, so the `height: 100%` frame inside never painted: every settings block
+ * drawn by an add-on stayed blank (walk finding P8-F50, the inline twin of P8-F8).
+ */
+@Composable
+internal fun InlineFrameBox(pool: WebViewPool, height: Double, loading: Boolean, tag: String, start: (android.webkit.WebView) -> Unit) {
+    Box(Modifier.fillMaxWidth().height(height.coerceIn(48.0, 4000.0).dp).testTag(tag)) {
+        FrameWebView(pool, start)
+        if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+    }
 }

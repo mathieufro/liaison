@@ -97,6 +97,45 @@ class AddOnSurfacesUiTest {
         assertEquals(android.view.ViewGroup.LayoutParams.MATCH_PARENT, made.single().layoutParams.height)
     }
 
+    /**
+     * An inline frame (a settings block drawn by an add-on) is as tall as the frame reports and its
+     * web view fills that box exactly; at its content height the page was 0 tall and the block
+     * stayed blank (walk finding P8-F50).
+     */
+    @Test
+    fun theInlineFrameWebViewFillsItsReportedHeight() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val heightModes = mutableListOf<Int>()
+        val heights = mutableListOf<Int>()
+        val made = mutableListOf<android.webkit.WebView>()
+        val started = mutableListOf<android.webkit.WebView>()
+        val pool = WebViewPool({
+            object : android.webkit.WebView(context) {
+                override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                    heightModes += android.view.View.MeasureSpec.getMode(heightMeasureSpec)
+                    heights += android.view.View.MeasureSpec.getSize(heightMeasureSpec)
+                    super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+                }
+            }.also { made += it }
+        }, { it.run() })
+        var reported by mutableStateOf(0.0)
+        compose.setContent {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(300.dp, 900.dp)) {
+                InlineFrameBox(pool, reported, loading = false, tag = "inline") { started += it }
+            }
+        }
+        compose.waitForIdle()
+        val density = context.resources.displayMetrics.density
+        assertEquals("48 dp until the frame reports", (48 * density).toInt(), heights.last())
+        reported = 240.0
+        compose.waitForIdle()
+        assertEquals("then the reported height", (240 * density).toInt(), heights.last())
+        assertTrue(heightModes.isNotEmpty())
+        assertTrue("measured exactly, not at its content height", heightModes.all { it == android.view.View.MeasureSpec.EXACTLY })
+        assertEquals(android.view.ViewGroup.LayoutParams.MATCH_PARENT, made.single().layoutParams.height)
+        assertEquals("started once, on the view it shows", made, started)
+    }
+
     @Test
     fun noStoreRowForSomeoneWhoIsNotAnAdmin() {
         compose.setContent { LiaisonTheme(dynamicColor = false) { AppsIndexScreen(ListState(listOf(dir), loading = false), false, false, {}, {}, {}, {}, {}) } }
