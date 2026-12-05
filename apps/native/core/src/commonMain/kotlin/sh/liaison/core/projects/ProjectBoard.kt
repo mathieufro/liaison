@@ -50,6 +50,15 @@ object ProjectBoard {
     fun moveToStatus(statusId: String): MoveTaskRequest = MoveTaskRequest(statusId = statusId)
 
     /**
+     * The lane a phone board opens on: the first one holding tasks when the first status is
+     * empty (no backlog yet read as an empty project), else the first. [taskCounts] in lane order.
+     */
+    fun openingLane(taskCounts: List<Int>): Int {
+        if (taskCounts.firstOrNull() != 0) return 0
+        return taskCounts.indexOfFirst { it > 0 }.coerceAtLeast(0)
+    }
+
+    /**
      * Move up / Move down inside its lane: the request that puts [taskId] one place earlier
      * ([up]) or later, or null when it is already first / last.
      */
