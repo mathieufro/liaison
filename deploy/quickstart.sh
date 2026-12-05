@@ -11,7 +11,7 @@
 #     in every required secret and the local URLs the app needs to boot;
 #   - on a Docker host without gVisor, run the app sandbox on runc (a local
 #     trial; a server follows docs/self-hosting/sandbox.md);
-#   - pull the published image of the chosen channel (ghcr.io/liaison-sh/liaison:latest
+#   - pull the published image of the chosen channel (ghcr.io/mathieufro/liaison:latest
 #     or :nightly) if it is reachable, otherwise build it locally from
 #     apps/api/Dockerfile;
 #   - bring the stack up and wait for /healthz to report every dependency ok;
@@ -42,7 +42,7 @@ DEPLOY_DIR="${SCRIPT_DIR}"
 COMPOSE_FILE="${DEPLOY_DIR}/docker-compose.yml"
 ENV_FILE="${DEPLOY_DIR}/.env"
 ENV_EXAMPLE="${DEPLOY_DIR}/.env.example"
-IMAGE_REPO="ghcr.io/liaison-sh/liaison"
+IMAGE_REPO="ghcr.io/mathieufro/liaison"
 LOCAL_IMAGE_TAG="liaison:local"
 
 PROJECT_NAME="liaison"

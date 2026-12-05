@@ -13,6 +13,7 @@
 
 import type { Browser, BrowserContext, Page } from "@playwright/test"
 import { expect, loginAs, test } from "./fixtures/test"
+import { caretToEnd } from "./helpers/caret"
 import {
   createKnowledgeDocument,
   searchKnowledge,
@@ -230,14 +231,12 @@ test("[Knowledge] a hostile page makes no request to another host", async ({
     const lucasField = view(lucas.page, hostile.id).getByTestId("knowledge-doc-body-editor")
     await expect(lucasField).toBeVisible({ timeout: 20_000 })
     await lucas.context.setOffline(true)
-    await lucasField.click()
-    await lucas.page.keyboard.press("ControlOrMeta+End")
+    await caretToEnd(lucas.page, lucasField)
     await lucas.page.keyboard.type(" Lucas wrote this.")
     await amina.page.reload()
     const aminaField = view(amina.page, hostile.id).getByTestId("knowledge-doc-body-editor")
     await expect(aminaField).toBeVisible({ timeout: 20_000 })
-    await aminaField.click()
-    await amina.page.keyboard.press("ControlOrMeta+End")
+    await caretToEnd(amina.page, aminaField)
     await amina.page.keyboard.type(" Amina wrote this.")
     await expect(view(amina.page, hostile.id).getByTestId("save-state")).toHaveAttribute(
       "data-state",

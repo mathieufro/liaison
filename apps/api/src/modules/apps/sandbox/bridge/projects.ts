@@ -10,6 +10,10 @@ import { envelopeError } from "~/modules/apps/sandbox/bridge/shared"
 
 const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+/** A service refusal marked final (`details.final`): approving the same call again cannot pass. */
+const isFinalRefusal = (details: unknown): boolean =>
+  typeof details === "object" && details !== null && (details as { final?: unknown }).final === true
+
 /**
  * U4.12 (CI→projects webhook): `createTask`/`updateTask`/`createProject` take
  * an `actor: UserContext` with a REAL `userId` (it lands in the `created_by`
@@ -232,6 +236,8 @@ export function createProjectsMethods(ctx: BridgeContext): Record<string, any> {
             message: err.message,
             status: err.status,
             retryable: false,
+            // A refusal no re-approval of the same call can pass closes its card.
+            ...(isFinalRefusal(err.details) ? { final: true } : {}),
             ...(err.details ? { details: err.details } : {}),
           },
         })
@@ -261,6 +267,8 @@ export function createProjectsMethods(ctx: BridgeContext): Record<string, any> {
             message: err.message,
             status: err.status,
             retryable: false,
+            // A refusal no re-approval of the same call can pass closes its card.
+            ...(isFinalRefusal(err.details) ? { final: true } : {}),
             ...(err.details ? { details: err.details } : {}),
           },
         })

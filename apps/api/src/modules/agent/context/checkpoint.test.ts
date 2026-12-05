@@ -21,7 +21,11 @@ import {
 } from "~/modules/agent/context/checkpoint"
 import { BRIEF_CORE_TOKEN_BUDGET } from "~/modules/agent/context/cold-resume"
 import { estimateTokens } from "~/modules/agent/context/compaction"
-import { assembleContext, stepInputBreakdown } from "~/modules/agent/context/context"
+import {
+  assembleContext,
+  RUNTIME_TAIL_OPEN,
+  stepInputBreakdown,
+} from "~/modules/agent/context/context"
 import {
   loadOrgHistorySettings,
   setOrgHistorySettings,
@@ -213,8 +217,14 @@ describe("P4m-T15 bounded history load", () => {
         agentId: AGENT_ID,
         contextWindow: TEST_WINDOW,
       })
+      // The history only: the runtime-context tail after it is this turn's situational data,
+      // never stored and not under the history budget (it grows with the turn's context lines).
+      const history = ctx.messages.filter(
+        (m) => !(typeof m.content === "string" && m.content.startsWith(RUNTIME_TAIL_OPEN)),
+      )
+      expect(history.length).toBe(ctx.messages.length - 1)
       const historyTokens = estimateTokens(
-        ctx.messages
+        history
           .map((m) => (typeof m.content === "string" ? m.content : JSON.stringify(m.content)))
           .join("\n"),
       )

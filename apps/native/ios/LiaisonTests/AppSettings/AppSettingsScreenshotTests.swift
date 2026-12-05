@@ -31,7 +31,7 @@ final class AppSettingsScreenshotTests: XCTestCase {
         }
         shots.append(("settings-tickets-signature-offline", sectionView("tickets", "signature", offline: true)))
         shots.append(("settings-apps", AnyView(NavigationStack {
-            AppSettingsAppsScreen(makeService: { StubAppSettingsService() }, isOffline: { false })
+            AppSettingsAppsScreen()
         })))
         shots.append(("settings-tickets-page", AnyView(NavigationStack {
             AppSettingsPageScreen(model: AppSettingsPageModel(app: "tickets", service: StubAppSettingsService()))

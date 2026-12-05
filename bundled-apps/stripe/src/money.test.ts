@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import {
   connectedDb,
+  mockFetch,
   moneyCtx,
   seedCharge,
   stripeMockAdvanceHours,
@@ -260,6 +261,49 @@ describe("refunds_create after approval", () => {
     expect(ctx.rec.calls[0]?.params).toMatchObject({ ticketId: "ticket-42" })
     expect(String(ctx.rec.calls[0]?.params.text)).toContain(out.refundId)
     expect(out.summary).toContain("no reply was sent")
+  })
+
+  it("a charge Stripe does not hold closes the refund for good: not found, never 'did not answer'", async () => {
+    // Stripe answers a refund list filtered by a charge it does not have with 400
+    // resource_missing (the mock lists nothing), and a read of that charge with 404.
+    const missingList = async (...a: Parameters<typeof mockFetch>) =>
+      a[0].includes("/v1/refunds?") && a[0].includes("charge=ch_gone")
+        ? {
+            status: 400,
+            headers: {},
+            body: JSON.stringify({
+              error: {
+                type: "invalid_request_error",
+                code: "resource_missing",
+                param: "charge",
+                message: "No such charge: 'ch_gone'",
+              },
+            }),
+          }
+        : mockFetch(...a)
+    const ctx = { ...moneyCtx(connectedDb(), "apr-gone"), fetch: missingList }
+    const out = (await refundsCreate({ chargeId: "ch_gone", amountMinor: 1000 }, ctx)) as Obj
+    expect(out.error).toMatchObject({ code: "charge_not_found", retryable: false, final: true })
+    expect(out.error.message).toContain("Stripe has no charge ch_gone")
+    expect(ctx.rec.noEffect).toEqual([
+      expect.objectContaining({ code: "charge_not_found", final: true }),
+    ])
+    expect(refundPosts()).toHaveLength(0)
+
+    // Read by id: Stripe's 404 is the same final answer, at staging too.
+    const staged = (await refundsCreatePreflight(
+      { charge: "ch_gone" },
+      moneyCtx(connectedDb(), null),
+    )) as Obj
+    expect(staged.error).toMatchObject({ code: "charge_not_found", final: true, retryable: false })
+    // Only a missing answer stays "did not answer", and retryable.
+    stripeMockFailNext("/v1/charges/ch_gone", 500)
+    const down = (await refundsCreatePreflight(
+      { charge: "ch_gone" },
+      moneyCtx(connectedDb(), null),
+    )) as Obj
+    expect(down.error).toMatchObject({ code: "stripe_unreachable", retryable: true })
+    expect(down.error.final).toBeUndefined()
   })
 
   it("nothing is sent without an approval", async () => {

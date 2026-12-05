@@ -6,6 +6,7 @@ import { getAttentionApi } from "~/modules/shell/attention-store"
 import { getKnowledgeDocument } from "./knowledge-api"
 import {
   handleKnowledgeDocumentUpdate,
+  knowledgePageSaved,
   knowledgeStore,
   loadKnowledgeHome,
   markSyncedSourceArchived,
@@ -76,6 +77,11 @@ export async function handleKnowledgeDocumentWsEvent(
   data: unknown,
   _ctx?: unknown,
 ): Promise<void> {
+  // An autosave's own frame: only a page on screen reads it again (knowledge-store.ts).
+  if (action === "saved") {
+    await knowledgePageSaved(data as { id?: string; revision?: number } | null)
+    return
+  }
   const api = getAttentionApi()
   // Renamed, moved to Trash, restored, shared: the chips that show this page ask
   // again for its title (only those this reader has on screen; the server decides).

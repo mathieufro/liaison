@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
+
 import { agentNoticeStoredText, clientSurfaceSchema, reasoningLevelSchema } from "@liaison/shared"
 import { eq, sql } from "drizzle-orm"
 import { type Context, Hono } from "hono"
@@ -18,7 +19,7 @@ import { assertNativeStreamEvent } from "~/lib/native-contract"
 import { refusesNewWork } from "~/lib/readiness"
 import { redis } from "~/lib/redis"
 import { extractRlsContext, withRequestRls } from "~/lib/request-rls"
-import { success } from "~/lib/response"
+import { isNativeMode, success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
 import { checkRateLimit } from "~/middleware/rate-limiter"
 import { attachedFilesNote } from "~/modules/agent/context/context"
@@ -48,6 +49,7 @@ import {
   type TurnTimelineEntry,
 } from "~/modules/agent/runtime/agent-service"
 import { autoTitleAgentChat } from "~/modules/agent/runtime/auto-title"
+import { creditsDepletedNote } from "~/modules/agent/runtime/native-app-copy"
 import { createLiveTextGate, toolTimelineEntry } from "~/modules/agent/runtime/shared-thread-reply"
 import {
   type LiveAgentStreamSnapshot,
@@ -336,6 +338,9 @@ async function chatTurn(
     }
   }
 
+  // A turn from the iOS or Android app (native token mode, never a client
+  // header): no purchase guidance in its context or its credit notes (S14).
+  const nativeApp = isNativeMode(c)
   // Run orchestrator — pre-LLM failures throw HTTPException (400/402/403/500)
   let chatResult: Awaited<ReturnType<typeof runAgentChat>>
   try {
@@ -346,6 +351,8 @@ async function chatTurn(
       reasoningLevel,
       currentView,
       ...(clientSurface ? { clientSurface } : {}),
+      // Keyed on native token mode, never a client header (S14).
+      ...(nativeApp ? { nativeApp: true } : {}),
       actor,
       orgId,
       // DETACHED FROM THE REQUEST (S10, A8): a client that goes away stops
@@ -700,8 +707,7 @@ async function chatTurn(
                   finishReason: "credits_exhausted",
                   text: demoStop
                     ? `${finalText}\n\n---\n*${demoStop.text}*`
-                    : finalText +
-                      "\n\n---\n*Credits depleted mid-conversation. Purchase more credits to continue.*",
+                    : `${finalText}\n\n---\n*${creditsDepletedNote(nativeApp)}*`,
                   reasoning: finalReasoning,
                   timeline: finalTimeline,
                   steps: allSteps,

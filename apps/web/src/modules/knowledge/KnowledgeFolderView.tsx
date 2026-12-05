@@ -47,7 +47,7 @@ import {
   startKnowledgeFolderPage,
 } from "./knowledge-api"
 import { knowledgeStore, loadCollectionsTree } from "./knowledge-store"
-import { holdTypedKeys, takeTypedKeys } from "./typed-ahead"
+import { holdTypedKeys, takeTypedKeys, trailingSpaces } from "./typed-ahead"
 
 const PageTextEditor = lazy(() => import("~/modules/editor/PageTextEditor"))
 
@@ -144,7 +144,8 @@ const KnowledgeFolderView: Component<{ entityId: string }> = (props) => {
         // The person may still be typing: the keys that come before the page's own editor
         // has the caret are held and typed there (typed-ahead.ts), never dropped.
         const typing = startEditor?.element.contains(document.activeElement) ?? false
-        if (typing) holdTypedKeys()
+        // The spaces at the end of what the field shows: its markdown leaves them out.
+        if (typing) holdTypedKeys(trailingSpaces(startEditor?.element.textContent ?? ""))
         const text = startEditor ? startText() : row.body
         // `created: false`: someone made it meanwhile; their text is never written over.
         setFresh({ row: row as KnowledgeDocumentFetched, text, existing: created === false })

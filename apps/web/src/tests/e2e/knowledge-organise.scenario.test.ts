@@ -230,6 +230,10 @@ test("organise at 390: the row menu renames a folder from the phone navigator", 
 
     // Amina at phone width: Knowledge, then the navigator sheet.
     await page.goto(`http://localhost:${env.ports[1]}/knowledge`)
+    // The navigator belongs to the tab on screen. The shell opens on the tab it restored
+    // (Home) and switches to Knowledge a moment later, closing a navigator opened before:
+    // it is opened once Knowledge is the page shown, as a person would.
+    await expect(page.getByTestId("knowledge-home")).toBeVisible({ timeout: 15_000 })
     await page.getByTestId("phone-navigator-opener").click()
     await expect(page.getByTestId("knowledge-sidebar")).toBeVisible({ timeout: 15_000 })
     await newFolder(page, "shared", before)

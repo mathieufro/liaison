@@ -19,6 +19,7 @@ import { sql } from "drizzle-orm"
 import { knowledgeRel } from "~/apps/knowledge/schema-refs"
 import { extractRows, type RlsClient } from "~/db"
 import { withPrivilegedDb, withSystemDb } from "~/db/privileged"
+import { broadcastEphemeral } from "~/infra/events/event-bus"
 import { jobsLogger as log } from "~/lib/logger"
 import { sweepSkippingMoving, writeUnlessMoving } from "~/modules/org/transfer-state/skip-moving"
 
@@ -34,6 +35,31 @@ export async function updateEventIsRecent(tx: RlsClient, documentId: string): Pr
         FROM ${knowledgeRel("documents")} WHERE id = ${documentId}::uuid`),
   )
   return row?.recent === true
+}
+
+/**
+ * An autosave's own frame to the sockets: the page's readers with it open read it again
+ * at once. The coalesced update event above is for the event's subscribers; a reader whose
+ * page is on screen cannot wait a minute for it (a tab showed the first save of a burst and
+ * none after). Ephemeral: never stored, never replayed, the page's id and revision only,
+ * gated like the update frame, and the reader's own read decides what it may see.
+ */
+export function announceAutosave(orgId: string, actorId: string, id: string, revision: number) {
+  void broadcastEphemeral({
+    app: "knowledge",
+    entity: "document",
+    action: "saved",
+    entityId: id,
+    data: { id, revision },
+    actorId,
+    actorType: "user",
+    orgId,
+  }).catch((err) =>
+    log.warn(
+      { err, orgId, id },
+      "knowledge: autosave frame not sent; open pages converge on the next event",
+    ),
+  )
 }
 
 /** The SET fragments of an update that queues its event now. */

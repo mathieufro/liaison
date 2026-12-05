@@ -71,6 +71,11 @@ export interface ToolRefusal {
     message: string
     retryable: boolean
     refusal: true
+    /**
+     * Set when approving the same call again can never pass (what it names is gone):
+     * an approved call refused this way closes its card instead of returning it to pending.
+     */
+    final?: true
     body?: unknown
   }
 }
@@ -91,7 +96,7 @@ export interface ToolRefusal {
 export function refuseTool(
   code: string,
   message: string,
-  opts: { retryable?: boolean; body?: unknown } = {},
+  opts: { retryable?: boolean; final?: boolean; body?: unknown } = {},
 ): ToolRefusal {
   return {
     status: "error",
@@ -100,6 +105,7 @@ export function refuseTool(
       message,
       retryable: opts.retryable ?? false,
       refusal: true,
+      ...(opts.final === true ? { final: true as const } : {}),
       ...(opts.body !== undefined ? { body: opts.body } : {}),
     },
   }
