@@ -7,12 +7,10 @@
 -- names: every statement re-runnable.
 SET LOCAL lock_timeout = '5s';
 --> statement-breakpoint
-ALTER TABLE app_projects.days_off ADD COLUMN IF NOT EXISTS recurs_rule text;
---> statement-breakpoint
-ALTER TABLE app_projects.days_off DROP CONSTRAINT IF EXISTS days_off_rule_check;
---> statement-breakpoint
-ALTER TABLE app_projects.days_off ADD CONSTRAINT days_off_rule_check CHECK (
-  recurs_rule IS NULL
-  OR (recurs_rule IN ('good_friday', 'easter_monday', 'ascension', 'whit_monday')
-      AND recurs_yearly AND starts_on = ends_on)
-);
+-- expand-safe: the check bounds only the new column, which the previous release never writes (null passes)
+ALTER TABLE app_projects.days_off ADD COLUMN IF NOT EXISTS recurs_rule text
+  CONSTRAINT days_off_rule_check CHECK (
+    recurs_rule IS NULL
+    OR (recurs_rule IN ('good_friday', 'easter_monday', 'ascension', 'whit_monday')
+        AND recurs_yearly AND starts_on = ends_on)
+  );

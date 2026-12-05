@@ -4,8 +4,8 @@
 // set through `kernel:set_away`, and carry no label or reason. Every date form is resolved here,
 // in the org's zone, never by the model, and every answer states the dates with weekdays.
 import {
-  type EasterRule,
   dayLabel,
+  type EasterRule,
   expandDaysOff,
   isEasterRule,
   nextEasterRuleDay,
