@@ -116,6 +116,24 @@ describe("entity opener registry", () => {
     })
   })
 
+  it("an opener that names no label leaves the tab to its type's label, never the machine name", async () => {
+    registerTabType("projects:project", {
+      component: (() => null) as never,
+      sidebar: null,
+      icon: (() => null) as never,
+      urlPattern: "/projects/:entityId",
+      defaultLabel: "Project",
+      appId: "projects",
+      localType: "project",
+      resolveLabel: (id) => (id === "known" ? "Japan dealer onboarding" : undefined),
+    })
+    registerEntityOpener("projects", "project", (_api, id) => ({ tabType: "projects:project", entityId: id }))
+    await openEntity(mockApi, "projects", "project", "known")
+    expect(openTabMock).toHaveBeenLastCalledWith(expect.objectContaining({ entityId: "known", label: "Japan dealer onboarding" }))
+    await openEntity(mockApi, "projects", "project", "other")
+    expect(openTabMock).toHaveBeenLastCalledWith(expect.objectContaining({ entityId: "other", label: "Project" }))
+  })
+
   it("routes an app detail-panel entity through the generic detail tab", async () => {
     // The app declares an in-app detail panel (via views.detail.<entity>) but no
     // first-class tab type — e.g. a Shopify return/refund. Must open the kernel

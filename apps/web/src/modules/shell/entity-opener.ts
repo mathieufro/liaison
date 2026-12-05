@@ -117,10 +117,13 @@ export async function openEntity(
   const opener = getEntityOpener(app, entityType)
   if (opener) {
     const target = await opener(api, id)
+    // An opener that names no label: the tab is named by its entity or its type's own label,
+    // never the machine name (a project opened from another app's frame).
+    const reg = getTabType(target.tabType)
     openTab({
       type: target.tabType,
       entityId: target.entityId,
-      label: target.label ?? defaultLabel ?? target.tabType,
+      label: target.label ?? defaultLabel ?? reg?.resolveLabel?.(target.entityId) ?? reg?.defaultLabel ?? target.tabType,
       routePath: options?.routePath ?? target.routePath,
     })
   } else {
