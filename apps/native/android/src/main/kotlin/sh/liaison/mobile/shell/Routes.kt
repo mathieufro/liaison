@@ -206,7 +206,7 @@ object Routes {
             is Destination.Ticket -> ElsewhereRoute("ticket", AppTab.WORK, destination.ticketId, webPath = "/tickets/${destination.ticketId}")
             // The web's Home lists the item and opens it: Open in browser goes there.
             is Destination.AttentionEntity -> ElsewhereRoute("attention", AppTab.HOME, "${destination.app}/${destination.entityType}/${destination.entityId}", webPath = "/")
-            Destination.Help -> ElsewhereRoute("help", AppTab.HOME)
+            Destination.Help -> sh.liaison.mobile.help.HelpRoute
             is Destination.AppView -> sh.liaison.mobile.apphost.AddOnViewRoute(destination.path)
             // Never pushed: AppModel opens the server's join page in the browser instead.
             is Destination.Join -> ElsewhereRoute("join", AppTab.HOME)
@@ -225,9 +225,7 @@ object Routes {
             Destination.ProjectsCapacity -> sh.liaison.mobile.projects.CapacityRoute
             is Destination.ProjectTimesheet -> sh.liaison.mobile.projects.TimesheetRoute(destination.projectId)
             is Destination.ProjectReconcile -> sh.liaison.mobile.projects.ReconcileRoute(destination.reconciliationId)
-            // The automations list reads the routine routes, which land with P5: the web meanwhile.
-            is Destination.ProjectAutomations ->
-                ElsewhereRoute("automations", AppTab.WORK, destination.projectId, webPath = "/projects/automations/${destination.projectId}")
+            is Destination.ProjectAutomations -> sh.liaison.mobile.projects.AutomationsRoute(destination.projectId)
             is Destination.Agent -> sh.liaison.mobile.agents.AgentRoute(destination.handle, destination.tab)
             Destination.KnowledgeHome -> sh.liaison.mobile.knowledge.KnowledgeHomeRoute
             is Destination.KnowledgeDocument -> sh.liaison.mobile.knowledge.KnowledgeDocumentRoute(destination.documentId)

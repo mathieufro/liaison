@@ -99,6 +99,11 @@ final class StubAdminService: AdminService {
     ]
     var templateArchived = false
     var updateChecks = true
+    /// Workspace > Calls as the stand-in server answers it.
+    var callsEnabled = true
+    var callsTranscriptionDefault = true
+    var callsAvailable = true
+    var callsRinging = (apns: true, fcm: true)
 
     var selfId: String? { AdminFixtures.me }
 
@@ -427,6 +432,28 @@ final class StubAdminService: AdminService {
         let page = loaded.rows.count / 3
         let items = SwiftAdminJson.shared.transactions(json: AdminFixtures.transactionsJSON(page: page))
         return loaded.plus(items: items, cursor: "c\(page + 1)", hasMore: page < 1)
+    }
+
+    func callSettings() async throws -> GetCallSettingsData {
+        try read("callSettings")
+        return callSettingsData
+    }
+
+    func updateCallSettings(enabled: Bool?, transcriptionDefault: Bool?) async throws -> GetCallSettingsData {
+        try call("updateCallSettings")
+        if let enabled { callsEnabled = enabled }
+        if let transcriptionDefault { callsTranscriptionDefault = transcriptionDefault }
+        return callSettingsData
+    }
+
+    private var callSettingsData: GetCallSettingsData {
+        GetCallSettingsData(
+            available: callsAvailable && callsEnabled, healthReason: nil,
+            reason: callsAvailable ? (callsEnabled ? nil : .disabledByAdmin) : .notConfigured,
+            ringing: GetCallSettingsDataRinging(apns: callsRinging.apns, fcm: callsRinging.fcm),
+            settings: GetCallSettingsDataSettings(enabled: callsEnabled, transcriptionDefault: callsTranscriptionDefault),
+            transcription: GetCallSettingsDataTranscription(
+                available: callsTranscriptionDefault, reasons: callsTranscriptionDefault ? [] : [.offByDefault]))
     }
 
     func versionCheck() async throws -> GetVersionCheckData {

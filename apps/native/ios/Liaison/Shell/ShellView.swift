@@ -197,8 +197,17 @@ struct DestinationScreen: View {
         case .newSession: NewSessionScreen(app: model)
         case .elsewhere(let webPath): ElsewhereScreen(model: model, webPath: webPath)
         case .appView(let path):
-            // An add-on's view by its link (T6.3); a path no add-on here draws stays on the web.
-            AddOnViewHost(app: model, resolve: { $0.resolve(path: path) }) { ElsewhereScreen(model: model, webPath: path) }.id(path)
+            // An add-on's view by its link (T6.3); a path no add-on here draws stays on the web,
+            // and a path no page answers at all says so (gate:route-not-found).
+            AddOnViewHost(app: model, resolve: { $0.resolve(path: path) }) {
+                if RouteNotFound.shared.isUnknownHere(path: path, directory: model.addOns?.directory) {
+                    RouteNotFoundScreen(model: model)
+                } else {
+                    ElsewhereScreen(model: model, webPath: path)
+                }
+            }
+            .id(path)
+        case .help: HelpScreen(model: model)
         case .addOnTab(let app, let type, let entityId, let title):
             AddOnViewHost(app: model, resolve: { $0.tab(app: app, type: type, entityId: entityId, label: title) }) {
                 ElsewhereScreen(model: model, webPath: "/\(app)")

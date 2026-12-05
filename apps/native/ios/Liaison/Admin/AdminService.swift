@@ -148,6 +148,10 @@ protocol AdminService: AnyObject {
     func versionCheck() async throws -> GetVersionCheckData
     func health() async throws -> GetSystemHealthResponse
 
+    // calls (settings:kernel:calls)
+    func callSettings() async throws -> GetCallSettingsData
+    func updateCallSettings(enabled: Bool?, transcriptionDefault: Bool?) async throws -> GetCallSettingsData
+
     // documents
     func templates() async throws -> [ListDocumentTemplatesDataItem]
     func template(_ id: String) async throws -> GetDocumentTemplateData
@@ -227,6 +231,14 @@ final class LiveAdminService: AdminService {
     func hiddenApps(_ userId: String) async throws -> [String] { try await client.hiddenApps(userId: userId) }
     func setHiddenApps(_ userId: String, apps: [String]) async throws -> [String] { try await client.setHiddenApps(userId: userId, apps: apps) }
     func orgApps() async throws -> [String] { try await client.orgApps() }
+    func callSettings() async throws -> GetCallSettingsData { try await connection.api.getCallSettings(traceId: TraceId.shared.next()) }
+    func updateCallSettings(enabled: Bool?, transcriptionDefault: Bool?) async throws -> GetCallSettingsData {
+        try await connection.api.updateCallSettings(
+            body: UpdateCallSettingsRequest(
+                enabled: enabled.map { KotlinBoolean(bool: $0) },
+                transcriptionDefault: transcriptionDefault.map { KotlinBoolean(bool: $0) }),
+            traceId: TraceId.shared.next())
+    }
     func merge(placeholderId: String, targetId: String, dryRun: Bool) async throws -> MergeImportedUserData {
         try await client.merge(placeholderId: placeholderId, targetUserId: targetId, dryRun: dryRun)
     }
