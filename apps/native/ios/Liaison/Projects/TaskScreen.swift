@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
+@preconcurrency import LiaisonCore
 import SwiftUI
 
 struct TaskDestination: View {
@@ -228,17 +229,42 @@ struct TaskScreen: View {
         }
     }
 
+    /// The project's fields (web TaskFieldsSection): a checkbox toggles in place, a plain type opens
+    /// its editor as a screen of its own; a person, a link or a computed field reads only here.
     private func fieldsSection(_ fields: [ProjectField], _ task: TaskDetail) -> some View {
         Section("projects.fields.title") {
             ForEach(fields) { field in
-                LabeledContent(field.label) {
-                    let value = task.fieldValues[field.key] ?? ""
-                    Text(value.isEmpty ? String(localized: "projects.fields.notSet") : value)
-                        .foregroundStyle(value.isEmpty ? .secondary : .primary)
-                        .multilineTextAlignment(.trailing)
+                let editable = model.canEdit && !model.busy && TaskFields.shared.editable(type: field.type)
+                let label = field.label + (field.required ? " *" : "")
+                if editable && field.type == "checkbox" {
+                    Toggle(isOn: Binding(
+                        get: { task.fieldJSON[field.key] == "true" },
+                        set: { on in Task { await model.setField(field.key, valueJSON: on ? "true" : "false") } })) {
+                        Text(verbatim: label)
+                    }
+                    .accessibilityIdentifier("task-field.\(field.key)")
+                } else if editable {
+                    NavigationLink {
+                        TaskFieldEditorScreen(field: field, beforeJSON: task.fieldJSON[field.key]) { json in
+                            await model.setField(field.key, valueJSON: json)
+                        }
+                    } label: {
+                        fieldRow(label, task.fieldValues[field.key] ?? "")
+                    }
+                    .accessibilityIdentifier("task-field.\(field.key)")
+                } else {
+                    fieldRow(label, task.fieldValues[field.key] ?? "")
+                        .accessibilityIdentifier("task-field.\(field.key)")
                 }
-                .accessibilityIdentifier("task-field.\(field.key)")
             }
+        }
+    }
+
+    private func fieldRow(_ label: String, _ value: String) -> some View {
+        LabeledContent(label) {
+            Text(value.isEmpty ? String(localized: "projects.fields.notSet") : value)
+                .foregroundStyle(value.isEmpty ? .secondary : .primary)
+                .multilineTextAlignment(.trailing)
         }
     }
 
@@ -581,5 +607,34 @@ struct TextEditSheet: View {
                 }
         }
         .presentationDetents([.large])
+    }
+}
+
+/// "Edit {field}": one task field's typed editor as a screen of its own (the table cell editor and
+/// checks, core TaskFields, with the web's words); Save sends only this field and goes back.
+struct TaskFieldEditorScreen: View {
+    let field: ProjectField
+    let beforeJSON: String?
+    let save: (String) async -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        CellEditorSheet(
+            column: TaskFields.shared.column(
+                key: field.key, label: field.label, type: field.type, required: field.required, choices: field.choices,
+                currency: field.currency),
+            before: beforeJSON.map { SwiftDashboards.shared.parseJson(text: $0) },
+            people: [], linkTargets: { _ in [] },
+            onSave: { value in
+                let json = SwiftDashboards.shared.jsonText(value: value)
+                Task {
+                    await save(json)
+                    dismiss()
+                }
+            },
+            embedded: true,
+            requiredLine: String(localized: "projects.fields.requiredError"),
+            numberLine: String(localized: "projects.fields.numberError"))
+        .accessibilityIdentifier("task-field-editor")
     }
 }

@@ -335,7 +335,7 @@ private fun CellEditorSheet(column: TableColumn, before: JsonElement?, actions: 
     LiaisonBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag(DashTags.CELL_EDITOR)) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.kernel_dashboards_tables_editCell, column.label), style = MaterialTheme.typography.titleMedium)
-            CellEditorFields(column, before, actions.people, actions.linkTargets, onDismiss, onSave)
+            CellEditorFields(column, before, actions.people, actions.linkTargets, onUnchanged = onDismiss, onSave = onSave)
         }
     }
 }

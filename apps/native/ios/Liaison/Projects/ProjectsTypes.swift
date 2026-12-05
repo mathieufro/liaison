@@ -178,6 +178,8 @@ struct TaskDetail: Hashable, Identifiable, Sendable {
     var createdAt: Date?
     /// Field key to its value as text ("" or nil: not set).
     var fieldValues: [String: String]
+    /// Field key to its value as JSON text (what a field's editor starts from).
+    var fieldJSON: [String: String] = [:]
     var timeboxMinutes: Int?
     var transitions: [TaskTransition]
     var id: String { row.id }

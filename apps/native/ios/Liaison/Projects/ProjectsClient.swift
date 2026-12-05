@@ -54,6 +54,8 @@ protocol ProjectsClient: AnyObject {
     func createTask(projectId: String, title: String, statusId: String?, parentTaskId: String?) async throws(CoreFailure) -> TaskRow
     func move(projectId: String, taskId: String, toStatus statusId: String) async throws(CoreFailure) -> TaskRow
     func update(taskId: String, _ patch: TaskPatch) async throws(CoreFailure) -> ProjectsWriteOutcome
+    /// One task field set (web TaskFieldsSection): only [key] is sent, nothing when it holds the value already.
+    func setField(projectId: String, taskId: String, key: String, beforeJSON: String?, valueJSON: String) async throws(CoreFailure)
     func delete(projectId: String, taskId: String) async throws(CoreFailure)
     func restoreTask(projectId: String, taskId: String) async throws(CoreFailure) -> TaskRow
 

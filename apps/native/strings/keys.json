@@ -488,6 +488,7 @@
     "contacts.groups.inGroup",
     "contacts.groups.newGroup",
     "contacts.groups.noGroupsYet",
+    "contacts.groups.removeFrom",
     "contacts.groups.selectContact",
     "contacts.groups.selectedCount",
     "contacts.groups.title",

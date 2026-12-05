@@ -426,6 +426,11 @@ struct CellEditorSheet: View {
     let people: [(id: String, name: String)]
     let linkTargets: (String) async -> [SearchDashboardTableLinksDataItemsItem]
     let onSave: (DashJson) -> Void
+    /// Pushed as a screen of its own (a task field), not presented as a sheet.
+    let embedded: Bool
+    /// The refusal lines when the surface has its own (a task field: "This field is required.").
+    let requiredLine: String?
+    let numberLine: String?
     @State private var text = ""
     @State private var many: [String] = []
     @State private var checked = false
@@ -434,79 +439,102 @@ struct CellEditorSheet: View {
     @State private var links: [SearchDashboardTableLinksDataItemsItem] = []
     @Environment(\.dismiss) private var dismiss
 
+    init(
+        column: DashTableColumn, before: DashJson?, people: [(id: String, name: String)],
+        linkTargets: @escaping (String) async -> [SearchDashboardTableLinksDataItemsItem], onSave: @escaping (DashJson) -> Void,
+        embedded: Bool = false, requiredLine: String? = nil, numberLine: String? = nil
+    ) {
+        self.column = column
+        self.before = before
+        self.people = people
+        self.linkTargets = linkTargets
+        self.onSave = onSave
+        self.embedded = embedded
+        self.requiredLine = requiredLine
+        self.numberLine = numberLine
+    }
+
     private var type: ListDashboardTablesDataTablesItemColumnsItemType { column.type }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                switch type {
-                case .checkbox:
-                    Toggle(isOn: $checked) { Text(verbatim: column.label) }.accessibilityIdentifier(DashIds.cellInput)
-                case .choice:
-                    ForEach(column.choices ?? [], id: \.self) { c in
-                        Button { submit(SwiftDashboards.shared.parseText(column: column, text: c)) } label: { check(c, on: text == c) }
-                            .accessibilityIdentifier(DashIds.cellInput + ".\(c)")
-                    }
-                case .choices:
-                    ForEach(column.choices ?? [], id: \.self) { c in
-                        Button { many = many.contains(c) ? many.filter { $0 != c } : many + [c] } label: { check(c, on: many.contains(c)) }
-                            .accessibilityIdentifier(DashIds.cellInput + ".\(c)")
-                    }
-                case .person:
-                    ForEach(people, id: \.id) { p in
-                        Button { submit(SwiftDashboards.shared.parseText(column: column, text: p.id)) } label: { check(p.name, on: text == p.id) }
-                            .accessibilityIdentifier(DashIds.cellInput + ".\(p.id)")
-                    }
-                case .link:
-                    TextField("kernel.dashboards.tables.search", text: $linkQuery).accessibilityIdentifier(DashIds.cellInput)
-                    if links.isEmpty { Text("kernel.dashboards.tables.noResults").foregroundStyle(.secondary) }
-                    ForEach(links, id: \.id) { l in
-                        Button { submit(SwiftDashboards.shared.parseLink(column: column, app: l.app, entityType: l.entityType, id: l.id, label: l.label)) } label: {
-                            Text(verbatim: l.label)
-                        }
-                        .accessibilityIdentifier(DashIds.cellInput + ".\(l.id)")
-                    }
-                default:
-                    TextField(text: $text, axis: type == .text ? .vertical : .horizontal) {
-                        Text(verbatim: column.label + (type == .date ? " (YYYY-MM-DD)" : ""))
-                    }
-                    .keyboardType(type == .number || type == .amount ? .decimalPad : .default)
-                    .onChange(of: text) { problem = nil }
-                    .accessibilityIdentifier(DashIds.cellInput)
+        if embedded {
+            form
+        } else {
+            NavigationStack { form }
+                .presentationDetents([.medium, .large])
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier(DashIds.cellEditor)
+        }
+    }
+
+    private var form: some View {
+        Form {
+            switch type {
+            case .checkbox:
+                Toggle(isOn: $checked) { Text(verbatim: column.label) }.accessibilityIdentifier(DashIds.cellInput)
+            case .choice:
+                ForEach(column.choices ?? [], id: \.self) { c in
+                    Button { submit(SwiftDashboards.shared.parseText(column: column, text: c)) } label: { check(c, on: text == c) }
+                        .accessibilityIdentifier(DashIds.cellInput + ".\(c)")
                 }
-                if let problem { Text(verbatim: problem).foregroundStyle(.red).font(.footnote) }
-                if type != .checkbox && column.required?.boolValue != true {
-                    Button("kernel.dashboards.tables.clear", role: .destructive) { submit(SwiftDashboards.shared.parseText(column: column, text: "")) }
-                        .accessibilityIdentifier(DashIds.cellClear)
+            case .choices:
+                ForEach(column.choices ?? [], id: \.self) { c in
+                    Button { many = many.contains(c) ? many.filter { $0 != c } : many + [c] } label: { check(c, on: many.contains(c)) }
+                        .accessibilityIdentifier(DashIds.cellInput + ".\(c)")
                 }
+            case .person:
+                ForEach(people, id: \.id) { p in
+                    Button { submit(SwiftDashboards.shared.parseText(column: column, text: p.id)) } label: { check(p.name, on: text == p.id) }
+                        .accessibilityIdentifier(DashIds.cellInput + ".\(p.id)")
+                }
+            case .link:
+                TextField("kernel.dashboards.tables.search", text: $linkQuery).accessibilityIdentifier(DashIds.cellInput)
+                if links.isEmpty { Text("kernel.dashboards.tables.noResults").foregroundStyle(.secondary) }
+                ForEach(links, id: \.id) { l in
+                    Button { submit(SwiftDashboards.shared.parseLink(column: column, app: l.app, entityType: l.entityType, id: l.id, label: l.label)) } label: {
+                        Text(verbatim: l.label)
+                    }
+                    .accessibilityIdentifier(DashIds.cellInput + ".\(l.id)")
+                }
+            default:
+                TextField(text: $text, axis: type == .text ? .vertical : .horizontal) {
+                    Text(verbatim: column.label + (type == .date ? " (YYYY-MM-DD)" : ""))
+                }
+                .keyboardType(type == .number || type == .amount ? .decimalPad : .default)
+                .onChange(of: text) { problem = nil }
+                .accessibilityIdentifier(DashIds.cellInput)
             }
-            .navigationTitle(Text(verbatim: DT.format("kernel.dashboards.tables.editCell", column.label)))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("kernel.dashboards.customCancel") { dismiss() } }
-                if ![.choice, .person, .link].contains(type) {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("kernel.dashboards.tables.save") {
-                            switch type {
-                            case .checkbox: submit(SwiftDashboards.shared.parseCheck(column: column, checked: checked))
-                            case .choices: submit(SwiftDashboards.shared.parseChoices(column: column, values: many))
-                            default: submit(SwiftDashboards.shared.parseText(column: column, text: text))
-                            }
-                        }
-                        .accessibilityIdentifier(DashIds.cellSave)
-                    }
-                }
-            }
-            .task(id: linkQuery) {
-                guard type == .link else { return }
-                try? await Task.sleep(for: .milliseconds(250))
-                guard !Task.isCancelled else { return }
-                links = await linkTargets(linkQuery)
+            if let problem { Text(verbatim: problem).foregroundStyle(.red).font(.footnote) }
+            if type != .checkbox && column.required?.boolValue != true {
+                Button("kernel.dashboards.tables.clear", role: .destructive) { submit(SwiftDashboards.shared.parseText(column: column, text: "")) }
+                    .accessibilityIdentifier(DashIds.cellClear)
             }
         }
-        .presentationDetents([.medium, .large])
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(DashIds.cellEditor)
+        .navigationTitle(Text(verbatim: DT.format("kernel.dashboards.tables.editCell", column.label)))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if !embedded {
+                ToolbarItem(placement: .cancellationAction) { Button("kernel.dashboards.customCancel") { dismiss() } }
+            }
+            if ![.choice, .person, .link].contains(type) {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("kernel.dashboards.tables.save") {
+                        switch type {
+                        case .checkbox: submit(SwiftDashboards.shared.parseCheck(column: column, checked: checked))
+                        case .choices: submit(SwiftDashboards.shared.parseChoices(column: column, values: many))
+                        default: submit(SwiftDashboards.shared.parseText(column: column, text: text))
+                        }
+                    }
+                    .accessibilityIdentifier(DashIds.cellSave)
+                }
+            }
+        }
+        .task(id: linkQuery) {
+            guard type == .link else { return }
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled else { return }
+            links = await linkTargets(linkQuery)
+        }
         .onAppear(perform: fill)
     }
 
@@ -524,8 +552,8 @@ struct CellEditorSheet: View {
         switch onEnum(of: parsed) {
         case .ok(let ok):
             if TableCells.shared.unchanged(before: before, next: ok.value) { dismiss() } else { onSave(ok.value) }
-        case .required: problem = DT.format("kernel.dashboards.tables.required", column.label)
-        case .notANumber: problem = DT.format("kernel.dashboards.tables.notANumber", column.label)
+        case .required: problem = requiredLine ?? DT.format("kernel.dashboards.tables.required", column.label)
+        case .notANumber: problem = numberLine ?? DT.format("kernel.dashboards.tables.notANumber", column.label)
         }
     }
 
