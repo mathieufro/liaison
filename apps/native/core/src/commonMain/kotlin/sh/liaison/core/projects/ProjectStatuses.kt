@@ -82,21 +82,24 @@ class ProjectSettingsClient(private val api: LiaisonApi) {
         return statuses(projectId)
     }
 
-    /** Moves [statusId] one place up ([by] -1) or down (+1); at an end nothing is sent. */
+    /**
+     * Moves [statusId] one place up ([by] -1) or down (+1) in [order] (the board's status ids,
+     * in order); at an end nothing is sent and null is answered.
+     */
     @Throws(ApiError::class, CancellationException::class)
-    suspend fun move(projectId: String, current: List<EditableStatus>, statusId: String, by: Int): List<EditableStatus> {
-        val order = reordered(current, statusId, by) ?: return current
-        return sorted(api.reorderProjectStatuses(projectId, ReorderProjectStatusesRequest(order)).map(EditableStatus::of))
+    suspend fun move(projectId: String, order: List<String>, statusId: String, by: Int): List<EditableStatus>? {
+        val next = reorderedIds(order, statusId, by) ?: return null
+        return sorted(api.reorderProjectStatuses(projectId, ReorderProjectStatusesRequest(next)).map(EditableStatus::of))
     }
 
     /** Deletes [statusId]; `status_in_use` answers the statuses its tasks can move to instead. */
     @Throws(ApiError::class, CancellationException::class)
-    suspend fun delete(projectId: String, current: List<EditableStatus>, statusId: String): StatusDelete =
+    suspend fun delete(projectId: String, statusId: String): StatusDelete =
         try {
             api.deleteProjectStatus(projectId, statusId)
             StatusDelete.Deleted
         } catch (e: ApiError.Http) {
-            if (e.status == 409 && e.code == STATUS_IN_USE) StatusDelete.InUse(current.filter { it.id != statusId }) else throw e
+            if (e.status == 409 && e.code == STATUS_IN_USE) StatusDelete.InUse(statuses(projectId).filter { it.id != statusId }) else throw e
         }
 
     /** Moves every task of [statusId] to [targetId], then deletes [statusId] (web "Move & delete"). */
@@ -113,8 +116,11 @@ class ProjectSettingsClient(private val api: LiaisonApi) {
         fun sorted(list: List<EditableStatus>): List<EditableStatus> = list.sortedBy { it.order }
 
         /** The board order after moving [statusId] by [by] places; null at an end or unknown. */
-        fun reordered(current: List<EditableStatus>, statusId: String, by: Int): List<String>? {
-            val ids = sorted(current).map { it.id }.toMutableList()
+        fun reordered(current: List<EditableStatus>, statusId: String, by: Int): List<String>? =
+            reorderedIds(sorted(current).map { it.id }, statusId, by)
+
+        fun reorderedIds(order: List<String>, statusId: String, by: Int): List<String>? {
+            val ids = order.toMutableList()
             val from = ids.indexOf(statusId)
             val to = from + by
             if (from < 0 || to !in ids.indices) return null

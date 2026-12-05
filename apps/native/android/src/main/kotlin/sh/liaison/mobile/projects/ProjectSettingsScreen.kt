@@ -140,10 +140,13 @@ class ProjectSettingsModel(
 
     fun setTerminal(id: String, terminal: Boolean) = write { _state.update { it.copy(statuses = client.setTerminal(projectId, id, terminal)) } }
 
-    fun move(id: String, by: Int) = write { _state.update { it.copy(statuses = client.move(projectId, it.statuses, id, by)) } }
+    fun move(id: String, by: Int) = write {
+        val moved = client.move(projectId, _state.value.statuses.map { it.id }, id, by) ?: return@write
+        _state.update { it.copy(statuses = moved) }
+    }
 
     fun delete(status: EditableStatus) = write {
-        when (val answer = client.delete(projectId, _state.value.statuses, status.id)) {
+        when (val answer = client.delete(projectId, status.id)) {
             StatusDelete.Deleted -> _state.update { it.copy(statuses = client.statuses(projectId)) }
             is StatusDelete.InUse -> _state.update { it.copy(inUse = status to answer.targets) }
         }

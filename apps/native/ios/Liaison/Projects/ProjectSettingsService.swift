@@ -50,12 +50,14 @@ final class CoreProjectSettingsService: ProjectSettingsService {
 
     func move(_ projectId: String, current: [EditableStatus], statusId: String, by: Int) async throws(CoreFailure) -> [EditableStatus] {
         let c = client
-        return try await call { try await c.move(projectId: projectId, current: current, statusId: statusId, by: Int32(by)) }
+        let order = current.map(\.id)
+        let moved = try await call { try await c.move(projectId: projectId, order: order, statusId: statusId, by: Int32(by)) }
+        return moved ?? current
     }
 
     func delete(_ projectId: String, current: [EditableStatus], statusId: String) async throws(CoreFailure) -> [EditableStatus]? {
         let c = client
-        let answer = try await call { try await c.delete(projectId: projectId, current: current, statusId: statusId) }
+        let answer = try await call { try await c.delete(projectId: projectId, statusId: statusId) }
         return (answer as? StatusDeleteInUse)?.targets
     }
 

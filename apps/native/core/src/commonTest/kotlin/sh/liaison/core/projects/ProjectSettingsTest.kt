@@ -60,11 +60,11 @@ class ProjectSettingsTest {
         val patches = server.seen.filter { it.data.method == HttpMethod.Patch }
         assertEquals("/api/projects/p1/statuses/doing", patches[0].path)
         assertEquals("true", patches[1].json["terminal"]!!.jsonPrimitive.content)
-        c.move("p1", list, "done", -1)
+        c.move("p1", list.map { it.id }, "done", -1)
         assertEquals(listOf("todo", "done", "doing"), server.seen.last().json["orderedStatusIds"]!!.jsonArray.map { it.jsonPrimitive.content })
         // At an end nothing is sent.
         val before = server.seen.size
-        assertEquals(list, c.move("p1", list, "todo", -1))
+        assertNull(c.move("p1", list.map { it.id }, "todo", -1))
         assertEquals(before, server.seen.size)
         c.rename("p1", " Atlas 2 ", "")
         val renamed = server.seen.last()
@@ -80,12 +80,13 @@ class ProjectSettingsTest {
             when {
                 s.data.method == HttpMethod.Delete && deletes++ == 0 -> error(HttpStatusCode.Conflict, "status_in_use")
                 s.data.method == HttpMethod.Delete -> json("""{"data":{"deleted":true}}""")
+                s.data.method == HttpMethod.Get -> json(projectJson)
                 else -> json("""{"data":{"movedCount":3}}""")
             }
         }
         val api = server.api(this).also { it.auth.saveSession("A0", "R0") }
         val c = ProjectSettingsClient(api)
-        val answer = c.delete("p1", list, "doing")
+        val answer = c.delete("p1", "doing")
         assertTrue(answer is StatusDelete.InUse)
         assertEquals(listOf("todo", "done"), answer.targets.map { it.id })
         c.moveTasksAndDelete("p1", "doing", "done")
