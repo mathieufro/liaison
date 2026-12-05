@@ -1077,8 +1077,7 @@
     "tooLong": "Use at most 128 characters.",
     "mismatch": "The two passwords are not the same.",
     "linkUsed": "This reset link has already been used.",
-    "linkLabel": "Link from the email",
-    "haveLink": "I have the link"
+    "linkLabel": "Link from the email"
   },
   "twoFactor": {
     "codeFormat": "Type the 6-digit code.",
