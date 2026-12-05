@@ -291,7 +291,14 @@ class AppHostDispatcher(
         }
         HostMethod.FETCH_BLOB -> {
             val path = args.str(0) ?: refuse("fetchBlob unavailable")
-            val response = http.appRequest(app, path, "GET", null)
+            // A file's bytes (host API 1.6, as the web): only a file this frame was shown or one
+            // attached to this app's own records; any other path must be the app's own route.
+            val fileId = FramePaths.fileRouteId(path)
+            val response = when {
+                FramePaths.appOwnRoute(app, path) != null -> http.appRequest(app, path, "GET", null)
+                fileId != null && (fileId in state.seenFiles || kernel.fileApp(fileId) == app) -> http.entitledFileBytes(fileId)
+                else -> refuse("fetchBlob: only this app's own routes (/api/apps/$app/...) and the files it was shown")
+            }
             if (!response.ok) FrameHttpClient.valueOf(response)
             if (response.contentType.lowercase().trimStart().startsWith("text/html")) {
                 refuse("fetchBlob($path): the server answered a web page, not a file")

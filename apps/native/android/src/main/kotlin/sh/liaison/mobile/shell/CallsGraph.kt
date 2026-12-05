@@ -29,7 +29,7 @@ import sh.liaison.mobile.threads.ConversationHost
 import sh.liaison.mobile.threads.ThreadsDeps
 
 /** The self-hosting page's media server section (the web's CALLS_DOCS_URL). */
-const val CALLS_DOCS_URL = "https://github.com/mathieufro/liaison/blob/main/docs/self-hosting/calls.md"
+const val CALLS_DOCS_URL = sh.liaison.core.calls.CallSettingsRules.DOCS_URL
 
 /** The call screen and the transcript, for [workspace]. */
 fun NavGraphBuilder.callsGraph(nav: NavController, workspace: WorkspaceModel, threads: ThreadsDeps, offline: () -> Boolean) {

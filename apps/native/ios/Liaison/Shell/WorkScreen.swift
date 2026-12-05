@@ -114,6 +114,20 @@ struct WorkScreen: View {
                 }
                 .buttonStyle(.plain)
             }
+            Section {
+                // The user docs (tab:kernel:help), as the web phone's Work screen opens them.
+                Button {
+                    model.select(.help, in: nil, on: .work)
+                } label: {
+                    ListRow(id: "work.row.help", title: String(localized: "kernel.help.title")) {
+                        Image(systemName: "book")
+                            .font(.title3)
+                            .foregroundStyle(LiaisonColor.accent)
+                            .frame(width: 32)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
         }
         .listStyle(.insetGrouped)
         .navigationTitle("kernel.shellUi.work")

@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+package sh.liaison.mobile.parity
+
+import android.app.Instrumentation
+import android.content.Intent
+import android.net.Uri
+import android.os.SystemClock
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import java.io.File
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import sh.liaison.core.auth.AuthStore
+import sh.liaison.core.server.ServerOrigin
+import sh.liaison.core.server.ServerRegistry
+import sh.liaison.mobile.LiaisonApplication
+import sh.liaison.mobile.MainActivity
+
+/**
+ * Walk screenshots of native screens on a test box, the Android twin of the iOS
+ * `WalkShotsUITests`: the box's session is written into the app's store (debug test APK only,
+ * as [ParityGateTest] does), then each step opens a web link of the box through the app's router
+ * and taps on to screens that have no link, and the screen is saved.
+ *
+ * Arguments (`am instrument -e <name> <value>`), the test is skipped without them:
+ * - `walkServer`  the box's origin as the device reaches it (`http://localhost:<port>`, `adb reverse`)
+ * - `walkSession` a refresh token minted on the box (`walk:session`), never a password
+ * - `walkSteps`   `name=path|tap>tap;…`: a tap is a test tag (resource id) or `text:<label>`
+ *
+ * The PNGs go to `<external files>/walk/<name>.png` (pulled with `adb pull`).
+ */
+@RunWith(AndroidJUnit4::class)
+class WalkShotsTest {
+    private val instrumentation: Instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val args = InstrumentationRegistry.getArguments()
+    private val device = UiDevice.getInstance(instrumentation)
+
+    @Test
+    fun stepsOfTheWalk() {
+        val server = args.getString("walkServer")
+        val session = args.getString("walkSession")
+        val steps = args.getString("walkSteps")
+        assumeTrue("no walkServer/walkSession/walkSteps: not a walk", !server.isNullOrBlank() && !session.isNullOrBlank() && !steps.isNullOrBlank())
+        val app = instrumentation.targetContext.applicationContext as LiaisonApplication
+        val origin = requireNotNull(ServerOrigin.parse(server!!, allowEmulatorHost = true)) { "walkServer $server is not a server origin" }
+        ServerRegistry(app.secureStore).add(origin, "Walk", makeCurrent = true)
+        app.secureStore.set(AuthStore.storageKeyFor(origin), buildJsonObject { put("refreshToken", session) }.toString())
+        val out = File(instrumentation.targetContext.getExternalFilesDir(null), "walk").apply { mkdirs() }
+        val missed = mutableListOf<String>()
+        for (spec in steps!!.split(';').filter { it.isNotBlank() }) {
+            val (name, rest) = spec.split('=', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+            val path = rest.substringBefore('|')
+            instrumentation.targetContext.startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse(origin.origin + path))
+                    .setClass(instrumentation.targetContext, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            )
+            SystemClock.sleep(SETTLE_MS)
+            for (tap in rest.substringAfter('|', "").split('>').filter { it.isNotBlank() }) {
+                val selector: BySelector = if (tap.startsWith("text:")) By.text(tap.removePrefix("text:")) else By.res(tap)
+                val found = device.wait(Until.findObject(selector), TAP_TIMEOUT_MS)
+                if (found == null) missed += "$name: $tap" else found.click()
+                SystemClock.sleep(TAP_SETTLE_MS)
+            }
+            SystemClock.sleep(SETTLE_MS)
+            val shot = instrumentation.uiAutomation.takeScreenshot()
+            File(out, "$name.png").outputStream().use { shot.compress(android.graphics.Bitmap.CompressFormat.PNG, 90, it) }
+        }
+        assertTrue("taps not found: $missed", missed.isEmpty())
+    }
+
+    private companion object {
+        const val SETTLE_MS = 6_000L
+        const val TAP_TIMEOUT_MS = 20_000L
+        const val TAP_SETTLE_MS = 1_500L
+    }
+}

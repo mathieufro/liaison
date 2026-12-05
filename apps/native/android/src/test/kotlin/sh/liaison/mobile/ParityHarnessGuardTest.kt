@@ -13,7 +13,7 @@ import org.junit.Test
  */
 class ParityHarnessGuardTest {
     private val shipped = listOf("src/main", "src/release", "src/benchmark", "src/debug")
-    private val harnessOnly = listOf("parityServer", "paritySession", "parityPlan", "AppHostProbe.onOpened =")
+    private val harnessOnly = listOf("parityServer", "paritySession", "parityPlan", "AppHostProbe.onOpened =", "walkServer", "walkSession")
 
     @Test
     fun onlyTheInstrumentedTestApkTakesASessionArgument() {

@@ -40,6 +40,8 @@ function foreignHomeIn(files: string[]): string | null {
       if (match.endsWith("/runner")) return match
       first ??= match
     }
+    // A payload's decode is hundreds of MB: dead once read, collected before the next.
+    Bun.gc(true)
   }
   return first
 }

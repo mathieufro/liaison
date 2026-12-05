@@ -30,9 +30,11 @@ class ProjectsRoutesTest {
     }
 
     @Test
-    fun automationsOpenOnTheWebMeanwhile() {
+    fun automationsOpenTheirNativeScreen() {
         val last = plan(Destination.ProjectAutomations("p1")).routes.last()
-        assertEquals(ElsewhereRoute("automations", AppTab.WORK, "p1", webPath = "/projects/automations/p1"), last)
+        assertEquals(AutomationsRoute("p1"), last)
+        assertEquals(AppTab.WORK, sh.liaison.mobile.shell.Routes.tabOfRoute(AutomationsRoute("p1")))
+        assertEquals(AppTab.WORK, sh.liaison.mobile.shell.Routes.tabOfRoute(NewAutomationRoute("p1")))
     }
 
     @Test

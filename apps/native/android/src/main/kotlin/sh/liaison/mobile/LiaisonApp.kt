@@ -36,6 +36,7 @@ import sh.liaison.mobile.shell.ClientUpdateScreen
 import sh.liaison.mobile.shell.ConfirmServerScreen
 import sh.liaison.mobile.shell.LockScreen
 import sh.liaison.mobile.shell.MainShell
+import sh.liaison.mobile.shell.OrgSuspendedScreen
 import sh.liaison.mobile.shell.ServerUpdateScreen
 import sh.liaison.mobile.shell.ShellActions
 import sh.liaison.mobile.app.GatedAction
@@ -187,6 +188,16 @@ private fun AppContent(
             }
             is AppPhase.ClientUpdateRequired -> ClientUpdateScreen(platform::openStore)
             is AppPhase.ServerUpdateRequired -> ServerUpdateScreen(phase.host, onBack = app::backToSignIn)
+            is AppPhase.OrgSuspended -> {
+                val uri = androidx.compose.ui.platform.LocalUriHandler.current
+                OrgSuspendedScreen(
+                contact = phase.contact,
+                adminUntil = phase.adminUntil?.let { sh.liaison.mobile.shell.longDate(it) },
+                onContact = { runCatching { uri.openUri("mailto:$it") } },
+                onRetry = app::retrySuspended,
+                onSignOut = app::signOut,
+                )
+            }
             is AppPhase.Signed -> {
                 val ws = workspace ?: return StartingScreen()
                 val profile by ws.profile.collectAsStateWithLifecycle()
@@ -197,7 +208,12 @@ private fun AppContent(
                 androidx.compose.runtime.LaunchedEffect(ws) {
                     adminSections = sh.liaison.core.admin.AdminSection.visible(runCatching { ws.connection.api.grantedScopes() }.getOrDefault(emptyList())).isNotEmpty()
                 }
-                androidx.compose.runtime.CompositionLocalProvider(sh.liaison.mobile.agent.LocalAgentDesk provides desk) {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    sh.liaison.mobile.agent.LocalAgentDesk provides desk,
+                    sh.liaison.mobile.designsystem.LocalUnreachableWorkspace provides ui.unreachableHost?.let {
+                        sh.liaison.mobile.designsystem.UnreachableWorkspace(it, app::retryServer)
+                    },
+                ) {
                 shells.SaveableStateProvider("${phase.server.origin}#${ui.shellSession}") {
                 MainShell(
                     workspace = ws,

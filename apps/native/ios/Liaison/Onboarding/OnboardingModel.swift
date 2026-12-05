@@ -78,6 +78,8 @@ final class OnboardingModel {
     var workspaceInput = ""
     /// An address a link offered: prefilled with the confirm line, never applied by itself.
     private(set) var offeredAddress: ServerAddress?
+    /// A pasted invitation's join page, for the view to open in the browser (then [joinPageOpened]).
+    private(set) var joinPage: URL?
 
     // Flow state
     /// The server being signed in to (self-hosted, or the Cloud workspace once chosen).
@@ -174,12 +176,22 @@ final class OnboardingModel {
     }
 
     func submitAddress() async {
+        // An invitation link pasted here (S13a): the account is made on its server's join page in
+        // the browser; the app waits on that server's sign-in for the new member.
+        if let invite = servers.inviteLink(addressInput) {
+            await connect(to: invite.address)
+            if server == invite.address { joinPage = invite.joinPage }
+            return
+        }
         guard let address = servers.parse(addressInput) else {
             notice = .addressInvalid
             return
         }
         await connect(to: address)
     }
+
+    /// The view opened [joinPage].
+    func joinPageOpened() { joinPage = nil }
 
     /// The address is good only once the server behind it answers (then it is saved).
     private func connect(to address: ServerAddress) async {

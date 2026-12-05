@@ -52,12 +52,14 @@ private data class ResolvedTask(val id: String, val projectId: String)
  */
 class ProjectsClient(private val api: LiaisonApi) {
     /** What the signed-in person's scopes allow (to show only what they may do). */
+    @Throws(ApiError::class, CancellationException::class)
     suspend fun permissions(): ProjectPermissions =
         ProjectPermissions.of(sh.liaison.core.auth.TokenScopes.of(api.auth.currentAccessToken()))
 
     // ---- directory and home -------------------------------------------------------------
 
     /** Every project of [archived] ("exclude", "only", "include"), the paging followed to the end. */
+    @Throws(ApiError::class, CancellationException::class)
     suspend fun allProjects(archived: String = "exclude"): List<ProjectRow> {
         val out = ArrayList<ProjectRow>()
         var cursor: String? = null
@@ -72,6 +74,7 @@ class ProjectsClient(private val api: LiaisonApi) {
     }
 
     /** The tasks the person was involved in over [days] (1..90), narrowed by release and labels. */
+    @Throws(ApiError::class, CancellationException::class)
     suspend fun involved(days: Int = INVOLVED_DEFAULT_DAYS, filter: TaskFilter = TaskFilter(), projectId: String? = null): List<InvolvedTask> =
         api.listInvolvedTasks(
             days = days.coerceIn(1, INVOLVED_MAX_DAYS),
@@ -82,46 +85,59 @@ class ProjectsClient(private val api: LiaisonApi) {
         ).items
 
     /** The release names tasks carry, with their counts (the release filter). */
+    @Throws(ApiError::class, CancellationException::class)
     suspend fun releases(): List<ListProjectReleasesDataItem> = api.listProjectReleases()
 
     /** The org's live label groups (the label filter, a task's labels). */
+    @Throws(ApiError::class, CancellationException::class)
     suspend fun labels(): List<LabelGroup> =
         read(Routes.appToolProjectsLabelsList, JsonObject(emptyMap()), LabelGroups.serializer()).groups
 
     // ---- one project ----------------------------------------------------------------------
 
+    @Throws(ApiError::class, CancellationException::class)
     suspend fun project(projectId: String): Project = api.getProject(projectId)
 
     /** The project's live tasks, narrowed by [filter]. */
+    @Throws(ApiError::class, CancellationException::class)
     suspend fun tasks(projectId: String, filter: TaskFilter = TaskFilter()): List<ProjectTask> =
         api.listProjectTasks(projectId, release = filter.release, labels = filter.labelsQuery).items
 
     /** The project's Trash: deleted tasks, which "Put back" restores. */
+    @Throws(ApiError::class, CancellationException::class)
     suspend fun trash(projectId: String): List<ProjectTask> = api.listProjectTasks(projectId, archived = "only").items
 
+    @Throws(ApiError::class, CancellationException::class)
     suspend fun dealBoard(projectId: String): DealBoard = api.getDealBoard(projectId)
 
+    @Throws(ApiError::class, CancellationException::class)
     suspend fun createProject(name: String, description: String?, timeBudgets: Boolean, key: String): Project =
         api.createProject(
             CreateProjectRequest(name = name.trim(), description = description?.trim()?.takeIf { it.isNotEmpty() }, timeBudgets = timeBudgets.takeIf { it }),
             idempotencyKey = key,
         )
 
+    @Throws(ApiError::class, CancellationException::class)
     suspend fun archive(projectId: String): Project = api.archiveProject(projectId)
 
+    @Throws(ApiError::class, CancellationException::class)
     suspend fun restore(projectId: String): Project = api.restoreProject(projectId)
 
     // ---- tasks ---------------------------------------------------------------------------
 
+    @Throws(ApiError::class, CancellationException::class)
     suspend fun createTask(projectId: String, title: String, statusId: String?, key: String, parentTaskId: String? = null): ProjectTask =
         api.createTask(projectId, CreateTaskRequest(title = title.trim(), statusId = statusId, parentTaskId = parentTaskId), idempotencyKey = key)
 
+    @Throws(ApiError::class, CancellationException::class)
     suspend fun move(projectId: String, taskId: String, move: MoveTaskRequest): ProjectTask = api.moveTask(projectId, taskId, move)
 
     /** A task by id alone (a link, a push): its project first, then its detail. */
+    @Throws(ApiError::class, CancellationException::class)
     suspend fun projectOfTask(taskId: String): String =
         read(Routes.appToolProjectsGet, buildJsonObject { put("taskId", taskId) }, ResolvedTask.serializer()).projectId
 
+    @Throws(ApiError::class, CancellationException::class)
     suspend fun task(projectId: String, taskId: String): TaskDetail = api.getTask(projectId, taskId)
 
     /**
@@ -129,27 +145,32 @@ class ProjectsClient(private val api: LiaisonApi) {
      * (assignee, due date, release); [edit] names only what changes. [key] (ProjectsKeys.update)
      * keeps a gated edit sent again after a lost answer from parking a second approval.
      */
+    @Throws(ApiError::class, CancellationException::class)
     suspend fun update(taskId: String, edit: TaskEdit, key: String? = null): ProjectWrite = write(Routes.appToolProjectsUpdate, key) {
         put("taskId", taskId)
         edit.apply(this)
     }
 
     /** Soft delete: the task and its subtasks go to Trash. */
+    @Throws(ApiError::class, CancellationException::class)
     suspend fun delete(projectId: String, taskId: String) {
         api.deleteTask(projectId, taskId)
     }
 
     /** "Put back" from Trash. */
+    @Throws(ApiError::class, CancellationException::class)
     suspend fun restoreTask(projectId: String, taskId: String): ProjectTask = api.restoreTask(projectId, taskId)
 
     // ---- checklist ------------------------------------------------------------------------
 
+    @Throws(ApiError::class, CancellationException::class)
     suspend fun checklist(projectId: String, taskId: String): TaskChecklist = api.getTaskChecklist(projectId, taskId)
 
     /**
      * Adds one item. [key] (ProjectsKeys.checklistAdd) makes an add sent again after a lost
      * answer add it once; a replayed answer carries no items (re-read the checklist).
      */
+    @Throws(ApiError::class, CancellationException::class)
     suspend fun addChecklistItem(projectId: String, taskId: String, title: String, key: String? = null): List<ChecklistItem> =
         api.addTaskChecklistItems(
             projectId,
@@ -162,9 +183,11 @@ class ProjectsClient(private val api: LiaisonApi) {
      * A state at a level. A state with a note posts the note to the task's discussion, so
      * [key] (ProjectsKeys.checklistState) makes it run once when sent again after a lost answer.
      */
+    @Throws(ApiError::class, CancellationException::class)
     suspend fun setValidation(projectId: String, taskId: String, itemId: String, levelId: String?, state: ChecklistState, note: String? = null, key: String? = null): List<ChecklistItem> =
         api.setTaskChecklistValidations(projectId, taskId, Checklists.validationBody(itemId, levelId, state, note), idempotencyKey = key).items
 
+    @Throws(ApiError::class, CancellationException::class)
     suspend fun removeChecklistItem(projectId: String, taskId: String, itemId: String) {
         api.removeTaskChecklistItem(projectId, taskId, itemId)
     }
@@ -177,6 +200,7 @@ class ProjectsClient(private val api: LiaisonApi) {
      * lost, so only the reason is saved. [LostReasonWrite.NotSaved] when the answer says the
      * deal is not lost (the reason was not kept).
      */
+    @Throws(ApiError::class, CancellationException::class)
     suspend fun setLostReason(taskId: String, reason: String, key: String? = null): LostReasonWrite =
         when (val w = write(Routes.appToolProjectsDealsUpdate, key) {
             put("taskId", taskId)
@@ -190,6 +214,7 @@ class ProjectsClient(private val api: LiaisonApi) {
     // ---- time and budgets ---------------------------------------------------------------------
 
     /** The capacity of ISO [week] (null: this week); with [taskId], who could take it. */
+    @Throws(ApiError::class, CancellationException::class)
     suspend fun capacity(week: String?, taskId: String? = null): Capacity =
         read(Routes.appToolProjectsCapacityGet, buildJsonObject {
             week?.let { put("week", it) }
@@ -197,12 +222,14 @@ class ProjectsClient(private val api: LiaisonApi) {
         }, Capacity.serializer())
 
     /** "Move to {name}" (or its Undo, [toUserId] null: unassigned again). Immediate, never gated. */
+    @Throws(ApiError::class, CancellationException::class)
     suspend fun capacityMove(taskId: String, toUserId: String?): CapacityMove =
         read(Routes.appToolProjectsCapacityMove, buildJsonObject {
             put("taskId", taskId)
             put("toUserId", toUserId?.let { JsonPrimitive(it) } ?: JsonNull)
         }, CapacityMove.serializer())
 
+    @Throws(ApiError::class, CancellationException::class)
     suspend fun timesheet(projectId: String, month: String): Timesheet =
         read(Routes.appToolProjectsTimesheetGet, buildJsonObject {
             put("projectId", projectId)
@@ -210,6 +237,7 @@ class ProjectsClient(private val api: LiaisonApi) {
         }, Timesheet.serializer())
 
     /** Export the month as "pdf" or "csv"; a partial month first answers [TimesheetExport.NeedsConfirm]. */
+    @Throws(ApiError::class, CancellationException::class)
     suspend fun exportTimesheet(projectId: String, month: String, format: String, acceptPartial: Boolean): TimesheetExport {
         val a = read(Routes.appToolProjectsTimesheetExport, buildJsonObject {
             put("projectId", projectId)
@@ -225,6 +253,7 @@ class ProjectsClient(private val api: LiaisonApi) {
         }
     }
 
+    @Throws(ApiError::class, CancellationException::class)
     suspend fun reconcile(reconciliationId: String): ReconcileCard =
         read(Routes.appToolProjectsReconcileGet, buildJsonObject { put("reconciliationId", reconciliationId) }, ReconcileCard.serializer())
 

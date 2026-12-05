@@ -508,7 +508,15 @@ sealed interface FormEdit {
 }
 
 /** One connection's connect form (web ConnectAppDialog). Secret fields stay in memory as [SecretText]. */
-class ConnectFormModel(private val deps: ConnectionsDeps, private val app: String, private val connection: String, private val scope: CoroutineScope, private val notify: (Notice) -> Unit) {
+class ConnectFormModel(
+    private val deps: ConnectionsDeps,
+    private val app: String,
+    private val connection: String,
+    private val scope: CoroutineScope,
+    private val notify: (Notice) -> Unit,
+    /** The ownership the opening page chose (Connect Gmail vs Connect shared Gmail); null: org when allowed. */
+    private val orgPreset: Boolean? = null,
+) {
     private val _state = MutableStateFlow(ConnectFormState())
     val state: StateFlow<ConnectFormState> = _state.asStateFlow()
     val completed: StateFlow<OAuthCompletion?> = deps.client.completed
@@ -518,7 +526,7 @@ class ConnectFormModel(private val deps: ConnectionsDeps, private val app: Strin
     fun start() {
         scope.launch {
             val canOrg = ConnectionsRights(runCatching { deps.scopes() }.getOrDefault(emptyList())).orgAccounts(app)
-            _state.update { it.copy(canOrg = canOrg, orgMode = canOrg) }
+            _state.update { it.copy(canOrg = canOrg, orgMode = canOrg && (orgPreset ?: true)) }
             val into = MutableStateFlow(Load<ConnectForm>())
             loadInto(deps, into, null, null) {
                 val c = deps.client.connections(app).firstOrNull { it.name == connection } ?: throw sh.liaison.core.api.ApiError.Http(404, null, "", null)

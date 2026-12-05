@@ -16,6 +16,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sh.liaison.core.api.ApiError
+import sh.liaison.core.contacts.CompanyDuplicate
+import sh.liaison.core.contacts.CompanyDuplicatesClient
+import sh.liaison.core.contacts.CompanyMerge
+import sh.liaison.core.contacts.CompanyWrite
+import sh.liaison.core.contacts.MergeCandidate
 import sh.liaison.core.contract.InvitePortalPersonRequest
 import sh.liaison.core.contract.ListCompaniesDataItem
 import sh.liaison.core.contract.ListContactGroupMembersDataItem
@@ -43,6 +48,16 @@ data class CompanyDetailState(
     val portal: PortalState = PortalState(),
     val busy: Boolean = false,
     val gone: Boolean = false,
+    /** The companies this one looks like (the duplicate finder's pairs); the panel shows the first. */
+    val duplicates: List<CompanyDuplicate> = emptyList(),
+    /** The first duplicate as read, for the merge's choice of the company kept and its line. */
+    val duplicateOther: ListCompaniesDataItem? = null,
+    /** "Merge into" waiting its few seconds with Undo: the company merged away, and the one kept. */
+    val holding: Pair<MergeCandidate, MergeCandidate>? = null,
+    /** The pair just kept apart, for Undo. */
+    val keptApart: CompanyDuplicate? = null,
+    /** Set after a merge that kept the other company: the host opens it in place of this one. */
+    val mergedInto: String? = null,
 )
 
 /**
@@ -64,6 +79,8 @@ class CompanyDetailModel(
     private val _notices = MutableSharedFlow<CompanyNotice>(extraBufferCapacity = 8)
     val notices: SharedFlow<CompanyNotice> = _notices.asSharedFlow()
     private var reloadJob: Job? = null
+    private var holdJob: Job? = null
+    private val duplicatesClient get() = CompanyDuplicatesClient(api)
 
     fun open(portalAdmin: Boolean, portalLogs: Boolean) {
         scope.launch {
@@ -101,6 +118,117 @@ class CompanyDetailModel(
         }
         loadActivity(older = false)
         if (admin) loadPortal(logs)
+        loadDuplicates()
+    }
+
+    /** The duplicate panel's pairs (web loadCompanyDuplicates); a failure shows no panel. */
+    private suspend fun loadDuplicates() {
+        val pairs = try {
+            duplicatesClient.find()[companyId].orEmpty()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: ApiError) {
+            return
+        }
+        val first = pairs.firstOrNull()
+        val other = first?.let { d -> runCatching { api.getCompany(d.id) }.onFailure { if (it is CancellationException) throw it }.getOrNull() }
+        _state.update { it.copy(duplicates = pairs, duplicateOther = other) }
+    }
+
+    /** The company a duplicate merge keeps and the one it merges away (web DuplicatePanel). */
+    fun mergePlan(): Pair<MergeCandidate, MergeCandidate>? {
+        val s = _state.value
+        val here = s.company?.let(MergeCandidate::of) ?: return null
+        val dup = s.duplicates.firstOrNull() ?: return null
+        val other = s.duplicateOther?.let(MergeCandidate::of)
+        val keep = CompanyMerge.survivor(here, other)
+        val away = if (keep.id == here.id) (other ?: MergeCandidate(dup.id, dup.name, null, false, 0, null)) else here
+        return away to keep
+    }
+
+    /** "Merge into": waits [CompanyMerge.HOLD_MS] with Undo, then merges; leaving the page merges nothing. */
+    fun startMerge() {
+        if (isOffline()) return run { _notices.tryEmit(CompanyNotice.Offline) }
+        val plan = mergePlan() ?: return
+        if (_state.value.holding != null) return
+        _state.update { it.copy(holding = plan, keptApart = null) }
+        holdJob = scope.launch {
+            delay(CompanyMerge.HOLD_MS)
+            merge(plan.first, plan.second)
+        }
+    }
+
+    fun undoMerge() {
+        holdJob?.cancel()
+        holdJob = null
+        _state.update { it.copy(holding = null) }
+    }
+
+    /** "Merge with…": merges this company into [keep] (the page then opens [keep]). */
+    fun mergeInto(keep: MergeCandidate, done: () -> Unit) {
+        val here = _state.value.company?.let(MergeCandidate::of) ?: return
+        if (isOffline()) return run { _notices.tryEmit(CompanyNotice.Offline) }
+        scope.launch { if (merge(here, keep)) done() }
+    }
+
+    private suspend fun merge(away: MergeCandidate, keep: MergeCandidate): Boolean {
+        _state.update { it.copy(busy = true) }
+        try {
+            when (val w = duplicatesClient.merge(away.id, keep.id)) {
+                is CompanyWrite.Pending -> {
+                    _notices.tryEmit(CompanyNotice.MergePending)
+                    return false
+                }
+                CompanyWrite.Done -> {
+                    _notices.tryEmit(CompanyNotice.Merged(away.name, keep.name))
+                    if (keep.id == companyId) {
+                        _state.update { it.copy(duplicates = it.duplicates.filterNot { d -> d.id == away.id }, duplicateOther = null) }
+                        load()
+                    } else {
+                        _state.update { it.copy(mergedInto = keep.id) }
+                    }
+                    return true
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: ApiError) {
+            _notices.tryEmit(CompanyNotice.MergeFailed)
+            return false
+        } finally {
+            _state.update { it.copy(busy = false, holding = null) }
+        }
+    }
+
+    /** "Merge with…" search: the companies matching [query], this one left out. */
+    suspend fun mergeCandidates(query: String): List<MergeCandidate> =
+        try {
+            duplicatesClient.search(query, companyId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: ApiError) {
+            emptyList()
+        }
+
+    /** "Keep them separate" (and its Undo): the pair is no longer suggested. */
+    fun keepSeparate(dup: CompanyDuplicate, undo: Boolean = false) {
+        if (isOffline()) return run { _notices.tryEmit(CompanyNotice.Offline) }
+        scope.launch {
+            try {
+                when (duplicatesClient.markNotSame(companyId, dup.id, undo)) {
+                    is CompanyWrite.Pending -> _notices.tryEmit(CompanyNotice.MergePending)
+                    CompanyWrite.Done -> _state.update { s ->
+                        if (undo) s.copy(duplicates = listOf(dup) + s.duplicates.filterNot { it.id == dup.id }, keptApart = null)
+                        else s.copy(duplicates = s.duplicates.filterNot { it.id == dup.id }, duplicateOther = null, keptApart = dup)
+                    }
+                }
+                if (undo) loadDuplicates()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: ApiError) {
+                _notices.tryEmit(CompanyNotice.NotSameFailed)
+            }
+        }
     }
 
     fun retry() = scope.launch { load() }
@@ -225,4 +353,12 @@ sealed interface CompanyNotice {
     data class PersonAdded(val name: String, val company: String) : CompanyNotice
     data class Invited(val name: String, val email: String) : CompanyNotice
     data class Removed(val name: String) : CompanyNotice
+
+    data class Merged(val source: String, val target: String) : CompanyNotice
+
+    data object MergeFailed : CompanyNotice
+
+    data object MergePending : CompanyNotice
+
+    data object NotSameFailed : CompanyNotice
 }

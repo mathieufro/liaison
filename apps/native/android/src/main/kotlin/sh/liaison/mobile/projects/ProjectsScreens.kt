@@ -473,7 +473,7 @@ private fun Lanes(project: Project, lanes: List<BoardLane>, canWrite: Boolean, a
                 items(lanes, key = { it.status.id }) { lane -> Lane(project, lane, canWrite, actions, Modifier.width(300.dp)) }
             }
         } else {
-            val pager = rememberPagerState { lanes.size }
+            val pager = rememberPagerState(initialPage = ProjectBoard.openingLane(lanes.map { it.tasks.size })) { lanes.size }
             HorizontalPager(pager, Modifier.fillMaxSize(), key = { lanes[it].status.id }) { page ->
                 Lane(project, lanes[page], canWrite, actions, Modifier.fillMaxSize())
             }

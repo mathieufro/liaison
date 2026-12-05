@@ -44,6 +44,18 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(blocks[3], .custom(component: "MailAccounts", fallback: nil), "a web screen without a native one opens in the browser")
     }
 
+    func testAConnectionsSecretsBlockOpensItsWebSectionInsteadOfAskingForAnUpdate() {
+        let json = JSONValue.parse(#"""
+        {"sections":[{"id":"webhook","title":"Webhook","scope":"org","blocks":[
+          {"block":"appSecrets","connection":"stripe"},
+          {"block":"appSecrets","connection":"stripe","fallback":{"text":"Set the secret on the web.","href":"/settings/apps/stripe"}}]}]}
+        """#)!
+        let blocks = SettingsMapping.page(app: "stripe", json: json).first!.blocks
+        XCTAssertEqual(blocks[0], .appSecrets(connection: "stripe", fallback: nil),
+                       "a block every server sends is never shown as one that needs a newer app")
+        XCTAssertEqual(blocks[1], .appSecrets(connection: "stripe", fallback: SettingsFallback(text: "Set the secret on the web.", href: "/settings/apps/stripe")))
+    }
+
     func testOrgSectionsShowOnlyWithTheirAdminScope() async throws {
         let stub = StubAppSettingsService()
         stub.scopes = ["tickets:tickets:read"]

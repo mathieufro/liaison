@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import Foundation
+@preconcurrency import LiaisonCore
 
 /// The Swift side of the shared core, as the app's screens and its model see it.
 ///
@@ -44,6 +45,8 @@ enum CoreFailure: Error, Equatable, Sendable {
     case server
     /// The server answered something the app cannot read.
     case invalidAnswer
+    /// 403 `org_suspended`: the workspace is suspended or closed for billing.
+    case orgSuspended
 }
 
 /// Where a sign-in step landed (the core's SignInResult).
@@ -96,6 +99,15 @@ struct Rows<Row: Sendable & Equatable>: Equatable, Sendable {
     let fromCache: Bool
     /// The apps whose part of the answer failed (the rest still renders).
     var failedApps: [String] = []
+    /// Each failed source with the server's message (the attention feed: a source being
+    /// recomputed is updating, not failed; AttentionSources in the core splits them).
+    var sourceErrors: [AttentionSourceError] = []
+}
+
+/// One source of the attention feed that answered with an error, and its message.
+struct AttentionSourceError: Equatable, Sendable {
+    let app: String
+    let message: String
 }
 
 /// One server's session and calls, on the main actor.
@@ -174,6 +186,37 @@ protocol ServerClient: AnyObject {
     func closeRealtime()
     var isRealtimeOpen: Bool { get }
     func setOnline(_ online: Bool)
+    /// The suspension this server answered (403 `org_suspended`), nil while it serves the org.
+    func orgSuspension() async -> OrgSuspensionInfo?
+    /// Forget the suspension so the next call asks the server again (Retry).
+    func clearOrgSuspension()
+}
+
+/// A workspace suspended or closed for billing (core `OrgSuspension`, web OrgSuspendedPage):
+/// the billing contact the server sent, and for an admin while it is ahead the date until
+/// which the data can be exported (on the web).
+struct OrgSuspensionInfo: Equatable, Sendable {
+    var contact: String?
+    var adminUntil: Date?
+
+    /// The export date to show: only for an admin, only while it is ahead.
+    static func make(accessUntil: String?, contact: String?, admin: Bool, now: Date = Date()) -> OrgSuspensionInfo {
+        let until = accessUntil.flatMap(Self.parse).flatMap { admin && $0 > now ? $0 : nil }
+        return OrgSuspensionInfo(contact: contact, adminUntil: until)
+    }
+
+    private static func parse(_ iso: String) -> Date? {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let d = f.date(from: iso) { return d }
+        f.formatOptions = [.withInternetDateTime]
+        return f.date(from: iso)
+    }
+}
+
+extension ServerClient {
+    func orgSuspension() async -> OrgSuspensionInfo? { nil }
+    func clearOrgSuspension() {}
 }
 
 /// The servers this device knows, and which one is current (the core's ServerRegistry).
@@ -187,6 +230,16 @@ protocol ServerStore: AnyObject {
     func setCurrent(_ address: ServerAddress)
     /// The one client of a server: the same object for every call with that origin.
     func client(for address: ServerAddress) -> ServerClient
+}
+
+extension ServerStore {
+    /// An invitation link (`<server>/register?token=<token>`, the core's InviteLink rule): its
+    /// server and its join page, or nil when the text is not one.
+    func inviteLink(_ input: String) -> (address: ServerAddress, joinPage: URL)? {
+        guard let link = InviteLink.companion.parse(input: input, allowEmulatorHost: false),
+              let address = parse(link.server.origin), let page = URL(string: link.joinPage) else { return nil }
+        return (address, page)
+    }
 }
 
 extension CoreFailure {
@@ -203,6 +256,7 @@ extension CoreFailure {
         case .signedOut: (401, nil)
         case .clientUpdateRequired: (426, nil)
         case .serverUpdateRequired: (400, nil)
+        case .orgSuspended: (403, "org_suspended")
         }
     }
 }
