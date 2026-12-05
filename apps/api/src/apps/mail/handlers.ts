@@ -8,7 +8,7 @@
 // called directly. Host-side writes (a sync page, the seal, purges) live in
 // modules/mail behind the `mail_*` and `mailbox_*` methods.
 
-import { csvCell, imapSyncSummary } from "@liaison/shared"
+import { csvCell, guessTextLanguage, imapSyncSummary } from "@liaison/shared"
 import { emailBody } from "~/lib/email/email-body"
 import {
   encodeAddressString,
@@ -5483,6 +5483,8 @@ interface MailSearchItem {
   assignedTo?: string | null
   status?: string | null
   lastMessageAt?: string | null
+  /** The language the preview is written in, when its words tell it. */
+  language?: string
   /** The newest inbound message's date: our own outbound never moves it. */
   lastInboundAt?: string | null
   messageCount?: number
@@ -5928,6 +5930,8 @@ export async function agentMailSearch(
       // Inbound preview text is untrusted external content — same fencing as
       // the old projection.
       snippet: wrapExternalContent((row.snippet ?? "").slice(0, 200)),
+      // The language the preview is written in, as data, when its words tell it.
+      ...languageField(row.snippet),
       accountEmail: row.account_email ?? "",
       fromName: row.from_address?.name ?? null,
       fromEmail: row.from_email ?? row.from_address?.email ?? null,
@@ -6362,6 +6366,12 @@ function projectMessageEnvelope(message: any, attachments: any[]): any {
   }
 }
 
+/** `{ language }` when the text's words tell its language (English, French, German, …), else nothing. */
+function languageField(text: string | null | undefined): { language?: string } {
+  const lang = text ? guessTextLanguage(text) : null
+  return lang ? { language: lang } : {}
+}
+
 export async function agentMailRead(
   params: {
     conversationId: string
@@ -6414,6 +6424,8 @@ export async function agentMailRead(
       direction: message.direction,
       sentByUser: sentByUser ? { id: sentByUser.id, name: sentByUser.name } : null,
       snippet: isInbound ? wrapExternalContent(rawSnippet) : rawSnippet,
+      // What the correspondent writes in, as data: a reply drafted to them follows it.
+      ...(isInbound ? languageField(body || message.snippet) : {}),
     }
     if (bodyCap) {
       // Strip the quoted reply-chain tail BEFORE capping: a raw email body is
@@ -6521,8 +6533,13 @@ export async function agentMailRead(
       .map((message: any) => projectMessage(message, params.includeBody ? 4000 : undefined)),
   )
 
+  // The newest inbound message's language, on the conversation: what a reply is written in.
+  const lastInbound = [...messages].reverse().find((m: any) => m.direction === "inbound")
   return {
-    conversation: projectConversation(),
+    conversation: {
+      ...projectConversation(),
+      ...(lastInbound?.language ? { lastInboundLanguage: lastInbound.language } : {}),
+    },
     messages,
     hasMoreMessages: messagesResult.length === limit,
     nextMessagesCursor: messagesResult.length === limit ? String(offset + limit) : undefined,
