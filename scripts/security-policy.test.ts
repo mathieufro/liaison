@@ -25,8 +25,8 @@ describe("SECURITY.md", () => {
   it("names the server release line the release workflow publishes", () => {
     const workflow = read(".github/workflows/release.yml")
     expect(workflow).toContain('- "v[0-9]+.[0-9]+.[0-9]+"')
-    expect(workflow).toContain("IMAGE: ghcr.io/liaison-sh/liaison")
-    expect(supported).toContain("ghcr.io/liaison-sh/liaison")
+    expect(workflow).toContain("IMAGE: ghcr.io/mathieufro/liaison")
+    expect(supported).toContain("ghcr.io/mathieufro/liaison")
     expect(supported).toMatch(/`vX\.Y\.Z`/)
     // Fixes land on main first, which is also all there is before a first release.
     expect(supported).toMatch(/`main`/)
