@@ -135,7 +135,6 @@ object ContactsTags {
     const val COMPANY_PORTAL_INVITE = "company.portal.invite"
     const val COMPANY_PORTAL_SIGN_IN = "company.portal.signIn"
     const val COMPANY_PORTAL_END = "company.portal.end"
-    const val COMPANY_PORTAL_END_REASON = "company.portal.end.reason"
     const val COMPANY_PORTAL_END_CONFIRM = "company.portal.end.confirm"
     const val COMPANY_PORTAL_RESTORE = "company.portal.restore"
     const val COMPANY_PORTAL_LOG = "company.portal.log"

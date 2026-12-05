@@ -424,21 +424,11 @@ private fun CompanyOverview(c: ListCompaniesDataItem, state: CompanyDetailState,
     if (adding) AddPersonSheet(search = actions.searchPeople, onDismiss = { adding = false }, onPick = { adding = false; actions.onAddPerson(it) })
     if (inviting) InviteSheet(onDismiss = { inviting = false }, onSend = { n, e -> inviting = false; actions.onInvite(n, e) })
     if (endingAll) {
-        var reason by remember { mutableStateOf("") }
         LiaisonAlertDialog(
             onDismissRequest = { endingAll = false },
             title = { Text(stringResource(R.string.portal_staff_end)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.portal_staff_endExplain))
-                    OutlinedTextField(
-                        reason, { reason = it.take(500) },
-                        label = { Text(stringResource(R.string.portal_staff_endReason)) },
-                        modifier = Modifier.fillMaxWidth().testTag(ContactsTags.COMPANY_PORTAL_END_REASON),
-                    )
-                }
-            },
-            confirmButton = { TextButton(onClick = { endingAll = false; actions.onEndPortal(reason) }, modifier = Modifier.testTag(ContactsTags.COMPANY_PORTAL_END_CONFIRM)) { Text(stringResource(R.string.portal_staff_endConfirm)) } },
+            text = { Text(stringResource(R.string.portal_staff_endExplain)) },
+            confirmButton = { TextButton(onClick = { endingAll = false; actions.onEndPortal("") }, modifier = Modifier.testTag(ContactsTags.COMPANY_PORTAL_END_CONFIRM)) { Text(stringResource(R.string.portal_staff_endConfirm)) } },
             dismissButton = { TextButton(onClick = { endingAll = false }) { Text(stringResource(R.string.portal_staff_cancel)) } },
         )
     }

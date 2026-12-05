@@ -208,8 +208,8 @@ class ContactsUiTest {
         compose.onNodeWithText("Require it").performClick()
         scrollTo(ContactsTags.COMPANY_PORTAL_END)
         compose.onNodeWithTag(ContactsTags.COMPANY_PORTAL_END).performClick()
-        // The dialog says what ending does and takes an optional reason (empty here).
-        compose.onNodeWithTag(ContactsTags.COMPANY_PORTAL_END_REASON).assertExists()
+        // The dialog says what ending does before it is done.
+        compose.onNodeWithText("Everyone of this company is signed out", substring = true).assertExists()
         compose.onNodeWithTag(ContactsTags.COMPANY_PORTAL_END_CONFIRM).performClick()
         assertEquals(listOf("reset:${signedIn.userId}", "require:true", "end:"), asked)
         // Ended: the one act left is to give access again.
