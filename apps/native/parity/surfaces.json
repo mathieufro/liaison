@@ -2245,7 +2245,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "Needs owner (crypto): the phone would generate or re-seal mailbox keys; native core has neither, and none is built without the owner. Mailbox security panel (mailbox password, passkeys)."
     },
     {
       "id": "api:DELETE /api/mcp-manager/connections/:id",
@@ -2534,10 +2535,14 @@
       "source": "apps/native/contract/routes.json:2211",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "MailboxAccessClient.people",
+        "testId": "mailbox-access.person.<userId>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "MailboxAccessClient.people",
+        "testId": "mailbox-access.person.<userId>"
       }
     },
     {
@@ -4895,7 +4900,8 @@
         "status": "implemented",
         "symbol": "MailboxController.unlock",
         "testId": "mail.mailbox.submit"
-      }
+      },
+      "note": "Read by the unlock (MailboxController); adding or renewing a wrap: Needs owner (crypto): the phone would generate or re-seal mailbox keys; native core has neither, and none is built without the owner."
     },
     {
       "id": "api:GET /api/mailbox/client-jobs",
@@ -4919,10 +4925,14 @@
       "source": "apps/native/contract/routes.json:1146",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "MailAccountsClient.security",
+        "testId": "mail-account.<id>.make_private"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "MailAccountsClient.security",
+        "testId": "mail-account.<id>.make_private"
       }
     },
     {
@@ -4935,7 +4945,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "Needs owner (crypto): the phone would generate or re-seal mailbox keys; native core has neither, and none is built without the owner. Make transparent: the device opens every sealed row and hands the plaintext over; its pending/batch/finish routes and the `mailbox_transparent` step-up purpose are not in the native contract either (blocked by freeze)."
     },
     {
       "id": "api:GET /api/mailbox/migration-state",
@@ -9752,10 +9763,14 @@
       "source": "apps/native/contract/routes.json:1086",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "MailAccountsClient.setUp",
+        "testId": "mail-account.<id>.set_up_mailbox"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "MailAccountsClient.setUp",
+        "testId": "mail-account.<id>.set_up_mailbox"
       }
     },
     {
@@ -9768,7 +9783,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "Needs owner (crypto): the phone would generate or re-seal mailbox keys; native core has neither, and none is built without the owner. Setting up a mailbox without a mailbox password yet (with one, the phone arms it: POST /api/mailbox-keys/arm)."
     },
     {
       "id": "api:POST /api/mailbox-keys/integrity-alarm-cleared",
@@ -9796,7 +9812,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "Blocked by freeze: the emailed code needs step-up purpose `mailbox_reset`, which the native contract does not carry (apps/api auth native-contract allows only `account_delete`); the setup after a reset needs owner (crypto)."
     },
     {
       "id": "api:POST /api/mailbox-keys/wraps",
@@ -9808,7 +9825,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "Needs owner (crypto): the phone would generate or re-seal mailbox keys; native core has neither, and none is built without the owner. Mailbox security panel (mailbox password, passkeys)."
     },
     {
       "id": "api:POST /api/mailbox/client-jobs/:id",
@@ -9844,10 +9862,14 @@
       "source": "apps/native/contract/routes.json:1161",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "MailAccountsClient.makePrivate",
+        "testId": "mail-account.<id>.make_private"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "MailAccountsClient.makePrivate",
+        "testId": "mail-account.<id>.make_private"
       }
     },
     {
@@ -9860,7 +9882,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "Needs owner (crypto): the phone would generate or re-seal mailbox keys; native core has neither, and none is built without the owner. Make transparent: see the GET entry."
     },
     {
       "id": "api:POST /api/mailbox/verify-nonce",
@@ -13221,7 +13244,8 @@
         "symbol": "AppHostController",
         "testId": "parity-gate:fixture",
         "capabilities": []
-      }
+      },
+      "note": "Discussion anchors (target `discussion`, host API 1.6) are not drawn on the phone: opening a record's discussion is POST /api/threads/entity-discussion, which is not in the native contract (blocked by freeze; its registration lives in apps/api). Slot anchors are drawn (addon-slot entries)."
     },
     {
       "id": "host:frame:frameError",
