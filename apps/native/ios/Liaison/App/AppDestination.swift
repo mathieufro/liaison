@@ -135,6 +135,8 @@ enum AppDestination: Hashable, Sendable {
     case mailAccounts
     /// "Manage access" of an organization mailbox (its id, its address for the page).
     case mailboxAccess(mailboxId: String, address: String)
+    /// "Mailbox security" of a private personal mailbox: unlock methods, change password, passkeys.
+    case mailboxSecurity(accountId: String, address: String)
 
     /// A tab's own root screen: opening it selects the tab instead of pushing.
     var rootTab: AppTab? {

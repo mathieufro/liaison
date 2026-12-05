@@ -1175,6 +1175,26 @@
     },
     {
       "method": "GET",
+      "path": "/api/mailbox/encryption/accounts/:accountId/make-transparent/pending",
+      "source": "apps/api/src/modules/mailbox-keys/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mailbox/encryption/accounts/:accountId/make-transparent/batch",
+      "source": "apps/api/src/modules/mailbox-keys/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mailbox/encryption/accounts/:accountId/make-transparent/files/:fileId",
+      "source": "apps/api/src/modules/mailbox-keys/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mailbox/encryption/accounts/:accountId/make-transparent/finish",
+      "source": "apps/api/src/modules/mailbox-keys/native-contract.ts"
+    },
+    {
+      "method": "GET",
       "path": "/api/files/:id/inline",
       "source": "apps/api/src/modules/files/native-contract.ts"
     },

@@ -127,4 +127,9 @@ tasks.named<Test>("jvmTest") {
     systemProperty("liaison.iosLicenceModules", iosLicenceModulesPath)
     // The shared mailbox crypto vectors (generated from the web code; iOS reads the same file).
     systemProperty("liaison.mailboxVectors", layout.projectDirectory.file("src/commonTest/resources/mailbox-crypto-vectors.json").asFile.absolutePath)
+    // The other direction: a setup made by the NATIVE code, which the web code opens in
+    // apps/web/src/modules/mailbox/native-enrollment-vectors.test.ts. Rewritten only with
+    // -Pliaison.writeNativeEnrollment (fresh keys); every run re-opens the committed file.
+    systemProperty("liaison.nativeEnrollment", layout.projectDirectory.file("src/commonTest/resources/mailbox-native-enrollment.json").asFile.absolutePath)
+    if (project.hasProperty("liaison.writeNativeEnrollment")) systemProperty("liaison.writeNativeEnrollment", "1")
 }

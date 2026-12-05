@@ -8,9 +8,9 @@
 // Under NODE_ENV=test every answer of these routes is checked against the
 // response declared here.
 //
-// Left out on purpose: the browser's conversion work of a move to transparent
-// (pending, batch, files, finish), which runs on desktop and web only; the
-// cutover proof (`verify-decrypt`) and the `verify` mode of the sealed listing,
+// The conversion work of a move to transparent (pending, batch, files, finish)
+// runs in whichever app of the owner is unlocked: web, desktop or a phone.
+// Left out on purpose: the cutover proof (`verify-decrypt`) and the `verify` mode of the sealed listing,
 // which feed the browser's verification sweep (the phones never read the
 // plaintext half); and key rotation, which no client offers yet.
 //
@@ -106,6 +106,48 @@ export const alarmClearedSchema = z.object({
 export const encryptionPreferenceSchema = z.object({ mode: z.enum(ENCRYPTION_MODES) })
 export const encryptionPolicySchema = z.object({ allowPrivate: z.boolean() })
 /** Starting a move to transparent: the step-up proof. Resuming one under way needs none. */
+const MAX_TRANSPARENT_FIELD = 2_000_000
+/** A D5 field subkey, base64: 32 bytes. */
+const transparentFieldKey = z.string().max(64)
+const transparentBatchItem = z.object({
+  id: z.string().uuid(),
+  contentKeyWrapped: z.string().min(1).max(4096),
+  subject: z.string().max(MAX_TRANSPARENT_FIELD).nullable().optional(),
+  textBody: z.string().max(MAX_TRANSPARENT_FIELD).nullable().optional(),
+  htmlBody: z.string().max(MAX_TRANSPARENT_FIELD).nullable().optional(),
+  snippet: z.string().max(MAX_TRANSPARENT_FIELD).nullable().optional(),
+  rawHeaders: z.string().max(MAX_TRANSPARENT_FIELD).nullable().optional(),
+  fieldKeys: z
+    .object({
+      subject: transparentFieldKey.optional(),
+      textBody: transparentFieldKey.optional(),
+      htmlBody: transparentFieldKey.optional(),
+      snippet: transparentFieldKey.optional(),
+      rawHeaders: transparentFieldKey.optional(),
+    })
+    .optional(),
+})
+
+/** POST .../make-transparent/batch: rows the owner's unlocked app opened, with the field keys they opened under. */
+export const transparentBatchSchema = z.object({
+  messages: z.array(transparentBatchItem).max(50).optional(),
+  drafts: z.array(transparentBatchItem).max(50).optional(),
+  conversations: z.array(transparentBatchItem).max(50).optional(),
+})
+
+/** GET .../make-transparent/pending. */
+export const transparentPendingQuery = z.object({
+  entity: z.enum(["messages", "drafts", "conversations", "files"]),
+  after: z.string().uuid().optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+})
+
+/** POST .../make-transparent/files/:fileId: the opened file's content key (`ck`) and field key (`fk`). */
+export const transparentFileQuery = z.object({
+  ck: z.string().min(1).max(4096),
+  fk: z.string().min(1).max(128),
+})
+
 export const makeTransparentBeginSchema = z.object({
   currentPassword: z.string().min(1).max(1024).optional(),
   stepUpCode: z
@@ -217,6 +259,7 @@ const migrationState = z
   .nullable()
 
 const accountParam = z.object({ accountId: z.guid() })
+const fileParam = z.object({ accountId: z.guid(), fileId: z.guid() })
 const wrapParam = z.object({ id: z.guid() })
 
 // ---------------------------------------------------------------------------
@@ -469,4 +512,68 @@ registerNativeRoute({
   auth: "bearer",
   pathParams: accountParam,
   response: transparentProgressBody,
+})
+
+/** One private-sealed row of a mailbox on its way to transparent: its sealed fields, base64. */
+const transparentPendingItem = z.looseObject({
+  id: z.string(),
+  encVersion: z.number().int().optional(),
+  encKeyId: z.number().int().optional(),
+  contentKeyWrapped: z.string().nullable().optional(),
+  contentKeyEpk: z.string().nullable().optional(),
+  subjectCiphertext: z.string().nullable().optional(),
+  textBodyCiphertext: z.string().nullable().optional(),
+  htmlBodyCiphertext: z.string().nullable().optional(),
+  snippetCiphertext: z.string().nullable().optional(),
+  rawHeadersCiphertext: z.string().nullable().optional(),
+  bodyCiphertext: z.string().nullable().optional(),
+  sourceMessageId: z.string().nullable().optional(),
+})
+
+registerNativeRoute({
+  method: "GET",
+  path: "/api/mailbox/encryption/accounts/:accountId/make-transparent/pending",
+  operationId: "listMailboxTransparentPending",
+  summary:
+    "During a move to transparent: one page of what is still sealed to the owner alone (messages, drafts, conversations: their sealed fields; files: their ids), for the owner's unlocked app to open.",
+  auth: "bearer",
+  pathParams: accountParam,
+  query: transparentPendingQuery,
+  response: z.object({ items: z.array(transparentPendingItem), next: z.string().nullable() }),
+})
+
+registerNativeRoute({
+  method: "POST",
+  path: "/api/mailbox/encryption/accounts/:accountId/make-transparent/batch",
+  operationId: "applyMailboxTransparentBatch",
+  summary:
+    "During a move to transparent: rows the owner's unlocked app opened, each with the field keys it opened under; the server keeps only what re-seals to the stored row and seals it under the mailbox key.",
+  auth: "bearer",
+  pathParams: accountParam,
+  requestBody: transparentBatchSchema,
+  response: z.object({ resealed: z.number().int(), skipped: z.array(z.string()) }),
+})
+
+registerNativeRoute({
+  method: "POST",
+  path: "/api/mailbox/encryption/accounts/:accountId/make-transparent/files/:fileId",
+  operationId: "applyMailboxTransparentFile",
+  summary:
+    "During a move to transparent: one attachment the owner's unlocked app opened, as raw bytes, with its content key (`ck`) and the field key it opened under (`fk`); written only when the bytes re-seal to the stored object.",
+  auth: "bearer",
+  pathParams: fileParam,
+  query: transparentFileQuery,
+  requestBody: { contentType: ["application/octet-stream"], maxBytes: 25 * 1024 * 1024 },
+  response: z.object({ resealed: z.boolean() }),
+})
+
+registerNativeRoute({
+  method: "POST",
+  path: "/api/mailbox/encryption/accounts/:accountId/make-transparent/finish",
+  operationId: "finishMailboxTransparent",
+  summary:
+    "During a move to transparent: flip the mailbox once nothing is sealed to the owner alone any more; otherwise answers what remains.",
+  auth: "bearer",
+  pathParams: accountParam,
+  response: z.object({ done: z.boolean(), remaining: z.number().int(), counts: conversionCounts }),
 })

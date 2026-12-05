@@ -32,6 +32,7 @@ import sh.liaison.core.mail.MailContent
 import sh.liaison.core.mail.MailMessage
 import sh.liaison.core.mail.MailPermissions
 import sh.liaison.core.mail.MailboxController
+import sh.liaison.core.mail.MailboxStatus
 import sh.liaison.core.mail.MailboxUnlockOption
 import sh.liaison.core.mailbox.crypto.MailboxUnlockMethod
 import sh.liaison.core.mailbox.crypto.WrapBlobPayload
@@ -178,7 +179,13 @@ private fun rememberUnlock(deps: MailDeps, scope: CoroutineScope, onDone: () -> 
 private fun MailboxSheets(deps: MailDeps, unlocking: Boolean, onUnlockDone: () -> Unit, clearing: Boolean, onClearDone: () -> Unit) {
     val scope = rememberCoroutineScope()
     val state by deps.mailbox.state.collectAsStateWithLifecycle()
-    val (passphrase, passkey) = rememberUnlock(deps, scope, onUnlockDone)
+    // A keyring with no mailbox password, just opened with its passkey: set one (web MailboxUnlock).
+    var settingPassword by remember { mutableStateOf(false) }
+    if (settingPassword) MailboxSetPasswordSheet(deps.mailbox) { settingPassword = false }
+    val (passphrase, passkey) = rememberUnlock(deps, scope) {
+        if (deps.mailbox.state.value.status == MailboxStatus.UNLOCKED && !deps.mailbox.state.value.hasPassphrase) settingPassword = true
+        onUnlockDone()
+    }
     if (unlocking) {
         MailboxUnlockSheet(state, stringResource(R.string.kernel_mailboxEncryption_unlock_title), onUnlockDone, passphrase, passkey)
     }

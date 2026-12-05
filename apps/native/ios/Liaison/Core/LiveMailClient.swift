@@ -277,6 +277,11 @@ final class LiveMailboxBackend: MailboxBackend {
     /// This phone's client jobs (agent turns and re-encryption over the private mailbox).
     private let agent: SwiftMailboxAgent
     private let rpId: String
+    private let userId: String
+    /// A setup in progress (keys in memory only until it is saved or dropped).
+    private var enrollment: MailboxEnrollmentDraft?
+    private lazy var transparentMove = MailboxTransparentMove(api: api, session: controller.session)
+    private let api: LiaisonApi
     private var rows: [String: MailRow] = [:]
     private var messages: [String: LiaisonCore.MailMessage] = [:]
     /// Wiped: an unlock that was running when the session ended locks again as it lands.
@@ -290,6 +295,8 @@ final class LiveMailboxBackend: MailboxBackend {
     init(api: LiaisonApi, store: SecureStore, userId: String) {
         let crypto = SwiftMailboxCrypto()
         rpId = URL(string: api.server.origin)?.host() ?? ""
+        self.userId = userId
+        self.api = api
         controller = MailboxController(
             api: api, crypto: crypto, userId: userId, pins: store,
             nowIso: LiveMailboxBackend.isoNow,
@@ -329,7 +336,7 @@ final class LiveMailboxBackend: MailboxBackend {
         return MailboxSnapshot(
             status: wiped ? .unknown : Self.status(s.status), loadFailed: s.loadFailed,
             options: s.options.map {
-                MailboxOptionItem(id: $0.wrapId, method: $0.method == .passkeyPrf ? .passkey : .passphrase, label: $0.label)
+                MailboxOptionItem(id: $0.wrapId, method: $0.method == .passkeyPrf ? .passkey : .passphrase, label: $0.label, createdAt: $0.createdAt)
             },
             lastError: s.lastError.map(Self.failure),
             findings: s.findings.map { MailboxFindingItem(kind: $0.kind, subject: $0.subject, detectedAt: $0.detectedAt) })
@@ -363,7 +370,7 @@ final class LiveMailboxBackend: MailboxBackend {
     }
 
     private func coreOption(_ option: MailboxOptionItem) -> MailboxUnlockOption {
-        MailboxUnlockOption(wrapId: option.id, method: option.method == .passkey ? .passkeyPrf : .passphrase, label: option.label)
+        MailboxUnlockOption(wrapId: option.id, method: option.method == .passkey ? .passkeyPrf : .passphrase, label: option.label, createdAt: option.createdAt)
     }
 
     func unlock(_ option: MailboxOptionItem, secret: MailboxSecretInput) async -> Bool {
@@ -384,6 +391,8 @@ final class LiveMailboxBackend: MailboxBackend {
 
     func wipe() {
         wiped = true
+        enrollment?.discard()
+        enrollment = nil
         agent.stop()
         controller.wipe()
         rows = [:]
@@ -431,6 +440,143 @@ final class LiveMailboxBackend: MailboxBackend {
     func attachmentBytes(metadata: GetFileMetadataData, stored: KotlinByteArray) async -> SecretBytes? {
         guard let bytes = try? await controller.attachmentBytes(metadata: metadata, stored: stored) else { return nil }
         return SecretBytes(taking: bytes)
+    }
+}
+
+// The keys of the private mailbox, made on this phone (setup, a new password, a passkey) and the
+// move to transparent: the core does the crypto, this only carries the secrets across.
+extension LiveMailboxBackend: MailboxKeysBackend {
+    private static func result(_ c: MailboxKeyChange) -> MailboxKeyResult {
+        switch c {
+        case .done: .done
+        case .currentWrong: .currentWrong
+        case .empty: .empty
+        case .tooShort: .tooShort
+        case .tooCommon: .tooCommon
+        case .passkeyCancelled: .passkeyCancelled
+        case .passkeyNoPrf: .passkeyNoPrf
+        default: .failed
+        }
+    }
+
+    func beginEnrollment(password: String) async -> MailboxKeyResult {
+        enrollment?.discard()
+        enrollment = nil
+        try? await controller.load()
+        guard let start = try? await SwiftMailbox.shared.beginEnrollment(controller: controller, passphrase: password) else { return .failed }
+        if let draft = start.draft {
+            enrollment = draft
+            return .done
+        }
+        switch start.problem {
+        case .alreadySetUp: return .alreadySetUp
+        case .empty: return .empty
+        case .tooShort: return .tooShort
+        case .tooCommon: return .tooCommon
+        default: return .failed
+        }
+    }
+
+    func enrollmentPasskey(userName: String) async -> MailboxKeyResult {
+        guard let draft = enrollment else { return .failed }
+        let salt = controller.freshPasskeySalt()
+        let registered: (String, String)?
+        do {
+            registered = try await MailboxPasskey().register(rpId: rpId, userId: userId, userName: userName, saltBase64: salt)
+        } catch {
+            return .passkeyCancelled
+        }
+        guard let (credentialId, prf) = registered else { return .passkeyNoPrf }
+        let added = (try? await controller.addPasskeyToDraft(draft: draft, prfSecretBase64: prf, credentialIdBase64: credentialId, saltBase64: salt).boolValue) ?? false
+        return added ? .done : .passkeyNoPrf
+    }
+
+    func finishEnrollment() async -> MailboxKeyResult {
+        guard let draft = enrollment else { return .failed }
+        enrollment = nil
+        let saved = (try? await controller.finishEnrollment(draft: draft).boolValue) ?? false
+        return saved ? .done : .failed
+    }
+
+    func discardEnrollment() {
+        enrollment?.discard()
+        enrollment = nil
+    }
+
+    func changePassword(current: String, new: String) async -> MailboxKeyResult {
+        guard let outcome = try? await controller.changePassword(current: current, next: new) else { return .failed }
+        return Self.result(outcome)
+    }
+
+    func setPassword(_ new: String) async -> MailboxKeyResult {
+        guard let outcome = try? await controller.setPassword(next: new) else { return .failed }
+        return Self.result(outcome)
+    }
+
+    func endMinting() { controller.endMinting() }
+
+    func addPasskey(currentPassword: String, userName: String) async -> MailboxKeyResult {
+        guard let proof = controller.currentPasswordOption() else { return .failed }
+        let ceremony = PasskeyCeremony(rpId: rpId, userId: userId, userName: userName)
+        guard let outcome = try? await SwiftMailbox.shared.addPasskey(
+            controller: controller, proof: proof, source: SecretSource(input: .passphrase(currentPassword), rpId: rpId), ceremony: ceremony)
+        else { return .failed }
+        return Self.result(outcome)
+    }
+
+    func removePasskey(_ id: String) async -> Bool {
+        (try? await controller.removePasskey(wrapId: id).boolValue) ?? false
+    }
+
+    func requestTransparentCode() async -> MailboxCodeResult {
+        guard let sent = try? await transparentMove.requestCode() else { return .notSent }
+        return sent is MailResetCodeRateLimited ? .rateLimited : .sent
+    }
+
+    func makeTransparent(accountId: String, code: String?, progress: @escaping @MainActor (Int64) -> Void) async -> MailboxTransparentResult {
+        do {
+            // The core calls this from its own thread: the count hops to the main actor.
+            nonisolated(unsafe) let report: (KotlinLong) -> Void = { n in
+                let count = n.int64Value
+                Task { @MainActor in progress(count) }
+            }
+            let outcome = try await transparentMove.run(accountId: accountId, stepUpCode: code, onProgress: report)
+            switch onEnum(of: outcome) {
+            case .moved(let m): return .moved(done: m.result.done, converted: m.result.converted, remaining: m.result.remaining)
+            case .needsUnlock: return .needsUnlock
+            case .refused(let r): return .refused(r.message)
+            }
+        } catch {
+            return .refused("")
+        }
+    }
+}
+
+/// The new passkey's ceremonies, run for the core: register with PRF, then evaluate it under the core's salt.
+private final class PasskeyCeremony: NSObject, MailboxPasskeyCeremony {
+    private let rpId: String
+    private let userId: String
+    private let userName: String
+
+    init(rpId: String, userId: String, userName: String) {
+        self.rpId = rpId
+        self.userId = userId
+        self.userName = userName
+    }
+
+    func run(salt: String, reply: MailboxPasskeyCeremonyReply) {
+        let (rpId, userId, userName) = (rpId, userId, userName)
+        Task { @MainActor in
+            do {
+                if let (credentialId, prf) = try await MailboxPasskey().register(rpId: rpId, userId: userId, userName: userName, saltBase64: salt) {
+                    reply.done(credentialIdBase64: credentialId, prfSecretBase64: prf)
+                } else {
+                    reply.noPrf()
+                }
+            } catch {
+                reply.failed()
+            }
+        }
     }
 }
 

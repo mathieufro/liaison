@@ -69,16 +69,33 @@ enum class MailAccountAction {
 
     /**
      * "Turn on this mailbox" (`mail.setUpEncryption`'s card): a personal mailbox waiting for its keys
-     * while the person already has a mailbox password; POST /api/mailbox-keys/arm. Without a
-     * password the setup chooses one on the device (key generation): not on the phone.
+     * while the person already has a mailbox password; POST /api/mailbox-keys/arm.
      */
     SET_UP_MAILBOX,
+
+    /**
+     * "Choose a password for your mail" (web MailboxEnrollment): a personal mailbox waiting for its
+     * keys while the person has no mailbox password yet. The keys are made on this device.
+     */
+    CHOOSE_MAILBOX_PASSWORD,
 
     /** "Make private" behind a confirm: the server re-encrypts a transparent mailbox to the person's key. */
     MAKE_PRIVATE,
 
     /** "Finish making private": the same route for a move that stopped part way. */
     FINISH_PRIVATE,
+
+    /**
+     * "Make transparent" behind an emailed `mailbox_transparent` code: this device, unlocked, opens
+     * what is sealed to the person alone and hands it to the server to seal under the mailbox key.
+     */
+    MAKE_TRANSPARENT,
+
+    /** "Finish making transparent": a move that stopped part way (no new code). */
+    FINISH_TRANSPARENT,
+
+    /** "Mailbox security" (web MailboxSecuritySettings): a private personal mailbox's unlock methods. */
+    MAILBOX_SECURITY,
 
     /** "Manage access": who reads an organization-owned mailbox (the `mail:inbox` dimension). */
     MANAGE_ACCESS,
@@ -100,7 +117,12 @@ enum class MailAccountAction {
  * organization allows private mailboxes (GET /api/mailbox/encryption) and whether the person has
  * a mailbox password already (an active identity in GET /api/mailbox-keys/me). Unknown: neither.
  */
-data class MailboxSecurity(val allowPrivate: Boolean, val hasMailboxPassword: Boolean) {
+data class MailboxSecurity(
+    val allowPrivate: Boolean,
+    val hasMailboxPassword: Boolean,
+    /** GET /api/mailbox/encryption `canMakeTransparent`: the org allows transparent mailboxes. */
+    val canMakeTransparent: Boolean = false,
+) {
     companion object {
         val UNKNOWN = MailboxSecurity(allowPrivate = false, hasMailboxPassword = false)
     }
@@ -219,13 +241,17 @@ object MailAccountsSettings {
         val conversion = a.encryptionConversion?.takeIf { it != ListMailAccountsDataItemEncryptionConversion.UNKNOWN }
         val actions = buildList {
             // The keys exist already (another mailbox's, or a grace window that ran out): arm this one.
-            if (setupNeeded && security.hasMailboxPassword) add(MailAccountAction.SET_UP_MAILBOX)
-            if (personal && security.hasMailboxPassword) {
-                if (conversion == ListMailAccountsDataItemEncryptionConversion.TO_PRIVATE) {
-                    add(MailAccountAction.FINISH_PRIVATE)
-                } else if (conversion == null && state == ListMailAccountsDataItemEncryptionState.MANAGED && security.allowPrivate) {
-                    add(MailAccountAction.MAKE_PRIVATE)
+            if (setupNeeded) add(if (security.hasMailboxPassword) MailAccountAction.SET_UP_MAILBOX else MailAccountAction.CHOOSE_MAILBOX_PASSWORD)
+            if (personal) {
+                when {
+                    conversion == ListMailAccountsDataItemEncryptionConversion.TO_PRIVATE -> add(MailAccountAction.FINISH_PRIVATE)
+                    conversion == ListMailAccountsDataItemEncryptionConversion.TO_MANAGED -> add(MailAccountAction.FINISH_TRANSPARENT)
+                    // Without a mailbox password the move starts with choosing one (web MailAccounts).
+                    state == ListMailAccountsDataItemEncryptionState.MANAGED && security.allowPrivate -> add(MailAccountAction.MAKE_PRIVATE)
+                    state == ListMailAccountsDataItemEncryptionState.READY && security.canMakeTransparent -> add(MailAccountAction.MAKE_TRANSPARENT)
                 }
+                // The security panel is the private mailbox's: a transparent one has no keys.
+                if (state == ListMailAccountsDataItemEncryptionState.READY) add(MailAccountAction.MAILBOX_SECURITY)
             }
             // No sync before the keys exist: it would download nothing.
             if (!setupNeeded) add(if (failed) MailAccountAction.RETRY_SYNC else MailAccountAction.SYNC_NOW)
@@ -309,14 +335,18 @@ class MailAccountsClient(private val api: LiaisonApi) {
      */
     @Throws(CancellationException::class)
     suspend fun security(): MailboxSecurity {
-        val allowPrivate = try {
-            api.getMailboxEncryptionSettings().allowPrivate
+        val settings = try {
+            api.getMailboxEncryptionSettings()
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            false
+            null
         }
-        return MailboxSecurity(allowPrivate = allowPrivate, hasMailboxPassword = hasMailboxPassword())
+        return MailboxSecurity(
+            allowPrivate = settings?.allowPrivate == true,
+            hasMailboxPassword = hasMailboxPassword(),
+            canMakeTransparent = settings?.canMakeTransparent == true,
+        )
     }
 
     /** Whether the person has an active mailbox identity (a mailbox password chosen on some device). */

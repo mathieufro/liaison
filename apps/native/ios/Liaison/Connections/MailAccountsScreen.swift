@@ -113,6 +113,21 @@ struct MailAccountsScreen: View {
     let app: AppModel
     @State var model: MailAccountsModel
     @State private var confirm: ConnConfirm?
+    /// The mailbox password chosen on this phone (setup, or before making a mailbox private).
+    @State private var enrolling: Enrolling?
+    @State private var transparent: Transparent?
+
+    struct Enrolling: Identifiable {
+        let row: MailAccountRow
+        let thenPrivate: Bool
+        var id: String { row.id }
+    }
+
+    struct Transparent: Identifiable {
+        let row: MailAccountRow
+        let resume: Bool
+        var id: String { row.id }
+    }
     @State private var resetting: MailAccountRow?
 
     var body: some View {
@@ -150,6 +165,21 @@ struct MailAccountsScreen: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(MailAccountIds.page)
         .connConfirm($confirm)
+        .sheet(item: $enrolling) { e in
+            if let keys = app.mail?.mailbox.keys {
+                MailboxEnrollmentSheet(keys: keys, address: e.row.address) {
+                    Task {
+                        await app.mail?.mailbox.load()
+                        if e.thenPrivate { await model.makePrivate(e.row) } else { await model.start() }
+                    }
+                }
+            }
+        }
+        .sheet(item: $transparent, onDismiss: { Task { await model.start() } }) { t in
+            if let mailbox = app.mail?.mailbox, let keys = mailbox.keys {
+                MakeTransparentSheet(mailbox: mailbox, keys: keys, accountId: t.row.id, address: t.row.address, resume: t.resume) {}
+            }
+        }
         .sheet(item: Binding(get: { resetting.map(ResettingRow.init) }, set: { resetting = $0?.row })) { item in
             MailboxResetSheet(service: model.session.service, address: item.row.address) {
                 resetting = nil
@@ -208,11 +238,18 @@ struct MailAccountsScreen: View {
         case .syncNow, .retrySync: Task { await model.sync(r) }
         case .reauthorize: connect(MailAccountsSettings.shared.reauthorizeOption(row: r))
         case .setUpMailbox: Task { await model.setUp() }
+        case .chooseMailboxPassword: enrolling = Enrolling(row: r, thenPrivate: false)
         case .finishPrivate: Task { await model.makePrivate(r) }
         case .makePrivate:
             confirm = ConnConfirm(
                 id: r.id, title: r.address, message: CNT.text("mail.encryption.makePrivateConfirm"), action: CNT.text("mail.encryption.makePrivate")
-            ) { Task { await model.makePrivate(r) } }
+            ) {
+                // Without a mailbox password the move starts with choosing one (web MailAccounts).
+                if model.security.hasMailboxPassword { Task { await model.makePrivate(r) } } else { enrolling = Enrolling(row: r, thenPrivate: true) }
+            }
+        case .makeTransparent: transparent = Transparent(row: r, resume: false)
+        case .finishTransparent: transparent = Transparent(row: r, resume: true)
+        case .mailboxSecurity: app.push(.mailboxSecurity(accountId: r.id, address: r.address), on: .you)
         case .manageAccess: app.push(.mailboxAccess(mailboxId: r.id, address: r.address), on: .you)
         // The form opens with what the account stores (never the password).
         case .editCredentials: connect(MailAccountsSettings.shared.editCredentialsOption(row: r), prefillFrom: r.connectionId)
@@ -261,6 +298,10 @@ struct MailAccountsScreen: View {
         case .reauthorize: "mail.reAuthorize"
         case .disconnect: "kernel.common.disconnect"
         case .setUpMailbox: "kernel.mailboxEncryption.setupCard.turnOn"
+        case .chooseMailboxPassword: "kernel.mailboxEncryption.enrollment.begin"
+        case .makeTransparent: "mail.encryption.makeTransparent"
+        case .finishTransparent: "mail.encryption.finishTransparent"
+        case .mailboxSecurity: "mail.mailboxSecurity"
         case .makePrivate: "mail.encryption.makePrivate"
         case .finishPrivate: "mail.encryption.finishPrivate"
         case .manageAccess: "mail.manageAccess"

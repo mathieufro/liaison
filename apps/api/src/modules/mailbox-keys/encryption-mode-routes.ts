@@ -52,6 +52,8 @@ import {
   encryptionPolicySchema,
   encryptionPreferenceSchema,
   makeTransparentBeginSchema,
+  transparentBatchSchema,
+  transparentPendingQuery,
 } from "~/modules/mailbox-keys/native-contract"
 import { PermissionDeniedError } from "~/modules/permissions/errors"
 import { hasScope } from "~/modules/permissions/permissions"
@@ -77,37 +79,6 @@ function toHttp(err: unknown): never {
   throw err
 }
 
-const MAX_FIELD = 2_000_000
-/** A D5 field subkey, base64: 32 bytes. */
-const fieldKey = z.string().max(64)
-const batchItem = z.object({
-  id: z.string().uuid(),
-  contentKeyWrapped: z.string().min(1).max(4096),
-  subject: z.string().max(MAX_FIELD).nullable().optional(),
-  textBody: z.string().max(MAX_FIELD).nullable().optional(),
-  htmlBody: z.string().max(MAX_FIELD).nullable().optional(),
-  snippet: z.string().max(MAX_FIELD).nullable().optional(),
-  rawHeaders: z.string().max(MAX_FIELD).nullable().optional(),
-  fieldKeys: z
-    .object({
-      subject: fieldKey.optional(),
-      textBody: fieldKey.optional(),
-      htmlBody: fieldKey.optional(),
-      snippet: fieldKey.optional(),
-      rawHeaders: fieldKey.optional(),
-    })
-    .optional(),
-})
-const batchSchema = z.object({
-  messages: z.array(batchItem).max(50).optional(),
-  drafts: z.array(batchItem).max(50).optional(),
-  conversations: z.array(batchItem).max(50).optional(),
-})
-const pendingQuery = z.object({
-  entity: z.enum(["messages", "drafts", "conversations", "files"]),
-  after: z.string().uuid().optional(),
-  limit: z.coerce.number().int().min(1).max(100).optional(),
-})
 /** One attachment, opened by the owner's browser: at most what it may open. */
 const MAX_FILE_BYTES = 25 * 1024 * 1024
 
@@ -259,7 +230,7 @@ export const mailboxEncryptionRoutes = new Hono<AppEnv>()
   })
   .get(
     "/accounts/:accountId/make-transparent/pending",
-    zValidator("query", pendingQuery),
+    zValidator("query", transparentPendingQuery),
     async (c) => {
       const query = c.req.valid("query")
       return success(
@@ -275,7 +246,7 @@ export const mailboxEncryptionRoutes = new Hono<AppEnv>()
   )
   .post(
     "/accounts/:accountId/make-transparent/batch",
-    zValidator("json", batchSchema),
+    zValidator("json", transparentBatchSchema),
     async (c) => {
       const result = await applyTransparentBatch({
         ...accountInput(c),

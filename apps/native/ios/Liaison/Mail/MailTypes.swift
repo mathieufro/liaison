@@ -209,6 +209,8 @@ struct MailboxOptionItem: Identifiable, Equatable, Sendable {
     let id: String
     let method: MailboxMethod
     let label: String?
+    /// When the method was added (the security page's "added {date}"); empty when unknown.
+    var createdAt: String = ""
 }
 
 /// The web's mailbox error codes, as the screens word them.

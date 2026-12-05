@@ -38,6 +38,17 @@ import sh.liaison.core.mailbox.crypto.SealedAttachmentPayload
 import sh.liaison.core.mailbox.crypto.SealedMessagePayload
 import sh.liaison.core.mailbox.crypto.WrapBlobPayload
 import sh.liaison.core.mailbox.crypto.WrapKdfParamsPayload
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonElement
+import sh.liaison.core.contract.EnrollMailboxKeyringRequest
+import sh.liaison.core.contract.EnrollMailboxKeyringRequestWrapsItem
+import sh.liaison.core.contract.EnrollMailboxKeyringRequestWrapsItemWrapType
+import sh.liaison.core.mailbox.crypto.AttestedIdentity
+import sh.liaison.core.mailbox.crypto.MailboxKeyMint
+import sh.liaison.core.mailbox.crypto.MintWrapRequest
+import sh.liaison.core.mailbox.crypto.MintedWrap
 import sh.liaison.core.platform.SecureStore
 
 /** Where the person's private mailbox stands on this device. */
@@ -56,7 +67,13 @@ enum class MailboxStatus {
 }
 
 /** One way to unlock, from the person's enrolled wraps (a recovery phrase is not one on a phone). */
-data class MailboxUnlockOption(val wrapId: String, val method: MailboxUnlockMethod, val label: String?)
+data class MailboxUnlockOption(
+    val wrapId: String,
+    val method: MailboxUnlockMethod,
+    val label: String?,
+    /** When the method was added (the security panel's "added {date}"); empty when unknown. */
+    val createdAt: String = "",
+)
 
 data class MailboxState(
     val status: MailboxStatus = MailboxStatus.UNKNOWN,
@@ -88,7 +105,7 @@ enum class AlarmClearOutcome { CLEARED, REFUSED, NOT_RECORDED }
  */
 class MailboxController(
     private val api: LiaisonApi,
-    crypto: MailboxCrypto,
+    private val crypto: MailboxCrypto,
     userId: String,
     private val pins: SecureStore?,
     private val nowIso: () -> String,
@@ -155,8 +172,8 @@ class MailboxController(
         val enrolled = view.identities.any { it.status == EnrollMailboxKeyringDataIdentitiesItemStatus.ACTIVE }
         val options = view.wraps.mapNotNull { w ->
             when (w.type) {
-                EnrollMailboxKeyringDataWrapsItemType.PASSPHRASE -> MailboxUnlockOption(w.id, MailboxUnlockMethod.PASSPHRASE, w.label)
-                EnrollMailboxKeyringDataWrapsItemType.PASSKEY_PRF -> MailboxUnlockOption(w.id, MailboxUnlockMethod.PASSKEY_PRF, w.label)
+                EnrollMailboxKeyringDataWrapsItemType.PASSPHRASE -> MailboxUnlockOption(w.id, MailboxUnlockMethod.PASSPHRASE, w.label, w.createdAt)
+                EnrollMailboxKeyringDataWrapsItemType.PASSKEY_PRF -> MailboxUnlockOption(w.id, MailboxUnlockMethod.PASSKEY_PRF, w.label, w.createdAt)
                 else -> null
             }
         }
@@ -220,7 +237,17 @@ class MailboxController(
      * throws is `MAILBOX_PASSKEY_CEREMONY_FAILED`; nothing is retried by itself.
      */
     @Throws(CancellationException::class)
-    suspend fun unlock(option: MailboxUnlockOption, resolveSecret: suspend (WrapBlobPayload) -> String): Boolean {
+    suspend fun unlock(
+        option: MailboxUnlockOption,
+        mintWraps: Boolean = false,
+        /**
+         * MailboxUnlock: a keyring with no mailbox password keeps the session able to add one
+         * right after this unlock (the set-password step, which ends the window either way).
+         * False where no such step follows (the alarm clearing).
+         */
+        offerSetPassword: Boolean = true,
+        resolveSecret: suspend (WrapBlobPayload) -> String,
+    ): Boolean {
         val started = generation
         _state.update { it.copy(unlocking = true, lastError = null) }
         try {
@@ -234,13 +261,14 @@ class MailboxController(
             } catch (_: ApiError) {
                 return fail(MailboxErrorCode.MAILBOX_KEYRING_UNAVAILABLE)
             }
-            val view = try {
+            val freshView = try {
                 api.getMailboxKeyring().also { keyring = it }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: ApiError) {
-                keyring
+                null
             }
+            val view = freshView ?: keyring
             val entries = view?.let(::entries).orEmpty()
             if (entries.isEmpty()) return fail(MailboxErrorCode.MAILBOX_KEYRING_UNAVAILABLE)
             val wrap = WrapBlobPayload(
@@ -264,7 +292,9 @@ class MailboxController(
                 return fail(MailboxErrorCode.MAILBOX_PASSKEY_CEREMONY_FAILED)
             }
             try {
-                session.unlock(MailboxUnlockRequest(userId, option.method, secret, wrap, entries))
+                // Decided from the keyring just read from the server, never from a cached list.
+                val noPassword = freshView != null && freshView.wraps.none { it.type == EnrollMailboxKeyringDataWrapsItemType.PASSPHRASE }
+                session.unlock(MailboxUnlockRequest(userId, option.method, secret, wrap, entries), mintWraps || (offerSetPassword && noPassword))
             } catch (e: MailboxCryptoException) {
                 if (generation != started) return false
                 return fail(e.code)
@@ -513,7 +543,7 @@ class MailboxController(
     @Throws(CancellationException::class)
     suspend fun clearAlarm(option: MailboxUnlockOption, resolveSecret: suspend (WrapBlobPayload) -> String): AlarmClearOutcome {
         val shown = _state.value.findings
-        if (!unlock(option, resolveSecret)) return AlarmClearOutcome.REFUSED
+        if (!unlock(option, offerSetPassword = false, resolveSecret = resolveSecret)) return AlarmClearOutcome.REFUSED
         try {
             api.recordMailboxIntegrityAlarmCleared(
                 RecordMailboxIntegrityAlarmClearedRequest(shown.map { RecordMailboxIntegrityAlarmClearedRequestFindingsItem(it.detectedAt, it.kind, it.subject) }),
@@ -540,11 +570,299 @@ class MailboxController(
         return AlarmClearOutcome.CLEARED
     }
 
+    // ---------------------------------------------------------------------
+    // Setup and unlock methods (web MailboxEnrollment, MailboxUnlock's
+    // set-password and passkey steps, MailboxSecuritySettings). The keys are
+    // made and wrapped here, on the device; the server only ever receives the
+    // public halves, the wrapped private halves and the wrapped Account Key.
+    // ---------------------------------------------------------------------
+
+    private val mint = MailboxKeyMint(crypto)
+
+    /** A fresh PRF salt (32 CSPRNG bytes, base64) for a passkey this device is about to register. */
+    fun freshPasskeySalt(): String = MailboxBytes.toBase64(primitives.randomBytes(MailboxKeyMint.PASSKEY_SALT_BYTES))
+
+    /** crypto-session.ts `endMinting`: the set-password step was skipped or is done. */
+    fun endMinting() = session.endMinting()
+
+    /** The newest mailbox password row: the one the unlock screen uses (MailboxSecuritySettings `currentPasswordWrap`). */
+    fun currentPasswordOption(): MailboxUnlockOption? =
+        _state.value.options.filter { it.method == MailboxUnlockMethod.PASSPHRASE }.maxByOrNull { it.createdAt }
+
+    /**
+     * MailboxEnrollment `acceptPassword` + `ensureKeys`: a new Account Key, key id 1
+     * (P-256 + Ed25519, wrapped under it), and the mailbox password wrap (PBKDF2,
+     * 600 000 iterations: seconds on a phone). Nothing is sent: abandoning the draft
+     * ([MailboxEnrollmentDraft.discard]) leaves no trace. [MailboxEnrollmentRefusal]
+     * when the person already has a keyring or the password is refused by the check.
+     */
+    @Throws(MailboxEnrollmentRefusal::class, CancellationException::class)
+    suspend fun beginEnrollment(passphrase: String): MailboxEnrollmentDraft {
+        // The keyring itself decides (a person with a keyring and only transparent mailboxes reads
+        // NOT_ENROLLED too): read fresh, and refuse when it cannot be read.
+        val current = try {
+            api.getMailboxKeyring().also { keyring = it }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: ApiError) {
+            throw MailboxEnrollmentRefusal(MailboxEnrollmentProblem.UNAVAILABLE)
+        }
+        if (current.identities.isNotEmpty() || current.wraps.isNotEmpty()) throw MailboxEnrollmentRefusal(MailboxEnrollmentProblem.ALREADY_SET_UP)
+        MailboxPasswordCheck.check(primitives, passphrase)?.let { throw MailboxEnrollmentRefusal(MailboxEnrollmentProblem.of(it)) }
+        return withContext(Dispatchers.Default) {
+            val accountKey = mint.generateAccountKey()
+            try {
+                val generated = mint.generateIdentity(accountKey, userId, FIRST_KEY_ID)
+                val salt = primitives.randomBytes(MailboxKeyMint.PASSPHRASE_SALT_BYTES)
+                val passwordWrap = mint.wrapWithPassphrase(accountKey, passphrase, salt, userId)
+                MailboxEnrollmentDraft(accountKey, generated, passwordWrap)
+            } catch (e: Throwable) {
+                accountKey.fill(0)
+                throw e
+            }
+        }
+    }
+
+    /**
+     * MailboxEnrollment `addPasskey`: the passkey this device just registered, its
+     * PRF output under [saltBase64] (both from the platform ceremony). The wrap is
+     * proven (unwrapped again) before it joins the draft. False when it does not
+     * reproduce the Account Key (no row is saved for it).
+     */
+    @Throws(CancellationException::class)
+    suspend fun addPasskeyToDraft(draft: MailboxEnrollmentDraft, prfSecretBase64: String, credentialIdBase64: String, saltBase64: String): Boolean =
+        withContext(Dispatchers.Default) {
+            val accountKey = draft.accountKey ?: return@withContext false
+            val prf = MailboxBytes.fromBase64(prfSecretBase64)
+            try {
+                draft.passkeyWrap = mint.provenPasskeyWrap(
+                    accountKey, prf, MailboxBytes.fromBase64(saltBase64), userId, MailboxBytes.fromBase64(credentialIdBase64),
+                )
+                true
+            } catch (_: MailboxCryptoException) {
+                false
+            } finally {
+                prf.fill(0)
+            }
+        }
+
+    /**
+     * MailboxEnrollment `finish`: the attestation (Ed25519 over the keyring
+     * statement), then the one write, POST /api/mailbox-keys/enroll, then the
+     * mailbox OPEN on this device with the keys it just made (no prompt for the
+     * password just chosen). The draft is spent either way: its Account Key moves
+     * into the session on success and is zeroed on failure. True when saved.
+     */
+    @Throws(CancellationException::class)
+    suspend fun finishEnrollment(draft: MailboxEnrollmentDraft): Boolean {
+        if (draft.finishing) return false
+        // The Account Key is this call's from here: a discard of the draft meanwhile (the sheet
+        // closing) no longer touches it or the signing seed.
+        val accountKey = draft.accountKey ?: return false
+        draft.accountKey = null
+        draft.finishing = true
+        var adopted = false
+        val started = generation
+        try {
+            val entry = draft.generated.entry
+            val attestation = withContext(Dispatchers.Default) {
+                mint.signKeyringAttestation(
+                    draft.generated.identity.signSeed,
+                    userId,
+                    listOf(
+                        AttestedIdentity(
+                            entry.keyId, entry.status, MailboxBytes.fromBase64(entry.ecdhSpki), MailboxBytes.fromBase64(entry.signSpki),
+                        ),
+                    ),
+                )
+            }
+            val wraps = listOfNotNull(wrapInput(draft.passwordWrap, PASSWORD_LABEL), draft.passkeyWrap?.let { wrapInput(it, PASSKEY_LABEL) })
+            api.enrollMailboxKeyring(
+                EnrollMailboxKeyringRequest(
+                    attestation = MailboxBytes.toBase64(attestation),
+                    ecdhPublicKey = entry.ecdhSpki,
+                    ecdhWrapIv = entry.ecdhWrapIv,
+                    keyId = entry.keyId.toLong(),
+                    signPublicKey = entry.signSpki,
+                    signWrapIv = entry.signWrapIv,
+                    wrappedEcdhPrivate = entry.wrappedEcdhPrivate,
+                    wrappedSignPrivate = entry.wrappedSignPrivate,
+                    wraps = wraps,
+                ),
+            )
+            if (generation != started) return false
+            // The keyring this device just made is the person's own: pin its signing key.
+            pins?.set(pinKey, entry.signSpki)
+            // The session takes the Account Key (it zeroes it on failure); not cancellable, so
+            // ownership never falls between the two.
+            adopted = true
+            try {
+                withContext(NonCancellable) { session.adopt(userId, accountKey, listOf(entry)) }
+            } catch (_: Exception) {
+                // Saved, but not opened here: the mailbox asks for the password on first read.
+            }
+            session.endMinting()
+            load()
+            return true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return false
+        } finally {
+            if (!adopted) accountKey.fill(0)
+            draft.finishing = false
+            draft.discard()
+        }
+    }
+
+    /**
+     * MailboxSecuritySettings `changePassword`: the current password is proven by
+     * opening the mailbox with it (minting), the new row is added BEFORE the old
+     * ones are deleted (no failure leaves the mailbox without a password), and the
+     * minting window closes whatever happens.
+     */
+    @Throws(CancellationException::class)
+    suspend fun changePassword(current: String, next: String): MailboxKeyChange {
+        val option = currentPasswordOption() ?: return MailboxKeyChange.FAILED
+        MailboxPasswordCheck.check(primitives, next)?.let { return MailboxKeyChange.of(it) }
+        if (!unlock(option, mintWraps = true) { current }) {
+            return if (_state.value.lastError == MailboxErrorCode.MAILBOX_UNLOCK_REFUSED) MailboxKeyChange.CURRENT_WRONG else MailboxKeyChange.FAILED
+        }
+        return try {
+            val added = api.addMailboxWrap(wrapInput(session.mintWrap(MintWrapRequest.Passphrase(next)), PASSWORD_LABEL))
+            for (o in _state.value.options) {
+                if (o.method == MailboxUnlockMethod.PASSPHRASE && o.wrapId != added.id) api.deleteMailboxWrap(o.wrapId)
+            }
+            MailboxKeyChange.DONE
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            MailboxKeyChange.FAILED
+        } finally {
+            session.endMinting()
+            load()
+        }
+    }
+
+    /**
+     * MailboxUnlock `setMailboxPassword`: a keyring with no mailbox password (made
+     * with a passkey and a retired recovery phrase), just opened with its passkey in
+     * a minting unlock, gains the method that works everywhere.
+     */
+    @Throws(CancellationException::class)
+    suspend fun setPassword(next: String): MailboxKeyChange {
+        MailboxPasswordCheck.check(primitives, next)?.let { return MailboxKeyChange.of(it) }
+        return try {
+            api.addMailboxWrap(wrapInput(session.mintWrap(MintWrapRequest.Passphrase(next)), PASSWORD_LABEL))
+            MailboxKeyChange.DONE
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            MailboxKeyChange.FAILED
+        } finally {
+            session.endMinting()
+            load()
+        }
+    }
+
+    /**
+     * MailboxUnlock `addThisComputersPasskey`, from the security panel: the person
+     * proves the mailbox with [proof] (a minting unlock), then [ceremony] registers
+     * a passkey with PRF on this device and evaluates it under the fresh salt it is
+     * given; the wrap is proven before it is saved. The ceremony answers null when
+     * the authenticator has no PRF (no row, on purpose).
+     */
+    @Throws(CancellationException::class)
+    suspend fun addPasskey(
+        proof: MailboxUnlockOption,
+        resolveSecret: suspend (WrapBlobPayload) -> String,
+        ceremony: suspend (saltBase64: String) -> MailboxPasskeyCeremonyResult?,
+    ): MailboxKeyChange {
+        if (!unlock(proof, mintWraps = true, resolveSecret = resolveSecret)) {
+            return if (_state.value.lastError == MailboxErrorCode.MAILBOX_UNLOCK_REFUSED) MailboxKeyChange.CURRENT_WRONG else MailboxKeyChange.FAILED
+        }
+        try {
+            val salt = MailboxBytes.toBase64(primitives.randomBytes(MailboxKeyMint.PASSKEY_SALT_BYTES))
+            val result = try {
+                ceremony(salt)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                return MailboxKeyChange.PASSKEY_CANCELLED
+            } ?: return MailboxKeyChange.PASSKEY_NO_PRF
+            val minted = try {
+                session.mintWrap(MintWrapRequest.PasskeyPrf(result.prfSecretBase64, result.credentialIdBase64, salt))
+            } catch (_: MailboxCryptoException) {
+                return MailboxKeyChange.PASSKEY_NO_PRF
+            }
+            api.addMailboxWrap(wrapInput(minted, PASSKEY_LABEL))
+            return MailboxKeyChange.DONE
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return MailboxKeyChange.FAILED
+        } finally {
+            session.endMinting()
+            load()
+        }
+    }
+
+    /**
+     * MailboxSecuritySettings `removePasskey`: only while a mailbox password remains
+     * to open the mailbox everywhere. True when removed.
+     */
+    @Throws(CancellationException::class)
+    suspend fun removePasskey(wrapId: String): Boolean {
+        val options = _state.value.options
+        if (options.none { it.method == MailboxUnlockMethod.PASSPHRASE }) return false
+        if (options.none { it.wrapId == wrapId && it.method == MailboxUnlockMethod.PASSKEY_PRF }) return false
+        return try {
+            api.deleteMailboxWrap(wrapId)
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        } finally {
+            load()
+        }
+    }
+
+    /** MailboxEnrollment `wrapInput`: the row as the enroll and add-wrap routes take it. */
+    private fun wrapInput(wrap: MintedWrap, label: String): EnrollMailboxKeyringRequestWrapsItem {
+        val p = wrap.kdfParams
+        val params = buildMap<String, JsonElement> {
+            p.salt?.let { put("salt", JsonPrimitive(it)) }
+            p.credentialId?.let { put("credentialId", JsonPrimitive(it)) }
+            p.kdf?.let { put("kdf", JsonPrimitive(it)) }
+            p.iterations?.let { put("iterations", JsonPrimitive(it)) }
+        }
+        return EnrollMailboxKeyringRequestWrapsItem(
+            credentialId = p.credentialId,
+            kdfParams = params,
+            label = label,
+            verifier = null,
+            wrapType = if (wrap.wrapType == MailboxUnlockMethod.PASSKEY_PRF.wire) {
+                EnrollMailboxKeyringRequestWrapsItemWrapType.PASSKEY_PRF
+            } else {
+                EnrollMailboxKeyringRequestWrapsItemWrapType.PASSPHRASE
+            },
+            wrappedAccountKey = wrap.wrappedAccountKey,
+        )
+    }
+
     @kotlinx.serialization.Serializable
     private class AlarmBlob(val version: Int = 1, val findings: List<MailboxFinding> = emptyList())
 
     companion object {
         private val alarmJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true; encodeDefaults = true }
+
+        /** MailboxEnrollment.tsx `FIRST_KEY_ID`. */
+        const val FIRST_KEY_ID = 1
+
+        /** The labels the web gives the rows it adds. */
+        const val PASSWORD_LABEL = "Mailbox password"
+        const val PASSKEY_LABEL = "Passkey"
 
         /** web attachment-opener.ts `ATTACHMENT_OPEN_MAX_BYTES`. */
         const val ATTACHMENT_OPEN_MAX_BYTES: Long = 25L * 1024 * 1024

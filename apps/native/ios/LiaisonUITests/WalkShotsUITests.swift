@@ -4,7 +4,8 @@ import XCTest
 /// Walk screenshots of native screens on a test box: the Debug app signs in through the parity
 /// gate's launch arguments and opens each path of the plan by its web link (the gate's own run,
 /// Liaison/Parity/ParityGateRun.swift); while a path is on screen this test saves a screenshot,
-/// then it can tap on to screens that have no link (`WALK_TAPS`, `<name>=<id>>…>`).
+/// then it can tap on to screens that have no link (`WALK_TAPS`, `<name>=<id>>…>`); a step
+/// `type:<id>:<text>` types into a field and `wait:<seconds>` waits (a key derivation).
 ///
 /// A plan view with `holdMs` stays on screen (`holding i/n`): `WALK_HOLD_TAPS`
 /// (`<name>@<i>=<id>>…`, `;`-separated) taps on from it, then saves `<name>`.
@@ -82,9 +83,25 @@ final class WalkShotsUITests: XCTestCase {
         for spec in (env["WALK_TAPS"] ?? "").split(separator: ";") {
             let parts = spec.split(separator: "=", maxSplits: 1)
             guard parts.count == 2 else { continue }
-            for id in parts[1].split(separator: ">") {
-                let element = app.descendants(matching: .any)[String(id)].firstMatch
-                if element.waitForExistence(timeout: 20) { element.tap() } else { XCTFail("\(parts[0]): no \(id)") }
+            for step in parts[1].split(separator: ">") {
+                if step.hasPrefix("wait:") {
+                    Thread.sleep(forTimeInterval: Double(step.dropFirst(5)) ?? 1)
+                    continue
+                }
+                var id = String(step)
+                var text: String?
+                if step.hasPrefix("type:") {
+                    let typed = step.dropFirst(5).split(separator: ":", maxSplits: 1)
+                    id = String(typed.first ?? "")
+                    text = typed.count > 1 ? String(typed[1]) : ""
+                }
+                let element = app.descendants(matching: .any)[id].firstMatch
+                if element.waitForExistence(timeout: 20) {
+                    element.tap()
+                    if let text { element.typeText(text) }
+                } else {
+                    XCTFail("\(parts[0]): no \(id)")
+                }
                 Thread.sleep(forTimeInterval: 1.5)
             }
             Thread.sleep(forTimeInterval: 4)

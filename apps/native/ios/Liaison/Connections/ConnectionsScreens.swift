@@ -17,6 +17,7 @@ struct ConnectionsDestination: View {
                     .id("\(a)/\(c)/\(String(describing: org))/\(prefill ?? "")")
             case .mailAccounts: MailAccountsScreen(app: app, model: MailAccountsModel(session: session))
             case .mailboxAccess(let id, let address): MailboxAccessScreen(address: address, model: MailboxAccessModel(session: session, mailboxId: id)).id(id)
+            case .mailboxSecurity(let id, let address): MailboxSecurityScreen(app: app, accountId: id, address: address).id(id)
             case .connection(let section, let itemId): section_(session, SwiftConnections.shared.section(id: section), itemId)
             default: EmptyView()
             }

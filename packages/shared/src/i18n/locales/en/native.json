@@ -867,7 +867,11 @@
     "unlockedLine": "Your mailbox is unlocked on this phone.",
     "unopenable": "This message could not be opened on this phone.",
     "uploadFailed": "A file did not upload. Remove it, then attach it again.",
-    "resetSetUpOnWeb": "After the reset, choose the new mailbox password on the web; the mail then downloads again."
+    "resetSetUpOnWeb": "After the reset, choose the new mailbox password; the mail then downloads again.",
+    "makeTransparentConfirm": "Make this mailbox transparent? This phone decrypts your mail and the server re-encrypts it with the mailbox's own key, so you and your agent read it without unlocking. Keep the app open until it finishes.",
+    "transparentNeedsUnlock": "Unlock your mailbox to continue: this phone decrypts your mail to re-encrypt it.",
+    "addPasskeyProof": "To add a passkey on this phone, type your mailbox password first.",
+    "passkeyAdded": "Passkey added. Next time this phone can open your mail without the password."
   },
   "knowledge": {
     "createdCount_one": "{{count}} folder or page created.",

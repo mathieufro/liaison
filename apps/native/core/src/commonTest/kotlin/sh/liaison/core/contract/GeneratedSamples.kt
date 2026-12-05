@@ -1420,6 +1420,11 @@ object GeneratedSamples {
         addAll(samples1402())
         addAll(samples1403())
         addAll(samples1404())
+        addAll(samples1405())
+        addAll(samples1406())
+        addAll(samples1407())
+        addAll(samples1408())
+        addAll(samples1409())
     }
 
     private fun samples0(): List<ContractSample> {
@@ -7438,6 +7443,7 @@ object GeneratedSamples {
             ContractSample("RequestStepUpCodeRequest#0", "{}", decode),
             ContractSample("RequestStepUpCodeRequest#1", "{\"purpose\":\"account_delete\"}", decode),
             ContractSample("RequestStepUpCodeRequest#2", "{\"purpose\":\"mailbox_reset\"}", decode),
+            ContractSample("RequestStepUpCodeRequest#3", "{\"purpose\":\"mailbox_transparent\"}", decode),
         )
     }
 
@@ -18718,13 +18724,51 @@ object GeneratedSamples {
     }
 
     private fun samples1061(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<ApplyMailboxTransparentBatchRequest>(it) }
+        return listOf(
+            ContractSample("ApplyMailboxTransparentBatchRequest#0", "{}", decode),
+            ContractSample("ApplyMailboxTransparentBatchRequest#1", "{\"conversations\":[{\"contentKeyWrapped\":\"x\",\"fieldKeys\":{\"htmlBody\":\"x\",\"rawHeaders\":\"x\",\"snippet\":\"x\",\"subject\":\"x\",\"textBody\":\"x\"},\"htmlBody\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"rawHeaders\":\"x\",\"snippet\":\"x\",\"subject\":\"x\",\"textBody\":\"x\"}],\"drafts\":[{\"contentKeyWrapped\":\"x\",\"fieldKeys\":{\"htmlBody\":\"x\",\"rawHeaders\":\"x\",\"snippet\":\"x\",\"subject\":\"x\",\"textBody\":\"x\"},\"htmlBody\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"rawHeaders\":\"x\",\"snippet\":\"x\",\"subject\":\"x\",\"textBody\":\"x\"}],\"messages\":[{\"contentKeyWrapped\":\"x\",\"fieldKeys\":{\"htmlBody\":\"x\",\"rawHeaders\":\"x\",\"snippet\":\"x\",\"subject\":\"x\",\"textBody\":\"x\"},\"htmlBody\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"rawHeaders\":\"x\",\"snippet\":\"x\",\"subject\":\"x\",\"textBody\":\"x\"}]}", decode),
+        )
+    }
+
+    private fun samples1062(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<ApplyMailboxTransparentBatchResponse>(it) }
+        return listOf(
+            ContractSample("ApplyMailboxTransparentBatchResponse#0", "{\"data\":{\"resealed\":1,\"skipped\":[]}}", decode),
+            ContractSample("ApplyMailboxTransparentBatchResponse#1", "{\"data\":{\"resealed\":1,\"skipped\":[\"x\"]}}", decode),
+        )
+    }
+
+    private fun samples1063(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<ApplyMailboxTransparentFileResponse>(it) }
+        return listOf(
+            ContractSample("ApplyMailboxTransparentFileResponse#0", "{\"data\":{\"resealed\":true}}", decode),
+        )
+    }
+
+    private fun samples1064(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<FinishMailboxTransparentResponse>(it) }
+        return listOf(
+            ContractSample("FinishMailboxTransparentResponse#0", "{\"data\":{\"counts\":{\"conversations\":1,\"drafts\":1,\"files\":1,\"messages\":1},\"done\":true,\"remaining\":1}}", decode),
+        )
+    }
+
+    private fun samples1065(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<ListMailboxTransparentPendingResponse>(it) }
+        return listOf(
+            ContractSample("ListMailboxTransparentPendingResponse#0", "{\"data\":{\"items\":[],\"next\":null}}", decode),
+            ContractSample("ListMailboxTransparentPendingResponse#1", "{\"data\":{\"items\":[{\"bodyCiphertext\":\"x\",\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"encKeyId\":1,\"encVersion\":1,\"htmlBodyCiphertext\":\"x\",\"id\":\"x\",\"rawHeadersCiphertext\":\"x\",\"snippetCiphertext\":\"x\",\"sourceMessageId\":\"x\",\"subjectCiphertext\":\"x\",\"textBodyCiphertext\":\"x\"}],\"next\":\"x\"}}", decode),
+        )
+    }
+
+    private fun samples1066(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetMailboxEncryptionPolicyRequest>(it) }
         return listOf(
             ContractSample("SetMailboxEncryptionPolicyRequest#0", "{\"allowPrivate\":true}", decode),
         )
     }
 
-    private fun samples1062(): List<ContractSample> {
+    private fun samples1067(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetMailboxEncryptionPolicyResponse>(it) }
         return listOf(
             ContractSample("SetMailboxEncryptionPolicyResponse#0", "{\"data\":{\"allowManaged\":true,\"allowPrivate\":true,\"canMakeTransparent\":true,\"deploymentDefault\":\"managed\",\"effective\":\"managed\",\"preference\":null}}", decode),
@@ -18739,7 +18783,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1063(): List<ContractSample> {
+    private fun samples1068(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetMailboxEncryptionPreferenceRequest>(it) }
         return listOf(
             ContractSample("SetMailboxEncryptionPreferenceRequest#0", "{\"mode\":\"managed\"}", decode),
@@ -18747,7 +18791,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1064(): List<ContractSample> {
+    private fun samples1069(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetMailboxEncryptionPreferenceResponse>(it) }
         return listOf(
             ContractSample("SetMailboxEncryptionPreferenceResponse#0", "{\"data\":{\"allowManaged\":true,\"allowPrivate\":true,\"canMakeTransparent\":true,\"deploymentDefault\":\"managed\",\"effective\":\"managed\",\"preference\":null}}", decode),
@@ -18762,7 +18806,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1065(): List<ContractSample> {
+    private fun samples1070(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMailboxMigrationStateResponse>(it) }
         return listOf(
             ContractSample("GetMailboxMigrationStateResponse#0", "{\"data\":null}", decode),
@@ -18770,7 +18814,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1066(): List<ContractSample> {
+    private fun samples1071(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListSealedMailboxMessagesResponse>(it) }
         return listOf(
             ContractSample("ListSealedMailboxMessagesResponse#0", "{\"data\":{\"cursor\":\"x\",\"done\":true,\"items\":[],\"total\":1}}", decode),
@@ -18778,14 +18822,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1067(): List<ContractSample> {
+    private fun samples1072(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<IssueMailboxVerifyNonceResponse>(it) }
         return listOf(
             ContractSample("IssueMailboxVerifyNonceResponse#0", "{\"data\":{\"backfillCursor\":\"x\",\"expiresAt\":\"2026-01-01T00:00:00.000Z\",\"messageCount\":1,\"nonce\":\"x\"}}", decode),
         )
     }
 
-    private fun samples1068(): List<ContractSample> {
+    private fun samples1073(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListMcpManagerConnectionsResponse>(it) }
         return listOf(
             ContractSample("ListMcpManagerConnectionsResponse#0", "{\"data\":[]}", decode),
@@ -18804,7 +18848,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1069(): List<ContractSample> {
+    private fun samples1074(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateMcpManagerConnectionRequest>(it) }
         return listOf(
             ContractSample("CreateMcpManagerConnectionRequest#0", "{\"displayName\":\"x\",\"slug\":\"x\",\"transport\":\"http\"}", decode),
@@ -18834,7 +18878,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1070(): List<ContractSample> {
+    private fun samples1075(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateMcpManagerConnectionRequest>(it) }
         return listOf(
             ContractSample("CreateMcpManagerConnectionRequest#24", "{\"agentVisibility\":\"discoverable\",\"authFlavor\":\"bearer\",\"bearerToken\":\"x\",\"connectionDefaultPolicy\":\"gate_all\",\"customHeaders\":{\"key\":\"x\"},\"displayName\":\"x\",\"exposeViaGateway\":true,\"httpUrl\":\"https://example.com/x\",\"oauthAuthorizationEndpoint\":\"https://example.com/x\",\"oauthClientId\":\"x\",\"oauthClientSecret\":\"x\",\"oauthScopes\":[\"x\"],\"oauthTokenEndpoint\":\"https://example.com/x\",\"ownershipScope\":\"org\",\"rateCapPerMinute\":1,\"slug\":\"x\",\"transport\":\"http\"}", decode),
@@ -18864,7 +18908,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1071(): List<ContractSample> {
+    private fun samples1076(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateMcpManagerConnectionRequest>(it) }
         return listOf(
             ContractSample("CreateMcpManagerConnectionRequest#48", "{\"agentVisibility\":\"discoverable\",\"authFlavor\":\"oauth_static\",\"bearerToken\":\"x\",\"connectionDefaultPolicy\":\"auto\",\"customHeaders\":{\"key\":\"x\"},\"displayName\":\"x\",\"exposeViaGateway\":true,\"httpUrl\":\"https://example.com/x\",\"oauthAuthorizationEndpoint\":\"https://example.com/x\",\"oauthClientId\":\"x\",\"oauthClientSecret\":\"x\",\"oauthScopes\":[\"x\"],\"oauthTokenEndpoint\":\"https://example.com/x\",\"ownershipScope\":\"personal\",\"rateCapPerMinute\":1,\"slug\":\"x\",\"transport\":\"sse\"}", decode),
@@ -18894,7 +18938,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1072(): List<ContractSample> {
+    private fun samples1077(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateMcpManagerConnectionRequest>(it) }
         return listOf(
             ContractSample("CreateMcpManagerConnectionRequest#72", "{\"agentVisibility\":\"hidden\",\"authFlavor\":\"oauth_dcr\",\"bearerToken\":\"x\",\"connectionDefaultPolicy\":\"gate_all\",\"customHeaders\":{\"key\":\"x\"},\"displayName\":\"x\",\"exposeViaGateway\":true,\"httpUrl\":\"https://example.com/x\",\"oauthAuthorizationEndpoint\":\"https://example.com/x\",\"oauthClientId\":\"x\",\"oauthClientSecret\":\"x\",\"oauthScopes\":[\"x\"],\"oauthTokenEndpoint\":\"https://example.com/x\",\"ownershipScope\":\"org\",\"rateCapPerMinute\":1,\"slug\":\"x\",\"transport\":\"sse\"}", decode),
@@ -18924,28 +18968,28 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1073(): List<ContractSample> {
+    private fun samples1078(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateMcpManagerConnectionRequest>(it) }
         return listOf(
             ContractSample("CreateMcpManagerConnectionRequest#96", "{\"agentVisibility\":\"hidden\",\"authFlavor\":\"oauth_static\",\"bearerToken\":\"x\",\"connectionDefaultPolicy\":\"gate_all\",\"customHeaders\":{\"key\":\"x\"},\"displayName\":\"x\",\"exposeViaGateway\":true,\"httpUrl\":\"https://example.com/x\",\"oauthAuthorizationEndpoint\":\"https://example.com/x\",\"oauthClientId\":\"x\",\"oauthClientSecret\":\"x\",\"oauthScopes\":[\"x\"],\"oauthTokenEndpoint\":\"https://example.com/x\",\"ownershipScope\":\"personal\",\"rateCapPerMinute\":1,\"slug\":\"x\",\"transport\":\"sse\"}", decode),
         )
     }
 
-    private fun samples1074(): List<ContractSample> {
+    private fun samples1079(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateMcpManagerConnectionResponse>(it) }
         return listOf(
             ContractSample("CreateMcpManagerConnectionResponse#0", "{\"id\":\"x\"}", decode),
         )
     }
 
-    private fun samples1075(): List<ContractSample> {
+    private fun samples1080(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DeleteMcpManagerConnectionResponse>(it) }
         return listOf(
             ContractSample("DeleteMcpManagerConnectionResponse#0", "{\"ok\":true}", decode),
         )
     }
 
-    private fun samples1076(): List<ContractSample> {
+    private fun samples1081(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMcpManagerConnectionResponse>(it) }
         return listOf(
             ContractSample("GetMcpManagerConnectionResponse#0", "{\"data\":{\"accessMode\":\"everyone\",\"agentVisibility\":\"x\",\"authFlavor\":\"x\",\"connectionDefaultPolicy\":\"auto\",\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"createdBy\":\"x\",\"customHeaderNames\":[],\"disabled\":true,\"displayName\":\"x\",\"exposeViaGateway\":true,\"httpUrl\":null,\"id\":\"x\",\"managedBy\":\"x\",\"oauthMetadata\":null,\"orgId\":\"x\",\"ownerUserId\":null,\"ownershipScope\":\"org\",\"rateCapPerMinute\":null,\"slug\":\"x\",\"toolsReviewedAt\":null,\"transport\":\"x\",\"updatedAt\":\"2026-01-01T00:00:00.000Z\"}}", decode),
@@ -18964,7 +19008,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1077(): List<ContractSample> {
+    private fun samples1082(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateMcpManagerConnectionRequest>(it) }
         return listOf(
             ContractSample("UpdateMcpManagerConnectionRequest#0", "{}", decode),
@@ -18977,14 +19021,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1078(): List<ContractSample> {
+    private fun samples1083(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateMcpManagerConnectionResponse>(it) }
         return listOf(
             ContractSample("UpdateMcpManagerConnectionResponse#0", "{\"ok\":true}", decode),
         )
     }
 
-    private fun samples1079(): List<ContractSample> {
+    private fun samples1084(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMcpManagerConnectionAccessResponse>(it) }
         return listOf(
             ContractSample("GetMcpManagerConnectionAccessResponse#0", "{\"data\":{\"mode\":\"everyone\",\"roleIds\":[],\"userIds\":[]}}", decode),
@@ -18993,7 +19037,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1080(): List<ContractSample> {
+    private fun samples1085(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetMcpManagerConnectionAccessRequest>(it) }
         return listOf(
             ContractSample("SetMcpManagerConnectionAccessRequest#0", "{\"mode\":\"everyone\"}", decode),
@@ -19002,7 +19046,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1081(): List<ContractSample> {
+    private fun samples1086(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetMcpManagerConnectionAccessResponse>(it) }
         return listOf(
             ContractSample("SetMcpManagerConnectionAccessResponse#0", "{\"data\":{\"mode\":\"everyone\",\"roleIds\":[],\"userIds\":[]}}", decode),
@@ -19011,7 +19055,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1082(): List<ContractSample> {
+    private fun samples1087(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListMcpManagerConnectionAuditResponse>(it) }
         return listOf(
             ContractSample("ListMcpManagerConnectionAuditResponse#0", "{\"data\":[]}", decode),
@@ -19019,21 +19063,21 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1083(): List<ContractSample> {
+    private fun samples1088(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DisableMcpManagerConnectionResponse>(it) }
         return listOf(
             ContractSample("DisableMcpManagerConnectionResponse#0", "{\"ok\":true}", decode),
         )
     }
 
-    private fun samples1084(): List<ContractSample> {
+    private fun samples1089(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<EnableMcpManagerConnectionResponse>(it) }
         return listOf(
             ContractSample("EnableMcpManagerConnectionResponse#0", "{\"ok\":true}", decode),
         )
     }
 
-    private fun samples1085(): List<ContractSample> {
+    private fun samples1090(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<StartMcpManagerOAuthRequest>(it) }
         return listOf(
             ContractSample("StartMcpManagerOAuthRequest#0", "{}", decode),
@@ -19041,14 +19085,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1086(): List<ContractSample> {
+    private fun samples1091(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<StartMcpManagerOAuthResponse>(it) }
         return listOf(
             ContractSample("StartMcpManagerOAuthResponse#0", "{\"authorizationUrl\":\"x\"}", decode),
         )
     }
 
-    private fun samples1087(): List<ContractSample> {
+    private fun samples1092(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListMcpManagerToolPoliciesResponse>(it) }
         return listOf(
             ContractSample("ListMcpManagerToolPoliciesResponse#0", "{\"data\":[]}", decode),
@@ -19064,7 +19108,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1088(): List<ContractSample> {
+    private fun samples1093(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetMcpManagerToolPolicyRequest>(it) }
         return listOf(
             ContractSample("SetMcpManagerToolPolicyRequest#0", "{\"toolName\":\"x\"}", decode),
@@ -19080,14 +19124,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1089(): List<ContractSample> {
+    private fun samples1094(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetMcpManagerToolPolicyResponse>(it) }
         return listOf(
             ContractSample("SetMcpManagerToolPolicyResponse#0", "{\"ok\":true}", decode),
         )
     }
 
-    private fun samples1090(): List<ContractSample> {
+    private fun samples1095(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetMcpManagerToolPoliciesRequest>(it) }
         return listOf(
             ContractSample("SetMcpManagerToolPoliciesRequest#0", "{\"decisions\":[]}", decode),
@@ -19097,14 +19141,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1091(): List<ContractSample> {
+    private fun samples1096(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetMcpManagerToolPoliciesResponse>(it) }
         return listOf(
             ContractSample("SetMcpManagerToolPoliciesResponse#0", "{\"count\":1,\"ok\":true}", decode),
         )
     }
 
-    private fun samples1092(): List<ContractSample> {
+    private fun samples1097(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<TestMcpManagerConnectionResponse>(it) }
         return listOf(
             ContractSample("TestMcpManagerConnectionResponse#0", "{\"durationMs\":1,\"ok\":true}", decode),
@@ -19119,14 +19163,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1093(): List<ContractSample> {
+    private fun samples1098(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<TestMcpManagerConnectionError503>(it) }
         return listOf(
             ContractSample("TestMcpManagerConnectionError503#0", "{\"durationMs\":1,\"error\":{\"code\":\"x\",\"message\":\"x\"},\"ok\":false}", decode),
         )
     }
 
-    private fun samples1094(): List<ContractSample> {
+    private fun samples1099(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListMcpManagerConnectionToolsResponse>(it) }
         return listOf(
             ContractSample("ListMcpManagerConnectionToolsResponse#0", "{\"data\":[]}", decode),
@@ -19156,7 +19200,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1095(): List<ContractSample> {
+    private fun samples1100(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListMcpManagerConnectionToolsResponse>(it) }
         return listOf(
             ContractSample("ListMcpManagerConnectionToolsResponse#24", "{\"data\":[{\"defaultDecisions\":{\"auto\":\"gate\",\"gate_all\":\"gate\",\"gate_writes\":\"auto\"},\"description\":\"x\",\"effectiveDecision\":\"deny\",\"name\":\"x\",\"readOnly\":true,\"source\":\"override\",\"unavailableReason\":\"x\"}]}", decode),
@@ -19186,14 +19230,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1096(): List<ContractSample> {
+    private fun samples1101(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListMcpManagerConnectionToolsResponse>(it) }
         return listOf(
             ContractSample("ListMcpManagerConnectionToolsResponse#48", "{\"data\":[{\"defaultDecisions\":{\"auto\":\"gate\",\"gate_all\":\"gate\",\"gate_writes\":\"gate\"},\"description\":\"x\",\"effectiveDecision\":\"deny\",\"name\":\"x\",\"readOnly\":true,\"source\":\"default\",\"unavailableReason\":\"x\"}]}", decode),
         )
     }
 
-    private fun samples1097(): List<ContractSample> {
+    private fun samples1102(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMcpManagerConnectionUsageResponse>(it) }
         return listOf(
             ContractSample("GetMcpManagerConnectionUsageResponse#0", "{\"data\":{\"bytesIn\":1,\"bytesOut\":1,\"calls\":1,\"errors\":1,\"p95LatencyMs\":1,\"topTools\":[],\"windowMs\":1}}", decode),
@@ -19201,28 +19245,28 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1098(): List<ContractSample> {
+    private fun samples1103(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RedeemMcpManagerOAuthHandoffRequest>(it) }
         return listOf(
             ContractSample("RedeemMcpManagerOAuthHandoffRequest#0", "{\"code\":\"x\",\"code_verifier\":\"x\"}", decode),
         )
     }
 
-    private fun samples1099(): List<ContractSample> {
+    private fun samples1104(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RedeemMcpManagerOAuthHandoffResponse>(it) }
         return listOf(
             ContractSample("RedeemMcpManagerOAuthHandoffResponse#0", "{\"data\":{\"connectionId\":\"x\"}}", decode),
         )
     }
 
-    private fun samples1100(): List<ContractSample> {
+    private fun samples1105(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ProbeMcpServerRequest>(it) }
         return listOf(
             ContractSample("ProbeMcpServerRequest#0", "{\"url\":\"x\"}", decode),
         )
     }
 
-    private fun samples1101(): List<ContractSample> {
+    private fun samples1106(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ProbeMcpServerResponse>(it) }
         return listOf(
             ContractSample("ProbeMcpServerResponse#0", "{\"data\":{\"callbackUrl\":\"x\",\"issuer\":null,\"mode\":\"none\",\"requiresClientSecret\":true,\"resource\":\"x\",\"scopes\":[]}}", decode),
@@ -19234,14 +19278,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1102(): List<ContractSample> {
+    private fun samples1107(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMcpConnectInfoResponse>(it) }
         return listOf(
             ContractSample("GetMcpConnectInfoResponse#0", "{\"data\":{\"baseUrl\":\"x\"}}", decode),
         )
     }
 
-    private fun samples1103(): List<ContractSample> {
+    private fun samples1108(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListMcpClientConnectionsResponse>(it) }
         return listOf(
             ContractSample("ListMcpClientConnectionsResponse#0", "{\"data\":[]}", decode),
@@ -19249,14 +19293,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1104(): List<ContractSample> {
+    private fun samples1109(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RevokeMcpClientConnectionResponse>(it) }
         return listOf(
             ContractSample("RevokeMcpClientConnectionResponse#0", "{\"data\":{\"revoked\":true}}", decode),
         )
     }
 
-    private fun samples1105(): List<ContractSample> {
+    private fun samples1110(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListNodeSessionsResponse>(it) }
         return listOf(
             ContractSample("ListNodeSessionsResponse#0", "{\"data\":{\"nextCursor\":null,\"sessions\":[]}}", decode),
@@ -19264,7 +19308,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1106(): List<ContractSample> {
+    private fun samples1111(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateNodeSessionRequest>(it) }
         return listOf(
             ContractSample("CreateNodeSessionRequest#0", "{\"model\":\"x\",\"prompt\":\"x\"}", decode),
@@ -19272,7 +19316,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1107(): List<ContractSample> {
+    private fun samples1112(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateNodeSessionResponse>(it) }
         return listOf(
             ContractSample("CreateNodeSessionResponse#0", "{\"data\":{\"agentId\":\"x\",\"atelier\":null,\"autonomy\":\"x\",\"branch\":null,\"claudeCode\":null,\"configKind\":\"x\",\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"cwdSubdir\":null,\"effort\":null,\"endedAt\":null,\"error\":null,\"finishWith\":null,\"folderName\":null,\"following\":true,\"id\":\"x\",\"importFrom\":null,\"importMode\":null,\"jobId\":null,\"lastSeq\":1,\"latestActivity\":null,\"level\":\"x\",\"model\":\"x\",\"muted\":true,\"nodeId\":null,\"ownerUserId\":\"x\",\"pendingCount\":1,\"prUrl\":null,\"prompt\":\"x\",\"pushed\":true,\"reasonCode\":null,\"repo\":null,\"resultSummary\":null,\"source\":\"x\",\"sourceMessageId\":null,\"sourceThreadId\":null,\"startedAt\":null,\"state\":\"x\",\"status\":\"x\",\"title\":\"x\",\"tokensCacheRead\":1,\"tokensCacheWrite1h\":1,\"tokensCacheWrite5m\":1,\"tokensIn\":1,\"tokensOut\":1,\"updatedAt\":\"2026-01-01T00:00:00.000Z\",\"waitingReason\":null,\"worktreePath\":null}}", decode),
@@ -19280,7 +19324,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1108(): List<ContractSample> {
+    private fun samples1113(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetNodeSessionResponse>(it) }
         return listOf(
             ContractSample("GetNodeSessionResponse#0", "{\"data\":{\"agentId\":\"x\",\"atelier\":null,\"autonomy\":\"x\",\"branch\":null,\"claudeCode\":null,\"configKind\":\"x\",\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"cwdSubdir\":null,\"effort\":null,\"endedAt\":null,\"error\":null,\"finishWith\":null,\"folderName\":null,\"following\":true,\"id\":\"x\",\"importFrom\":null,\"importMode\":null,\"jobId\":null,\"lastSeq\":1,\"latestActivity\":null,\"level\":\"x\",\"model\":\"x\",\"muted\":true,\"nodeId\":null,\"ownerUserId\":\"x\",\"pendingCount\":1,\"prUrl\":null,\"prompt\":\"x\",\"pushed\":true,\"reasonCode\":null,\"repo\":null,\"resultSummary\":null,\"source\":\"x\",\"sourceMessageId\":null,\"sourceThreadId\":null,\"startedAt\":null,\"state\":\"x\",\"status\":\"x\",\"title\":\"x\",\"tokensCacheRead\":1,\"tokensCacheWrite1h\":1,\"tokensCacheWrite5m\":1,\"tokensIn\":1,\"tokensOut\":1,\"updatedAt\":\"2026-01-01T00:00:00.000Z\",\"waitingReason\":null,\"worktreePath\":null}}", decode),
@@ -19288,7 +19332,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1109(): List<ContractSample> {
+    private fun samples1114(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendNodeSessionCommandRequest>(it) }
         return listOf(
             ContractSample("SendNodeSessionCommandRequest#0", "{\"payload\":{\"text\":\"x\"},\"type\":\"message\"}", decode),
@@ -19314,7 +19358,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1110(): List<ContractSample> {
+    private fun samples1115(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendNodeSessionCommandResponse>(it) }
         return listOf(
             ContractSample("SendNodeSessionCommandResponse#0", "{\"data\":{\"commandId\":\"x\",\"seq\":1}}", decode),
@@ -19322,7 +19366,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1111(): List<ContractSample> {
+    private fun samples1116(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListNodeSessionEventsResponse>(it) }
         return listOf(
             ContractSample("ListNodeSessionEventsResponse#0", "{\"data\":{\"events\":[],\"lastSeq\":1}}", decode),
@@ -19330,7 +19374,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1112(): List<ContractSample> {
+    private fun samples1117(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SearchMentionsResponse>(it) }
         return listOf(
             ContractSample("SearchMentionsResponse#0", "{\"data\":[]}", decode),
@@ -19338,7 +19382,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1113(): List<ContractSample> {
+    private fun samples1118(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListMembersResponse>(it) }
         return listOf(
             ContractSample("ListMembersResponse#0", "{\"data\":[]}", decode),
@@ -19346,7 +19390,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1114(): List<ContractSample> {
+    private fun samples1119(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListMyNodesResponse>(it) }
         return listOf(
             ContractSample("ListMyNodesResponse#0", "{\"data\":{\"nodes\":[],\"queuedJobs\":1}}", decode),
@@ -19368,21 +19412,21 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1115(): List<ContractSample> {
+    private fun samples1120(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RevokeComputerResponse>(it) }
         return listOf(
             ContractSample("RevokeComputerResponse#0", "{\"data\":{\"id\":\"x\",\"revoked\":true}}", decode),
         )
     }
 
-    private fun samples1116(): List<ContractSample> {
+    private fun samples1121(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetBadgeResponse>(it) }
         return listOf(
             ContractSample("GetBadgeResponse#0", "{\"data\":{\"count\":1}}", decode),
         )
     }
 
-    private fun samples1117(): List<ContractSample> {
+    private fun samples1122(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SyncBadgeRequest>(it) }
         return listOf(
             ContractSample("SyncBadgeRequest#0", "{\"settle\":[]}", decode),
@@ -19390,7 +19434,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1118(): List<ContractSample> {
+    private fun samples1123(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SyncBadgeResponse>(it) }
         return listOf(
             ContractSample("SyncBadgeResponse#0", "{\"data\":{\"count\":1,\"settled\":[]}}", decode),
@@ -19398,7 +19442,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1119(): List<ContractSample> {
+    private fun samples1124(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetNotificationConversationsResponse>(it) }
         return listOf(
             ContractSample("GetNotificationConversationsResponse#0", "{\"data\":{\"allPosts\":[],\"muted\":[]}}", decode),
@@ -19406,7 +19450,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1120(): List<ContractSample> {
+    private fun samples1125(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetOnCallResponse>(it) }
         return listOf(
             ContractSample("GetOnCallResponse#0", "{\"data\":{\"canEdit\":true,\"members\":[],\"onCall\":[],\"source\":\"list\"}}", decode),
@@ -19416,7 +19460,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1121(): List<ContractSample> {
+    private fun samples1126(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetOnCallRequest>(it) }
         return listOf(
             ContractSample("SetOnCallRequest#0", "{\"userIds\":[]}", decode),
@@ -19424,7 +19468,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1122(): List<ContractSample> {
+    private fun samples1127(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetOnCallResponse>(it) }
         return listOf(
             ContractSample("SetOnCallResponse#0", "{\"data\":{\"canEdit\":true,\"members\":[],\"onCall\":[],\"source\":\"list\"}}", decode),
@@ -19434,7 +19478,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1123(): List<ContractSample> {
+    private fun samples1128(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<PostNotificationReceiptRequest>(it) }
         return listOf(
             ContractSample("PostNotificationReceiptRequest#0", "{\"notificationId\":\"00000000-0000-4000-8000-000000000000\",\"outcome\":\"received\"}", decode),
@@ -19456,7 +19500,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1124(): List<ContractSample> {
+    private fun samples1129(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<PostNotificationReceiptResponse>(it) }
         return listOf(
             ContractSample("PostNotificationReceiptResponse#0", "{\"data\":{\"notificationId\":\"x\",\"outcome\":\"received\"}}", decode),
@@ -19465,7 +19509,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1125(): List<ContractSample> {
+    private fun samples1130(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetNotificationSettingsResponse>(it) }
         return listOf(
             ContractSample("GetNotificationSettingsResponse#0", "{\"data\":{\"approvalReminder\":\"daily\",\"channels\":[],\"defaults\":{},\"digestCadence\":\"immediate\",\"grid\":{},\"groups\":[],\"kindModes\":{},\"mutedGroups\":[],\"sections\":[],\"workHours\":{\"days\":[],\"end\":\"x\",\"explicit\":true,\"quiet\":true,\"start\":\"x\",\"timezone\":\"x\",\"timezoneSource\":\"user\"}}}", decode),
@@ -19495,7 +19539,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1126(): List<ContractSample> {
+    private fun samples1131(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetNotificationSettingsResponse>(it) }
         return listOf(
             ContractSample("GetNotificationSettingsResponse#24", "{\"data\":{\"approvalReminder\":\"weekly\",\"channels\":[\"x\"],\"defaults\":{\"key\":{\"key\":true}},\"digestCadence\":\"immediate\",\"grid\":{\"key\":{\"key\":true}},\"groups\":[{\"id\":\"x\",\"label\":\"x\",\"labelKey\":\"x\"}],\"kindModes\":{\"key\":\"interrupt\"},\"mutedGroups\":[\"x\"],\"sections\":[{\"groups\":[\"x\"],\"id\":\"x\",\"label\":\"x\",\"labelKey\":\"x\"}],\"workHours\":{\"days\":[1],\"end\":\"x\",\"explicit\":true,\"quiet\":true,\"start\":\"x\",\"timezone\":\"x\",\"timezoneSource\":\"org\"}}}", decode),
@@ -19525,7 +19569,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1127(): List<ContractSample> {
+    private fun samples1132(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetNotificationSettingsResponse>(it) }
         return listOf(
             ContractSample("GetNotificationSettingsResponse#48", "{\"data\":{\"approvalReminder\":\"daily\",\"channels\":[\"x\"],\"defaults\":{\"key\":{\"key\":true}},\"digestCadence\":\"immediate\",\"grid\":{\"key\":{\"key\":true}},\"groups\":[{\"id\":\"x\",\"label\":\"x\",\"labelKey\":\"x\"}],\"kindModes\":{\"key\":\"off\"},\"mutedGroups\":[\"x\"],\"sections\":[{\"groups\":[\"x\"],\"id\":\"x\",\"label\":\"x\",\"labelKey\":\"x\"}],\"workHours\":{\"days\":[1],\"end\":\"x\",\"explicit\":true,\"quiet\":true,\"start\":\"x\",\"timezone\":\"x\",\"timezoneSource\":\"unknown\"}}}", decode),
@@ -19555,7 +19599,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1128(): List<ContractSample> {
+    private fun samples1133(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetNotificationSettingsResponse>(it) }
         return listOf(
             ContractSample("GetNotificationSettingsResponse#72", "{\"data\":{\"approvalReminder\":\"weekly\",\"channels\":[\"x\"],\"defaults\":{\"key\":{\"key\":true}},\"digestCadence\":\"daily\",\"grid\":{\"key\":{\"key\":true}},\"groups\":[{\"id\":\"x\",\"label\":\"x\",\"labelKey\":\"x\"}],\"kindModes\":{\"key\":\"interrupt\"},\"mutedGroups\":[\"x\"],\"sections\":[{\"groups\":[\"x\"],\"id\":\"x\",\"label\":\"x\",\"labelKey\":\"x\"}],\"workHours\":{\"days\":[1],\"end\":\"x\",\"explicit\":true,\"quiet\":true,\"start\":\"x\",\"timezone\":\"x\",\"timezoneSource\":\"unknown\"}}}", decode),
@@ -19585,7 +19629,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1129(): List<ContractSample> {
+    private fun samples1134(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetNotificationSettingsResponse>(it) }
         return listOf(
             ContractSample("GetNotificationSettingsResponse#96", "{\"data\":{\"approvalReminder\":\"off\",\"channels\":[\"x\"],\"defaults\":{\"key\":{\"key\":true}},\"digestCadence\":\"immediate\",\"grid\":{\"key\":{\"key\":true}},\"groups\":[{\"id\":\"x\",\"label\":\"x\",\"labelKey\":\"x\"}],\"kindModes\":{\"key\":\"off\"},\"mutedGroups\":[\"x\"],\"sections\":[{\"groups\":[\"x\"],\"id\":\"x\",\"label\":\"x\",\"labelKey\":\"x\"}],\"workHours\":{\"days\":[1],\"end\":\"x\",\"explicit\":true,\"quiet\":true,\"start\":\"x\",\"timezone\":\"x\",\"timezoneSource\":\"unknown\"}}}", decode),
@@ -19615,7 +19659,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1130(): List<ContractSample> {
+    private fun samples1135(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetNotificationSettingsResponse>(it) }
         return listOf(
             ContractSample("GetNotificationSettingsResponse#120", "{\"data\":{\"approvalReminder\":\"every_3_days\",\"channels\":[\"x\"],\"defaults\":{\"key\":{\"key\":true}},\"digestCadence\":\"off\",\"grid\":{\"key\":{\"key\":true}},\"groups\":[{\"id\":\"x\",\"label\":\"x\",\"labelKey\":\"x\"}],\"kindModes\":{\"key\":\"off\"},\"mutedGroups\":[\"x\"],\"sections\":[{\"groups\":[\"x\"],\"id\":\"x\",\"label\":\"x\",\"labelKey\":\"x\"}],\"workHours\":{\"days\":[1],\"end\":\"x\",\"explicit\":true,\"quiet\":true,\"start\":\"x\",\"timezone\":\"x\",\"timezoneSource\":\"unknown\"}}}", decode),
@@ -19645,14 +19689,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1131(): List<ContractSample> {
+    private fun samples1136(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetNotificationSettingsResponse>(it) }
         return listOf(
             ContractSample("GetNotificationSettingsResponse#144", "{\"data\":{\"approvalReminder\":\"off\",\"channels\":[\"x\"],\"defaults\":{\"key\":{\"key\":true}},\"digestCadence\":\"off\",\"grid\":{\"key\":{\"key\":true}},\"groups\":[{\"id\":\"x\",\"label\":\"x\",\"labelKey\":\"x\"}],\"kindModes\":{\"key\":\"off\"},\"mutedGroups\":[\"x\"],\"sections\":[{\"groups\":[\"x\"],\"id\":\"x\",\"label\":\"x\",\"labelKey\":\"x\"}],\"workHours\":{\"days\":[1],\"end\":\"x\",\"explicit\":true,\"quiet\":true,\"start\":\"x\",\"timezone\":\"x\",\"timezoneSource\":\"unknown\"}}}", decode),
         )
     }
 
-    private fun samples1132(): List<ContractSample> {
+    private fun samples1137(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateNotificationSettingsRequest>(it) }
         return listOf(
             ContractSample("UpdateNotificationSettingsRequest#0", "{}", decode),
@@ -19675,7 +19719,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1133(): List<ContractSample> {
+    private fun samples1138(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateNotificationSettingsResponse>(it) }
         return listOf(
             ContractSample("UpdateNotificationSettingsResponse#0", "{\"data\":{\"approvalReminder\":\"daily\",\"channels\":[],\"defaults\":{},\"digestCadence\":\"immediate\",\"grid\":{},\"groups\":[],\"kindModes\":{},\"mutedGroups\":[],\"sections\":[],\"workHours\":{\"days\":[],\"end\":\"x\",\"explicit\":true,\"quiet\":true,\"start\":\"x\",\"timezone\":\"x\",\"timezoneSource\":\"user\"}}}", decode),
@@ -19705,7 +19749,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1134(): List<ContractSample> {
+    private fun samples1139(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateNotificationSettingsResponse>(it) }
         return listOf(
             ContractSample("UpdateNotificationSettingsResponse#24", "{\"data\":{\"approvalReminder\":\"weekly\",\"channels\":[\"x\"],\"defaults\":{\"key\":{\"key\":true}},\"digestCadence\":\"immediate\",\"grid\":{\"key\":{\"key\":true}},\"groups\":[{\"id\":\"x\",\"label\":\"x\",\"labelKey\":\"x\"}],\"kindModes\":{\"key\":\"interrupt\"},\"mutedGroups\":[\"x\"],\"sections\":[{\"groups\":[\"x\"],\"id\":\"x\",\"label\":\"x\",\"labelKey\":\"x\"}],\"workHours\":{\"days\":[1],\"end\":\"x\",\"explicit\":true,\"quiet\":true,\"start\":\"x\",\"timezone\":\"x\",\"timezoneSource\":\"org\"}}}", decode),
@@ -19735,7 +19779,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1135(): List<ContractSample> {
+    private fun samples1140(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateNotificationSettingsResponse>(it) }
         return listOf(
             ContractSample("UpdateNotificationSettingsResponse#48", "{\"data\":{\"approvalReminder\":\"daily\",\"channels\":[\"x\"],\"defaults\":{\"key\":{\"key\":true}},\"digestCadence\":\"immediate\",\"grid\":{\"key\":{\"key\":true}},\"groups\":[{\"id\":\"x\",\"label\":\"x\",\"labelKey\":\"x\"}],\"kindModes\":{\"key\":\"off\"},\"mutedGroups\":[\"x\"],\"sections\":[{\"groups\":[\"x\"],\"id\":\"x\",\"label\":\"x\",\"labelKey\":\"x\"}],\"workHours\":{\"days\":[1],\"end\":\"x\",\"explicit\":true,\"quiet\":true,\"start\":\"x\",\"timezone\":\"x\",\"timezoneSource\":\"unknown\"}}}", decode),
@@ -19765,7 +19809,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1136(): List<ContractSample> {
+    private fun samples1141(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateNotificationSettingsResponse>(it) }
         return listOf(
             ContractSample("UpdateNotificationSettingsResponse#72", "{\"data\":{\"approvalReminder\":\"weekly\",\"channels\":[\"x\"],\"defaults\":{\"key\":{\"key\":true}},\"digestCadence\":\"daily\",\"grid\":{\"key\":{\"key\":true}},\"groups\":[{\"id\":\"x\",\"label\":\"x\",\"labelKey\":\"x\"}],\"kindModes\":{\"key\":\"interrupt\"},\"mutedGroups\":[\"x\"],\"sections\":[{\"groups\":[\"x\"],\"id\":\"x\",\"label\":\"x\",\"labelKey\":\"x\"}],\"workHours\":{\"days\":[1],\"end\":\"x\",\"explicit\":true,\"quiet\":true,\"start\":\"x\",\"timezone\":\"x\",\"timezoneSource\":\"unknown\"}}}", decode),
@@ -19795,7 +19839,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1137(): List<ContractSample> {
+    private fun samples1142(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateNotificationSettingsResponse>(it) }
         return listOf(
             ContractSample("UpdateNotificationSettingsResponse#96", "{\"data\":{\"approvalReminder\":\"off\",\"channels\":[\"x\"],\"defaults\":{\"key\":{\"key\":true}},\"digestCadence\":\"immediate\",\"grid\":{\"key\":{\"key\":true}},\"groups\":[{\"id\":\"x\",\"label\":\"x\",\"labelKey\":\"x\"}],\"kindModes\":{\"key\":\"off\"},\"mutedGroups\":[\"x\"],\"sections\":[{\"groups\":[\"x\"],\"id\":\"x\",\"label\":\"x\",\"labelKey\":\"x\"}],\"workHours\":{\"days\":[1],\"end\":\"x\",\"explicit\":true,\"quiet\":true,\"start\":\"x\",\"timezone\":\"x\",\"timezoneSource\":\"unknown\"}}}", decode),
@@ -19825,7 +19869,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1138(): List<ContractSample> {
+    private fun samples1143(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateNotificationSettingsResponse>(it) }
         return listOf(
             ContractSample("UpdateNotificationSettingsResponse#120", "{\"data\":{\"approvalReminder\":\"every_3_days\",\"channels\":[\"x\"],\"defaults\":{\"key\":{\"key\":true}},\"digestCadence\":\"off\",\"grid\":{\"key\":{\"key\":true}},\"groups\":[{\"id\":\"x\",\"label\":\"x\",\"labelKey\":\"x\"}],\"kindModes\":{\"key\":\"off\"},\"mutedGroups\":[\"x\"],\"sections\":[{\"groups\":[\"x\"],\"id\":\"x\",\"label\":\"x\",\"labelKey\":\"x\"}],\"workHours\":{\"days\":[1],\"end\":\"x\",\"explicit\":true,\"quiet\":true,\"start\":\"x\",\"timezone\":\"x\",\"timezoneSource\":\"unknown\"}}}", decode),
@@ -19855,14 +19899,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1139(): List<ContractSample> {
+    private fun samples1144(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateNotificationSettingsResponse>(it) }
         return listOf(
             ContractSample("UpdateNotificationSettingsResponse#144", "{\"data\":{\"approvalReminder\":\"off\",\"channels\":[\"x\"],\"defaults\":{\"key\":{\"key\":true}},\"digestCadence\":\"off\",\"grid\":{\"key\":{\"key\":true}},\"groups\":[{\"id\":\"x\",\"label\":\"x\",\"labelKey\":\"x\"}],\"kindModes\":{\"key\":\"off\"},\"mutedGroups\":[\"x\"],\"sections\":[{\"groups\":[\"x\"],\"id\":\"x\",\"label\":\"x\",\"labelKey\":\"x\"}],\"workHours\":{\"days\":[1],\"end\":\"x\",\"explicit\":true,\"quiet\":true,\"start\":\"x\",\"timezone\":\"x\",\"timezoneSource\":\"unknown\"}}}", decode),
         )
     }
 
-    private fun samples1140(): List<ContractSample> {
+    private fun samples1145(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetOrgResponse>(it) }
         return listOf(
             ContractSample("GetOrgResponse#0", "{\"data\":{\"businessHours\":null,\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"defaultLocale\":\"x\",\"demo\":true,\"id\":\"x\",\"name\":\"x\",\"settings\":{},\"slug\":\"x\",\"timezone\":\"x\",\"updateChecksEnabled\":true,\"updatedAt\":\"2026-01-01T00:00:00.000Z\"}}", decode),
@@ -19870,7 +19914,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1141(): List<ContractSample> {
+    private fun samples1146(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateOrgRequest>(it) }
         return listOf(
             ContractSample("UpdateOrgRequest#0", "{}", decode),
@@ -19880,7 +19924,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1142(): List<ContractSample> {
+    private fun samples1147(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateOrgResponse>(it) }
         return listOf(
             ContractSample("UpdateOrgResponse#0", "{\"data\":{\"businessHours\":null,\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"defaultLocale\":\"x\",\"demo\":true,\"id\":\"x\",\"name\":\"x\",\"settings\":{},\"slug\":\"x\",\"timezone\":\"x\",\"updateChecksEnabled\":true,\"updatedAt\":\"2026-01-01T00:00:00.000Z\"}}", decode),
@@ -19888,7 +19932,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1143(): List<ContractSample> {
+    private fun samples1148(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListOrgAppsResponse>(it) }
         return listOf(
             ContractSample("ListOrgAppsResponse#0", "{\"data\":[]}", decode),
@@ -19897,7 +19941,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1144(): List<ContractSample> {
+    private fun samples1149(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetOrgAppAccessRequest>(it) }
         return listOf(
             ContractSample("SetOrgAppAccessRequest#0", "{\"mode\":\"everyone\"}", decode),
@@ -19906,7 +19950,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1145(): List<ContractSample> {
+    private fun samples1150(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetOrgAppAccessResponse>(it) }
         return listOf(
             ContractSample("SetOrgAppAccessResponse#0", "{\"data\":{\"accessMode\":\"x\",\"name\":\"x\",\"principals\":{\"roleIds\":[],\"userIds\":[]},\"status\":\"x\"}}", decode),
@@ -19914,7 +19958,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1146(): List<ContractSample> {
+    private fun samples1151(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DisableOrgAppResponse>(it) }
         return listOf(
             ContractSample("DisableOrgAppResponse#0", "{\"data\":{\"accessMode\":\"x\",\"name\":\"x\",\"principals\":{\"roleIds\":[],\"userIds\":[]},\"status\":\"x\"}}", decode),
@@ -19922,7 +19966,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1147(): List<ContractSample> {
+    private fun samples1152(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<EnableOrgAppResponse>(it) }
         return listOf(
             ContractSample("EnableOrgAppResponse#0", "{\"data\":{\"accessMode\":\"x\",\"name\":\"x\",\"principals\":{\"roleIds\":[],\"userIds\":[]},\"status\":\"x\"}}", decode),
@@ -19930,7 +19974,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1148(): List<ContractSample> {
+    private fun samples1153(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RemoveOrgAppResponse>(it) }
         return listOf(
             ContractSample("RemoveOrgAppResponse#0", "{\"data\":{\"accessMode\":\"x\",\"name\":\"x\",\"principals\":{\"roleIds\":[],\"userIds\":[]},\"status\":\"x\"}}", decode),
@@ -19938,7 +19982,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1149(): List<ContractSample> {
+    private fun samples1154(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListOrgExportsResponse>(it) }
         return listOf(
             ContractSample("ListOrgExportsResponse#0", "{\"data\":[]}", decode),
@@ -19947,42 +19991,42 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1150(): List<ContractSample> {
+    private fun samples1155(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<StartOrgExportResponse>(it) }
         return listOf(
             ContractSample("StartOrgExportResponse#0", "{\"data\":{\"id\":\"x\",\"status\":\"x\"}}", decode),
         )
     }
 
-    private fun samples1151(): List<ContractSample> {
+    private fun samples1156(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetOrgExportDownloadResponse>(it) }
         return listOf(
             ContractSample("GetOrgExportDownloadResponse#0", "{\"data\":{\"delivery\":\"x\",\"expiresInSec\":1,\"url\":\"x\"}}", decode),
         )
     }
 
-    private fun samples1152(): List<ContractSample> {
+    private fun samples1157(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMediaAnalysisSettingsResponse>(it) }
         return listOf(
             ContractSample("GetMediaAnalysisSettingsResponse#0", "{\"data\":{\"mail\":{\"image\":true,\"video\":true},\"tickets\":{\"image\":true,\"video\":true}}}", decode),
         )
     }
 
-    private fun samples1153(): List<ContractSample> {
+    private fun samples1158(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetMediaAnalysisSettingsRequest>(it) }
         return listOf(
             ContractSample("SetMediaAnalysisSettingsRequest#0", "{\"mail\":{\"image\":true,\"video\":true},\"tickets\":{\"image\":true,\"video\":true}}", decode),
         )
     }
 
-    private fun samples1154(): List<ContractSample> {
+    private fun samples1159(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetMediaAnalysisSettingsResponse>(it) }
         return listOf(
             ContractSample("SetMediaAnalysisSettingsResponse#0", "{\"data\":{\"mail\":{\"image\":true,\"video\":true},\"tickets\":{\"image\":true,\"video\":true}}}", decode),
         )
     }
 
-    private fun samples1155(): List<ContractSample> {
+    private fun samples1160(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetOrgUsageResponse>(it) }
         return listOf(
             ContractSample("GetOrgUsageResponse#0", "{\"data\":{\"appBridgeCallsToday\":{\"limit\":null,\"used\":1},\"appCpuMsToday\":{\"limit\":null,\"used\":1},\"appRunsToday\":{\"limit\":null,\"used\":1},\"jobsThisHour\":{\"limit\":null,\"used\":1},\"mailboxes\":{\"limit\":null,\"used\":1},\"seats\":{\"limit\":null,\"used\":1},\"storageEstimate\":null,\"storageGb\":{\"limit\":null,\"used\":1}}}", decode),
@@ -19990,7 +20034,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1156(): List<ContractSample> {
+    private fun samples1161(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListProjectsResponse>(it) }
         return listOf(
             ContractSample("ListProjectsResponse#0", "{\"data\":{\"items\":[],\"nextCursor\":null}}", decode),
@@ -19998,7 +20042,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1157(): List<ContractSample> {
+    private fun samples1162(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateProjectRequest>(it) }
         return listOf(
             ContractSample("CreateProjectRequest#0", "{\"name\":\"x\"}", decode),
@@ -20006,7 +20050,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1158(): List<ContractSample> {
+    private fun samples1163(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateProjectResponse>(it) }
         return listOf(
             ContractSample("CreateProjectResponse#0", "{\"data\":{\"archivedAt\":null,\"checklistOnCards\":true,\"color\":null,\"createdAt\":\"x\",\"description\":null,\"fields\":[],\"group\":null,\"icon\":null,\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":null,\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[],\"taskCount\":1,\"updatedAt\":\"x\",\"validationLevels\":[]}}", decode),
@@ -20036,7 +20080,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1159(): List<ContractSample> {
+    private fun samples1164(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateProjectResponse>(it) }
         return listOf(
             ContractSample("CreateProjectResponse#24", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"number\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"amount\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -20066,7 +20110,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1160(): List<ContractSample> {
+    private fun samples1165(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateProjectResponse>(it) }
         return listOf(
             ContractSample("CreateProjectResponse#48", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"date\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -20096,7 +20140,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1161(): List<ContractSample> {
+    private fun samples1166(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateProjectResponse>(it) }
         return listOf(
             ContractSample("CreateProjectResponse#72", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"number\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -20126,7 +20170,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1162(): List<ContractSample> {
+    private fun samples1167(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateProjectResponse>(it) }
         return listOf(
             ContractSample("CreateProjectResponse#96", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"lookup\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -20156,7 +20200,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1163(): List<ContractSample> {
+    private fun samples1168(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateProjectResponse>(it) }
         return listOf(
             ContractSample("CreateProjectResponse#120", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"months\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -20186,7 +20230,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1164(): List<ContractSample> {
+    private fun samples1169(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateProjectResponse>(it) }
         return listOf(
             ContractSample("CreateProjectResponse#144", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"months\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -20216,7 +20260,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1165(): List<ContractSample> {
+    private fun samples1170(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateProjectResponse>(it) }
         return listOf(
             ContractSample("CreateProjectResponse#168", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"number\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"person\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -20246,7 +20290,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1166(): List<ContractSample> {
+    private fun samples1171(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateProjectResponse>(it) }
         return listOf(
             ContractSample("CreateProjectResponse#192", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"person\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -20269,7 +20313,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1167(): List<ContractSample> {
+    private fun samples1172(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListInvolvedTasksResponse>(it) }
         return listOf(
             ContractSample("ListInvolvedTasksResponse#0", "{\"data\":{\"days\":1,\"items\":[],\"totalCount\":1}}", decode),
@@ -20299,7 +20343,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1168(): List<ContractSample> {
+    private fun samples1173(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListInvolvedTasksResponse>(it) }
         return listOf(
             ContractSample("ListInvolvedTasksResponse#24", "{\"data\":{\"days\":1,\"items\":[{\"assigneeId\":\"x\",\"assigneeName\":\"x\",\"dueDate\":\"x\",\"id\":\"x\",\"involvement\":{\"actorName\":\"x\",\"assigneeName\":\"x\",\"at\":\"x\",\"fields\":[\"x\"],\"kind\":\"mentioned\",\"projectName\":\"x\",\"statusLabel\":\"x\",\"summary\":\"x\",\"viaAgent\":true},\"involvementKinds\":[\"assigned_self\"],\"isMilestone\":true,\"key\":\"x\",\"priority\":\"x\",\"projectId\":\"x\",\"projectKey\":\"x\",\"projectName\":\"x\",\"realTotalMinutes\":1,\"release\":\"x\",\"statusId\":\"x\",\"statusLabel\":\"x\",\"statusTerminal\":true,\"threadId\":\"x\",\"timeboxMinutes\":1,\"title\":\"x\",\"updatedAt\":\"x\"}],\"totalCount\":1}}", decode),
@@ -20329,7 +20373,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1169(): List<ContractSample> {
+    private fun samples1174(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListInvolvedTasksResponse>(it) }
         return listOf(
             ContractSample("ListInvolvedTasksResponse#48", "{\"data\":{\"days\":1,\"items\":[{\"assigneeId\":\"x\",\"assigneeName\":\"x\",\"dueDate\":\"x\",\"id\":\"x\",\"involvement\":{\"actorName\":\"x\",\"assigneeName\":\"x\",\"at\":\"x\",\"fields\":[\"x\"],\"kind\":\"assigned_self\",\"projectName\":\"x\",\"statusLabel\":\"x\",\"summary\":\"x\",\"viaAgent\":true},\"involvementKinds\":[\"edited\"],\"isMilestone\":true,\"key\":\"x\",\"priority\":\"x\",\"projectId\":\"x\",\"projectKey\":\"x\",\"projectName\":\"x\",\"realTotalMinutes\":1,\"release\":\"x\",\"statusId\":\"x\",\"statusLabel\":\"x\",\"statusTerminal\":true,\"threadId\":\"x\",\"timeboxMinutes\":1,\"title\":\"x\",\"updatedAt\":\"x\"}],\"totalCount\":1}}", decode),
@@ -20359,7 +20403,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1170(): List<ContractSample> {
+    private fun samples1175(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListInvolvedTasksResponse>(it) }
         return listOf(
             ContractSample("ListInvolvedTasksResponse#72", "{\"data\":{\"days\":1,\"items\":[{\"assigneeId\":\"x\",\"assigneeName\":\"x\",\"dueDate\":\"x\",\"id\":\"x\",\"involvement\":{\"actorName\":\"x\",\"assigneeName\":\"x\",\"at\":\"x\",\"fields\":[\"x\"],\"kind\":\"moved_project\",\"projectName\":\"x\",\"statusLabel\":\"x\",\"summary\":\"x\",\"viaAgent\":true},\"involvementKinds\":[\"mentioned\"],\"isMilestone\":true,\"key\":\"x\",\"priority\":\"x\",\"projectId\":\"x\",\"projectKey\":\"x\",\"projectName\":\"x\",\"realTotalMinutes\":1,\"release\":\"x\",\"statusId\":\"x\",\"statusLabel\":\"x\",\"statusTerminal\":true,\"threadId\":\"x\",\"timeboxMinutes\":1,\"title\":\"x\",\"updatedAt\":\"x\"}],\"totalCount\":1}}", decode),
@@ -20389,7 +20433,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1171(): List<ContractSample> {
+    private fun samples1176(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListInvolvedTasksResponse>(it) }
         return listOf(
             ContractSample("ListInvolvedTasksResponse#96", "{\"data\":{\"days\":1,\"items\":[{\"assigneeId\":\"x\",\"assigneeName\":\"x\",\"dueDate\":\"x\",\"id\":\"x\",\"involvement\":{\"actorName\":\"x\",\"assigneeName\":\"x\",\"at\":\"x\",\"fields\":[\"x\"],\"kind\":\"assigned_by\",\"projectName\":\"x\",\"statusLabel\":\"x\",\"summary\":\"x\",\"viaAgent\":true},\"involvementKinds\":[\"unassigned\"],\"isMilestone\":true,\"key\":\"x\",\"priority\":\"x\",\"projectId\":\"x\",\"projectKey\":\"x\",\"projectName\":\"x\",\"realTotalMinutes\":1,\"release\":\"x\",\"statusId\":\"x\",\"statusLabel\":\"x\",\"statusTerminal\":true,\"threadId\":\"x\",\"timeboxMinutes\":1,\"title\":\"x\",\"updatedAt\":\"x\"}],\"totalCount\":1}}", decode),
@@ -20419,7 +20463,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1172(): List<ContractSample> {
+    private fun samples1177(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListInvolvedTasksResponse>(it) }
         return listOf(
             ContractSample("ListInvolvedTasksResponse#120", "{\"data\":{\"days\":1,\"items\":[{\"assigneeId\":\"x\",\"assigneeName\":\"x\",\"dueDate\":\"x\",\"id\":\"x\",\"involvement\":{\"actorName\":\"x\",\"assigneeName\":\"x\",\"at\":\"x\",\"fields\":[\"x\"],\"kind\":\"assignee\",\"projectName\":\"x\",\"statusLabel\":\"x\",\"summary\":\"x\",\"viaAgent\":true},\"involvementKinds\":[\"created\"],\"isMilestone\":true,\"key\":\"x\",\"priority\":\"x\",\"projectId\":\"x\",\"projectKey\":\"x\",\"projectName\":\"x\",\"realTotalMinutes\":1,\"release\":\"x\",\"statusId\":\"x\",\"statusLabel\":\"x\",\"statusTerminal\":true,\"threadId\":\"x\",\"timeboxMinutes\":1,\"title\":\"x\",\"updatedAt\":\"x\"}],\"totalCount\":1}}", decode),
@@ -20427,7 +20471,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1173(): List<ContractSample> {
+    private fun samples1178(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListProjectReleasesResponse>(it) }
         return listOf(
             ContractSample("ListProjectReleasesResponse#0", "{\"data\":[]}", decode),
@@ -20435,7 +20479,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1174(): List<ContractSample> {
+    private fun samples1179(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectResponse>(it) }
         return listOf(
             ContractSample("GetProjectResponse#0", "{\"data\":{\"archivedAt\":null,\"checklistOnCards\":true,\"color\":null,\"createdAt\":\"x\",\"description\":null,\"fields\":[],\"group\":null,\"icon\":null,\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":null,\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[],\"taskCount\":1,\"updatedAt\":\"x\",\"validationLevels\":[]}}", decode),
@@ -20465,7 +20509,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1175(): List<ContractSample> {
+    private fun samples1180(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectResponse>(it) }
         return listOf(
             ContractSample("GetProjectResponse#24", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"number\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"amount\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -20495,7 +20539,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1176(): List<ContractSample> {
+    private fun samples1181(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectResponse>(it) }
         return listOf(
             ContractSample("GetProjectResponse#48", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"date\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -20525,7 +20569,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1177(): List<ContractSample> {
+    private fun samples1182(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectResponse>(it) }
         return listOf(
             ContractSample("GetProjectResponse#72", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"number\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -20555,7 +20599,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1178(): List<ContractSample> {
+    private fun samples1183(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectResponse>(it) }
         return listOf(
             ContractSample("GetProjectResponse#96", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"lookup\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -20585,7 +20629,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1179(): List<ContractSample> {
+    private fun samples1184(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectResponse>(it) }
         return listOf(
             ContractSample("GetProjectResponse#120", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"months\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -20615,7 +20659,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1180(): List<ContractSample> {
+    private fun samples1185(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectResponse>(it) }
         return listOf(
             ContractSample("GetProjectResponse#144", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"months\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -20645,7 +20689,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1181(): List<ContractSample> {
+    private fun samples1186(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectResponse>(it) }
         return listOf(
             ContractSample("GetProjectResponse#168", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"number\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"person\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -20675,7 +20719,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1182(): List<ContractSample> {
+    private fun samples1187(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectResponse>(it) }
         return listOf(
             ContractSample("GetProjectResponse#192", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"person\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -20698,7 +20742,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1183(): List<ContractSample> {
+    private fun samples1188(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateProjectRequest>(it) }
         return listOf(
             ContractSample("UpdateProjectRequest#0", "{}", decode),
@@ -20706,7 +20750,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1184(): List<ContractSample> {
+    private fun samples1189(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateProjectResponse>(it) }
         return listOf(
             ContractSample("UpdateProjectResponse#0", "{\"data\":{\"archivedAt\":null,\"checklistOnCards\":true,\"color\":null,\"createdAt\":\"x\",\"description\":null,\"fields\":[],\"group\":null,\"icon\":null,\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":null,\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[],\"taskCount\":1,\"updatedAt\":\"x\",\"validationLevels\":[]}}", decode),
@@ -20736,7 +20780,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1185(): List<ContractSample> {
+    private fun samples1190(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateProjectResponse>(it) }
         return listOf(
             ContractSample("UpdateProjectResponse#24", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"number\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"amount\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -20766,7 +20810,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1186(): List<ContractSample> {
+    private fun samples1191(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateProjectResponse>(it) }
         return listOf(
             ContractSample("UpdateProjectResponse#48", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"date\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -20796,7 +20840,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1187(): List<ContractSample> {
+    private fun samples1192(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateProjectResponse>(it) }
         return listOf(
             ContractSample("UpdateProjectResponse#72", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"number\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -20826,7 +20870,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1188(): List<ContractSample> {
+    private fun samples1193(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateProjectResponse>(it) }
         return listOf(
             ContractSample("UpdateProjectResponse#96", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"lookup\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -20856,7 +20900,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1189(): List<ContractSample> {
+    private fun samples1194(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateProjectResponse>(it) }
         return listOf(
             ContractSample("UpdateProjectResponse#120", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"months\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -20886,7 +20930,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1190(): List<ContractSample> {
+    private fun samples1195(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateProjectResponse>(it) }
         return listOf(
             ContractSample("UpdateProjectResponse#144", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"months\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -20916,7 +20960,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1191(): List<ContractSample> {
+    private fun samples1196(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateProjectResponse>(it) }
         return listOf(
             ContractSample("UpdateProjectResponse#168", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"number\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"person\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -20946,7 +20990,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1192(): List<ContractSample> {
+    private fun samples1197(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateProjectResponse>(it) }
         return listOf(
             ContractSample("UpdateProjectResponse#192", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"person\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -20969,7 +21013,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1193(): List<ContractSample> {
+    private fun samples1198(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ArchiveProjectResponse>(it) }
         return listOf(
             ContractSample("ArchiveProjectResponse#0", "{\"data\":{\"archivedAt\":null,\"checklistOnCards\":true,\"color\":null,\"createdAt\":\"x\",\"description\":null,\"fields\":[],\"group\":null,\"icon\":null,\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":null,\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[],\"taskCount\":1,\"updatedAt\":\"x\",\"validationLevels\":[]}}", decode),
@@ -20999,7 +21043,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1194(): List<ContractSample> {
+    private fun samples1199(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ArchiveProjectResponse>(it) }
         return listOf(
             ContractSample("ArchiveProjectResponse#24", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"number\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"amount\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -21029,7 +21073,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1195(): List<ContractSample> {
+    private fun samples1200(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ArchiveProjectResponse>(it) }
         return listOf(
             ContractSample("ArchiveProjectResponse#48", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"date\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -21059,7 +21103,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1196(): List<ContractSample> {
+    private fun samples1201(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ArchiveProjectResponse>(it) }
         return listOf(
             ContractSample("ArchiveProjectResponse#72", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"number\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -21089,7 +21133,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1197(): List<ContractSample> {
+    private fun samples1202(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ArchiveProjectResponse>(it) }
         return listOf(
             ContractSample("ArchiveProjectResponse#96", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"lookup\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -21119,7 +21163,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1198(): List<ContractSample> {
+    private fun samples1203(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ArchiveProjectResponse>(it) }
         return listOf(
             ContractSample("ArchiveProjectResponse#120", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"months\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -21149,7 +21193,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1199(): List<ContractSample> {
+    private fun samples1204(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ArchiveProjectResponse>(it) }
         return listOf(
             ContractSample("ArchiveProjectResponse#144", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"months\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -21179,7 +21223,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1200(): List<ContractSample> {
+    private fun samples1205(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ArchiveProjectResponse>(it) }
         return listOf(
             ContractSample("ArchiveProjectResponse#168", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"number\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"person\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -21209,7 +21253,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1201(): List<ContractSample> {
+    private fun samples1206(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ArchiveProjectResponse>(it) }
         return listOf(
             ContractSample("ArchiveProjectResponse#192", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"person\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -21232,7 +21276,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1202(): List<ContractSample> {
+    private fun samples1207(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetDealBoardResponse>(it) }
         return listOf(
             ContractSample("GetDealBoardResponse#0", "{\"data\":{\"closedMonth\":\"x\",\"columns\":[],\"projectId\":\"x\",\"timeZone\":\"x\"}}", decode),
@@ -21241,7 +21285,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1203(): List<ContractSample> {
+    private fun samples1208(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("GetProjectFieldsResponse#0", "{\"data\":{\"fields\":[],\"projectId\":\"x\"}}", decode),
@@ -21271,7 +21315,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1204(): List<ContractSample> {
+    private fun samples1209(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("GetProjectFieldsResponse#24", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"number\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"amount\"}],\"projectId\":\"x\"}}", decode),
@@ -21301,7 +21345,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1205(): List<ContractSample> {
+    private fun samples1210(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("GetProjectFieldsResponse#48", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"date\"}],\"projectId\":\"x\"}}", decode),
@@ -21331,7 +21375,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1206(): List<ContractSample> {
+    private fun samples1211(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("GetProjectFieldsResponse#72", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"number\"}],\"projectId\":\"x\"}}", decode),
@@ -21361,7 +21405,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1207(): List<ContractSample> {
+    private fun samples1212(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("GetProjectFieldsResponse#96", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"lookup\"}],\"projectId\":\"x\"}}", decode),
@@ -21391,7 +21435,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1208(): List<ContractSample> {
+    private fun samples1213(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("GetProjectFieldsResponse#120", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"months\"}],\"projectId\":\"x\"}}", decode),
@@ -21421,7 +21465,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1209(): List<ContractSample> {
+    private fun samples1214(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("GetProjectFieldsResponse#144", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"months\"}],\"projectId\":\"x\"}}", decode),
@@ -21451,7 +21495,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1210(): List<ContractSample> {
+    private fun samples1215(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("GetProjectFieldsResponse#168", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"number\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"person\"}],\"projectId\":\"x\"}}", decode),
@@ -21481,7 +21525,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1211(): List<ContractSample> {
+    private fun samples1216(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("GetProjectFieldsResponse#192", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"person\"}],\"projectId\":\"x\"}}", decode),
@@ -21504,7 +21548,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1212(): List<ContractSample> {
+    private fun samples1217(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetProjectFieldsRequest>(it) }
         return listOf(
             ContractSample("SetProjectFieldsRequest#0", "{\"fields\":[]}", decode),
@@ -21512,7 +21556,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1213(): List<ContractSample> {
+    private fun samples1218(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("SetProjectFieldsResponse#0", "{\"data\":{\"fields\":[],\"projectId\":\"x\"}}", decode),
@@ -21542,7 +21586,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1214(): List<ContractSample> {
+    private fun samples1219(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("SetProjectFieldsResponse#24", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"number\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"amount\"}],\"projectId\":\"x\"}}", decode),
@@ -21572,7 +21616,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1215(): List<ContractSample> {
+    private fun samples1220(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("SetProjectFieldsResponse#48", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"date\"}],\"projectId\":\"x\"}}", decode),
@@ -21602,7 +21646,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1216(): List<ContractSample> {
+    private fun samples1221(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("SetProjectFieldsResponse#72", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"number\"}],\"projectId\":\"x\"}}", decode),
@@ -21632,7 +21676,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1217(): List<ContractSample> {
+    private fun samples1222(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("SetProjectFieldsResponse#96", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"lookup\"}],\"projectId\":\"x\"}}", decode),
@@ -21662,7 +21706,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1218(): List<ContractSample> {
+    private fun samples1223(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("SetProjectFieldsResponse#120", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"months\"}],\"projectId\":\"x\"}}", decode),
@@ -21692,7 +21736,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1219(): List<ContractSample> {
+    private fun samples1224(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("SetProjectFieldsResponse#144", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"months\"}],\"projectId\":\"x\"}}", decode),
@@ -21722,7 +21766,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1220(): List<ContractSample> {
+    private fun samples1225(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("SetProjectFieldsResponse#168", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"number\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"person\"}],\"projectId\":\"x\"}}", decode),
@@ -21752,7 +21796,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1221(): List<ContractSample> {
+    private fun samples1226(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("SetProjectFieldsResponse#192", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"person\"}],\"projectId\":\"x\"}}", decode),
@@ -21775,7 +21819,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1222(): List<ContractSample> {
+    private fun samples1227(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RestoreProjectResponse>(it) }
         return listOf(
             ContractSample("RestoreProjectResponse#0", "{\"data\":{\"archivedAt\":null,\"checklistOnCards\":true,\"color\":null,\"createdAt\":\"x\",\"description\":null,\"fields\":[],\"group\":null,\"icon\":null,\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":null,\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[],\"taskCount\":1,\"updatedAt\":\"x\",\"validationLevels\":[]}}", decode),
@@ -21805,7 +21849,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1223(): List<ContractSample> {
+    private fun samples1228(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RestoreProjectResponse>(it) }
         return listOf(
             ContractSample("RestoreProjectResponse#24", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"number\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"amount\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -21835,7 +21879,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1224(): List<ContractSample> {
+    private fun samples1229(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RestoreProjectResponse>(it) }
         return listOf(
             ContractSample("RestoreProjectResponse#48", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"date\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -21865,7 +21909,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1225(): List<ContractSample> {
+    private fun samples1230(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RestoreProjectResponse>(it) }
         return listOf(
             ContractSample("RestoreProjectResponse#72", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"number\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -21895,7 +21939,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1226(): List<ContractSample> {
+    private fun samples1231(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RestoreProjectResponse>(it) }
         return listOf(
             ContractSample("RestoreProjectResponse#96", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"lookup\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -21925,7 +21969,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1227(): List<ContractSample> {
+    private fun samples1232(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RestoreProjectResponse>(it) }
         return listOf(
             ContractSample("RestoreProjectResponse#120", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"months\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -21955,7 +21999,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1228(): List<ContractSample> {
+    private fun samples1233(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RestoreProjectResponse>(it) }
         return listOf(
             ContractSample("RestoreProjectResponse#144", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"months\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -21985,7 +22029,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1229(): List<ContractSample> {
+    private fun samples1234(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RestoreProjectResponse>(it) }
         return listOf(
             ContractSample("RestoreProjectResponse#168", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"number\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"person\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -22015,7 +22059,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1230(): List<ContractSample> {
+    private fun samples1235(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RestoreProjectResponse>(it) }
         return listOf(
             ContractSample("RestoreProjectResponse#192", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"person\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -22038,7 +22082,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1231(): List<ContractSample> {
+    private fun samples1236(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddProjectStatusRequest>(it) }
         return listOf(
             ContractSample("AddProjectStatusRequest#0", "{\"label\":\"x\"}", decode),
@@ -22046,7 +22090,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1232(): List<ContractSample> {
+    private fun samples1237(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddProjectStatusResponse>(it) }
         return listOf(
             ContractSample("AddProjectStatusResponse#0", "{\"data\":{\"color\":null,\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}}", decode),
@@ -22054,7 +22098,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1233(): List<ContractSample> {
+    private fun samples1238(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ReorderProjectStatusesRequest>(it) }
         return listOf(
             ContractSample("ReorderProjectStatusesRequest#0", "{\"orderedStatusIds\":[]}", decode),
@@ -22062,7 +22106,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1234(): List<ContractSample> {
+    private fun samples1239(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ReorderProjectStatusesResponse>(it) }
         return listOf(
             ContractSample("ReorderProjectStatusesResponse#0", "{\"data\":[]}", decode),
@@ -22070,14 +22114,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1235(): List<ContractSample> {
+    private fun samples1240(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DeleteProjectStatusResponse>(it) }
         return listOf(
             ContractSample("DeleteProjectStatusResponse#0", "{\"data\":{\"deleted\":true}}", decode),
         )
     }
 
-    private fun samples1236(): List<ContractSample> {
+    private fun samples1241(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateProjectStatusRequest>(it) }
         return listOf(
             ContractSample("UpdateProjectStatusRequest#0", "{}", decode),
@@ -22085,7 +22129,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1237(): List<ContractSample> {
+    private fun samples1242(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateProjectStatusResponse>(it) }
         return listOf(
             ContractSample("UpdateProjectStatusResponse#0", "{\"data\":{\"color\":null,\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}}", decode),
@@ -22093,21 +22137,21 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1238(): List<ContractSample> {
+    private fun samples1243(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MigrateProjectStatusTasksRequest>(it) }
         return listOf(
             ContractSample("MigrateProjectStatusTasksRequest#0", "{\"targetStatusId\":\"00000000-0000-4000-8000-000000000000\"}", decode),
         )
     }
 
-    private fun samples1239(): List<ContractSample> {
+    private fun samples1244(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MigrateProjectStatusTasksResponse>(it) }
         return listOf(
             ContractSample("MigrateProjectStatusTasksResponse#0", "{\"data\":{\"movedCount\":1}}", decode),
         )
     }
 
-    private fun samples1240(): List<ContractSample> {
+    private fun samples1245(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListProjectTasksResponse>(it) }
         return listOf(
             ContractSample("ListProjectTasksResponse#0", "{\"data\":{\"items\":[]}}", decode),
@@ -22115,7 +22159,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1241(): List<ContractSample> {
+    private fun samples1246(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateTaskRequest>(it) }
         return listOf(
             ContractSample("CreateTaskRequest#0", "{\"title\":\"x\"}", decode),
@@ -22126,7 +22170,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1242(): List<ContractSample> {
+    private fun samples1247(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateTaskResponse>(it) }
         return listOf(
             ContractSample("CreateTaskResponse#0", "{\"data\":{\"assignee\":null,\"assigneeId\":null,\"blocked\":true,\"childCount\":1,\"completedAt\":null,\"createdAt\":\"x\",\"createdBy\":\"x\",\"createdByAgentLabel\":null,\"createdByName\":null,\"depth\":1,\"description\":null,\"dueDate\":null,\"fields\":{},\"id\":\"x\",\"key\":null,\"labels\":[],\"orgId\":\"x\",\"parentTaskId\":null,\"position\":1,\"priority\":\"x\",\"projectId\":\"x\",\"release\":null,\"startDate\":null,\"statusEnteredAt\":null,\"statusId\":\"x\",\"threadId\":\"x\",\"title\":\"x\",\"updatedAt\":\"x\"}}", decode),
@@ -22134,14 +22178,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1243(): List<ContractSample> {
+    private fun samples1248(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DeleteTaskResponse>(it) }
         return listOf(
             ContractSample("DeleteTaskResponse#0", "{\"data\":{\"deleted\":true}}", decode),
         )
     }
 
-    private fun samples1244(): List<ContractSample> {
+    private fun samples1249(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetTaskResponse>(it) }
         return listOf(
             ContractSample("GetTaskResponse#0", "{\"data\":{\"assignee\":null,\"assigneeId\":null,\"blocked\":true,\"checklist\":{\"blocking\":[],\"complete\":1,\"failing\":1,\"perLevel\":[],\"total\":1},\"childCount\":1,\"completedAt\":null,\"createdAt\":\"x\",\"createdBy\":\"x\",\"createdByAgentLabel\":null,\"createdByName\":null,\"depth\":1,\"description\":null,\"dueDate\":null,\"fields\":{},\"id\":\"x\",\"key\":null,\"labels\":[],\"orgId\":\"x\",\"parentTaskId\":null,\"position\":1,\"priority\":\"x\",\"projectId\":\"x\",\"release\":null,\"startDate\":null,\"statusEnteredAt\":null,\"statusId\":\"x\",\"threadId\":\"x\",\"title\":\"x\",\"transitions\":[],\"updatedAt\":\"x\"}}", decode),
@@ -22152,7 +22196,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1245(): List<ContractSample> {
+    private fun samples1250(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateTaskRequest>(it) }
         return listOf(
             ContractSample("UpdateTaskRequest#0", "{}", decode),
@@ -22163,7 +22207,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1246(): List<ContractSample> {
+    private fun samples1251(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateTaskResponse>(it) }
         return listOf(
             ContractSample("UpdateTaskResponse#0", "{\"data\":{\"assignee\":null,\"assigneeId\":null,\"blocked\":true,\"childCount\":1,\"completedAt\":null,\"createdAt\":\"x\",\"createdBy\":\"x\",\"createdByAgentLabel\":null,\"createdByName\":null,\"depth\":1,\"description\":null,\"dueDate\":null,\"fields\":{},\"id\":\"x\",\"key\":null,\"labels\":[],\"orgId\":\"x\",\"parentTaskId\":null,\"position\":1,\"priority\":\"x\",\"projectId\":\"x\",\"release\":null,\"startDate\":null,\"statusEnteredAt\":null,\"statusId\":\"x\",\"threadId\":\"x\",\"title\":\"x\",\"updatedAt\":\"x\"}}", decode),
@@ -22171,7 +22215,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1247(): List<ContractSample> {
+    private fun samples1252(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetTaskChecklistResponse>(it) }
         return listOf(
             ContractSample("GetTaskChecklistResponse#0", "{\"data\":{\"items\":[],\"levels\":[],\"status\":{\"blocking\":[],\"complete\":1,\"failing\":1,\"perLevel\":[],\"total\":1}}}", decode),
@@ -22186,7 +22230,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1248(): List<ContractSample> {
+    private fun samples1253(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddTaskChecklistItemsRequest>(it) }
         return listOf(
             ContractSample("AddTaskChecklistItemsRequest#0", "{\"items\":[]}", decode),
@@ -22194,7 +22238,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1249(): List<ContractSample> {
+    private fun samples1254(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddTaskChecklistItemsResponse>(it) }
         return listOf(
             ContractSample("AddTaskChecklistItemsResponse#0", "{\"data\":{\"items\":[]}}", decode),
@@ -22209,7 +22253,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1250(): List<ContractSample> {
+    private fun samples1255(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetTaskChecklistValidationsRequest>(it) }
         return listOf(
             ContractSample("SetTaskChecklistValidationsRequest#0", "{\"validations\":[]}", decode),
@@ -22224,7 +22268,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1251(): List<ContractSample> {
+    private fun samples1256(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetTaskChecklistValidationsResponse>(it) }
         return listOf(
             ContractSample("SetTaskChecklistValidationsResponse#0", "{\"data\":{\"items\":[]}}", decode),
@@ -22239,14 +22283,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1252(): List<ContractSample> {
+    private fun samples1257(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RemoveTaskChecklistItemResponse>(it) }
         return listOf(
             ContractSample("RemoveTaskChecklistItemResponse#0", "{\"data\":{\"deleted\":true,\"id\":\"x\",\"taskId\":\"x\"}}", decode),
         )
     }
 
-    private fun samples1253(): List<ContractSample> {
+    private fun samples1258(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateTaskChecklistItemRequest>(it) }
         return listOf(
             ContractSample("UpdateTaskChecklistItemRequest#0", "{}", decode),
@@ -22254,7 +22298,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1254(): List<ContractSample> {
+    private fun samples1259(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateTaskChecklistItemResponse>(it) }
         return listOf(
             ContractSample("UpdateTaskChecklistItemResponse#0", "{\"data\":{\"checked\":true,\"createdAt\":\"x\",\"createdBy\":\"x\",\"details\":null,\"id\":\"x\",\"position\":1,\"taskId\":\"x\",\"title\":\"x\",\"updatedAt\":\"x\",\"validations\":{}}}", decode),
@@ -22269,7 +22313,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1255(): List<ContractSample> {
+    private fun samples1260(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MoveTaskRequest>(it) }
         return listOf(
             ContractSample("MoveTaskRequest#0", "{}", decode),
@@ -22277,7 +22321,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1256(): List<ContractSample> {
+    private fun samples1261(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MoveTaskResponse>(it) }
         return listOf(
             ContractSample("MoveTaskResponse#0", "{\"data\":{\"assignee\":null,\"assigneeId\":null,\"blocked\":true,\"childCount\":1,\"completedAt\":null,\"createdAt\":\"x\",\"createdBy\":\"x\",\"createdByAgentLabel\":null,\"createdByName\":null,\"depth\":1,\"description\":null,\"dueDate\":null,\"fields\":{},\"id\":\"x\",\"key\":null,\"labels\":[],\"orgId\":\"x\",\"parentTaskId\":null,\"position\":1,\"priority\":\"x\",\"projectId\":\"x\",\"release\":null,\"startDate\":null,\"statusEnteredAt\":null,\"statusId\":\"x\",\"threadId\":\"x\",\"title\":\"x\",\"updatedAt\":\"x\"}}", decode),
@@ -22285,7 +22329,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1257(): List<ContractSample> {
+    private fun samples1262(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RestoreTaskResponse>(it) }
         return listOf(
             ContractSample("RestoreTaskResponse#0", "{\"data\":{\"assignee\":null,\"assigneeId\":null,\"blocked\":true,\"childCount\":1,\"completedAt\":null,\"createdAt\":\"x\",\"createdBy\":\"x\",\"createdByAgentLabel\":null,\"createdByName\":null,\"depth\":1,\"description\":null,\"dueDate\":null,\"fields\":{},\"id\":\"x\",\"key\":null,\"labels\":[],\"orgId\":\"x\",\"parentTaskId\":null,\"position\":1,\"priority\":\"x\",\"projectId\":\"x\",\"release\":null,\"startDate\":null,\"statusEnteredAt\":null,\"statusId\":\"x\",\"threadId\":\"x\",\"title\":\"x\",\"updatedAt\":\"x\"}}", decode),
@@ -22293,7 +22337,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1258(): List<ContractSample> {
+    private fun samples1263(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectTimePlanResponse>(it) }
         return listOf(
             ContractSample("GetProjectTimePlanResponse#0", "{\"data\":{\"basis\":\"fixed\",\"billerId\":null,\"billerName\":null,\"datedHours\":true,\"projectId\":\"x\"}}", decode),
@@ -22305,7 +22349,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1259(): List<ContractSample> {
+    private fun samples1264(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetProjectValidationLevelsRequest>(it) }
         return listOf(
             ContractSample("SetProjectValidationLevelsRequest#0", "{\"levels\":[]}", decode),
@@ -22313,7 +22357,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1260(): List<ContractSample> {
+    private fun samples1265(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetProjectValidationLevelsResponse>(it) }
         return listOf(
             ContractSample("SetProjectValidationLevelsResponse#0", "{\"data\":{\"levels\":[]}}", decode),
@@ -22321,21 +22365,21 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1261(): List<ContractSample> {
+    private fun samples1266(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendClientActionCodeRequest>(it) }
         return listOf(
             ContractSample("SendClientActionCodeRequest#0", "{\"t\":\"xxxxxxxxxxxxxxxx\"}", decode),
         )
     }
 
-    private fun samples1262(): List<ContractSample> {
+    private fun samples1267(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendClientActionCodeResponse>(it) }
         return listOf(
             ContractSample("SendClientActionCodeResponse#0", "{\"next_at\":\"2026-01-01T00:00:00.000Z\",\"sent_to\":\"x\"}", decode),
         )
     }
 
-    private fun samples1263(): List<ContractSample> {
+    private fun samples1268(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendClientActionCodeError403>(it) }
         return listOf(
             ContractSample("SendClientActionCodeError403#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -22362,7 +22406,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1264(): List<ContractSample> {
+    private fun samples1269(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendClientActionCodeError404>(it) }
         return listOf(
             ContractSample("SendClientActionCodeError404#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -22389,7 +22433,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1265(): List<ContractSample> {
+    private fun samples1270(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendClientActionCodeError409>(it) }
         return listOf(
             ContractSample("SendClientActionCodeError409#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -22416,7 +22460,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1266(): List<ContractSample> {
+    private fun samples1271(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendClientActionCodeError410>(it) }
         return listOf(
             ContractSample("SendClientActionCodeError410#0", "{\"next\":\"email_copy\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"expired\"}", decode),
@@ -22446,7 +22490,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1267(): List<ContractSample> {
+    private fun samples1272(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendClientActionCodeError413>(it) }
         return listOf(
             ContractSample("SendClientActionCodeError413#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -22473,7 +22517,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1268(): List<ContractSample> {
+    private fun samples1273(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendClientActionCodeError423>(it) }
         return listOf(
             ContractSample("SendClientActionCodeError423#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -22500,7 +22544,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1269(): List<ContractSample> {
+    private fun samples1274(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendClientActionCodeError429>(it) }
         return listOf(
             ContractSample("SendClientActionCodeError429#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -22527,7 +22571,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1270(): List<ContractSample> {
+    private fun samples1275(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendClientActionCodeError502>(it) }
         return listOf(
             ContractSample("SendClientActionCodeError502#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -22554,14 +22598,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1271(): List<ContractSample> {
+    private fun samples1276(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendClientActionCodeError503>(it) }
         return listOf(
             ContractSample("SendClientActionCodeError503#0", "{\"state\":\"down\"}", decode),
         )
     }
 
-    private fun samples1272(): List<ContractSample> {
+    private fun samples1277(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideClientActionRequest>(it) }
         return listOf(
             ContractSample("DecideClientActionRequest#0", "{\"decision\":\"sign\",\"t\":\"xxxxxxxxxxxxxxxx\"}", decode),
@@ -22572,7 +22616,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1273(): List<ContractSample> {
+    private fun samples1278(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideClientActionResponse>(it) }
         return listOf(
             ContractSample("DecideClientActionResponse#0", "{\"client_space_url\":null,\"copy_to\":\"x\",\"state\":\"signed\"}", decode),
@@ -22583,7 +22627,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1274(): List<ContractSample> {
+    private fun samples1279(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideClientActionError400>(it) }
         return listOf(
             ContractSample("DecideClientActionError400#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -22610,7 +22654,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1275(): List<ContractSample> {
+    private fun samples1280(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideClientActionError401>(it) }
         return listOf(
             ContractSample("DecideClientActionError401#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -22637,7 +22681,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1276(): List<ContractSample> {
+    private fun samples1281(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideClientActionError404>(it) }
         return listOf(
             ContractSample("DecideClientActionError404#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -22664,7 +22708,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1277(): List<ContractSample> {
+    private fun samples1282(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideClientActionError409>(it) }
         return listOf(
             ContractSample("DecideClientActionError409#0", "{\"next\":\"email_copy\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"expired\"}", decode),
@@ -22694,7 +22738,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1278(): List<ContractSample> {
+    private fun samples1283(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideClientActionError409>(it) }
         return listOf(
             ContractSample("DecideClientActionError409#24", "{\"error\":{\"code\":\"invalid_text\",\"expected\":\"x\",\"left\":1,\"retry_at\":\"x\"}}", decode),
@@ -22724,7 +22768,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1279(): List<ContractSample> {
+    private fun samples1284(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideClientActionError409>(it) }
         return listOf(
             ContractSample("DecideClientActionError409#48", "{\"next\":\"ask_sender\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"declined\"}", decode),
@@ -22735,7 +22779,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1280(): List<ContractSample> {
+    private fun samples1285(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideClientActionError410>(it) }
         return listOf(
             ContractSample("DecideClientActionError410#0", "{\"next\":\"email_copy\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"expired\"}", decode),
@@ -22765,7 +22809,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1281(): List<ContractSample> {
+    private fun samples1286(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideClientActionError413>(it) }
         return listOf(
             ContractSample("DecideClientActionError413#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -22792,7 +22836,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1282(): List<ContractSample> {
+    private fun samples1287(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideClientActionError422>(it) }
         return listOf(
             ContractSample("DecideClientActionError422#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -22819,7 +22863,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1283(): List<ContractSample> {
+    private fun samples1288(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideClientActionError429>(it) }
         return listOf(
             ContractSample("DecideClientActionError429#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -22846,14 +22890,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1284(): List<ContractSample> {
+    private fun samples1289(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideClientActionError503>(it) }
         return listOf(
             ContractSample("DecideClientActionError503#0", "{\"state\":\"down\"}", decode),
         )
     }
 
-    private fun samples1285(): List<ContractSample> {
+    private fun samples1290(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetClientActionDocumentRequest>(it) }
         return listOf(
             ContractSample("GetClientActionDocumentRequest#0", "{\"format\":\"blocks\",\"t\":\"xxxxxxxxxxxxxxxx\"}", decode),
@@ -22865,7 +22909,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1286(): List<ContractSample> {
+    private fun samples1291(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetClientActionDocumentResponse>(it) }
         return listOf(
             ContractSample("GetClientActionDocumentResponse#0", "{\"content\":[],\"format\":\"pages\"}", decode),
@@ -22875,7 +22919,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1287(): List<ContractSample> {
+    private fun samples1292(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetClientActionDocumentError400>(it) }
         return listOf(
             ContractSample("GetClientActionDocumentError400#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -22902,7 +22946,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1288(): List<ContractSample> {
+    private fun samples1293(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetClientActionDocumentError404>(it) }
         return listOf(
             ContractSample("GetClientActionDocumentError404#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -22929,7 +22973,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1289(): List<ContractSample> {
+    private fun samples1294(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetClientActionDocumentError410>(it) }
         return listOf(
             ContractSample("GetClientActionDocumentError410#0", "{\"next\":\"email_copy\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"expired\"}", decode),
@@ -22959,7 +23003,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1290(): List<ContractSample> {
+    private fun samples1295(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetClientActionDocumentError413>(it) }
         return listOf(
             ContractSample("GetClientActionDocumentError413#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -22986,7 +23030,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1291(): List<ContractSample> {
+    private fun samples1296(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetClientActionDocumentError429>(it) }
         return listOf(
             ContractSample("GetClientActionDocumentError429#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -23013,21 +23057,21 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1292(): List<ContractSample> {
+    private fun samples1297(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetClientActionDocumentError503>(it) }
         return listOf(
             ContractSample("GetClientActionDocumentError503#0", "{\"state\":\"down\"}", decode),
         )
     }
 
-    private fun samples1293(): List<ContractSample> {
+    private fun samples1298(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<OpenClientActionRequest>(it) }
         return listOf(
             ContractSample("OpenClientActionRequest#0", "{\"t\":\"xxxxxxxxxxxxxxxx\"}", decode),
         )
     }
 
-    private fun samples1294(): List<ContractSample> {
+    private fun samples1299(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<OpenClientActionResponse>(it) }
         return listOf(
             ContractSample("OpenClientActionResponse#0", "{\"invited_email_masked\":\"x\",\"kind\":\"sign\",\"phrase\":null,\"ref\":\"x\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"open\",\"steps\":[],\"summary\":[],\"title\":\"x\",\"valid_until\":\"2026-01-01T00:00:00.000Z\"}", decode),
@@ -23057,7 +23101,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1295(): List<ContractSample> {
+    private fun samples1300(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<OpenClientActionResponse>(it) }
         return listOf(
             ContractSample("OpenClientActionResponse#24", "{\"next\":\"ask_sender\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"replaced\"}", decode),
@@ -23080,7 +23124,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1296(): List<ContractSample> {
+    private fun samples1301(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<OpenClientActionError404>(it) }
         return listOf(
             ContractSample("OpenClientActionError404#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -23107,7 +23151,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1297(): List<ContractSample> {
+    private fun samples1302(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<OpenClientActionError413>(it) }
         return listOf(
             ContractSample("OpenClientActionError413#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -23134,7 +23178,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1298(): List<ContractSample> {
+    private fun samples1303(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<OpenClientActionError429>(it) }
         return listOf(
             ContractSample("OpenClientActionError429#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -23161,14 +23205,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1299(): List<ContractSample> {
+    private fun samples1304(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<OpenClientActionError503>(it) }
         return listOf(
             ContractSample("OpenClientActionError503#0", "{\"state\":\"down\"}", decode),
         )
     }
 
-    private fun samples1300(): List<ContractSample> {
+    private fun samples1305(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RequestClientActionHelpRequest>(it) }
         return listOf(
             ContractSample("RequestClientActionHelpRequest#0", "{\"t\":\"xxxxxxxxxxxxxxxx\",\"type\":\"new_link\"}", decode),
@@ -23181,14 +23225,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1301(): List<ContractSample> {
+    private fun samples1306(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RequestClientActionHelpResponse>(it) }
         return listOf(
             ContractSample("RequestClientActionHelpResponse#0", "{\"accepted\":true}", decode),
         )
     }
 
-    private fun samples1302(): List<ContractSample> {
+    private fun samples1307(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RequestClientActionHelpError400>(it) }
         return listOf(
             ContractSample("RequestClientActionHelpError400#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -23215,7 +23259,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1303(): List<ContractSample> {
+    private fun samples1308(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RequestClientActionHelpError404>(it) }
         return listOf(
             ContractSample("RequestClientActionHelpError404#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -23242,7 +23286,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1304(): List<ContractSample> {
+    private fun samples1309(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RequestClientActionHelpError413>(it) }
         return listOf(
             ContractSample("RequestClientActionHelpError413#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -23269,7 +23313,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1305(): List<ContractSample> {
+    private fun samples1310(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RequestClientActionHelpError429>(it) }
         return listOf(
             ContractSample("RequestClientActionHelpError429#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -23296,14 +23340,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1306(): List<ContractSample> {
+    private fun samples1311(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RequestClientActionHelpError503>(it) }
         return listOf(
             ContractSample("RequestClientActionHelpError503#0", "{\"state\":\"down\"}", decode),
         )
     }
 
-    private fun samples1307(): List<ContractSample> {
+    private fun samples1312(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkClientActionSeenRequest>(it) }
         return listOf(
             ContractSample("MarkClientActionSeenRequest#0", "{\"t\":\"xxxxxxxxxxxxxxxx\"}", decode),
@@ -23311,7 +23355,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1308(): List<ContractSample> {
+    private fun samples1313(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkClientActionSeenError404>(it) }
         return listOf(
             ContractSample("MarkClientActionSeenError404#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -23338,7 +23382,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1309(): List<ContractSample> {
+    private fun samples1314(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkClientActionSeenError410>(it) }
         return listOf(
             ContractSample("MarkClientActionSeenError410#0", "{\"next\":\"email_copy\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"expired\"}", decode),
@@ -23368,7 +23412,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1310(): List<ContractSample> {
+    private fun samples1315(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkClientActionSeenError413>(it) }
         return listOf(
             ContractSample("MarkClientActionSeenError413#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -23395,7 +23439,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1311(): List<ContractSample> {
+    private fun samples1316(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkClientActionSeenError429>(it) }
         return listOf(
             ContractSample("MarkClientActionSeenError429#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -23422,14 +23466,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1312(): List<ContractSample> {
+    private fun samples1317(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkClientActionSeenError503>(it) }
         return listOf(
             ContractSample("MarkClientActionSeenError503#0", "{\"state\":\"down\"}", decode),
         )
     }
 
-    private fun samples1313(): List<ContractSample> {
+    private fun samples1318(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyClientActionCodeRequest>(it) }
         return listOf(
             ContractSample("VerifyClientActionCodeRequest#0", "{\"code\":\"x\",\"name\":\"x\",\"t\":\"xxxxxxxxxxxxxxxx\"}", decode),
@@ -23437,7 +23481,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1314(): List<ContractSample> {
+    private fun samples1319(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyClientActionCodeResponse>(it) }
         return listOf(
             ContractSample("VerifyClientActionCodeResponse#0", "{\"proof\":\"x\",\"words\":\"x\",\"words_key\":\"x\"}", decode),
@@ -23445,7 +23489,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1315(): List<ContractSample> {
+    private fun samples1320(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyClientActionCodeError400>(it) }
         return listOf(
             ContractSample("VerifyClientActionCodeError400#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -23472,7 +23516,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1316(): List<ContractSample> {
+    private fun samples1321(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyClientActionCodeError401>(it) }
         return listOf(
             ContractSample("VerifyClientActionCodeError401#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -23499,7 +23543,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1317(): List<ContractSample> {
+    private fun samples1322(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyClientActionCodeError404>(it) }
         return listOf(
             ContractSample("VerifyClientActionCodeError404#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -23526,7 +23570,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1318(): List<ContractSample> {
+    private fun samples1323(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyClientActionCodeError410>(it) }
         return listOf(
             ContractSample("VerifyClientActionCodeError410#0", "{\"call_ended\":true,\"next\":\"email_copy\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"ended\"}", decode),
@@ -23556,7 +23600,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1319(): List<ContractSample> {
+    private fun samples1324(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyClientActionCodeError410>(it) }
         return listOf(
             ContractSample("VerifyClientActionCodeError410#24", "{\"next\":\"ask_sender\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"attempts\"}", decode),
@@ -23565,7 +23609,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1320(): List<ContractSample> {
+    private fun samples1325(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyClientActionCodeError413>(it) }
         return listOf(
             ContractSample("VerifyClientActionCodeError413#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -23592,7 +23636,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1321(): List<ContractSample> {
+    private fun samples1326(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyClientActionCodeError423>(it) }
         return listOf(
             ContractSample("VerifyClientActionCodeError423#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -23619,7 +23663,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1322(): List<ContractSample> {
+    private fun samples1327(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyClientActionCodeError429>(it) }
         return listOf(
             ContractSample("VerifyClientActionCodeError429#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -23646,14 +23690,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1323(): List<ContractSample> {
+    private fun samples1328(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyClientActionCodeError503>(it) }
         return listOf(
             ContractSample("VerifyClientActionCodeError503#0", "{\"state\":\"down\"}", decode),
         )
     }
 
-    private fun samples1324(): List<ContractSample> {
+    private fun samples1329(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DeletePushTokenRequest>(it) }
         return listOf(
             ContractSample("DeletePushTokenRequest#0", "{\"platform\":\"ios\",\"token\":\"x\"}", decode),
@@ -23661,7 +23705,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1325(): List<ContractSample> {
+    private fun samples1330(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RegisterPushTokenRequest>(it) }
         return listOf(
             ContractSample("RegisterPushTokenRequest#0", "{\"platform\":\"ios\",\"token\":\"x\"}", decode),
@@ -23684,7 +23728,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1326(): List<ContractSample> {
+    private fun samples1331(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RegisterPushTokenResponse>(it) }
         return listOf(
             ContractSample("RegisterPushTokenResponse#0", "{\"data\":{\"id\":\"00000000-0000-4000-8000-000000000000\",\"receiptCredential\":null}}", decode),
@@ -23692,7 +23736,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1327(): List<ContractSample> {
+    private fun samples1332(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListScopeRequestsResponse>(it) }
         return listOf(
             ContractSample("ListScopeRequestsResponse#0", "{\"data\":[]}", decode),
@@ -23700,7 +23744,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1328(): List<ContractSample> {
+    private fun samples1333(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetScopeRequestResponse>(it) }
         return listOf(
             ContractSample("GetScopeRequestResponse#0", "{\"data\":{\"agentId\":null,\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"decidedAt\":null,\"decidedBy\":null,\"decisionReason\":null,\"grantedScopes\":null,\"id\":\"x\",\"orgId\":\"x\",\"originatingThreadId\":null,\"reason\":null,\"requestedBy\":\"x\",\"requestedByType\":\"x\",\"requestedScopes\":[],\"status\":\"x\",\"summary\":null,\"targetUserId\":\"x\",\"updatedAt\":\"2026-01-01T00:00:00.000Z\"}}", decode),
@@ -23708,7 +23752,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1329(): List<ContractSample> {
+    private fun samples1334(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideScopeRequestRequest>(it) }
         return listOf(
             ContractSample("DecideScopeRequestRequest#0", "{\"decision\":\"approve\"}", decode),
@@ -23716,7 +23760,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1330(): List<ContractSample> {
+    private fun samples1335(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideScopeRequestResponse>(it) }
         return listOf(
             ContractSample("DecideScopeRequestResponse#0", "{\"data\":{\"agentGrantedScopes\":[],\"agentId\":null,\"agentName\":null,\"decidedBy\":\"x\",\"decisionReason\":null,\"grantedScopes\":[],\"id\":\"x\",\"originatingThreadId\":null,\"requestedByType\":\"x\",\"requestedScopes\":[],\"status\":\"approved\",\"targetUserId\":\"x\",\"userGrantedScopes\":[]}}", decode),
@@ -23725,7 +23769,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1331(): List<ContractSample> {
+    private fun samples1336(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SearchAllResponse>(it) }
         return listOf(
             ContractSample("SearchAllResponse#0", "{\"data\":{\"contacts\":[],\"entities\":[],\"externalCursors\":{},\"threads\":[],\"users\":[]}}", decode),
@@ -23733,7 +23777,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1332(): List<ContractSample> {
+    private fun samples1337(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SearchPageResponse>(it) }
         return listOf(
             ContractSample("SearchPageResponse#0", "{\"data\":[]}", decode),
@@ -23741,7 +23785,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1333(): List<ContractSample> {
+    private fun samples1338(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetSecretRequestResponse>(it) }
         return listOf(
             ContractSample("GetSecretRequestResponse#0", "{\"data\":{\"agentId\":null,\"agentName\":null,\"canCancel\":true,\"canSubmit\":true,\"completedAt\":null,\"connect\":null,\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"destination\":[],\"expiresAt\":\"2026-01-01T00:00:00.000Z\",\"fields\":[],\"fixed\":{},\"guide\":null,\"hint\":null,\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":null,\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
@@ -23760,7 +23804,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1334(): List<ContractSample> {
+    private fun samples1339(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AuthorizeSecretRequestRequest>(it) }
         return listOf(
             ContractSample("AuthorizeSecretRequestRequest#0", "{}", decode),
@@ -23769,14 +23813,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1335(): List<ContractSample> {
+    private fun samples1340(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AuthorizeSecretRequestResponse>(it) }
         return listOf(
             ContractSample("AuthorizeSecretRequestResponse#0", "{\"data\":{\"redirectUrl\":\"x\"}}", decode),
         )
     }
 
-    private fun samples1336(): List<ContractSample> {
+    private fun samples1341(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CancelSecretRequestResponse>(it) }
         return listOf(
             ContractSample("CancelSecretRequestResponse#0", "{\"data\":{\"agentId\":null,\"agentName\":null,\"canCancel\":true,\"canSubmit\":true,\"completedAt\":null,\"connect\":null,\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"destination\":[],\"expiresAt\":\"2026-01-01T00:00:00.000Z\",\"fields\":[],\"fixed\":{},\"guide\":null,\"hint\":null,\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":null,\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
@@ -23795,7 +23839,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1337(): List<ContractSample> {
+    private fun samples1342(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CompleteSecretRequestResponse>(it) }
         return listOf(
             ContractSample("CompleteSecretRequestResponse#0", "{\"data\":{\"agentId\":null,\"agentName\":null,\"canCancel\":true,\"canSubmit\":true,\"completedAt\":null,\"connect\":null,\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"destination\":[],\"expiresAt\":\"2026-01-01T00:00:00.000Z\",\"fields\":[],\"fixed\":{},\"guide\":null,\"hint\":null,\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":null,\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
@@ -23814,7 +23858,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1338(): List<ContractSample> {
+    private fun samples1343(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SubmitSecretRequestRequest>(it) }
         return listOf(
             ContractSample("SubmitSecretRequestRequest#0", "{\"values\":{}}", decode),
@@ -23822,7 +23866,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1339(): List<ContractSample> {
+    private fun samples1344(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SubmitSecretRequestResponse>(it) }
         return listOf(
             ContractSample("SubmitSecretRequestResponse#0", "{\"data\":{\"reconnectToMove\":1,\"request\":{\"agentId\":null,\"agentName\":null,\"canCancel\":true,\"canSubmit\":true,\"completedAt\":null,\"connect\":null,\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"destination\":[],\"expiresAt\":\"2026-01-01T00:00:00.000Z\",\"fields\":[],\"fixed\":{},\"guide\":null,\"hint\":null,\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":null,\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}}", decode),
@@ -23841,7 +23885,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1340(): List<ContractSample> {
+    private fun samples1345(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetHistorySettingsResponse>(it) }
         return listOf(
             ContractSample("GetHistorySettingsResponse#0", "{\"data\":{\"budgetTokens\":null,\"defaultBudgetTokens\":1,\"maxBudgetTokens\":1,\"minBudgetTokens\":1,\"warmCompaction\":true}}", decode),
@@ -23849,7 +23893,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1341(): List<ContractSample> {
+    private fun samples1346(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetHistorySettingsRequest>(it) }
         return listOf(
             ContractSample("SetHistorySettingsRequest#0", "{}", decode),
@@ -23857,7 +23901,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1342(): List<ContractSample> {
+    private fun samples1347(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetHistorySettingsResponse>(it) }
         return listOf(
             ContractSample("SetHistorySettingsResponse#0", "{\"data\":{\"budgetTokens\":null,\"defaultBudgetTokens\":1,\"maxBudgetTokens\":1,\"minBudgetTokens\":1,\"warmCompaction\":true}}", decode),
@@ -23865,7 +23909,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1343(): List<ContractSample> {
+    private fun samples1348(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListAiKeysResponse>(it) }
         return listOf(
             ContractSample("ListAiKeysResponse#0", "{\"data\":[]}", decode),
@@ -23873,28 +23917,28 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1344(): List<ContractSample> {
+    private fun samples1349(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SaveAiKeyRequest>(it) }
         return listOf(
             ContractSample("SaveAiKeyRequest#0", "{\"apiKey\":\"x\",\"provider\":\"x\"}", decode),
         )
     }
 
-    private fun samples1345(): List<ContractSample> {
+    private fun samples1350(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SaveAiKeyResponse>(it) }
         return listOf(
             ContractSample("SaveAiKeyResponse#0", "{\"data\":{\"maskedHint\":\"x\",\"provider\":\"x\",\"validatedAt\":\"2026-01-01T00:00:00.000Z\"}}", decode),
         )
     }
 
-    private fun samples1346(): List<ContractSample> {
+    private fun samples1351(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RevalidateAiKeyResponse>(it) }
         return listOf(
             ContractSample("RevalidateAiKeyResponse#0", "{\"data\":{\"provider\":\"x\",\"validatedAt\":\"2026-01-01T00:00:00.000Z\"}}", decode),
         )
     }
 
-    private fun samples1347(): List<ContractSample> {
+    private fun samples1352(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetAiModelsResponse>(it) }
         return listOf(
             ContractSample("GetAiModelsResponse#0", "{\"data\":{\"auto\":{\"modelKey\":null,\"resolvedKey\":null},\"blockedHosts\":{\"defaultHosts\":[],\"hosts\":[],\"isDefault\":true},\"defaultReasoningLevel\":null,\"demoLocked\":true,\"models\":[],\"providers\":[],\"servers\":[]}}", decode),
@@ -23924,7 +23968,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1348(): List<ContractSample> {
+    private fun samples1353(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetAiModelsResponse>(it) }
         return listOf(
             ContractSample("GetAiModelsResponse#24", "{\"data\":{\"auto\":{\"modelKey\":\"x\",\"resolvedKey\":\"x\"},\"blockedHosts\":{\"defaultHosts\":[\"x\"],\"hosts\":[\"x\"],\"isDefault\":true},\"defaultReasoningLevel\":\"high\",\"demoLocked\":true,\"models\":[{\"available\":true,\"contextWindow\":1,\"displayName\":\"x\",\"enabled\":true,\"inputCostPerM\":\"x\",\"key\":\"x\",\"multiplier\":1,\"native\":true,\"outputCostPerM\":\"x\",\"priceUpdatedAt\":\"2026-01-01T00:00:00.000Z\",\"provider\":\"x\",\"providerLabel\":\"x\",\"reasoning\":{\"allowedLevels\":[\"medium\"],\"defaultLevel\":\"off\"},\"serverId\":\"x\",\"tools\":true,\"unavailableSince\":\"2026-01-01T00:00:00.000Z\",\"upstreamId\":\"x\"}],\"providers\":[{\"keySet\":true,\"label\":\"x\",\"maskedHint\":\"x\",\"provider\":\"x\",\"usable\":true}],\"servers\":[{\"addedAt\":\"2026-01-01T00:00:00.000Z\",\"baseURL\":\"x\",\"id\":\"x\",\"keySet\":true,\"name\":\"x\"}]}}", decode),
@@ -23954,7 +23998,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1349(): List<ContractSample> {
+    private fun samples1354(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetAiModelsResponse>(it) }
         return listOf(
             ContractSample("GetAiModelsResponse#48", "{\"data\":{\"auto\":{\"modelKey\":\"x\",\"resolvedKey\":\"x\"},\"blockedHosts\":{\"defaultHosts\":[\"x\"],\"hosts\":[\"x\"],\"isDefault\":true},\"defaultReasoningLevel\":\"medium\",\"demoLocked\":true,\"models\":[{\"available\":true,\"contextWindow\":1,\"displayName\":\"x\",\"enabled\":true,\"inputCostPerM\":\"x\",\"key\":\"x\",\"multiplier\":1,\"native\":true,\"outputCostPerM\":\"x\",\"priceUpdatedAt\":\"2026-01-01T00:00:00.000Z\",\"provider\":\"x\",\"providerLabel\":\"x\",\"reasoning\":{\"allowedLevels\":[\"low\"],\"defaultLevel\":\"medium\"},\"serverId\":\"x\",\"tools\":true,\"unavailableSince\":\"2026-01-01T00:00:00.000Z\",\"upstreamId\":\"x\"}],\"providers\":[{\"keySet\":true,\"label\":\"x\",\"maskedHint\":\"x\",\"provider\":\"x\",\"usable\":true}],\"servers\":[{\"addedAt\":\"2026-01-01T00:00:00.000Z\",\"baseURL\":\"x\",\"id\":\"x\",\"keySet\":true,\"name\":\"x\"}]}}", decode),
@@ -23977,7 +24021,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1350(): List<ContractSample> {
+    private fun samples1355(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateAiModelsRequest>(it) }
         return listOf(
             ContractSample("UpdateAiModelsRequest#0", "{}", decode),
@@ -23988,7 +24032,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1351(): List<ContractSample> {
+    private fun samples1356(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateAiModelsResponse>(it) }
         return listOf(
             ContractSample("UpdateAiModelsResponse#0", "{\"data\":{\"autoModelKey\":null,\"blockedHosts\":{\"defaultHosts\":[],\"hosts\":[],\"isDefault\":true},\"defaultReasoningLevel\":null,\"disabled\":[],\"resolvedKey\":null}}", decode),
@@ -23999,7 +24043,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1352(): List<ContractSample> {
+    private fun samples1357(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListOpenRouterCatalogueResponse>(it) }
         return listOf(
             ContractSample("ListOpenRouterCatalogueResponse#0", "{\"data\":{\"models\":[]}}", decode),
@@ -24009,14 +24053,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1353(): List<ContractSample> {
+    private fun samples1358(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddOpenRouterModelRequest>(it) }
         return listOf(
             ContractSample("AddOpenRouterModelRequest#0", "{\"upstreamId\":\"x\"}", decode),
         )
     }
 
-    private fun samples1354(): List<ContractSample> {
+    private fun samples1359(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddOpenRouterModelResponse>(it) }
         return listOf(
             ContractSample("AddOpenRouterModelResponse#0", "{\"data\":{\"available\":true,\"contextWindow\":null,\"displayName\":\"x\",\"enabled\":true,\"key\":\"x\",\"native\":true,\"provider\":\"x\",\"providerLabel\":\"x\",\"reasoning\":{\"allowedLevels\":[],\"defaultLevel\":\"off\"},\"tools\":true}}", decode),
@@ -24039,7 +24083,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1355(): List<ContractSample> {
+    private fun samples1360(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddAiServerRequest>(it) }
         return listOf(
             ContractSample("AddAiServerRequest#0", "{\"baseURL\":\"x\",\"name\":\"x\"}", decode),
@@ -24047,14 +24091,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1356(): List<ContractSample> {
+    private fun samples1361(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddAiServerResponse>(it) }
         return listOf(
             ContractSample("AddAiServerResponse#0", "{\"data\":{\"addedAt\":\"2026-01-01T00:00:00.000Z\",\"baseURL\":\"x\",\"id\":\"x\",\"keySet\":true,\"name\":\"x\"}}", decode),
         )
     }
 
-    private fun samples1357(): List<ContractSample> {
+    private fun samples1362(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetTranscriptionSettingsResponse>(it) }
         return listOf(
             ContractSample("GetTranscriptionSettingsResponse#0", "{\"data\":{\"available\":[],\"current\":null,\"default\":\"x\"}}", decode),
@@ -24062,7 +24106,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1358(): List<ContractSample> {
+    private fun samples1363(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetTranscriptionModelRequest>(it) }
         return listOf(
             ContractSample("SetTranscriptionModelRequest#0", "{\"modelKey\":null}", decode),
@@ -24070,7 +24114,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1359(): List<ContractSample> {
+    private fun samples1364(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetTranscriptionModelResponse>(it) }
         return listOf(
             ContractSample("SetTranscriptionModelResponse#0", "{\"data\":{\"available\":[],\"current\":null,\"default\":\"x\"}}", decode),
@@ -24078,7 +24122,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1360(): List<ContractSample> {
+    private fun samples1365(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetCallSettingsResponse>(it) }
         return listOf(
             ContractSample("GetCallSettingsResponse#0", "{\"data\":{\"available\":true,\"healthReason\":null,\"reason\":null,\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[]}}}", decode),
@@ -24100,7 +24144,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1361(): List<ContractSample> {
+    private fun samples1366(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateCallSettingsRequest>(it) }
         return listOf(
             ContractSample("UpdateCallSettingsRequest#0", "{}", decode),
@@ -24108,7 +24152,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1362(): List<ContractSample> {
+    private fun samples1367(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateCallSettingsResponse>(it) }
         return listOf(
             ContractSample("UpdateCallSettingsResponse#0", "{\"data\":{\"available\":true,\"healthReason\":null,\"reason\":null,\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[]}}}", decode),
@@ -24130,7 +24174,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1363(): List<ContractSample> {
+    private fun samples1368(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RemoveGoogleIntegrationResponse>(it) }
         return listOf(
             ContractSample("RemoveGoogleIntegrationResponse#0", "{\"data\":{\"configurationSource\":null,\"configured\":true,\"provider\":\"google\"}}", decode),
@@ -24139,7 +24183,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1364(): List<ContractSample> {
+    private fun samples1369(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetGoogleIntegrationResponse>(it) }
         return listOf(
             ContractSample("GetGoogleIntegrationResponse#0", "{\"data\":{\"configurationSource\":null,\"configured\":true,\"provider\":\"google\"}}", decode),
@@ -24148,7 +24192,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1365(): List<ContractSample> {
+    private fun samples1370(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListShareMembersResponse>(it) }
         return listOf(
             ContractSample("ListShareMembersResponse#0", "{\"data\":[]}", decode),
@@ -24156,7 +24200,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1366(): List<ContractSample> {
+    private fun samples1371(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListShareRolesResponse>(it) }
         return listOf(
             ContractSample("ListShareRolesResponse#0", "{\"data\":[]}", decode),
@@ -24164,7 +24208,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1367(): List<ContractSample> {
+    private fun samples1372(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListThreadsResponse>(it) }
         return listOf(
             ContractSample("ListThreadsResponse#0", "{\"data\":[]}", decode),
@@ -24173,7 +24217,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1368(): List<ContractSample> {
+    private fun samples1373(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateThreadRequest>(it) }
         return listOf(
             ContractSample("CreateThreadRequest#0", "{\"participantIds\":[]}", decode),
@@ -24182,7 +24226,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1369(): List<ContractSample> {
+    private fun samples1374(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateThreadResponse>(it) }
         return listOf(
             ContractSample("CreateThreadResponse#0", "{\"data\":{\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"createdFrom\":null,\"deduplicated\":false,\"discoverable\":true,\"handle\":\"x\",\"id\":\"x\",\"isPinned\":true,\"participants\":[],\"title\":null,\"updatedAt\":\"2026-01-01T00:00:00.000Z\"}}", decode),
@@ -24191,7 +24235,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1370(): List<ContractSample> {
+    private fun samples1375(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateAgentDmRequest>(it) }
         return listOf(
             ContractSample("CreateAgentDmRequest#0", "{}", decode),
@@ -24199,35 +24243,35 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1371(): List<ContractSample> {
+    private fun samples1376(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateAgentDmResponse>(it) }
         return listOf(
             ContractSample("CreateAgentDmResponse#0", "{\"data\":{\"created\":true,\"handle\":\"x\",\"id\":\"x\"}}", decode),
         )
     }
 
-    private fun samples1372(): List<ContractSample> {
+    private fun samples1377(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<OpenEntityDiscussionRequest>(it) }
         return listOf(
             ContractSample("OpenEntityDiscussionRequest#0", "{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\"}", decode),
         )
     }
 
-    private fun samples1373(): List<ContractSample> {
+    private fun samples1378(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<OpenEntityDiscussionResponse>(it) }
         return listOf(
             ContractSample("OpenEntityDiscussionResponse#0", "{\"data\":{\"created\":true,\"threadId\":\"x\"}}", decode),
         )
     }
 
-    private fun samples1374(): List<ContractSample> {
+    private fun samples1379(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetThreadsUnreadCountResponse>(it) }
         return listOf(
             ContractSample("GetThreadsUnreadCountResponse#0", "{\"data\":{\"count\":1}}", decode),
         )
     }
 
-    private fun samples1375(): List<ContractSample> {
+    private fun samples1380(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetThreadResponse>(it) }
         return listOf(
             ContractSample("GetThreadResponse#0", "{\"data\":{\"access\":\"member\",\"agentContextAgentId\":null,\"agentContextAgentName\":null,\"agentContextFrom\":null,\"agentDefaultModelId\":null,\"agentModelId\":null,\"agentReasoningLevels\":{},\"anchor\":null,\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"createdBy\":\"x\",\"createdFrom\":null,\"description\":null,\"discoverable\":true,\"handle\":\"x\",\"hiddenFromList\":true,\"id\":\"x\",\"isArchived\":true,\"isMuted\":true,\"isPinned\":true,\"isPinnedByUser\":true,\"notifyAllPosts\":true,\"participants\":[],\"references\":[],\"tainted\":true,\"title\":null,\"topic\":null,\"type\":\"x\",\"updatedAt\":\"2026-01-01T00:00:00.000Z\"}}", decode),
@@ -24237,7 +24281,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1376(): List<ContractSample> {
+    private fun samples1381(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<StartCallRequest>(it) }
         return listOf(
             ContractSample("StartCallRequest#0", "{\"deviceId\":\"x\"}", decode),
@@ -24245,7 +24289,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1377(): List<ContractSample> {
+    private fun samples1382(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<StartCallResponse>(it) }
         return listOf(
             ContractSample("StartCallResponse#0", "{\"data\":{\"call\":{\"endedAt\":null,\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":null,\"startedBy\":null,\"status\":\"scheduled\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":null},\"created\":true,\"identity\":\"x\",\"leaveToken\":\"x\",\"serverNowMs\":1,\"token\":\"x\",\"url\":\"x\"}}", decode),
@@ -24259,7 +24303,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1378(): List<ContractSample> {
+    private fun samples1383(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListThreadMessagesResponse>(it) }
         return listOf(
             ContractSample("ListThreadMessagesResponse#0", "{\"data\":[]}", decode),
@@ -24270,7 +24314,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1379(): List<ContractSample> {
+    private fun samples1384(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<PostThreadMessageRequest>(it) }
         return listOf(
             ContractSample("PostThreadMessageRequest#0", "{}", decode),
@@ -24280,7 +24324,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1380(): List<ContractSample> {
+    private fun samples1385(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<PostThreadMessageResponse>(it) }
         return listOf(
             ContractSample("PostThreadMessageResponse#0", "{\"data\":{\"alsoInChannel\":true,\"attachments\":[],\"authorAgentId\":null,\"authorAvatarUrl\":null,\"authorId\":\"x\",\"authorName\":null,\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"deletedAt\":null,\"editedAt\":null,\"id\":\"x\",\"mentions\":null,\"metadata\":null,\"parentMessageId\":null,\"reactions\":[],\"replyRootId\":null,\"threadId\":\"x\",\"threadType\":\"x\"}}", decode),
@@ -24291,7 +24335,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1381(): List<ContractSample> {
+    private fun samples1386(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DeleteThreadMessageResponse>(it) }
         return listOf(
             ContractSample("DeleteThreadMessageResponse#0", "{\"data\":{\"deletedAt\":null,\"id\":\"x\"}}", decode),
@@ -24299,14 +24343,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1382(): List<ContractSample> {
+    private fun samples1387(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<EditThreadMessageRequest>(it) }
         return listOf(
             ContractSample("EditThreadMessageRequest#0", "{\"content\":\"x\"}", decode),
         )
     }
 
-    private fun samples1383(): List<ContractSample> {
+    private fun samples1388(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<EditThreadMessageResponse>(it) }
         return listOf(
             ContractSample("EditThreadMessageResponse#0", "{\"data\":{\"content\":\"x\",\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"editedAt\":null,\"id\":\"x\",\"mentions\":null}}", decode),
@@ -24317,28 +24361,28 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1384(): List<ContractSample> {
+    private fun samples1389(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddMessageReactionRequest>(it) }
         return listOf(
             ContractSample("AddMessageReactionRequest#0", "{\"emoji\":\"x\"}", decode),
         )
     }
 
-    private fun samples1385(): List<ContractSample> {
+    private fun samples1390(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddMessageReactionResponse>(it) }
         return listOf(
             ContractSample("AddMessageReactionResponse#0", "{\"data\":{\"added\":true}}", decode),
         )
     }
 
-    private fun samples1386(): List<ContractSample> {
+    private fun samples1391(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RemoveMessageReactionResponse>(it) }
         return listOf(
             ContractSample("RemoveMessageReactionResponse#0", "{\"data\":{\"removed\":true}}", decode),
         )
     }
 
-    private fun samples1387(): List<ContractSample> {
+    private fun samples1392(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListMessageRepliesResponse>(it) }
         return listOf(
             ContractSample("ListMessageRepliesResponse#0", "{\"data\":{\"replies\":[],\"root\":{\"alsoInChannel\":true,\"attachments\":[],\"authorAgentId\":null,\"authorAvatarUrl\":null,\"authorId\":\"x\",\"authorName\":null,\"authorType\":\"x\",\"content\":null,\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"deletedAt\":null,\"editedAt\":null,\"id\":\"x\",\"lastReplyAt\":null,\"mentions\":null,\"metadata\":null,\"parentMessageId\":null,\"reactions\":[],\"replyAuthors\":[],\"replyCount\":1,\"replyRootId\":null,\"threadId\":\"x\"}}}", decode),
@@ -24361,14 +24405,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1388(): List<ContractSample> {
+    private fun samples1393(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkRepliesReadResponse>(it) }
         return listOf(
             ContractSample("MarkRepliesReadResponse#0", "{\"data\":{\"following\":true,\"ok\":true}}", decode),
         )
     }
 
-    private fun samples1389(): List<ContractSample> {
+    private fun samples1394(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddThreadParticipantRequest>(it) }
         return listOf(
             ContractSample("AddThreadParticipantRequest#0", "{}", decode),
@@ -24376,7 +24420,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1390(): List<ContractSample> {
+    private fun samples1395(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddThreadParticipantResponse>(it) }
         return listOf(
             ContractSample("AddThreadParticipantResponse#0", "{\"data\":{\"added\":true}}", decode),
@@ -24384,14 +24428,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1391(): List<ContractSample> {
+    private fun samples1396(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RemoveThreadParticipantResponse>(it) }
         return listOf(
             ContractSample("RemoveThreadParticipantResponse#0", "{\"data\":{\"removed\":true}}", decode),
         )
     }
 
-    private fun samples1392(): List<ContractSample> {
+    private fun samples1397(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkThreadReadRequest>(it) }
         return listOf(
             ContractSample("MarkThreadReadRequest#0", "{}", decode),
@@ -24399,14 +24443,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1393(): List<ContractSample> {
+    private fun samples1398(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkThreadReadResponse>(it) }
         return listOf(
             ContractSample("MarkThreadReadResponse#0", "{\"data\":{\"ok\":true,\"unreadCount\":1}}", decode),
         )
     }
 
-    private fun samples1394(): List<ContractSample> {
+    private fun samples1399(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateThreadStateRequest>(it) }
         return listOf(
             ContractSample("UpdateThreadStateRequest#0", "{}", decode),
@@ -24414,14 +24458,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1395(): List<ContractSample> {
+    private fun samples1400(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateThreadStateResponse>(it) }
         return listOf(
             ContractSample("UpdateThreadStateResponse#0", "{\"data\":{\"ok\":true}}", decode),
         )
     }
 
-    private fun samples1396(): List<ContractSample> {
+    private fun samples1401(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListTrustedSendersResponse>(it) }
         return listOf(
             ContractSample("ListTrustedSendersResponse#0", "{\"data\":[]}", decode),
@@ -24430,7 +24474,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1397(): List<ContractSample> {
+    private fun samples1402(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddTrustedSenderRequest>(it) }
         return listOf(
             ContractSample("AddTrustedSenderRequest#0", "{\"kind\":\"address\",\"value\":\"x\"}", decode),
@@ -24438,7 +24482,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1398(): List<ContractSample> {
+    private fun samples1403(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddTrustedSenderResponse>(it) }
         return listOf(
             ContractSample("AddTrustedSenderResponse#0", "{\"data\":{\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"createdBy\":null,\"id\":\"x\",\"kind\":\"address\",\"value\":\"x\"}}", decode),
@@ -24447,14 +24491,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1399(): List<ContractSample> {
+    private fun samples1404(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RemoveTrustedSenderResponse>(it) }
         return listOf(
             ContractSample("RemoveTrustedSenderResponse#0", "{\"data\":{\"removed\":true}}", decode),
         )
     }
 
-    private fun samples1400(): List<ContractSample> {
+    private fun samples1405(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetUserPreferencesResponse>(it) }
         return listOf(
             ContractSample("GetUserPreferencesResponse#0", "{\"data\":{}}", decode),
@@ -24462,7 +24506,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1401(): List<ContractSample> {
+    private fun samples1406(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetOwnHiddenAppsRequest>(it) }
         return listOf(
             ContractSample("SetOwnHiddenAppsRequest#0", "{\"hiddenSidebarApps\":[]}", decode),
@@ -24470,7 +24514,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1402(): List<ContractSample> {
+    private fun samples1407(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetOwnHiddenAppsResponse>(it) }
         return listOf(
             ContractSample("SetOwnHiddenAppsResponse#0", "{\"data\":{\"hiddenSidebarApps\":[]}}", decode),
@@ -24478,7 +24522,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1403(): List<ContractSample> {
+    private fun samples1408(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetOwnProfileResponse>(it) }
         return listOf(
             ContractSample("GetOwnProfileResponse#0", "{\"data\":{\"avatarUrl\":null,\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"email\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"locale\":null,\"name\":\"x\",\"orgId\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"active\",\"timezone\":null,\"totpEnabled\":true,\"updatedAt\":\"2026-01-01T00:00:00.000Z\"}}", decode),
@@ -24488,7 +24532,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples1404(): List<ContractSample> {
+    private fun samples1409(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListSlotPanelsResponse>(it) }
         return listOf(
             ContractSample("ListSlotPanelsResponse#0", "{\"data\":{\"panels\":[]}}", decode),
