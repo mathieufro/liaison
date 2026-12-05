@@ -27,6 +27,16 @@ object SwiftProjects {
         is JsonObject -> listOf("label", "name", "title").firstNotNullOfOrNull { (value[it] as? JsonPrimitive)?.contentOrNull }
     }
 
+    /** Every field value of [task] as JSON text, by field key (the editors start from it). */
+    fun fieldJson(task: TaskDetail): Map<String, String> = task.fields.mapValues { (_, v) -> v.toString() }
+
+    /**
+     * The task PATCH for field [key] going from [beforeJson] to [valueJson] (JSON texts), or null
+     * when nothing changes ([TaskFields.change]).
+     */
+    fun fieldChange(key: String, beforeJson: String?, valueJson: String): sh.liaison.core.contract.UpdateTaskRequest? =
+        TaskFields.change(key, beforeJson?.let { ProjectsJson.parseToJsonElement(it) }, ProjectsJson.parseToJsonElement(valueJson))
+
     /** Every field value of [task] as text, by field key (unset ones left out). */
     fun fieldTexts(task: TaskDetail): Map<String, String> =
         task.fields.mapNotNull { (k, v) -> fieldText(v)?.takeIf { it.isNotEmpty() }?.let { k to it } }.toMap()

@@ -145,6 +145,16 @@ final class TaskModel {
         if ok { await reload() }
     }
 
+    /// One task field set to [valueJSON] (JSON text; "null" empties it): only that key is sent.
+    func setField(_ key: String, valueJSON: String) async {
+        guard let projectId else { return }
+        let before = task?.fieldJSON[key]
+        let ok = await write("projects.taskUpdateFailed") {
+            try await client.setField(projectId: projectId, taskId: taskId, key: key, beforeJSON: before, valueJSON: valueJSON)
+        }
+        if ok { await reload() }
+    }
+
     func assignToMe() async {
         guard let me = meId else { return }
         await update(TaskPatch(assigneeId: me))

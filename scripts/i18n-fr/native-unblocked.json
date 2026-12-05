@@ -1,0 +1,26 @@
+{
+  "key": {
+    "native.join.nameRequired": "Saisissez votre nom pour rejoindre.",
+    "native.join.accountExists": "Un compte existe déjà avec cette adresse. Connectez-vous plutôt.",
+    "native.join.rateLimited": "Trop de tentatives. Réessayez plus tard.",
+    "native.passwordReset.tooShort": "Utilisez au moins 8 caractères.",
+    "native.passwordReset.tooLong": "Utilisez au plus 128 caractères.",
+    "native.passwordReset.mismatch": "Les deux mots de passe ne sont pas identiques.",
+    "native.passwordReset.linkUsed": "Ce lien de réinitialisation a déjà servi.",
+    "native.twoFactor.codeFormat": "Saisissez le code à 6 chiffres.",
+    "native.twoFactor.offline": "Pas de connexion. Réessayez une fois en ligne.",
+    "native.twoFactor.emailCode": "Code reçu par e-mail",
+    "native.twoFactor.appCode": "Code de votre application d'authentification",
+    "native.twoFactor.addToApp": "Ajoutez Liaison à votre application d'authentification : ouvrez-la d'ici, ou saisissez-y la clé ci-dessous.",
+    "native.twoFactor.openApp": "Ouvrir dans l'application d'authentification",
+    "native.twoFactor.secretLabel": "Clé de configuration",
+    "native.notifications.workHoursTime": "Écrivez les heures au format HH:MM, par exemple 08:30.",
+    "native.notifications.workHoursSame": "Les heures de travail doivent commencer et finir à des heures différentes.",
+    "native.notifications.workHoursDays": "Choisissez au moins un jour.",
+    "native.discussion.open": "Discussion",
+    "native.discussion.notVisible": "La discussion de cette fiche n'a pas pu s'ouvrir : elle n'existe plus ou vous ne pouvez pas la voir.",
+    "native.discussion.notDeclared": "Ce type de fiche n'a pas de discussion.",
+    "native.mail.resetSetUpOnWeb": "Après la réinitialisation, choisissez le nouveau mot de passe de la boîte sur le web ; le courrier se télécharge alors à nouveau.",
+    "native.appSettings.googleClientRemoveBody": "Gmail et Agenda passent alors par le client par défaut du serveur, s'il en a un. Les comptes connectés avec ce client cessent de se synchroniser jusqu'à leur reconnexion."
+  }
+}

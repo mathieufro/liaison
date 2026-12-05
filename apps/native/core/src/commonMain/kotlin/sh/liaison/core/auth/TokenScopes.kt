@@ -32,6 +32,23 @@ object TokenScopes {
         }
     }
 
+    /**
+     * Whether the token is a session that must set up two-step verification before anything
+     * else (`secondFactorRequired`: the org requires it of administrators; apps/api
+     * admin-second-factor.ts). Such a session carries no scopes; only the enrollment works.
+     */
+    @OptIn(ExperimentalEncodingApi::class)
+    fun secondFactorRequired(token: String?): Boolean {
+        val part = token?.split('.')?.takeIf { it.size == 3 }?.get(1) ?: return false
+        return try {
+            val bytes = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL).decode(part)
+            val payload = ContractJson.parseToJsonElement(bytes.decodeToString()).jsonObject
+            (payload["secondFactorRequired"] as? JsonPrimitive)?.takeIf { !it.isString }?.content == "true"
+        } catch (_: IllegalArgumentException) {
+            false
+        }
+    }
+
     /** Whether [granted] holds [scope]: the wildcard, the scope itself or a parent of it. */
     fun granted(scope: String, granted: List<String>): Boolean =
         granted.any { s -> s == "*" || s == scope || scope.startsWith("$s:") }
@@ -41,3 +58,5 @@ object TokenScopes {
 suspend fun AuthStore.grants(scope: String): Boolean =
     TokenScopes.granted(scope, TokenScopes.of(currentAccessToken(), kotlin.time.Clock.System.now().epochSeconds))
 
+/** Whether this session must set up two-step verification first ([TokenScopes.secondFactorRequired]). */
+suspend fun AuthStore.secondFactorRequired(): Boolean = TokenScopes.secondFactorRequired(currentAccessToken())

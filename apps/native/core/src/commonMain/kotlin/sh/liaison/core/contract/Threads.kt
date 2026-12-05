@@ -376,6 +376,15 @@ data class MarkThreadReadRequest(
 typealias MarkThreadReadResponse = Envelope<MarkThreadReadData>
 
 @Serializable
+data class OpenEntityDiscussionRequest(
+    val app: String,
+    val entityId: String,
+    val entityType: String,
+)
+
+typealias OpenEntityDiscussionResponse = Envelope<OpenCompanyDiscussionData>
+
+@Serializable
 data class PostThreadMessageData(
     val alsoInChannel: Boolean,
     val attachments: List<ListThreadMessagesDataItemAttachmentsItem>,

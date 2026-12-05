@@ -636,7 +636,7 @@ private struct CompanyDetailBody: View {
         let people = detail.peopleCount == 1
             ? String(localized: "contacts.companies.personOne")
             : String(format: String(localized: "contacts.companies.personMany"), "\(detail.peopleCount)")
-        return "\(other.name): \(people) · \(detail.dealTitle ?? String(localized: "contacts.companies.noOpenDeal"))"
+        return "\(other.name): \(people) · \(detail.dealTitle ?? String(localized: "contacts.companies.noDeal"))"
     }
 
     static func visibilityKey(_ v: ContactVisibility) -> LocalizedStringKey {

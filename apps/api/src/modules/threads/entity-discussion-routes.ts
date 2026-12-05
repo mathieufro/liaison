@@ -6,26 +6,19 @@
 // RLS is what lets someone in: a record they cannot see is a 404 and nothing is
 // created; a kind that holds no discussion is a 422 `discussion_not_declared`.
 import { Hono } from "hono"
-import { z } from "zod"
 import type { AppEnv } from "~/app"
 import { withRequestRls } from "~/lib/request-rls"
 import { success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
 import { requireScope } from "~/middleware/require-scope"
+// The request schema and native contract of this route (lib/native-contract.ts).
+import { entityDiscussionSchema } from "~/modules/threads/native-contract"
 import { DiscussionNotDeclaredError, openEntityDiscussion } from "./entity-discussion"
-
-const IDENT = /^[a-z][a-z0-9_-]*$/i
-
-const openSchema = z.object({
-  app: z.string().regex(IDENT).max(64),
-  entityType: z.string().regex(IDENT).max(64),
-  entityId: z.string().min(1).max(200),
-})
 
 export const entityDiscussionRoutes = new Hono<AppEnv>().post(
   "/",
   requireScope("kernel:threads:read"),
-  zValidator("json", openSchema),
+  zValidator("json", entityDiscussionSchema),
   async (c) => {
     const ref = c.req.valid("json")
     const orgId = c.get("orgId")

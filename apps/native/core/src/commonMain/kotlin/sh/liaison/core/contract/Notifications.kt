@@ -23,6 +23,150 @@ data class GetBadgeData(
 typealias GetBadgeResponse = Envelope<GetBadgeData>
 
 @Serializable
+data class GetNotificationConversationsData(
+    val allPosts: List<GetNotificationConversationsDataAllPostsItem>,
+    val muted: List<GetNotificationConversationsDataAllPostsItem>,
+)
+
+@Serializable
+data class GetNotificationConversationsDataAllPostsItem(
+    val threadId: String,
+    val title: String? = null,
+    val type: String,
+)
+
+typealias GetNotificationConversationsResponse = Envelope<GetNotificationConversationsData>
+
+@Serializable
+data class GetNotificationSettingsData(
+    val approvalReminder: GetNotificationSettingsDataApprovalReminder,
+    val channels: List<String>,
+    val defaults: Map<String, Map<String, Boolean>>,
+    val digestCadence: GetNotificationSettingsDataDigestCadence,
+    val grid: Map<String, Map<String, Boolean>>,
+    val groups: List<GetNotificationSettingsDataGroupsItem>,
+    val kindModes: Map<String, GetNotificationSettingsDataKindModesValue>,
+    val mutedGroups: List<String>,
+    val sections: List<GetNotificationSettingsDataSectionsItem>,
+    val workHours: GetNotificationSettingsDataWorkHours,
+)
+
+@Serializable(with = GetNotificationSettingsDataApprovalReminderSerializer::class)
+enum class GetNotificationSettingsDataApprovalReminder(val wire: String) {
+    @SerialName("daily") DAILY("daily"),
+    @SerialName("every_3_days") EVERY_3_DAYS("every_3_days"),
+    @SerialName("weekly") WEEKLY("weekly"),
+    @SerialName("off") OFF("off"),
+    UNKNOWN(""),
+}
+
+object GetNotificationSettingsDataApprovalReminderSerializer : EnumFallbackSerializer<GetNotificationSettingsDataApprovalReminder>(
+    "sh.liaison.core.contract.GetNotificationSettingsDataApprovalReminder",
+    GetNotificationSettingsDataApprovalReminder.entries.toTypedArray(),
+    { it.wire },
+    GetNotificationSettingsDataApprovalReminder.UNKNOWN,
+)
+
+@Serializable(with = GetNotificationSettingsDataDigestCadenceSerializer::class)
+enum class GetNotificationSettingsDataDigestCadence(val wire: String) {
+    @SerialName("immediate") IMMEDIATE("immediate"),
+    @SerialName("hourly") HOURLY("hourly"),
+    @SerialName("daily") DAILY("daily"),
+    @SerialName("off") OFF("off"),
+    UNKNOWN(""),
+}
+
+object GetNotificationSettingsDataDigestCadenceSerializer : EnumFallbackSerializer<GetNotificationSettingsDataDigestCadence>(
+    "sh.liaison.core.contract.GetNotificationSettingsDataDigestCadence",
+    GetNotificationSettingsDataDigestCadence.entries.toTypedArray(),
+    { it.wire },
+    GetNotificationSettingsDataDigestCadence.UNKNOWN,
+)
+
+@Serializable
+data class GetNotificationSettingsDataGroupsItem(
+    val id: String,
+    val label: String,
+    val labelKey: String,
+)
+
+@Serializable(with = GetNotificationSettingsDataKindModesValueSerializer::class)
+enum class GetNotificationSettingsDataKindModesValue(val wire: String) {
+    @SerialName("interrupt") INTERRUPT("interrupt"),
+    @SerialName("inbox") INBOX("inbox"),
+    @SerialName("off") OFF("off"),
+    UNKNOWN(""),
+}
+
+object GetNotificationSettingsDataKindModesValueSerializer : EnumFallbackSerializer<GetNotificationSettingsDataKindModesValue>(
+    "sh.liaison.core.contract.GetNotificationSettingsDataKindModesValue",
+    GetNotificationSettingsDataKindModesValue.entries.toTypedArray(),
+    { it.wire },
+    GetNotificationSettingsDataKindModesValue.UNKNOWN,
+)
+
+@Serializable
+data class GetNotificationSettingsDataSectionsItem(
+    val groups: List<String>,
+    val id: String,
+    val label: String,
+    val labelKey: String,
+)
+
+@Serializable
+data class GetNotificationSettingsDataWorkHours(
+    val days: List<Long>,
+    val end: String,
+    val explicit: Boolean,
+    val quiet: Boolean,
+    val start: String,
+    val timezone: String,
+    val timezoneSource: GetNotificationSettingsDataWorkHoursTimezoneSource,
+)
+
+@Serializable(with = GetNotificationSettingsDataWorkHoursTimezoneSourceSerializer::class)
+enum class GetNotificationSettingsDataWorkHoursTimezoneSource(val wire: String) {
+    @SerialName("user") USER("user"),
+    @SerialName("org") ORG("org"),
+    @SerialName("unknown") UNKNOWN_VALUE("unknown"),
+    UNKNOWN(""),
+}
+
+object GetNotificationSettingsDataWorkHoursTimezoneSourceSerializer : EnumFallbackSerializer<GetNotificationSettingsDataWorkHoursTimezoneSource>(
+    "sh.liaison.core.contract.GetNotificationSettingsDataWorkHoursTimezoneSource",
+    GetNotificationSettingsDataWorkHoursTimezoneSource.entries.toTypedArray(),
+    { it.wire },
+    GetNotificationSettingsDataWorkHoursTimezoneSource.UNKNOWN,
+)
+
+typealias GetNotificationSettingsResponse = Envelope<GetNotificationSettingsData>
+
+@Serializable
+data class GetOnCallData(
+    val canEdit: Boolean,
+    val members: List<ListAdminUsersDataItemRolesItem>,
+    val onCall: List<ListAdminUsersDataItemRolesItem>,
+    val source: GetOnCallDataSource,
+)
+
+@Serializable(with = GetOnCallDataSourceSerializer::class)
+enum class GetOnCallDataSource(val wire: String) {
+    @SerialName("list") LIST("list"),
+    @SerialName("admins") ADMINS("admins"),
+    @SerialName("nobody") NOBODY("nobody"),
+    UNKNOWN(""),
+}
+
+object GetOnCallDataSourceSerializer : EnumFallbackSerializer<GetOnCallDataSource>(
+    "sh.liaison.core.contract.GetOnCallDataSource",
+    GetOnCallDataSource.entries.toTypedArray(),
+    { it.wire },
+    GetOnCallDataSource.UNKNOWN,
+)
+
+typealias GetOnCallResponse = Envelope<GetOnCallData>
+
+@Serializable
 data class PostNotificationReceiptData(
     val notificationId: String,
     val outcome: PostNotificationReceiptRequestOutcome,
@@ -73,6 +217,13 @@ object PostNotificationReceiptRequestSurfaceSerializer : EnumFallbackSerializer<
 typealias PostNotificationReceiptResponse = Envelope<PostNotificationReceiptData>
 
 @Serializable
+data class SetOnCallRequest(
+    val userIds: List<String>,
+)
+
+typealias SetOnCallResponse = Envelope<GetOnCallData>
+
+@Serializable
 data class SyncBadgeData(
     val count: Long,
     val settled: List<String>,
@@ -84,3 +235,25 @@ data class SyncBadgeRequest(
 )
 
 typealias SyncBadgeResponse = Envelope<SyncBadgeData>
+
+@Serializable
+data class UpdateNotificationSettingsRequest(
+    val approvalReminder: GetNotificationSettingsDataApprovalReminder? = null,
+    val detectedTimezone: String? = null,
+    val digestCadence: GetNotificationSettingsDataDigestCadence? = null,
+    val grid: Map<String, Map<String, Boolean>>? = null,
+    val mutedGroups: Map<String, Boolean>? = null,
+    val timezone: String? = null,
+    val workHours: UpdateNotificationSettingsRequestWorkHours? = null,
+)
+
+@Serializable
+data class UpdateNotificationSettingsRequestWorkHours(
+    val days: List<Long>? = null,
+    val end: String? = null,
+    val explicit: Boolean? = null,
+    val start: String? = null,
+    val timezone: String? = null,
+)
+
+typealias UpdateNotificationSettingsResponse = Envelope<GetNotificationSettingsData>

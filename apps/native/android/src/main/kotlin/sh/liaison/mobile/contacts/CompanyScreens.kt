@@ -483,7 +483,7 @@ private fun DuplicatePanel(state: CompanyDetailState, can: CompanyAbilities, act
                 )
                 state.duplicateOther?.let { o ->
                     val people = pluralStringResource(R.plurals.native_contacts_people, o.peopleCount.toInt(), o.peopleCount.toInt())
-                    val deal = o.openDeal?.title ?: stringResource(R.string.contacts_companies_noOpenDeal)
+                    val deal = o.openDeal?.title ?: stringResource(R.string.contacts_companies_noDeal)
                     TextButton(onClick = { actions.onOpenCompany(o.id) }, modifier = Modifier.testTag("${ContactsTags.COMPANY_DUPLICATE}.other")) { Text("${o.name}: $people · $deal") }
                 }
                 if (can.write) {

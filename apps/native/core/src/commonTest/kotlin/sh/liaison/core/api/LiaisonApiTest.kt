@@ -982,6 +982,22 @@ class LiaisonApiTest {
             "getAppStoreOutbound" to { api.getAppStoreOutbound("ex1") },
             "setAppStoreOutbound" to { api.setAppStoreOutbound("ex1", j.decodeFromString(request("SetAppStoreOutboundRequest"))) },
             "setAppStoreUiApproval" to { api.setAppStoreUiApproval("ex1", j.decodeFromString(request("SetAppStoreUiApprovalRequest"))) },
+            "validateInvite" to { api.validateInvite("tok1") },
+            "joinWithInvite" to { api.joinWithInvite(j.decodeFromString(request("JoinWithInviteRequest"))) },
+            "requestPasswordReset" to { api.requestPasswordReset(j.decodeFromString(request("RequestMagicLinkRequest"))) },
+            "confirmPasswordReset" to { api.confirmPasswordReset(j.decodeFromString(request("ConfirmPasswordResetRequest"))) },
+            "setupTotp" to { api.setupTotp(j.decodeFromString(request("DeleteAccountRequest"))) },
+            "confirmTotp" to { api.confirmTotp(j.decodeFromString(request("ConfirmTotpRequest"))) },
+            "getNotificationSettings" to { api.getNotificationSettings() },
+            "updateNotificationSettings" to { api.updateNotificationSettings(j.decodeFromString(request("UpdateNotificationSettingsRequest"))) },
+            "getNotificationConversations" to { api.getNotificationConversations() },
+            "getOnCall" to { api.getOnCall() },
+            "setOnCall" to { api.setOnCall(j.decodeFromString(request("SetOnCallRequest"))) },
+            "setOwnHiddenApps" to { api.setOwnHiddenApps(j.decodeFromString(request("SetUserHiddenAppsRequest"))) },
+            "getConnectionSettings" to { api.getConnectionSettings("ca1") },
+            "openEntityDiscussion" to { api.openEntityDiscussion(j.decodeFromString(request("OpenEntityDiscussionRequest"))) },
+            "getGoogleIntegration" to { api.getGoogleIntegration() },
+            "removeGoogleIntegration" to { api.removeGoogleIntegration() },
         ) + Routes.all.filter { it.path.startsWith("/api/app-tools/") }.associate<RouteSpec, String, suspend () -> Unit> { r ->
             r.operationId to { api.runAppTool(r) }
         }

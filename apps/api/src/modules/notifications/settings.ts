@@ -49,6 +49,7 @@ import { withPrivilegedDb } from "~/db/privileged"
 import type { NotificationChannelsStored } from "~/db/schema/kernel/user-preferences"
 import { schemaRef } from "~/db/schema-ref"
 import { getOrCreatePreferences, isValidIanaTimezone } from "~/modules/users/preferences-service"
+import { DIGEST_CADENCES } from "./native-contract"
 import {
   DEFAULT_QUIET_WORK_WINDOW,
   defaultQuietHoursOn,
@@ -60,7 +61,7 @@ import {
 
 const K = sql.raw(schemaRef("kernel"))
 
-export const DIGEST_CADENCES = ["immediate", "hourly", "daily", "off"] as const
+export { DIGEST_CADENCES } from "./native-contract"
 export type DigestCadence = (typeof DIGEST_CADENCES)[number]
 
 export class NotificationSettingsError extends Error {

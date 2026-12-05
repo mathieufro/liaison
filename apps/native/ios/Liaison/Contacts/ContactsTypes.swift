@@ -257,6 +257,8 @@ protocol ContactsClient: AnyObject {
     func fetchGroups(ofContact id: String) async throws(CoreFailure) -> [ContactGroup]
     func createGroup(name: String) async throws(CoreFailure) -> ContactGroup
     func addToGroup(groupId: String, contactIds: [String]) async throws(CoreFailure)
+    /// Web AddToGroupMenu on a contact's page: leaves [groupId] when [isMember], else joins it.
+    func toggleGroup(groupId: String, contactIds: [String], isMember: Bool) async throws(CoreFailure)
     /// `target` absorbs `source`; answers the surviving contact.
     func mergeContacts(sourceId: String, targetId: String) async throws(CoreFailure) -> ContactDetail
     func fetchTrustedSenders() async throws(CoreFailure) -> [TrustedSender]

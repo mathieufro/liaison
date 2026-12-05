@@ -434,3 +434,32 @@ route({
     totalCredits: money.optional(),
   }),
 })
+
+const googleIntegrationSummary = z.object({
+  provider: z.literal("google"),
+  configured: z.boolean(),
+  /** `org`: the workspace's own client; `deployment`: the server's default; null: none. */
+  configurationSource: z.enum(["org", "deployment"]).nullable(),
+  /** The tail of the client id (`...abc1234`), never the id or the secret. */
+  clientIdHint: z.string().optional(),
+})
+
+route({
+  method: "GET",
+  path: "/api/settings/integrations/google",
+  operationId: "getGoogleIntegration",
+  summary:
+    "The workspace's Google client for Gmail and Calendar: where it comes from and its id's " +
+    "tail. Org admins only (kernel:org:admin, 403 otherwise).",
+  response: googleIntegrationSummary,
+})
+
+route({
+  method: "DELETE",
+  path: "/api/settings/integrations/google",
+  operationId: "removeGoogleIntegration",
+  summary:
+    "Remove the workspace's own Google client (the server's default applies again, if any); " +
+    "answers the summary as GET does. Org admins only (403 otherwise).",
+  response: googleIntegrationSummary,
+})

@@ -57,6 +57,8 @@ object YouSections {
     const val SERVERS = "servers"
     const val DELETE_ACCOUNT = "deleteAccount"
     const val LICENCES = "licences"
+    const val SIDEBAR = "sidebar"
+    const val TWO_FACTOR = "twoFactor"
 }
 
 /** Test tags of the You screens added for T2.9. */
@@ -118,6 +120,10 @@ class YouExtras(
     val callsSettings: Boolean = false,
     /** The person holds at least one admin section's scope (users, roles, org, usage, system, documents). */
     val adminSections: Boolean = false,
+    /** The current server's API, for the settings read and written in place (notifications, sidebar, two-step verification). */
+    val api: sh.liaison.core.api.LiaisonApi? = null,
+    /** The current server's origin (the sidebar list is kept per server). */
+    val origin: String = "",
 )
 
 /** The product's public pages, opened in the browser: French ones for a French device. */

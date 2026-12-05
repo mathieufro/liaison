@@ -307,6 +307,8 @@ fun GroupSheet(
     onDismiss: () -> Unit,
     onPick: (ListContactGroupsDataItem) -> Unit,
     onNew: (String) -> Unit,
+    /** The groups the contact is in (its page): ticked, and a tap takes it out (web AddToGroupMenu). */
+    memberOf: Set<String> = emptySet(),
 ) {
     var name by remember { mutableStateOf("") }
     LiaisonBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag(ContactsTags.GROUP_SHEET)) {
@@ -314,9 +316,12 @@ fun GroupSheet(
         if (groups.isEmpty()) QuietLine(stringResource(R.string.contacts_groups_noGroupsYet))
         LazyColumn {
             items(groups, key = { it.id }) { g ->
+                val ticked = g.id in memberOf
+                val removeLabel = stringResource(R.string.contacts_groups_removeFrom, g.name)
                 ListRow(
                     title = g.name,
                     supporting = pluralStringResource(R.plurals.native_contacts_members, g.memberCount.toInt(), g.memberCount.toInt()),
+                    leading = if (ticked) ({ Icon(sh.liaison.mobile.designsystem.LiaisonIcons.Check, contentDescription = removeLabel) }) else null,
                     onClick = { onPick(g) },
                     testTag = ContactsTags.group(g.id),
                 )

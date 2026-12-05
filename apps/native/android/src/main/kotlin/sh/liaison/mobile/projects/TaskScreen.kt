@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.projects
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DropdownMenuItem
@@ -26,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -48,6 +52,8 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import sh.liaison.core.contract.CreateProjectDataFieldsItem
 import sh.liaison.core.projects.ChecklistItem
 import sh.liaison.core.projects.ChecklistState
 import sh.liaison.core.projects.Checklists
@@ -57,9 +63,11 @@ import sh.liaison.core.projects.ProjectBoard
 import sh.liaison.core.projects.TaskChecklist
 import sh.liaison.core.projects.TaskDetail
 import sh.liaison.core.projects.TaskEdit
+import sh.liaison.core.projects.TaskFields
 import sh.liaison.core.projects.TaskPriority
 import sh.liaison.core.projects.isArchived
 import sh.liaison.mobile.R
+import sh.liaison.mobile.dashboards.CellEditorFields
 import sh.liaison.mobile.designsystem.ErrorState
 import sh.liaison.mobile.designsystem.LiaisonAlertDialog
 import sh.liaison.mobile.designsystem.LiaisonBottomSheet
@@ -83,6 +91,8 @@ class TaskActions(
     /** Item, level, state, note; the callback runs once it was saved (a Fail note closes only then). */
     val onSetState: (String, String?, ChecklistState, String?, () -> Unit) -> Unit,
     val onRemoveItem: (String) -> Unit,
+    /** One task field set to a value (JsonNull empties it): web TaskFieldsSection. */
+    val onSetField: (String, JsonElement) -> Unit = { _, _ -> },
 )
 
 /**
@@ -97,6 +107,16 @@ fun TaskScreen(state: TaskState, me: String?, offline: Boolean, actions: TaskAct
     var menu by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     val canWrite = snap != null && state.permissions.tasksWrite && !snap.project.isArchived
+    // A field's editor is a screen of its own over the task (create/edit flows are full screens).
+    var editingField by rememberSaveable { mutableStateOf<String?>(null) }
+    val field = editingField?.let { k -> snap?.project?.fields?.firstOrNull { it.key == k } }
+    if (snap != null && field != null && canWrite) {
+        TaskFieldScreen(field, snap.task.fields[field.key], offline, onBack = { editingField = null }) { value ->
+            editingField = null
+            actions.onSetField(field.key, value)
+        }
+        return
+    }
     ProjectsScaffold(
         title = snap?.task?.key ?: stringResource(R.string.projects_task),
         testTag = ProjectTags.TASK,
@@ -127,7 +147,7 @@ fun TaskScreen(state: TaskState, me: String?, offline: Boolean, actions: TaskAct
             snap == null && state.task.problem == LoadProblem.GONE -> ErrorState(stringResource(R.string.projects_taskNotFound), testTag = ProjectTags.TASK_GONE)
             snap == null && state.task.problem != null -> ErrorState(stringResource(R.string.native_projects_taskFailed), onRetry = actions.onRetry, testTag = ProjectTags.TASK_FAILED)
             snap == null -> Loading(ProjectTags.TASK)
-            else -> TaskBody(snap.task, snap.project, snap.checklist, state.checklistProblem, canWrite && !state.busy, me, actions)
+            else -> TaskBody(snap.task, snap.project, snap.checklist, state.checklistProblem, canWrite && !state.busy, me, actions) { editingField = it }
         }
     }
     if (confirmDelete && snap != null) {
@@ -142,7 +162,16 @@ fun TaskScreen(state: TaskState, me: String?, offline: Boolean, actions: TaskAct
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TaskBody(task: TaskDetail, project: Project, checklist: TaskChecklist?, checklistProblem: LoadProblem?, canWrite: Boolean, me: String?, actions: TaskActions) {
+private fun TaskBody(
+    task: TaskDetail,
+    project: Project,
+    checklist: TaskChecklist?,
+    checklistProblem: LoadProblem?,
+    canWrite: Boolean,
+    me: String?,
+    actions: TaskActions,
+    onEditField: (String) -> Unit,
+) {
     var editing by remember { mutableStateOf(false) }
     // The checklist's dialogs live outside the list: an item scrolled away keeps its question.
     var confirmRemove by rememberSaveable { mutableStateOf<String?>(null) }
@@ -169,7 +198,25 @@ private fun TaskBody(task: TaskDetail, project: Project, checklist: TaskChecklis
         if (project.fields.isNotEmpty()) {
             item(key = "fields-h") { SectionHeader(stringResource(R.string.projects_fields_title)) }
             items(project.fields, key = { "f-${it.key}" }) { f ->
-                ListRow(f.label, supporting = fieldText(task.fields[f.key]) ?: stringResource(R.string.projects_fields_notSet))
+                val value = task.fields[f.key]
+                val editable = canWrite && TaskFields.editable(f.type.wire)
+                val label = f.label + if (f.required == true) " *" else ""
+                when {
+                    // A checkbox toggles in place, as on the web.
+                    editable && f.type.wire == "checkbox" -> ListRow(
+                        label,
+                        leading = { Switch(checked = value.isTrue(), onCheckedChange = null) },
+                        onClick = { actions.onSetField(f.key, JsonPrimitive(!value.isTrue())) },
+                        testTag = "projects.task.field.${f.key}",
+                    )
+                    editable -> ListRow(
+                        label,
+                        supporting = fieldText(value) ?: stringResource(R.string.projects_fields_notSet),
+                        onClick = { onEditField(f.key) },
+                        testTag = "projects.task.field.${f.key}",
+                    )
+                    else -> ListRow(label, supporting = fieldText(value) ?: stringResource(R.string.projects_fields_notSet), testTag = "projects.task.field.${f.key}")
+                }
             }
         }
         item(key = "desc") {
@@ -213,6 +260,33 @@ private fun TaskBody(task: TaskDetail, project: Project, checklist: TaskChecklis
 }
 
 /** A field's value as text (a list joined, null when not set). */
+private fun JsonElement?.isTrue(): Boolean = (this as? JsonPrimitive)?.booleanOrNull == true
+
+/**
+ * "Edit {field}": one task field's typed editor as a screen of its own (the table cell editors and
+ * checks, core TaskFields); Save sends only this field, an unchanged value goes back with nothing sent.
+ */
+@Composable
+private fun TaskFieldScreen(field: CreateProjectDataFieldsItem, before: JsonElement?, offline: Boolean, onBack: () -> Unit, onSave: (JsonElement) -> Unit) {
+    BackHandler(onBack = onBack)
+    ProjectsScaffold(
+        title = stringResource(R.string.projects_fields_edit, field.label),
+        testTag = "projects.task.fieldEditor",
+        offline = offline,
+        stale = false,
+        onBack = onBack,
+    ) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            CellEditorFields(
+                TaskFields.column(field), before, { emptyList() }, { _, _ -> emptyList() }, onUnchanged = onBack,
+                requiredLine = stringResource(R.string.projects_fields_requiredError),
+                numberLine = stringResource(R.string.projects_fields_numberError),
+                onSave = onSave,
+            )
+        }
+    }
+}
+
 internal fun fieldText(v: JsonElement?): String? = when (v) {
     null, JsonNull -> null
     is JsonPrimitive -> v.content.takeIf { it.isNotBlank() }

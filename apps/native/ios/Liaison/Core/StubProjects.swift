@@ -44,7 +44,7 @@ final class StubProjectsClient: ProjectsClient {
             icon: "📱", color: "blue", owner: ProjectPerson(id: "u-elodie", name: "Elodie Vasseur"),
             statuses: statuses,
             fields: [
-                ProjectField(key: "platform", label: "Platform", type: "select", required: false, choices: ["iOS", "Android"]),
+                ProjectField(key: "platform", label: "Platform", type: "choice", required: false, choices: ["iOS", "Android"]),
                 ProjectField(key: "estimate", label: "Estimate", type: "number", required: false, choices: []),
             ],
             validationLevels: [ValidationLevel(id: "l-qa", name: "QA"), ValidationLevel(id: "l-product", name: "Product")],
@@ -307,7 +307,8 @@ final class StubProjectsClient: ProjectsClient {
             row: r, description: r.id == "t1" ? "Read the board **from the cache** when offline." : nil,
             createdByName: "Elodie Vasseur", createdByAgent: r.id == "t4" ? "Elodie Vasseur's agent" : nil,
             createdAt: Self.base.addingTimeInterval(-7 * Self.day),
-            fieldValues: r.id == "t1" ? ["platform": "iOS"] : [:], timeboxMinutes: r.id == "t1" ? 960 : nil,
+            fieldValues: (fieldJSON[r.id] ?? [:]).compactMapValues(Self.fieldText),
+            fieldJSON: fieldJSON[r.id] ?? [:], timeboxMinutes: r.id == "t1" ? 960 : nil,
             transitions: [
                 TaskTransition(id: "tr1", fromLabel: nil, toLabel: "Todo", actor: .person(name: "Elodie Vasseur"),
                                at: Self.base.addingTimeInterval(-7 * Self.day)),
@@ -365,6 +366,25 @@ final class StubProjectsClient: ProjectsClient {
         if let b = patch.blocked { r.blocked = b }
         tasksById[taskId] = r
         return .done
+    }
+
+    /// Field values per task, as JSON text (t1 is on iOS).
+    var fieldJSON: [String: [String: String]] = ["t1": ["platform": "\"iOS\""]]
+
+    func setField(projectId: String, taskId: String, key: String, beforeJSON: String?, valueJSON: String) async throws(CoreFailure) {
+        try checkWrite("setField")
+        fieldJSON[taskId, default: [:]][key] = valueJSON == "null" ? nil : valueJSON
+    }
+
+    /// A field's JSON text as the task page reads it ("iOS", "3", "true").
+    private static func fieldText(_ json: String) -> String? {
+        guard let data = json.data(using: .utf8), let v = try? JSONSerialization.jsonObject(with: data, options: .fragmentsAllowed) else { return nil }
+        switch v {
+        case let s as String: return s
+        case let a as [Any]: return a.map { "\($0)" }.joined(separator: ", ")
+        case let n as NSNumber: return CFGetTypeID(n) == CFBooleanGetTypeID() ? (n.boolValue ? "true" : "false") : n.stringValue
+        default: return nil
+        }
     }
 
     func delete(projectId: String, taskId: String) async throws(CoreFailure) {
