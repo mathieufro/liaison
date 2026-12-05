@@ -153,6 +153,7 @@ data class RequestStepUpCodeRequest(
 enum class RequestStepUpCodeRequestPurpose(val wire: String) {
     @SerialName("account_delete") ACCOUNT_DELETE("account_delete"),
     @SerialName("mailbox_reset") MAILBOX_RESET("mailbox_reset"),
+    @SerialName("mailbox_transparent") MAILBOX_TRANSPARENT("mailbox_transparent"),
     UNKNOWN(""),
 }
 

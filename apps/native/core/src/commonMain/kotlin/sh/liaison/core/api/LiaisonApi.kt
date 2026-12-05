@@ -43,6 +43,11 @@ import kotlinx.serialization.json.jsonObject
 import sh.liaison.core.auth.AuthStore
 import sh.liaison.core.auth.RefreshOutcome
 import sh.liaison.core.auth.Refresher
+import sh.liaison.core.contract.ListMailboxTransparentPendingData
+import sh.liaison.core.contract.ApplyMailboxTransparentBatchData
+import sh.liaison.core.contract.ApplyMailboxTransparentBatchRequest
+import sh.liaison.core.contract.ApplyMailboxTransparentFileData
+import sh.liaison.core.contract.FinishMailboxTransparentData
 import sh.liaison.core.contract.AbortImportUploadData
 import sh.liaison.core.contract.AddAiServerRequest
 import sh.liaison.core.contract.AddAiServerResponse
@@ -2551,6 +2556,50 @@ class LiaisonApi(
         traceId: String = TraceId.next(),
     ): GetMailboxTransparentProgressData =
         data(send(Routes.startMailboxTransparent, path = mapOf("accountId" to accountId), body = encode(body), traceId = traceId))
+
+    /** During a move to transparent: one page of what is still sealed to the owner alone. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listMailboxTransparentPending(
+        accountId: String,
+        entity: String,
+        after: String? = null,
+        limit: Int? = null,
+        traceId: String = TraceId.next(),
+    ): ListMailboxTransparentPendingData =
+        data(send(Routes.listMailboxTransparentPending, path = mapOf("accountId" to accountId), query = query("entity" to entity, "after" to after, "limit" to limit), traceId = traceId))
+
+    /** During a move to transparent: rows this device opened, with the field keys they opened under. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun applyMailboxTransparentBatch(
+        accountId: String,
+        body: ApplyMailboxTransparentBatchRequest,
+        traceId: String = TraceId.next(),
+    ): ApplyMailboxTransparentBatchData =
+        data(send(Routes.applyMailboxTransparentBatch, path = mapOf("accountId" to accountId), body = encode(body), traceId = traceId))
+
+    /**
+     * During a move to transparent: one attachment this device opened, as raw bytes, with its
+     * content key ([ck]) and the field key it opened under ([fk]). Only the route template is
+     * logged, never the query.
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun applyMailboxTransparentFile(
+        accountId: String,
+        fileId: String,
+        ck: String,
+        fk: String,
+        bytes: ByteArray,
+        traceId: String = TraceId.next(),
+    ): ApplyMailboxTransparentFileData =
+        data(send(Routes.applyMailboxTransparentFile, path = mapOf("accountId" to accountId, "fileId" to fileId), query = query("ck" to ck, "fk" to fk), bytes = bytes to "application/octet-stream", traceId = traceId))
+
+    /** During a move to transparent: flip the mailbox once nothing is left, else what remains. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun finishMailboxTransparent(
+        accountId: String,
+        traceId: String = TraceId.next(),
+    ): FinishMailboxTransparentData =
+        data(send(Routes.finishMailboxTransparent, path = mapOf("accountId" to accountId), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun setMailboxEncryptionPolicy(

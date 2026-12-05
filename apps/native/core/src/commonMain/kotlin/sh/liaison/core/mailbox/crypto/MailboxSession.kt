@@ -26,8 +26,11 @@ import kotlinx.coroutines.withContext
  *    handle: the D7 index key seals a client job's result under
  *    `client-job:<jobId>` ([sealIndexShard]) and the D8 ledger key MACs the
  *    downgrade ledger and the agent-mail-access switch ([ledgerMac]); both are
- *    derived per call and zeroed after it. It never leaves this object, and no
- *    wrap is ever minted from it here.
+ *    derived per call and zeroed after it. It never leaves this object. A new
+ *    unlock method is minted from it only inside a MINTING window, as on the
+ *    web: an unlock that asked for one (`mintWraps`, the current secret just
+ *    proven) or a setup that just made the keys, closed by [endMinting] (or any
+ *    lock). Any other session refuses [mintWrap] with MAILBOX_LOCKED.
  *  - [lockNow] bumps an epoch: an unlock still deriving when the session ends
  *    (sign-out, server switch) zeroes what it derived and fails MAILBOX_LOCKED
  *    instead of re-installing the keys.
@@ -44,6 +47,7 @@ class MailboxSession(
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val protocol = MailboxProtocol(crypto)
+    private val mint = MailboxKeyMint(crypto)
     private val primitives = crypto
     private val mutex = Mutex()
     @kotlin.concurrent.Volatile
@@ -67,6 +71,8 @@ class MailboxSession(
         val identities: Map<Int, UnwrappedIdentity>,
         val activeKeyId: Int,
         val accountKey: ByteArray,
+        /** crypto-session.ts `accountKeyBytes != null`: this session may mint a wrap. */
+        @kotlin.concurrent.Volatile var minting: Boolean = false,
     ) {
         fun wipe() {
             identities.values.forEach { it.wipe() }
@@ -81,8 +87,12 @@ class MailboxSession(
     @kotlin.concurrent.Volatile
     private var epoch = 0
 
-    /** crypto-session.ts `unlock`. */
-    suspend fun unlock(request: MailboxUnlockRequest) {
+    /**
+     * crypto-session.ts `unlock`. [mintWraps]: keep the session able to mint a new
+     * unlock method ([mintWrap]) until [endMinting]; only right after the person
+     * proved the current secret, as the web's `mintWraps: true`.
+     */
+    suspend fun unlock(request: MailboxUnlockRequest, mintWraps: Boolean = false) {
         val startEpoch = epoch
         withContext(dispatcher) {
             mutex.withLock {
@@ -101,29 +111,99 @@ class MailboxSession(
                     throw error
                 }
                 wipeState()
-                val next = Unlocked(request.userId, identities, activeKeyIdOf(request.keyring), accountKey)
-                state = next
-                // Checked AFTER the keys are installed: a lockNow() bumps the epoch before it
-                // wipes, so either its wipe runs after this assignment, or this sees its bump.
-                if (epoch != startEpoch) {
-                    if (state === next) state = null
-                    next.wipe()
-                    unlockedFlow.value = false
-                    throw MailboxCryptoException(MailboxErrorCode.MAILBOX_LOCKED, "the session ended during the unlock")
+                val next = Unlocked(request.userId, identities, activeKeyIdOf(request.keyring), accountKey, mintWraps)
+                install(next, startEpoch)
+            }
+        }
+    }
+
+    /**
+     * Open the session on a keyring this device has just made (setup): the Account
+     * Key is the one the keys were generated under, so the entries are unwrapped
+     * with it (the same check an unlock makes) without a second password
+     * derivation. The session takes ownership of [accountKey] (zeroed on lock or
+     * on failure). Opens in the minting window, as the web's setup does, for the
+     * passkey offer that follows; the caller ends it with [endMinting].
+     */
+    suspend fun adopt(userId: String, accountKey: ByteArray, keyring: List<KeyringEntryPayload>) {
+        val startEpoch = epoch
+        withContext(dispatcher) {
+            mutex.withLock {
+                if (keyring.isEmpty() || accountKey.size != MailboxProtocol.ACCOUNT_KEY_BYTES) {
+                    accountKey.fill(0)
+                    throw MailboxCryptoException(MailboxErrorCode.MAILBOX_KEYRING_UNAVAILABLE, "no keyring entry to open")
                 }
-                beforeUnlockedFlag?.invoke()
-                unlockedFlow.value = true
-                // A lockNow() between the check above and the flag (it runs without the
-                // mutex) set the flag to false first: this read of its epoch bump puts it
-                // back, so the flag never says UNLOCKED over wiped keys (MSEC2-2).
-                if (epoch != startEpoch) {
-                    if (state === next) state = null
-                    next.wipe()
-                    unlockedFlow.value = false
-                    throw MailboxCryptoException(MailboxErrorCode.MAILBOX_LOCKED, "the session ended during the unlock")
+                val identities = linkedMapOf<Int, UnwrappedIdentity>()
+                try {
+                    for (entry in keyring) identities[entry.keyId] = protocol.unwrapIdentity(accountKey, userId, entry)
+                } catch (error: Throwable) {
+                    identities.values.forEach { it.wipe() }
+                    accountKey.fill(0)
+                    throw error
+                }
+                wipeState()
+                install(Unlocked(userId, identities, activeKeyIdOf(keyring), accountKey, minting = true), startEpoch)
+            }
+        }
+    }
+
+    /** Installs [next] under the epoch checks (MSEC2-2): a lock during the unlock wins. */
+    private fun install(next: Unlocked, startEpoch: Int) {
+        state = next
+        // Checked AFTER the keys are installed: a lockNow() bumps the epoch before it
+        // wipes, so either its wipe runs after this assignment, or this sees its bump.
+        if (epoch != startEpoch) {
+            if (state === next) state = null
+            next.wipe()
+            unlockedFlow.value = false
+            throw MailboxCryptoException(MailboxErrorCode.MAILBOX_LOCKED, "the session ended during the unlock")
+        }
+        beforeUnlockedFlag?.invoke()
+        unlockedFlow.value = true
+        // A lockNow() between the check above and the flag (it runs without the
+        // mutex) set the flag to false first: this read of its epoch bump puts it
+        // back, so the flag never says UNLOCKED over wiped keys (MSEC2-2).
+        if (epoch != startEpoch) {
+            if (state === next) state = null
+            next.wipe()
+            unlockedFlow.value = false
+            throw MailboxCryptoException(MailboxErrorCode.MAILBOX_LOCKED, "the session ended during the unlock")
+        }
+    }
+
+    /**
+     * crypto-session.ts `mintWrap`: a new unlock method for the mailbox open right
+     * now, under its own Account Key, which never leaves this object. Only inside
+     * the minting window (else MAILBOX_LOCKED, as the web). A password wrap gets a
+     * fresh 16 byte salt; a passkey wrap is unwrapped again under the same PRF
+     * output and compared before it is returned (MAILBOX_DEVICE_PRF_MISMATCH if not).
+     */
+    suspend fun mintWrap(request: MintWrapRequest): MintedWrap = locked { current ->
+        if (!current.minting) {
+            throw MailboxCryptoException(MailboxErrorCode.MAILBOX_LOCKED, "this session cannot add an unlock method: unlock again first")
+        }
+        when (request) {
+            is MintWrapRequest.Passphrase -> {
+                val salt = primitives.randomBytes(MailboxKeyMint.PASSPHRASE_SALT_BYTES)
+                mint.wrapWithPassphrase(current.accountKey, request.passphrase, salt, current.userId)
+            }
+            is MintWrapRequest.PasskeyPrf -> {
+                val prf = MailboxBytes.fromBase64(request.prfSecret)
+                try {
+                    mint.provenPasskeyWrap(
+                        current.accountKey, prf, MailboxBytes.fromBase64(request.salt), current.userId,
+                        MailboxBytes.fromBase64(request.credentialId),
+                    )
+                } finally {
+                    prf.fill(0)
                 }
             }
         }
+    }
+
+    /** crypto-session.ts `endMinting`: the session can no longer mint. Idempotent. */
+    fun endMinting() {
+        state?.minting = false
     }
 
     private fun openAccountKey(request: MailboxUnlockRequest): ByteArray {
@@ -458,5 +538,8 @@ class MailboxSession(
 
         /** wraps.ts `PBKDF2_MAX_ITERATIONS`: a hostile row cannot hang the unlock. */
         const val PBKDF2_MAX_ITERATIONS = 10_000_000L
+
+        /** wraps.ts `PBKDF2_ITERATIONS`: what every new password wrap uses (the OWASP figure). */
+        const val PBKDF2_ITERATIONS = 600_000
     }
 }

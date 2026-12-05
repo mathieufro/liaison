@@ -551,6 +551,9 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
         composable<sh.liaison.mobile.mail.MailboxAccessRoute> { e ->
             sh.liaison.mobile.mail.MailboxAccessHost(workspace, e.toRoute(), navController) { offlineNow }
         }
+        composable<sh.liaison.mobile.mail.MailboxSecurityRoute> { e ->
+            sh.liaison.mobile.mail.MailboxSecurityHost(workspace, e.toRoute(), navController) { offlineNow }
+        }
         composable<YouSectionRoute> { e ->
             val route = e.toRoute<YouSectionRoute>()
             if (route.section == YouSectionRoute.CALLS) {

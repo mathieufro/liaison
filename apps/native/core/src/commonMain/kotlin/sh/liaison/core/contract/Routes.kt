@@ -491,6 +491,10 @@ object Routes {
     val makeMailboxPrivate = RouteSpec("makeMailboxPrivate", "POST", "/api/mailbox/encryption/accounts/{accountId}/make-private", RouteAuth.BEARER, listOf(200))
     val getMailboxTransparentProgress = RouteSpec("getMailboxTransparentProgress", "GET", "/api/mailbox/encryption/accounts/{accountId}/make-transparent", RouteAuth.BEARER, listOf(200))
     val startMailboxTransparent = RouteSpec("startMailboxTransparent", "POST", "/api/mailbox/encryption/accounts/{accountId}/make-transparent", RouteAuth.BEARER, listOf(200))
+    val applyMailboxTransparentBatch = RouteSpec("applyMailboxTransparentBatch", "POST", "/api/mailbox/encryption/accounts/{accountId}/make-transparent/batch", RouteAuth.BEARER, listOf(200))
+    val applyMailboxTransparentFile = RouteSpec("applyMailboxTransparentFile", "POST", "/api/mailbox/encryption/accounts/{accountId}/make-transparent/files/{fileId}", RouteAuth.BEARER, listOf(200))
+    val finishMailboxTransparent = RouteSpec("finishMailboxTransparent", "POST", "/api/mailbox/encryption/accounts/{accountId}/make-transparent/finish", RouteAuth.BEARER, listOf(200))
+    val listMailboxTransparentPending = RouteSpec("listMailboxTransparentPending", "GET", "/api/mailbox/encryption/accounts/{accountId}/make-transparent/pending", RouteAuth.BEARER, listOf(200))
     val setMailboxEncryptionPolicy = RouteSpec("setMailboxEncryptionPolicy", "PUT", "/api/mailbox/encryption/policy", RouteAuth.BEARER, listOf(200))
     val setMailboxEncryptionPreference = RouteSpec("setMailboxEncryptionPreference", "PUT", "/api/mailbox/encryption/preference", RouteAuth.BEARER, listOf(200))
     val getMailboxMigrationState = RouteSpec("getMailboxMigrationState", "GET", "/api/mailbox/migration-state", RouteAuth.BEARER, listOf(200))
@@ -1110,6 +1114,10 @@ object Routes {
         makeMailboxPrivate,
         getMailboxTransparentProgress,
         startMailboxTransparent,
+        applyMailboxTransparentBatch,
+        applyMailboxTransparentFile,
+        finishMailboxTransparent,
+        listMailboxTransparentPending,
         setMailboxEncryptionPolicy,
         setMailboxEncryptionPreference,
         getMailboxMigrationState,

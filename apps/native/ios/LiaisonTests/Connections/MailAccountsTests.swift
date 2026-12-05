@@ -94,7 +94,7 @@ final class MailAccountsTests: XCTestCase {
         let model = MailAccountsModel(session: s)
         await model.start()
         XCTAssertEqual(model.view()?.mine.first { $0.id == synced }?.actions, [.syncNow, .disconnect], "no password known: no switch")
-        service.security = MailboxSecurity(allowPrivate: true, hasMailboxPassword: true)
+        service.security = MailboxSecurity(allowPrivate: true, hasMailboxPassword: true, canMakeTransparent: false)
         await model.start()
         let row = try XCTUnwrap(model.view()?.mine.first { $0.id == synced })
         XCTAssertEqual(row.actions, [.makePrivate, .syncNow, .disconnect])

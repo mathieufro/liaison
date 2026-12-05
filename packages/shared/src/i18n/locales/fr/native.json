@@ -867,7 +867,11 @@
     "unlockedLine": "Votre boîte est déverrouillée sur ce téléphone.",
     "unopenable": "Ce message n'a pas pu être ouvert sur ce téléphone.",
     "uploadFailed": "Un fichier n'a pas été envoyé. Retirez-le, puis joignez-le à nouveau.",
-    "resetSetUpOnWeb": "Après la réinitialisation, choisissez le nouveau mot de passe de la boîte sur le web ; le courrier se télécharge alors à nouveau."
+    "resetSetUpOnWeb": "Après la réinitialisation, choisissez le nouveau mot de passe de la boîte ; le courrier se télécharge alors à nouveau.",
+    "makeTransparentConfirm": "Rendre cette boîte transparente ? Ce téléphone déchiffre votre courrier et le serveur le chiffre à nouveau avec la clé propre à la boîte, pour que vous et votre agent le lisiez sans déverrouiller. Gardez l'app ouverte jusqu'à la fin.",
+    "transparentNeedsUnlock": "Déverrouillez votre boîte pour continuer : ce téléphone déchiffre votre courrier pour le chiffrer à nouveau.",
+    "addPasskeyProof": "Pour ajouter une clé d'accès sur ce téléphone, saisissez d'abord le mot de passe de votre boîte.",
+    "passkeyAdded": "Clé d'accès ajoutée. La prochaine fois, ce téléphone pourra ouvrir votre courrier sans le mot de passe."
   },
   "knowledge": {
     "createdCount_one": "{{count}} dossier ou page créé.",

@@ -20,6 +20,11 @@ import platform.posix.memcpy
 import platform.posix.memset
 import sh.liaison.core.mail.AlarmClearOutcome
 import sh.liaison.core.mail.MailboxController
+import sh.liaison.core.mail.MailboxEnrollmentDraft
+import sh.liaison.core.mail.MailboxEnrollmentProblem
+import sh.liaison.core.mail.MailboxEnrollmentRefusal
+import sh.liaison.core.mail.MailboxKeyChange
+import sh.liaison.core.mail.MailboxPasskeyCeremonyResult
 import sh.liaison.core.mail.MailboxUnlockOption
 import sh.liaison.core.mailbox.agent.AgentMailAccess
 
@@ -41,6 +46,24 @@ interface MailboxSecretReply {
 interface MailboxSecretSource {
     fun resolve(wrap: WrapBlobPayload, reply: MailboxSecretReply)
 }
+
+/** The Swift app's passkey ceremony for a new mailbox passkey (register with PRF, then evaluate it under [salt]). */
+interface MailboxPasskeyCeremony {
+    fun run(salt: String, reply: MailboxPasskeyCeremonyReply)
+}
+
+interface MailboxPasskeyCeremonyReply {
+    fun done(credentialIdBase64: String, prfSecretBase64: String)
+
+    /** The authenticator gave no PRF (no row is saved for it). */
+    fun noPrf()
+
+    /** The prompt was cancelled or failed. */
+    fun failed()
+}
+
+/** [SwiftMailbox.beginEnrollment]'s answer: the draft, or the refusal ([problem] null: it failed). */
+class MailboxEnrollmentStart(val draft: MailboxEnrollmentDraft?, val problem: MailboxEnrollmentProblem?)
 
 /**
  * For Swift: the mailbox controller's unlock and alarm clearing over a [MailboxSecretSource],
@@ -80,6 +103,56 @@ object SwiftMailbox {
     @Throws(CancellationException::class)
     suspend fun clearAlarm(controller: MailboxController, option: MailboxUnlockOption, source: MailboxSecretSource): AlarmClearOutcome =
         controller.clearAlarm(option) { wrap -> ask(source, wrap) }
+
+    /** [MailboxController.beginEnrollment] without a thrown refusal: the draft, or why not. */
+    @Throws(CancellationException::class)
+    suspend fun beginEnrollment(controller: MailboxController, passphrase: String): MailboxEnrollmentStart = try {
+        MailboxEnrollmentStart(controller.beginEnrollment(passphrase), null)
+    } catch (e: MailboxEnrollmentRefusal) {
+        MailboxEnrollmentStart(null, e.problem)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        MailboxEnrollmentStart(null, null)
+    }
+
+    /**
+     * [MailboxController.addPasskey]: the proof's secret from [source], the platform ceremony
+     * (register with PRF, evaluate it under the core's salt) from [ceremony].
+     */
+    @Throws(CancellationException::class)
+    suspend fun addPasskey(
+        controller: MailboxController,
+        proof: MailboxUnlockOption,
+        source: MailboxSecretSource,
+        ceremony: MailboxPasskeyCeremony,
+    ): MailboxKeyChange = controller.addPasskey(proof, { wrap -> ask(source, wrap) }) { salt ->
+        suspendCancellableCoroutine { continuation ->
+            var answered = false
+            ceremony.run(
+                salt,
+                object : MailboxPasskeyCeremonyReply {
+                    override fun done(credentialIdBase64: String, prfSecretBase64: String) {
+                        if (answered) return
+                        answered = true
+                        if (continuation.isActive) continuation.resume(MailboxPasskeyCeremonyResult(credentialIdBase64, prfSecretBase64))
+                    }
+
+                    override fun noPrf() {
+                        if (answered) return
+                        answered = true
+                        if (continuation.isActive) continuation.resume(null)
+                    }
+
+                    override fun failed() {
+                        if (answered) return
+                        answered = true
+                        if (continuation.isActive) continuation.resumeWithException(Failed())
+                    }
+                },
+            )
+        }
+    }
 
     /** A session on [crypto], its work off the main thread (PBKDF2 takes seconds). */
     fun session(crypto: MailboxCrypto): MailboxSession = MailboxSession(crypto)

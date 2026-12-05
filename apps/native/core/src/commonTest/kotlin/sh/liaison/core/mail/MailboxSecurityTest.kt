@@ -32,25 +32,38 @@ class MailboxSecurityTest {
         """{"attestation":"a","createdAt":"2026-12-01T00:00:00Z","ecdhPublicKey":"e","id":"i1","keyId":1,"signPublicKey":"s","status":"active"}"""
 
     @Test
-    fun setUpAndMakePrivateAreOfferedOnlyWithAMailboxPassword() {
+    fun setUpMakePrivateAndMakeTransparentFollowTheWeb() {
         val waiting = account("w", extra = ""","encryptionState":"pending_enrollment"""")
-        assertEquals(listOf(MailAccountAction.DISCONNECT), MailAccountsSettings.row(waiting, now).actions)
+        // No mailbox password yet: the phone sets one up (keys made on the device).
+        assertEquals(listOf(MailAccountAction.CHOOSE_MAILBOX_PASSWORD, MailAccountAction.DISCONNECT), MailAccountsSettings.row(waiting, now).actions)
         assertEquals(listOf(MailAccountAction.SET_UP_MAILBOX, MailAccountAction.DISCONNECT), MailAccountsSettings.row(waiting, now, withPassword).actions)
 
         val transparent = account("t", extra = ""","encryptionState":"managed"""")
-        assertEquals(listOf(MailAccountAction.SYNC_NOW, MailAccountAction.DISCONNECT), MailAccountsSettings.row(transparent, now).actions)
         assertEquals(
             listOf(MailAccountAction.MAKE_PRIVATE, MailAccountAction.SYNC_NOW, MailAccountAction.DISCONNECT),
             MailAccountsSettings.row(transparent, now, withPassword).actions,
         )
+        // Without a password the move starts by choosing one (web MailAccounts), so it is offered.
+        assertTrue(MailAccountAction.MAKE_PRIVATE in MailAccountsSettings.row(transparent, now, withPassword.copy(hasMailboxPassword = false)).actions)
         // The organization does not allow private mailboxes: no switch.
         assertFalse(MailAccountAction.MAKE_PRIVATE in MailAccountsSettings.row(transparent, now, withPassword.copy(allowPrivate = false)).actions)
 
-        // A move that stopped part way is finished, not started again; a private one has no switch on the phone.
+        // A move that stopped part way is finished, not started again.
         val halfway = account("h", extra = ""","encryptionState":"managed","encryptionConversion":"to_private"""")
         assertEquals(MailAccountAction.FINISH_PRIVATE, MailAccountsSettings.row(halfway, now, withPassword).actions.first())
+        val toManaged = account("m", extra = ""","encryptionState":"ready","encryptionConversion":"to_managed"""")
+        assertEquals(MailAccountAction.FINISH_TRANSPARENT, MailAccountsSettings.row(toManaged, now, withPassword).actions.first())
+
+        // A private mailbox: its security panel, and Make transparent where the org allows it.
         val private = account("p", extra = ""","encryptionState":"ready"""")
-        assertEquals(listOf(MailAccountAction.SYNC_NOW, MailAccountAction.DISCONNECT), MailAccountsSettings.row(private, now, withPassword).actions)
+        assertEquals(
+            listOf(MailAccountAction.MAILBOX_SECURITY, MailAccountAction.SYNC_NOW, MailAccountAction.DISCONNECT),
+            MailAccountsSettings.row(private, now, withPassword).actions,
+        )
+        assertEquals(
+            listOf(MailAccountAction.MAKE_TRANSPARENT, MailAccountAction.MAILBOX_SECURITY, MailAccountAction.SYNC_NOW, MailAccountAction.DISCONNECT),
+            MailAccountsSettings.row(private, now, withPassword.copy(canMakeTransparent = true)).actions,
+        )
     }
 
     @Test

@@ -175,6 +175,30 @@ fun MailAccountsHost(workspace: WorkspaceModel, nav: NavController, offline: () 
         resetting?.let { row ->
             MailboxResetDialog(accountsClient, row, onDismiss = { resetting = null }, onDone = { resetting = null; model.start() })
         }
+        // The mailbox password chosen on this phone (setup, or before making a mailbox private).
+        var enrolling by remember { mutableStateOf<Pair<MailAccountRow, Boolean>?>(null) }
+        enrolling?.let { (row, thenPrivate) ->
+            MailboxEnrollmentSheet(
+                workspace,
+                row.address,
+                onDone = {
+                    enrolling = null
+                    if (thenPrivate) model.makePrivate(row) else model.start()
+                },
+                onDismiss = { enrolling = null; model.start() },
+            )
+        }
+        var transparent by remember { mutableStateOf<Pair<MailAccountRow, Boolean>?>(null) }
+        var unlockingForMove by remember { mutableStateOf(false) }
+        transparent?.let { (row, resume) ->
+            MakeTransparentDialog(
+                workspace, row, resume,
+                onUnlock = { unlockingForMove = true },
+                onDismiss = { transparent = null; model.start() },
+                onDone = { transparent = null; model.start() },
+            )
+        }
+        if (unlockingForMove) MailboxUnlockFor(workspace) { unlockingForMove = false }
         // Back from the connect form (or the browser): read the list again.
         LaunchedEffect(model) { model.start() }
         val state by model.state.collectAsStateWithLifecycle()
@@ -194,7 +218,12 @@ fun MailAccountsHost(workspace: WorkspaceModel, nav: NavController, offline: () 
                     }
                     MailAccountAction.DISCONNECT -> model.disconnect(row)
                     MailAccountAction.SET_UP_MAILBOX -> model.setUp()
-                    MailAccountAction.MAKE_PRIVATE, MailAccountAction.FINISH_PRIVATE -> model.makePrivate(row)
+                    MailAccountAction.CHOOSE_MAILBOX_PASSWORD -> enrolling = row to false
+                    MailAccountAction.MAKE_PRIVATE, MailAccountAction.FINISH_PRIVATE ->
+                        if (model.state.value.security.hasMailboxPassword) model.makePrivate(row) else enrolling = row to true
+                    MailAccountAction.MAKE_TRANSPARENT -> transparent = row to false
+                    MailAccountAction.FINISH_TRANSPARENT -> transparent = row to true
+                    MailAccountAction.MAILBOX_SECURITY -> nav.navigate(MailboxSecurityRoute(row.id, row.address))
                     MailAccountAction.MANAGE_ACCESS -> nav.navigate(MailboxAccessRoute(row.id, row.address))
                     MailAccountAction.EDIT_CREDENTIALS -> {
                         val o = MailAccountsSettings.editCredentialsOption(row)
@@ -360,6 +389,10 @@ private fun actionText(a: MailAccountAction): Int = when (a) {
     MailAccountAction.REAUTHORIZE -> R.string.mail_reAuthorize
     MailAccountAction.DISCONNECT -> R.string.kernel_common_disconnect
     MailAccountAction.SET_UP_MAILBOX -> R.string.kernel_mailboxEncryption_setupCard_turnOn
+    MailAccountAction.CHOOSE_MAILBOX_PASSWORD -> R.string.kernel_mailboxEncryption_enrollment_begin
+    MailAccountAction.MAKE_TRANSPARENT -> R.string.mail_encryption_makeTransparent
+    MailAccountAction.FINISH_TRANSPARENT -> R.string.mail_encryption_finishTransparent
+    MailAccountAction.MAILBOX_SECURITY -> R.string.mail_mailboxSecurity
     MailAccountAction.MAKE_PRIVATE -> R.string.mail_encryption_makePrivate
     MailAccountAction.FINISH_PRIVATE -> R.string.mail_encryption_finishPrivate
     MailAccountAction.MANAGE_ACCESS -> R.string.mail_manageAccess

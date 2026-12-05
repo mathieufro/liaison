@@ -206,6 +206,24 @@ final class SwiftMailboxCrypto: NSObject, MailboxCrypto {
         }
     }
 
+    /// CryptoKit's P-256 generator (the Secure Enclave is not used: the private half has to be
+    /// wrapped under the Account Key and stored, as the web stores it). `d` goes back through a
+    /// buffer zeroed at once; the core zeroes its copy.
+    func p256GenerateKeyPair() -> P256KeyPair {
+        let key = P256.KeyAgreement.PrivateKey()
+        var scalar = key.rawRepresentation
+        let point = key.publicKey.rawRepresentation
+        return P256KeyPair(privateScalar: Self.handOver(&scalar), publicXy: Self.bytes(point))
+    }
+
+    func ed25519PublicKey(seed: KotlinByteArray) -> KotlinByteArray {
+        Self.withSecret(seed) { raw in
+            precondition(raw.count == 32, "an Ed25519 seed is 32 bytes")
+            guard let key = try? Curve25519.Signing.PrivateKey(rawRepresentation: raw) else { return KotlinByteArray(size: 0) }
+            return Self.bytes(key.publicKey.rawRepresentation)
+        }
+    }
+
     func ed25519Verify(publicKey: KotlinByteArray, message: KotlinByteArray, signature: KotlinByteArray) -> Bool {
         let raw = Self.data(publicKey)
         let sig = Self.data(signature)

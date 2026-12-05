@@ -8,10 +8,12 @@ import java.security.AlgorithmParameters
 import java.security.GeneralSecurityException
 import java.security.InvalidKeyException
 import java.security.KeyFactory
+import java.security.KeyPairGenerator
 import java.security.MessageDigest
 import java.security.NoSuchAlgorithmException
 import java.security.SecureRandom
 import java.security.interfaces.ECPrivateKey
+import java.security.interfaces.ECPublicKey
 import java.security.spec.ECGenParameterSpec
 import java.security.spec.ECParameterSpec
 import java.security.spec.ECPoint
@@ -230,6 +232,36 @@ class JcaMailboxCrypto(
         } catch (_: IllegalArgumentException) {
             false
         }
+    }
+
+    override fun p256GenerateKeyPair(): P256KeyPair {
+        val pair = KeyPairGenerator.getInstance("EC").run {
+            initialize(ECGenParameterSpec("secp256r1"), random)
+            generateKeyPair()
+        }
+        val private = pair.private as ECPrivateKey
+        val public = pair.public as ECPublicKey
+        val d = unsigned32(private.s)
+        val x = unsigned32(public.w.affineX)
+        val y = unsigned32(public.w.affineY)
+        return P256KeyPair(d, x + y).also { x.fill(0); y.fill(0) }
+    }
+
+    /** A non-negative integer below 2^256 as exactly 32 big endian bytes. */
+    private fun unsigned32(value: BigInteger): ByteArray {
+        val raw = value.toByteArray()
+        val out = ByteArray(32)
+        val start = maxOf(0, raw.size - 32)
+        require(raw.size - start <= 32 && raw.copyOfRange(0, start).all { it == 0.toByte() }) { "not a 256 bit value" }
+        raw.copyInto(out, 32 - (raw.size - start), start, raw.size)
+        raw.fill(0)
+        return out
+    }
+
+    /** RFC 8032 public key of [seed], through Tink's Ed25519 (the platform JCA has no seed-to-public call). */
+    override fun ed25519PublicKey(seed: ByteArray): ByteArray {
+        require(seed.size == 32) { "an Ed25519 seed is 32 bytes" }
+        return Ed25519Sign.KeyPair.newKeyPairFromSeed(seed).publicKey
     }
 
     private companion object {
