@@ -281,7 +281,7 @@ class AdminScreenshotTest(private val variant: KitVariant) {
     }
 
     @Test
-    fun templates() = shot("templates", AdminTags.template("t1")) { TemplatesScreen(Load(Ad.templates, loading = false), false, {}, {}, {}) }
+    fun templates() = shot("templates", AdminTags.template("t1")) { TemplatesScreen(Load(Ad.templates, loading = false), false, {}, {}, emptyList()) {} }
 
     @Test
     fun template() = shot("template", AdminTags.PREVIEW) {

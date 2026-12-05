@@ -629,17 +629,21 @@ final class ConnectFormModel: ConnLoading {
     @ObservationIgnored private var secrets: [String: SecretText] = [:]
     @ObservationIgnored private var clientSecret = SecretText.companion.EMPTY
 
-    init(session: ConnectionsSession, app: String, connection: String) {
+    /// The ownership the opening page chose; nil: an organization account when allowed.
+    private let orgPreset: Bool?
+
+    init(session: ConnectionsSession, app: String, connection: String, org: Bool? = nil) {
         self.session = session
         self.app = app
         self.connection = connection
+        orgPreset = org
     }
 
     private var service: ConnectionsService { session.service }
 
     func start() async {
         canOrg = SwiftConnections.shared.rights(scopes: await service.scopes()).orgAccounts(app: app)
-        orgMode = canOrg
+        orgMode = canOrg && (orgPreset ?? true)
         await read(\.form, fresh: { [service, app, connection] in
             guard let c = try await service.connections(app).first(where: { $0.name == connection }) else { throw ConnCallError.http(404) }
             return SwiftConnections.shared.connectForm(app: app, connection: c)

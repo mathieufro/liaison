@@ -73,6 +73,9 @@ interface AppHostNavigation {
 
     fun setOpenRecord(tabType: String, entityId: String?) {}
 
+    /** A slot anchor of the frame (an invoicing document's Shipment tab): its contribution as a pushed screen. */
+    suspend fun openSlot(anchor: sh.liaison.core.apphost.SlotAnchor) {}
+
     fun close()
 }
 
@@ -172,6 +175,10 @@ class AppHostController(
             }
 
             override fun onCloseRequested() = navigation.close()
+
+            override fun onSlotAnchor(anchor: sh.liaison.core.apphost.SlotAnchor) {
+                scope.launch { navigation.openSlot(anchor) }
+            }
         }
         val dispatcher = AppHostDispatcher(frame, FrameCallState(entities), http, kernel, this, storage)
         session = FrameSession(

@@ -491,28 +491,4 @@ struct ReconcileScreen: View {
 }
 
 // ---- automations ---------------------------------------------------------------------
-
-/// Automations (charter `app-tab:projects:automations`). The routines routes are not on the phone
-/// yet (P5): the explainer and where to change them, calmly, never a failed load as the empty state.
-struct ProjectAutomationsScreen: View {
-    let app: AppModel
-    let projectId: String
-    @State private var project: ProjectDetail?
-
-    var body: some View {
-        List {
-            Section {
-                if let project { Text(project.name).font(.headline) }
-                Text("projects.automations.explainer").fixedSize(horizontal: false, vertical: true)
-            }
-            Section {
-                Text("native.projects.automationsOnWeb").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("automations-on-web")
-            }
-        }
-        .listStyle(.insetGrouped)
-        .navigationTitle("projects.automations.title")
-        .task(id: app.current) { project = await ProjectLoad.project(app, projectId) }
-        .accessibilityIdentifier("automations-screen")
-    }
-}
+// (ProjectAutomations.swift)

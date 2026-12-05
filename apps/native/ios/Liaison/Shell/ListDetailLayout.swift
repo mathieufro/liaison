@@ -47,7 +47,8 @@ enum ListDetailLayout {
     /// agent's page) takes the whole width, its menu one tap away in the sidebar button, as
     /// before; an app's list sits beside its item.
     static func visibility(of columns: Columns) -> NavigationSplitViewVisibility {
-        columns.list.isEmpty && columns.detail != nil ? .detailOnly : .all
+        if case .youPage = columns.detail { return .all }  // You's own page sits beside its menu
+        return columns.list.isEmpty && columns.detail != nil ? .detailOnly : .all
     }
 
     /// The tab path after the list column's stack wrote [list]: back to the menu clears the

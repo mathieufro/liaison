@@ -4,12 +4,10 @@ package sh.liaison.mobile.calls
 import sh.liaison.core.api.Timestamps
 import java.time.Instant
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.longOrNull
 import sh.liaison.core.contract.ContractJson
 import sh.liaison.core.contract.WsCallRingCancelFrame
 import sh.liaison.core.contract.WsCallRingFrame
@@ -91,28 +89,24 @@ enum class TranscriptionBadge { ON, OFF, OTHER_DEVICE }
 object CallLogic {
     private fun JsonElement?.str(): String? = (this as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
 
-    private fun JsonElement?.strings(): List<String>? =
-        (this as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
-
     /** The card a message carries, or null when it is not a call card. */
     fun card(metadata: Map<String, JsonElement>?): CallCardMeta? {
-        val m = metadata ?: return null
-        if (m["type"].str() != "call") return null
-        val callId = m["callId"].str() ?: return null
+        // The shared core reads the card (both apps draw it from the same rules).
+        val c = sh.liaison.core.calls.CallCards.card(metadata) ?: return null
         return CallCardMeta(
-            callId = callId,
-            status = CallStatus.of(m["status"].str()) ?: CallStatus.ENDED,
-            startedBy = m["startedBy"].str(),
-            startedAt = m["startedAt"].str(),
-            endedAt = m["endedAt"].str(),
-            durationSec = (m["durationSec"] as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull,
-            participantIds = m["participantIds"].strings().orEmpty(),
-            inCallIds = m["inCallIds"].strings(),
-            transcriptionOffAt = m["transcriptionOffAt"].str(),
-            hasSummary = (m["hasSummary"] as? JsonPrimitive)?.contentOrNull == "true",
-            transcript = m["transcript"].str(),
-            transcriptDocumentId = m["transcriptDocumentId"].str()?.ifEmpty { null },
-            summaryDocumentId = m["summaryDocumentId"].str()?.ifEmpty { null },
+            callId = c.callId,
+            status = CallStatus.of(c.status) ?: CallStatus.ENDED,
+            startedBy = c.startedBy,
+            startedAt = c.startedAt,
+            endedAt = c.endedAt,
+            durationSec = c.durationSec,
+            participantIds = c.participantIds,
+            inCallIds = c.inCallIds,
+            transcriptionOffAt = c.transcriptionOffAt,
+            hasSummary = c.hasSummary,
+            transcript = c.transcript,
+            transcriptDocumentId = c.transcriptDocumentId,
+            summaryDocumentId = c.summaryDocumentId,
         )
     }
 
@@ -170,13 +164,7 @@ object CallLogic {
     }
 
     /** "4:07", "1:02:09" (web formatCallDuration). */
-    fun duration(totalSeconds: Long): String {
-        val s = totalSeconds.coerceAtLeast(0)
-        val h = s / 3600
-        val m = (s % 3600) / 60
-        val sec = (s % 60).toString().padStart(2, '0')
-        return if (h > 0) "$h:${m.toString().padStart(2, '0')}:$sec" else "$m:$sec"
-    }
+    fun duration(totalSeconds: Long): String = sh.liaison.core.calls.CallCards.duration(totalSeconds)
 
     /** Seconds since [startedAt] on the server's clock ([offsetMs] added to this phone's), null when unknown. */
     fun elapsedSeconds(startedAt: String?, nowMs: Long, offsetMs: Long): Long? {

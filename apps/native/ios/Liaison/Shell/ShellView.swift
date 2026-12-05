@@ -90,10 +90,12 @@ struct ShellView: View {
                 }
                 // The decision toast sits at the foot of the detail column.
                 .decisionChrome(model.desk)
+                // Inside the column, as Work and You: on the split view itself the line sat at
+                // the window's top, under the iPad's floating tab bar.
+                .safeAreaInset(edge: .top, spacing: 0) { offlineBanner }
+                .animation(.default, value: model.isOffline)
             }
             .navigationSplitViewStyle(.balanced)
-            .safeAreaInset(edge: .top, spacing: 0) { offlineBanner }
-            .animation(.default, value: model.isOffline)
             .accessibilityIdentifier("split-\(tab.rawValue)")
         } else {
             stack(tab) { list(nil) }
@@ -138,6 +140,10 @@ struct ShellView: View {
                         DestinationScreen(model: model, destination: destination)
                     }
                 }
+                // A new list or item from the path starts a fresh detail stack: a screen the menu
+                // opened as a view (App settings, Security) is otherwise left on top of it, and
+                // the row just chosen never shows (P8-F49).
+                .id(DetailStackKey(list: columns.list, detail: columns.detail))
                 .decisionChrome(model.desk)
                 // Inside the column: a split view's own inset does not reach its columns.
                 .safeAreaInset(edge: .top, spacing: 0) { offlineBanner }
@@ -197,8 +203,17 @@ struct DestinationScreen: View {
         case .newSession: NewSessionScreen(app: model)
         case .elsewhere(let webPath): ElsewhereScreen(model: model, webPath: webPath)
         case .appView(let path):
-            // An add-on's view by its link (T6.3); a path no add-on here draws stays on the web.
-            AddOnViewHost(app: model, resolve: { $0.resolve(path: path) }) { ElsewhereScreen(model: model, webPath: path) }.id(path)
+            // An add-on's view by its link (T6.3); a path no add-on here draws stays on the web,
+            // and a path no page answers at all says so (gate:route-not-found).
+            AddOnViewHost(app: model, resolve: { $0.resolve(path: path) }) {
+                if RouteNotFound.shared.isUnknownHere(path: path, directory: model.addOns?.directory) {
+                    RouteNotFoundScreen(model: model)
+                } else {
+                    ElsewhereScreen(model: model, webPath: path)
+                }
+            }
+            .id(path)
+        case .help: HelpScreen(model: model)
         case .addOnTab(let app, let type, let entityId, let title):
             AddOnViewHost(app: model, resolve: { $0.tab(app: app, type: type, entityId: entityId, label: title) }) {
                 ElsewhereScreen(model: model, webPath: "/\(app)")
@@ -212,12 +227,14 @@ struct DestinationScreen: View {
             }) { ElsewhereScreen(model: model, webPath: "/\(app)") }
             .id("\(app)/\(component)/\(entityId)")
         case .appsIndex: AppsIndexScreen(app: model)
+        case .youPage(let page): YouPageScreen(model: model, page: page)
         case .attentionEntity: ElsewhereScreen(model: model, webPath: "/")
         case .contactsList: ContactsListScreen(app: model)
         case .contact(let id): ContactDetailScreen(app: model, contactId: id).id(id)
         case .companiesList: CompaniesListScreen(app: model)
         case .company(let id): CompanyDetailScreen(app: model, companyId: id).id(id)
         case .mergeContact(let id): MergeContactScreen(app: model, contactId: id)
+        case .mergeCompany(let id): MergeCompanyScreen(app: model, companyId: id)
         case .clientAction(let id): ClientActionScreen(app: model, actionId: id).id(id)
         case .detail(let app, let entity, let entityId, let orderId):
             DetailDispatchScreen(model: model, target: DetailTarget(app: app, entity: entity, entityId: entityId, orderId: orderId))
@@ -288,7 +305,7 @@ struct DestinationScreen: View {
             AgentsHost(app: model) { MemoryFileScreen(session: $0, agentId: agentId, path: path, agentName: name) }.id(path)
         case .agentMemoryForm: AgentsHost(app: model) { MemoryFormScreen(session: $0) }
         case .adminIndex, .admin, .adminInvite, .adminNewRole, .adminNewImport: AdminDestination(app: model, destination: destination)
-        case .connectionsIndex, .connection, .mcpAdd, .connectAccount: ConnectionsDestination(app: model, destination: destination)
+        case .connectionsIndex, .connection, .mcpAdd, .connectAccount, .mailAccounts, .mailboxAccess: ConnectionsDestination(app: model, destination: destination)
         default:
             EmptyState(
                 title: "native.shell.destinationTitle", systemImage: "arrow.up.forward.app",
@@ -342,4 +359,10 @@ struct SelectableList<Content: View>: View {
             List { content }
         }
     }
+}
+
+/// The detail column's identity on a regular width: its list and its root item.
+private struct DetailStackKey: Hashable {
+    let list: [AppDestination]
+    let detail: AppDestination?
 }

@@ -3,6 +3,9 @@ package sh.liaison.mobile.calendar
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -273,14 +276,30 @@ private fun EditLoading(state: EventState?, offline: Boolean, onBack: () -> Unit
 const val SETTINGS_PATH: String = "/settings/apps/calendar"
 
 /**
- * The calendars to show (charter app-settings:calendar:accounts, the native part): each
- * connected account with whose it is and its state, Retry for a failed import, Reconnect
- * and Connect in the system browser, and one switch per calendar ("Calendars to sync").
+ * The calendars to show (charter app-settings:calendar:accounts): the section's title and
+ * description with the "Just you" badge, each connected account with whose it is and its
+ * state, Retry for a failed import, Reconnect, Disconnect and Connect (personal, and org-wide
+ * with the calendar admin scope) in the system browser (D15), and one switch per calendar
+ * ("Calendars to sync") with its state beside it: "Saved", "Waiting for approval", or "Not
+ * saved" with the server's message and Retry.
  */
 @Composable
 fun CalendarsScreen(state: CalendarState, offline: Boolean, onBack: () -> Unit, onToggle: (String, Boolean) -> Unit, onRetry: (String) -> Unit, onConnect: () -> Unit) {
     TabPage(stringResource(R.string.native_calendar_calendars), offline, CalendarTags.CALENDARS, onBack = onBack) {
         LazyColumn(Modifier.fillMaxSize()) {
+            item(key = "header") {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.calendar_settingsPage_accounts_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f, fill = false))
+                        Text(
+                            stringResource(R.string.kernel_settingsPage_justYou),
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                    }
+                    Text(stringResource(R.string.calendar_settingsPage_accounts_description), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             state.accountsError?.let { msg ->
                 item(key = "accountsError") { Text(stringResource(R.string.calendar_accountsLoadFailed, msg), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp)) }
             }
@@ -288,29 +307,56 @@ fun CalendarsScreen(state: CalendarState, offline: Boolean, onBack: () -> Unit, 
                 item(key = "none") { Text(stringResource(R.string.calendar_noConnections), modifier = Modifier.padding(16.dp)) }
             }
             items(state.accounts.orEmpty(), key = { "a-${it.id}" }) { a ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Column {
                     ListRow(
                         title = a.identifier,
                         supporting = stringResource(if (a.isOrg) R.string.calendar_orgWide else R.string.calendar_personal) + " · " + statusLabel(a.status),
-                        modifier = Modifier.weight(1f),
                         testTag = CalendarTags.accountFailed(a.id),
                     )
-                    when {
-                        a.failed -> TextButton(onClick = { onRetry(a.id) }, modifier = Modifier.testTag(CalendarTags.accountFailed(a.id) + ".retry")) { Text(stringResource(R.string.calendar_retryImport)) }
-                        a.needsReconnect -> TextButton(onClick = onConnect, modifier = Modifier.testTag(CalendarTags.accountFailed(a.id) + ".reconnect")) { Text(stringResource(R.string.native_calendar_reconnect)) }
+                    Row(Modifier.padding(horizontal = 8.dp)) {
+                        if (a.failed && (!a.isOrg || state.permissions.manageOrgAccounts)) {
+                            TextButton(onClick = { onRetry(a.id) }, modifier = Modifier.testTag(CalendarTags.accountFailed(a.id) + ".retry")) { Text(stringResource(R.string.calendar_retryImport)) }
+                        }
+                        if (a.needsReconnect || a.failed) {
+                            TextButton(onClick = onConnect, modifier = Modifier.testTag(CalendarTags.accountFailed(a.id) + ".reconnect")) { Text(stringResource(R.string.native_calendar_reconnect)) }
+                        }
+                        TextButton(onClick = onConnect, modifier = Modifier.testTag(CalendarTags.accountFailed(a.id) + ".disconnect")) { Text(stringResource(R.string.calendar_disconnect)) }
                     }
                 }
             }
             item(key = "connect") {
-                TextButton(onClick = onConnect, modifier = Modifier.padding(horizontal = 8.dp).testTag(CalendarTags.CONNECT)) { Text(stringResource(R.string.calendar_connectCta)) }
+                Column(Modifier.padding(horizontal = 8.dp)) {
+                    TextButton(onClick = onConnect, modifier = Modifier.testTag(CalendarTags.CONNECT)) { Text(stringResource(R.string.calendar_connectPersonal)) }
+                    if (state.permissions.manageOrgAccounts) {
+                        TextButton(onClick = onConnect, modifier = Modifier.testTag(CalendarTags.CONNECT + ".org")) { Text(stringResource(R.string.calendar_connectOrg)) }
+                    }
+                    Text(stringResource(R.string.native_calendar_connectInBrowser), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp))
+                }
             }
             item(key = "syncHeader") {
                 Text(stringResource(R.string.calendar_calendarsToSync), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(16.dp))
             }
             items(state.calendars.orEmpty(), key = { "c-${it.id}" }) { c ->
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) { Text(c.name) }
-                    Switch(checked = c.selected, onCheckedChange = { onToggle(c.id, it) }, modifier = Modifier.testTag(CalendarTags.calendarSwitch(c.id)).semantics { contentDescription = c.name })
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) { Text(c.name) }
+                        Switch(
+                            checked = c.selected,
+                            onCheckedChange = { onToggle(c.id, it) },
+                            enabled = state.selectStates[c.id] != SelectState.Saving,
+                            modifier = Modifier.testTag(CalendarTags.calendarSwitch(c.id)).semantics { contentDescription = c.name },
+                        )
+                    }
+                    when (val st = state.selectStates[c.id]) {
+                        SelectState.Saved -> Text(stringResource(R.string.kernel_settingsPage_saved), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        SelectState.Pending -> Text(stringResource(R.string.native_agent_waitingForApproval), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        is SelectState.Failed -> Column(Modifier.testTag(CalendarTags.calendarSwitch(c.id) + ".error")) {
+                            Text(stringResource(R.string.kernel_settingsPage_notSaved), style = MaterialTheme.typography.labelMedium)
+                            if (st.message.isNotBlank()) Text(st.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            TextButton(onClick = { onToggle(c.id, !c.selected) }) { Text(stringResource(R.string.calendar_retry)) }
+                        }
+                        else -> Unit
+                    }
                 }
             }
         }

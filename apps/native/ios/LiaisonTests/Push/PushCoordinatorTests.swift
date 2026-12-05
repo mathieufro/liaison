@@ -137,7 +137,8 @@ final class PushRegistrationTests: XCTestCase {
         let client = store.signedIn("acme.example.com")
         model.start()
         await push.didReceiveToken(Data([0x0a, 0xff, 0x01]))
-        XCTAssertEqual(client.pushRegistrations.map(\.token), ["0aff01"])
+        // Upper case, as 1.0 (Capacitor) registered it: an updated phone lands on 1.0's row.
+        XCTAssertEqual(client.pushRegistrations.map(\.token), ["0AFF01"])
         XCTAssertEqual(client.pushRegistrations.map(\.multiServer), [false])
         XCTAssertEqual(receipts.stored["https://acme.example.com"], ReceiptStore.Credential(credential: "lnr_1", deviceId: "dev-1"))
     }

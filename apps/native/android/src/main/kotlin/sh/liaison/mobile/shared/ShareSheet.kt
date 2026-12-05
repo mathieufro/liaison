@@ -49,6 +49,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import sh.liaison.core.api.ApiError
+import sh.liaison.core.sharing.DimensionLabel
 import sh.liaison.core.sharing.GeneralAccessOption
 import sh.liaison.core.sharing.ShareDraft
 import sh.liaison.core.sharing.ShareMember
@@ -160,9 +161,17 @@ class ShareSheetActions(
 
 /** The share sheet: full height on a phone (cognitive work, not a popup). */
 @Composable
-fun ShareSheet(title: String, options: List<GeneralAccessOption>, state: ShareSheetState, offline: Boolean, selfId: String?, actions: ShareSheetActions) {
+fun ShareSheet(
+    title: String,
+    options: List<GeneralAccessOption>,
+    state: ShareSheetState,
+    offline: Boolean,
+    selfId: String?,
+    actions: ShareSheetActions,
+    resource: ShareResource = ShareResource.KNOWLEDGE_DOCUMENT,
+) {
     LiaisonBottomSheet(onDismissRequest = actions.onCancel, modifier = Modifier.testTag(SharedTags.SHARE_SHEET)) {
-        ShareSheetContent(title, options, state, offline, selfId, actions, Modifier.fillMaxHeight())
+        ShareSheetContent(title, options, state, offline, selfId, actions, Modifier.fillMaxHeight(), resource)
     }
 }
 
@@ -178,6 +187,8 @@ fun ShareSheetContent(
     selfId: String?,
     actions: ShareSheetActions,
     modifier: Modifier = Modifier,
+    /** Whose sharing: names a contact's mailbox grants under "Also shared with". */
+    resource: ShareResource = ShareResource.KNOWLEDGE_DOCUMENT,
 ) {
     var picking by remember { mutableStateOf<Picking?>(null) }
     val draft = state.draft
@@ -257,6 +268,30 @@ fun ShareSheetContent(
                         onRemove = { actions.onEdit { it.removeRole(r.roleId) } })
                 }
                 if (editable) AddRow(stringResource(R.string.kernel_sharing_addRoles), SharedTags.SHARE_ADD_ROLES) { picking = Picking.ROLES }
+                if (draft.current.dimensions.isNotEmpty()) {
+                    Section(stringResource(R.string.kernel_sharing_alsoSharedWith))
+                    for (d in draft.current.dimensions) {
+                        val label = when (val l = ShareDraft.dimensionLabel(resource, d)) {
+                            is DimensionLabel.Mailbox -> stringResource(R.string.contacts_sharing_mailboxMembers, l.name)
+                            DimensionLabel.SharedMailbox -> stringResource(R.string.contacts_sharing_sharedMailboxMembers)
+                            is DimensionLabel.Raw -> l.text
+                        }
+                        val roleText = stringResource(if (d.role == ShareRole.EDITOR) R.string.kernel_sharing_editor else R.string.kernel_sharing_viewer)
+                        ListItem(
+                            headlineContent = { Text(label) },
+                            trailingContent = {
+                                if (!editable) {
+                                    Text(roleText, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                } else {
+                                    IconButton(onClick = { actions.onEdit { it.removeDimension(d.key, d.value) } }, modifier = Modifier.testTag(SharedTags.shareDimensionRemove(d.key, d.value))) {
+                                        Icon(LiaisonIcons.Close, contentDescription = stringResource(R.string.kernel_sharing_removeShare, label))
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().testTag(SharedTags.shareDimension(d.key, d.value)),
+                        )
+                    }
+                }
                 Section(stringResource(R.string.kernel_sharing_generalAccess))
                 val selected = draft.selected(options)
                 for (o in options) {
@@ -401,6 +436,12 @@ private fun textOf(key: String): String {
         "kernel.dashboards.tables.access.none" -> R.string.kernel_dashboards_tables_access_none
         "kernel.dashboards.tables.access.viewer" -> R.string.kernel_dashboards_tables_access_viewer
         "kernel.dashboards.tables.access.editor" -> R.string.kernel_dashboards_tables_access_editor
+        "contacts.sharing.private" -> R.string.contacts_sharing_private
+        "contacts.sharing.privateHint" -> R.string.contacts_sharing_privateHint
+        "contacts.sharing.orgView" -> R.string.contacts_sharing_orgView
+        "contacts.sharing.orgViewHint" -> R.string.contacts_sharing_orgViewHint
+        "contacts.sharing.orgEdit" -> R.string.contacts_sharing_orgEdit
+        "contacts.sharing.orgEditHint" -> R.string.contacts_sharing_orgEditHint
         else -> return key
     }
     return stringResource(id)

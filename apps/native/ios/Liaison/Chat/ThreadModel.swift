@@ -454,7 +454,17 @@ final class ThreadModel {
                     if !root.replyAuthors.contains(m.authorName) { root.replyAuthors.append(m.authorName) }
                 }
             }
-            guard belongs(m), !messages.contains(where: { $0.id == m.id }) else { return }
+            guard belongs(m) else { return }
+            if let held = messages.firstIndex(where: { $0.id == m.id }) {
+                // The same row twice: an agent reply's outbox copy (written before the turn's
+                // metadata) races its low-latency copy (timeline, tool cards). The turn is kept,
+                // whichever copy lands last.
+                if m.carriesTimeline && !messages[held].carriesTimeline {
+                    messages[held].metadataJSON = m.metadataJSON
+                    messages[held].turnId = m.turnId ?? messages[held].turnId
+                }
+                return
+            }
             // Our own send echoing before its POST answered: the local row becomes it.
             if isOwn(m), let local = messages.firstIndex(where: { $0.pending && $0.content == m.content }) {
                 messages[local] = m

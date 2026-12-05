@@ -28,7 +28,11 @@ struct AppSettingsAppsScreen: View {
             ForEach(NativeSettingsApps.all, id: \.app) { entry in
                 NavigationLink {
                     if let service = makeService() {
-                        AppSettingsPageScreen(model: AppSettingsPageModel(app: entry.app, service: service, isOffline: isOffline))
+                        AppSettingsPageScreen(model: {
+                            let m = AppSettingsPageModel(app: entry.app, service: service, isOffline: isOffline)
+                            m.appModel = app
+                            return m
+                        }())
                     } else {
                         EmptyState(title: "kernel.settingsPage.appUnavailable", systemImage: "app.dashed", id: "app-settings-unavailable")
                     }
@@ -220,7 +224,26 @@ struct AppSettingsSectionScreen: View {
             }
         case .connections(let c):
             // The app's accounts on the native connector page (T5.7), with Connect and Disconnect.
-            ConnectionsBlockRow(app: model.app, fallback: c.fallback, id: id) { openPath(c.fallback?.href ?? "/settings/apps/\(model.app)") }
+            ConnectionsBlockRow(app: model.app, appModel: model.appModel, fallback: c.fallback, id: id) { openPath(c.fallback?.href ?? "/settings/apps/\(model.app)") }
+        case .custom(let component, _) where model.app == "calendar" && component == "CalendarChoices":
+            // The calendars to sync and Retry live on the native Calendars screen.
+            // A destination view, not a path value: the section itself was pushed as a view, and a
+            // path value pushed above views pushed that way is dropped (nothing opened, P8-F48).
+            NavigationLink {
+                if let app = model.appModel { DestinationScreen(model: app, destination: .calendarSettings) }
+            } label: {
+                Label("calendar.calendarsToSync", systemImage: "calendar")
+            }
+            .accessibilityIdentifier("settings-calendar-choices")
+        case .custom(let component, _) where model.app == "mail" && component == "MailAccounts":
+            // The mailboxes, Sync Now, Disconnect and Connect live on the native mail accounts page.
+            // A destination view, not a path value: the section was pushed as a view (P8-F48).
+            NavigationLink {
+                if let app = model.appModel { DestinationScreen(model: app, destination: .mailAccounts) }
+            } label: {
+                Label("native.connections.manageAccounts", systemImage: "envelope")
+            }
+            .accessibilityIdentifier("settings-mail-accounts")
         case .custom(let component, _) where model.app == "tickets" && component == "TicketsIdSegments":
             TicketsIdSegmentsView(model: TicketsIdSegmentsModel(service: model.service, isOffline: { [model] in model.isOffline }))
         case .custom(let component, _) where model.app == "tickets" && component == "TicketsInboxRouting":
@@ -232,7 +255,7 @@ struct AppSettingsSectionScreen: View {
             if let addOns, let addOn = model.addOnApp, addOn.drawable {
                 AddOnInlineFrame(
                     app: model.appModel, addOns: addOns,
-                    view: AddOnView(app: addOn, exportName: component, props: [:], path: "/settings/apps/\(addOn.name)", title: addOn.displayName))
+                    view: SwiftAddOns.shared.inlineView(app: addOn, exportName: component, path: "/settings/apps/\(addOn.name)", title: addOn.displayName))
             } else {
                 BrowserBlockRow(fallback: fallback, id: id) { openPath(fallback?.href ?? "/settings/apps/\(model.app)") }
             }
@@ -240,6 +263,11 @@ struct AppSettingsSectionScreen: View {
             // A web screen this build has no native counterpart for: the manifest's fallback line
             // and link when it declares one, else the server's own page.
             BrowserBlockRow(fallback: fallback, id: id) { openPath(fallback?.href ?? "/settings/apps/\(model.app)") }
+        case .appSecrets(_, let fallback):
+            // The secrets are typed on the web (write-only); this section's page there, as on Android.
+            BrowserBlockRow(fallback: fallback, id: id) {
+                openPath(fallback?.href ?? "/settings/apps/\(model.app)?section=\(section.id)")
+            }
         case .unsupported(_, let fallback):
             UnsupportedBlockRow(fallback: fallback, id: id, open: openPath)
         }
@@ -311,12 +339,16 @@ enum SettingsOptions {
 /// the system browser (D15).
 struct ConnectionsBlockRow: View {
     var app: String? = nil
+    /// Draws the connector page in place (a destination view, as the section was pushed: P8-F48).
+    var appModel: AppModel? = nil
     var fallback: SettingsFallback? = nil
     let id: String
     let open: () -> Void
     var body: some View {
-        if let app {
-            NavigationLink(value: AppDestination.connection(section: "connectors", itemId: app)) {
+        if let app, let appModel {
+            NavigationLink {
+                DestinationScreen(model: appModel, destination: .connection(section: "connectors", itemId: app))
+            } label: {
                 Label("native.connections.manageAccounts", systemImage: "person.crop.circle.badge.checkmark")
             }
             .accessibilityIdentifier("\(id)-accounts")

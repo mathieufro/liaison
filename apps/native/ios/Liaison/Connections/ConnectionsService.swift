@@ -107,6 +107,12 @@ enum ConnProbe { case found(ProbeMcpServerData), refused(String) }
 /// handoffs) and its offline copies ([ConnectionsCache], per server and person, wiped with the
 /// session). Every rule is the core's; this only carries the calls to the screens (and lets
 /// the debug builds answer from a stand-in).
+/// What "Make private" answered: the items re-encrypted, or the server's words (empty: the generic failure).
+enum ConnMakePrivate: Equatable {
+    case converted(Int64)
+    case refused(String)
+}
+
 @MainActor
 protocol ConnectionsService: AnyObject {
     var origin: String { get }
@@ -146,6 +152,21 @@ protocol ConnectionsService: AnyObject {
     func connectWithOAuth(_ form: ConnectForm, orgMode: Bool, vars: [String: String], clientId: String, clientSecret: SecretText) async throws -> ConnConnect
     func oauthClientConfigured(_ app: String, connection: String) async throws -> Bool?
     func disconnect(_ accountId: String) async throws -> ConnRemoval
+
+    // mail accounts (app-settings:mail:accounts): disconnect is [disconnect] of the row's connection
+    func mailAccounts() async throws -> [ListMailAccountsDataItem]
+    /// Sync Now / Retry Sync: nil when it started, else the server's words (may be empty).
+    func syncMailAccount(_ id: String) async throws -> String?
+    /// Whether private mailboxes are allowed and the person has a mailbox password (unknown: neither).
+    func mailboxSecurity() async -> MailboxSecurity
+    /// "Turn on this mailbox": nil when armed, else the server's words (empty: the generic failure).
+    func setUpMailbox() async throws -> String?
+    /// "Make private" / "Finish making private".
+    func makeMailboxPrivate(_ id: String) async throws -> ConnMakePrivate
+    /// "Manage access" of an organization mailbox: everyone, with their access.
+    func mailboxAccess(_ mailboxId: String) async throws -> [MailboxAccessRow]
+    /// Grants or revokes the mailbox to one person; their row after it.
+    func setMailboxAccess(userId: String, mailboxId: String, on: Bool) async throws -> MailboxAccessRow
 
     /// Redeems a `liaison://oauth-complete` link when this session waits for it (nil: ignored).
     func completeOAuth(_ link: String) async -> ConnCompletion?
@@ -333,6 +354,43 @@ final class LiveConnectionsService: ConnectionsService {
     }
 
     func disconnect(_ accountId: String) async throws -> ConnRemoval { Self.removal(try await client.disconnect(accountId: accountId)) }
+
+    func mailAccounts() async throws -> [ListMailAccountsDataItem] { try await MailAccountsClient(api: connection.api).accounts() }
+
+    func syncMailAccount(_ id: String) async throws -> String? {
+        switch onEnum(of: try await MailAccountsClient(api: connection.api).sync(id: id)) {
+        case .started: nil
+        case .refused(let r): r.message
+        }
+    }
+
+    func mailboxSecurity() async -> MailboxSecurity {
+        (try? await MailAccountsClient(api: connection.api).security()) ?? MailboxSecurity.companion.UNKNOWN
+    }
+
+    func setUpMailbox() async throws -> String? {
+        switch onEnum(of: try await MailAccountsClient(api: connection.api).setUp()) {
+        case .turnedOn: nil
+        case .needsMailboxPassword: ""
+        case .refused(let r): r.message
+        }
+    }
+
+    func makeMailboxPrivate(_ id: String) async throws -> ConnMakePrivate {
+        switch onEnum(of: try await MailAccountsClient(api: connection.api).makePrivate(id: id)) {
+        case .converted(let c): .converted(c.items)
+        case .needsMailboxPassword: .refused("")
+        case .refused(let r): .refused(r.message)
+        }
+    }
+
+    private lazy var access = MailboxAccessClient(api: connection.api)
+
+    func mailboxAccess(_ mailboxId: String) async throws -> [MailboxAccessRow] { try await access.people(mailboxId: mailboxId) }
+
+    func setMailboxAccess(userId: String, mailboxId: String, on: Bool) async throws -> MailboxAccessRow {
+        try await access.set(userId: userId, mailboxId: mailboxId, on: on)
+    }
 
     func completeOAuth(_ link: String) async -> ConnCompletion? {
         guard let c = try? await client.completeOAuth(link: link) else { return nil }

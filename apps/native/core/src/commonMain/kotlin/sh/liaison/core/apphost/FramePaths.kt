@@ -71,6 +71,17 @@ object FramePaths {
         return url.pathname + url.search
     }
 
+    /**
+     * The file a frame's `fetchBlob` names by its own route (`/api/files/<id>/inline`), normalised,
+     * or null for any other path (web `frameFileRoute`). Whether the frame may read it is the caller's.
+     */
+    fun fileRouteId(path: String): String? {
+        val url = plainPath(path) ?: return null
+        val segments = url.pathname.split('/')
+        if (segments.size != 5 || segments[0] != "" || segments[1] != "api" || segments[2] != "files" || segments[4] != "inline") return null
+        return segments[3].takeIf { FILE_ID.matches(it) }
+    }
+
     /** The bytes path of a file the host may fetch for this frame (`/api/files/<id>/inline`), or null. */
     fun fileInlinePath(fileId: String): String? = if (FILE_ID.matches(fileId)) "/api/files/$fileId/inline" else null
 

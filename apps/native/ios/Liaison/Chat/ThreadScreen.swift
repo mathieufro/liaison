@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import QuickLook
 import SwiftUI
+@preconcurrency import LiaisonCore
 
 /// A conversation destination: builds its model once per thread (or reply root) and
 /// shows the conversation, or its replies screen when the link names a root.
@@ -223,6 +224,12 @@ struct ThreadScreen: View {
                 turn: turns.persistedTurn(
                     id: message.id, agentId: message.agentId, content: message.content, metadataJSON: message.metadataJSON),
                 desk: app.desk)
+        } else if !message.isDeleted, let card = CallCards.shared.cardOfJson(metadataJson: message.metadataJSON) {
+            // A call's card (ui:call-card): status, people, and the documents for its members.
+            CallCardRow(meta: card, me: model.me) { id in
+                model.detail?.participants.first { $0.id == id }?.name ?? ""
+            }
+            .padding(.vertical, 4)
         } else {
             plainRow(message, grouped: grouped, showsReplies: showsReplies)
         }
