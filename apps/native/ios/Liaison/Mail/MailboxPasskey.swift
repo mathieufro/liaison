@@ -69,6 +69,51 @@ final class MailboxPasskey: NSObject, ASAuthorizationControllerDelegate, ASAutho
         return first.withUnsafeBytes { Data($0).base64EncodedString() }
     }
 
+    /// The registration request of a new mailbox passkey (web `registerPasskeyForPrf`): the user's id
+    /// and name, user verification required, PRF asked for at creation.
+    static func registration(rpId: String, userId: String, userName: String) -> ASAuthorizationPlatformPublicKeyCredentialRegistrationRequest {
+        var challenge = Data(count: 32)
+        _ = challenge.withUnsafeMutableBytes { SecRandomCopyBytes(kSecRandomDefault, 32, $0.baseAddress!) }
+        let provider = ASAuthorizationPlatformPublicKeyCredentialProvider(relyingPartyIdentifier: rpId)
+        let request = provider.createCredentialRegistrationRequest(
+            challenge: challenge, name: userName.isEmpty ? "Liaison mailbox" : userName, userID: Data(userId.utf8))
+        request.userVerificationPreference = .required
+        request.prf = .checkForSupport
+        return request
+    }
+
+    /// The two ceremonies of a new mailbox passkey (passkey-ceremony.ts): create it with PRF (only a
+    /// passkey whose PRF is supported gets a row: nil otherwise), then evaluate its PRF under
+    /// `saltBase64`. Answers the credential id and the PRF output, base64; throws when a prompt is
+    /// cancelled or fails.
+    func register(rpId: String, userId: String, userName: String, saltBase64: String) async throws -> (String, String)? {
+        let request = Self.registration(rpId: rpId, userId: userId, userName: userName)
+        let authorization: ASAuthorization
+        do {
+            authorization = try await withCheckedThrowingContinuation { continuation in
+                self.continuation = continuation
+                let controller = ASAuthorizationController(authorizationRequests: [request])
+                controller.delegate = self
+                controller.presentationContextProvider = self
+                self.controller = controller
+                controller.performRequests()
+            }
+        } catch let error as ASAuthorizationError where error.code == .canceled {
+            throw Failure.cancelled
+        } catch {
+            throw Failure.failed
+        }
+        guard let registration = authorization.credential as? ASAuthorizationPlatformPublicKeyCredentialRegistration else { throw Failure.failed }
+        guard registration.prf?.isSupported == true else { return nil }
+        let credentialId = registration.credentialID.base64EncodedString()
+        do {
+            let prf = try await prfSecret(rpId: rpId, credentialIdBase64: credentialId, saltBase64: saltBase64)
+            return (credentialId, prf)
+        } catch Failure.noPrf {
+            return nil
+        }
+    }
+
     nonisolated func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
         MainActor.assumeIsolated {
             continuation?.resume(returning: authorization)

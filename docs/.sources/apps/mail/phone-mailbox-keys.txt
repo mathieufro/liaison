@@ -1,0 +1,3 @@
+Phone apps set up a mailbox, change its password, add or remove a passkey and make it transparent -> apps/native/core/src/commonMain/kotlin/sh/liaison/core/mail/MailboxController.kt (beginEnrollment)
+New mailbox password floor on the phone (12 characters, not common) -> apps/native/core/src/commonMain/kotlin/sh/liaison/core/mail/MailboxKeys.kt (MailboxPasswordCheck)
+Phone move to transparent with an emailed code -> apps/native/core/src/commonMain/kotlin/sh/liaison/core/mail/MailboxTransparentMove.kt (MailboxTransparentMove)

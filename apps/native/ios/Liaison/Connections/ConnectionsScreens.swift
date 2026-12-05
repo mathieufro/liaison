@@ -15,6 +15,7 @@ struct ConnectionsDestination: View {
             case .connectAccount(let a, let c, let org): ConnectFormScreen(model: ConnectFormModel(session: session, app: a, connection: c, org: org)).id("\(a)/\(c)/\(String(describing: org))")
             case .mailAccounts: MailAccountsScreen(app: app, model: MailAccountsModel(session: session))
             case .mailboxAccess(let id, let address): MailboxAccessScreen(address: address, model: MailboxAccessModel(session: session, mailboxId: id)).id(id)
+            case .mailboxSecurity(let id, let address): MailboxSecurityScreen(app: app, accountId: id, address: address).id(id)
             case .connection(let section, let itemId): section_(session, SwiftConnections.shared.section(id: section), itemId)
             default: EmptyView()
             }

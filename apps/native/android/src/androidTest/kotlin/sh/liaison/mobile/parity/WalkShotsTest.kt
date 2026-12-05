@@ -33,7 +33,8 @@ import sh.liaison.mobile.MainActivity
  * Arguments (`am instrument -e <name> <value>`), the test is skipped without them:
  * - `walkServer`  the box's origin as the device reaches it (`http://localhost:<port>`, `adb reverse`)
  * - `walkSession` a refresh token minted on the box (`walk:session`), never a password
- * - `walkSteps`   `name=path|tap>tap;…`: a tap is a test tag (resource id) or `text:<label>`
+ * - `walkSteps`   `name=path|tap>tap;…`: a tap is a test tag (resource id) or `text:<label>`;
+ *   `type:<tag>:<text>` types into a field, `wait:<seconds>` waits (a key derivation)
  *
  * The PNGs go to `<external files>/walk/<name>.png` (pulled with `adb pull`).
  */
@@ -65,6 +66,17 @@ class WalkShotsTest {
             )
             SystemClock.sleep(SETTLE_MS)
             for (tap in rest.substringAfter('|', "").split('>').filter { it.isNotBlank() }) {
+                if (tap.startsWith("wait:")) {
+                    SystemClock.sleep((tap.removePrefix("wait:").toLongOrNull() ?: 1L) * 1000)
+                    continue
+                }
+                if (tap.startsWith("type:")) {
+                    val (tag, text) = tap.removePrefix("type:").split(':', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+                    val field = device.wait(Until.findObject(By.res(tag)), TAP_TIMEOUT_MS)
+                    if (field == null) missed += "$name: $tag" else field.text = text
+                    SystemClock.sleep(TAP_SETTLE_MS)
+                    continue
+                }
                 val selector: BySelector = if (tap.startsWith("text:")) By.text(tap.removePrefix("text:")) else By.res(tap)
                 val found = device.wait(Until.findObject(selector), TAP_TIMEOUT_MS)
                 if (found == null) missed += "$name: $tap" else found.click()

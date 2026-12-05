@@ -173,6 +173,8 @@ private struct MailboxSecretForm: View {
 struct MailboxUnlockSheet: View {
     let mailbox: MailboxModel
     @Environment(\.dismiss) private var dismiss
+    /// A keyring with no mailbox password, just opened with its passkey: set one (web MailboxUnlock).
+    @State private var settingPassword = false
 
     var body: some View {
         NavigationStack {
@@ -190,7 +192,8 @@ struct MailboxUnlockSheet: View {
                     }
                 }
                 MailboxSecretForm(mailbox: mailbox, submitTitle: "kernel.mailboxEncryption.unlock.submit") { option, secret in
-                    if await mailbox.unlock(option, secret: secret) { dismiss() }
+                    guard await mailbox.unlock(option, secret: secret) else { return }
+                    if mailbox.keys != nil && !mailbox.snapshot.hasPassphrase { settingPassword = true } else { dismiss() }
                 }
             }
             .navigationTitle("kernel.mailboxEncryption.unlock.title")
@@ -199,6 +202,9 @@ struct MailboxUnlockSheet: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("kernel.common.cancel") { dismiss() }.accessibilityIdentifier("mail.mailbox.cancel")
                 }
+            }
+            .sheet(isPresented: $settingPassword) {
+                if let keys = mailbox.keys { MailboxSetPasswordSheet(keys: keys) { dismiss() } }
             }
         }
         .mailPrivacy(true)

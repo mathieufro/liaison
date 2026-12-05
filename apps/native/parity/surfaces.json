@@ -2242,12 +2242,15 @@
       "source": "apps/native/contract/routes.json:1106",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "MailboxController.removePasskey",
+        "testId": "mailbox-security.remove-passkey.<id>"
       },
       "android": {
-        "status": "planned"
-      },
-      "note": "Needs owner (crypto): the phone would generate or re-seal mailbox keys; native core has neither, and none is built without the owner. Mailbox security panel (mailbox password, passkeys)."
+        "status": "implemented",
+        "symbol": "MailboxController.removePasskey",
+        "testId": "mailbox-security.remove-passkey.<id>"
+      }
     },
     {
       "id": "api:DELETE /api/mcp-manager/connections/:id",
@@ -4957,12 +4960,79 @@
       "source": "apps/native/contract/routes.json:1171",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "MailboxTransparentMove.run",
+        "testId": "mail-account-mode-switch-confirm"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "MailboxTransparentMove.run",
+        "testId": "mail-account-mode-switch-confirm"
+      }
+    },
+    {
+      "id": "api:GET /api/mailbox/encryption/accounts/:accountId/make-transparent/pending",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:1178",
+      "phase": "P4",
+      "ios": {
+        "status": "implemented",
+        "symbol": "MailboxTransparentMove.run",
+        "testId": "mail-account-mode-switch-confirm"
       },
-      "note": "Needs owner (crypto): the phone would generate or re-seal mailbox keys; native core has neither, and none is built without the owner. Make transparent: the device opens every sealed row and hands the plaintext over; its pending/batch/finish routes and the `mailbox_transparent` step-up purpose are not in the native contract either (blocked by freeze)."
+      "android": {
+        "status": "implemented",
+        "symbol": "MailboxTransparentMove.run",
+        "testId": "mail-account-mode-switch-confirm"
+      }
+    },
+    {
+      "id": "api:POST /api/mailbox/encryption/accounts/:accountId/make-transparent/batch",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:1183",
+      "phase": "P4",
+      "ios": {
+        "status": "implemented",
+        "symbol": "MailboxTransparentMove.run",
+        "testId": "mail-account-mode-switch-confirm"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "MailboxTransparentMove.run",
+        "testId": "mail-account-mode-switch-confirm"
+      }
+    },
+    {
+      "id": "api:POST /api/mailbox/encryption/accounts/:accountId/make-transparent/files/:fileId",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:1188",
+      "phase": "P4",
+      "ios": {
+        "status": "implemented",
+        "symbol": "MailboxTransparentMove.run",
+        "testId": "mail-account-mode-switch-confirm"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "MailboxTransparentMove.run",
+        "testId": "mail-account-mode-switch-confirm"
+      }
+    },
+    {
+      "id": "api:POST /api/mailbox/encryption/accounts/:accountId/make-transparent/finish",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:1193",
+      "phase": "P4",
+      "ios": {
+        "status": "implemented",
+        "symbol": "MailboxTransparentMove.run",
+        "testId": "mail-account-mode-switch-confirm"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "MailboxTransparentMove.run",
+        "testId": "mail-account-mode-switch-confirm"
+      }
     },
     {
       "id": "api:GET /api/mailbox/migration-state",
@@ -9847,12 +9917,15 @@
       "source": "apps/native/contract/routes.json:1081",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "MailboxController.finishEnrollment",
+        "testId": "mailbox-enrollment.accept"
       },
       "android": {
-        "status": "planned"
-      },
-      "note": "Needs owner (crypto): the phone would generate or re-seal mailbox keys; native core has neither, and none is built without the owner. Setting up a mailbox without a mailbox password yet (with one, the phone arms it: POST /api/mailbox-keys/arm)."
+        "status": "implemented",
+        "symbol": "MailboxController.finishEnrollment",
+        "testId": "mailbox-enrollment.accept"
+      }
     },
     {
       "id": "api:POST /api/mailbox-keys/integrity-alarm-cleared",
@@ -9891,12 +9964,15 @@
       "source": "apps/native/contract/routes.json:1101",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "MailboxController.changePassword / addPasskey / setPassword",
+        "testId": "mailbox-security.save-password"
       },
       "android": {
-        "status": "planned"
-      },
-      "note": "Needs owner (crypto): the phone would generate or re-seal mailbox keys; native core has neither, and none is built without the owner. Mailbox security panel (mailbox password, passkeys)."
+        "status": "implemented",
+        "symbol": "MailboxController.changePassword / addPasskey / setPassword",
+        "testId": "mailbox-security.save-password"
+      }
     },
     {
       "id": "api:POST /api/mailbox/client-jobs/:id",
@@ -9948,12 +10024,15 @@
       "source": "apps/native/contract/routes.json:1166",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "MailboxTransparentMove.run",
+        "testId": "mail-account-mode-switch-confirm"
       },
       "android": {
-        "status": "planned"
-      },
-      "note": "Needs owner (crypto): the phone would generate or re-seal mailbox keys; native core has neither, and none is built without the owner. Make transparent: see the GET entry."
+        "status": "implemented",
+        "symbol": "MailboxTransparentMove.run",
+        "testId": "mail-account-mode-switch-confirm"
+      }
     },
     {
       "id": "api:POST /api/mailbox/verify-nonce",
