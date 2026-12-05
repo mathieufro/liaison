@@ -2302,10 +2302,14 @@
       "source": "apps/native/contract/routes.json:886",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectSettingsClient.delete",
+        "testId": "status-delete-confirm"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectSettingsClient.delete",
+        "testId": "project.settings.status.delete.confirm"
       }
     },
     {
@@ -5366,10 +5370,14 @@
       "source": "apps/native/contract/routes.json:891",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectSettingsClient.fields",
+        "testId": "field-row"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectSettingsClient.fields",
+        "testId": "project.settings.field"
       }
     },
     {
@@ -6133,7 +6141,9 @@
         "testId": "edit-project-save"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectSettingsClient.rename",
+        "testId": "project.settings.save"
       }
     },
     {
@@ -6142,10 +6152,14 @@
       "source": "apps/native/contract/routes.json:871",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectSettingsClient.relabel",
+        "testId": "status-rename-save"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectSettingsClient.relabel",
+        "testId": "project.settings.status.label"
       }
     },
     {
@@ -10177,10 +10191,14 @@
       "source": "apps/native/contract/routes.json:866",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectSettingsClient.add",
+        "testId": "status-add"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectSettingsClient.add",
+        "testId": "project.settings.status.add"
       }
     },
     {
@@ -10189,10 +10207,14 @@
       "source": "apps/native/contract/routes.json:881",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectSettingsClient.moveTasksAndDelete",
+        "testId": "status-move-targets"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectSettingsClient.moveTasksAndDelete",
+        "testId": "project.settings.status.moveDelete"
       }
     },
     {
@@ -10201,10 +10223,14 @@
       "source": "apps/native/contract/routes.json:876",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectSettingsClient.move",
+        "testId": "status-menu"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectSettingsClient.move",
+        "testId": "project.settings.status.menu"
       }
     },
     {
@@ -10969,10 +10995,12 @@
       "source": "apps/native/contract/routes.json:896",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "planned",
+        "note": "Field editing (types, choices, formulas, renames: web FieldsManager) is not on the phone yet; the fields read on the project's settings."
       },
       "android": {
-        "status": "planned"
+        "status": "planned",
+        "note": "Field editing (types, choices, formulas, renames: web FieldsManager) is not on the phone yet; the fields read on the project's settings."
       }
     },
     {
@@ -12204,7 +12232,8 @@
       "android": {
         "status": "implemented",
         "symbol": "ProjectScreen",
-        "testId": "projects.project"
+        "testId": "projects.project",
+        "note": "Project actions > Edit project opens the settings page (name, description, statuses, fields)."
       },
       "charter": {
         "mustShow": [

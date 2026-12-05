@@ -259,10 +259,10 @@ fun ProjectSettingsScreen(state: ProjectSettingsState, canWrite: Boolean, offlin
                     StatusRow(s, state, canWrite, actions, onRename = { renaming = s.id }, onDelete = { deleting = s })
                 }
             }
-            if (canWrite) item(key = "statuses.add") { AddStatusRow(state.busy, actions.onAdd) }
             state.inUse?.let { (status, targets) ->
                 item(key = "statuses.inUse") { MoveTargets(status, targets, state.busy, actions) }
             }
+            if (canWrite) item(key = "statuses.add") { AddStatusRow(state.busy, actions.onAdd) }
             item(key = "fields.head") { SettingsSection(stringResource(R.string.projects_fields_managerTitle)) }
             val fields = state.fields
             when {

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import SwiftUI
+@preconcurrency import LiaisonCore
 
 /// "New project" (pushed): name required, description, columns, the time and budgets switch.
 struct NewProjectScreen: View {

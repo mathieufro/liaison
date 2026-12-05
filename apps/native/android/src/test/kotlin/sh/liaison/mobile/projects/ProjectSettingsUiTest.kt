@@ -4,7 +4,10 @@ package sh.liaison.mobile.projects
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -55,9 +58,12 @@ class ProjectSettingsUiTest {
         compose.onNodeWithTag(ProjectSettingsTags.action("done", "delete")).performClick()
         compose.onNodeWithText("Delete status").assertExists()
         compose.onNodeWithTag(ProjectSettingsTags.DELETE_CONFIRM).performClick()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag(ProjectSettingsTags.ADD_STATUS))
         compose.onNodeWithTag(ProjectSettingsTags.NEW_STATUS).performTextInput("Review")
         compose.onNodeWithTag(ProjectSettingsTags.ADD_STATUS).performClick()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag(ProjectSettingsTags.SAVE))
         compose.onNodeWithTag(ProjectSettingsTags.SAVE).performClick()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag(ProjectSettingsTags.field("due")))
         compose.onNodeWithTag(ProjectSettingsTags.field("due")).assertExists()
         assertEquals(listOf("terminal:doing:true", "move:todo:1", "delete:done", "add:Review", "save"), calls)
     }
@@ -67,6 +73,7 @@ class ProjectSettingsUiTest {
         var state by mutableStateOf(ProjectSettingsState(loading = false, name = "Atlas", statuses = statuses, inUse = statuses[1] to listOf(statuses[0], statuses[2])))
         var canWrite by mutableStateOf(true)
         compose.setContent { LiaisonTheme(dynamicColor = false) { ProjectSettingsScreen(state, canWrite = canWrite, offline = false, actions = actions()) } }
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag(ProjectSettingsTags.MOVE_DELETE))
         compose.onNodeWithTag(ProjectSettingsTags.moveTarget("done")).performClick()
         compose.onNodeWithTag(ProjectSettingsTags.MOVE_DELETE).performClick()
         assertEquals(listOf("moveDelete:done"), calls)
