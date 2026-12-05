@@ -237,7 +237,7 @@ final class StubDashboardsService: DashboardsService {
         let t = DashFixtures.table(role: role)
         return t.doCopy(agentWritesNeedApproval: t.agentWritesNeedApproval, backing: t.backing, columns: t.columns, description: t.description_,
                         droppedKeys: t.droppedKeys, id: t.id, myRole: t.myRole, name: tableName, orgAccess: t.orgAccess,
-                        rowCount: Int64(rows.count), updatedAt: t.updatedAt, version: tableVersion)
+                        rowCount: Int64(rows.count), syncRules: t.syncRules, updatedAt: t.updatedAt, version: tableVersion)
     }
 
     private var tableName = "Stock"
@@ -345,7 +345,7 @@ final class StubDashboardsService: DashboardsService {
         let t = self.table()
         return agentApproval.map { a in
             t.doCopy(agentWritesNeedApproval: a, backing: t.backing, columns: t.columns, description: t.description_, droppedKeys: t.droppedKeys,
-                     id: t.id, myRole: t.myRole, name: t.name, orgAccess: t.orgAccess, rowCount: t.rowCount, updatedAt: t.updatedAt, version: t.version)
+                     id: t.id, myRole: t.myRole, name: t.name, orgAccess: t.orgAccess, rowCount: t.rowCount, syncRules: t.syncRules, updatedAt: t.updatedAt, version: t.version)
         } ?? t
     }
 
