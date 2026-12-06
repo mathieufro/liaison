@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { Route, Router } from "@solidjs/router"
 import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library"
+import { Suspense } from "solid-js"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { authApiUrl } from "~/lib/env"
 import Login from "~/modules/auth/Login"
@@ -210,6 +211,33 @@ describe("Login", () => {
     const href = screen.getByRole("link", { name: /continue with google/i }).getAttribute("href")!
     expect(href).toContain(authApiUrl("/oauth/google/authorize"))
     expect(href).toContain("state=")
+  })
+
+  it("paints the sign-in card under the app's root Suspense while the provider list is still on its way", async () => {
+    // App.tsx wraps every route in a root <Suspense>. The provider list read there held the whole
+    // card behind its fallback until the server answered: no email field, no password link.
+    fetchMock.mockReset()
+    let answer: (response: Response) => void = () => {}
+    fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (answer = resolve)))
+    render(() => (
+      <Suspense fallback={<div data-testid="root-suspense-fallback" />}>
+        <Router>
+          <Route path="*" component={Login} />
+        </Router>
+      </Suspense>
+    ))
+    await waitFor(() => {
+      expect(screen.getByTestId("password-login-toggle")).toBeInTheDocument()
+    })
+    expect(screen.queryByTestId("root-suspense-fallback")).not.toBeInTheDocument()
+    expect(screen.getByPlaceholderText("you@company.com")).toBeInTheDocument()
+    expect(screen.queryAllByRole("link", { name: /continue with/i })).toHaveLength(0)
+    // The list answers: its buttons join the card that was already there.
+    answer(jsonResponse({ data: [{ id: "google", name: "Google" }] }))
+    await waitFor(() => {
+      expect(screen.getByText("Continue with Google")).toBeInTheDocument()
+    })
+    expect(screen.getByTestId("password-login-toggle")).toBeInTheDocument()
   })
 
   it("shows one unreachable message and no provider buttons when the API cannot be reached", async () => {
