@@ -372,7 +372,8 @@ class FrameSession(
      * Ends the frame: subscriptions stopped, nothing more sent to the page. A call already in
      * flight is carried out and recorded (a frame covered by a screen it opened, or left while a
      * decision or a write was on its way, never leaves that write half-known); its answer goes
-     * nowhere. One still running after [CLOSE_GRACE_MS] is dropped.
+     * nowhere. One still running after [CLOSE_GRACE_MS] is dropped, and recorded as such
+     * ([CLOSED_DROPPED]).
      */
     fun close() {
         if (closed) return
@@ -461,6 +462,12 @@ class FrameSession(
         val answer = try {
             dispatcher.answer(method, args)
         } catch (e: CancellationException) {
+            // Never a silent end: the record names it (a closed frame's call still running after
+            // the grace, or anything else that cancelled it), and an open frame hears a refusal
+            // instead of a promise that never settles.
+            val reason = if (closed) CLOSED_DROPPED else CANCELLED
+            metrics.record(CallOutcome(method.wire, ok = false, reason = reason))
+            answer(FrameProtocol.failure(id, reason))
             throw e
         } catch (e: FrameUnsupportedException) {
             metrics.record(CallOutcome(method.wire, ok = false, reason = "unsupported"))
@@ -552,6 +559,12 @@ class FrameSession(
 
         /** How long a closed frame's calls in flight may still take before they are dropped. */
         const val CLOSE_GRACE_MS: Long = 15_000
+
+        /** The outcome of a closed frame's call dropped after [CLOSE_GRACE_MS]. */
+        const val CLOSED_DROPPED: String = "dropped: still running when the closed frame's grace ended"
+
+        /** The outcome of a call cancelled while its frame was open. */
+        const val CANCELLED: String = "cancelled"
 
         /** The most slot anchors one frame opens (the web page's `MAX_ANCHORS`). */
         const val MAX_ANCHORS: Int = 20
