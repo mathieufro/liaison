@@ -460,6 +460,8 @@
     "footnote": "Le temps prévu vient des estimations des projets qui utilisent le temps et les budgets. Rien ici ne vient du temps saisi ni de l'activité.",
     "emptyTitle": "Aucun temps prévu sur du travail attribué",
     "emptyBody": "La charge n'additionne que le temps prévu sur du travail attribué à quelqu'un. Demandez à l'agent de le fixer à partir d'un devis, ou fixez-le sur une tâche.",
+    "offTitle": "Aucun projet n'utilise le temps et les budgets",
+    "offBody": "La charge additionne le temps prévu sur les projets qui utilisent le temps et les budgets. Activez-les dans les réglages d'un projet.",
     "retry": "Réessayer",
     "summary": "{{planned}} prévues, sur {{available}} disponibles.",
     "whoCanTake": "Qui peut la prendre ?",

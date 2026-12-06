@@ -90,6 +90,7 @@ object ProjectTags {
     const val CAPACITY = "projects.capacity"
     const val CAPACITY_FAILED = "projects.capacity.failed"
     const val CAPACITY_EMPTY = "projects.capacity.empty"
+    const val CAPACITY_OFF = "projects.capacity.off"
     const val CAPACITY_NEXT = "projects.capacity.nextWeek"
     const val CAPACITY_THIS = "projects.capacity.thisWeek"
     fun person(id: String) = "projects.capacity.person.$id"

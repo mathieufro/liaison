@@ -18,6 +18,8 @@ final class CapacityModel {
     private(set) var week: CapacityWeek?
     private(set) var loaded = false
     private(set) var failure: CoreFailure?
+    /// No project of the workspace uses time and budgets (409 `feature_off`): nothing to add up, not a failure.
+    private(set) var off = false
     private(set) var busy = false
     /// "Move to {name}" only for people whose scopes allow it.
     var canMove = false
@@ -37,8 +39,10 @@ final class CapacityModel {
         do {
             week = try await client.capacity(nextWeek: nextWeek)
             failure = nil
+            off = false
         } catch {
-            failure = error
+            off = Self.isTimeBudgetsOff(error)
+            failure = off ? nil : error
             week = nil
         }
         loaded = true
@@ -89,6 +93,12 @@ final class CapacityModel {
     }
 
     /// "{task} is now with {name}." and who was told.
+    /// The projects app's time and budgets are off: no project uses them (`feature_off`, or a project's `planning_off`).
+    static func isTimeBudgetsOff(_ failure: CoreFailure) -> Bool {
+        if case .rejected(409, let code) = failure { return code == "feature_off" || code == "planning_off" }
+        return false
+    }
+
     static func movedLine(_ r: CapacityMoveResult, fallbackName: String) -> String {
         var text = String(format: String(localized: "projects.capacity.moved"), r.taskTitle, r.toName ?? fallbackName)
         switch r.told.count {
@@ -227,6 +237,8 @@ struct CapacityList: View {
     private var placeholder: some View {
         if !model.loaded {
             ProgressView()
+        } else if model.off {
+            EmptyState(title: "projects.capacity.offTitle", systemImage: "clock", message: "projects.capacity.offBody", id: "capacity-off")
         } else if model.failure != nil {
             ErrorState(title: "projects.capacity.error", id: "capacity-error") { Task { await model.load() } }
         } else if model.week?.isEmpty ?? true {

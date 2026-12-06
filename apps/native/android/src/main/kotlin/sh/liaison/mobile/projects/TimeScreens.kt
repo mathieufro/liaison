@@ -68,6 +68,7 @@ fun CapacityScreen(state: CapacityState, canMove: Boolean, offline: Boolean, act
             }
             val c = capacity.value
             when {
+                c == null && state.off -> EmptyState(stringResource(R.string.projects_capacity_offTitle), body = stringResource(R.string.projects_capacity_offBody), testTag = ProjectTags.CAPACITY_OFF)
                 c == null && capacity.problem != null -> ErrorState(stringResource(R.string.projects_capacity_error), onRetry = actions.onRetry, testTag = ProjectTags.CAPACITY_FAILED)
                 c == null -> Loading(ProjectTags.CAPACITY)
                 c.isEmpty -> EmptyState(stringResource(R.string.projects_capacity_emptyTitle), body = c.nothingPlanned ?: stringResource(R.string.projects_capacity_emptyBody), testTag = ProjectTags.CAPACITY_EMPTY)

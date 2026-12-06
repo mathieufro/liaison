@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const answers = vi.hoisted(() => ({
   capacity: null as unknown,
   fail: false,
+  off: false,
   candidates: [] as Array<{ userId: string; name: string }>,
   calls: [] as Array<{ tool: string; params: Record<string, unknown> }>,
 }))
@@ -12,6 +13,10 @@ vi.mock("~/lib/run-tool", () => ({
   runTool: vi.fn(async (_api: unknown, tool: string, params: Record<string, unknown>) => {
     answers.calls.push({ tool, params })
     if (answers.fail) throw new Error("down")
+    if (answers.off) {
+      const { ApiError } = await import("~/lib/api-error")
+      throw new ApiError("No project uses time and budgets", 409, "feature_off")
+    }
     if (tool === "projects:capacity_move") {
       const back = params.toUserId === "Nadia"
       return {
@@ -44,6 +49,7 @@ const person = (name: string, planned: number, available: number, note: string |
 
 beforeEach(() => {
   answers.fail = false
+  answers.off = false
   answers.calls = []
   answers.candidates = [
     { userId: "Mathis", name: "Mathis" },
@@ -110,6 +116,15 @@ describe("CapacityView", () => {
     expect((await screen.findByTestId("capacity-view.no-timeboxes")).textContent).toContain(
       "No planned time on assigned work yet",
     )
+  })
+
+  it("with no project using time and budgets it says so, not that Projects did not answer", async () => {
+    answers.off = true
+    render(() => <CapacityView />)
+    expect((await screen.findByTestId("capacity-view.off")).textContent).toContain(
+      "No project uses time and budgets",
+    )
+    expect(screen.queryByTestId("capacity-view.error")).toBeNull()
   })
 
   it("a failed read says nothing was moved and offers a retry", async () => {
