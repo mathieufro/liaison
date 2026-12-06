@@ -229,14 +229,14 @@ function resolveIdentifierLiteral(
   name: string,
   ctx: ZodCtx,
   depth = 0,
-  extract: (e: ts.Expression) => string | undefined = literalText,
+  extract: (e: ts.Expression, at: ZodCtx) => string | undefined = literalText,
 ): string | undefined {
   if (depth > 3) return undefined
   const local = findVariable(ctx.sf, name)
   if (local?.initializer) {
-    const lit = extract(local.initializer)
+    const lit = extract(local.initializer, ctx)
     if (lit !== undefined) return lit
-    if (ts.isAsExpression(local.initializer)) return extract(local.initializer.expression)
+    if (ts.isAsExpression(local.initializer)) return extract(local.initializer.expression, ctx)
   }
   for (const stmt of ctx.sf.statements) {
     if (!ts.isImportDeclaration(stmt) || !ts.isStringLiteral(stmt.moduleSpecifier)) continue
@@ -918,7 +918,8 @@ function resolveString(e: ts.Expression, ctx: ZodCtx): string | undefined {
     }
     return out
   }
-  if (ts.isIdentifier(e)) return resolveIdentifierLiteral(e.text, ctx, 0, stringValue)
+  // A constant holding a string, a concatenation or such a template, read in its own file.
+  if (ts.isIdentifier(e)) return resolveIdentifierLiteral(e.text, ctx, 0, resolveString)
   if (ts.isAsExpression(e) || ts.isSatisfiesExpression(e)) return resolveString(e.expression, ctx)
   // `TEXT + hint(orgId)`: a constant with a suffix computed per org at runtime (a getter's
   // description naming what the org's apps declare). The page shows the constant.

@@ -2519,7 +2519,7 @@ When NOT to use: to browse a conversation (kernel__memory_search finds the right
     readOnly: true,
     deferLoading: true,
     description:
-      'Resolve SKUs to their short product codes, the code one physical product goes by ("ACME-K1-HARDCOVER-B2B" -> "HC") in every app and dashboard. Returns `rows`: { sku, code, source, rank } per distinct SKU. `source`: `attribute` (the SKU\'s short_code product attribute, which always wins), `alias` (the organisation\'s code rules), `rule` (a house prefix or channel suffix stripped) or `raw` (no rule applies, never a guess). `rank`: display order, lower first, null when none is declared. A dashboard source (rowsPath `rows`, match on `sku`, read `code`). The rules: product_code_rules_get.',
+      'Resolve SKUs to their short product codes, the code one physical product goes by ("ACME-K1-HARDCOVER-B2B" -> "HC") in every app and dashboard. Returns `rows`: { sku, code, source, rank } per distinct SKU. `source`: `attribute` (the SKU\'s short_code product attribute, which always wins), `alias` (the organisation\'s code rules), `rule` (a house prefix or channel suffix stripped) or `raw` (no rule applies, never a guess). `rank`: display order, lower first, null when none is declared. A dashboard source (rowsPath `rows`, match on `sku`, read `code`). The rules: kernel__product_code_rules_get.',
     searchKeywords: ["code", "sku", "produit", "référence", "short"],
     requiredScopes: ["kernel:products:read"],
     params: z.object({
@@ -2548,7 +2548,7 @@ When NOT to use: to browse a conversation (kernel__memory_search finds the right
     name: "product_code_rules_set",
     deferLoading: true,
     description:
-      "Set the organisation's PRODUCT CODE rules (read them first with product_code_rules_get). Each field you pass REPLACES the stored one; an omitted field is kept; an empty list clears it. Matching is case-insensitive: one suffix, then one prefix, is stripped, then the result (or its last `-`/`_` word) is looked up in `aliases`; codes are 1 to 12 characters, ranks integers. A malformed entry is refused, named, and nothing is written. GATED: a person approves it unless an auto-approve policy covers it; report a pending result as waiting for approval, never as done.",
+      "Set the organisation's PRODUCT CODE rules (read them first with kernel__product_code_rules_get). Each field you pass REPLACES the stored one; an omitted field is kept; an empty list clears it. Matching is case-insensitive: one suffix, then one prefix, is stripped, then the result (or its last `-`/`_` word) is looked up in `aliases`; codes are 1 to 12 characters, ranks integers. A malformed entry is refused, named, and nothing is written. GATED: a person approves it unless an auto-approve policy covers it; report a pending result as waiting for approval, never as done.",
     searchKeywords: ["code", "sku", "produit", "alias"],
     requiredScopes: ["kernel:products:write"],
     trustBoundary: "user",

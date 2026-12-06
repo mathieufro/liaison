@@ -1808,6 +1808,10 @@
     "vies_wait": {
       "one": "sale waiting for its VAT number check",
       "other": "sales waiting for their VAT number check"
+    },
+    "noncanonical_lines": {
+      "one": "order selling a variant that is not its product's",
+      "other": "orders selling a variant that is not their product's"
     }
   },
   "homeMarkAllRead": "Mark all read",

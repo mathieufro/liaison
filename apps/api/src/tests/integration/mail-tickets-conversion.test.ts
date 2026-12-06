@@ -1403,6 +1403,18 @@ describe("ensureSummary", () => {
   })
 
   it("concurrent ensureSummary calls enqueue exactly one summarize job and no-op when current", async () => {
+    // The job stays queued for the whole test: a summarize worker bound in this process (another
+    // file of a batch starts one) would run it and free its logical id mid-test.
+    const worker = JobsTestAccess.getWorker("tickets", "tickets-summarize")
+    await worker?.pause(true)
+    try {
+      await ensureSummaryEnqueuesOnce()
+    } finally {
+      worker?.resume()
+    }
+  })
+
+  async function ensureSummaryEnqueuesOnce(): Promise<void> {
     const create = await executeTool({
       toolName: "tickets:create",
       orgId,
@@ -1443,7 +1455,7 @@ describe("ensureSummary", () => {
       `tickets-summarize:${ticketId}`,
     )
     expect(afterJob?.id).toBe(beforeId)
-  })
+  }
 
   it("regenerateSummary forces transition even when summary not stale", async () => {
     const create = await executeTool({

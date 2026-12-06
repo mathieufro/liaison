@@ -72,6 +72,7 @@ import {
   storedSyncRules,
   throughSuspensions,
 } from "~/modules/dashboards/tables/sync-rules"
+import { sweepSkippingMoving } from "~/modules/org/transfer-state/skip-moving"
 import { hasScope } from "~/modules/permissions/permissions"
 
 const log = rootLogger.child({ module: "table-sync" })
@@ -2085,10 +2086,13 @@ export async function isLedgerCurrent(
 // Wiring
 // ---------------------------------------------------------------------------
 
-/** Rows whose sync is due (a retry, a lost kick): the minute sweep's work. */
+/** Rows whose sync is due (a retry, a lost kick): the minute sweep's work. An org being moved
+ *  is left alone (its rows are picked up where it lives next); each kick's job carries its org,
+ *  so the transfer hold keys on it. */
 export async function sweepDueSyncRows(): Promise<number> {
-  const due = await withSystemDb("table-sync-sweep", (db) =>
-    db
+  const due = await sweepSkippingMoving((notMoving) =>
+    withSystemDb("table-sync-sweep", (db) =>
+      db
       .select({
         orgId: dashboardTableSyncLedger.orgId,
         ruleId: dashboardTableSyncLedger.ruleId,
@@ -2104,9 +2108,11 @@ export async function sweepDueSyncRows(): Promise<number> {
             isNull(dashboardTableSyncLedger.leaseUntil),
             lt(dashboardTableSyncLedger.leaseUntil, sql`now()`),
           ),
+          notMoving(dashboardTableSyncLedger.orgId),
         ),
       )
       .limit(500),
+    ),
   )
   for (const d of due) await kickSyncJob(d.orgId, d.ruleId, d.rowId)
   return due.length

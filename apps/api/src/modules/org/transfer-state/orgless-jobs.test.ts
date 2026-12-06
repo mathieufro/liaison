@@ -11,6 +11,7 @@ import { registerDigestScheduledJobs } from "~/modules/attention/digest-jobs"
 import { registerStateMaterializerScheduledJob } from "~/modules/attention/state-materializer"
 import { CallsConfigTestAccess } from "~/modules/calls/config"
 import { registerCallJobs } from "~/modules/calls/jobs"
+import { registerTableSyncJobs } from "~/modules/dashboards/tables/sync-ledger"
 import { registerOrphanGcScheduledJob } from "~/modules/files/orphan-gc"
 import { registerImportUploadReaper } from "~/modules/imports/uploads/reaper"
 import { registerMailboxBackfillJobs } from "~/modules/mailbox-crypto/backfill-job"
@@ -68,6 +69,7 @@ describe("org-less jobs and the transfer hold", () => {
     await registerImportUploadReaper()
     await registerMailboxBackfillJobs()
     await registerWebhookInboxJobs()
+    await registerTableSyncJobs()
     // The calls jobs register only with a media server configured.
     CallsConfigTestAccess.set({
       apiUrl: "http://127.0.0.1:7880",
