@@ -10,6 +10,7 @@ import {
   onCleanup,
   onMount,
   Show,
+  Suspense,
 } from "solid-js"
 import { ApiError, anonApiClient } from "~/lib/api-client"
 import { authApiPath, authApiUrl, serverAddressOverride } from "~/lib/env"
@@ -717,43 +718,49 @@ const Login: Component = () => {
               </p>
             </Show>
 
-            <div class="flex flex-col gap-2">
-              <For each={providers()}>
-                {(provider) => {
-                  const url = oauthAuthorizeUrl(
-                    authApiUrl(`/oauth/${encodeURIComponent(provider.id)}/authorize`),
-                  )
-                  return (
-                    <a
-                      href={url}
-                      // Force a real navigation. @solidjs/router intercepts same-origin
-                      // <a> clicks and would client-side route this API path (which
-                      // ProtectedRoute then bounces back to /login). preventDefault stops
-                      // the router; window.location makes the browser actually hit the
-                      // authorize endpoint so it can 302 to the provider.
-                      onClick={(e) => {
-                        e.preventDefault()
-                        if (useSystemBrowser()) {
-                          void startDesktopSignIn(provider)
-                          return
-                        }
-                        if (nativeAuthenticate()) {
-                          void startSessionSignIn(provider, url)
-                          return
-                        }
-                        window.location.assign(url)
-                      }}
-                      class={providerButtonClass}
-                    >
-                      <Show when={provider.name === "Google"}>
-                        <GoogleIcon />
-                      </Show>
-                      {i18n.t("kernel.auth.continueWith", { provider: provider.name })}
-                    </a>
-                  )
-                }}
-              </For>
-            </div>
+            {/* Its own boundary: the provider list is the only part of this card that waits for
+                the server. Read under App's root Suspense, it held the whole sign-in page (email
+                field and password link included) behind "Loading" until the list answered, up to
+                the read timeout on a slow server. */}
+            <Suspense>
+              <div class="flex flex-col gap-2">
+                <For each={providers()}>
+                  {(provider) => {
+                    const url = oauthAuthorizeUrl(
+                      authApiUrl(`/oauth/${encodeURIComponent(provider.id)}/authorize`),
+                    )
+                    return (
+                      <a
+                        href={url}
+                        // Force a real navigation. @solidjs/router intercepts same-origin
+                        // <a> clicks and would client-side route this API path (which
+                        // ProtectedRoute then bounces back to /login). preventDefault stops
+                        // the router; window.location makes the browser actually hit the
+                        // authorize endpoint so it can 302 to the provider.
+                        onClick={(e) => {
+                          e.preventDefault()
+                          if (useSystemBrowser()) {
+                            void startDesktopSignIn(provider)
+                            return
+                          }
+                          if (nativeAuthenticate()) {
+                            void startSessionSignIn(provider, url)
+                            return
+                          }
+                          window.location.assign(url)
+                        }}
+                        class={providerButtonClass}
+                      >
+                        <Show when={provider.name === "Google"}>
+                          <GoogleIcon />
+                        </Show>
+                        {i18n.t("kernel.auth.continueWith", { provider: provider.name })}
+                      </a>
+                    )
+                  }}
+                </For>
+              </div>
+            </Suspense>
 
             <div class="mt-4 flex flex-col items-center gap-2">
               <button
