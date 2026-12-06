@@ -32,6 +32,9 @@ sealed interface GateVerdict {
     /** The host page opened its channel (the first post); nothing to answer. */
     data object Hello : GateVerdict
 
+    /** The page's answer to the session's `flush` [id]: every post it made before has arrived. */
+    data class Flushed(val id: Long) : GateVerdict
+
     data class Drop(val reason: DropReason) : GateVerdict
 }
 
@@ -41,8 +44,8 @@ sealed interface GateVerdict {
  *
  * - a post larger than 8 MB (as UTF-16 chars, what the web view hands over) is dropped unread;
  * - it must be the page's envelope (`{"t":"frame","m":{...}}`, `{"t":"legacy","m":"..."}`,
- *   `{"t":"dropped","reason":"..."}` or `{"t":"hello"}`), and a frame message must parse with
- *   [FrameProtocol];
+ *   `{"t":"dropped","reason":"..."}`, `{"t":"hello"}` or `{"t":"flushed","id":<n>}`), and a
+ *   frame message must parse with [FrameProtocol];
  * - at most 200 posts of any kind per rolling second (`ready`, heights, the page's `dropped`
  *   reports included), and within those at most 50 calls (calls, legacy messages,
  *   `subscribe`, followed links) per rolling second; later ones are dropped, never queued;
@@ -65,6 +68,8 @@ class FrameGate(private val clock: () -> Long) {
         val type = (envelope["t"] as? JsonPrimitive)?.takeIf { it.isString }?.content
         val message: FrameMessage = when (type) {
             "hello" -> return GateVerdict.Hello
+            "flushed" -> return (envelope["id"] as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toLongOrNull()
+                ?.let { GateVerdict.Flushed(it) } ?: drop(DropReason.OUT_OF_SCHEMA)
             "dropped" -> {
                 val reason = (envelope["reason"] as? JsonPrimitive)?.content
                 return drop(if (reason == DropReason.FORGED_SOURCE.wire) DropReason.FORGED_SOURCE else DropReason.PAGE_REPORTED)

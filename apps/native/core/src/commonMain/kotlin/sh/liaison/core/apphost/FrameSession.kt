@@ -2,6 +2,7 @@
 package sh.liaison.core.apphost
 
 import io.ktor.utils.io.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
@@ -210,7 +211,36 @@ class FrameSession(
 
     init {
         AppHostProbe.onOpened?.invoke(FrameProbe(frame.app, init.exportName, init.path, metrics))
+        dispatcher.beforeLeaving = { flushPage() }
     }
+
+    /** The `flush` posts waiting for the page's `flushed`, by id. */
+    private val flushes = HashMap<Long, CompletableDeferred<Unit>>()
+    private var flushIds = 0L
+
+    /**
+     * Returns once every post the page made before now has reached [onPageMessage]: a `flush` goes
+     * to the host page, which answers `flushed` behind the posts already queued in it. A call that
+     * opens another screen awaits it (`AppHostDispatcher.beforeLeaving`): on a phone that screen
+     * covers the frame and closes it, and the frame's other calls posted in the same breath used to
+     * arrive after the close and be lost (parity gate, iPhone fixture:calls, "openApprovals: no
+     * answer recorded"). The frame closing, or no answer in [FLUSH_WAIT_MS], ends the wait.
+     * True when the frame is still open.
+     */
+    private suspend fun flushPage(): Boolean {
+        if (closed) return false
+        val id = ++flushIds
+        val flushed = CompletableDeferred<Unit>()
+        flushes[id] = flushed
+        try {
+            post(buildJsonObject { put("t", "flush"); put("id", id) }.toString())
+            withTimeoutOrNull(FLUSH_WAIT_MS) { flushed.await() }
+        } finally {
+            flushes.remove(id)
+        }
+        return !closed
+    }
+
     private val subscriptions = HashMap<Long, () -> Unit>()
     private var initJob: Job? = null
 
@@ -273,6 +303,10 @@ class FrameSession(
         if (closed) return
         val verdict = gate.admit(raw)
         metrics.dropped = gate.dropped
+        if (verdict is GateVerdict.Flushed) {
+            flushes.remove(verdict.id)?.complete(Unit)
+            return
+        }
         val message = (verdict as? GateVerdict.Pass)?.message ?: return
         when (message) {
             FrameMessage.Ready -> onReady()
@@ -378,6 +412,9 @@ class FrameSession(
     fun close() {
         if (closed) return
         closed = true
+        // Nothing more is taken from the page: a leaving call waiting for its flush goes on now.
+        flushes.values.forEach { it.complete(Unit) }
+        flushes.clear()
         subscriptions.values.forEach { it() }
         subscriptions.clear()
         initJob?.cancel()
@@ -491,7 +528,12 @@ class FrameSession(
 
     private fun legacy(message: FrameMessage.Legacy) {
         if (message.closeTab) {
-            listener.onCloseRequested()
+            // Closing the view ends the frame like a screen pushed over it: the posts before first.
+            track(
+                scope.launch {
+                    if (flushPage()) listener.onCloseRequested()
+                },
+            )
             return
         }
         val method = message.method ?: return
@@ -571,5 +613,8 @@ class FrameSession(
 
         /** How long a view must stay empty, its calls answered, before the chrome says so. */
         const val EMPTY_SETTLE_MS: Long = 1_200
+
+        /** The longest a leaving call waits for the page's `flushed` (a page that never answers). */
+        const val FLUSH_WAIT_MS: Long = 1_000
     }
 }

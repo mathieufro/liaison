@@ -681,6 +681,68 @@ class AppHostDispatchTest {
     }
 
     @Test
+    fun aLeavingCallWaitsUntilThePagesEarlierPostsHaveArrived() = runTest {
+        // Parity gate, iPhone fixture:calls: the fixture posts navigate, openTab, openRecord and
+        // openApprovals in one breath. The first push covered the frame and closed it before
+        // openApprovals arrived, so it was never taken ("openApprovals: no answer recorded").
+        val out = mutableListOf<Posted>()
+        val s = session(out = out)
+        s.onPageMessage(frame("""{"kind":"ready"}"""))
+        advanceUntilIdle()
+        val posted = out.size
+        s.onPageMessage(frame("""{"kind":"call","id":1,"method":"navigate","args":["/parity-fixture/calls"]}"""))
+        runCurrent()
+        val flush = out.drop(posted).single().json
+        assertEquals("flush", flush["t"]!!.jsonPrimitive.content)
+        assertTrue(chrome.log.none { it.startsWith("navigate") }, "nothing opens before the page's earlier posts are in")
+        // The page's other posts, made before the flush reached it, arrive ahead of its answer.
+        s.onPageMessage(frame("""{"kind":"call","id":2,"method":"openApprovals","args":[]}"""))
+        runCurrent()
+        s.onPageMessage("""{"t":"flushed","id":${flush["id"]!!.jsonPrimitive.content}}""")
+        runCurrent()
+        assertEquals("navigate /parity-fixture/calls", chrome.log.first { it.startsWith("navigate") })
+        // The screen navigate opened covers the frame and closes it: openApprovals was already taken.
+        s.close()
+        advanceUntilIdle()
+        assertTrue(chrome.log.contains("approvals"))
+        assertEquals(setOf("navigate", "openApprovals"), s.metrics.outcomes.filter { it.ok }.map { it.method }.toSet())
+        assertEquals(0, s.metrics.unansweredCalls)
+    }
+
+    @Test
+    fun aLeavingCallGoesOnWhenThePageNeverAnswersTheFlush() = runTest {
+        val s = session(out = mutableListOf())
+        s.onPageMessage(frame("""{"kind":"ready"}"""))
+        advanceUntilIdle()
+        s.onPageMessage(frame("""{"kind":"call","id":1,"method":"openRecord","args":["parity-fixture","item","item-2"]}"""))
+        advanceTimeBy(FrameSession.FLUSH_WAIT_MS - 1)
+        runCurrent()
+        assertTrue(chrome.log.none { it.startsWith("openRecord") })
+        advanceTimeBy(2)
+        runCurrent()
+        assertTrue(chrome.log.contains("openRecord parity-fixture item item-2"))
+    }
+
+    @Test
+    fun aCloseTabWaitingForItsFlushClosesNothingOnceTheFrameIsClosed() = runTest {
+        // openTab and closeTab in one breath: the tab openTab pushed is on top once the frame
+        // closed, and it is not this frame's to close.
+        var closeRequested = false
+        val s = session(out = mutableListOf(), listener = object : FrameSessionListener {
+            override fun onCloseRequested() { closeRequested = true }
+        })
+        s.onPageMessage(frame("""{"kind":"ready"}"""))
+        advanceUntilIdle()
+        s.onPageMessage(frame("""{"kind":"call","id":1,"method":"closeTab","args":[]}"""))
+        s.onPageMessage("""{"t":"legacy","m":"{\"type\":\"closeTab\",\"payload\":{}}"}""")
+        runCurrent()
+        s.close()
+        advanceUntilIdle()
+        assertTrue(chrome.log.none { it == "close" })
+        assertFalse(closeRequested)
+    }
+
+    @Test
     fun aClosedSessionAnswersNothing() = runTest {
         val out = mutableListOf<Posted>()
         val s = session(out = out)
