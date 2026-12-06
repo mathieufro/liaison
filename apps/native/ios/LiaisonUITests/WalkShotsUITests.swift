@@ -152,7 +152,14 @@ final class WalkShotsUITests: XCTestCase {
                     text = found
                 }
                 let element = app.descendants(matching: .any)[id].firstMatch
-                if element.waitForExistence(timeout: 20) {
+                // A row of a lazy list far below the fold is not in the tree until scrolled near.
+                var found = element.waitForExistence(timeout: 20)
+                var reach = 0
+                while !found && reach < 8 {
+                    app.swipeUp(); reach += 1
+                    found = element.waitForExistence(timeout: 2)
+                }
+                if found {
                     // A field under the keyboard: put the keyboard away before scrolling (a swipe in a
                     // list can unload the row the query found).
                     if !element.isHittable, app.keyboards.firstMatch.exists {

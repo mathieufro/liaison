@@ -224,6 +224,17 @@ internal fun secretRefusal(e: ApiError): List<Say> {
 /** A save that met a member's personal account: what was typed waits here for "Replace it". */
 private class Takeover(val entered: Map<String, String>, val member: String?)
 
+/** A model provider by its own name ("OpenRouter", "OpenAI"), as iOS and the web name it. */
+@Composable
+internal fun providerName(provider: String): String = when (provider) {
+    "anthropic" -> stringResource(R.string.secret_request_provider_anthropic)
+    "google" -> stringResource(R.string.secret_request_provider_google)
+    "mistral" -> stringResource(R.string.secret_request_provider_mistral)
+    "openai" -> stringResource(R.string.secret_request_provider_openai)
+    "openrouter" -> stringResource(R.string.secret_request_provider_openrouter)
+    else -> provider.replaceFirstChar { it.uppercase() }
+}
+
 /** The card's title for its kind (web SecretRequestToolCard `title`). */
 @Composable
 internal fun secretTitle(row: GetSecretRequestData): String {
@@ -231,7 +242,7 @@ internal fun secretTitle(row: GetSecretRequestData): String {
     val app = t("app").ifEmpty { row.title }
     val connection = t("connection")
     return when (row.kind) {
-        "byok" -> t("provider").takeIf { it.isNotEmpty() }?.let { stringResource(R.string.secret_request_title_byok, it.replaceFirstChar { c -> c.uppercase() }) } ?: row.title
+        "byok" -> t("provider").takeIf { it.isNotEmpty() }?.let { stringResource(R.string.secret_request_title_byok, providerName(it)) } ?: row.title
         "connection_credentials" -> if (connection.isEmpty()) stringResource(R.string.secret_request_titleOneConnection_connection_credentials, app) else stringResource(R.string.secret_request_title_connection_credentials, app, connection)
         "oauth_client" -> if (connection.isEmpty()) stringResource(R.string.secret_request_titleOneConnection_oauth_client, app) else stringResource(R.string.secret_request_title_oauth_client, app, connection)
         "google_integration_client" -> stringResource(R.string.secret_request_title_google_integration_client)
