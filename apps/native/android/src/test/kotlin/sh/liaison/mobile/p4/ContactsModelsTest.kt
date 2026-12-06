@@ -209,7 +209,7 @@ class ContactsModelsTest {
     @Test
     fun aHomeRowOfAnAccessRequestOpensTheApprovalsWhereItIsGranted() {
         val row = Json.parseToJsonElement(
-            """{"app":"kernel","entity":"scope_request","entityId":"sr1","id":"h2","kind":"scope_request","occurredAt":"2026-12-06T09:55:23Z","summary":"Personal agent requested access: tickets:categories:admin","urgency":60}""",
+            """{"action":{"type":"open_entity","entityId":"sr1","tabType":"scope_request"},"app":"kernel","entity":"scope_request","entityId":"sr1","id":"h2","kind":"scope_request","occurredAt":"2026-12-06T09:55:23Z","summary":"Personal agent requested access: tickets:categories:admin","urgency":60}""",
         )
         val item = sh.liaison.core.contract.ContractJson.decodeFromJsonElement(sh.liaison.core.contract.ListAttentionItemsDataItemsItem.serializer(), row)
         assertEquals(Destination.ApprovalsList, WorkspaceModel.destinationOf(item))
