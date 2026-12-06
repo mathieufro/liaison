@@ -246,6 +246,13 @@ export function startNativeHostPage(
     } catch {
       return
     }
+    // Native asks before a call that opens another screen: the answer goes out behind every post
+    // of the frame this page has already relayed or still holds queued, so native has them all
+    // before that screen covers (and on a phone closes) the frame.
+    if (envelope.t === "flush" && typeof envelope.id === "number") {
+      channel.send(JSON.stringify({ t: "flushed", id: envelope.id }))
+      return
+    }
     const target = frame.contentWindow
     if (!target) return
     if (envelope.t === "frame" && typeof envelope.m === "object" && envelope.m !== null) {

@@ -147,6 +147,15 @@ class AppHostDispatcher(
 ) {
     private val app get() = frame.app
 
+    /**
+     * Awaited right before a call opens another screen or closes this one (navigate, openTab,
+     * openRecord, openApprovals, closeTab), once the call is known to be allowed. The frame's
+     * session sets it ([FrameSession]): on a phone that screen covers the frame and closes it, so
+     * the session first takes in every post the page made before this call. False when the frame
+     * closed meanwhile.
+     */
+    var beforeLeaving: suspend () -> Boolean = { true }
+
     /** One `decideApproval` at a time per frame: a second one while a dialog is open is "busy". */
     private val deciding = Mutex()
 
@@ -263,10 +272,12 @@ class AppHostDispatcher(
             ) {
                 refuse("openRecord: an app, an entity and a record id are required")
             }
+            beforeLeaving()
             chrome.openRecord(target, entity, id)
             value(JsonNull)
         }
         HostMethod.OPEN_APPROVALS -> {
+            beforeLeaving()
             chrome.openApprovals()
             value(JsonNull)
         }
@@ -310,6 +321,7 @@ class AppHostDispatcher(
                 ?: refuse(
                     "navigate: not allowed (only /$app/..., this app's tabs, /detail/$app/..., /settings/apps/$app, /settings/connectors)",
                 )
+            beforeLeaving()
             chrome.navigate(target)
             value(JsonNull)
         }
@@ -317,6 +329,7 @@ class AppHostDispatcher(
             val type = args.str(0)
             val entityId = args.str(1)
             if (type == null || entityId == null) refuse("openTab: a registered tab type and an entity are required")
+            beforeLeaving()
             if (!chrome.openTab(type, entityId, args.str(2) ?: entityId)) {
                 refuse("openTab: a registered tab type and an entity are required")
             }
@@ -335,7 +348,9 @@ class AppHostDispatcher(
             value(JsonNull)
         }
         HostMethod.CLOSE_TAB -> {
-            chrome.closeView()
+            // A frame already closed (a screen it opened covers it) closes nothing: the view on
+            // top is not its own.
+            if (beforeLeaving()) chrome.closeView()
             value(JsonNull)
         }
         HostMethod.TAB_LABEL -> {

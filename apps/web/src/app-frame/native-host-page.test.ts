@@ -154,6 +154,23 @@ describe("the native host page", () => {
     expect(await blob.text()).toBe("a,b")
   })
 
+  it("answers native's flush behind the frame posts it relayed before, and posts nothing to the frame", () => {
+    const { sent, post, deliver, toFrame } = harness()
+    post({ kind: "call", id: 1, method: "navigate", args: ["/parity-fixture/calls"] })
+    post({ kind: "call", id: 2, method: "openApprovals", args: [] })
+    deliver(JSON.stringify({ t: "flush", id: 7 }))
+    deliver(JSON.stringify({ t: "flush", id: "7" }))
+    expect(sent.slice(1).map((s) => JSON.parse(s))).toEqual([
+      {
+        t: "frame",
+        m: { kind: "call", id: 1, method: "navigate", args: ["/parity-fixture/calls"] },
+      },
+      { t: "frame", m: { kind: "call", id: 2, method: "openApprovals", args: [] } },
+      { t: "flushed", id: 7 },
+    ])
+    expect(toFrame).toEqual([])
+  })
+
   it("carries a call's Blob argument to native as base64, and refuses one too large", async () => {
     const { sent, post, toFrame } = harness()
     post({

@@ -16,6 +16,9 @@ class FrameGateTest {
     @Test
     fun wellFormedMessagesPass() {
         assertIs<GateVerdict.Hello>(gate.admit("""{"t":"hello"}"""))
+        assertEquals(GateVerdict.Flushed(7), gate.admit("""{"t":"flushed","id":7}"""))
+        assertEquals(GateVerdict.Drop(DropReason.OUT_OF_SCHEMA), gate.admit("""{"t":"flushed","id":"7"}"""))
+        assertEquals(GateVerdict.Drop(DropReason.OUT_OF_SCHEMA), gate.admit("""{"t":"flushed"}"""))
         assertEquals(FrameMessage.Ready, (gate.admit("""{"t":"frame","m":{"kind":"ready"}}""") as GateVerdict.Pass).message)
         val passed = (gate.admit(call(1)) as GateVerdict.Pass).message as FrameMessage.Call
         assertEquals(HostMethod.TOAST, passed.method)
