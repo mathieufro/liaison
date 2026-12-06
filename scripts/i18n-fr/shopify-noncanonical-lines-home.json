@@ -1,0 +1,6 @@
+{
+  "key": {
+    "kernel.homeKind.noncanonical_lines.one": "commande qui vend une variante qui n'est pas celle de son produit",
+    "kernel.homeKind.noncanonical_lines.other": "commandes qui vendent une variante qui n'est pas celle de leur produit"
+  }
+}
