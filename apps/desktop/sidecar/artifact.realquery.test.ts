@@ -17,17 +17,8 @@ import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:f
 import { homedir, tmpdir } from "node:os"
 import path from "node:path"
 import { AsyncQueue } from "./index"
+import { signedIn } from "./realquery-gate"
 import { runUnattended, type UnattendedJob } from "./unattended"
-
-function signedIn(): boolean {
-  if (process.platform !== "darwin") return false
-  const status = Bun.spawnSync(["claude", "auth", "status"], { stdout: "pipe", stderr: "pipe" })
-  try {
-    return (JSON.parse(status.stdout.toString()) as { loggedIn?: boolean }).loggedIn === true
-  } catch {
-    return false
-  }
-}
 
 const BUNDLED = path.join(
   import.meta.dir,

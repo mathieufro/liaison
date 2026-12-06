@@ -23,17 +23,8 @@ import {
   type NodeSessionCommand,
 } from "../../../packages/shared/src/node-session-protocol"
 import { AsyncQueue } from "./index"
+import { signedIn } from "./realquery-gate"
 import { runUnattended, type UnattendedJob } from "./unattended"
-
-function signedIn(): boolean {
-  if (process.platform !== "darwin") return false
-  try {
-    const status = Bun.spawnSync(["claude", "auth", "status"], { stdout: "pipe", stderr: "pipe" })
-    return (JSON.parse(status.stdout.toString()) as { loggedIn?: boolean }).loggedIn === true
-  } catch {
-    return false
-  }
-}
 
 const REPO = process.env.LIAISON_RQ_PLAYWRIGHT_REPO ?? ""
 const BUNDLED = path.join(
