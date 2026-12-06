@@ -8,7 +8,7 @@ import XCTest
 /// `type:<id>:<text>` types into a field and `wait:<seconds>` waits (a key derivation).
 ///
 /// A plan view with `holdMs` stays on screen (`holding i/n`): `WALK_HOLD_TAPS`
-/// (`<name>@<i>=<id>>…`, `;`-separated) taps on from it, then saves `<name>`.
+/// (`<name>@<i>=<step>>…`, `;`-separated, the steps of `WALK_TAPS`) goes on from it, then saves `<name>`.
 ///
 /// The values come from the test runner's environment (`TEST_RUNNER_WALK_SERVER=...` reaches
 /// this process as `WALK_SERVER`): `WALK_SERVER`, `WALK_SESSION`, `WALK_PLAN` (a gate plan whose
@@ -22,6 +22,9 @@ final class WalkShotsUITests: XCTestCase {
     private func save(_ app: XCUIApplication, _ out: String, _ name: String) {
         let png = app.screenshot().pngRepresentation
         try? png.write(to: URL(fileURLWithPath: out).appendingPathComponent("\(name).png"))
+        // The screen's text too: what a password sheet says, where a picture shows only dots.
+        try? app.debugDescription.write(
+            to: URL(fileURLWithPath: out).appendingPathComponent("\(name).ax.txt"), atomically: true, encoding: .utf8)
     }
 
     func testPlanPathsAndTaps() throws {
@@ -66,13 +69,8 @@ final class WalkShotsUITests: XCTestCase {
                 shot.insert(last)
                 let index = last.dropFirst("holding ".count).split(separator: "/").first.map(String.init) ?? "0"
                 if let (name, ids) = holdTaps[index] {
-                    for id in ids {
-                        let element = app.descendants(matching: .any)[id].firstMatch
-                        if element.waitForExistence(timeout: 30) { element.tap() } else { XCTFail("\(name): no \(id)") }
-                        Thread.sleep(forTimeInterval: 2)
-                    }
-                    Thread.sleep(forTimeInterval: 6)
-                    save(app, out, name)
+                    // The same steps as WALK_TAPS (type, wait, mail, shot), from the held view.
+                    runTaps(app, out, "\(name)=\(ids.joined(separator: ">"))", mail: env["WALK_MAIL"])
                 }
             }
             if last == "done" || last.hasPrefix("failed") { break }
@@ -98,7 +96,7 @@ final class WalkShotsUITests: XCTestCase {
     }
 
     /// `name=step>step;…`: a step taps an element by identifier (scrolled to when below the
-    /// fold), `type:<id>:<text>` types, `wait:<s>` waits, and `mail:<id>:<to>:link|code` types
+    /// fold), `type:<id>:<text>` types, `wait:<s>` waits, `shot:<name>` saves the screen part way, and `mail:<id>:<to>:link|code` types
     /// the newest mail to `<to>`'s link (one carrying `token=`) or six-digit code, read from the
     /// box's mail sink (`WALK_MAIL`, its Mailpit API origin over the tunnel).
     private func runTaps(_ app: XCUIApplication, _ out: String, _ spec: String, mail: String?) {
@@ -108,6 +106,10 @@ final class WalkShotsUITests: XCTestCase {
             for step in parts[1].split(separator: ">") {
                 if step.hasPrefix("wait:") {
                     Thread.sleep(forTimeInterval: Double(step.dropFirst(5)) ?? 1)
+                    continue
+                }
+                if step.hasPrefix("shot:") {
+                    save(app, out, String(step.dropFirst(5)))
                     continue
                 }
                 var id = String(step)
