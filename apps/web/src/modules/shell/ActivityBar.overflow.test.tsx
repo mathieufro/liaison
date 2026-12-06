@@ -402,6 +402,32 @@ describe("ActivityBar overflow", () => {
     expect(track().getAttribute("data-columns")).toBe("1")
   })
 
+  it("after a drop, a pointer arriving outside with only a pointerover (no move) folds the rail", () => {
+    vi.useFakeTimers()
+    registerApps()
+    renderRail()
+    setColumnHeight(FIVE_SLOTS)
+    fireEvent.click(screen.getByTestId("activity-bar-more"))
+    const rail = screen.getByTestId("activity-bar")
+    const matches = rail.matches.bind(rail)
+    Object.defineProperty(rail, "matches", {
+      value: (selector: string) => selector === ":hover" || matches(selector),
+    })
+    fireEvent.dragStart(screen.getByTestId("activity-hotel"))
+    fireEvent.dragOver(screen.getByTestId("activity-bravo"))
+    fireEvent.drop(screen.getByTestId("activity-bravo"))
+    fireEvent.dragEnd(screen.getByTestId("activity-hotel"))
+    // A pointerover inside the rail (a layout under a still pointer) keeps it open.
+    fireEvent.pointerOver(screen.getByTestId("activity-hotel"), { pointerType: "mouse" })
+    vi.advanceTimersByTime(RAIL_FOLD_DELAY_MS * 2)
+    expect(track().getAttribute("data-columns")).toBe("2")
+    // The first move after a drag can come as boundary events only: a
+    // pointerover on what is under the pointer, no pointermove, no leave.
+    fireEvent.pointerOver(document.body, { pointerType: "mouse" })
+    vi.advanceTimersByTime(RAIL_FOLD_DELAY_MS * 2)
+    expect(track().getAttribute("data-columns")).toBe("1")
+  })
+
   it("reorders across columns and persists the order", () => {
     registerApps()
     renderRail()

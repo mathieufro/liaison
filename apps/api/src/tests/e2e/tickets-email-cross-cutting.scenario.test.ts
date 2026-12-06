@@ -133,30 +133,34 @@ describe("tickets-email cross-cutting (D group)", () => {
   })
 
   describe("D2 schema invariants visible to live worker", () => {
-    it("messages table has partial unique on (org_id, external_message_id) WHERE not null", async () => {
+    // The definitions of this namespace's own indexes on `table`, and only
+    // those. Filtering `pg_indexes` on `indexdef` makes Postgres render the
+    // definition of indexes in every schema before the schema filter applies,
+    // and a parallel lane dropping its schema at that moment fails the query
+    // ("could not open relation with OID"). Resolving the table first and
+    // rendering only its indexes never touches another lane's relations.
+    async function indexDefsOf(table: string): Promise<string[]> {
       const rows = await env.db.sql.unsafe(
-        `
-        SELECT indexdef FROM pg_indexes
-        WHERE schemaname = $1
-          AND tablename = 'messages'
-          AND indexdef ILIKE '%external_message_id%'
-          AND indexdef ILIKE '%WHERE%'
-      `,
-        [`${env.schemaPrefix}app_tickets`],
+        `SELECT pg_get_indexdef(i.indexrelid) AS indexdef
+         FROM pg_index i
+         WHERE i.indrelid = to_regclass(format('%I.%I', $1::text, $2::text))`,
+        [`${env.schemaPrefix}app_tickets`, table],
       )
-      expect(rows.length).toBeGreaterThan(0)
+      return rows.map((r) => String(r.indexdef))
+    }
+
+    it("messages table has partial unique on (org_id, external_message_id) WHERE not null", async () => {
+      const defs = await indexDefsOf("messages")
+      expect(
+        defs.filter((d) => /external_message_id/i.test(d) && /\bWHERE\b/i.test(d)).length,
+      ).toBeGreaterThan(0)
     })
 
     it("inboxes table has partial unique on (org_id) WHERE is_default_for_create = true", async () => {
-      const rows = await env.db.sql.unsafe(
-        `SELECT indexdef FROM pg_indexes
-         WHERE schemaname = $1
-           AND tablename = 'inboxes'
-           AND indexdef ILIKE '%is_default_for_create%'
-           AND indexdef ILIKE '%WHERE%'`,
-        [`${env.schemaPrefix}app_tickets`],
-      )
-      expect(rows.length).toBeGreaterThan(0)
+      const defs = await indexDefsOf("inboxes")
+      expect(
+        defs.filter((d) => /is_default_for_create/i.test(d) && /\bWHERE\b/i.test(d)).length,
+      ).toBeGreaterThan(0)
     })
 
     it("inboxes.is_default_for_create is bool not-null default false", async () => {

@@ -299,14 +299,18 @@ export const ActivityBar: Component<ActivityBarProps> = (props) => {
   // After a drag the browser may not send the rail a pointerleave at all: the
   // drag's start cancelled the pointer (pointercancel, with its own leave,
   // ignored mid-drag), so the pointer's way out of the rail can come as plain
-  // moves elsewhere. After a drop that ended over the rail, the moves are
-  // watched until one lands outside it: that one folds it as if the pointer
-  // had just left. Moves inside the rail keep the watch: the browser itself
-  // sends one there once the reordered rail lays out again under a still
-  // pointer, and the leave after it is still missing.
+  // moves elsewhere. After a drop that ended over the rail, the pointer is
+  // watched until it lands outside it: that folds it as if the pointer had
+  // just left. Landing inside the rail keeps the watch: the browser itself
+  // sends a move there once the reordered rail lays out again under a still
+  // pointer, and the leave after it is still missing. The first move after a
+  // drag can also arrive as boundary events only (a pointerover on whatever
+  // is under the pointer, with no pointermove), so both are watched.
+  const AFTER_DRAG_EVENTS = ["pointermove", "pointerover"] as const
   let afterDragMove: ((e: PointerEvent) => void) | undefined
   const stopAfterDragWatch = () => {
-    if (afterDragMove) document.removeEventListener("pointermove", afterDragMove, true)
+    const watch = afterDragMove
+    if (watch) for (const type of AFTER_DRAG_EVENTS) document.removeEventListener(type, watch, true)
     afterDragMove = undefined
   }
   onCleanup(stopAfterDragWatch)
@@ -331,7 +335,7 @@ export const ActivityBar: Component<ActivityBarProps> = (props) => {
       stopAfterDragWatch()
       scheduleClose()
     }
-    document.addEventListener("pointermove", afterDragMove, true)
+    for (const type of AFTER_DRAG_EVENTS) document.addEventListener(type, afterDragMove, true)
   }
 
   return (
