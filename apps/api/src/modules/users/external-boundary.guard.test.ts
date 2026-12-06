@@ -191,7 +191,10 @@ const TREATED: Record<string, [Treatment, string]> = {
     "bumps every row's permission version, shows nothing",
   ],
   "modules/auth/auth-state.ts": ["one-row", "the token's user"],
-  "modules/auth/totp-enable.ts": ["one-row", "turns on two-step sign-in for the user id it is given"],
+  "modules/auth/totp-enable.ts": [
+    "one-row",
+    "turns on two-step sign-in for the user id it is given",
+  ],
   "modules/auth/auth.ts": ["sign-in-door", "login's lookup; every mint chooses by user_type"],
   "modules/auth/magic-link.ts": ["sign-in-door", "resolves a bare address"],
   "modules/auth/oauth-routes.ts": ["sign-in-door", "resolves a provider's address"],
@@ -383,7 +386,10 @@ const TREATED: Record<string, [Treatment, string]> = {
   ],
   "seed/tiers/demo/seed-org.ts": ["creates-member", "seed data"],
   "seed/tiers/lively/seed-lively.ts": ["creates-member", "seed data"],
-  "seed/tiers/lively/walk-states.ts": ["one-row", "seed data: a walk person's address and name by id"],
+  "seed/tiers/lively/walk-states.ts": [
+    "one-row",
+    "seed data: a walk person's address and name by id",
+  ],
   "seed/tiers/minimal.ts": ["creates-member", "seed data"],
   "seed/tiers/standard/people.ts": ["creates-member", "seed data"],
   "seed/tiers/standard/seed-standard.ts": ["creates-member", "seed data"],
