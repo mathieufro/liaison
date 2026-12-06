@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.threads
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -374,8 +376,11 @@ fun ChatRow(entry: ChatEntry, me: String, mentioned: Boolean, selected: Boolean,
                 }
             }
         },
-        // Every line wraps (font scale 2.0 never cuts a preview).
-        supportingContent = preview?.let { p -> { Text(p) } },
+        // A preview is a glimpse, the conversation holds the message: two lines, three at large
+        // font scales (as on iOS), so one long agent answer never fills the column.
+        supportingContent = preview?.let { p ->
+            { Text(p, maxLines = ChatLogic.previewMaxLines(LocalDensity.current.fontScale), overflow = TextOverflow.Ellipsis) }
+        },
         trailingContent = {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(displayTime(t.lastMessage?.createdAt ?: t.updatedAt), style = MaterialTheme.typography.labelMedium)

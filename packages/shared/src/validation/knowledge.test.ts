@@ -5,6 +5,7 @@ import {
   knowledgeCollectionPatchSchema,
   knowledgeCollectionSchema,
   knowledgeCreateDocumentSchema,
+  knowledgeDocumentSharingSchema,
   knowledgeFederatedSearchSchema,
   knowledgeLinkRemoteSchema,
   knowledgeSourceLinkVerifySchema,
@@ -218,5 +219,20 @@ describe("knowledgeSourceLinkVerifySchema", () => {
   })
   it("accepts revision = 0", () => {
     expect(knowledgeSourceLinkVerifySchema.safeParse({ revision: 0 }).success).toBe(true)
+  })
+})
+
+describe("knowledgeDocumentSharingSchema", () => {
+  const share = { userId: "1ffad963-42a9-4d2b-9eee-f7a9d53c217b", role: "viewer" as const }
+
+  it("reads an omitted editScope as null (a client that drops null fields from its JSON)", () => {
+    const parsed = knowledgeDocumentSharingSchema.parse({ orgAccess: "viewer", shares: [share] })
+    expect(parsed.editScope).toBeNull()
+    expect(parsed.roleShares).toBeUndefined()
+  })
+
+  it("keeps an explicit editScope and refuses a scope with a colon", () => {
+    expect(knowledgeDocumentSharingSchema.parse({ orgAccess: "none", editScope: "clevel", shares: [] }).editScope).toBe("clevel")
+    expect(knowledgeDocumentSharingSchema.safeParse({ orgAccess: "none", editScope: "a:b", shares: [] }).success).toBe(false)
   })
 })
