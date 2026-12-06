@@ -129,8 +129,21 @@ final class WalkShotsUITests: XCTestCase {
                 }
                 let element = app.descendants(matching: .any)[id].firstMatch
                 if element.waitForExistence(timeout: 20) {
+                    // A field under the keyboard: put the keyboard away before scrolling (a swipe in a
+                    // list can unload the row the query found).
+                    if !element.isHittable, app.keyboards.firstMatch.exists {
+                        for key in ["Return", "return", "Done", "done", "Go"] where app.keyboards.buttons[key].exists {
+                            app.keyboards.buttons[key].tap()
+                            break
+                        }
+                        Thread.sleep(forTimeInterval: 1)
+                    }
                     var swipes = 0
-                    while !element.isHittable && swipes < 5 { app.swipeUp(); swipes += 1 }
+                    while element.exists && !element.isHittable && swipes < 5 { app.swipeUp(); swipes += 1 }
+                    guard element.waitForExistence(timeout: 5) else {
+                        XCTFail("\(parts[0]): \(id) went away while scrolling to it")
+                        continue
+                    }
                     element.tap()
                     if let text { element.typeText(text) }
                 } else {
