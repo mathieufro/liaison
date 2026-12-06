@@ -376,8 +376,8 @@ fun ChatRow(entry: ChatEntry, me: String, mentioned: Boolean, selected: Boolean,
                 }
             }
         },
-        // A preview is a glimpse, the conversation holds the message: two lines, three at large
-        // font scales (as on iOS), so one long agent answer never fills the column.
+        // A preview is a glimpse, the conversation holds the message: two lines at the usual font
+        // scales, so one long agent answer never fills the column; large text wraps whole.
         supportingContent = preview?.let { p ->
             { Text(p, maxLines = ChatLogic.previewMaxLines(LocalDensity.current.fontScale), overflow = TextOverflow.Ellipsis) }
         },

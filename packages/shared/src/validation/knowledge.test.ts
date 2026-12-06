@@ -232,7 +232,13 @@ describe("knowledgeDocumentSharingSchema", () => {
   })
 
   it("keeps an explicit editScope and refuses a scope with a colon", () => {
-    expect(knowledgeDocumentSharingSchema.parse({ orgAccess: "none", editScope: "clevel", shares: [] }).editScope).toBe("clevel")
-    expect(knowledgeDocumentSharingSchema.safeParse({ orgAccess: "none", editScope: "a:b", shares: [] }).success).toBe(false)
+    expect(
+      knowledgeDocumentSharingSchema.parse({ orgAccess: "none", editScope: "clevel", shares: [] })
+        .editScope,
+    ).toBe("clevel")
+    expect(
+      knowledgeDocumentSharingSchema.safeParse({ orgAccess: "none", editScope: "a:b", shares: [] })
+        .success,
+    ).toBe(false)
   })
 })

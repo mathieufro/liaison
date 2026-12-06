@@ -91,7 +91,7 @@ class ThreadsUiTest {
         // Two preview lines and the name: well under 160 dp (the whole answer would be over a thousand).
         assertTrue("row is ${height / density} dp tall", height / density < 160f)
         assertEquals(2, ChatLogic.previewMaxLines(1f))
-        assertEquals(3, ChatLogic.previewMaxLines(2f))
+        assertEquals(Int.MAX_VALUE, ChatLogic.previewMaxLines(2f))
     }
 
     @Test

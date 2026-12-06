@@ -206,7 +206,9 @@ export const CustomerPanel: Component<BasePanelProps> = (props) => {
                             </Show>
                             <Show when={(o.items?.length ?? 0) > 0}>
                               <p class="mt-0.5 truncate text-[11px] text-text-tertiary">
-                                {(o.items ?? []).map((i) => `${i.quantity ?? 1} × ${i.title ?? "Item"}`).join(", ")}
+                                {(o.items ?? [])
+                                  .map((i) => `${i.quantity ?? 1} × ${i.title ?? "Item"}`)
+                                  .join(", ")}
                               </p>
                             </Show>
                           </div>

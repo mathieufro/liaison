@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
 // The one READY decision for every *.realquery.test.ts (real-model desktop
 // tests). `LIAISON_REALQUERY=off` forces a skip, so a scheduled run and an
 // on-demand run from a signed-in shell test the same thing. Otherwise: macOS

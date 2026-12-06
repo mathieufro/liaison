@@ -240,8 +240,11 @@ object ChatLogic {
     /** The user's own message: written by them, not by their agent (whose rows carry their id). */
     fun isOwn(m: ListThreadMessagesDataItem, me: String): Boolean = m.authorType == "user" && m.authorId == me
 
-    /** The lines a Chats row's preview keeps: two, three from a large font scale (1.3) up. */
-    fun previewMaxLines(fontScale: Float): Int = if (fontScale >= 1.3f) 3 else 2
+    /**
+     * The lines a Chats row's preview keeps: two at the usual font scales; from a large one (1.3)
+     * up every line wraps, as the kit's rule for large text says (nothing cut).
+     */
+    fun previewMaxLines(fontScale: Float): Int = if (fontScale >= 1.3f) Int.MAX_VALUE else 2
 
     /** Who a Chats row's preview names before the text. */
     sealed interface PreviewAuthor {
