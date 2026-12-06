@@ -119,9 +119,10 @@ final class WalkShotsUITests: XCTestCase {
                     continue
                 }
                 if step.hasPrefix("system:") {
-                    // A system prompt over the app ("Open in Liaison?"): its button by label.
+                    // A system prompt over the app ("Open in Liaison?"): its button by label, when the
+                    // system asks at all (a link the app opens itself goes straight through).
                     let button = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons[String(step.dropFirst(7))]
-                    if button.waitForExistence(timeout: 10) { button.tap() } else { XCTFail("\(parts[0]): no system \(step)") }
+                    if button.waitForExistence(timeout: 8) { button.tap() }
                     continue
                 }
                 var id = String(step)
