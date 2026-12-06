@@ -1516,3 +1516,41 @@ links:
     open:
       Dl: forgetting the alert device forgets its VoIP row (ON DELETE CASCADE and notifications/devices.ts); proven in auth/native-mode-routes.test.ts, no generated cell yet
       Dx: a deactivated person's session families are revoked and their VoIP rows with them; proven in auth/native-mode-routes.test.ts, no generated cell yet
+
+  - name: table-sync-entry
+    what: a table sync rule's ledger entry to its table, row and rule, the table change it was recorded from and the approval that decides its app call
+    storedIn: kernel.dashboard_table_sync_ledger table_id, row_id, rule_id, change_id, approval_id
+    columns:
+      - kernel.dashboard_table_sync_ledger.table_id
+      - kernel.dashboard_table_sync_ledger.row_id
+      - kernel.dashboard_table_sync_ledger.rule_id
+      - kernel.dashboard_table_sync_ledger.change_id
+      - kernel.dashboard_table_sync_ledger.approval_id
+    paths:
+      - apps/api/src/modules/dashboards/tables/
+      - apps/api/src/modules/approvals/withdraw-on-events.ts
+    visibleState: []
+    whoIsTold: [owner]
+    copiedNameAt: []
+    cells: { Rn: a, Mg: a, Dl: C, Dx: a, Pm: R, Ap: R, Mv: a, Rs: a, Dr: e, Ex: E, Mi: a, Rv: c, Aw: a }
+    open:
+      Dl: a deleted table takes its entries with it (ON DELETE CASCADE) and a removed rule withdraws its pending approvals (sync-api.ts); no generated cell yet
+      Pm: a table owner who lost the target's access has the next app call refused (executeToolCore on the owner's behalf); no generated cell yet
+      Ap: a target app switched off resolves no sync target (syncTargetOf), so nothing is sent; no generated cell yet
+      Ex: the org export carries the ledger with its reviewed columns (export/org-archive/redaction.ts); no generated cell yet
+
+  - name: product-code-rules-author
+    what: the organisation's product code rules to the person who last changed them
+    storedIn: kernel.product_code_rules.updated_by
+    columns: [kernel.product_code_rules.updated_by]
+    paths:
+      - apps/api/src/modules/product-attributes/
+      - apps/api/src/modules/users/merge-references.ts
+    visibleState: []
+    whoIsTold: [admin]
+    copiedNameAt: []
+    cells: { Rn: a, Mg: P, Dl: a, Dx: K, Pm: a, Ap: a, Mv: a, Rs: a, Dr: e, Ex: E, Mi: a, Rv: c, Aw: a }
+    open:
+      Mg: the merge moves the author column to the surviving person (merge-references.ts); no generated cell yet
+      Dx: a deactivated person stays named as who last changed the rules; no generated cell yet
+      Ex: the org export carries the rules with their author column; no generated cell yet

@@ -628,9 +628,24 @@ export function backingHint(orgId: string): string {
 const syncRulesSetParams = z.object({
   tableId: z.string().uuid(),
   ifVersion: z.number().int().min(1),
-  rules: z.array(z.record(z.string(), z.unknown())).max(MAX_SYNC_RULES),
-  modes: z.record(z.string(), z.enum(["rebaseline", "apply_difference"])).optional(),
-  dryRun: z.boolean().optional(),
+  rules: z
+    .array(z.record(z.string(), z.unknown()))
+    .max(MAX_SYNC_RULES)
+    .describe(
+      "Each rule: {id? (keep an existing rule's id to edit it), enabled? (false freezes it), when:{column:<a choice column>, in:[its values]}, qty:{column:<a number column>, minus?:<a number column of defects>}, target:{link:<a link column naming the item, or a link to another table's rows>, through?:<that other table's link column naming the item>, tool:<a target from kernel__tables_sync_rules_get>, location?:<the target's location id when the app has several>}}. A new or re-enabled rule records the rows already in state as its baseline (nothing moves for them).",
+    ),
+  modes: z
+    .record(z.string(), z.enum(["rebaseline", "apply_difference"]))
+    .optional()
+    .describe(
+      'Needed when a live rule\'s columns, values or target change, by rule id: "rebaseline" (what was applied stands for the new rule) or "apply_difference" (rows move by the difference).',
+    ),
+  dryRun: z
+    .boolean()
+    .optional()
+    .describe(
+      "true: the rows each rule would move (applied vs desired); changes nothing and needs no approval. Call it first when changing a live rule.",
+    ),
 })
 type SyncRulesSetParams = z.infer<typeof syncRulesSetParams>
 
@@ -683,7 +698,7 @@ const summarizeSyncRulesSet: ApprovalSummarizer = async (raw, ctx) => {
   }
 }
 
-const SYNC_RULES_SET_DESCRIPTION = `Set the sync rules of a dashboard table you own (the whole list, up to ${MAX_SYNC_RULES}): a rule turns a row's state into a change in another app, such as stock received when a delivery row is marked arrived. Waits for a person's approval when an agent asks. Read the table, its current rules and the tools a rule may target with kernel__tables_sync_rules_get first. A rule: {id? (keep an existing rule's id to edit it), enabled?, when:{column:<a choice column>, in:[its values]}, qty:{column:<a number column>, minus?:<a number column of defects>}, target:{link:<a link column naming the item, or a link to another table's rows>, through?:<that other table's link column naming the item>, tool:<a target from tables_sync_rules_get>, location?:<the target's location id when the app has several>}}. A new or re-enabled rule records the rows already in state as its baseline (nothing moves for them); enabled:false freezes a rule; a rule left out is removed (nothing it applied is reversed). Changing a live rule's columns, values or target needs modes {<rule id>: "rebaseline" (what was applied stands for the new rule) | "apply_difference" (rows move by the difference)}: call with dryRun:true first to see, per rule, the rows that would move (applied vs desired); a dry run changes nothing and needs no approval. Refused in plain words when a column is missing or of the wrong type, the target is not offered, you do not hold its scopes, the app needs a location, or the table changed since ifVersion.`
+const SYNC_RULES_SET_DESCRIPTION = `Set the sync rules of a dashboard table you own (the whole list, up to ${MAX_SYNC_RULES}): a rule turns a row's state into a change in another app, such as stock received when a delivery row is marked arrived. Waits for a person's approval when an agent asks. Read the table, its rules and the targets with kernel__tables_sync_rules_get first. A rule left out is removed (nothing it applied is reversed). Refused in plain words when a column is missing or of the wrong type, the target is not offered, you do not hold its scopes, the app needs a location, or the table changed since ifVersion.`
 
 // ── Registration ────────────────────────────────────────────────────────────
 

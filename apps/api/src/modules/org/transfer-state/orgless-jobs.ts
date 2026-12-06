@@ -45,6 +45,7 @@ export const ORGLESS_JOB_AUDIT: Readonly<Record<string, OrglessJobEntry>> = {
   ),
   "kernel:attention-events-retention": skips("infra/jobs/kernel-jobs.ts"),
   "kernel:dashboard-table-changes-retention": skips("infra/jobs/kernel-jobs.ts"),
+  "kernel:table-sync-sweep": skips("modules/dashboards/tables/sync-ledger.ts"),
   "kernel:app-logs-retention": skips("modules/app-builder/logs.ts"),
   "kernel:app-draft-store-retention": skips("modules/app-builder/installed.ts"),
   "kernel:app-code-modules-retention": skips("modules/apps/workers/adhoc-module.ts"),
@@ -132,6 +133,7 @@ const PAYLOAD_HOLD = "its jobs carry orgId in the payload, so the transfer hold 
 export const ORGLESS_WORKER_AUDIT: Readonly<Record<string, OrglessJobEntry>> = {
   "apps/knowledge/knowledge-jobs.ts": skips("apps/knowledge/knowledge-jobs.ts"),
   "apps/tickets/link-ingest-job.ts": audited(PAYLOAD_HOLD),
+  "modules/dashboards/tables/sync-ledger.ts": skips("modules/dashboards/tables/sync-ledger.ts"),
   "modules/apps/connections/revoke.ts": audited(
     "the leader works off removed connections' provider calls from an instance-level table; it writes no org's rows",
   ),

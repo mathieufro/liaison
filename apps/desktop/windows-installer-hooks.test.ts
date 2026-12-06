@@ -121,7 +121,13 @@ describe("the NSIS installer hooks", () => {
     const run = spawnSync("makensis", ["-V2", "stub.nsi"], {
       cwd: dir,
       encoding: "utf8",
-      env: { ...process.env, LIAISON_NSIS_PLUGINS: pluginDir },
+      // makensis aborts with std::bad_alloc before reading a line when no locale is set (a
+      // launchd job has no LANG): give it a UTF-8 one when the caller has none.
+      env: {
+        ...process.env,
+        LANG: process.env.LANG || "en_US.UTF-8",
+        LIAISON_NSIS_PLUGINS: pluginDir,
+      },
     })
     return { status: run.status, output: `${run.stdout}${run.stderr}` }
   }

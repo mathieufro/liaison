@@ -975,6 +975,9 @@ export const KERNEL_DECLARED_EMITS: ReadonlySet<string> = new Set([
   "dashboard_table_row:created",
   "dashboard_table_row:updated",
   "dashboard_table_row:deleted",
+  // A table sync rule needs a person (modules/dashboards/tables/sync-ledger.ts, service.ts):
+  // the table owner's Home row (attention/kernel-translations.ts).
+  "dashboard_table_sync:attention",
   // Module H — market-intelligence web-watch: `web_watch` queues this to the
   // outbox (not ephemeral) when a watched source's normalized extraction
   // changes across ticks, so downstream subscribers (timeline/notifications)

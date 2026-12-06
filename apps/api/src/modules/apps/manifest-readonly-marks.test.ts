@@ -464,6 +464,14 @@ const READ_ONLY: Record<string, string[]> = {
     "shipping_rules_get",
     "shipping_rates_preview",
     "carrier_service_status",
+    // Stock per product code over every variant and location, and open orders whose lines sell
+    // a non-canonical variant: GraphQL reads plus the kernel's product-code resolver.
+    "stock_by_code",
+    "orders_noncanonical_lines",
+    // A stock receipt's location check and its prepared request: built from live reads, sent
+    // only by the gated inventory_receive.
+    "inventory_receive_check",
+    "inventory_receive_prepare",
   ],
   social: [
     "findings_list",
@@ -485,7 +493,10 @@ const READS_THAT_WRITE: Record<string, string[]> = {
   tickets: ["markRead", "ensureSummary", "regenerateSummary"], // read-state upsert; summary UPDATE plus job
   mail: ["export_conversations"], // imports attachments into kernel.files
   "google-drive": ["import"], // inserts kernel.files rows
-  shopify: ["webhooks_repair"], // registers webhook subscriptions with Shopify
+  shopify: [
+    "webhooks_repair", // registers webhook subscriptions with Shopify
+    "order_edit_swap_variant_preview", // opens a Shopify order edit session (orderEditBegin), never committed
+  ],
   boxtal: [
     // Lists through to_prepare_list, which refreshes prep_draft_cache.
     "quote_batch",

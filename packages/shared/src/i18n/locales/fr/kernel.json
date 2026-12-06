@@ -1805,6 +1805,10 @@
     "vies_wait": {
       "one": "vente en attente de la vérification de son numéro de TVA",
       "other": "ventes en attente de la vérification de leur numéro de TVA"
+    },
+    "noncanonical_lines": {
+      "one": "commande qui vend une variante qui n'est pas celle de son produit",
+      "other": "commandes qui vendent une variante qui n'est pas celle de leur produit"
     }
   },
   "homeMarkAllRead": "Tout marquer comme lu",

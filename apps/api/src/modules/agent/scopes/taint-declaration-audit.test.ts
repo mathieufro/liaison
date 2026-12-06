@@ -88,6 +88,9 @@ const EXTERNAL_WRITES = new Set([
   "kernel:web_watch", // fetches a URL of the agent's choosing each tick
   "shopify:order_note_set", // sets a Shopify order's staff note
   "shopify:webhooks_repair", // registers webhook subscriptions with Shopify
+  "shopify:orders_mirror_external", // creates a Shopify order (orderCreate)
+  "shopify:orders_mirror_external_cancel", // cancels a Shopify order (orderCancel)
+  "shopify:order_edit_swap_variant_preview", // opens a Shopify order edit session (orderEditBegin), never committed
   "google-drive:upload", // creates a file in the connected Drive
   "ads:audience_erasure_sweep", // calls Meta to erase audience members
   "calendar:create_event", // queues calendar-push: the event goes to Google

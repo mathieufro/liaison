@@ -134,6 +134,12 @@ const READERS: Record<string, string> = {
     "request, agent turn or block run: each caller sets the org up first",
   // Register the kernel table tools for an org while it is set up.
   "modules/dashboards/tables/tools.ts": SETUP,
+  // Table sync rules: the rule routes and tools await awaitOrgApps before a target lookup; a
+  // row's sync cells are read from the table routes, the table tools and a block run, each of
+  // which sets the org up first.
+  "modules/dashboards/tables/sync-api.ts": ENSURES,
+  // The sync job, sweep and row consumer await awaitOrgApps(orgId) before a target lookup.
+  "modules/dashboards/tables/sync-ledger.ts": ENSURES,
   // Register (or, with custom apps off, remove) the kernel app builder tools while an org is set up.
   "modules/app-builder/tools.ts": SETUP,
   "modules/data-store/tools.ts": SETUP,

@@ -609,7 +609,8 @@ describe("runAgentChat run frame carries the effective scope", () => {
 
     // Every member may report a bug, export their own personal data, list, open,
     // see the history of, snapshot and print the dashboards they can see, and list,
-    // open and read the dashboard tables they can see (row security filters which).
+    // open and read the dashboard tables they can see (row security filters which), and read
+    // those tables' sync rules.
     expect(Object.keys(catalogForFrame(actor, [])).sort()).toEqual([
       "kernel__dashboards_get",
       "kernel__dashboards_history",
@@ -621,6 +622,7 @@ describe("runAgentChat run frame carries the effective scope", () => {
       "kernel__tables_get",
       "kernel__tables_list",
       "kernel__tables_query",
+      "kernel__tables_sync_rules_get",
     ])
     // Same actor without an effective scope on the frame: its own scopes apply.
     expect(escTools(catalogForFrame(actor, undefined))).toEqual([

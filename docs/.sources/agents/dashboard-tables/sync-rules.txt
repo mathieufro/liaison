@@ -1,7 +1,7 @@
 A table holds up to 5 rules -> apps/api/src/modules/dashboards/tables/sync-rules.ts (MAX_SYNC_RULES)
 A rule: when column + values, quantity column, minus column, item link (through another table's item column), target tool, location -> apps/api/src/modules/dashboards/tables/sync-rules.ts (syncRuleInputSchema)
 Applies the difference only; leaving the state reverses; replays never count twice -> apps/api/src/modules/dashboards/tables/sync-rules.ts (header comment); apps/api/src/modules/dashboards/tables/sync-ledger.ts
-Rows in state when a rule starts are the baseline, nothing sent -> apps/api/src/modules/dashboards/tables/tools.ts (SYNC_RULES_SET_DESCRIPTION); packages/shared/src/i18n/locales/en/kernel.json (dashboards.tables.sync.state.baseline)
+Rows in state when a rule starts are the baseline, nothing sent -> apps/api/src/modules/dashboards/tables/tools.ts (syncRulesSetParams); packages/shared/src/i18n/locales/en/kernel.json (dashboards.tables.sync.state.baseline)
 Settings > Sync rules, Check and save, Turn off, Remove (reverses nothing) -> packages/shared/src/i18n/locales/en/kernel.json (dashboards.tables.sync)
 Refusals: column missing or wrong type, target not offered, scopes, location, version -> apps/api/src/modules/dashboards/tables/tools.ts (SYNC_RULES_SET_DESCRIPTION)
 Keep what was applied / Move the difference with a preview -> apps/api/src/modules/dashboards/tables/sync-rules.ts (SyncRuleEditMode); packages/shared/src/i18n/locales/en/kernel.json (dashboards.tables.sync.rebaseline, applyDifference)

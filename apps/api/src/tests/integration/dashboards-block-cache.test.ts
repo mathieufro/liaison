@@ -92,8 +92,9 @@ describe("the block cache on Redis", () => {
       dashboardId,
       sourceKey: "blk:total",
       resolvedSource: { kind: "tool", tool: `${APP}:rows_list`, params: {} },
-      // The fields the block keeps from each row: its map's, plus a drill-down's defaults.
-      fields: new Set(["id", "name", "title", "n"]),
+      // The fields the block keeps from each row: its map's, plus a drill-down's defaults and a
+      // dashboard table's sync state (`_sync`).
+      fields: new Set(["id", "name", "title", "_sync", "n"]),
     })
     const ttl = await redis.ttl(key)
     expect(ttl).toBeGreaterThan(800)

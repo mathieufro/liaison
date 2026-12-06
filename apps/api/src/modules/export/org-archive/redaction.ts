@@ -218,6 +218,13 @@ export const KEPT_COLUMNS: Readonly<Record<string, string>> = {
   "kernel.webhook_inbox.endpoint_name": "an app webhook endpoint's name, not a URL",
   "kernel.webhook_inbox.delivery_hash": CONTENT_HASH,
   "kernel.webhook_inbox.claim_token": "a replay claim's id, grants no access",
+  "kernel.dashboard_table_sync_ledger.link_key":
+    "the linked row or item a sync entry follows, not a key",
+  "kernel.dashboard_table_sync_ledger.through_key":
+    "the id of the linked row a sync link goes through, not a key",
+  "kernel.dashboard_table_sync_ledger.state": STATUS,
+  "kernel.dashboard_table_sync_ledger.lease_token":
+    "a sync run's lease id (fencing), grants no access",
   "kernel.files.analysis_context_hash": CONTENT_HASH,
   "kernel.files.content_key_epk": ENVELOPE,
   "kernel.files.content_key_wrapped": ENVELOPE,
