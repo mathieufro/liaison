@@ -52,7 +52,7 @@ function row(over: Partial<SecretRequestRow> = {}): SecretRequestRow {
     canSubmit: true,
     canCancel: true,
     fields: [{ name: "apiKey", secret: true, required: true }],
-    destination: [{ name: "provider", value: "openrouter" }],
+    destination: [{ name: "provider", value: "OpenRouter" }],
     fixed: {},
     agentName: "Setup",
     requesterName: "Dana",

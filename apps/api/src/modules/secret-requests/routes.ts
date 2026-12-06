@@ -85,6 +85,7 @@ import {
   targetFromRow,
 } from "~/modules/secret-requests/targets"
 import { saveByokKey } from "~/modules/settings/ai-keys-routes"
+import { BYOK_PROVIDER_NAMES } from "~/modules/settings/byok"
 import {
   googleIntegrationClientBody,
   saveGoogleIntegrationClient,
@@ -225,7 +226,7 @@ async function formFor(
     case "byok":
       return {
         fields: [{ name: "apiKey", secret: true, required: true }],
-        destination: [{ name: "provider", value: target.provider }],
+        destination: [{ name: "provider", value: BYOK_PROVIDER_NAMES[target.provider] }],
       }
     case "oauth_client":
     case "google_integration_client":
