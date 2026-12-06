@@ -16,6 +16,10 @@ import XCTest
 /// views carry `path`), `WALK_OUT` (a host folder for the PNGs) and optionally `WALK_TAPS`.
 /// Without them the test is skipped (not a walk).
 final class WalkShotsUITests: XCTestCase {
+    /// How long the app keeps each settled view on screen (`settled i/n`): longer than one poll of
+    /// the status label plus a screenshot, so no view is missed or shot as the next one.
+    static let dwellMs = 4_000
+
     override func setUp() {
         continueAfterFailure = true
     }
@@ -42,7 +46,7 @@ final class WalkShotsUITests: XCTestCase {
         }
         let app = XCUIApplication()
         app.launchArguments = ["-parityServer", server, "-paritySession", session, "-parityPlan", plan,
-                               "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+                               "-parityWalkDwellMs", "\(Self.dwellMs)", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         let status = app.descendants(matching: .any)["parity-gate-status"].firstMatch
         XCTAssertTrue(status.waitForExistence(timeout: 120), "the app started a run")
@@ -59,10 +63,10 @@ final class WalkShotsUITests: XCTestCase {
         var last = ""
         while Date() < deadline, app.state != .notRunning {
             last = status.exists ? status.label : last
-            if last.hasPrefix("running "), !shot.contains(last) {
-                // The path is open; its screen settles (reads answered) before the picture.
-                Thread.sleep(forTimeInterval: 6)
-                let index = last.dropFirst("running ".count).split(separator: "/").first.map(String.init) ?? "0"
+            if last.hasPrefix("settled "), !shot.contains(last) {
+                // View i is open and its calls answered; the app keeps it on screen for the dwell
+                // (`-parityWalkDwellMs`), so this picture is of view i, never of the one after it.
+                let index = last.dropFirst("settled ".count).split(separator: "/").first.map(String.init) ?? "0"
                 save(app, out, "view-\(index)")
                 shot.insert(last)
             }

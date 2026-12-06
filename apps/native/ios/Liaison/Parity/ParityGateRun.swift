@@ -23,6 +23,9 @@ struct ParityGateLaunch: Equatable {
     let session: String
     let plan: String
     let only: String?
+    /// A walk (WalkShotsUITests, `-parityWalkDwellMs <ms>`): each settled view stays on screen this
+    /// long as `settled i/n`, so the test's screenshot is of that view and never of the next one.
+    var walkDwellMs: Int = 0
 
     /// The launch arguments, or nil when this is not a parity gate run.
     static var current: ParityGateLaunch? {
@@ -33,7 +36,8 @@ struct ParityGateLaunch: Equatable {
             return v.isEmpty ? nil : v
         }
         guard let server = value("parityServer"), let session = value("paritySession"), let plan = value("parityPlan") else { return nil }
-        return ParityGateLaunch(server: server, session: session, plan: plan, only: value("parityOnly"))
+        return ParityGateLaunch(server: server, session: session, plan: plan, only: value("parityOnly"),
+                                walkDwellMs: value("parityWalkDwellMs").flatMap(Int.init) ?? 0)
     }
 
     /// The box's session in the app's own store, as a sign-in leaves it; the box is the current server.
@@ -53,7 +57,8 @@ struct ParityGateLaunch: Equatable {
 final class ParityGateRun {
     static let shared = ParityGateRun()
 
-    /// `idle`, `running i/n`, `done`, or `failed: <why>` (the UI test waits for `done`).
+    /// `idle`, `running i/n`, `settled i/n` (a walk only: view i is open and settled), `holding i/n`,
+    /// `done`, or `failed: <why>` (the UI test waits for `done`).
     var status = "idle" {
         didSet { label?.text = status; label?.accessibilityLabel = status }
     }
@@ -161,6 +166,11 @@ final class ParityGateRun {
                 continue
             }
             try write(await open(model, origin: origin, view: view, path: path, n: 1, warm: false))
+            // A walk's screenshot of this view: taken while `settled i/n` shows, before the next view opens.
+            if launch.walkDwellMs > 0 {
+                status = "settled \(i + 1)/\(views.count)"
+                try? await Task.sleep(for: .milliseconds(min(launch.walkDwellMs, 30_000)))
+            }
             // A walk (WalkShotsUITests) may keep a view on screen to tap on from it: `holdMs`.
             if let hold = view["holdMs"] as? Int, hold > 0 {
                 status = "holding \(i + 1)/\(views.count)"
