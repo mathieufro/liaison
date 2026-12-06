@@ -215,7 +215,6 @@
       <div class="h-px flex-1 bg-border">
       <span class="text-[12px] text-text-tertiary"> "or"
       <div class="h-px flex-1 bg-border">
-    <div class="flex flex-col gap-2">
     <div class="mt-4 flex flex-col items-center gap-2">
       <button class="text-[12.5px] text-accent-muted hover:text-accent transition-colors duration-150" type="button" data-testid="password-login-toggle"> "Sign in with a password"
       <a class="text-[12.5px] text-accent-muted hover:text-accent transition-colors duration-150 inactive"> "Create an account"

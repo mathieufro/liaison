@@ -77,13 +77,24 @@ describe("the shipped bundle carries no debug only hook", () => {
     // Each one twice: once ASCII, once UTF-16LE, which is what a Windows
     // binary carrying it looks like.
     expect(findings.every((finding) => finding.count === 2)).toBe(true)
-    expect(reportDebugHooks(findings, scratch)).toBe(true)
+    // The report goes to a buffer, not the run's output: a stand-in's FAIL lines in a suite log
+    // read as a real debug build to whoever reads that log.
+    const said: string[] = []
+    expect(reportDebugHooks(findings, scratch, (line) => said.push(line))).toBe(true)
+    for (const marker of DEBUG_HOOK_MARKERS) {
+      expect(said).toContain(
+        `FAIL liaison-debug: 2 reference(s) to ${marker}, which only a debug build reads`,
+      )
+    }
+    expect(said.at(-1)).toContain("This is a debug build")
   })
 
   it("passes a release binary, which carries none of them", () => {
     const releaseBinary = fixture("liaison-release", [])
     expect(scanForDebugHooks([releaseBinary])).toEqual([])
-    expect(reportDebugHooks([], scratch)).toBe(false)
+    const said: string[] = []
+    expect(reportDebugHooks([], scratch, (line) => said.push(line))).toBe(false)
+    expect(said).toEqual(["OK: no debug only hook is in the bundle"])
   })
 
   it("says nothing about the page side command names, which every build carries", () => {
