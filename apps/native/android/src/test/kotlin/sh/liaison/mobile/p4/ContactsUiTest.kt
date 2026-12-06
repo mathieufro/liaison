@@ -237,6 +237,21 @@ class ContactsUiTest {
     }
 
     @Test
+    fun thePortalInviteSheetTypesByTagAndSendsNameAndEmail() {
+        var invited: Pair<String, String>? = null
+        val state = CompanyDetailState(company = ContactsFixtures.company("co1", "Halden Studio"), loading = false, portal = PortalState(ContactsFixtures.portalPeople))
+        val actions = sh.liaison.mobile.contacts.CompanyDetailActions(onInvite = { n, e -> invited = n to e })
+        set { CompanyDetailScreen(state, offline = false, can = CompanyAbilities(write = true, portalAdmin = true), actions = actions) }
+        scrollTo(ContactsTags.COMPANY_PORTAL_INVITE)
+        compose.onNodeWithTag(ContactsTags.COMPANY_PORTAL_INVITE).performClick()
+        compose.onNodeWithTag(ContactsTags.PORTAL_INVITE_SEND).assertIsNotEnabled()
+        compose.onNodeWithTag(ContactsTags.PORTAL_INVITE_NAME).performTextInput("Mia Rossi")
+        compose.onNodeWithTag(ContactsTags.PORTAL_INVITE_EMAIL).performTextInput("mia@example.com")
+        compose.onNodeWithTag(ContactsTags.PORTAL_INVITE_SEND).assertIsEnabled().performClick()
+        assertEquals("Mia Rossi" to "mia@example.com", invited)
+    }
+
+    @Test
     fun theDuplicatePanelMergesOrKeepsApartAndSaysWhatWillHappen() {
         val dup = sh.liaison.core.contacts.CompanyDuplicate("co2", "Halden", sh.liaison.core.contacts.DuplicateSignal.SAME_DOMAIN)
         var state by androidx.compose.runtime.mutableStateOf(CompanyDetailState(company = ContactsFixtures.company("co1", "Halden Studio"), loading = false, duplicates = listOf(dup)))

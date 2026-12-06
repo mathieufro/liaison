@@ -144,6 +144,8 @@ object ContactsTags {
     const val PORTAL_END_CONFIRM = "company.portal.end.confirm"
     const val PORTAL_INVITE_SHEET = "company.portal.inviteSheet"
     const val PORTAL_INVITE_SEND = "company.portal.inviteSheet.send"
+    const val PORTAL_INVITE_NAME = "company.portal.inviteSheet.name"
+    const val PORTAL_INVITE_EMAIL = "company.portal.inviteSheet.email"
 
     const val SIGN = "sign.screen"
     const val DETAIL_TARGET = "detail.screen"
