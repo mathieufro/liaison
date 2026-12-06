@@ -737,11 +737,33 @@ class AppHostDispatchTest {
         advanceTimeBy(2)
         runCurrent()
         assertEquals(emptyList(), s.metrics.pending, "dropped")
-        assertEquals(1, s.metrics.unansweredCalls)
+        // Dropped, and said so: the parity gate reads why, never an answer that simply never came.
+        assertEquals(CallOutcome("confirm", ok = false, reason = FrameSession.CLOSED_DROPPED), s.metrics.outcomes.last())
+        assertEquals(0, s.metrics.unansweredCalls)
         held.complete(true)
         advanceUntilIdle()
-        assertTrue(s.metrics.outcomes.none { it.method == "confirm" })
-        assertEquals(posted, out.size)
+        assertEquals(1, s.metrics.outcomes.count { it.method == "confirm" })
+        assertEquals(posted, out.size, "nothing is sent to a closed frame")
+    }
+
+    @Test
+    fun aCallCancelledWhileTheFrameIsOpenIsRefusedAndRecorded() = runTest {
+        // Whatever cancels a call (its scope torn down under it), the frame's promise settles
+        // with a refusal and the record names it: a host call never ends in silence.
+        val out = mutableListOf<Posted>()
+        val s = session(out = out)
+        s.onPageMessage(frame("""{"kind":"ready"}"""))
+        advanceUntilIdle()
+        val posted = out.size
+        chrome.confirmHeld = kotlinx.coroutines.CompletableDeferred<Boolean>().also { it.cancel() }
+        s.onPageMessage(frame("""{"kind":"call","id":9,"method":"confirm","args":["Sure?"]}"""))
+        advanceUntilIdle()
+        assertEquals(emptyList(), s.metrics.pending)
+        assertEquals(0, s.metrics.unansweredCalls)
+        assertEquals(CallOutcome("confirm", ok = false, reason = FrameSession.CANCELLED), s.metrics.outcomes.last())
+        val answer = out.drop(posted).single().json["m"]!!.jsonObject
+        assertEquals(9, answer["id"]!!.jsonPrimitive.content.toInt())
+        assertEquals(FrameSession.CANCELLED, answer["error"]!!.jsonPrimitive.content)
     }
 
     @Test
