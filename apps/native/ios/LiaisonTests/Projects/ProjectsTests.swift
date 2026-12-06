@@ -270,6 +270,20 @@ final class ProjectsTests: XCTestCase {
         XCTAssertEqual(client.capacityOwner[task.id], "u-amina")
     }
 
+    func testCapacityWithNoProjectUsingTimeAndBudgetsIsTheOffStateNotAFailure() async {
+        let client = stub()
+        client.capacityFailure = .rejected(status: 409, code: "feature_off")
+        let model = CapacityModel(client: client)
+        await model.load()
+        XCTAssertTrue(model.off)
+        XCTAssertNil(model.failure)
+        XCTAssertNotEqual(String(localized: "projects.capacity.offTitle"), "projects.capacity.offTitle")
+        client.capacityFailure = .server
+        await model.load()
+        XCTAssertFalse(model.off)
+        XCTAssertEqual(model.failure, .server)
+    }
+
     func testMonthKeysAreGregorianWhateverTheDeviceCalendar() {
         var buddhist = Calendar(identifier: .buddhist)
         buddhist.timeZone = TimeZone(identifier: "UTC")!

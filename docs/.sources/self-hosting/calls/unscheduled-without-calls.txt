@@ -1,0 +1,1 @@
+Without a media server no calls minute jobs are scheduled, and the schedulers an earlier start left are removed -> apps/api/src/modules/calls/jobs.ts (registerCallJobs, CALL_SCHEDULED_JOBS)

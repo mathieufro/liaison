@@ -460,6 +460,8 @@
     "footnote": "Planned time comes from timeboxes on projects that use time and budgets. Nothing here comes from time entered or from activity.",
     "emptyTitle": "No planned time on assigned work yet",
     "emptyBody": "Capacity only adds up planned time on work someone is assigned to. Ask the agent to set it from a quote, or set it on a task.",
+    "offTitle": "No project uses time and budgets",
+    "offBody": "Capacity adds up planned time on projects that use time and budgets. Turn them on in a project's settings.",
     "retry": "Retry",
     "summary": "{{planned}} planned, of {{available}} available.",
     "whoCanTake": "Who can take this?",

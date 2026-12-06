@@ -240,4 +240,26 @@ class ProjectsModelsTest {
         model.saveLostReason("d1", "Another reason")
         eventually { world.notices.contains(ProjectNotice.LostReasonFailed) }
     }
+
+    private fun capacityModel() = CapacityModel(world.deps, world.scope, { world.offline }, { world.notices += it }) { next -> if (next) "2026-W50" else "2026-W49" }
+
+    @Test
+    fun capacityWithNoProjectUsingTimeAndBudgetsIsTheOffStateNotAFailure() {
+        world.server.fail("/api/app-tools/projects/capacity_get", HttpStatusCode.Conflict, "feature_off")
+        val model = capacityModel()
+        model.load()
+        eventually { !model.state.value.capacity.loading }
+        assertTrue(model.state.value.off)
+        assertNull(model.state.value.capacity.problem)
+    }
+
+    @Test
+    fun capacityTheServerDidNotAnswerStaysAFailure() {
+        world.server.fail("/api/app-tools/projects/capacity_get", HttpStatusCode.ServiceUnavailable, "unavailable")
+        val model = capacityModel()
+        model.load()
+        eventually { !model.state.value.capacity.loading }
+        assertEquals(false, model.state.value.off)
+        assertEquals(LoadProblem.FAILED, model.state.value.capacity.problem)
+    }
 }

@@ -1,0 +1,6 @@
+{
+  "key": {
+    "projects.capacity.offTitle": "Aucun projet n'utilise le temps et les budgets",
+    "projects.capacity.offBody": "La charge additionne le temps prévu sur les projets qui utilisent le temps et les budgets. Activez-les dans les réglages d'un projet."
+  }
+}

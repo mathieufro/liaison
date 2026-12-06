@@ -3861,6 +3861,8 @@
     "projects.capacity.nextWeek",
     "projects.capacity.noneFits",
     "projects.capacity.of",
+    "projects.capacity.offBody",
+    "projects.capacity.offTitle",
     "projects.capacity.retry",
     "projects.capacity.summary",
     "projects.capacity.tab",

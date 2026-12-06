@@ -8,8 +8,11 @@
 //
 // DARK WITHOUT LIVEKIT_*: none of it registers on a deployment with no media
 // server (modules/calls/config.ts), so an instance without calls runs no
-// minute sweeps for them.
-import { registerJobWorker, registerScheduledJob } from "~/infra/jobs/jobs"
+// minute sweeps for them. BullMQ keeps a scheduler in Redis across restarts,
+// so a boot without calls also REMOVES the minute sweeps' schedulers: one left
+// from a boot that had calls would otherwise fire every minute into a worker
+// with no handler ("No handler registered").
+import { registerJobWorker, registerScheduledJob, removeScheduledJob } from "~/infra/jobs/jobs"
 import { rootLogger } from "~/lib/logger"
 import { type ChunkJob, sweepPendingChunks, transcribeCallChunk } from "~/modules/calls/chunks"
 import { liveKitConfig } from "~/modules/calls/config"
@@ -35,10 +38,30 @@ interface RingExpiryPayload {
 
 const log = rootLogger.child({ module: "calls-jobs" })
 
-/** Register the calls jobs; false (nothing registered) when calls are not configured. */
-export async function registerCallJobs(): Promise<boolean> {
+/** The calls' minute sweeps, each scheduled under `${name}-scheduler` (registerScheduledJob's default id). */
+export const CALL_SCHEDULED_JOBS = [
+  "calls-stale-sweep",
+  "call-chunks-sweep",
+  "calls-finalise-sweep",
+] as const
+
+/**
+ * Register the calls jobs; false (nothing registered) when calls are not
+ * configured, in which case the minute sweeps' schedulers a previous boot left
+ * in Redis are removed. `remove` is a seam for tests.
+ */
+export async function registerCallJobs(
+  remove: typeof removeScheduledJob = removeScheduledJob,
+): Promise<boolean> {
   if (!liveKitConfig()) {
     log.debug("calls not configured (no LIVEKIT_*): no call jobs registered")
+    for (const name of CALL_SCHEDULED_JOBS) {
+      try {
+        await remove("kernel", name, `${name}-scheduler`)
+      } catch (err) {
+        log.warn({ err, job: name }, "could not remove a calls scheduler on a box without calls")
+      }
+    }
     return false
   }
   // A ring unanswered at its deadline expires (compare-and-set: a ring answered

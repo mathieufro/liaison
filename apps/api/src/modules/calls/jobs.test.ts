@@ -12,7 +12,7 @@ describe("calls jobs", () => {
 
   it("register nothing when calls are not configured", async () => {
     CallsConfigTestAccess.set(null)
-    expect(await registerCallJobs()).toBe(false)
+    expect(await registerCallJobs(async () => {})).toBe(false)
     const calls = listOrglessScheduledJobs().filter((key) =>
       [
         "kernel:calls-stale-sweep",
@@ -21,5 +21,32 @@ describe("calls jobs", () => {
       ].includes(key),
     )
     expect(calls).toEqual([])
+  })
+
+  it("remove the minute sweeps' schedulers a boot with calls left in Redis", async () => {
+    CallsConfigTestAccess.set(null)
+    const removed: string[] = []
+    expect(
+      await registerCallJobs(async (app, job, schedulerId) => {
+        removed.push(`${app}:${job}:${schedulerId}`)
+      }),
+    ).toBe(false)
+    expect(removed).toEqual([
+      "kernel:calls-stale-sweep:calls-stale-sweep-scheduler",
+      "kernel:call-chunks-sweep:call-chunks-sweep-scheduler",
+      "kernel:calls-finalise-sweep:calls-finalise-sweep-scheduler",
+    ])
+  })
+
+  it("a scheduler that cannot be removed does not stop the boot", async () => {
+    CallsConfigTestAccess.set(null)
+    let tries = 0
+    expect(
+      await registerCallJobs(async () => {
+        tries += 1
+        throw new Error("redis down")
+      }),
+    ).toBe(false)
+    expect(tries).toBe(3)
   })
 })

@@ -1,0 +1,1 @@
+Capacity: no project uses time and budgets (feature_off) is an empty state on web, iOS and Android, not an error -> apps/web/src/modules/projects/CapacityView.tsx (off) ; apps/native/android/src/main/kotlin/sh/liaison/mobile/projects/TimeScreens.kt (CAPACITY_OFF) ; apps/native/ios/Liaison/Projects/ProjectsTimeScreens.swift (capacity-off)

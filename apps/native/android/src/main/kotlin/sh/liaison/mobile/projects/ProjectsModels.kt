@@ -124,6 +124,10 @@ class ProjectsDeps(
 internal fun Throwable.problem(): LoadProblem =
     if (this is ApiError.Http && (status == 403 || status == 404)) LoadProblem.GONE else LoadProblem.FAILED
 
+/** The projects app's time and budgets are off: no project uses them (`feature_off`, or a project's `planning_off`). */
+internal fun Throwable?.isTimeBudgetsOff(): Boolean =
+    this is ApiError.Http && status == 409 && (code == "feature_off" || code == "planning_off")
+
 internal fun Throwable.isUnreachable(): Boolean = this is ApiError.Offline || (this is ApiError.Http && isServerError)
 
 /**
@@ -739,6 +743,8 @@ data class CapacityState(
     val candidatesFor: String? = null,
     val candidates: Loaded<Capacity>? = null,
     val busy: Boolean = false,
+    /** No project of the workspace uses time and budgets (409 `feature_off`): nothing to add up, not a failure. */
+    val off: Boolean = false,
 )
 
 /** The capacity board (phone variant): read and move only, every move with Undo. */
@@ -754,7 +760,9 @@ class CapacityModel(private val deps: ProjectsDeps, private val scope: Coroutine
         scope.launch {
             val answer = runCatching { deps.client.capacity(week) }
             if (mine != seq) return@launch
-            _state.update { it.copy(capacity = Loaded(answer.getOrNull(), loading = false, problem = answer.exceptionOrNull()?.let { LoadProblem.FAILED })) }
+            val error = answer.exceptionOrNull()
+            val off = error.isTimeBudgetsOff()
+            _state.update { it.copy(off = off, capacity = Loaded(answer.getOrNull(), loading = false, problem = error?.takeUnless { off }?.let { LoadProblem.FAILED })) }
         }
     }
 

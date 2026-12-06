@@ -11,6 +11,8 @@ final class StubProjectsClient: ProjectsClient {
     let settings: ProjectSettingsService = StubProjectSettingsService()
     var offline = false
     var empty = false
+    /// Every capacity read answers this failure (a workspace where no project uses time and budgets: 409 `feature_off`).
+    var capacityFailure: CoreFailure?
     /// The next write answers this failure (then the stub works again).
     var failNext: CoreFailure?
     /// Runs inside a move before it answers (a realtime reload landing while the move is in flight).
@@ -463,6 +465,7 @@ final class StubProjectsClient: ProjectsClient {
 
     func capacity(nextWeek: Bool) async throws(CoreFailure) -> CapacityWeek {
         try check()
+        if let capacityFailure { throw capacityFailure }
         if empty { return CapacityWeek(plannedMinutes: 0, availableMinutes: 4800, people: [], left: [], covers: "", isEmpty: true) }
         let people = [("u-amina", "Amina Cherif"), ("u-tobias", "Tobias Braun")].map { id, name in
             let tasks = capacityOwner.filter { $0.value == id }.keys.sorted().compactMap { tasksById[$0] }.map {

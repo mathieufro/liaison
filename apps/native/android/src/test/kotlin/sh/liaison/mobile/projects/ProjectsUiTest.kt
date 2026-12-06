@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
@@ -43,6 +44,14 @@ class ProjectsUiTest {
         compose.onNodeWithTag(ProjectTags.cardMenu("2")).performClick()
         compose.onNodeWithTag(ProjectTags.moveTo("up")).performClick()
         assertEquals(MoveTaskRequest(statusId = "todo", beforeTaskId = "1"), moves[1].second)
+    }
+
+    @Test
+    fun capacityWithNoProjectUsingTimeAndBudgetsSaysSoNotThatProjectsDidNotAnswer() {
+        compose.setContent { LiaisonTheme(dynamicColor = false) { CapacityScreen(CapacityState(capacity = Loaded(null, loading = false), off = true), canMove = true, offline = false, actions = CapacityActions({}, {}, {}, {}, {}, { _, _, _ -> })) } }
+        compose.onNodeWithTag(ProjectTags.CAPACITY_OFF).assertIsDisplayed()
+        compose.onNodeWithText("No project uses time and budgets", useUnmergedTree = true).assertIsDisplayed()
+        compose.onAllNodesWithTag(ProjectTags.CAPACITY_FAILED).assertCountEquals(0)
     }
 
     @Test

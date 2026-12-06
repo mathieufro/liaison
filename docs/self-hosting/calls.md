@@ -3,7 +3,7 @@ title: Calls on your server
 description: "Run the LiveKit media server that ships with the compose stack so people can call from conversations: one setup script, two DNS names, the firewall ports and bandwidth."
 ---
 
-Calls in conversations ([Call from a conversation](../apps/chat-calls.md)) go through a [LiveKit](https://livekit.io) media server on your server. The compose stack ships it as the `livekit` service, off until you set it up. Liaison creates the rooms, hands each person a short-lived token, and receives the media server's events. Without a media server, Liaison works as before and shows no **Call** button.
+Calls in conversations ([Call from a conversation](../apps/chat-calls.md)) go through a [LiveKit](https://livekit.io) media server on your server. The compose stack ships it as the `livekit` service, off until you set it up. Liaison creates the rooms, hands each person a short-lived token, and receives the media server's events. Without a media server, Liaison works as before and shows no **Call** button. It also schedules none of the calls' minute jobs, and a start without a media server removes the ones an earlier start with calls left behind.
 
 Calls need Liaison on a domain with https ([TLS + DNS](../runbooks/production-bootstrap.md#tls--dns)): browsers only use the microphone and camera on a secure page. Setting up calls takes 10 to 20 minutes, plus the time your DNS changes take to apply.
 

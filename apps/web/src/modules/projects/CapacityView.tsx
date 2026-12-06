@@ -9,6 +9,7 @@
 import { formatDuration, nextIsoWeek } from "@liaison/shared"
 import { ChevronDown, ChevronRight } from "lucide-solid"
 import { type Component, createResource, createSignal, For, Match, Show, Switch } from "solid-js"
+import { ApiError } from "~/lib/api-error"
 import { runTool } from "~/lib/run-tool"
 import { useI18n } from "~/modules/i18n/i18n-context"
 import { useApi } from "~/modules/shell/ApiContext"
@@ -72,12 +73,24 @@ export const CapacityView: Component = () => {
     const w = thisWeek()
     return w ? nextIsoWeek(w) : null
   }
+  /** No project of the workspace uses time and budgets (`feature_off`): nothing to add up, not a failure. */
+  const [off, setOff] = createSignal(false)
   const [data, { refetch }] = createResource(
     () => ({ week: showNext() ? nextWeek() : null }),
     async ({ week }) => {
-      const out = await runTool<CapacityData>(api, "projects:capacity_get", week ? { week } : {}, {
-        suppressGlobalError: true,
-      })
+      let out: CapacityData
+      try {
+        out = await runTool<CapacityData>(api, "projects:capacity_get", week ? { week } : {}, {
+          suppressGlobalError: true,
+        })
+      } catch (err) {
+        if (err instanceof ApiError && err.code === "feature_off") {
+          setOff(true)
+          return undefined
+        }
+        throw err
+      }
+      setOff(false)
       if (!week && out.week) setThisWeek(out.week)
       return out
     },
@@ -171,6 +184,12 @@ export const CapacityView: Component = () => {
           <p class="text-[13px] text-text-secondary" data-testid="capacity-view.loading">
             {i18n.t("projects.capacity.loading")}
           </p>
+        </Match>
+        <Match when={off() && !data.error}>
+          <div class="space-y-1" data-testid="capacity-view.off">
+            <p class="text-[13px] text-text">{i18n.t("projects.capacity.offTitle")}</p>
+            <p class="text-[13px] text-text-secondary">{i18n.t("projects.capacity.offBody")}</p>
+          </div>
         </Match>
         <Match when={data.error || !data.latest?.people}>
           <div class="flex flex-col items-start gap-2" data-testid="capacity-view.error">
