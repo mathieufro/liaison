@@ -161,7 +161,10 @@ describe("the native host page", () => {
     deliver(JSON.stringify({ t: "flush", id: 7 }))
     deliver(JSON.stringify({ t: "flush", id: "7" }))
     expect(sent.slice(1).map((s) => JSON.parse(s))).toEqual([
-      { t: "frame", m: { kind: "call", id: 1, method: "navigate", args: ["/parity-fixture/calls"] } },
+      {
+        t: "frame",
+        m: { kind: "call", id: 1, method: "navigate", args: ["/parity-fixture/calls"] },
+      },
       { t: "frame", m: { kind: "call", id: 2, method: "openApprovals", args: [] } },
       { t: "flushed", id: 7 },
     ])
