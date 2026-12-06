@@ -60,6 +60,7 @@ import type {
 } from "../../../packages/shared/src/node-session-protocol"
 import { AsyncQueue } from "./index"
 import { hostGitEnv, sessionRunsInPlace } from "./job-workspace"
+import { signedIn } from "./realquery-gate"
 import { sessionConfigDir } from "./session-config"
 import {
   type JobSession,
@@ -70,16 +71,6 @@ import {
   type UnattendedOutcome,
 } from "./unattended"
 import { gitCredentialFor } from "./unattended-profile"
-
-function signedIn(): boolean {
-  if (process.platform !== "darwin") return false
-  const status = Bun.spawnSync(["claude", "auth", "status"], { stdout: "pipe", stderr: "pipe" })
-  try {
-    return (JSON.parse(status.stdout.toString()) as { loggedIn?: boolean }).loggedIn === true
-  } catch {
-    return false
-  }
-}
 
 const READY = signedIn()
 if (!READY) {

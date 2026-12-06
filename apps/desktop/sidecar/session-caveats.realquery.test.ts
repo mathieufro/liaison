@@ -47,16 +47,7 @@ import {
 } from "@anthropic-ai/claude-agent-sdk"
 import { startFakeLiaison } from "./fake-liaison-mcp"
 import { AsyncQueue, userMessage } from "./index"
-
-function signedIn(): boolean {
-  if (process.platform !== "darwin") return false
-  const status = Bun.spawnSync(["claude", "auth", "status"], { stdout: "pipe", stderr: "pipe" })
-  try {
-    return (JSON.parse(status.stdout.toString()) as { loggedIn?: boolean }).loggedIn === true
-  } catch {
-    return false
-  }
-}
+import { signedIn } from "./realquery-gate"
 
 const READY = signedIn()
 if (!READY) {
