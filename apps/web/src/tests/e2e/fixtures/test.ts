@@ -19,6 +19,7 @@ import {
   test as base,
   expect as baseExpect,
   type Page,
+  type Request,
   type TestInfo,
 } from "@playwright/test"
 import type { MockDriveHandle } from "../../../../../api/src/tests/e2e/helpers/mock-drive"
@@ -454,7 +455,30 @@ const baseTest = base.extend<TestFixtures, WorkerFixtures>({
         )
       })()
     })
+    // A page that never paints (an empty #app) says why only here: what the
+    // console and the page threw, which requests failed, and which never ended.
+    page.on("console", (msg) => {
+      if (msg.type() === "error" || msg.type() === "warning")
+        networkLog.push(`${new Date().toISOString()} console.${msg.type()} ${msg.text()}`)
+    })
+    page.on("pageerror", (err) => {
+      networkLog.push(`${new Date().toISOString()} pageerror ${err.stack ?? String(err)}`)
+    })
+    page.on("requestfailed", (req) => {
+      networkLog.push(
+        `${new Date().toISOString()} FAILED ${req.method()} ${req.url()} ${req.failure()?.errorText ?? ""}`,
+      )
+    })
+    const inFlight = new Map<Request, number>()
+    page.on("request", (req) => inFlight.set(req, Date.now()))
+    page.on("requestfinished", (req) => inFlight.delete(req))
+    page.on("requestfailed", (req) => inFlight.delete(req))
     await use(page)
+    for (const [req, since] of inFlight) {
+      networkLog.push(
+        `${new Date().toISOString()} PENDING ${Date.now() - since}ms ${req.method()} ${req.url()}`,
+      )
+    }
     await captureFailureDiagnostics(page, testInfo, networkLog)
   },
 

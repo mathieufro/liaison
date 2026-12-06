@@ -23,6 +23,14 @@ const SHELL_ADDRESS = "http://127.0.0.1:18080"
 const UNREACHABLE_LINE =
   "Liaison at 127.0.0.1:18080 is not answering yet. Check the address or try again."
 
+/**
+ * How long a case waits for the page to get there. Nothing in these paths waits on a clock of its
+ * own (the store says "unreachable" the moment the fetch rejects); the time is the fresh module
+ * graph each case imports after `vi.resetModules()` and its first render, which takes 2 to 3 s in
+ * a loaded parallel run and went past the 5 s (and vi.waitFor's 1 s default) it was given.
+ */
+const RENDER_WAIT_MS = 20_000
+
 function stubBroadcastChannel(): void {
   vi.stubGlobal(
     "BroadcastChannel",
@@ -96,7 +104,9 @@ describe("wrapped shell, server unreachable", () => {
 
     const store = await loadStore()
 
-    await vi.waitFor(() => expect(store.serverUnreachable()).toBe(true), { timeout: 5000 })
+    await vi.waitFor(() => expect(store.serverUnreachable()).toBe(true), {
+      timeout: RENDER_WAIT_MS,
+    })
     expect(store.isRestoringSession()).toBe(false)
     // The credentials were never rejected, so the session flag stands and the
     // retry loop keeps going behind the message.
@@ -177,7 +187,9 @@ describe("wrapped shell, server unreachable", () => {
 
     const store = await loadStore()
 
-    await vi.waitFor(() => expect(store.isRestoringSession()).toBe(false), { timeout: 5000 })
+    await vi.waitFor(() => expect(store.isRestoringSession()).toBe(false), {
+      timeout: RENDER_WAIT_MS,
+    })
     expect(store.serverUnreachable()).toBe(false)
   })
 
@@ -191,7 +203,9 @@ describe("wrapped shell, server unreachable", () => {
     vi.stubGlobal("fetch", fetchMock)
 
     const store = await loadStore()
-    await vi.waitFor(() => expect(store.serverUnreachable()).toBe(true), { timeout: 5000 })
+    await vi.waitFor(() => expect(store.serverUnreachable()).toBe(true), {
+      timeout: RENDER_WAIT_MS,
+    })
 
     expect(await store.retryRestore()).toBe(true)
     expect(store.isAuthenticated()).toBe(true)
@@ -240,7 +254,7 @@ describe("wrapped shell, server unreachable", () => {
     ))
 
     await vi.waitFor(() => expect(screen.queryByText("Login page")).toBeInTheDocument(), {
-      timeout: 5000,
+      timeout: RENDER_WAIT_MS,
     })
     expect(where).toContain("/login?returnTo=")
     // The stored session flag still stands and the retry loop is still
@@ -278,7 +292,7 @@ describe("wrapped shell, server unreachable", () => {
 
     await vi.waitFor(
       () => expect(screen.getByText("Can't reach your workspace")).toBeInTheDocument(),
-      { timeout: 5000 },
+      { timeout: RENDER_WAIT_MS },
     )
     expect(
       screen.getByText(
@@ -293,7 +307,7 @@ describe("wrapped shell, server unreachable", () => {
     fetchMock.mockResolvedValue(sessionResponse())
     screen.getByRole("button", { name: "Try again" }).click()
     await vi.waitFor(() => expect(screen.getByText("Protected content")).toBeInTheDocument(), {
-      timeout: 5000,
+      timeout: RENDER_WAIT_MS,
     })
     expect(screen.queryByText("Login page")).not.toBeInTheDocument()
   })
@@ -319,7 +333,7 @@ describe("wrapped shell, server unreachable", () => {
       ))
 
       await vi.waitFor(() => expect(screen.getByText(UNREACHABLE_LINE)).toBeInTheDocument(), {
-        timeout: 5000,
+        timeout: RENDER_WAIT_MS,
       })
       expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument()
       // The way out: the connect field, which a bound address used to hide.
@@ -356,7 +370,7 @@ describe("wrapped shell, server unreachable", () => {
             "Liaison at 127.0.0.1:18080 is not answering yet. Try again in a moment.",
           ),
         ).toBeInTheDocument(),
-      { timeout: 5000 },
+      { timeout: RENDER_WAIT_MS },
     )
     expect(screen.queryByText(UNREACHABLE_LINE)).not.toBeInTheDocument()
     expect(screen.queryByLabelText("Liaison org URL")).not.toBeInTheDocument()
@@ -384,7 +398,9 @@ describe("wrapped shell, server unreachable", () => {
     ))
 
     // Nothing took this tab to /login, so nothing takes it away from it.
-    await vi.waitFor(() => expect(screen.getByTestId("auth-card")).toBeInTheDocument())
+    await vi.waitFor(() => expect(screen.getByTestId("auth-card")).toBeInTheDocument(), {
+      timeout: RENDER_WAIT_MS,
+    })
     await new Promise((resolve) => setTimeout(resolve, 100))
     expect(screen.queryByText("Workspace")).not.toBeInTheDocument()
   })

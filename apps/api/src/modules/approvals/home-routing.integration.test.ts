@@ -767,12 +767,17 @@ describe("home routing: who a pending approval is for", () => {
     it("a ticket's app says who a request about it is for: its assignee", async () => {
       const ticketId = await newTicket()
       const summary = { links: ticketLink(ticketId) }
+      // What the app answers, not how fast: the proposal budget (300 ms) is the next case's
+      // subject, and a loaded batch can take longer than it to run the tickets tool, which read
+      // here as "no assignee" (and made the unassigned {} below pass for the wrong reason).
+      const budgetMs = 5_000
       expect(
         await resolveProposeRoute({
           orgId: ORG,
           toolName: "tickets:reply",
           summary,
           requestedBy: admin.userId as string,
+          budgetMs,
         }),
       ).toEqual({})
       await executeTool({
@@ -787,6 +792,7 @@ describe("home routing: who a pending approval is for", () => {
           toolName: "tickets:reply",
           summary,
           requestedBy: admin.userId as string,
+          budgetMs,
         }),
       ).toEqual({
         routePersonId: people.sara,
