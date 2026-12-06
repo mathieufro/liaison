@@ -123,10 +123,13 @@ export interface ActivityPlan {
   attention: PlannedAttention[]
 }
 
+/** The support desk's channel, where everyone sits (the walk states post in it). */
+export const LIVELY_DESK_CHANNEL_TITLE = "Desk daily"
+
 const CHANNELS: Array<Omit<PlannedChannel, "creator"> & { creatorRole: PlanPerson["role"] }> = [
   {
     key: "desk",
-    title: "Desk daily",
+    title: LIVELY_DESK_CHANNEL_TITLE,
     topic: "What landed overnight, who takes what",
     creatorRole: "ops_lead",
   },

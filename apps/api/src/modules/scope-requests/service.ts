@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
-import { APP_DISABLED_MESSAGE, APP_RESTRICTED_MESSAGE } from "@liaison/shared"
+import {
+  APP_DISABLED_MESSAGE,
+  APP_RESTRICTED_MESSAGE,
+  appDisplayName,
+  scopeDisplayLabel,
+} from "@liaison/shared"
 import { and, sql as drizzleSql, eq, isNull } from "drizzle-orm"
 import { HTTPException } from "hono/http-exception"
 import type { RlsClient, RlsTx } from "~/db"
@@ -84,13 +89,17 @@ export interface CreateScopeRequestArgs {
  * this surface is the requester's own admin, deciding this very request, not a
  * room artifact that could be diffed for somebody else's grants.
  */
-function buildSummary(requestedScopes: string[]): ScopeRequestSummary {
+export function buildSummary(requestedScopes: string[]): ScopeRequestSummary {
+  // In words, never identifiers: the native apps show the summary as it is (the
+  // web labels the scopes itself). The title names the app(s) asked for.
   const NAMED = 3
-  const named = requestedScopes.slice(0, NAMED).join(", ")
-  const rest = requestedScopes.length - NAMED
+  const apps = [...new Set(requestedScopes.filter((s) => s !== "*").map((s) => s.split(":")[0] ?? s))]
+  const names = apps.map((slug) => appDisplayName(slug))
+  const named = names.slice(0, NAMED).join(", ")
+  const rest = names.length - NAMED
   return {
     title: rest > 0 ? `${named} and ${rest} more` : named,
-    lines: requestedScopes,
+    lines: requestedScopes.map((s) => scopeDisplayLabel(s)),
   }
 }
 
@@ -330,7 +339,8 @@ export async function listScopeRequests(db: RlsClient, args: ListScopeRequestsAr
     .where(conditions.length ? and(...conditions) : undefined)
     .orderBy(drizzleSql`${scopeRequests.createdAt} DESC`)
 
-  return rows
+  // Rows written before the summary was in words read the same as new ones.
+  return rows.map((row) => ({ ...row, summary: buildSummary(row.requestedScopes ?? []) }))
 }
 
 export async function getScopeRequest(db: RlsClient, requestId: string) {

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
+import CryptoKit
 import XCTest
 
 /// Walk screenshots of native screens on a test box: the Debug app signs in through the parity
@@ -99,7 +100,8 @@ final class WalkShotsUITests: XCTestCase {
     /// fold), `type:<id>:<text>` types, `wait:<s>` waits, `shot:<name>` saves the screen part way, `url:<link>` hands
     /// the app a link, `system:<label>` answers a system prompt, and `mail:<id>:<to>:link|code` types
     /// the newest mail to `<to>`'s link (one carrying `token=`) or six-digit code, read from the
-    /// box's mail sink (`WALK_MAIL`, its Mailpit API origin over the tunnel).
+    /// box's mail sink (`WALK_MAIL`, its Mailpit API origin over the tunnel), and `totp:<id>:<base32>` types the
+    /// authenticator code of the moment for that secret.
     private func runTaps(_ app: XCUIApplication, _ out: String, _ spec: String, mail: String?) {
         for spec in spec.split(separator: ";") {
             let parts = spec.split(separator: "=", maxSplits: 1)
@@ -131,6 +133,15 @@ final class WalkShotsUITests: XCTestCase {
                     let typed = step.dropFirst(5).split(separator: ":", maxSplits: 1)
                     id = String(typed.first ?? "")
                     text = typed.count > 1 ? String(typed[1]) : ""
+                } else if step.hasPrefix("totp:") {
+                    // `totp:<id>:<base32 secret>`: types the authenticator code of this moment.
+                    let t = step.dropFirst(5).split(separator: ":", maxSplits: 1).map(String.init)
+                    guard t.count == 2, let code = totpCode(t[1]) else {
+                        XCTFail("\(parts[0]): bad \(step)")
+                        continue
+                    }
+                    id = t[0]
+                    text = code
                 } else if step.hasPrefix("mail:") {
                     let m = step.dropFirst(5).split(separator: ":").map(String.init)
                     guard m.count == 3, let found = mailValue(mail, to: m[1], kind: m[2]) else {
@@ -179,6 +190,25 @@ final class WalkShotsUITests: XCTestCase {
         let barFrame = bar.frame
         guard barFrame.minY > app.frame.midY else { return false }
         return element.frame.midY > barFrame.minY - 8
+    }
+
+    /// RFC 6238 code (SHA-1, 6 digits, 30 s) for a base32 secret, as an authenticator app shows it.
+    private func totpCode(_ secret: String, at date: Date = Date()) -> String? {
+        let alphabet = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567")
+        var bits = 0, value = 0
+        var key = [UInt8]()
+        for ch in secret.uppercased() where ch != "=" {
+            guard let v = alphabet.firstIndex(of: ch) else { return nil }
+            value = (value << 5) | v; bits += 5
+            if bits >= 8 { key.append(UInt8((value >> (bits - 8)) & 0xFF)); bits -= 8 }
+        }
+        var counter = UInt64(date.timeIntervalSince1970 / 30).bigEndian
+        let message = Data(bytes: &counter, count: 8)
+        let mac = Array(HMAC<Insecure.SHA1>.authenticationCode(for: message, using: SymmetricKey(data: key)))
+        let offset = Int(mac[19] & 0x0F)
+        let number = (UInt32(mac[offset] & 0x7F) << 24) | (UInt32(mac[offset + 1]) << 16)
+            | (UInt32(mac[offset + 2]) << 8) | UInt32(mac[offset + 3])
+        return String(format: "%06d", number % 1_000_000)
     }
 
     /// The newest sink mail to `to`: its link carrying `token=` (`link`) or its six-digit code.

@@ -2,7 +2,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test"
 import { sql } from "~/db"
 import { withRlsContext } from "~/db/rls"
-import { createScopeRequest } from "~/modules/scope-requests/service"
+import { buildSummary, createScopeRequest } from "~/modules/scope-requests/service"
 import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
 
 const ORG = "00000000-0000-0000-0000-0000005d0001"
@@ -251,5 +251,21 @@ describe("a scope request an agent filed", () => {
         AND payload->>'entity' = 'scope_request' AND payload->>'action' = 'create'`
     expect(event.data.requesterLabel).toBe("SR Svc User")
     expect(event.data.agentName).toBe(null)
+  })
+})
+
+// The phone apps show the summary as it is: identifiers there read
+// "Personal agent asks for access to tickets:categories:admin".
+describe("an access request's summary", () => {
+  it("names the app it asks for and the access in words", () => {
+    expect(buildSummary(["tickets:categories:admin"])).toEqual({
+      title: "Tickets",
+      lines: ["Tickets: manage categories"],
+    })
+  })
+
+  it("names each app once, and the rest by count past three", () => {
+    expect(buildSummary(["mail:send", "mail:read", "tickets:reply"]).title).toBe("Mail, Tickets")
+    expect(buildSummary(["a:x", "b:x", "c:x", "d:x", "e:x"]).title).toMatch(/ and 2 more$/)
   })
 })
