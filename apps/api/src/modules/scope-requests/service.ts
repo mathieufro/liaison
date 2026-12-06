@@ -93,7 +93,9 @@ export function buildSummary(requestedScopes: string[]): ScopeRequestSummary {
   // In words, never identifiers: the native apps show the summary as it is (the
   // web labels the scopes itself). The title names the app(s) asked for.
   const NAMED = 3
-  const apps = [...new Set(requestedScopes.filter((s) => s !== "*").map((s) => s.split(":")[0] ?? s))]
+  const apps = [
+    ...new Set(requestedScopes.filter((s) => s !== "*").map((s) => s.split(":")[0] ?? s)),
+  ]
   const names = apps.map((slug) => appDisplayName(slug))
   const named = names.slice(0, NAMED).join(", ")
   const rest = names.length - NAMED

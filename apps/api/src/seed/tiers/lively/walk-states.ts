@@ -182,7 +182,10 @@ export async function seedLivelyWalkStates(
       .where(and(eq(threads.orgId, world.orgId), eq(threads.title, LIVELY_DESK_CHANNEL_TITLE)))
       .limit(1),
   )
-  if (!desk) throw new Error(`walk states: no '${LIVELY_DESK_CHANNEL_TITLE}' channel (seed the lively activity first)`)
+  if (!desk)
+    throw new Error(
+      `walk states: no '${LIVELY_DESK_CHANNEL_TITLE}' channel (seed the lively activity first)`,
+    )
   const scopeThread = desk.id
   const adminDm = await dmOf(founder.key, adminActor)
   const agentName = (agentId: string) =>
