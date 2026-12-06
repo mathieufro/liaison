@@ -2,7 +2,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test"
 import { sql } from "~/db"
 import { withRlsContext } from "~/db/rls"
-import { buildSummary, createScopeRequest } from "~/modules/scope-requests/service"
+import { agentLabel, buildSummary, createScopeRequest } from "~/modules/scope-requests/service"
 import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
 
 const ORG = "00000000-0000-0000-0000-0000005d0001"
@@ -267,5 +267,16 @@ describe("an access request's summary", () => {
   it("names each app once, and the rest by count past three", () => {
     expect(buildSummary(["mail:send", "mail:read", "tickets:reply"]).title).toBe("Mail, Tickets")
     expect(buildSummary(["a:x", "b:x", "c:x", "d:x", "e:x"]).title).toMatch(/ and 2 more$/)
+  })
+})
+
+describe("the agent an access request names", () => {
+  it("is the owner's agent for a personal agent, its own name otherwise", () => {
+    expect(agentLabel({ displayName: "Personal agent", kind: "personal" }, "Amina Cherif")).toBe(
+      "Amina Cherif's agent",
+    )
+    expect(agentLabel({ displayName: "Support Desk", kind: "role" }, "Amina Cherif")).toBe(
+      "Support Desk",
+    )
   })
 })
