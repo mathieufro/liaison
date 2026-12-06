@@ -81,7 +81,7 @@ Every other refusal ends with a **Way forward:** sentence that says who can do i
 
 ## Decide access requests
 
-Administrators with `kernel:scope_requests:admin` review requests. Each pending request also waits in their **Approvals** list on **Home** (and the phone **Approvals** screen) as an **Access request**: who asks, for which app, what it allows and why. Click **Grant** or **Deny** on the row; **Details** lists every permission asked for. A decision has five seconds to **Undo**. On the phone apps, a request reads the same way, in words ("Tickets: manage categories", not the scope string), and an agent that asks is named for its owner ("Amina's agent"); tapping the request on Home opens the Approvals screen.
+Administrators with `kernel:scope_requests:admin` review requests. Each pending request also waits in their **Approvals** list on **Home** (and the phone **Approvals** screen) as an **Access request**: who asks, for which app, what it allows and why. Click **Grant** or **Deny** on the row; **Details** lists every permission asked for. A decision has five seconds to **Undo**. On the phone apps, a request reads the same way, in words ("Tickets: manage categories", not the scope string), and an agent that asks is named for its owner ("Amina Cherif's agent"); tapping the request on Home opens the Approvals screen.
 
 To review them with the deny reason field:
 
