@@ -89,6 +89,14 @@ export interface CreateScopeRequestArgs {
  * this surface is the requester's own admin, deciding this very request, not a
  * room artifact that could be diffed for somebody else's grants.
  */
+/** Up to three accesses by name, the rest by count ("Ads: read insights"). */
+function namedAccess(labels: string[]): string {
+  const NAMED = 3
+  const rest = labels.length - NAMED
+  const named = labels.slice(0, NAMED).join(", ")
+  return rest > 0 ? `${named} and ${rest} more` : named
+}
+
 export function buildSummary(requestedScopes: string[]): ScopeRequestSummary {
   // In words, never identifiers: the native apps show the summary as it is (the
   // web labels the scopes itself). The title names the app(s) asked for.
@@ -302,7 +310,8 @@ export async function createScopeRequest(db: RlsClient | RlsTx, args: CreateScop
     actorId: args.requestedBy,
     actorType: args.requestedByType,
     data: {
-      title: summary.title,
+      // The attention row prints it beside the asker: the access itself, in words.
+      title: namedAccess(summary.lines),
       lines: summary.lines,
       status: "pending",
       requesterLabel,

@@ -232,8 +232,8 @@ describe("a scope request an agent filed", () => {
     expect(event.data.agentName).toBe("Support Desk")
     expect(event.data.agentId).toBe(AGENT)
     // The title is what the attention row prints beside the asker: the
-    // capabilities themselves, not a count of them.
-    expect(event.data.title).toBe("ads:insights:read")
+    // capabilities themselves, in words, not a count of them.
+    expect(event.data.title).toBe("Ads: read insights")
   })
 
   it("falls back to the person's own name when no agent asked", async () => {
