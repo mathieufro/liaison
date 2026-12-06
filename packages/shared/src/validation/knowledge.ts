@@ -130,8 +130,9 @@ export const knowledgeDocumentSharingSchema = z
   .object({
     orgAccess: knowledgeOrgAccessSchema,
     // Scoped edit gate (nullable): null = no scoped-edit restriction on this doc.
-    // Superseded by role shares for new UI, kept for backward-compat.
-    editScope: knowledgeEditScopeSchema.nullable(),
+    // Superseded by role shares for new UI, kept for backward-compat. Omitted reads as null: a
+    // client that drops null fields from its JSON (the native Android client) still saves.
+    editScope: knowledgeEditScopeSchema.nullable().default(null),
     shares: z
       .array(z.object({ userId: uuidStringSchema, role: z.enum(["viewer", "editor"]) }))
       .max(200),

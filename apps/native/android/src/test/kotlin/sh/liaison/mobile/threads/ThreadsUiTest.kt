@@ -77,6 +77,24 @@ class ThreadsUiTest {
     }
 
     @Test
+    fun aLongAgentAnswerKeepsItsChatsRowShort() {
+        val long = List(12) { "The agent wrote paragraph ${it + 1} of a long answer about the preamp shipping date." }.joinToString(" ")
+        val threads = ListState(
+            listOf(Fx.thread(Fx.threadJson("a9", null, listOf(Fx.user(ME, "Ada Lovelace"), Fx.agent("s9", "ag9", "Ada Lovelace's agent")), updatedAt = "2026-11-28T09:12:00Z", last = long, lastAuthor = "Ada Lovelace's agent", lastAuthorType = "agent"))),
+            loading = false,
+        )
+        content {
+            ChatsScreen(threads, ME, "Ada Lovelace", emptySet(), null, false, ChatRowActions({}, {}, { _, _ -> }, { _, _ -> }, {}), {}, {}, {}, {})
+        }
+        val height = compose.onNodeWithTag(ThreadTags.row("a9")).fetchSemanticsNode().size.height
+        val density = compose.density.density
+        // Two preview lines and the name: well under 160 dp (the whole answer would be over a thousand).
+        assertTrue("row is ${height / density} dp tall", height / density < 160f)
+        assertEquals(2, ChatLogic.previewMaxLines(1f))
+        assertEquals(Int.MAX_VALUE, ChatLogic.previewMaxLines(2f))
+    }
+
+    @Test
     fun aLongPressOpensTheChatActionsAndMuteGoesToTheModel() {
         var muted: Pair<String, Boolean>? = null
         var archived: String? = null

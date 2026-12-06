@@ -1401,6 +1401,8 @@ const SUITES: Record<string, { cmd: string[]; cwd: string; env?: Record<string, 
             "src/ui/home.test.ts",
             "src/ui/settings.test.ts",
             "src/ui/panels/url-template.test.ts",
+            // Detail panels read a read tool's normalized hit flat.
+            "src/ui/panels/hit.test.ts",
             // Outside links and cross-app records go through the host (framed screens).
             "src/ui/external-link.test.ts",
             // Pure query-shape oracle: Home's unfulfilled-past-SLA query must keep

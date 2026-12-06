@@ -77212,7 +77212,8 @@
                       {
                         "type": "null"
                       }
-                    ]
+                    ],
+                    "default": null
                   },
                   "orgAccess": {
                     "enum": [
@@ -77273,7 +77274,6 @@
                 },
                 "required": [
                   "orgAccess",
-                  "editScope",
                   "shares"
                 ],
                 "type": "object"

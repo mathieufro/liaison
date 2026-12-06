@@ -204,6 +204,20 @@ final class DesignKitTests: XCTestCase {
         XCTAssertEqual(Avatar.initials(for: "  "), "")
     }
 
+    /// A selected row is filled with the accent (iPad sidebar): the initials disc stays visible on it,
+    /// light and dark (before, a bare accent wash with accent initials vanished into the selection).
+    func testAvatarStaysVisibleOnTheAccentSelection() {
+        for scheme in [ColorScheme.light, .dark] {
+            let view = Avatar(name: "Personal agent", baseSize: 40)
+                .padding(8)
+                .background(LiaisonColor.accent)
+            guard let result = RenderHarness.render(view, config: .init(typeSize: .large, scheme: scheme), width: 56)
+            else { return XCTFail("render failed [\(scheme)]") }
+            XCTAssertGreaterThan(
+                RenderHarness.distinctColors(result.image), 3, "the avatar disappears on the selection [\(scheme)]")
+        }
+    }
+
     func testAccentMatchesTheWebThemeTokens() {
         func hex(_ color: Color, _ style: UIUserInterfaceStyle) -> UInt32 {
             let resolved = UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: style))

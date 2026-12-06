@@ -96,7 +96,8 @@ final class WalkShotsUITests: XCTestCase {
     }
 
     /// `name=step>step;…`: a step taps an element by identifier (scrolled to when below the
-    /// fold), `type:<id>:<text>` types, `wait:<s>` waits, `shot:<name>` saves the screen part way, and `mail:<id>:<to>:link|code` types
+    /// fold), `type:<id>:<text>` types, `wait:<s>` waits, `shot:<name>` saves the screen part way, `url:<link>` hands
+    /// the app a link, `system:<label>` answers a system prompt, and `mail:<id>:<to>:link|code` types
     /// the newest mail to `<to>`'s link (one carrying `token=`) or six-digit code, read from the
     /// box's mail sink (`WALK_MAIL`, its Mailpit API origin over the tunnel).
     private func runTaps(_ app: XCUIApplication, _ out: String, _ spec: String, mail: String?) {
@@ -110,6 +111,18 @@ final class WalkShotsUITests: XCTestCase {
                 }
                 if step.hasPrefix("shot:") {
                     save(app, out, String(step.dropFirst(5)))
+                    continue
+                }
+                if step.hasPrefix("url:") {
+                    // A link handed to the app by the system (a `liaison://` link from another app).
+                    if let url = URL(string: String(step.dropFirst(4))) { app.open(url) } else { XCTFail("\(parts[0]): bad \(step)") }
+                    continue
+                }
+                if step.hasPrefix("system:") {
+                    // A system prompt over the app ("Open in Liaison?"): its button by label, when the
+                    // system asks at all (a link the app opens itself goes straight through).
+                    let button = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons[String(step.dropFirst(7))]
+                    if button.waitForExistence(timeout: 8) { button.tap() }
                     continue
                 }
                 var id = String(step)
@@ -139,7 +152,9 @@ final class WalkShotsUITests: XCTestCase {
                         Thread.sleep(forTimeInterval: 1)
                     }
                     var swipes = 0
-                    while element.exists && !element.isHittable && swipes < 5 { app.swipeUp(); swipes += 1 }
+                    while element.exists && (!element.isHittable || underTabBar(app, element)) && swipes < 5 {
+                        app.swipeUp(); swipes += 1
+                    }
                     guard element.waitForExistence(timeout: 5) else {
                         XCTFail("\(parts[0]): \(id) went away while scrolling to it")
                         continue
@@ -154,6 +169,16 @@ final class WalkShotsUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 4)
             save(app, out, String(parts[0]))
         }
+    }
+
+    /// A row behind the floating tab bar at the foot of the screen counts as hittable (the bar is
+    /// glass over the list), but a tap there lands on the bar: scroll it clear first.
+    private func underTabBar(_ app: XCUIApplication, _ element: XCUIElement) -> Bool {
+        let bar = app.tabBars.firstMatch
+        guard bar.exists else { return false }
+        let barFrame = bar.frame
+        guard barFrame.minY > app.frame.midY else { return false }
+        return element.frame.midY > barFrame.minY - 8
     }
 
     /// The newest sink mail to `to`: its link carrying `token=` (`link`) or its six-digit code.
