@@ -553,6 +553,8 @@ class WorkspaceModel(
 
         fun destinationOf(item: ListAttentionItemsDataItemsItem): Destination {
             if (item.app == "kernel" && item.entity == "approval_request") return Destination.Approval(item.entityId)
+            // An access request is decided where the approvals are (Grant / Deny), never on the web.
+            if (item.app == "kernel" && item.entity == "scope_request") return Destination.ApprovalsList
             if (item.entity == "thread") return Destination.Thread(item.entityId)
             val threadId = (item.metadata?.get("threadId") as? JsonPrimitive)?.contentOrNull
             if (item.app == "kernel" || item.app == "contacts") {

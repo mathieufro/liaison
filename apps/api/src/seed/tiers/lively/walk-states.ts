@@ -12,7 +12,9 @@
 //   from the account screen during the walk (a re-run provisions it again);
 // - a pending scope request: a support person's agent asked for the ticket
 //   categories, for the admin to decide (their requests list, and the card under
-//   the agent's `request_scope` call in that person's agent chat);
+//   the agent's `request_scope` call in the desk channel: the card shows only to
+//   someone who may grant, so it sits where the admin reads it, not in the
+//   support person's own agent chat);
 // - a pending secret request: the admin's agent asks for an OpenRouter key, the
 //   card under its `request_secret` call in the admin's agent chat (pending for
 //   24 h, like every secret request).
@@ -30,7 +32,7 @@
 // Idempotent: a re-run adopts the people, the pending requests and the messages.
 import { and, eq } from "drizzle-orm"
 import { withSystemDb } from "~/db/privileged"
-import { users } from "~/db/schema/kernel"
+import { threads, users } from "~/db/schema/kernel"
 import { hashToken } from "~/lib/crypto"
 import { env } from "~/lib/env"
 import { enableUserTotp } from "~/modules/auth/totp-enable"
@@ -45,6 +47,7 @@ import { type HistoryMessageSpec, seedThreadHistory } from "~/seed/factories/thr
 import { seedAgentDms } from "~/seed/factories/threads/threads"
 import type { SeedDemoWorldResult } from "../demo/seed-demo"
 import { demoPersonEmail } from "../demo/seed-org"
+import { LIVELY_DESK_CHANNEL_TITLE } from "./activity-plan"
 
 /** The walk's own people, in the world's support role. */
 export const WALK_STATE_PEOPLE = {
@@ -171,7 +174,19 @@ export async function seedLivelyWalkStates(
     if (!id) throw new Error(`walk states: no agent chat for '${key}'`)
     return id
   }
-  const supportDm = await dmOf(support.key, supportActor)
+  // The desk channel the lively activity wrote (everyone sits in it, the admin too).
+  const [desk] = await withSystemDb("seed-walk-states:desk", (tx) =>
+    tx
+      .select({ id: threads.id })
+      .from(threads)
+      .where(and(eq(threads.orgId, world.orgId), eq(threads.title, LIVELY_DESK_CHANNEL_TITLE)))
+      .limit(1),
+  )
+  if (!desk)
+    throw new Error(
+      `walk states: no '${LIVELY_DESK_CHANNEL_TITLE}' channel (seed the lively activity first)`,
+    )
+  const scopeThread = desk.id
   const adminDm = await dmOf(founder.key, adminActor)
   const agentName = (agentId: string) =>
     org.agents.find((a) => a.agentId === agentId)?.displayName ?? "Liaison"
@@ -185,7 +200,7 @@ export async function seedLivelyWalkStates(
       agentId: support.personalAgentId,
       requestedScopes: [WALK_SCOPE_REQUESTED],
       reason: "To add a ticket category for the new dealer returns.",
-      originatingThreadId: supportDm,
+      originatingThreadId: scopeThread,
     }),
   )
 
@@ -203,14 +218,14 @@ export async function seedLivelyWalkStates(
   const history: HistoryMessageSpec[] = [
     {
       key: "lively:walk:scope-ask",
-      threadId: supportDm,
+      threadId: scopeThread,
       actor: supportActor,
-      body: "Can you add a ticket category for the dealer returns?",
+      body: "Can we get a ticket category for the dealer returns?",
       at: at(25),
     },
     {
       key: "lively:walk:scope-card",
-      threadId: supportDm,
+      threadId: scopeThread,
       actor: supportActor,
       agent: { agentId: support.personalAgentId, displayName: agentName(support.personalAgentId) },
       body: "I can't change ticket categories yet, so I asked for that access. An admin decides.",

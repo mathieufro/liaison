@@ -94,3 +94,5 @@ Every refusal for a missing scope names the scopes and the request route -> apps
 Every other refusal ends with a Way forward sentence -> apps/api/src/modules/permissions/refusal.ts (explainRefusal, ownerOnlyText) ; apps/api/src/modules/apps/execute-tool.ts (executeTool) ; apps/api/src/middleware/error-handler.ts
 A write some other room member cannot see parks for the requester alone -> apps/api/src/modules/apps/execute-tool.ts (taintMemberGapRefusal) ; apps/api/src/modules/agent/scopes/scope-taint.ts (taintWayForward)
 A refusal toast not about a scope ends with its Way forward sentence from details.refusal -> apps/web/src/lib/api-client.ts (forbiddenMessage, wayForwardOf) ; apps/api/src/modules/permissions/refusal.ts (explainRefusal)
+Phone apps: an access request reads in words (the app, then each access) and a personal agent is named for its owner -> apps/api/src/modules/scope-requests/service.ts (buildSummary, agentLabel, listScopeRequests)
+Phone apps: an access request on Home opens the Approvals screen -> apps/native/android/src/main/kotlin/sh/liaison/mobile/app/WorkspaceModel.kt (destinationOf)

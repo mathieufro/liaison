@@ -2,7 +2,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test"
 import { sql } from "~/db"
 import { withRlsContext } from "~/db/rls"
-import { createScopeRequest } from "~/modules/scope-requests/service"
+import { agentLabel, buildSummary, createScopeRequest } from "~/modules/scope-requests/service"
 import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
 
 const ORG = "00000000-0000-0000-0000-0000005d0001"
@@ -232,8 +232,8 @@ describe("a scope request an agent filed", () => {
     expect(event.data.agentName).toBe("Support Desk")
     expect(event.data.agentId).toBe(AGENT)
     // The title is what the attention row prints beside the asker: the
-    // capabilities themselves, not a count of them.
-    expect(event.data.title).toBe("ads:insights:read")
+    // capabilities themselves, in words, not a count of them.
+    expect(event.data.title).toBe("Ads: read insights")
   })
 
   it("falls back to the person's own name when no agent asked", async () => {
@@ -251,5 +251,32 @@ describe("a scope request an agent filed", () => {
         AND payload->>'entity' = 'scope_request' AND payload->>'action' = 'create'`
     expect(event.data.requesterLabel).toBe("SR Svc User")
     expect(event.data.agentName).toBe(null)
+  })
+})
+
+// The phone apps show the summary as it is: identifiers there read
+// "Personal agent asks for access to tickets:categories:admin".
+describe("an access request's summary", () => {
+  it("names the app it asks for and the access in words", () => {
+    expect(buildSummary(["tickets:categories:admin"])).toEqual({
+      title: "Tickets",
+      lines: ["Tickets: manage categories"],
+    })
+  })
+
+  it("names each app once, and the rest by count past three", () => {
+    expect(buildSummary(["mail:send", "mail:read", "tickets:reply"]).title).toBe("Mail, Tickets")
+    expect(buildSummary(["a:x", "b:x", "c:x", "d:x", "e:x"]).title).toMatch(/ and 2 more$/)
+  })
+})
+
+describe("the agent an access request names", () => {
+  it("is the owner's agent for a personal agent, its own name otherwise", () => {
+    expect(agentLabel({ displayName: "Personal agent", kind: "personal" }, "Amina Cherif")).toBe(
+      "Amina Cherif's agent",
+    )
+    expect(agentLabel({ displayName: "Support Desk", kind: "role" }, "Amina Cherif")).toBe(
+      "Support Desk",
+    )
   })
 })

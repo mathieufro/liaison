@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
-import { APP_DISABLED_MESSAGE, APP_RESTRICTED_MESSAGE } from "@liaison/shared"
+import {
+  APP_DISABLED_MESSAGE,
+  APP_RESTRICTED_MESSAGE,
+  appDisplayName,
+  scopeDisplayLabel,
+} from "@liaison/shared"
 import { and, sql as drizzleSql, eq, isNull } from "drizzle-orm"
 import { HTTPException } from "hono/http-exception"
 import type { RlsClient, RlsTx } from "~/db"
@@ -84,13 +89,27 @@ export interface CreateScopeRequestArgs {
  * this surface is the requester's own admin, deciding this very request, not a
  * room artifact that could be diffed for somebody else's grants.
  */
-function buildSummary(requestedScopes: string[]): ScopeRequestSummary {
+/** Up to three accesses by name, the rest by count ("Ads: read insights"). */
+function namedAccess(labels: string[]): string {
   const NAMED = 3
-  const named = requestedScopes.slice(0, NAMED).join(", ")
-  const rest = requestedScopes.length - NAMED
+  const rest = labels.length - NAMED
+  const named = labels.slice(0, NAMED).join(", ")
+  return rest > 0 ? `${named} and ${rest} more` : named
+}
+
+export function buildSummary(requestedScopes: string[]): ScopeRequestSummary {
+  // In words, never identifiers: the native apps show the summary as it is (the
+  // web labels the scopes itself). The title names the app(s) asked for.
+  const NAMED = 3
+  const apps = [
+    ...new Set(requestedScopes.filter((s) => s !== "*").map((s) => s.split(":")[0] ?? s)),
+  ]
+  const names = apps.map((slug) => appDisplayName(slug))
+  const named = names.slice(0, NAMED).join(", ")
+  const rest = names.length - NAMED
   return {
     title: rest > 0 ? `${named} and ${rest} more` : named,
-    lines: requestedScopes,
+    lines: requestedScopes.map((s) => scopeDisplayLabel(s)),
   }
 }
 
@@ -123,13 +142,27 @@ async function readAgentName(
   db: RlsClient | RlsTx,
   orgId: string,
   agentId: string,
+  requesterName: () => Promise<string | null>,
 ): Promise<string | null> {
   const [row] = await db
-    .select({ displayName: agents.displayName })
+    .select({ displayName: agents.displayName, kind: agents.kind })
     .from(agents)
     .where(and(eq(agents.id, agentId), eq(agents.orgId, orgId)))
     .limit(1)
-  return row?.displayName ?? null
+  if (!row) return null
+  return agentLabel(row, await requesterName())
+}
+
+/**
+ * An agent as people read it, the approvals' rule: a personal agent is
+ * "{owner}'s agent" (every member's is called "Personal agent"), any other
+ * agent its own name.
+ */
+export function agentLabel(
+  agent: { displayName: string; kind: string },
+  ownerName: string | null,
+): string {
+  return agent.kind === "personal" ? `${ownerName ?? "User"}'s agent` : agent.displayName
 }
 
 /**
@@ -262,7 +295,11 @@ export async function createScopeRequest(db: RlsClient | RlsTx, args: CreateScop
   // WHO asked, resolved here rather than left to the attention layer's actor
   // lookup: that lookup reads `kernel.users`, and an agent turn's actor is the
   // human whose turn it was, so an agent request rendered as "Someone".
-  const agentName = args.agentId ? await readAgentName(db, args.orgId, args.agentId) : null
+  const agentName = args.agentId
+    ? await readAgentName(db, args.orgId, args.agentId, () =>
+        readRequesterName(db, args.requestedBy),
+      )
+    : null
   const requesterLabel = agentName ?? (await readRequesterName(db, args.requestedBy)) ?? "Someone"
   await db.queueEvent({
     app: "kernel",
@@ -273,7 +310,8 @@ export async function createScopeRequest(db: RlsClient | RlsTx, args: CreateScop
     actorId: args.requestedBy,
     actorType: args.requestedByType,
     data: {
-      title: summary.title,
+      // The attention row prints it beside the asker: the access itself, in words.
+      title: namedAccess(summary.lines),
       lines: summary.lines,
       status: "pending",
       requesterLabel,
@@ -311,7 +349,8 @@ export async function listScopeRequests(db: RlsClient, args: ListScopeRequestsAr
       requestedByName: requester.name,
       requestedByType: scopeRequests.requestedByType,
       agentId: scopeRequests.agentId,
-      agentName: agents.displayName,
+      agentDisplayName: agents.displayName,
+      agentKind: agents.kind,
       targetUserId: scopeRequests.targetUserId,
       requestedScopes: scopeRequests.requestedScopes,
       grantedScopes: scopeRequests.grantedScopes,
@@ -330,7 +369,15 @@ export async function listScopeRequests(db: RlsClient, args: ListScopeRequestsAr
     .where(conditions.length ? and(...conditions) : undefined)
     .orderBy(drizzleSql`${scopeRequests.createdAt} DESC`)
 
-  return rows
+  // Rows written before the summary was in words read the same as new ones.
+  return rows.map(({ agentDisplayName, agentKind, ...row }) => ({
+    ...row,
+    agentName:
+      agentDisplayName != null && agentKind != null
+        ? agentLabel({ displayName: agentDisplayName, kind: agentKind }, row.requestedByName)
+        : null,
+    summary: buildSummary(row.requestedScopes ?? []),
+  }))
 }
 
 export async function getScopeRequest(db: RlsClient, requestId: string) {

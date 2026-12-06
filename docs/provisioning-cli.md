@@ -365,7 +365,8 @@ liaison erase-user <userId>
   (`walk-two-step@...`, the authenticator secret and recovery codes are in
   `apps/api/src/seed/tiers/lively/walk-states.ts`), a throwaway member to
   delete (`walk-throwaway@...`), a pending scope request from a support
-  person's agent for an admin to decide, and a pending secret request (an
+  person's agent for an admin to decide (its card in the desk channel, where
+  the admin sees it), and a pending secret request (an
   OpenRouter key) in the admin's chat with their agent. It needs `--passwords`
   or `--passwords-env`, and is refused on a public demo instance and on a
   production server that is not declared private (`LIAISON_PRIVATE_DEMO_BOX`).

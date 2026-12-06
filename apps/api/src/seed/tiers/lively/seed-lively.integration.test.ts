@@ -470,6 +470,20 @@ describe("the lively tier", () => {
     ).map((r) => r.id)
     expect(cards.sort()).toEqual([walk.scopeRequestId, walk.secretRequestId].sort())
 
+    // The scope card shows only to someone who may grant: it sits in a thread the admin reads.
+    const [scopeSeat] = rowsOf(
+      await withSystemDb("lively-test-walk-scope-seat", (tx) =>
+        tx.execute(
+          sql`SELECT count(*)::int AS n
+              FROM kernel.messages m
+              JOIN kernel.thread_participants p ON p.thread_id = m.thread_id
+              WHERE m.org_id = ${world.orgId}::uuid AND m.metadata->>'seedKey' = 'lively:walk:scope-card'
+                AND p.user_id = ${world.org.adminUserId}::uuid`,
+        ),
+      ),
+    )
+    expect(Number(scopeSeat?.n)).toBe(1)
+
     // A re-run adopts all of it.
     const again = await seedLivelyWalkStates(ctx, world, { password: "Lively-Walk-1!" })
     expect(again).toEqual(walk)

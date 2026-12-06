@@ -71,6 +71,17 @@ class SecretCardUiTest {
     private fun waitForTag(tag: String) = compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
 
     @Test
+    fun aModelKeyCardNamesTheProviderByItsOwnName() {
+        val w = DeskWorld().also { worlds += it }
+        val byok = AgentFixtures.secretJson("s1", kind = "byok")
+            .replace("""{"app":"Google Calendar","connection":"default"}""", """{"provider":"openrouter"}""")
+        w.server.ok("/api/secret-requests/s1", """{"data":$byok}""")
+        show(w)
+        compose.onNodeWithText("OpenRouter API key").assertExists()
+        compose.onAllNodesWithText("Openrouter API key").assertCountEquals(0)
+    }
+
+    @Test
     fun saveSubmitsOnceThroughTheCardsOwnRouteAndClearsTheValue() {
         val w = world()
         val calls = AtomicInteger()
