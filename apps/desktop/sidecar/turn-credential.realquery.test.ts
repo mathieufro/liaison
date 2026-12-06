@@ -21,16 +21,7 @@ import { type SDKUserMessage, query as sdkQuery } from "@anthropic-ai/claude-age
 import { startFakeLiaison } from "./fake-liaison-mcp"
 import { runMain, type SessionRunner, type SidecarConfig } from "./index"
 import { headersHelperCommand, jwtExpiryMs } from "./mcp-token"
-
-function signedIn(): boolean {
-  if (process.platform !== "darwin") return false
-  try {
-    const status = Bun.spawnSync(["claude", "auth", "status"], { stdout: "pipe", stderr: "pipe" })
-    return (JSON.parse(status.stdout.toString()) as { loggedIn?: boolean }).loggedIn === true
-  } catch {
-    return false
-  }
-}
+import { signedIn } from "./realquery-gate"
 
 const BUNDLED = path.join(
   import.meta.dir,

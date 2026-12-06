@@ -29,18 +29,8 @@ import {
   type NodeSessionCommand,
 } from "../../../packages/shared/src/node-session-protocol"
 import { AsyncQueue } from "./index"
+import { signedIn } from "./realquery-gate"
 import { type QueryFn, runUnattended, type UnattendedJob } from "./unattended"
-
-function signedIn(): boolean {
-  if (process.platform !== "darwin") return false
-  try {
-    // No claude on PATH throws here: skipped, never failed.
-    const status = Bun.spawnSync(["claude", "auth", "status"], { stdout: "pipe", stderr: "pipe" })
-    return (JSON.parse(status.stdout.toString()) as { loggedIn?: boolean }).loggedIn === true
-  } catch {
-    return false
-  }
-}
 
 /** This Mac's installed Claude Code: the `claude` on PATH, its link resolved. */
 const onPath = Bun.which("claude")

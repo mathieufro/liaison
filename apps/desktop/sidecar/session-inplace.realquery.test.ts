@@ -45,18 +45,9 @@ import {
   query as sdkQuery,
 } from "@anthropic-ai/claude-agent-sdk"
 import { AsyncQueue, userMessage } from "./index"
+import { signedIn } from "./realquery-gate"
 import { OWNER_SESSION_ENTRYPOINT, prepareSessionConfig } from "./session-config"
 import { runUnattended, type UnattendedJob } from "./unattended"
-
-function signedIn(): boolean {
-  if (process.platform !== "darwin") return false
-  try {
-    const status = Bun.spawnSync(["claude", "auth", "status"], { stdout: "pipe", stderr: "pipe" })
-    return (JSON.parse(status.stdout.toString()) as { loggedIn?: boolean }).loggedIn === true
-  } catch {
-    return false
-  }
-}
 
 const BUNDLED = path.join(
   import.meta.dir,

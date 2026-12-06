@@ -36,18 +36,9 @@ import {
 } from "../../../packages/shared/src/node-session-protocol"
 import { appDataDir, realClaudeConfigDir } from "./config-isolation"
 import { AsyncQueue } from "./index"
+import { signedIn } from "./realquery-gate"
 import { sessionConfigDir } from "./session-config"
 import { type QueryFn, runUnattended, type UnattendedJob } from "./unattended"
-
-function signedIn(): boolean {
-  if (process.platform !== "darwin") return false
-  const status = Bun.spawnSync(["claude", "auth", "status"], { stdout: "pipe", stderr: "pipe" })
-  try {
-    return (JSON.parse(status.stdout.toString()) as { loggedIn?: boolean }).loggedIn === true
-  } catch {
-    return false
-  }
-}
 
 const BUNDLED = path.join(
   import.meta.dir,
