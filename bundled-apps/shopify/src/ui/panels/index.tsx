@@ -34,6 +34,7 @@ import {
   StatusPill,
   useShopDomain,
 } from "../primitives"
+import { firstText, flattenHit, moneyOf, tagList } from "./hit"
 import { type DetailEntity, renderDetailUrl, shopSubdomain } from "./url-template"
 
 interface BasePanelProps {
@@ -116,8 +117,11 @@ function usePanelData(
   props: BasePanelProps,
   extraArgs: Record<string, unknown> = {},
 ) {
+  // The read tools answer a normalized hit; the panels read it flat (hit.ts).
   const [data] = app.createResource<Record<string, unknown>>(() =>
-    app.invokeTool<Record<string, unknown>>(toolName, { id: props.id, ...extraArgs }),
+    app
+      .invokeTool<Record<string, unknown>>(toolName, { id: props.id, ...extraArgs })
+      .then(flattenHit),
   )
   return data
 }
@@ -144,6 +148,7 @@ interface CustomerOrderRow {
   name?: string
   totalPrice?: { amount?: string; currencyCode?: string }
   market?: string | null
+  items?: Array<{ title?: string; quantity?: number }>
 }
 
 export const CustomerPanel: Component<BasePanelProps> = (props) => {
@@ -154,15 +159,15 @@ export const CustomerPanel: Component<BasePanelProps> = (props) => {
       <Show when={data()} fallback={<PanelLoading testid="customer-panel-loading" />}>
         {(_d) => {
           const d = _d() as Record<string, unknown>
-          const orders = (d.orders as CustomerOrderRow[] | undefined) ?? []
-          const tags = ((d.tags as string | undefined) ?? "")
-            .split(",")
-            .map((t) => t.trim())
-            .filter(Boolean)
+          const orders =
+            (d.orders as CustomerOrderRow[] | undefined) ??
+            (d.recentOrders as CustomerOrderRow[] | undefined) ??
+            []
+          const tags = tagList(d.tags)
           return (
             <>
               <PanelHeader
-                title={(d.displayName as string) ?? (d.email as string) ?? `Customer ${props.id}`}
+                title={firstText(d.title, d.displayName, d.email) ?? `Customer ${props.id}`}
                 subtitle={d.email ? String(d.email) : null}
                 market={(d.market as string | null | undefined) ?? null}
                 currency={(d.currency as string | null | undefined) ?? null}
@@ -198,6 +203,11 @@ export const CustomerPanel: Component<BasePanelProps> = (props) => {
                             <p class="truncate font-mono text-text">{o.name ?? o.id}</p>
                             <Show when={o.market}>
                               <p class="mt-0.5 text-[11px] text-text-tertiary">{o.market}</p>
+                            </Show>
+                            <Show when={(o.items?.length ?? 0) > 0}>
+                              <p class="mt-0.5 truncate text-[11px] text-text-tertiary">
+                                {(o.items ?? []).map((i) => `${i.quantity ?? 1} × ${i.title ?? "Item"}`).join(", ")}
+                              </p>
                             </Show>
                           </div>
                           <Show when={o.totalPrice?.amount}>
@@ -343,13 +353,13 @@ export const DraftOrderPanel: Component<BasePanelProps> = (props) => {
         {(_d) => {
           const d = _d() as Record<string, unknown>
           const lineItems = (d.lineItems as OrderLineItem[] | undefined) ?? []
-          const total = d.totalPrice as { amount?: string; currencyCode?: string } | undefined
+          const total = moneyOf(d.totalPrice ?? d.totalAmount, d.currency)
           return (
             <>
               <PanelHeader
-                title={`Draft ${(d.name as string) ?? `#${props.id}`}`}
+                title={`Draft ${firstText(d.title, d.name) ?? `#${props.id}`}`}
                 market={(d.market as string | null | undefined) ?? null}
-                currency={total?.currencyCode ?? null}
+                currency={total?.currencyCode ?? (d.currency as string | null | undefined) ?? null}
                 status={(d.status as string | undefined) ?? null}
               />
 
@@ -486,7 +496,8 @@ interface RefundLine {
 }
 
 export const RefundPanel: Component<RefundPanelProps> = (props) => {
-  const data = usePanelData("refunds_get", props, { orderId: props.orderId })
+  // refunds_get takes the refund's id alone (the order is in its answer).
+  const data = usePanelData("refunds_get", props)
   const shop = useResolvedShop(props)
   return (
     <PanelShell testid="refund-panel">
@@ -495,12 +506,13 @@ export const RefundPanel: Component<RefundPanelProps> = (props) => {
           const d = _d() as Record<string, unknown>
           const txns = (d.transactions as RefundTransaction[] | undefined) ?? []
           const lines = (d.refundLineItems as RefundLine[] | undefined) ?? []
-          const total = d.totalPrice as { amount?: string; currencyCode?: string } | undefined
+          const total = moneyOf(d.totalPrice ?? d.totalRefunded, d.currency)
+          const orderName = firstText(d.title)
           return (
             <>
               <PanelHeader
-                title={`Refund ${props.id}`}
-                subtitle={props.orderId ? `on order ${props.orderId}` : null}
+                title={orderName ? `Refund on order ${orderName}` : `Refund ${props.id}`}
+                subtitle={!orderName && props.orderId ? `on order ${props.orderId}` : null}
                 market={(d.market as string | null | undefined) ?? null}
                 currency={total?.currencyCode ?? null}
               />
@@ -605,7 +617,7 @@ export const MarketPanel: Component<BasePanelProps> = (props) => {
           return (
             <>
               <PanelHeader
-                title={(d.name as string) ?? `Market ${props.id}`}
+                title={firstText(d.title, d.name) ?? `Market ${props.id}`}
                 currency={(d.currency as string | null | undefined) ?? null}
                 status={(d.enabled as boolean | undefined) === false ? "disabled" : "active"}
               />

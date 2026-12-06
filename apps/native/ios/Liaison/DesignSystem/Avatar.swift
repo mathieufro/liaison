@@ -43,6 +43,9 @@ struct Avatar: View {
             image.resizable().scaledToFill()
         } else {
             ZStack {
+                // An opaque disc under the wash: on a selected row (the accent fill) a bare wash and
+                // accent initials would vanish into the selection.
+                Color(uiColor: .systemBackground)
                 LiaisonColor.accentWash
                 Text(verbatim: Self.initials(for: name))
                     .font(.system(size: size * 0.38, weight: .semibold, design: .rounded))
