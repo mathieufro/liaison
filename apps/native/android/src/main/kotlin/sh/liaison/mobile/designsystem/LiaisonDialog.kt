@@ -6,7 +6,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.window.DialogProperties
+
+/**
+ * A dialog, sheet or menu is a window of its own: the app root's `testTagsAsResourceId` does not
+ * reach it, so its test tags would be invisible to UI Automator (walks, the Play pre-launch report,
+ * accessibility scanners). Every wrapper below sets it again on its window's content.
+ */
+internal fun Modifier.windowTags(): Modifier = semantics { testTagsAsResourceId = true }
 
 /** True while the app lock covers the app: nothing of the workspace may show (S19, P2A-11). */
 val LocalAppLocked = compositionLocalOf { false }
@@ -32,7 +41,7 @@ fun LiaisonAlertDialog(
     AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = confirmButton,
-        modifier = modifier,
+        modifier = modifier.windowTags(),
         dismissButton = dismissButton,
         title = title,
         text = text,
@@ -69,7 +78,7 @@ fun LiaisonDatePickerDialog(
                 androidx.compose.material3.Text(dismissLabel)
             }
         },
-        modifier = Modifier.testTag(testTag),
+        modifier = Modifier.windowTags().testTag(testTag),
     ) { androidx.compose.material3.DatePicker(state = state) }
 }
 
@@ -85,7 +94,7 @@ fun LiaisonBottomSheet(
     androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        modifier = modifier,
+        modifier = modifier.windowTags(),
         content = content,
     )
 }
@@ -98,7 +107,7 @@ fun LiaisonDropdownMenu(
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     if (LocalAppLocked.current) return
-    androidx.compose.material3.DropdownMenu(expanded = expanded, onDismissRequest = onDismissRequest, content = content)
+    androidx.compose.material3.DropdownMenu(expanded = expanded, onDismissRequest = onDismissRequest, modifier = Modifier.windowTags(), content = content)
 }
 
 /**
@@ -114,6 +123,5 @@ fun LiaisonFullScreenDialog(
     androidx.compose.ui.window.Dialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-        content = content,
-    )
+    ) { androidx.compose.foundation.layout.Box(Modifier.windowTags()) { content() } }
 }
