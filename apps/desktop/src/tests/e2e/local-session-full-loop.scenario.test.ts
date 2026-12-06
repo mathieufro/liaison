@@ -39,7 +39,7 @@ import { describe, expect, it } from "bun:test"
 import { mkdtempSync, readFileSync, statSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { buildOne } from "../../../sidecar/build"
+import { compiledSidecar } from "../../../prepare-sidecar"
 import {
   composeAgentDefinitionText,
   fetchAgentDefinition,
@@ -204,7 +204,7 @@ describe.skipIf(!live)("local session full loop", () => {
       }),
     )
 
-    const binary = buildOne("bun-darwin-arm64")
+    const binary = compiledSidecar("bun-darwin-arm64")
     const produced = path.join(workDir, PRODUCED_FILE)
     const run = await runSession({
       binary,

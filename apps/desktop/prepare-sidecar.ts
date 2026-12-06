@@ -37,6 +37,7 @@ import {
   platformCliPackage,
   platformCliSpecifier,
   type Target,
+  writeAtelierEmbed,
 } from "./sidecar/build"
 
 const BINARIES = path.join(import.meta.dir, "src-tauri", "binaries")
@@ -165,6 +166,10 @@ export function sidecarSourceHash(
   options: { root?: string; lockfile?: string } = {},
 ): string {
   const root = options.root ?? SIDECAR_DIR
+  // The compile generates vendor/atelier.embed.gen.ts, one of the inputs walked below. Written
+  // first (unchanged when it is current), so a fresh checkout's hash is the one the compile ends
+  // with: hashed before it existed, the first binary was stamped stale and compiled again.
+  if (root === SIDECAR_DIR) writeAtelierEmbed()
   const hash = new Bun.CryptoHasher("sha256")
   hash.update(`schema ${STAMP_SCHEMA}\ntarget ${target}\nbun ${Bun.version}\n`)
   hash.update(`sdk ${installedVersion("@anthropic-ai/claude-agent-sdk", root)}\n`)
@@ -234,6 +239,22 @@ function compiledFor(target: Target, hash: string, options: Resolved): string {
   const built = options.compile(target)
   writeStamp(built, hash)
   return built
+}
+
+/**
+ * The compiled sidecar for [target] in `sidecar/dist`, compiled only when the binary there was
+ * not built from exactly these sources. Every test that runs the real binary takes it from here,
+ * so a test run compiles it once: a compile holds about 2.5 GB beside the test process, and three
+ * of them in one `bun test` run took the desktop suite over its memory budget.
+ */
+export function compiledSidecar(target: Target): string {
+  return compiledFor(target, sidecarSourceHash(target), {
+    force: false,
+    binaries: BINARIES,
+    dist: DIST,
+    compile: buildOne,
+    hashFor: (t) => sidecarSourceHash(t),
+  })
 }
 
 function prepareThin(rustTriple: string, options: Resolved): string {

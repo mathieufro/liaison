@@ -9,7 +9,7 @@ import { describe, expect, it } from "bun:test"
 import { mkdtempSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { buildOne } from "./build"
+import { compiledSidecar } from "../prepare-sidecar"
 import { runSidecar, sidecarEnvironment } from "./integration-harness"
 
 const env = sidecarEnvironment()
@@ -44,7 +44,7 @@ describe.skipIf(!env)("sidecar auth", () => {
 
   it("completes a turn on the user's own login with no Anthropic key in the environment", async () => {
     const run = await runSidecar({
-      binary: buildOne("bun-darwin-arm64"),
+      binary: compiledSidecar("bun-darwin-arm64"),
       args: ["--mcp-config", configFile(), "--model", live.model, "--permission-mode", "bypass"],
       prompt: "Reply with the single word ready and call no tools.",
       timeoutMs: 180_000,
@@ -72,7 +72,7 @@ describe.skipIf(!env)("sidecar auth", () => {
   it("exits non zero and names the missing credential when the login is gone", async () => {
     // An empty config directory is a machine with no Claude Code login on it.
     const run = await runSidecar({
-      binary: buildOne("bun-darwin-arm64"),
+      binary: compiledSidecar("bun-darwin-arm64"),
       args: ["--mcp-config", configFile(), "--model", live.model, "--permission-mode", "bypass"],
       prompt: "Reply with the single word ready and call no tools.",
       timeoutMs: 180_000,

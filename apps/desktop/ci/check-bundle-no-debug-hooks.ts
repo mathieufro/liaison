@@ -92,23 +92,27 @@ export function scanForDebugHooks(files: string[]): DebugHookFinding[] {
 }
 
 /** Prints the findings and answers whether the bundle is refused. */
-export function reportDebugHooks(findings: DebugHookFinding[], base: string): boolean {
+export function reportDebugHooks(
+  findings: DebugHookFinding[],
+  base: string,
+  log: (line: string) => void = console.log,
+): boolean {
   for (const finding of findings) {
     const name = path.relative(base, finding.file) || path.basename(finding.file)
-    console.log(
+    log(
       `FAIL ${name}: ${finding.count} reference(s) to ${finding.marker}, ` +
         "which only a debug build reads",
     )
   }
   if (findings.length > 0) {
-    console.log(
+    log(
       "A shipped bundle must carry none of the debug only hooks. " +
         "This is a debug build: rebuild without --debug and without " +
         "CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS in the environment.",
     )
     return true
   }
-  console.log("OK: no debug only hook is in the bundle")
+  log("OK: no debug only hook is in the bundle")
   return false
 }
 
