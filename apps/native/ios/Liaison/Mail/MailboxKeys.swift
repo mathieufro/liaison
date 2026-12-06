@@ -300,10 +300,11 @@ struct MailboxSetPasswordSheet: View {
 /// The mailbox security page (web MailboxSecuritySettings): personal-mailbox wording and the
 /// approved claim, the unlock methods with "added {date}" and Remove (a passkey, while a password
 /// remains), Change mailbox password, Add a passkey on this phone (after the mailbox password),
-/// Reset mailbox (on the web, as the row's reset), and what admins and Liaison can still see.
+/// Reset mailbox (the row's native reset sheet; done, the page closes), and what admins and Liaison can still see.
 struct MailboxSecurityScreen: View {
-    @Environment(\.openURL) private var openURL
+    @Environment(\.dismiss) private var dismiss
     let app: AppModel
+    let service: ConnectionsService
     let accountId: String
     let address: String
     @State private var mode = Mode.idle
@@ -312,6 +313,7 @@ struct MailboxSecurityScreen: View {
     @State private var newAgain = ""
     @State private var busy = false
     @State private var notice: String?
+    @State private var resetting = false
 
     enum Mode { case idle, change, addPasskey }
 
@@ -328,6 +330,14 @@ struct MailboxSecurityScreen: View {
         .mailPrivacy(true)
         .accessibilityIdentifier(MailboxKeyIds.security)
         .task { await mailbox?.load() }
+        .sheet(isPresented: $resetting) {
+            MailboxResetSheet(service: service, address: address) {
+                resetting = false
+                // The keyring is gone: this page has nothing left to show (Android pops it too).
+                Task { await mailbox?.load() }
+                dismiss()
+            }
+        }
     }
 
     @ViewBuilder
@@ -400,9 +410,8 @@ struct MailboxSecurityScreen: View {
             }
         }
         Section {
-            Button("kernel.mailboxEncryption.security.resetMailbox", role: .destructive) {
-                if let origin = app.current?.origin, let url = URL(string: "\(origin)/settings/apps/mail?section=accounts") { openURL(url) }
-            }
+            Button("kernel.mailboxEncryption.security.resetMailbox", role: .destructive) { resetting = true }
+                .disabled(busy)
             .accessibilityIdentifier(MailboxKeyIds.securityReset)
         }
         if busy { Section { MailboxWorking() } }
