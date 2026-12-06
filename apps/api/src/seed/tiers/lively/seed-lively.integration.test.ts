@@ -20,6 +20,7 @@ import { seedContext } from "~/seed/context"
 import { actorFor, asUser, rowsOf as typedRows } from "~/seed/factories/people/actors"
 import { installFromDist } from "../../../../test-support/seed/install-dist-apps"
 import { type LivelyActivity, type SeedLivelyResult, seedLivelyWorld } from "./seed-lively"
+import { seedLivelyWalkStates, WALK_SCOPE_REQUESTED, WALK_STATE_PEOPLE } from "./walk-states"
 
 const DB_URL = process.env.DATABASE_URL ?? ""
 const SLUG = `lively-${crypto.randomUUID().slice(0, 8)}`
@@ -90,6 +91,8 @@ async function orgRowCounts(orgId: string): Promise<Record<string, number>> {
 }
 
 let first: SeedLivelyResult
+/** The org the last test left: the walk states are added to it. */
+let latest: SeedLivelyResult
 let counts: Record<string, number>
 const startedAt = new Date(Date.now())
 
@@ -398,6 +401,7 @@ describe("the lively tier", () => {
 
   it("replaces the org with a fresh one on request", async () => {
     const replaced = await seedLivelyWorld({ orgSlug: SLUG, replace: true })
+    latest = replaced
     expect(replaced.replaced).toBe(true)
     expect(replaced.complete).toBe(true)
     expect(replaced.world.orgId).not.toBe(first.world.orgId)
@@ -411,4 +415,63 @@ describe("the lively tier", () => {
     expect(Number(gone?.n)).toBe(0)
     expect(await orgRowCounts(replaced.world.orgId)).toEqual(counts)
   }, 900_000)
+
+  it("adds the walk states on request: two-step person, throwaway, pending scope and secret requests", async () => {
+    const world = latest.world
+    const ctx = seedContext({ orgId: world.orgId, now: new Date(Date.now()) })
+    const walk = await seedLivelyWalkStates(ctx, world, { password: "Lively-Walk-1!" })
+    const [people] = rowsOf(
+      await withSystemDb("lively-test-walk-people", (tx) =>
+        tx.execute(
+          sql`SELECT
+                bool_and(password_hash IS NOT NULL)::boolean AS passwords,
+                count(*) FILTER (WHERE totp_enabled AND totp_secret IS NOT NULL
+                  AND jsonb_array_length(recovery_codes) > 0)::int AS two_step,
+                count(*)::int AS n
+              FROM kernel.users
+              WHERE org_id = ${world.orgId}::uuid AND id IN (${walk.twoStep.userId}::uuid, ${walk.throwaway.userId}::uuid)`,
+        ),
+      ),
+    )
+    expect(Number(people?.n)).toBe(2)
+    expect(people?.passwords).toBe(true)
+    expect(Number(people?.two_step)).toBe(1)
+    expect(walk.twoStep.email.startsWith(`${WALK_STATE_PEOPLE.twoStep.key}@`)).toBe(true)
+
+    const [scope] = rowsOf(
+      await withSystemDb("lively-test-walk-scope", (tx) =>
+        tx.execute(
+          sql`SELECT status, requested_scopes FROM kernel.scope_requests WHERE id = ${walk.scopeRequestId}::uuid`,
+        ),
+      ),
+    )
+    expect(scope?.status).toBe("pending")
+    expect(scope?.requested_scopes).toEqual([WALK_SCOPE_REQUESTED])
+    const [secret] = rowsOf(
+      await withSystemDb("lively-test-walk-secret", (tx) =>
+        tx.execute(
+          sql`SELECT status, kind FROM kernel.secret_requests WHERE id = ${walk.secretRequestId}::uuid`,
+        ),
+      ),
+    )
+    expect(secret?.status).toBe("pending")
+    expect(secret?.kind).toBe("byok")
+
+    // Each card's call is on an agent message, naming its request.
+    const cards = rowsOf(
+      await withSystemDb("lively-test-walk-cards", (tx) =>
+        tx.execute(
+          sql`SELECT metadata->'toolCalls'->0->'result'->>'requestId' AS id
+              FROM kernel.messages
+              WHERE org_id = ${world.orgId}::uuid AND author_type = 'agent'
+                AND metadata->>'seedKey' IN ('lively:walk:scope-card', 'lively:walk:secret-card')`,
+        ),
+      ),
+    ).map((r) => r.id)
+    expect(cards.sort()).toEqual([walk.scopeRequestId, walk.secretRequestId].sort())
+
+    // A re-run adopts all of it.
+    const again = await seedLivelyWalkStates(ctx, world, { password: "Lively-Walk-1!" })
+    expect(again).toEqual(walk)
+  }, 300_000)
 })

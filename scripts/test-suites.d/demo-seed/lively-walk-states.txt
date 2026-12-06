@@ -1,0 +1,2 @@
+# The lively tier's walk states: refused off private test servers, a working two-step secret.
+src/seed/tiers/lively/walk-states.test.ts

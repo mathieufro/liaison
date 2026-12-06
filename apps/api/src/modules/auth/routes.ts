@@ -122,6 +122,7 @@ import {
   TOTP_PERIOD,
   verifyTotpCode,
 } from "~/modules/auth/totp"
+import { enableUserTotp } from "~/modules/auth/totp-enable"
 import { isReservedDemoOrg } from "~/modules/demo/demo-spend"
 import { systemMailLocale } from "~/modules/i18n/recipient-locale"
 import { serverT } from "~/modules/i18n/server-i18n"
@@ -1026,24 +1027,11 @@ auth.post("/totp/confirm", zValidator("json", totpConfirmSchema), async (c) => {
     }
     throw new HTTPException(400, { message: "Invalid TOTP code" })
   }
-  await withPrivilegedDb(c.get("orgId"), "totp-confirm", async (db) => {
-    await db
-      .update(users)
-      .set({
-        totpSecret: encryptSecret(secret, encryptionKey, CryptoContext.totpSecret),
-        totpEnabled: true,
-        recoveryCodes: hashedCodes,
-      })
-      .where(eq(users.id, userId))
-
-    await db.queueEvent({
-      app: "kernel",
-      entity: "auth",
-      action: "totp_enable",
-      orgId: c.get("orgId"),
-      actorId: userId,
-      entityId: userId,
-    })
+  await enableUserTotp({
+    orgId: c.get("orgId"),
+    userId,
+    secret,
+    recoveryCodeHashes: hashedCodes,
   })
   await redis.del(`totp:setup:${userId}`)
 

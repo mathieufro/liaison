@@ -1037,7 +1037,7 @@ export const COMMANDS = [
   {
     name: "seed",
     usage:
-      "liaison seed --tier demo|lively|load|standard [--admin <email>] [--now <instant>] [--only agent-app] [--variant reserved|visitor] [--slug <slug>] [--name <org name>] [--locale <locale>] [--reset|--no-reset] [--passwords <password>|--passwords-env <VAR>] [--replace] [--warehouse] [--no-commerce] [--people <file>] [--search-profile heavy|typical|<fraction>] [--vector-dims <n>] [--orgs <n>] [--prefix <prefix>] [--shape demo] [--volume] [--threads <n>] [--contacts <n>] [--tickets <n>] [--projects <n>] [--no-reindex] [--ttl-hours <hours>] [--concurrency <n>]",
+      "liaison seed --tier demo|lively|load|standard [--admin <email>] [--now <instant>] [--only agent-app] [--variant reserved|visitor] [--slug <slug>] [--name <org name>] [--locale <locale>] [--reset|--no-reset] [--passwords <password>|--passwords-env <VAR>] [--replace] [--warehouse] [--no-commerce] [--walk-states] [--people <file>] [--search-profile heavy|typical|<fraction>] [--vector-dims <n>] [--orgs <n>] [--prefix <prefix>] [--shape demo] [--volume] [--threads <n>] [--contacts <n>] [--tickets <n>] [--projects <n>] [--no-reindex] [--ttl-hours <hours>] [--concurrency <n>]",
     summary:
       "Fill an org from the seed engine. Tier `demo` seeds the Resonant Audio Labs demo world (people, agents, tickets, mail, knowledge, projects, invoices, shipments, routines) into the org `--slug` names, creating it as a demo org; it refuses an existing org that is not one. Tier `lively` seeds the same world with ten people and fourteen days of activity up to now (conversations, chats with agents, tickets that moved, routine and sub agent runs, attention and its delivery log), for private servers; it needs `--slug`, or `--admin` to seed an org that exists already, and `--people` puts your own people in the world's seats; with `--search-profile` it then adds the search volume of a busy team (`heavy`: about 73k search documents, 13k with a vector; `typical`: a quarter of it), with fake vectors and no provider call, and checks the index holds it. Tier `load` seeds `--orgs` disposable demo orgs for a load run (`<prefix><i>`), each marked synthetic with an expiry so the demo reaper deletes them, flagged as load orgs when `LOAD_HARNESS_KEY` is set, and with `--volume` adds thousands of threads, contacts, tickets and projects to each, checks that the org's admin reads every one of them back and re-indexes the org's search; it prints one `[load-seed] result <json>` line. Tier `standard` seeds the QA world the test lanes and the dev server start from (four teammates, channels, contacts, knowledge, tickets, approvals, mail) into the org of the admin `--admin` names, and prints the seeded ids as one JSON line; `--only agent-app` puts its agent-app rows back in an org it already seeded. Exit 0 seeded in full, 1 a layer failed.",
     flags: [
@@ -1114,6 +1114,11 @@ export const COMMANDS = [
       {
         name: "--warehouse",
         summary: "`lively`: also seed the analytics warehouse part (off unless given).",
+      },
+      {
+        name: "--walk-states",
+        summary:
+          "`lively`, private test servers only: also seed the states a walk of every screen needs: a person with two-step sign-in on, a throwaway member to delete, a pending scope request and a pending secret request. Needs `--passwords` or `--passwords-env`; refused on a public demo server and on a production server not declared private (`LIAISON_PRIVATE_DEMO_BOX`).",
       },
       {
         name: "--search-profile",

@@ -193,3 +193,13 @@ regexes = [
   '''^xp3PmkehxlBDzrhtHeye0tp4TzafeUpGYf\+W39Wuq\+47s9F2w/S60Q==$''',
   '''^zRXoyqMsXKfc0o4qRgPnxTjMdfMq8lVEhnS6n3y7UPM=$''',
 ]
+
+[[allowlists]]
+description = "Lively seed walk states: the authenticator secret of a test person seeded only on private test servers (refused on public demo and production), published on purpose so a walk can sign in; never a credential"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''(^|/)apps/api/src/seed/tiers/lively/walk-states\.ts$''']
+regexTarget = "secret"
+regexes = [
+  '''^KRSXG5CTMVRXEZLUJFXFIZLTORJWKZLE$''',
+]
