@@ -404,6 +404,10 @@ final class ContactsRoutingTests: XCTestCase {
         XCTAssertEqual(DetailRoute.of(DetailTarget(app: "kernel", entity: "company", entityId: "co-1")), .screen(.company(id: "co-1")))
         XCTAssertEqual(DetailRoute.of(DetailTarget(app: "shopify", entity: "order", entityId: "gid://shopify/Order/1")), .later)
         XCTAssertEqual(DetailRoute.of(DetailTarget(app: "invoicing", entity: "document", entityId: "d-1")), .later)
+        // What this version cannot show opens on the web (P8 walk: a Shopify order link had no way on).
+        XCTAssertEqual(DetailTarget(app: "shopify", entity: "order", entityId: "gid://shopify/Order/1").webPath,
+                       "/detail/shopify/order/gid:%2F%2Fshopify%2FOrder%2F1")
+        XCTAssertEqual(DetailTarget(app: "invoicing", entity: "document", entityId: "d-1").webPath, "/detail/invoicing/document/d-1")
     }
 
     func testATimelineLineOpensThroughTheDispatcher() {

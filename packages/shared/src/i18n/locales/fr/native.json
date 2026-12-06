@@ -687,10 +687,6 @@
     "wrongCode": "Ce code n'est pas le bon. Vérifiez l'e-mail et réessayez.",
     "yourTurn": "{{org}} : à vous de signer ce document."
   },
-  "detail": {
-    "laterMessage": "Cette version de l'application ne peut pas encore l'afficher. Il s'ouvrira dans une prochaine version, ou dès maintenant sur le web et l'application de bureau.",
-    "laterTitle": "S'ouvre dans une prochaine version"
-  },
   "appSettings": {
     "title": "Réglages des apps",
     "intro": "Les réglages de chaque app que vous utilisez, et ceux que vous gérez pour l'espace de travail.",

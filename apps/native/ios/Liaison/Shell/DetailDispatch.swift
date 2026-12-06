@@ -8,6 +8,13 @@ struct DetailTarget: Equatable, Sendable {
     let entity: String
     let entityId: String
     var orderId: String? = nil
+
+    /// The same entity's web link: where Open in browser goes when this version cannot show it
+    /// (the web resolves an external-only entity, a Shopify order, to the store's own page).
+    var webPath: String {
+        let id = entityId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))) ?? entityId
+        return "/detail/\(app)/\(entity)/\(id)"
+    }
 }
 
 /// Where a detail target opens: an in-tree entity on its own native screen, an add-on's entity
@@ -41,10 +48,9 @@ struct DetailDispatchScreen: View {
             AddOnViewHost(app: model, resolve: { dir in
                 dir.detail(app: target.app, entity: target.entity, id: target.entityId, orderId: target.orderId)
             }) {
-                EmptyState(
-                    title: "native.detail.laterTitle", systemImage: "square.stack",
-                    message: "native.detail.laterMessage", id: "detail-later")
-                    .navigationBarTitleDisplayMode(.inline)
+                // Never a screen that opens nothing (Android's rule too): the item opens on the web
+                // meanwhile. P8 walk: a Shopify order link said "Opens in a later version", no way on.
+                ElsewhereScreen(model: model, webPath: target.webPath)
             }
         }
     }
