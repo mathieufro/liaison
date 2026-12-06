@@ -473,8 +473,8 @@ private fun InviteSheet(onDismiss: () -> Unit, onSend: (String, String) -> Unit)
     LiaisonBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag(ContactsTags.PORTAL_INVITE_SHEET)) {
         SectionTitle(stringResource(R.string.portal_staff_invite))
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(name, { name = it.take(200) }, label = { Text(stringResource(R.string.portal_staff_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(email, { email = it.take(320) }, label = { Text(stringResource(R.string.portal_staff_email)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(name, { name = it.take(200) }, label = { Text(stringResource(R.string.portal_staff_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag(ContactsTags.PORTAL_INVITE_NAME))
+            OutlinedTextField(email, { email = it.take(320) }, label = { Text(stringResource(R.string.portal_staff_email)) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag(ContactsTags.PORTAL_INVITE_EMAIL))
             PrimaryButton(
                 stringResource(R.string.portal_staff_inviteSend),
                 onClick = { onSend(name, email) },
