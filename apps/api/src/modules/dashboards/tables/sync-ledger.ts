@@ -2093,25 +2093,25 @@ export async function sweepDueSyncRows(): Promise<number> {
   const due = await sweepSkippingMoving((notMoving) =>
     withSystemDb("table-sync-sweep", (db) =>
       db
-      .select({
-        orgId: dashboardTableSyncLedger.orgId,
-        ruleId: dashboardTableSyncLedger.ruleId,
-        rowId: dashboardTableSyncLedger.rowId,
-      })
-      .from(dashboardTableSyncLedger)
-      .where(
-        and(
-          eq(dashboardTableSyncLedger.itemRef, ROW_ENTRY),
-          isNotNull(dashboardTableSyncLedger.nextAttemptAt),
-          lte(dashboardTableSyncLedger.nextAttemptAt, sql`now()`),
-          or(
-            isNull(dashboardTableSyncLedger.leaseUntil),
-            lt(dashboardTableSyncLedger.leaseUntil, sql`now()`),
+        .select({
+          orgId: dashboardTableSyncLedger.orgId,
+          ruleId: dashboardTableSyncLedger.ruleId,
+          rowId: dashboardTableSyncLedger.rowId,
+        })
+        .from(dashboardTableSyncLedger)
+        .where(
+          and(
+            eq(dashboardTableSyncLedger.itemRef, ROW_ENTRY),
+            isNotNull(dashboardTableSyncLedger.nextAttemptAt),
+            lte(dashboardTableSyncLedger.nextAttemptAt, sql`now()`),
+            or(
+              isNull(dashboardTableSyncLedger.leaseUntil),
+              lt(dashboardTableSyncLedger.leaseUntil, sql`now()`),
+            ),
+            notMoving(dashboardTableSyncLedger.orgId),
           ),
-          notMoving(dashboardTableSyncLedger.orgId),
-        ),
-      )
-      .limit(500),
+        )
+        .limit(500),
     ),
   )
   for (const d of due) await kickSyncJob(d.orgId, d.ruleId, d.rowId)
