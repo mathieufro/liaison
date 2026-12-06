@@ -15,8 +15,8 @@ import { describe, expect, it } from "bun:test"
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
+import { compiledSidecar } from "../prepare-sidecar"
 import {
-  buildOne,
   ENTRIES,
   hostTarget,
   platformCliFile,
@@ -66,7 +66,7 @@ describe("bunfs CLI resolution", () => {
   })
 
   it("resolves the CLI to a real path when run from an arbitrary cwd", async () => {
-    const binary = buildOne(HOST_TARGET)
+    const binary = compiledSidecar(HOST_TARGET)
     const dir = mkdtempSync(path.join(tmpdir(), "sidecar-bunfs-"))
     const config = path.join(dir, "mcp.json")
     writeFileSync(

@@ -10,7 +10,7 @@
 import { describe, expect, it } from "bun:test"
 import { readFileSync, writeFileSync } from "node:fs"
 import path from "node:path"
-import { buildOne } from "./build"
+import { compiledSidecar } from "../prepare-sidecar"
 import { runSidecar, sidecarEnvironment } from "./integration-harness"
 
 const env = sidecarEnvironment()
@@ -18,7 +18,7 @@ const env = sidecarEnvironment()
 describe.skipIf(!env)("liaison MCP passthrough", () => {
   it("surfaces the gateway's whole tool catalog to a haiku turn", async () => {
     const live = env as NonNullable<typeof env>
-    const binary = buildOne("bun-darwin-arm64")
+    const binary = compiledSidecar("bun-darwin-arm64")
     const config = path.join(live.workDir, "mcp.json")
     writeFileSync(
       config,

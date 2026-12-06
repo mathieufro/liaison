@@ -17,7 +17,8 @@ import { describe, expect, it } from "bun:test"
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { buildOne, hostTarget, vendoredPayloads } from "./build"
+import { compiledSidecar } from "../prepare-sidecar"
+import { hostTarget, vendoredPayloads } from "./build"
 import {
   type BuildPrefix,
   buildRootPrefixes,
@@ -49,7 +50,7 @@ function foreignHomeIn(files: string[]): string | null {
 describe("vendored payload attribution", () => {
   it("does not blame this build for a path baked into the Bun runtime or the CLI", () => {
     const target = hostTarget()
-    const outfile = buildOne(target)
+    const outfile = compiledSidecar(target)
     const payloads = vendoredPayloads(target)
     expect(payloads.length).toBeGreaterThan(0)
 
