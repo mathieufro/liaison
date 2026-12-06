@@ -88,7 +88,7 @@ describe("SecretRequestToolCard", () => {
     expect(key.type).toBe("password")
     expect(key.autocomplete).toBe("new-password")
     expect(screen.getByTestId("secret-request-destination-provider")).toHaveTextContent(
-      "openrouter",
+      "OpenRouter",
     )
     expect(screen.getByTestId("secret-request-save")).toBeInTheDocument()
     expect(screen.getByTestId("secret-request-cancel")).toBeInTheDocument()
