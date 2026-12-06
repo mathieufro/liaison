@@ -330,6 +330,9 @@ export const TEST_MAP: { glob: string; suites: string[] }[] = [
   { glob: "apps/api/Dockerfile", suites: ["guards"] },
 
   // Desktop shell, demo seeder, and the compose files the root suite validates.
+  // The desktop scenarios run under `bun test` only (desktop-ui's vitest config excludes
+  // src/tests/**, so a scenario file handed to it finds no test and fails the run).
+  { glob: "apps/desktop/src/tests/**", suites: ["desktop"] },
   { glob: "apps/desktop/**", suites: ["desktop", "desktop-ui"] },
   { glob: "apps/mobile/**", suites: ["mobile"] },
   // The native apps (Gradle + Xcode, no package.json): the Swift app alone runs the
