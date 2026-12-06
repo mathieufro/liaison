@@ -95,7 +95,7 @@ liaison mailbox verify-attachment --file-id <kernel.files id>
 liaison mailbox purge --user <uuid> --org <uuid> [--execute --confirm <same user uuid>]
 liaison files purge-deleted-message-attachments [--org <uuid>] [--dry-run]
 liaison knowledge links-backfill [--org <uuid>] [--dry-run]
-liaison seed --tier demo|lively|load|standard [--admin <email>] [--now <instant>] [--only agent-app] [--variant reserved|visitor] [--slug <slug>] [--name <org name>] [--locale <locale>] [--reset|--no-reset] [--passwords <password>|--passwords-env <VAR>] [--replace] [--warehouse] [--no-commerce] [--people <file>] [--orgs <n>] [--prefix <prefix>] [--shape demo] [--volume] [--threads <n>] [--contacts <n>] [--tickets <n>] [--projects <n>] [--no-reindex] [--ttl-hours <hours>] [--concurrency <n>]
+liaison seed --tier demo|lively|load|standard [--admin <email>] [--now <instant>] [--only agent-app] [--variant reserved|visitor] [--slug <slug>] [--name <org name>] [--locale <locale>] [--reset|--no-reset] [--passwords <password>|--passwords-env <VAR>] [--replace] [--warehouse] [--no-commerce] [--walk-states] [--people <file>] [--orgs <n>] [--prefix <prefix>] [--shape demo] [--volume] [--threads <n>] [--contacts <n>] [--tickets <n>] [--projects <n>] [--no-reindex] [--ttl-hours <hours>] [--concurrency <n>]
 liaison keys rotate --family encryption|byok --from-env <VAR> --to-env <VAR> [--execute] [--skip-undecryptable]
 liaison erase-user <userId>
 ```
@@ -359,6 +359,18 @@ liaison erase-user <userId>
   password and roles, and is given the seat's role as well. `--no-commerce`
   leaves out the shop, invoices, carrier and books, for an org without the
   commerce apps installed.
+- **`seed --tier lively ... --walk-states`**: for a private test server,
+  also seeds the states a walk through every screen needs and ordinary
+  activity never leaves: a person with two-step sign-in on
+  (`walk-two-step@...`, the authenticator secret and recovery codes are in
+  `apps/api/src/seed/tiers/lively/walk-states.ts`), a throwaway member to
+  delete (`walk-throwaway@...`), a pending scope request from a support
+  person's agent for an admin to decide, and a pending secret request (an
+  OpenRouter key) in the admin's chat with their agent. It needs `--passwords`
+  or `--passwords-env`, and is refused on a public demo instance and on a
+  production server that is not declared private (`LIAISON_PRIVATE_DEMO_BOX`).
+  The apps' "Update required" screen is not seed data: start the server with
+  `LIAISON_MIN_CLIENT_IOS` / `LIAISON_MIN_CLIENT_ANDROID` above the app's version.
 - **`seed --tier lively ... --search-profile heavy|typical|<fraction>`**: adds
   the data of a busy team to the seeded org, to measure a server at the size
   real workspaces reach. `heavy` is a team of four after about five months:

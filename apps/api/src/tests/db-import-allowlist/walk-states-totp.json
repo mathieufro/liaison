@@ -1,0 +1,6 @@
+{
+  "privileged": {
+    "modules/auth/totp-enable.ts": "Turns two-step sign-in on for one user of one org: the update and the totp_enable audit event the TOTP confirm route wrote inline, moved here so the route and the lively seed's walk states share one writer. withPrivilegedDb scoped to the user's org, as before.",
+    "seed/tiers/lively/walk-states.ts": "Lively seed (private test boxes only): reads the org admin's email and name by id to hand the provisioning apply its admin, one system read, like the other seed factories' user lookups."
+  }
+}

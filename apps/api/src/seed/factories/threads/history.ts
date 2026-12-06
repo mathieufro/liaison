@@ -31,6 +31,11 @@ export interface HistoryMessageSpec {
   agent?: { agentId: string; displayName: string }
   body: string
   at: Date
+  /**
+   * More of the message's metadata, as a finished turn persists it (an agent
+   * message's `toolCalls`, which draw the cards under it). The seed's own keys win.
+   */
+  metadata?: Record<string, unknown>
 }
 
 export interface HistoryMessage {
@@ -77,7 +82,7 @@ export async function seedThreadHistory(
               ? { agentId: spec.agent.agentId, agentAuthorLabel: spec.agent.displayName }
               : {}),
             requiredScopes: [],
-            metadata: { ...SEEDED_METADATA, seedKey: spec.key },
+            metadata: { ...spec.metadata, ...SEEDED_METADATA, seedKey: spec.key },
           } as never,
         ),
       )

@@ -62,6 +62,7 @@ import { type ActivityPlan, type PlanInput, planActivity } from "./activity-plan
 import { type LivelyAddonsResult, seedLivelyAddons } from "./addons"
 import { LIVELY_DASHBOARD_SPEC, LIVELY_DASHBOARD_TITLE } from "./dashboard-specs"
 import { LIVELY_LABEL_GROUPS, LIVELY_TASK_LABELS } from "./label-specs"
+import { seedLivelyWalkStates, type WalkStatesResult, walkStatesRefusal } from "./walk-states"
 
 /**
  * One of the caller's own people, taking the seat of a person of the lively
@@ -106,6 +107,12 @@ export interface SeedLivelyOptions {
    * the heavy workspace, owned by the org's admin, with vectors of `vectorDims`.
    */
   searchProfile?: { fraction: number; vectorDims?: number }
+  /**
+   * Then add the walk states (`walk-states.ts`): a two-step person, a throwaway
+   * member, a pending scope request and secret request. Private boxes only;
+   * needs `personaPassword`.
+   */
+  walkStates?: boolean
   log?: (msg: string) => void
 }
 
@@ -136,6 +143,8 @@ export interface SeedLivelyResult {
   complete: boolean
   /** The search profile's result, when one was asked for. */
   profile?: SearchProfileResult
+  /** The walk states, when they were asked for. */
+  walkStates?: WalkStatesResult
 }
 
 const ticketRef = (key: string) => `lively:${key}`
@@ -215,6 +224,10 @@ async function seedLivelyLayers(opts: SeedLivelyOptions): Promise<SeedLivelyResu
   const baseTime = opts.baseTime ?? new Date(Date.now())
   // Validated before any write: a bad overlay leaves the org as it was.
   const overlay = livelyWorldWith(opts.people ?? [])
+  if (opts.walkStates) {
+    const why = walkStatesRefusal(opts.personaPassword)
+    if (why) throw new Error(`seedLivelyWorld: ${why}`)
+  }
   const orgSlug = await livelySlug(opts)
   const replaced = opts.replace === true ? await replaceLivelyOrg(orgSlug, log) : false
 
@@ -239,7 +252,19 @@ async function seedLivelyLayers(opts: SeedLivelyOptions): Promise<SeedLivelyResu
   const addons = world.commerce
     ? await seedLivelyAddons(ctx, world, await actorFor(ctx, world.org.adminUserId))
     : null
-  if (!opts.searchProfile) return { world, activity, addons, replaced, complete: true }
+  const walkStates = opts.walkStates
+    ? await seedLivelyWalkStates(ctx, world, { password: opts.personaPassword })
+    : undefined
+  if (!opts.searchProfile) {
+    return {
+      world,
+      activity,
+      addons,
+      replaced,
+      complete: true,
+      ...(walkStates ? { walkStates } : {}),
+    }
+  }
   const profile = await seedSearchProfile(ctx, {
     ownerId: world.org.adminUserId,
     fraction: opts.searchProfile.fraction,
@@ -247,7 +272,15 @@ async function seedLivelyLayers(opts: SeedLivelyOptions): Promise<SeedLivelyResu
       ? { vectorDims: opts.searchProfile.vectorDims }
       : {}),
   })
-  return { world, activity, addons, replaced, complete: true, profile }
+  return {
+    world,
+    activity,
+    addons,
+    replaced,
+    complete: true,
+    profile,
+    ...(walkStates ? { walkStates } : {}),
+  }
 }
 
 /** What a routine's schedule makes of it in the plan. */
@@ -868,6 +901,7 @@ export async function runSeedLivelyCli(
       replace: argv.includes("--replace"),
       warehouse: argv.includes("--warehouse"),
       withoutCommerce: argv.includes("--no-commerce"),
+      walkStates: argv.includes("--walk-states"),
       ...(profileFraction !== null
         ? {
             searchProfile: {
