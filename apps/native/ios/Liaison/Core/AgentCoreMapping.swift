@@ -104,7 +104,8 @@ enum AgentCoreMapping {
         // An agent's request names the agent, never the human it acts for.
         let requester = r.requestedByType == "agent" ? (r.agentName ?? r.requestedByName) : r.requestedByName
         return ScopeRequestItem(
-            id: r.id, status: r.status, requesterName: requester ?? "", appName: nil,
+            // The app(s) asked for, as the server names them (Android and the web title the card with it).
+            id: r.id, status: r.status, requesterName: requester ?? "", appName: r.summary?.title.isEmpty == false ? r.summary?.title : nil,
             access: r.summary?.lines ?? r.requestedScopes, reason: r.reason, createdAt: ISO8601.parse(r.createdAt))
     }
 
