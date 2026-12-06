@@ -53,6 +53,7 @@ import {
   encryptionPreferenceSchema,
   makeTransparentBeginSchema,
   transparentBatchSchema,
+  transparentFileFields,
   transparentPendingQuery,
 } from "~/modules/mailbox-keys/native-contract"
 import { PermissionDeniedError } from "~/modules/permissions/errors"
@@ -81,6 +82,59 @@ function toHttp(err: unknown): never {
 
 /** One attachment, opened by the owner's browser: at most what it may open. */
 const MAX_FILE_BYTES = 25 * 1024 * 1024
+
+/** The part of FormData the route reads (Bun's and the DOM's types differ). */
+interface FormDataLike {
+  get(name: string): string | Blob | null
+}
+
+/**
+ * POST .../make-transparent/files/:fileId reads a multipart/form-data body:
+ * `ck` and `fk` text fields and one `file` part. Anything else is a 400 that
+ * names the field, never its value.
+ */
+async function readTransparentFileForm(req: {
+  header(name: "content-type"): string | undefined
+  formData(): Promise<FormDataLike>
+}): Promise<{ contentKeyWrapped: string; fieldKey: string; file: Blob }> {
+  if (!(req.header("content-type") ?? "").toLowerCase().startsWith("multipart/form-data")) {
+    throw new HTTPException(400, {
+      message: "a multipart/form-data body (ck, fk, file) is required",
+    })
+  }
+  let form: FormDataLike
+  try {
+    // Hono's cached body: still readable if a middleware read it first.
+    form = await req.formData()
+  } catch (err) {
+    // A refusal raised while reading (the body limit's 413) stays what it is.
+    if (err instanceof HTTPException) throw err
+    throw new HTTPException(400, { message: "the multipart body could not be read" })
+  }
+  const ck = form.get("ck")
+  const fk = form.get("fk")
+  for (const [name, value] of [
+    ["ck", ck],
+    ["fk", fk],
+  ] as const) {
+    if (value !== null && typeof value !== "string") {
+      throw new HTTPException(400, { message: `${name} must be a text field, not a file` })
+    }
+  }
+  const parsed = transparentFileFields.safeParse({ ck, fk })
+  if (!parsed.success) {
+    const field =
+      parsed.error.issues[0]?.path[0] === "fk"
+        ? "fk (the opened file's field key)"
+        : "ck (the opened file's content key)"
+    throw new HTTPException(400, { message: `${field} is required` })
+  }
+  const file = form.get("file")
+  if (!(file instanceof Blob)) {
+    throw new HTTPException(400, { message: "file (the opened attachment's bytes) is required" })
+  }
+  return { contentKeyWrapped: parsed.data.ck, fieldKey: parsed.data.fk, file }
+}
 
 function accountInput(c: {
   get(key: "orgId"): string
@@ -257,27 +311,21 @@ export const mailboxEncryptionRoutes = new Hono<AppEnv>()
   )
   .post("/accounts/:accountId/make-transparent/files/:fileId", async (c) => {
     const fileId = z.string().uuid().parse(c.req.param("fileId"))
-    // The content key the browser opened, so a stale copy is refused.
-    const contentKeyWrapped = c.req.query("ck") ?? ""
-    if (!contentKeyWrapped || contentKeyWrapped.length > 4096) {
-      throw new HTTPException(400, { message: "ck (the opened file's content key) is required" })
-    }
-    // The D5 subkey the browser opened the file with: the server writes the
-    // bytes only when they re-seal to the stored object under it.
-    const streamKey = c.req.query("fk") ?? ""
-    if (!streamKey || streamKey.length > 128) {
-      throw new HTTPException(400, { message: "fk (the opened file's field key) is required" })
-    }
-    const bytes = new Uint8Array(await c.req.arrayBuffer())
-    if (bytes.byteLength > MAX_FILE_BYTES) {
+    // A multipart body: the opened bytes (`file`), the content key the app
+    // opened (`ck`, so a stale copy is refused) and the D5 subkey it opened the
+    // file with (`fk`: the server writes the bytes only when they re-seal to
+    // the stored object under it). The keys ride in the body, never the URL,
+    // so no access log or proxy that records request lines ever holds them.
+    const { contentKeyWrapped, fieldKey, file } = await readTransparentFileForm(c.req)
+    if (file.size > MAX_FILE_BYTES) {
       throw new HTTPException(413, { message: "attachment too large to convert here" })
     }
     const result = await applyTransparentFile({
       ...accountInput(c),
       fileId,
       contentKeyWrapped,
-      fieldKey: streamKey,
-      bytes,
+      fieldKey,
+      bytes: new Uint8Array(await file.arrayBuffer()),
     }).catch(toHttp)
     return success(c, result)
   })

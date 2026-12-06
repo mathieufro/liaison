@@ -7,6 +7,8 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.timeout
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.forms.MultiPartFormDataContent
+import io.ktor.client.request.forms.formData
 import io.ktor.client.request.header
 import io.ktor.client.request.prepareRequest
 import io.ktor.client.request.request
@@ -17,6 +19,7 @@ import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText
 import io.ktor.client.statement.readRawBytes
 import io.ktor.http.ContentType
+import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.URLBuilder
@@ -2578,9 +2581,9 @@ class LiaisonApi(
         data(send(Routes.applyMailboxTransparentBatch, path = mapOf("accountId" to accountId), body = encode(body), traceId = traceId))
 
     /**
-     * During a move to transparent: one attachment this device opened, as raw bytes, with its
-     * content key ([ck]) and the field key it opened under ([fk]). Only the route template is
-     * logged, never the query.
+     * During a move to transparent: one attachment this device opened, with its content key
+     * ([ck]) and the field key it opened under ([fk]), all in a multipart body (`ck`, `fk`,
+     * `file`): the keys never go in the URL, where access logs and proxies would keep them.
      */
     @Throws(ApiError::class, CancellationException::class)
     suspend fun applyMailboxTransparentFile(
@@ -2591,7 +2594,14 @@ class LiaisonApi(
         bytes: ByteArray,
         traceId: String = TraceId.next(),
     ): ApplyMailboxTransparentFileData =
-        data(send(Routes.applyMailboxTransparentFile, path = mapOf("accountId" to accountId, "fileId" to fileId), query = query("ck" to ck, "fk" to fk), bytes = bytes to "application/octet-stream", traceId = traceId))
+        data(
+            send(
+                Routes.applyMailboxTransparentFile,
+                path = mapOf("accountId" to accountId, "fileId" to fileId),
+                form = FormBody(listOf("ck" to ck, "fk" to fk), "file", bytes, "application/octet-stream"),
+                traceId = traceId,
+            ),
+        )
 
     /** During a move to transparent: flip the mailbox once nothing is left, else what remains. */
     @Throws(ApiError::class, CancellationException::class)
@@ -4605,6 +4615,8 @@ class LiaisonApi(
         query: List<Pair<String, String>> = emptyList(),
         body: JsonElement? = null,
         bytes: Pair<ByteArray, String>? = null,
+        /** A multipart/form-data body (text fields and one file part), instead of [body] or [bytes]. */
+        form: FormBody? = null,
         receipt: String? = null,
         /** Extra request headers (a call chunk's device, sequence and timing). */
         headers: Map<String, String> = emptyMap(),
@@ -4626,7 +4638,7 @@ class LiaisonApi(
             logger.log(LogLevel.DEBUG, "→ ${route.method} ${route.path}", traceId)
             val response: HttpResponse =
                 try {
-                    http.request(url) { build(route, bearer, body, bytes, traceId, headers, accept = if (binary) "*/*" else "application/json") }
+                    http.request(url) { build(route, bearer, body, bytes, traceId, headers, accept = if (binary) "*/*" else "application/json", form = form) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
@@ -4714,6 +4726,7 @@ class LiaisonApi(
         traceId: String,
         headers: Map<String, String> = emptyMap(),
         accept: String = "application/json",
+        form: FormBody? = null,
     ) {
         method = HttpMethod.parse(route.method)
         for ((name, value) in nativeHeaders(traceId)) header(name, value)
@@ -4723,6 +4736,25 @@ class LiaisonApi(
         if (body != null) setBody(TextContent(ContractJson.encodeToString(JsonElement.serializer(), body), ContentType.Application.Json))
         // A route whose body is a file (dictation audio): the bytes with their own type.
         if (bytes != null) setBody(ByteArrayContent(bytes.first, ContentType.parse(bytes.second)))
+        // A route that reads a multipart form: text fields, then the file part (a filename makes
+        // it a file, not a text field, on the server's parser). Built per attempt: a retry resends it.
+        if (form != null) {
+            setBody(
+                MultiPartFormDataContent(
+                    formData {
+                        for ((name, value) in form.fields) append(name, value)
+                        append(
+                            form.fileField,
+                            form.file,
+                            Headers.build {
+                                append(HttpHeaders.ContentType, form.fileType)
+                                append(HttpHeaders.ContentDisposition, "filename=\"${form.fileField}\"")
+                            },
+                        )
+                    },
+                ),
+            )
+        }
     }
 
     private fun url(route: RouteSpec, path: Map<String, String>, query: List<Pair<String, String>>): String {
@@ -5162,3 +5194,11 @@ class BinaryAnswer(val status: Int, val bytes: ByteArray, val contentType: Strin
  */
 @kotlinx.serialization.Serializable
 private data class ChecklistWriteAnswer(val items: List<GetTaskChecklistDataItemsItem> = emptyList())
+
+/** A multipart/form-data request body: text [fields], then one file part named [fileField]. */
+internal class FormBody(
+    val fields: List<Pair<String, String>>,
+    val fileField: String,
+    val file: ByteArray,
+    val fileType: String,
+)

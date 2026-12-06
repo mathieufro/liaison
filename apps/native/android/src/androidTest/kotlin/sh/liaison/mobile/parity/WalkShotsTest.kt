@@ -13,8 +13,10 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import java.io.File
+import java.net.URL
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import org.json.JSONObject
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -36,7 +38,9 @@ import sh.liaison.mobile.MainActivity
  * - `walkSession` a refresh token minted on the box (`walk:session`), never a password
  * - `walkSteps`   `name=path|tap>tap;…`: a tap is a test tag (resource id) or `text:<label>`;
  *   `type:<tag>:<text>` types into a field, `wait:<seconds>` waits (a key derivation); a path of `-`
- *   stays on the screen the previous step left (a sheet, a form part way)
+ *   stays on the screen the previous step left (a sheet, a form part way); `mail:<tag>:<to>:code|link`
+ *   types the newest mail to `<to>`'s six-digit code (or its link carrying `token=`), read from `walkMail`
+ * - `walkMail`    the box's mail sink, its Mailpit API origin as the device reaches it (`adb reverse`)
  *
  * The PNGs go to `<external files>/walk/<name>.png` (pulled with `adb pull`).
  */
@@ -72,6 +76,14 @@ class WalkShotsTest {
                     SystemClock.sleep((tap.removePrefix("wait:").toLongOrNull() ?: 1L) * 1000)
                     continue
                 }
+                if (tap.startsWith("mail:")) {
+                    val m = tap.removePrefix("mail:").split(':')
+                    val value = if (m.size == 3) mailValue(args.getString("walkMail"), m[1], m[2]) else null
+                    val field = if (value == null) null else find(By.res(m[0]))
+                    if (field == null) missed += "$name: $tap" else field.text = value
+                    SystemClock.sleep(TAP_SETTLE_MS)
+                    continue
+                }
                 if (tap.startsWith("type:")) {
                     val (tag, text) = tap.removePrefix("type:").split(':', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
                     val field = find(By.res(tag))
@@ -104,6 +116,22 @@ class WalkShotsTest {
         repeat(SCROLLS * 2) { i ->
             if (i < SCROLLS) device.swipe(x, h * 3 / 4, x, h / 3, 20) else device.swipe(x, h / 3, x, h * 3 / 4, 20)
             device.wait(Until.findObject(selector), 2_000L)?.let { return it }
+        }
+        return null
+    }
+
+    /** The newest sink mail to [to]: its six-digit code (`code`) or its link carrying `token=` (`link`). */
+    private fun mailValue(origin: String?, to: String, kind: String): String? {
+        if (origin.isNullOrBlank()) return null
+        val pattern = if (kind == "code") Regex("""\b\d{6}\b""") else Regex("""https?://[^\s\])>"]*token=[^\s\])>"]+""")
+        repeat(10) {
+            runCatching {
+                val list = JSONObject(URL("$origin/api/v1/search?query=to:$to&limit=1").readText())
+                val id = list.getJSONArray("messages").getJSONObject(0).getString("ID")
+                val text = JSONObject(URL("$origin/api/v1/message/$id").readText()).getString("Text")
+                pattern.find(text)?.value
+            }.getOrNull()?.let { return it }
+            SystemClock.sleep(3_000L)
         }
         return null
     }

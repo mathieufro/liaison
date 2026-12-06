@@ -142,8 +142,12 @@ export const transparentPendingQuery = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional(),
 })
 
-/** POST .../make-transparent/files/:fileId: the opened file's content key (`ck`) and field key (`fk`). */
-export const transparentFileQuery = z.object({
+/**
+ * POST .../make-transparent/files/:fileId: the text fields of its multipart body,
+ * the opened file's content key (`ck`) and field key (`fk`); the bytes are the
+ * `file` part. Never query parameters: request lines end up in access logs.
+ */
+export const transparentFileFields = z.object({
   ck: z.string().min(1).max(4096),
   fk: z.string().min(1).max(128),
 })
@@ -559,11 +563,10 @@ registerNativeRoute({
   path: "/api/mailbox/encryption/accounts/:accountId/make-transparent/files/:fileId",
   operationId: "applyMailboxTransparentFile",
   summary:
-    "During a move to transparent: one attachment the owner's unlocked app opened, as raw bytes, with its content key (`ck`) and the field key it opened under (`fk`); written only when the bytes re-seal to the stored object.",
+    "During a move to transparent: one attachment the owner's unlocked app opened, as a multipart/form-data body with text fields `ck` (its content key) and `fk` (the field key it opened under) and a `file` part (the opened bytes, up to 25 MiB); written only when the bytes re-seal to the stored object. The keys are never sent in the URL.",
   auth: "bearer",
   pathParams: fileParam,
-  query: transparentFileQuery,
-  requestBody: { contentType: ["application/octet-stream"], maxBytes: 25 * 1024 * 1024 },
+  requestBody: { contentType: ["multipart/form-data"], maxBytes: 25 * 1024 * 1024 },
   response: z.object({ resealed: z.boolean() }),
 })
 

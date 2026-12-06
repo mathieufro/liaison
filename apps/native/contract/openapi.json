@@ -89810,31 +89810,11 @@
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
               "type": "string"
             }
-          },
-          {
-            "in": "query",
-            "name": "ck",
-            "required": true,
-            "schema": {
-              "maxLength": 4096,
-              "minLength": 1,
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "fk",
-            "required": true,
-            "schema": {
-              "maxLength": 128,
-              "minLength": 1,
-              "type": "string"
-            }
           }
         ],
         "requestBody": {
           "content": {
-            "application/octet-stream": {
+            "multipart/form-data": {
               "schema": {
                 "format": "binary",
                 "maxLength": 26214400,
@@ -89880,7 +89860,7 @@
             "bearer": []
           }
         ],
-        "summary": "During a move to transparent: one attachment the owner's unlocked app opened, as raw bytes, with its content key (`ck`) and the field key it opened under (`fk`); written only when the bytes re-seal to the stored object."
+        "summary": "During a move to transparent: one attachment the owner's unlocked app opened, as a multipart/form-data body with text fields `ck` (its content key) and `fk` (the field key it opened under) and a `file` part (the opened bytes, up to 25 MiB); written only when the bytes re-seal to the stored object. The keys are never sent in the URL."
       }
     },
     "/api/mailbox/encryption/accounts/{accountId}/make-transparent/finish": {
