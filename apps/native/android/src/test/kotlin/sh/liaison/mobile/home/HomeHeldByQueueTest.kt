@@ -12,7 +12,7 @@ import sh.liaison.mobile.agent.ApprovalsState
 import sh.liaison.mobile.agent.heldByQueue
 import sh.liaison.mobile.app.AttentionDecision
 import sh.liaison.mobile.app.AttentionRow
-import sh.liaison.mobile.app.Destination
+import sh.liaison.core.routing.Destination
 
 /**
  * Home's "N need you now" counts approvals the way iOS does (P8-F81): the feed lists every
