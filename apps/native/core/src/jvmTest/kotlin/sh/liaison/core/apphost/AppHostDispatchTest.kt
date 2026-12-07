@@ -506,7 +506,8 @@ class AppHostDispatchTest {
         val init = out.first().json["m"]!!.jsonObject
         assertEquals("init", init["kind"]!!.jsonPrimitive.content)
         assertEquals("export const FixtureCalls = 1", init["source"]!!.jsonPrimitive.content)
-        assertEquals(setOf("a"), init["props"]!!.jsonObject.keys, "plain data props only")
+        // Structured data crosses as on the web (host API 1.6): an approval panel gets its payload.
+        assertEquals(setOf("a", "f"), init["props"]!!.jsonObject.keys, "data props, nested ones too")
         assertEquals(JsonObject(emptyMap()), init["slots"], "the contributions to its own slots (none here)")
 
         s.onPageMessage(frame("""{"kind":"height","height":0}"""))
