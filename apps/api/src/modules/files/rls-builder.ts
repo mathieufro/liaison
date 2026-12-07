@@ -40,7 +40,17 @@ export interface FileParentRegistration {
    * the scope holds on each of them.
    */
   requiredScope?: string
+  /**
+   * The type of the parent's `joinOn` column, read from the database when the
+   * policy is built (`rebuildFilesSelectPolicy`). It picks the join: `uuid`
+   * (the default) casts the file's `entity_id`, `text` compares it as it is,
+   * `other` casts the parent's column to text.
+   */
+  joinColumnType?: FileParentJoinColumnType
 }
+
+/** How a parent's `joinOn` column compares with `kernel.files.entity_id` (text). */
+export type FileParentJoinColumnType = "uuid" | "text" | "other"
 
 /**
  * A kind of kernel file with no parent row, readable only by the member who
@@ -78,14 +88,14 @@ const UUID_SHAPE_RE =
  * instance. With the cast on the files side the inner qual is a leakproof
  * `uuid = uuid` against the parent's primary key index.
  *
- * `legacyTextJoin` regenerates the old text-cast form for parents whose
- * `joinOn` column is not uuid-typed (the uuid form fails CREATE POLICY with a
- * datatype mismatch there — the boot rebuild falls back on that error).
+ * Each parent's join follows its `joinOn` column's type (`joinColumnType`), so
+ * one parent keyed by a text column never changes how the others join: a text
+ * column compares with `entity_id` as it is (`text = text`, leakproof, its
+ * index usable), and only a column of another type is cast to text.
  */
 export function buildFilesSelectPolicy(
   parents: FileParentRegistration[],
   kernelSchema: string = "kernel",
-  opts: { legacyTextJoin?: boolean } = {},
 ): string {
   const k = ident(kernelSchema)
   const head =
@@ -95,10 +105,14 @@ export function buildFilesSelectPolicy(
     return `${head} USING (false);`
   }
   const branches = parents.map((p) => {
-    const join = opts.legacyTextJoin
-      ? `p.${ident(p.joinOn)}::text = ${k}.files.entity_id`
-      : `p.${ident(p.joinOn)} = (CASE WHEN ${k}.files.entity_id ~ ${UUID_SHAPE_RE} ` +
-        `THEN ${k}.files.entity_id::uuid END)`
+    const column = `p.${ident(p.joinOn)}`
+    const join =
+      p.joinColumnType === "text"
+        ? `${column} = ${k}.files.entity_id`
+        : p.joinColumnType === "other"
+          ? `${column}::text = ${k}.files.entity_id`
+          : `${column} = (CASE WHEN ${k}.files.entity_id ~ ${UUID_SHAPE_RE} ` +
+            `THEN ${k}.files.entity_id::uuid END)`
     return (
       `( EXISTS (SELECT 1 FROM ${ident(p.schemaRef)}.${ident(p.tableName)} p ` +
       `WHERE ${join} ` +

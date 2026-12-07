@@ -46,7 +46,11 @@ import {
 } from "~/modules/files/delete-object-job"
 import { registerMediaAnalysisJobWorker } from "~/modules/files/media-analysis-job"
 import { registerOrphanGcScheduledJob } from "~/modules/files/orphan-gc"
-import { buildFilesSelectPolicy, type FileParentRegistration } from "~/modules/files/rls-builder"
+import {
+  buildFilesSelectPolicy,
+  type FileParentJoinColumnType,
+  type FileParentRegistration,
+} from "~/modules/files/rls-builder"
 import {
   registerThumbnailDurableConsumer,
   registerThumbnailEventBridge,
@@ -160,8 +164,8 @@ export async function rebuildFilesSelectPolicy(
   return rebuildFilesSelectPolicyNow(opts)
 }
 
-/** The uuid-join policy statement for these parents (the statement every
- *  rebuild applies first). Exposed for tests. */
+/** The policy statement for these parents, each join column taken as the
+ *  uuid it usually is (no database read). Exposed for tests. */
 export function currentFilesSelectPolicyStatement(
   parents: readonly FileParentRegistration[],
 ): string {
@@ -177,7 +181,6 @@ interface PolicyBuild {
   parents: FileParentRegistration[]
   kernelSchema: string
   versions?: CatalogVersions
-  legacyTextJoin: boolean
 }
 
 async function rebuildFilesSelectPolicyNow(
@@ -198,23 +201,8 @@ async function rebuildFilesSelectPolicyNow(
     parents: rawParents.map((p) => ({ ...p, schemaRef: schemaRef(p.schemaRef) })),
     kernelSchema: schemaRef("kernel"),
     versions,
-    legacyTextJoin: false,
   }
-  try {
-    return await applyFilesSelectPolicy(build, opts)
-  } catch (err: unknown) {
-    // 42883 (undefined operator) / 42804 (datatype mismatch): some parent's
-    // joinOn column is not uuid-typed, so the uuid-join form doesn't type-check.
-    // Fall back to the legacy text-cast join (correct, slower) rather than
-    // failing boot.
-    const code = pgErrorCode(err)
-    if (code !== "42883" && code !== "42804") throw err
-    log.warn(
-      { kernelSchema: build.kernelSchema },
-      "files SELECT policy uuid-join failed to type-check; falling back to text-cast join",
-    )
-    return applyFilesSelectPolicy({ ...build, legacyTextJoin: true }, opts)
-  }
+  return applyFilesSelectPolicy(build, opts)
 }
 
 function pgErrorCode(err: unknown): string | undefined {
@@ -337,27 +325,47 @@ async function applyFilesSelectPolicy(
 
 type SystemDb = Parameters<Parameters<typeof withSystemDb>[1]>[0]
 
-/** The parents whose table exists, read in `db`'s transaction. */
+/** How a `joinOn` column of this Postgres type joins `entity_id` (text). */
+function joinColumnTypeOf(typname: string | null): FileParentJoinColumnType {
+  if (typname === null || typname === "uuid") return "uuid"
+  return typname === "text" || typname === "varchar" ? "text" : "other"
+}
+
+/**
+ * The parents whose table exists, each with its `joinOn` column's type, read
+ * in `db`'s transaction. The type picks the join, so a parent keyed by a text
+ * column (a document reference) builds a policy that type-checks the first
+ * time; a missing column is left as uuid and fails CREATE POLICY loudly.
+ */
 async function parentsWithTables(
   db: SystemDb,
   parents: FileParentRegistration[],
 ): Promise<FileParentRegistration[]> {
   if (parents.length === 0) return parents
-  const names = parents.map((p) => `${quoteIdent(p.schemaRef)}.${quoteIdent(p.tableName)}`)
-  const rows = extractRowsOf<{ name: string; present: boolean }>(
+  const wanted = parents.map((p, i) => ({
+    i,
+    n: `${quoteIdent(p.schemaRef)}.${quoteIdent(p.tableName)}`,
+    c: p.joinOn,
+  }))
+  const rows = extractRowsOf<{ i: number; present: boolean; typname: string | null }>(
     await db.execute(
-      drizzleSql`SELECT n AS name, to_regclass(n) IS NOT NULL AS present FROM jsonb_array_elements_text(${JSON.stringify(names)}::jsonb) AS n`,
+      drizzleSql`SELECT x.i, to_regclass(x.n) IS NOT NULL AS present,
+        (SELECT t.typname::text FROM pg_attribute a JOIN pg_type t ON t.oid = a.atttypid
+          WHERE a.attrelid = to_regclass(x.n) AND a.attname = x.c AND NOT a.attisdropped) AS typname
+        FROM jsonb_to_recordset(${JSON.stringify(wanted)}::jsonb) AS x(i int, n text, c text)`,
     ),
   )
-  const present = new Set(rows.filter((r) => r.present).map((r) => r.name))
-  const missing = parents.filter((_, i) => !present.has(names[i] ?? ""))
+  const found = new Map(rows.filter((r) => r.present).map((r) => [Number(r.i), r.typname]))
+  const missing = parents.filter((_, i) => !found.has(i))
   if (missing.length > 0) {
     log.info(
       { missing: missing.map((p) => `${p.app}:${p.entityType}`) },
       "files SELECT policy: parents whose table does not exist yet are left out",
     )
   }
-  return parents.filter((_, i) => present.has(names[i] ?? ""))
+  return parents.flatMap((p, i) =>
+    found.has(i) ? [{ ...p, joinColumnType: joinColumnTypeOf(found.get(i) ?? null) }] : [],
+  )
 }
 
 /**
@@ -387,11 +395,7 @@ async function applyFilesSelectPolicyOnce(
     await db.execute(advisoryXactLock(`files-select-policy:${kernelSchema}`))
     const parents = await parentsWithTables(db, build.parents)
     parentCount = parents.length
-    const stmt = buildFilesSelectPolicy(
-      parents,
-      kernelSchema,
-      build.legacyTextJoin ? { legacyTextJoin: true } : undefined,
-    )
+    const stmt = buildFilesSelectPolicy(parents, kernelSchema)
     const [live] = extractRowsOf<{ comment: string | null; fingerprint: string }>(
       await db.execute(drizzleSql.raw(policyFingerprintSql(kernelSchema))),
     )

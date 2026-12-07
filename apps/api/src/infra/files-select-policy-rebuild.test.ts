@@ -269,6 +269,41 @@ describe("kernel.files SELECT policy rebuild", () => {
     }
   }, 30_000)
 
+  it("a parent keyed by a text column builds the policy in one go, the uuid parents keeping their uuid join", async () => {
+    // A document reference is text, every other parent's key a uuid. The policy used to be
+    // built for uuid keys first: its CREATE POLICY failed (text = uuid) after the DROP had taken
+    // ACCESS EXCLUSIVE on kernel.files, on every rebuild, and the retry cast every parent's key to
+    // text, so no parent's join used its index any more.
+    const schema = schemaRef("fx_text_parent")
+    const textParent = {
+      app: "fxtextref",
+      entityType: "order",
+      schemaRef: "fx_text_parent",
+      tableName: "prep",
+      joinOn: "document_ref",
+    }
+    await sql.unsafe(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`)
+    await sql.unsafe(`CREATE SCHEMA "${schema}"`)
+    await sql.unsafe(`GRANT USAGE ON SCHEMA "${schema}" TO liaison_rls, liaison_app, liaison_admin`)
+    await sql.unsafe(
+      `CREATE TABLE "${schema}".prep (id uuid PRIMARY KEY, org_id uuid NOT NULL, document_ref text)`,
+    )
+    try {
+      addFileParent()
+      const parents = [...CatalogDerivationsTestAccess.registryFileParents(), textParent]
+      expect(await rebuildFilesSelectPolicy({ parents })).toBe("applied")
+      const qual = (await livePolicy())?.qual ?? ""
+      expect(qual).toContain("(p.document_ref = files.entity_id)")
+      expect(qual).toContain("THEN (files.entity_id)::uuid")
+      expect(qual).not.toContain("(p.id)::text")
+      expect(await rebuildFilesSelectPolicy({ parents })).toBe("unchanged")
+    } finally {
+      manifestFileParentRegistry.delete([ORG, APP, ENTITY])
+      await rebuildFromRegistry()
+      await sql.unsafe(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`)
+    }
+  })
+
   it("a process with an older catalog leaves a policy built from a newer one alone", async () => {
     addFileParent()
     const parents = CatalogDerivationsTestAccess.registryFileParents()
