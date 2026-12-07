@@ -187,7 +187,7 @@ internal fun streamIndexOf(state: TicketScreenState, id: String): Int {
 private fun ThreadMapSheet(messages: List<TicketMessage>, onClose: () -> Unit, onJump: (String) -> Unit) {
     val zone = LocalZone.current ?: java.time.ZoneId.systemDefault()
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
-    val day = remember(locale) { java.time.format.DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, "dMMM"), locale) }
+    val day = remember(locale) { sh.liaison.mobile.shared.dayMonthFormatter(locale) }
     fun label(m: TicketMessage) = m.at?.let { Timestamps.epochMs(it)?.let { ms -> day.format(java.time.Instant.ofEpochMilli(ms).atZone(zone)) } }.orEmpty()
     sh.liaison.mobile.designsystem.LiaisonBottomSheet(onDismissRequest = onClose, modifier = Modifier.testTag(TicketTags.THREAD_MAP + ".sheet")) {
         LazyColumn(Modifier.fillMaxWidth()) {
