@@ -355,6 +355,35 @@ final class TicketModelTests: XCTestCase {
         model.stop()
     }
 
+    /// S17: offline, the opened ticket reads from the cache; a reply is refused with the
+    /// offline words and never sent; back online, the socket's resync refetches it.
+    func testOfflineTheCachedTicketShowsAReplyIsRefusedWithItsMessageAndReconnectResyncs() async {
+        let client = StubTicketsClient()
+        client.offline = true
+        let model = TicketModel(client: client, ticketId: "t-1")
+        model.reloadDebounce = .milliseconds(1)
+        await model.start()
+        XCTAssertEqual(model.state, .loaded, "the cached ticket opens offline")
+        XCTAssertTrue(model.fromCache)
+        XCTAssertEqual(model.info?.row.subject, "Pedal board arrived with a cracked footswitch")
+        XCTAssertFalse(model.messages.isEmpty, "its conversation reads from the cache")
+
+        let sent = await model.send(mode: .reply, text: "We are shipping a new one today.", cc: [], sessionId: nil, fileIds: [])
+        XCTAssertFalse(sent, "the composer keeps the text")
+        XCTAssertEqual(model.toast?.text, String(localized: "native.tickets.offlineWrite"))
+        XCTAssertTrue(client.writes.isEmpty, "a write offline is refused, never queued or sent")
+
+        client.offline = false
+        _ = try? await client.addNote(ticketId: "t-1", text: "Picked up by the warehouse.", attachmentSessionId: nil, key: "k-elsewhere")
+        client.emit(.resync)
+        for _ in 0..<50 where model.fromCache || !model.messages.contains(where: { $0.body == "Picked up by the warehouse." }) {
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertFalse(model.fromCache, "the resync replaced the cached read")
+        XCTAssertTrue(model.messages.contains { $0.body == "Picked up by the warehouse." }, "what changed while offline shows")
+        model.stop()
+    }
+
     func testFollowupIsNineInTheMorningAcrossADaylightSavingChange() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Europe/Paris")!
