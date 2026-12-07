@@ -605,7 +605,9 @@ struct MessageActionsSheet: View {
             .navigationTitle("native.chat.messageActions")
             .navigationBarTitleDisplayMode(.inline)
         }
-        .presentationDetents([.medium, .large])
+        // Reactions and up to five actions: at .medium the last row (Delete) was cut off by the
+        // sheet's edge on a 6.3" phone, so the sheet opens tall enough for all of them.
+        .presentationDetents([.fraction(0.75), .large])
         .accessibilityIdentifier("message-actions")
     }
 

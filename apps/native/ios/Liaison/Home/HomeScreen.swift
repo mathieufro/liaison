@@ -44,6 +44,8 @@ private struct HomeFeed: View {
     @State private var confirmMarkAll = false
     /// Today's calendar on this server (P4 T4.4).
     @State private var today: HomeTodayModel?
+    /// The list's width: whether the greeting fits the large title (a large title never wraps).
+    @State private var listWidth: CGFloat = 0
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var state: ListState<AttentionRow> { model.attention }
@@ -57,8 +59,9 @@ private struct HomeFeed: View {
         let sections = sections
         SelectableList(selection: selection) {
             Section {
-                if typeSize.isAccessibilitySize {
-                    // At the largest sizes the greeting wraps here instead of being cut in the bar.
+                if greetingInList {
+                    // At the largest sizes, or when it is wider than the bar, the greeting wraps here
+                    // instead of being cut in the bar ("Good afternoon, Mathi..." on a 402 pt phone).
                     Text(verbatim: greeting)
                         .font(.largeTitle.bold())
                         .fixedSize(horizontal: false, vertical: true)
@@ -141,8 +144,9 @@ private struct HomeFeed: View {
             await home.refresh()
             await today?.load()
         }
-        .navigationTitle(Text(verbatim: typeSize.isAccessibilitySize ? String(localized: "kernel.nav.home") : greeting))
-        .navigationBarTitleDisplayMode(typeSize.isAccessibilitySize ? .inline : .automatic)
+        .navigationTitle(Text(verbatim: greetingInList ? String(localized: "kernel.nav.home") : greeting))
+        .navigationBarTitleDisplayMode(greetingInList ? .inline : .automatic)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { listWidth = $0 }
         .toolbar {
             if !sections.readable(home.slice).isEmpty || (!sections.rows(home.slice).isEmpty && home.slice != nil) {
                 ToolbarItem(placement: .primaryAction) {
@@ -168,6 +172,14 @@ private struct HomeFeed: View {
         .onChange(of: model.isOffline) { _, offline in if !offline { Task { await today?.load() } } }
         .animation(.default, value: home.notice)
         .accessibilityIdentifier("home-list")
+    }
+
+    /// The greeting goes in the list, under a plain "Home" title, at accessibility sizes and
+    /// whenever it is wider than the large title row (the screen less its margins).
+    private var greetingInList: Bool {
+        if typeSize.isAccessibilitySize { return true }
+        guard listWidth > 0 else { return false }
+        return !HomeModel.fitsLargeTitle(greeting, width: listWidth - 32)
     }
 
     private var greeting: String {

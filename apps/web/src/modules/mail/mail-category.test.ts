@@ -11,6 +11,7 @@ import {
   mailCategoryScope,
   matchesMailCategory,
   setMailCategory,
+  visibleMailLabels,
 } from "~/modules/mail/mail-category"
 
 const gmailShared = { id: "acc-gmail", provider: "gmail", ownerType: "org" as const }
@@ -63,5 +64,26 @@ describe("mail category", () => {
     expect(mailCategoryFor("acc-gmail", accounts)).toBe("primary")
     setMailCategory("acc-gmail", "all")
     expect(mailCategoryFor("acc-gmail", accounts)).toBe("all")
+  })
+})
+
+describe("visibleMailLabels", () => {
+  it("hides Gmail system label ids and opaque user label ids", () => {
+    expect(
+      visibleMailLabels([
+        "UNREAD",
+        "IMPORTANT",
+        "CATEGORY_PERSONAL",
+        "INBOX",
+        "SPAM",
+        "Label_42",
+        "Suppliers",
+      ]),
+    ).toEqual(["Suppliers"])
+  })
+
+  it("keeps readable labels and tolerates none", () => {
+    expect(visibleMailLabels(["Invoices", "VIP"])).toEqual(["Invoices", "VIP"])
+    expect(visibleMailLabels(null)).toEqual([])
   })
 })

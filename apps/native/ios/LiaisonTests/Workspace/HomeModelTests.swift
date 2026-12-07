@@ -194,4 +194,11 @@ final class HomeModelTests: XCTestCase {
         XCTAssertEqual(HomeModel.greeting(firstName: "Elodie", now: morning, calendar: utc), "Good morning, Elodie")
         XCTAssertEqual(HomeModel.greeting(firstName: nil, now: evening, calendar: utc), "Good evening, there")
     }
+
+    func testALongGreetingDoesNotFitAPhoneLargeTitle() {
+        // The Embodme walk: "Good afternoon, Mathieu" was cut to "Mathi..." on a 402 pt phone (370 pt row).
+        let row = CGFloat(402 - 32)
+        XCTAssertFalse(HomeModel.fitsLargeTitle("Good afternoon, Mathieu", width: row))
+        XCTAssertTrue(HomeModel.fitsLargeTitle("Good morning, Elodie", width: row))
+    }
 }

@@ -32,6 +32,16 @@ class ChatLogicTest {
         ChatLogic.sections(json.map(::thread), ME, "Ada Lovelace", query, expand, localize)
 
     @Test
+    fun aChatsPreviewIsOneReadableLine() {
+        // The Embodme walk saw "- **erae-licenses** exposes 4 operations: `lookup_license`" on a row.
+        val content = "- **erae-licenses** exposes 4 operations: `lookup_license` (read)\n- ask @[Ana](user:u1) or see [the doc](https://x.test)"
+        assertEquals(
+            "erae-licenses exposes 4 operations: lookup_license (read) ask @Ana or see the doc",
+            ChatLogic.previewText(content, "page", "file"),
+        )
+    }
+
+    @Test
     fun aTitledThreadIsAChannelAndAnAgentChatNeverIs() {
         assertTrue(ChatLogic.isChannel(thread(threadJson("c", "Returns", listOf(me, claire)))))
         assertFalse(ChatLogic.isChannel(thread(threadJson("d", null, listOf(me, claire)))))

@@ -30,6 +30,7 @@ import { MailEncryptionEnrollmentBanner } from "~/modules/mail/MailEncryptionEnr
 import { MailMessageRenderer } from "~/modules/mail/MailMessageRenderer"
 import { MailReplyBar } from "~/modules/mail/MailReplyBar"
 import { getAccount } from "~/modules/mail/mail-account-store"
+import { visibleMailLabels } from "~/modules/mail/mail-category"
 import {
   closeMailConversationMoreSheet,
   isMailConversationMoreSheetOpen,
@@ -456,8 +457,8 @@ export const MailConversation: Component<MailConversationProps> = (props) => {
                     <span class="font-medium">{i18n.t(tone().label)}</span>
                   </span>
 
-                  <Show when={c().labels?.length}>
-                    <For each={c().labels.slice(0, 2)}>
+                  <Show when={visibleMailLabels(c().labels).length}>
+                    <For each={visibleMailLabels(c().labels).slice(0, 2)}>
                       {(label) => (
                         <span class="inline-flex items-center rounded-full bg-surface-sunken px-2 py-0.5 text-[11px] text-text-tertiary">
                           {label}

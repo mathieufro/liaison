@@ -40,6 +40,34 @@ export function matchesMailCategory(
   return category === "primary" ? personal || !categorized : !personal && categorized
 }
 
+const GMAIL_SYSTEM_LABELS = new Set([
+  "INBOX",
+  "SPAM",
+  "TRASH",
+  "UNREAD",
+  "STARRED",
+  "IMPORTANT",
+  "SENT",
+  "DRAFT",
+  "CHAT",
+])
+
+/**
+ * The labels a conversation may show. Gmail's system label ids (INBOX, UNREAD,
+ * CATEGORY_PERSONAL, ...) repeat what the view already says another way, and a
+ * user label's id (`Label_123`) is not its name: neither is shown. Readable
+ * labels from other providers stay. Mirrors the native core `MailLabels`.
+ */
+export function visibleMailLabels(labels: readonly string[] | null | undefined): string[] {
+  return (labels ?? []).filter(
+    (label) =>
+      label.trim() !== "" &&
+      !GMAIL_SYSTEM_LABELS.has(label) &&
+      !label.startsWith("CATEGORY_") &&
+      !/^Label_\d+$/.test(label),
+  )
+}
+
 /** The key the choice is remembered under, or null where there is no switch. */
 export function mailCategoryScope(
   view: string,

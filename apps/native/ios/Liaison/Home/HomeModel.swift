@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import Foundation
 import Observation
+import UIKit
 
 /// The chips under the greeting: each a slice of the feed (nil = the overview).
 enum HomeSlice: String, CaseIterable, Sendable {
@@ -332,6 +333,13 @@ final class HomeModel {
     // ---- words -------------------------------------------------------------------------
 
     /// "Good morning, Elodie" (the hour of `now` in `calendar`'s time zone).
+    /// Whether [text] fits on one line of a bold large title [width] points wide.
+    static func fitsLargeTitle(_ text: String, width: CGFloat) -> Bool {
+        let size = UIFont.preferredFont(forTextStyle: .largeTitle).pointSize
+        let font = UIFont.systemFont(ofSize: size, weight: .bold)
+        return (text as NSString).size(withAttributes: [.font: font]).width <= width
+    }
+
     static func greeting(firstName: String?, now: Date, calendar: Calendar = .current) -> String {
         let hour = calendar.component(.hour, from: now)
         let hello = hour < 12 ? String(localized: "kernel.homeGreetingMorning")

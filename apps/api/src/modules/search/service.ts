@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
+import { messagePlainText } from "@liaison/shared"
 import { sql } from "drizzle-orm"
 import { withPrivilegedDb } from "~/db/privileged"
 import { schemaRef } from "~/db/schema-ref"
@@ -417,6 +418,16 @@ const MESSAGE_ENTITY_TYPE = MESSAGE_SEARCH_REGISTRATION.entityType
 /** A kernel thread message document (never a mail message fragment). */
 function isKernelMessageHit(h: SearchHit): boolean {
   return h.entity_type === MESSAGE_ENTITY_TYPE && (h.app === undefined || h.app === "kernel")
+}
+
+/**
+ * A hit as a surface shows it. A kernel message document's title is the
+ * message's stored markup (mentions as `@[Name](ref)`, markdown); every result
+ * list shows it as one readable line, the way the chat list and push do.
+ */
+export function readableHit<T extends SearchHit>(h: T): T {
+  if (!isKernelMessageHit(h) || typeof h.title !== "string") return h
+  return { ...h, title: messagePlainText(h.title) }
 }
 
 /**
@@ -1150,6 +1161,7 @@ export async function globalSearch(params: SearchParams): Promise<GlobalSearchRe
     .filter(
       (h) => h.entity_type !== "thread" && h.entity_type !== "user" && h.entity_type !== "contact",
     )
+    .map(readableHit)
     .map((h) => ({
       id: h.id,
       app: h.app,
@@ -1244,7 +1256,7 @@ export async function scopedEntitySearch(
       dedupe: true,
     },
   )
-  return result.hits.map((h) => {
+  return result.hits.map(readableHit).map((h) => {
     const id = (h.entity_id ?? h.id) as string
     return {
       id,
@@ -1534,7 +1546,7 @@ export async function pageSearch(params: PageSearchParams): Promise<PageSearchRe
   )
 
   const internalHits: SearchHit[] = result.hits.map((h) => ({
-    ...h,
+    ...readableHit(h),
     source: h.source ?? "internal",
   }))
   const merged = dedupeHitsByEntity([...internalHits, ...result.externalHits])
