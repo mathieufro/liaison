@@ -169,6 +169,11 @@ final class ClientActionModel {
         case "DOCUMENT_NOT_SHOWN": "native.sign.readFirst"
         case "paused", "rate_limited": "native.sign.paused"
         case "not_found": "native.sign.nothingToSign"
+        // A member's own link refused (my-link, web `kernel.staffSign.*`, Android SignRefusal):
+        // an earlier signer first, already answered, or a session that may not sign here.
+        case "not_your_turn": "kernel.staffSign.not_your_turn"
+        case "answered": "kernel.staffSign.answered"
+        case "session_restricted": "kernel.staffSign.session_restricted"
         default: "native.sign.failed"
         }
     }
