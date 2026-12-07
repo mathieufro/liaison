@@ -17,7 +17,11 @@
 //   support person's own agent chat);
 // - a pending secret request: the admin's agent asks for an OpenRouter key, the
 //   card under its `request_secret` call in the admin's agent chat (pending for
-//   24 h, like every secret request).
+//   24 h, like every secret request);
+// - for the admin, the screens `walk-surfaces.ts` fills: a verified Google Drive
+//   source link in Knowledge, two ended sessions (done, needs you) on their
+//   computer, and the pending card of the month-end run the invoicing app's own
+//   draft job drafted (waited for, never written here).
 //
 // The update gate is not seed data: the minimum app version is the server's
 // (LIAISON_MIN_CLIENT_IOS / LIAISON_MIN_CLIENT_ANDROID, modules/client-policy).
@@ -48,6 +52,14 @@ import { seedAgentDms } from "~/seed/factories/threads/threads"
 import type { SeedDemoWorldResult } from "../demo/seed-demo"
 import { demoPersonEmail } from "../demo/seed-org"
 import { LIVELY_DESK_CHANNEL_TITLE } from "./activity-plan"
+import {
+  findWalkMonthEndRun,
+  seedWalkNodeSessions,
+  seedWalkSourceLink,
+  WALK_MONTH_END_WAIT_MS,
+  type WalkMonthEndRun,
+  type WalkSessionsResult,
+} from "./walk-surfaces"
 
 /** The walk's own people, in the world's support role. */
 export const WALK_STATE_PEOPLE = {
@@ -82,6 +94,12 @@ export interface WalkStatesResult {
   throwaway: { userId: string; email: string }
   scopeRequestId: string
   secretRequestId: string
+  /** The admin's Google Drive link in Knowledge (`/knowledge/sources/<id>`). */
+  sourceLinkId: string
+  /** The admin's computer and its two ended sessions (`/sessions/<id>`). */
+  node: WalkSessionsResult
+  /** The drafted month-end run and its pending card; null when there is none (no invoicing, or not drafted in time). */
+  monthEnd: WalkMonthEndRun | null
 }
 
 /** Why walk states may not be seeded on this server, or null when they may. */
@@ -113,7 +131,11 @@ async function adminOf(orgId: string, userId: string): Promise<{ email: string; 
 export async function seedLivelyWalkStates(
   ctx: SeedContext,
   world: SeedDemoWorldResult,
-  opts: { password: string | undefined },
+  opts: {
+    password: string | undefined
+    /** How long to wait for the server's draft job to stage the month-end card (default 2 min). */
+    monthEndWaitMs?: number
+  },
 ): Promise<WalkStatesResult> {
   const why = walkStatesRefusal(opts.password)
   if (why) throw new Error(`seedLivelyWalkStates: ${why}`)
@@ -280,12 +302,38 @@ export async function seedLivelyWalkStates(
   ]
   await seedThreadHistory(ctx, history)
 
+  // ── The admin's Knowledge source link, sessions and month-end card ───────
+  const sourceLinkId = await seedWalkSourceLink(ctx, adminActor)
+  const node = await seedWalkNodeSessions(ctx, {
+    userId: founder.userId,
+    name: admin.name,
+    agentId: founder.personalAgentId,
+  })
+  const monthEnd = world.commerce
+    ? await findWalkMonthEndRun(ctx, adminActor, opts.monthEndWaitMs ?? WALK_MONTH_END_WAIT_MS)
+    : null
+
   ctx.log(
     `lively: walk states: two-step ${twoStep.email}, throwaway ${throwaway.email}, ` +
-      `scope request ${scopeRequest.id}, secret request ${secretRequest.id}; ` +
+      `scope request ${scopeRequest.id}, secret request ${secretRequest.id}, ` +
+      `source link ${sourceLinkId}, sessions done ${node.sessions.done} needs-you ${node.sessions.needsYou} ` +
+      `(node ${node.nodeId}), ` +
+      (monthEnd
+        ? `month-end run ${monthEnd.runId} approval ${monthEnd.approvalId}; `
+        : world.commerce
+          ? "month-end run not drafted yet (the invoicing recurring-draft job stages its card within the hour); "
+          : "no month-end run (no commerce apps); ") +
       `update gate: bring the box up with ${Object.entries(WALK_UPDATE_GATE_ENV)
         .map(([k, v]) => `--env ${k}=${v}`)
         .join(" ")}`,
   )
-  return { twoStep, throwaway, scopeRequestId: scopeRequest.id, secretRequestId: secretRequest.id }
+  return {
+    twoStep,
+    throwaway,
+    scopeRequestId: scopeRequest.id,
+    secretRequestId: secretRequest.id,
+    sourceLinkId,
+    node,
+    monthEnd,
+  }
 }
