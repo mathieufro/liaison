@@ -289,6 +289,19 @@ final class TimesheetModel {
         await load()
     }
 
+    /// Why there is no sheet, in words that say what to do (web `noSheetKey`): a project with dated
+    /// hours off, one not using time and budgets (or a workspace where none does, `feature_off`),
+    /// or a viewer who is not its lead or finance. Nil for a plain failure (Retry).
+    static func noSheetKey(_ failure: CoreFailure?) -> String? {
+        guard case .rejected(_, let code?) = failure else { return nil }
+        switch code {
+        case "dated_hours_off": return "projects.timesheet.datedOff"
+        case "planning_off", "feature_off": return "projects.timesheet.planningOff"
+        case "not_allowed": return "projects.timesheet.noAccess"
+        default: return nil
+        }
+    }
+
     func load() async {
         do {
             sheet = try await client.timesheet(projectId: projectId, month: monthKey)
@@ -402,6 +415,12 @@ struct TimesheetList: View {
         .overlay {
             if !model.loaded {
                 ProgressView()
+            } else if model.sheet == nil, let key = TimesheetModel.noSheetKey(model.failure) {
+                Text(LocalizedStringKey(key))
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.secondary)
+                    .padding()
+                    .accessibilityIdentifier("timesheet-refused")
             } else if model.sheet == nil, model.failure != nil {
                 ErrorState(title: "native.projects.timesheetFailed", id: "timesheet-error") { Task { await model.load() } }
             }
@@ -471,7 +490,12 @@ struct ReconcileScreen: View {
             if !loaded {
                 ProgressView()
             } else if card == nil, let failure {
-                if case .rejected = failure {
+                if CapacityModel.isTimeBudgetsOff(failure) {
+                    // No project of the workspace uses time and budgets: as Capacity says it (P8-F85).
+                    EmptyState(
+                        title: "projects.capacity.offTitle", systemImage: "chart.bar.doc.horizontal",
+                        message: "projects.capacity.offBody", id: "reconcile-off")
+                } else if case .rejected = failure {
                     EmptyState(title: "projects.reconcileCard.none", systemImage: "chart.bar.doc.horizontal", id: "reconcile-none")
                 } else {
                     ErrorState(title: "native.projects.reconcileFailed", id: "reconcile-error") { Task { await load() } }

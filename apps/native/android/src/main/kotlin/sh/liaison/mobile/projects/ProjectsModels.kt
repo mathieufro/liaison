@@ -817,7 +817,7 @@ class CapacityModel(private val deps: ProjectsDeps, private val scope: Coroutine
 data class TimesheetState(
     val month: String,
     val sheet: Loaded<Timesheet> = Loaded(),
-    /** Why the sheet is not shown: the server's refusal code (`not_allowed`, `dated_hours_off`, `planning_off`). */
+    /** Why the sheet is not shown: the server's refusal code (`not_allowed`, `dated_hours_off`, `planning_off`, `feature_off`). */
     val refusal: String? = null,
     val exporting: Boolean = false,
     /** A partial month asks before exporting: the format waiting for "Export as it is", and the coverage line. */
@@ -884,7 +884,7 @@ class TimesheetModel(
     fun dismissConfirm() = _state.update { it.copy(confirm = null) }
 
     companion object {
-        val REFUSALS = setOf("not_allowed", "dated_hours_off", "planning_off")
+        val REFUSALS = setOf("not_allowed", "dated_hours_off", "planning_off", "feature_off")
     }
 }
 
@@ -895,11 +895,17 @@ class ReconcileModel(private val deps: ProjectsDeps, private val reconciliationI
     private val _state = MutableStateFlow(Loaded<ReconcileCard>())
     val state: StateFlow<Loaded<ReconcileCard>> = _state.asStateFlow()
 
+    /** No project of the workspace uses time and budgets (409 `feature_off`): not a failure, no Retry. */
+    private val _off = MutableStateFlow(false)
+    val off: StateFlow<Boolean> = _off.asStateFlow()
+
     fun load() {
         _state.update { it.copy(loading = true, problem = null) }
         scope.launch {
             val answer = runCatching { deps.client.reconcile(reconciliationId) }
-            _state.value = Loaded(answer.getOrNull(), loading = false, problem = answer.exceptionOrNull()?.problem())
+            val error = answer.exceptionOrNull()
+            _off.value = error.isTimeBudgetsOff()
+            _state.value = Loaded(answer.getOrNull(), loading = false, problem = error?.problem())
         }
     }
 }

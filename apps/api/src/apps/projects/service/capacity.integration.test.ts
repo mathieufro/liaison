@@ -15,7 +15,7 @@ import { withPrivilegedDb } from "~/db/privileged"
 import type { UserContext } from "~/db/rls"
 import { withRlsContext } from "~/db/rls"
 import type { AppEvent } from "~/infra/events/event-bus"
-import { withoutCardOnly } from "~/modules/agent/tools/card-only"
+import { CARD_ONLY_VALUE, withoutCardOnly } from "~/modules/agent/tools/card-only"
 import { ensureAppsForOrg } from "~/modules/apps/init"
 import { forgetOrgApps, primeOrgApps } from "~/modules/apps/org-apps"
 import { resolveToolCard } from "~/modules/apps/result-card"
@@ -217,9 +217,10 @@ describe("the week's figures", () => {
   it("the model reads the team's week as totals: every person's row stays on the card", async () => {
     const out = await capacity()
     const tool = (projectsAppManifest as any).tools.capacity_get
-    const model = JSON.stringify(withoutCardOnly(out, tool.cardOnly))
+    const model = JSON.stringify(withoutCardOnly(out, tool))
     for (const name of Object.keys(people)) expect(model).not.toContain(name)
     expect(model).toContain("336 h")
+    expect(model).toContain(`"people":"${CARD_ONLY_VALUE}: People, 10 rows"`)
     const card = resolveToolCard(tool.resultCard, out)
     expect(card?.groups?.[0]?.rows).toHaveLength(10)
   })
@@ -236,7 +237,7 @@ describe("the week's figures", () => {
     expect(out.person.tasks.map((t: { minutes: number }) => t.minutes)).toEqual([44 * 60])
     expect([out.plannedMinutes, out.availableMinutes]).toEqual([44 * 60, 35 * 60])
     const tool = (projectsAppManifest as any).tools.capacity_get
-    const model = withoutCardOnly(out, tool.cardOnly) as Record<string, any>
+    const model = withoutCardOnly(out, tool) as Record<string, any>
     expect(model.person.name).toBe("Nadia Colin")
     expect(JSON.stringify(model)).not.toContain("Bastien Morel")
     const card = resolveToolCard(tool.resultCard, out)

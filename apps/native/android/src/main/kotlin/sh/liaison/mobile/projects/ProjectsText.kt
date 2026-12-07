@@ -109,6 +109,7 @@ object ProjectTags {
     const val RECONCILE = "projects.reconcile"
     const val RECONCILE_FAILED = "projects.reconcile.failed"
     const val RECONCILE_GONE = "projects.reconcile.gone"
+    const val RECONCILE_OFF = "projects.reconcile.off"
 
     const val NOTICE = "projects.notice"
     const val NOTICE_UNDO = "projects.notice.undo"

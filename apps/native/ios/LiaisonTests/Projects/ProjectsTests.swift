@@ -295,6 +295,17 @@ final class ProjectsTests: XCTestCase {
         XCTAssertEqual(TimesheetModel(client: stub(), projectId: "p-app", now: now, calendar: japanese).monthKey, "2026-12")
     }
 
+    /// A refused sheet says why, in words (the P8 walk: a workspace with time and budgets off read
+    /// "Could not load the dated sheet"); a plain failure keeps Retry.
+    func testARefusedSheetSaysWhy() {
+        XCTAssertEqual(TimesheetModel.noSheetKey(.rejected(status: 409, code: "feature_off")), "projects.timesheet.planningOff")
+        XCTAssertEqual(TimesheetModel.noSheetKey(.rejected(status: 409, code: "planning_off")), "projects.timesheet.planningOff")
+        XCTAssertEqual(TimesheetModel.noSheetKey(.rejected(status: 409, code: "dated_hours_off")), "projects.timesheet.datedOff")
+        XCTAssertEqual(TimesheetModel.noSheetKey(.rejected(status: 403, code: "not_allowed")), "projects.timesheet.noAccess")
+        XCTAssertNil(TimesheetModel.noSheetKey(.rejected(status: 500, code: nil)))
+        XCTAssertNil(TimesheetModel.noSheetKey(nil))
+    }
+
     func testAPartialMonthAsksBeforeExporting() async {
         let model = TimesheetModel(client: stub(), projectId: "p-app")
         await model.load()

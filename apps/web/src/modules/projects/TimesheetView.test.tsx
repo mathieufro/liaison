@@ -110,6 +110,14 @@ describe("TimesheetView", () => {
     expect(text).not.toContain("Only the project's lead and finance")
   })
 
+  it("a workspace where no project uses time and budgets says the project has no sheet", async () => {
+    answers.sheet = { error: { code: "feature_off" } }
+    render(() => <TimesheetView entityId="p1" />)
+    const text = (await screen.findByTestId("timesheet-view.no-access")).textContent ?? ""
+    expect(text).toContain("does not use time and budgets")
+    expect(text).not.toContain("Only the project's lead and finance")
+  })
+
   it("no cell is editable and lines add up to the total", async () => {
     render(() => <TimesheetView entityId="p1" />)
     await waitFor(() => expect(screen.getAllByTestId("timesheet-view.line")).toHaveLength(2))

@@ -357,6 +357,11 @@ final class ClientActionModelTests: XCTestCase {
         XCTAssertEqual(ClientActionModel.problemKey("not_decidable"), "native.sign.notDecidable")
         XCTAssertEqual(ClientActionModel.problemKey("VERSION_CHANGED"), "native.sign.versionChanged")
         XCTAssertEqual(ClientActionModel.problemKey("session_required"), "native.sign.sessionRequired")
+        // The member's own link: an earlier signer first, or already answered (the P8 walk read
+        // "Something went wrong. Nothing was signed." for both).
+        XCTAssertEqual(ClientActionModel.problemKey("not_your_turn"), "kernel.staffSign.not_your_turn")
+        XCTAssertEqual(ClientActionModel.problemKey("answered"), "kernel.staffSign.answered")
+        XCTAssertEqual(ClientActionModel.problemKey("session_restricted"), "kernel.staffSign.session_restricted")
         XCTAssertEqual(ClientActionModel.problemKey("something_new"), "native.sign.failed")
     }
 }
