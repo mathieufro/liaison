@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -302,6 +303,26 @@ class ThreadsUiTest {
         compose.waitForIdle()
         assertEquals(anchor, list.layoutInfo.visibleItemsInfo.first().key)
         compose.onNodeWithTag(ThreadTags.NEW_BELOW).assertIsDisplayed()
+    }
+
+    @Test
+    fun yourOwnMessageTakesTheListToTheFootWhileOthersWaitBelow() {
+        var state by mutableStateOf(ConversationState(header = ThreadSamples.HEADER, messages = many(60, from = 100), loading = false))
+        val list = LazyListState()
+        content {
+            ConversationScreen(state, ME, false, TextFieldValue(""), {}, ConversationActions(onBack = {}, onSend = { true }), zone = ZoneOffset.UTC, listState = list)
+        }
+        // Reading older messages (the thread opened at its first unread).
+        compose.runOnIdle { kotlinx.coroutines.runBlocking { list.scrollToItem(20) } }
+        compose.waitForIdle()
+        state = state.copy(messages = state.messages!! + many(1, from = 400)) // someone else's: wait below
+        compose.waitForIdle()
+        assertTrue("another person's message leaves the reader where they were", list.firstVisibleItemIndex > 1)
+        compose.onNodeWithTag(ThreadTags.NEW_BELOW).assertIsDisplayed()
+        state = state.copy(messages = state.messages!! + many(1, from = 402)) // the person's own message, just sent
+        compose.waitForIdle()
+        assertEquals("the list follows your own message to the foot", 0, list.firstVisibleItemIndex)
+        compose.onAllNodes(hasTestTag(ThreadTags.NEW_BELOW)).assertCountEquals(0)
     }
 
     /**
