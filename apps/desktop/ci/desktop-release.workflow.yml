@@ -99,10 +99,6 @@ env:
 jobs:
   build-macos:
     runs-on: ${{ vars.DESKTOP_RUNNER_MACOS || 'macos-latest' }}
-    # A self-hosted Mac outlives the job and its system disk is small: keep temp files
-    # on the runner's work volume, which is wiped per job.
-    env:
-      TMPDIR: ${{ runner.temp }}
     # A dry run or a test channel build may be narrowed to one runner with the
     # `platforms` input; a real release never is (the first clause below), so
     # every existing gate still holds and the publish job still waits on all
@@ -115,6 +111,14 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Keep temp files on the work volume
+        # A self-hosted Mac outlives the job and its system disk is small; the runner's
+        # temp dir is on the work volume and wiped per job. (The runner context is not
+        # available in job-level env, so the variable is exported for the later steps.)
+        shell: bash
+        working-directory: .
+        run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
@@ -1143,10 +1147,6 @@ jobs:
     # reads bytes, the Linux check is a checksum, and the updater signature is
     # verified in process.
     runs-on: ${{ vars.DESKTOP_RUNNER_MACOS || 'macos-latest' }}
-    # A self-hosted Mac outlives the job and its system disk is small: keep temp files
-    # on the runner's work volume, which is wiped per job.
-    env:
-      TMPDIR: ${{ runner.temp }}
     needs: [build-macos, build-windows, build-linux]
     # A dry run publishes nothing. There is no signature to gate on, and a
     # manifest is the one artifact every installed copy acts on unattended.
@@ -1164,6 +1164,14 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Keep temp files on the work volume
+        # A self-hosted Mac outlives the job and its system disk is small; the runner's
+        # temp dir is on the work volume and wiped per job. (The runner context is not
+        # available in job-level env, so the variable is exported for the later steps.)
+        shell: bash
+        working-directory: .
+        run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
@@ -1255,10 +1263,6 @@ jobs:
     # (mirror-to-downloads.ts, planMirror). It never runs on a tag push: the
     # channel input is empty there.
     runs-on: ${{ vars.DESKTOP_RUNNER_MACOS || 'macos-latest' }}
-    # A self-hosted Mac outlives the job and its system disk is small: keep temp files
-    # on the runner's work volume, which is wiped per job.
-    env:
-      TMPDIR: ${{ runner.temp }}
     needs: [build-macos, build-windows, build-linux]
     # The platforms not selected are SKIPPED, which would skip this job too,
     # so it runs whatever they did and then requires that nothing failed and
@@ -1270,6 +1274,14 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Keep temp files on the work volume
+        # A self-hosted Mac outlives the job and its system disk is small; the runner's
+        # temp dir is on the work volume and wiped per job. (The runner context is not
+        # available in job-level env, so the variable is exported for the later steps.)
+        shell: bash
+        working-directory: .
+        run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
