@@ -76,6 +76,8 @@ fun ApprovalDetail(desk: AgentDesk, id: String, onEdit: () -> Unit, onDecided: (
     LaunchedEffect(key in inFlight) { if (key in inFlight) onDecided() }
     val listed = state.approvals?.firstOrNull { it.id == id }
     val current = listed ?: item
+    var viewerScopes by remember { mutableStateOf(emptyList<String>()) }
+    LaunchedEffect(Unit) { viewerScopes = runCatching { desk.api.grantedScopes() }.getOrDefault(emptyList()) }
     Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
         when {
             current == null -> if (loaded) Text(stringResource(R.string.kernel_approvalsUi_approvalRequestNoLongerExists), style = MaterialTheme.typography.bodyLarge)
@@ -83,7 +85,10 @@ fun ApprovalDetail(desk: AgentDesk, id: String, onEdit: () -> Unit, onDecided: (
             else -> {
                 Column {
                     ApprovalDecideCard(desk, state, current, onEdit = onEdit, decidable = listed != null)
-                    sh.liaison.mobile.apphost.AddOnSlotCards("approval:detail:panel", current.id, forTool = current.toolName)
+                    sh.liaison.mobile.apphost.AddOnSlotCards(
+                        "approval:detail:panel", current.id, forTool = current.toolName,
+                        panelProps = sh.liaison.core.apphost.ApprovalPanelProps.json(current, canDecide = listed != null, viewerScopes = viewerScopes),
+                    )
                 }
             }
         }

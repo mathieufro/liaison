@@ -111,6 +111,25 @@ class AgentUiTest {
     }
 
     @Test
+    fun aCreditCapSaysTheAdminManagesItOnTheWebWithNothingToBuy() {
+        // S14: the server's words for a native session's cap, drawn as they come: plain
+        // text, no plan, no price, no link, no "upgrade" (the app has no purchase surface).
+        val capLine = "Out of agent usage. Your workspace admin can manage this on the web."
+        val r = reducer()
+        showTurns(r)
+        compose.runOnIdle {
+            r.handle("start", frame("ag1", "tu1", 1))
+            r.handle("error", frame("ag1", "tu1", 2, "message" to capLine, "code" to "credits_exhausted"))
+        }
+        compose.onNodeWithTag(AgentTags.TURN_ERROR).assertIsDisplayed()
+        compose.onNodeWithText(capLine).assertIsDisplayed()
+        for (word in listOf("Upgrade", "Pro", "Buy", "Purchase", "Top up", "Billing", "http", "€", "$")) {
+            compose.onAllNodesWithText(word, substring = true, ignoreCase = true).assertCountEquals(0)
+        }
+        assertEquals(AgentStreamPhase.ERROR, r.agentStream("t1", "ag1").state)
+    }
+
+    @Test
     fun twoAgentsStreamIntoTheirOwnBlocksAtTheSameTime() {
         val r = reducer()
         showTurns(r)

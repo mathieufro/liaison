@@ -68,8 +68,14 @@ class RoutesTest {
         assertEquals(sh.liaison.mobile.contacts.ContactRoute("c-1"), planOf("https://acme.liaison.sh/detail/kernel/contact/c-1").routes.last())
         assertEquals(sh.liaison.mobile.contacts.CompanyRoute("co-1"), planOf("https://acme.liaison.sh/detail/kernel/company/co-1").routes.last())
         assertEquals(sh.liaison.mobile.contacts.SignRoute("ca-1"), planOf("https://acme.liaison.sh/detail/kernel/client_action/ca-1").routes.last())
-        val ticket = planOf("https://acme.liaison.sh/detail/tickets/ticket/t-1").routes.last() as ElsewhereRoute
-        assertEquals("tickets/ticket/t-1", ticket.id)
+        assertEquals(TicketRoute("t-1"), planOf("https://acme.liaison.sh/detail/tickets/ticket/t-1").routes.last())
+        assertEquals(sh.liaison.mobile.mail.MailConversationRoute("m-1"), planOf("https://acme.liaison.sh/detail/mail/conversation/m-1").routes.last())
+        assertEquals(sh.liaison.mobile.projects.ProjectRoute("p-1"), planOf("https://acme.liaison.sh/detail/projects/project/p-1").routes.last())
+        assertEquals(sh.liaison.mobile.projects.TaskRoute("k-1"), planOf("https://acme.liaison.sh/detail/projects/task/k-1").routes.last())
+        assertEquals(CalendarEventRoute("e-1"), planOf("https://acme.liaison.sh/detail/calendar/event/e-1").routes.last())
+        // An in-tree entity with no native screen says so, with Open in browser.
+        val other = planOf("https://acme.liaison.sh/detail/tickets/macro/x-1").routes.last() as ElsewhereRoute
+        assertEquals("tickets/macro/x-1", other.id)
         assertEquals(
             sh.liaison.mobile.contacts.DetailTargetRoute("shopify", "refund", "gid://shopify/Refund/7", orderId = "gid://shopify/Order/42"),
             planOf("https://acme.liaison.sh/detail/shopify/refund/gid%3A%2F%2Fshopify%2FOrder%2F42:gid%3A%2F%2Fshopify%2FRefund%2F7").routes.last(),

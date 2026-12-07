@@ -279,4 +279,17 @@ final class SecretSubmitTests: XCTestCase {
         XCTAssertEqual(http(409, "connection_held_by_member", "held"), .takeover(member: nil))
         XCTAssertEqual(SecretSubmitResult.from(ApiError.Offline(traceId: nil, cause: nil)), .refused(.offline))
     }
+
+    /// An approval card's tool panels get the request as the web gives them (ApprovalDetailPanels.tsx).
+    func testApprovalPanelPropsCarryTheRequest() throws {
+        let item = FakeAgentClient.approval("a1", hash: "h1")
+        let json = try XCTUnwrap(ApprovalPanelPropsJSON.of(item, canDecide: true, viewerScopes: ["invoicing:approve"]))
+        let props = try XCTUnwrap(JSONValue.parse(json)?.object)
+        XCTAssertEqual(props["approvalId"], .string("a1"))
+        XCTAssertEqual(props["status"], .string("pending"))
+        XCTAssertEqual(props["payloadHash"], .string("h1"))
+        XCTAssertEqual(props["canDecide"], .bool(true))
+        XCTAssertEqual(props["payload"]?.object?["body"], .string("Hello"))
+        XCTAssertEqual(props["viewerScopes"], .array([.string("invoicing:approve")]))
+    }
 }

@@ -1,0 +1,2 @@
+# S14: a native session's credit-cap refusal, through the chat route and a posted message.
+src/tests/native-cap-refusal.test.ts

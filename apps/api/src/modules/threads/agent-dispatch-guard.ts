@@ -559,6 +559,11 @@ export interface AgentTurnContext {
    * REST surface refuses to such a session (session-ceiling.ts) refuse here too.
    */
   sessionRestricted?: boolean
+  /**
+   * The person wrote from the iOS or Android app (native token mode, never a
+   * client header): the turn carries no purchase guidance (native-app-copy.ts).
+   */
+  nativeApp?: boolean
 }
 
 /**

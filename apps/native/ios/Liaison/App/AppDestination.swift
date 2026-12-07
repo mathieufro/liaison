@@ -28,7 +28,8 @@ enum AppDestination: Hashable, Sendable {
     case addOnTab(app: String, type: String, entityId: String, title: String?)
     /// A slot contribution opened from a kernel screen (D30: a pushed screen). [hostKey] names
     /// the extra prop an older host contract passes with the record id (`ticketId`, ...).
-    case addOnSlot(app: String, component: String, label: String, entityId: String, hostKey: String?)
+    /// `panelProps`: the JSON object of props the host screen gives its slot's panels (an approval card's request).
+    case addOnSlot(app: String, component: String, label: String, entityId: String, hostKey: String?, panelProps: String? = nil)
     /// You > Apps: the add-ons and their views (S32).
     case appsIndex
     /// One of You's own settings pages. A path value, not a view the row pushes: on the iPad a
