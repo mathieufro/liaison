@@ -202,6 +202,9 @@ final class DesignKitTests: XCTestCase {
         XCTAssertEqual(Avatar.initials(for: "Jean-Luc Picard Dupont"), "JD")
         XCTAssertEqual(Avatar.initials(for: "margot"), "M")
         XCTAssertEqual(Avatar.initials(for: "  "), "")
+        // Punctuation is never an initial (a scheduled job's requester name).
+        XCTAssertEqual(Avatar.initials(for: "Scheduled job (Invoicing)"), "SI")
+        XCTAssertEqual(Avatar.initials(for: "Ada (-)"), "A")
     }
 
     /// A selected row is filled with the accent (iPad sidebar): the initials disc stays visible on it,
