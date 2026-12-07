@@ -150,11 +150,33 @@ export async function einvoicingSettingsValues(ctx: Pick<EinvCtx, "db">): Promis
 /** `einvoicing_provider_options` (read only, the settings page's own): the installed apps that
  *  implement e-invoicing (einvoicing-pa@1), as the platform field's choices. */
 export async function einvoicingProviderOptions(
-  ctx: EinvCtx & { contracts?: EinvCtx["contracts"] & { providers?(c: string): Promise<unknown> } },
+  ctx: EinvCtx & {
+    contracts?: EinvCtx["contracts"] & {
+      providers?(c: string): Promise<unknown>
+      providerNames?(c: string): Promise<unknown>
+    }
+  },
 ): Promise<{ options: Array<{ value: string; label: string }> }> {
   if (!ctx.contracts?.providers) return { options: [] }
-  const raw = await ctx.contracts.providers("einvoicing-pa@1")
-  const list = (typeof raw === "string" ? JSON.parse(raw) : raw) as unknown
+  const parse = (raw: unknown): unknown => (typeof raw === "string" ? JSON.parse(raw) : raw)
+  const list = parse(await ctx.contracts.providers("einvoicing-pa@1"))
   const names = Array.isArray(list) ? list.filter((p): p is string => typeof p === "string") : []
-  return { options: names.map((p) => ({ value: p, label: p })) }
+  // The apps' display names ("Pennylane", not the app id), when the host gives them.
+  let display: Record<string, unknown> = {}
+  if (names.length > 0 && ctx.contracts.providerNames) {
+    try {
+      const raw = parse(await ctx.contracts.providerNames("einvoicing-pa@1"))
+      if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+        display = raw as Record<string, unknown>
+      }
+    } catch {
+      // An older host without the call: the app id is the label.
+    }
+  }
+  return {
+    options: names.map((p) => {
+      const name = display[p]
+      return { value: p, label: typeof name === "string" && name.trim() !== "" ? name.trim() : p }
+    }),
+  }
 }

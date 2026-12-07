@@ -1595,6 +1595,8 @@ An app that takes payments (a shop, a checkout, a booking page) can have the inv
 
 A consumer subscribes once for every provider of the organization: `"events": { "subscribes": { "contract:revenue-stream@1/sale:paid": "<handler>" } }`. The event reaches it from every app that implements the contract in the organization, with the source app's name in `event.app`, and needs no dependency on that app. It must declare `contract_calls` for the contract. Several providers serve one consumer at once, so each call names its provider (`ctx.contracts.call("revenue-stream@1", "sale_get", { external_id }, { provider })`), and the kernel answers only for a provider that has a row in the consumer's own binding table (`contract_calls[].bindingSetting`).
 
+To let a person pick a provider, `ctx.contracts.providers(contract)` lists the apps of the organization that implement the contract (app names), and `ctx.contracts.providerNames(contract)` maps each of them to the display name its manifest declares (`{ "pennylane": "Pennylane" }`), so a settings choice reads as words rather than app ids. Both are reads.
+
 ## See also
 
 - [`docs/app-package-format.md`](app-package-format.md) — the `.liaisonapp` spec

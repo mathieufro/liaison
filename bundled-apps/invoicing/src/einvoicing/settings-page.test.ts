@@ -117,6 +117,18 @@ describe("einvoicing_provider_options", () => {
     })
   })
 
+  it("labels each platform with its display name when the host gives them", async () => {
+    const ctx = ctxWith(null, ["pennylane", "other-pa"])
+    ;(ctx.contracts as unknown as { providerNames: () => Promise<string> }).providerNames =
+      async () => JSON.stringify({ pennylane: "Pennylane", "other-pa": "  " })
+    expect(await einvoicingProviderOptions(ctx)).toEqual({
+      options: [
+        { value: "pennylane", label: "Pennylane" },
+        { value: "other-pa", label: "other-pa" },
+      ],
+    })
+  })
+
   it("lists none when provider contracts are not available", async () => {
     expect(
       await einvoicingProviderOptions({ db: { findMany: async () => [] } } as unknown as Ctx),

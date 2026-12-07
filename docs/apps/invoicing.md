@@ -286,7 +286,7 @@ A `drafts_update` whose patch names a field it does not change (such as `items` 
 
 ## Handle e-invoicing
 
-**Settings › Invoicing › E-invoicing** (needs `invoicing:settings:write`) holds the **E-invoicing platform** (an installed app such as [Pennylane](pennylane.md)), the **Cut-over date** (invoices issued from that date are sent and booked), and the **Send e-invoices** and **Book reported sales** switches. Their settings keys are `provider_app`, `cutover_date`, `send_enabled` and `book_enabled`; the `einvoicing_settings_set` tool takes the same names.
+**Settings › Invoicing › E-invoicing** (needs `invoicing:settings:write`) holds the **E-invoicing platform** (an installed app such as [Pennylane](pennylane.md), listed by its name), the **Cut-over date** (invoices issued from that date are sent and booked), and the **Send e-invoices** and **Book reported sales** switches. Their settings keys are `provider_app`, `cutover_date`, `send_enabled` and `book_enabled`; the `einvoicing_settings_set` tool takes the same names.
 
 - **E-invoicing readiness** in the sidebar lists what still blocks e-invoicing, per customer and document. A customer shows under the name of its contact (read as you), or the name stored on its documents when the contact cannot be read. It is shown to people who hold `invoicing:documents:write`.
 - **Received** in the sidebar lists supplier e-invoices received through the platform. Refusing or disputing one goes through an approval.

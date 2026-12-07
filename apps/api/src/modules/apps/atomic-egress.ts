@@ -64,6 +64,7 @@ export const ATOMIC_LOCAL_METHODS: ReadonlySet<string> = new Set([
   "connections_getAccounts",
   "connections_getSettings",
   "contracts_binding",
+  "contracts_providerNames",
   "contracts_providers",
   "files_attachToParent",
   "files_describe",

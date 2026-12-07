@@ -56,6 +56,21 @@ export function createContractsMethods(ctx: BridgeContext): Record<string, any> 
       }
       return JSON.stringify(out.sort())
     },
+    // The same apps as `contracts_providers`, each with the display name its manifest declares
+    // (`{ "<app>": "<display name>" }`; an app with none maps to its own name), so a settings
+    // screen can label a choice with words instead of an app id.
+    contracts_providerNames: async (contract: string): Promise<string> => {
+      const { appContractImplementationsRegistry, manifestRegistry } = await import(
+        "~/modules/apps/app-registries"
+      )
+      const out: Record<string, string> = {}
+      for (const [[, app], impls] of appContractImplementationsRegistry.entriesOf(orgId)) {
+        if (!impls[String(contract)]) continue
+        const display = manifestRegistry.get([orgId, app])?.displayName
+        out[app] = typeof display === "string" && display.trim() !== "" ? display.trim() : app
+      }
+      return JSON.stringify(out)
+    },
     // The provider the organisation's administrator bound for THIS app and contract.
     contracts_binding: async (contract: string): Promise<string> => {
       const { readKernelContractBinding } = await import(
