@@ -5,7 +5,7 @@
 // (underline, mention chips) are taught to it here with the SAME matchers the
 // renderers use, so a field reads back exactly as it was written.
 
-import { matchUnderline } from "@liaison/shared"
+import { matchUnderline, mentionChipLabel } from "@liaison/shared"
 import {
   type AnyExtension,
   type Editor,
@@ -30,7 +30,6 @@ import { Marked, type Token, type Tokens } from "marked"
 import { wrapMarkdownTables } from "~/lib/markdown-tables"
 import { sanitizeHtml } from "~/lib/sanitize"
 import {
-  getMentionPrefix,
   isEntityRefHref,
   isMentionRef,
   matchMention,
@@ -174,10 +173,11 @@ const Mention = Node.create({
     return [
       "span",
       { class: "mention-pill", "data-mention-ref": ref, "data-label": label },
-      `${getMentionPrefix(ref)}${label}`,
+      mentionChipLabel(ref, label),
     ]
   },
-  renderText: ({ node }) => `@${node.attrs.label}`,
+  renderText: ({ node }) =>
+    mentionChipLabel(String(node.attrs.ref ?? ""), String(node.attrs.label ?? "")),
   markdownTokenizer: {
     name: "mention",
     level: "inline",

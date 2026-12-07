@@ -14,7 +14,7 @@
 // word carries both of its `**`. What cannot be mapped is sent as selected and
 // the server has the last word.
 
-import { QUOTE_EXCERPT_MAX_CHARS } from "@liaison/shared"
+import { mentionChipLabel, QUOTE_EXCERPT_MAX_CHARS } from "@liaison/shared"
 
 interface ProjectedChar {
   ch: string
@@ -59,7 +59,7 @@ function project(raw: string): ProjectedChar[] {
     const mention = MENTION_TOKEN.exec(rest)
     if (mention) {
       const end = i + mention[0].length
-      const label = `${raw[i]}${mention[1].replace(/\\(.)/g, "$1")}`
+      const label = mentionChipLabel(mention[2] ?? "", mention[1].replace(/\\(.)/g, "$1"))
       for (const ch of label) out.push({ ch, from: pending ?? i, to: end })
       pending = null
       i = end

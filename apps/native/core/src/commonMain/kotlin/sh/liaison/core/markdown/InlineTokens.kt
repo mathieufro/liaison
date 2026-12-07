@@ -51,13 +51,13 @@ object InlineTokens {
     /** A ref a mention may hold: an entity, never a placeholder id a model made up. */
     fun isMentionRef(ref: String): Boolean = MENTION_REF.matches(ref) && !PLACEHOLDER_ID.matches(ref.substringAfterLast(':'))
 
-    /** "@" for people, agents and approvals, "#" for everything else (web `getMentionPrefix`). */
+    /** "@" for people, agents and approvals, "#" for everything else (shared `mentionPrefix`). */
     fun mentionPrefix(ref: String): String = when {
         ref.startsWith("user:") || ref.startsWith("agent:") || ref.startsWith("kernel:user:") || ref.startsWith("kernel:approval_request:") -> "@"
         else -> "#"
     }
 
-    /** The chip's text: the prefix and the label, unless the label carries it already (web `chipText`). */
+    /** The chip's text: the prefix and the label, unless the label carries it already (shared `mentionChipLabel`). */
     fun chipText(ref: String, label: String): String {
         val prefix = mentionPrefix(ref)
         if (label.startsWith(prefix)) return label

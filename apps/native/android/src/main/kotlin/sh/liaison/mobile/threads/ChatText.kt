@@ -20,6 +20,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import sh.liaison.core.contract.ListThreadMessagesDataItem
+import sh.liaison.core.markdown.InlineTokens
 import sh.liaison.mobile.R
 import sh.liaison.mobile.shell.LocalToday
 
@@ -198,7 +199,7 @@ fun messageText(content: String): AnnotatedString {
             for (part in Mentions.parts(content)) {
                 when (part) {
                     is TextPart.Plain -> append(part.text)
-                    is TextPart.Mention -> withStyle(chip) { append("@" + part.label) }
+                    is TextPart.Mention -> withStyle(chip) { append(InlineTokens.chipText(part.ref, part.label)) }
                 }
             }
         }

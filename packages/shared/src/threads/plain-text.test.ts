@@ -21,7 +21,22 @@ describe("messagePlainText", () => {
   it("renders a channel/thread reference and an entity mention by their label", () => {
     expect(
       messagePlainText(`see #[general](thread:${USER}) and @[Q3 plan](projects:task:${USER})`),
-    ).toBe("see #general and @Q3 plan")
+    ).toBe("see #general and #Q3 plan")
+  })
+
+  it("takes the sigil from the ref, not from the stored markup", () => {
+    expect(messagePlainText(`@[ticket-73482013](tickets:ticket:${USER}) is open`)).toBe(
+      "#ticket-73482013 is open",
+    )
+    expect(messagePlainText(`#[Recipient](user:${USER})`)).toBe("@Recipient")
+    expect(messagePlainText(`[@[Q3 plan](projects:task:${USER})](https://x.test/t)`)).toBe(
+      "#Q3 plan",
+    )
+  })
+
+  it("keeps a label that already carries the sigil, and drops a stray @ under #", () => {
+    expect(messagePlainText(`@[#ticket-6507](tickets:ticket:${USER})`)).toBe("#ticket-6507")
+    expect(messagePlainText(`@[@Launch](projects:project:${USER})`)).toBe("#Launch")
   })
 
   it("unescapes a label with brackets", () => {
