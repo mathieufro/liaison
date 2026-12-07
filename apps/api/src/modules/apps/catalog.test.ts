@@ -359,7 +359,9 @@ describe("reconcileCatalogApps (rebuild-repair)", () => {
     const second = await reconcileCatalogApps({ fallbackInstalledBy: NIL_UUID })
     const again = second.failed.find((f) => f.name === APP_NAME)
     expect(again).toMatchObject({ kind: "version_conflict", known: true, version: VERSION })
-    expect(again?.error).toContain(`Raise the app's version in bundled-apps/${APP_NAME}/app.manifest.json`)
+    expect(again?.error).toContain(
+      `Raise the app's version in bundled-apps/${APP_NAME}/app.manifest.json`,
+    )
     expect(readFileSync(installed, "utf8")).toBe("// noop\n")
 
     // Another image package for that version is a new conflict, reported again.

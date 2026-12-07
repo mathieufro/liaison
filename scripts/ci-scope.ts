@@ -452,7 +452,11 @@ async function main(argv: string[]): Promise<number> {
     // An app's program lists its dependencies, so they come first, installed
     // from the app's committed lock (scripts/install-bundled-app-deps.sh).
     for (const p of all) {
-      const install = ["bash", join(ROOT, "scripts", "install-bundled-app-deps.sh"), join(ROOT, p.dir)]
+      const install = [
+        "bash",
+        join(ROOT, "scripts", "install-bundled-app-deps.sh"),
+        join(ROOT, p.dir),
+      ]
       if (run(install, ROOT) !== 0) return 1
     }
     const selected = selectProjects(scope, all)

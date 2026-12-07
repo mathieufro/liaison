@@ -36,11 +36,7 @@ import {
   versionConflictAdvice,
 } from "~/modules/apps/install-failure"
 import { type InstallResult, installAppFromTarball } from "~/modules/apps/install-service"
-import {
-  hashTree,
-  isKnownVersionConflict,
-  recordVersionConflict,
-} from "~/modules/apps/version-dir"
+import { hashTree, isKnownVersionConflict, recordVersionConflict } from "~/modules/apps/version-dir"
 
 /** One catalog entry, mirrored by the `catalog.json` written by
  * `scripts/build-app-catalog.ts`. */
