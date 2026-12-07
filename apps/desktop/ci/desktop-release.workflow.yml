@@ -115,6 +115,14 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Keep temp files on the work volume
+        # A self-hosted Mac outlives the job and its system disk is small; the runner's
+        # temp dir is on the work volume and wiped per job. (The runner context is not
+        # available in job-level env, so the variable is exported for the later steps.)
+        shell: bash
+        working-directory: .
+        run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
@@ -1164,6 +1172,14 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Keep temp files on the work volume
+        # A self-hosted Mac outlives the job and its system disk is small; the runner's
+        # temp dir is on the work volume and wiped per job. (The runner context is not
+        # available in job-level env, so the variable is exported for the later steps.)
+        shell: bash
+        working-directory: .
+        run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
@@ -1270,6 +1286,14 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Keep temp files on the work volume
+        # A self-hosted Mac outlives the job and its system disk is small; the runner's
+        # temp dir is on the work volume and wiped per job. (The runner context is not
+        # available in job-level env, so the variable is exported for the later steps.)
+        shell: bash
+        working-directory: .
+        run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
