@@ -31,6 +31,7 @@
 // Anything else (429, a Stripe 5xx, a database error) leaves the delivery
 // `failed` and answers 500, so the kernel retries and Stripe redelivers; both
 // converge on the same ledger row and the same mirror row.
+import type { Logger } from "@liaison/app-sdk"
 import { decodeState, encodeState, transition } from "./connection"
 import { emitDisputeResponseState } from "./disputes-due"
 import { StripeApiError, type StripeHttpCtx, stripeFetch } from "./http"
@@ -72,6 +73,8 @@ export interface IngestDb extends MirrorDb, LedgerDb {
 export interface IngestCtx extends StripeHttpCtx {
   db: IngestDb
   emit(event: { entity: string; action: string; entityId?: string; data?: unknown }): Promise<void>
+  /** The host's logger: a delivery answered 500 says why there (the payload is never logged). */
+  logger?: Pick<Logger, "error">
 }
 
 export interface IngestResult {
@@ -446,7 +449,8 @@ export async function handleStripeEvent(
   let claim: Awaited<ReturnType<typeof claimDelivery>>
   try {
     claim = await claimDelivery(ctx.db, event.id, event.type, now())
-  } catch {
+  } catch (err) {
+    logFailure(ctx, event, err)
     return {
       status: 500,
       body: "The delivery ledger could not be written; Stripe will deliver again.",
@@ -612,6 +616,39 @@ export async function handleStripeEvent(
       // The ledger itself failed; the kernel's retry and Stripe's redelivery still come.
     }
     const why = err instanceof StripeApiError ? `Stripe answered ${err.status}` : "a write failed"
+    logFailure(ctx, event, err)
     return { status: 500, body: `Event ${event.id} was not applied (${why}); it will be retried.` }
+  }
+}
+
+/** Longest error message logged: enough for the cause, never a whole payload. */
+const LOGGED_MESSAGE_MAX = 300
+
+/**
+ * Say why a delivery answered 500: the event id and type, the error's kind and its
+ * message (cut short). Never the payload, the object or the request: those carry the
+ * customer's details. A logger that throws never changes the answer.
+ */
+function logFailure(ctx: IngestCtx, event: { id: string; type: string }, err: unknown): void {
+  const message = err instanceof Error ? err.message : String(err)
+  const data: Record<string, unknown> = {
+    eventId: event.id,
+    eventType: event.type,
+    error: err instanceof Error ? err.name : typeof err,
+    message:
+      message.length > LOGGED_MESSAGE_MAX ? `${message.slice(0, LOGGED_MESSAGE_MAX)}...` : message,
+  }
+  if (err instanceof StripeApiError) {
+    data.stripeStatus = err.status
+    data.stripeCode = err.stripeCode ?? err.code
+    data.resource = err.resource
+  }
+  try {
+    ctx.logger?.error(
+      `stripe webhook: event ${event.id} (${event.type}) not applied; answered 500`,
+      data,
+    )
+  } catch {
+    // Logging is best effort: Stripe still gets its answer.
   }
 }
