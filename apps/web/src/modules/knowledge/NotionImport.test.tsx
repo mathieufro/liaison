@@ -119,6 +119,7 @@ function makeApi(
         current = { ...(current ?? run()), status: "undone" }
         return {
           deleted: 9,
+          records: 4,
           refused: [
             { table: "app_knowledge.documents", id: "d-kept", reason: "changed_after_import" },
             { table: "kernel.files", id: "f1", reason: "still_referenced" },
@@ -325,7 +326,8 @@ describe("undo", () => {
     expect(screen.getByTestId("knowledge-import-undo-section").textContent).toContain("is kept")
     fireEvent.click(screen.getByTestId("knowledge-import-undo-confirm"))
     await waitFor(() => screen.getByTestId("knowledge-import-undone"))
-    expect(screen.getByTestId("knowledge-import-undone").textContent).toContain("9")
+    // Pages and folders, as the report counted them: not the rows under them (9).
+    expect(screen.getByTestId("knowledge-import-undone").textContent).toContain("4 items removed")
     expect(screen.getByTestId("knowledge-import-kept").textContent).toContain(
       "Visit checklist: changed since the import",
     )

@@ -16698,7 +16698,7 @@ object GeneratedSamples {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UndoImportResponse>(it) }
         return listOf(
             ContractSample("UndoImportResponse#0", "{\"data\":{\"deleted\":1,\"refused\":[]}}", decode),
-            ContractSample("UndoImportResponse#1", "{\"data\":{\"deleted\":1,\"refused\":[{}]}}", decode),
+            ContractSample("UndoImportResponse#1", "{\"data\":{\"deleted\":1,\"records\":1,\"refused\":[{}]}}", decode),
         )
     }
 

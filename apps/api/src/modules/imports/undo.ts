@@ -64,7 +64,10 @@ export interface UndoRefusal {
 }
 
 export interface UndoReport {
+  /** Rows deleted (a page's memberships, taggings and files count apart from the page). */
   deleted: number
+  /** Records removed: what the run's report counted as created (a page with all its rows is one). */
+  records: number
   refused: UndoRefusal[]
 }
 
@@ -501,8 +504,9 @@ async function undoInTransaction(
   deletedRows: LedgerEntry[],
 ): Promise<UndoReport> {
   const ledger = (await readLedger(tx, orgId, runId)).filter((e) => isLedgerTableName(e.table))
-  const out: UndoReport = { deleted: 0, refused: [] }
+  const out: UndoReport = { deleted: 0, records: 0, refused: [] }
   const groupKey = (e: LedgerEntry) => `${e.kind}\u0000${e.recordKey}`
+  const removedRecords = new Set<string>()
 
   // Pass 1: facts of every row; a refused non-shared row keeps its record.
   const keptRecords = new Set<string>()
@@ -537,6 +541,7 @@ async function undoInTransaction(
         for (const e of rows) keys.push(...(await deleteRow(sp, orgId, e)))
       })
       out.deleted += rows.length
+      for (const e of rows) removedRecords.add(groupKey(e))
       storageKeys.push(...keys)
       deletedRows.push(...rows)
     } catch (err) {
@@ -566,12 +571,14 @@ async function undoInTransaction(
         await deleteRow(sp, orgId, e)
       })
       out.deleted++
+      removedRecords.add(groupKey(e))
       deletedRows.push(e)
     } catch (err) {
       if (!isFkViolation(err)) throw err
       out.refused.push({ table: e.table, id: e.id, reason: "still_referenced" })
     }
   }
+  out.records = removedRecords.size
   return out
 }
 

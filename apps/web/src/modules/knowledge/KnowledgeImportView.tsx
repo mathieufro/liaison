@@ -84,6 +84,7 @@ interface UndoKept {
   reason: string
 }
 interface UndoResult {
+  /** Pages and folders removed (records, as the report counts what it created). */
   deleted: number
   kept: UndoKept[]
   otherKept: number
@@ -814,7 +815,11 @@ const RunStep: Component<{
   }
 
   /** Name each kept page and folder; the rest is counted. */
-  async function keptOf(out: { deleted: number; refused: unknown[] }): Promise<UndoResult> {
+  async function keptOf(out: {
+    deleted: number
+    records?: number
+    refused: unknown[]
+  }): Promise<UndoResult> {
     const kept: UndoKept[] = []
     let otherKept = 0
     await loadCollectionsTree(api).catch(() => undefined)
@@ -832,7 +837,7 @@ const RunStep: Component<{
         kept.push({ name: folderName(r.id) ?? t("knowledge.notionImport.keptPageHidden"), reason })
       } else otherKept++
     }
-    return { deleted: out.deleted ?? 0, kept, otherKept }
+    return { deleted: out.records ?? out.deleted ?? 0, kept, otherKept }
   }
 
   return (
@@ -1030,9 +1035,11 @@ const RunStep: Component<{
 const UndoneReport: Component<{ run: ImportRun; undo: UndoResult | null }> = (props) => {
   const { t } = useI18n()
   const fromRow = (): UndoResult | null => {
-    const u = props.run.report?.undo as { deleted?: number; refused?: unknown[] } | undefined
+    const u = props.run.report?.undo as
+      | { deleted?: number; records?: number; refused?: unknown[] }
+      | undefined
     if (!u) return null
-    return { deleted: u.deleted ?? 0, kept: [], otherKept: (u.refused ?? []).length }
+    return { deleted: u.records ?? u.deleted ?? 0, kept: [], otherKept: (u.refused ?? []).length }
   }
   const result = () => props.undo ?? fromRow()
   return (

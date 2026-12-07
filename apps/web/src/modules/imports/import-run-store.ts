@@ -148,8 +148,8 @@ export function handleEvent(api: ApiClient, data: unknown): void {
 export async function undo(
   api: ApiClient,
   id: string,
-): Promise<{ deleted: number; refused: unknown[] }> {
-  const report = await api.post<{ deleted: number; refused: unknown[] }>(
+): Promise<{ deleted: number; records?: number; refused: unknown[] }> {
+  const report = await api.post<{ deleted: number; records?: number; refused: unknown[] }>(
     `/imports/${id}/undo`,
     undefined,
     QUIET,

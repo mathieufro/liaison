@@ -71917,6 +71917,11 @@
                           "minimum": -9007199254740991,
                           "type": "integer"
                         },
+                        "records": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
                         "refused": {
                           "items": {
                             "additionalProperties": {},

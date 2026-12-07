@@ -127,7 +127,7 @@ final class StubNotionImporter: NotionImporting {
 
     func resumable(userId: String, dismissed: String?) async -> ImportRunView? { nil }
 
-    func undo(_ id: String) async throws -> UndoImportData { UndoImportData(deleted: 48, refused: []) }
+    func undo(_ id: String) async throws -> UndoImportData { UndoImportData(deleted: 48, records: 12, refused: []) }
 }
 
 /// Knowledge from a stand-in server (`-LiaisonStub`): the fixtures, with flags

@@ -240,6 +240,6 @@ describe("tickets.reply-template", () => {
       adminId,
     ])
     const report = await undoImportRun(orgId, run.runId, { userId: adminId })
-    expect(report).toEqual({ deleted: 1, refused: [] })
+    expect(report).toEqual({ deleted: 1, records: 1, refused: [] })
   })
 })

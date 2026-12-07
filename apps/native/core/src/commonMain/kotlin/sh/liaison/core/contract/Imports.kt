@@ -275,6 +275,7 @@ typealias StartImportResponse = Envelope<ListImportsDataItem>
 @Serializable
 data class UndoImportData(
     val deleted: Long,
+    val records: Long? = null,
     val refused: List<Map<String, JsonElement>>,
 )
 
