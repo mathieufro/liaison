@@ -490,7 +490,12 @@ struct ReconcileScreen: View {
             if !loaded {
                 ProgressView()
             } else if card == nil, let failure {
-                if case .rejected = failure {
+                if CapacityModel.isTimeBudgetsOff(failure) {
+                    // No project of the workspace uses time and budgets: as Capacity says it (P8-F85).
+                    EmptyState(
+                        title: "projects.capacity.offTitle", systemImage: "chart.bar.doc.horizontal",
+                        message: "projects.capacity.offBody", id: "reconcile-off")
+                } else if case .rejected = failure {
                     EmptyState(title: "projects.reconcileCard.none", systemImage: "chart.bar.doc.horizontal", id: "reconcile-none")
                 } else {
                     ErrorState(title: "native.projects.reconcileFailed", id: "reconcile-error") { Task { await load() } }

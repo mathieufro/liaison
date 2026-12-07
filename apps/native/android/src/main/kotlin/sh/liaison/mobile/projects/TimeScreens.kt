@@ -246,10 +246,12 @@ fun ExportedFileSheet(name: String, onOpen: () -> Unit, onShare: () -> Unit, onD
 
 /** A planned vs done card on its own: the server's words, its groups of lines and their figures. */
 @Composable
-fun ReconcileScreen(state: Loaded<ReconcileCard>, offline: Boolean, onBack: () -> Unit, onRetry: () -> Unit) {
+fun ReconcileScreen(state: Loaded<ReconcileCard>, offline: Boolean, onBack: () -> Unit, onRetry: () -> Unit, off: Boolean = false) {
     ProjectsScaffold(stringResource(R.string.projects_reconcileCard_tab), ProjectTags.RECONCILE, offline, stale = false, onBack = onBack) {
         val card = state.value
         when {
+            // No project of the workspace uses time and budgets: say so, as Capacity does (P8-F85).
+            card == null && off -> EmptyState(stringResource(R.string.projects_capacity_offTitle), body = stringResource(R.string.projects_capacity_offBody), testTag = ProjectTags.RECONCILE_OFF)
             card == null && state.problem == LoadProblem.GONE -> ErrorState(stringResource(R.string.projects_reconcileCard_none), testTag = ProjectTags.RECONCILE_GONE)
             card == null && state.problem != null -> ErrorState(stringResource(R.string.native_projects_reconcileFailed), onRetry = onRetry, testTag = ProjectTags.RECONCILE_FAILED)
             card == null -> Loading(ProjectTags.RECONCILE)

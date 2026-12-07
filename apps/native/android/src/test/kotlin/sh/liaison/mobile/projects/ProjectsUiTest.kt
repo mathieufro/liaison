@@ -183,6 +183,18 @@ class ProjectsUiTest {
     }
 
     @Test
+    fun aReconcileCardWithTimeAndBudgetsOffSaysSoWithoutRetry() {
+        // The P8 walk: `feature_off` read as "the server did not answer" with Retry.
+        compose.setContent {
+            LiaisonTheme(dynamicColor = false) {
+                ReconcileScreen(Loaded(null, loading = false, problem = LoadProblem.FAILED), offline = false, onBack = {}, onRetry = {}, off = true)
+            }
+        }
+        compose.onNodeWithTag(ProjectTags.RECONCILE_OFF).assertExists()
+        compose.onNodeWithTag(ProjectTags.RECONCILE_FAILED).assertDoesNotExist()
+    }
+
+    @Test
     @Config(qualifiers = "w1280dp-h800dp-xhdpi")
     fun aBoardBesideTheProjectsListHasNoBackAndShowsItsLanesSideBySide() {
         // P8-F31: the board pushed full width over the list; beside it, the list is the way back.

@@ -292,7 +292,8 @@ fun NavGraphBuilder.projectsGraph(nav: NavController, workspace: WorkspaceModel,
         val model = remember(route.reconciliationId) { ReconcileModel(ProjectsDeps.of(workspace), route.reconciliationId, scope) }
         LaunchedEffect(model) { model.load() }
         val state by model.state.collectAsStateWithLifecycle()
-        ReconcileScreen(state, offline(), onBack = { nav.popBackStack() }, onRetry = model::load)
+        val off by model.off.collectAsStateWithLifecycle()
+        ReconcileScreen(state, offline(), onBack = { nav.popBackStack() }, onRetry = model::load, off = off)
     }
 }
 

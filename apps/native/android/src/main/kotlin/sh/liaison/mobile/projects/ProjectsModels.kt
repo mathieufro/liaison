@@ -895,11 +895,17 @@ class ReconcileModel(private val deps: ProjectsDeps, private val reconciliationI
     private val _state = MutableStateFlow(Loaded<ReconcileCard>())
     val state: StateFlow<Loaded<ReconcileCard>> = _state.asStateFlow()
 
+    /** No project of the workspace uses time and budgets (409 `feature_off`): not a failure, no Retry. */
+    private val _off = MutableStateFlow(false)
+    val off: StateFlow<Boolean> = _off.asStateFlow()
+
     fun load() {
         _state.update { it.copy(loading = true, problem = null) }
         scope.launch {
             val answer = runCatching { deps.client.reconcile(reconciliationId) }
-            _state.value = Loaded(answer.getOrNull(), loading = false, problem = answer.exceptionOrNull()?.problem())
+            val error = answer.exceptionOrNull()
+            _off.value = error.isTimeBudgetsOff()
+            _state.value = Loaded(answer.getOrNull(), loading = false, problem = error?.problem())
         }
     }
 }
