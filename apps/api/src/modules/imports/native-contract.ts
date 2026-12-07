@@ -228,7 +228,7 @@ route({
   operationId: "undoImport",
   summary: "Deletes what a run created (what was changed since is refused, listed).",
   pathParams: id,
-  response: z.object({ deleted: z.number().int(), refused: z.array(open) }),
+  response: z.object({ deleted: z.number().int(), records: z.number().int().optional(), refused: z.array(open) }),
 })
 
 route({

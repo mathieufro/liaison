@@ -178,7 +178,7 @@ struct KnowledgeImportScreen: View {
         if let run = model.run {
             VStack(alignment: .leading, spacing: 10) {
                 if model.undone != nil || run.status == "undone" {
-                    Text(verbatim: KT.format("knowledge.notionImport.undoneTitle", String(model.undone?.deleted ?? 0))).font(.headline)
+                    Text(verbatim: KT.format("knowledge.notionImport.undoneTitle", String(model.undone.map { $0.records?.int64Value ?? $0.deleted } ?? 0))).font(.headline)
                     if model.undone?.refused.isEmpty ?? true { Text("knowledge.notionImport.undoneAll") }
                 } else if run.active {
                     Text(verbatim: runningText(run)).font(.headline)

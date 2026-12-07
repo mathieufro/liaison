@@ -146,6 +146,7 @@ describe("projects.template", () => {
 
     expect(await undoImportRun(orgId, run.runId, { userId: adminId })).toEqual({
       deleted: 1,
+      records: 1,
       refused: [],
     })
   })

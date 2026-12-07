@@ -942,6 +942,7 @@ describe("undo of a bundled kind's run", () => {
     const report = await undoImportRun(orgA, run.id, { userId: adminA })
     expect(report).toEqual({
       deleted: 0,
+      records: 0,
       refused: [{ table: `${BUNDLE_SCHEMA}.widgets`, id: old, reason: "predates_run" }],
     })
     const left = await sql.unsafe(`SELECT id FROM ${BUNDLE_SCHEMA}.widgets WHERE id = $1`, [old])
@@ -1183,7 +1184,7 @@ describe("runImport: afterKind and in-run roll-ups (D6, D7)", () => {
       SELECT record_key FROM kernel.import_ledger WHERE run_id = ${result.runId} ORDER BY seq`
     expect(keys.map((r) => r.record_key).at(-1)).toBe("__after__")
     const report = await undoImportRun(orgA, result.runId, { userId: adminA })
-    expect(report).toEqual({ deleted: 3, refused: [] })
+    expect(report).toEqual({ deleted: 3, records: 3, refused: [] })
     expect((await hostRows(orgA, `${label}:`)).length).toBe(0)
   })
 
@@ -1207,6 +1208,7 @@ describe("runImport: afterKind and in-run roll-ups (D6, D7)", () => {
     expect(first.counts["importfix.rollup"]).toEqual({ created: 2, skipped: 0, failed: 0 })
     expect(await undoImportRun(orgA, first.runId, { userId: adminA })).toEqual({
       deleted: 2,
+      records: 2,
       refused: [],
     })
 

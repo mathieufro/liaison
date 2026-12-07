@@ -251,6 +251,7 @@ describe("chat.thread and chat.message", () => {
     // Linking the early reply was the run's own update: undo removes everything.
     expect(await undoImportRun(orgId, r.runId, { userId: adminId })).toEqual({
       deleted: 3,
+      records: 3,
       refused: [],
     })
   })

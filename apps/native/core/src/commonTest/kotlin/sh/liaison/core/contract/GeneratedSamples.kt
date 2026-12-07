@@ -16698,7 +16698,7 @@ object GeneratedSamples {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UndoImportResponse>(it) }
         return listOf(
             ContractSample("UndoImportResponse#0", "{\"data\":{\"deleted\":1,\"refused\":[]}}", decode),
-            ContractSample("UndoImportResponse#1", "{\"data\":{\"deleted\":1,\"refused\":[{}]}}", decode),
+            ContractSample("UndoImportResponse#1", "{\"data\":{\"deleted\":1,\"records\":1,\"refused\":[{}]}}", decode),
         )
     }
 
@@ -17103,7 +17103,7 @@ object GeneratedSamples {
     private fun samples951(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetKnowledgeDocumentSharingRequest>(it) }
         return listOf(
-            ContractSample("SetKnowledgeDocumentSharingRequest#0", "{\"orgAccess\":\"none\",\"shares\":[]}", decode),
+            ContractSample("SetKnowledgeDocumentSharingRequest#0", "{\"editScope\":null,\"orgAccess\":\"none\",\"shares\":[]}", decode),
             ContractSample("SetKnowledgeDocumentSharingRequest#1", "{\"editScope\":\"x\",\"orgAccess\":\"none\",\"roleShares\":[{\"role\":\"viewer\",\"roleId\":\"x\"}],\"shares\":[{\"role\":\"viewer\",\"userId\":\"x\"}]}", decode),
             ContractSample("SetKnowledgeDocumentSharingRequest#2", "{\"editScope\":\"x\",\"orgAccess\":\"viewer\",\"roleShares\":[{\"role\":\"viewer\",\"roleId\":\"x\"}],\"shares\":[{\"role\":\"viewer\",\"userId\":\"x\"}]}", decode),
             ContractSample("SetKnowledgeDocumentSharingRequest#3", "{\"editScope\":\"x\",\"orgAccess\":\"editor\",\"roleShares\":[{\"role\":\"viewer\",\"roleId\":\"x\"}],\"shares\":[{\"role\":\"viewer\",\"userId\":\"x\"}]}", decode),

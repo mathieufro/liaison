@@ -351,6 +351,7 @@ describe("undo of skills and routines", () => {
 
     expect(await undoImportRun(orgId, skills.runId, { userId: adminId })).toEqual({
       deleted: 1,
+      records: 1,
       refused: [],
     })
     const report = await undoImportRun(orgId, routines.runId, { userId: adminId })
