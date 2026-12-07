@@ -469,6 +469,79 @@ describe("stripe event dispatch", () => {
     expect(db.count("stripe_invoices")).toBe(1)
   })
 
+  it("a 500 logs its cause (event id, type, Stripe status) and never the payload", async () => {
+    connect("connected", { webhook_confirmed_at: "2026-11-02T00:00:00.000Z" })
+    api.set("/v1/customers/cus_L1", {
+      id: "cus_L1",
+      object: "customer",
+      email: "someone@example.test",
+    })
+    api.failNext.set("/v1/customers/cus_L1", 429)
+    const logged: Array<{ msg: string; data: unknown }> = []
+    const ev = event("evt_logged", "customer.updated", {
+      id: "cus_L1",
+      email: "someone@example.test",
+    })
+    const r = await handleStripeEvent(
+      ev,
+      { ...ctx(), logger: { error: (msg, data) => logged.push({ msg, data }) } },
+      { now },
+    )
+    expect(r.status).toBe(500)
+    expect(logged).toEqual([
+      {
+        msg: expect.stringContaining("evt_logged"),
+        data: expect.objectContaining({
+          eventId: "evt_logged",
+          eventType: "customer.updated",
+          error: "StripeApiError",
+          stripeStatus: 429,
+          stripeCode: "rate_limited",
+          message: expect.stringContaining("429"),
+        }),
+      },
+    ])
+    expect(JSON.stringify(logged)).not.toContain("someone@example.test")
+  })
+
+  it("a database failure answering 500 is logged too, and a throwing logger keeps the answer", async () => {
+    connect("connected", { webhook_confirmed_at: "2026-11-02T00:00:00.000Z" })
+    api.set("/v1/invoices/in_A1", invoice("paid"))
+    const failing = {
+      ...ctx(),
+      emit: async () => {
+        throw new Error("emit store unavailable")
+      },
+    }
+    const logged: unknown[] = []
+    const r = await handleStripeEvent(
+      event("evt_dbfail", "invoice.paid", { id: "in_A1" }),
+      { ...failing, logger: { error: (_m, data) => logged.push(data) } },
+      { now },
+    )
+    expect(r.status).toBe(500)
+    expect(logged).toEqual([
+      expect.objectContaining({
+        eventId: "evt_dbfail",
+        error: "Error",
+        message: "emit store unavailable",
+      }),
+    ])
+    const r2 = await handleStripeEvent(
+      event("evt_dbfail2", "invoice.paid", { id: "in_A1" }),
+      {
+        ...failing,
+        logger: {
+          error: () => {
+            throw new Error("logger down")
+          },
+        },
+      },
+      { now },
+    )
+    expect(r2.status).toBe(500)
+  })
+
   it("a delivery another run still holds is not acknowledged: the retry answers 503, and past the lease it is applied", async () => {
     connect("connected", { webhook_confirmed_at: "2026-11-02T00:00:00.000Z" })
     api.set("/v1/invoices/in_A1", invoice("paid"))
