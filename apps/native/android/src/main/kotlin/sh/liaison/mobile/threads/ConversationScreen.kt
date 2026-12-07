@@ -396,6 +396,14 @@ private fun MessageList(
     val atBottom by remember { derivedStateOf { listState.firstVisibleItemIndex <= 1 } }
     val newBelow = newest != seenNewest && !atBottom
     LaunchedEffect(newest, atBottom) { if (atBottom) seenNewest = newest }
+    // The person's own message just sent: the list follows it to the foot, where the answer comes.
+    LaunchedEffect(newest) {
+        val own = (rows.firstOrNull() as? ChatLogic.TimelineItem.Message)?.message?.item?.let { ChatLogic.isOwn(it, me) } == true
+        if (own && newest != seenNewest) {
+            listState.animateScrollToItem(0)
+            seenNewest = newest
+        }
+    }
     // Older pages load as the top comes near.
     LaunchedEffect(listState, rows.size) {
         snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
