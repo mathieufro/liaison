@@ -30,9 +30,13 @@ import { type ActivationActor, compareVersions, isNewerVersion } from "~/modules
 import { bumpCatalogGeneration } from "~/modules/apps/catalog-generation"
 import { getInstallRoot } from "~/modules/apps/discover-apps"
 import { reloadInstalledApps } from "~/modules/apps/init"
-import { describeInstallError, type InstallFailure } from "~/modules/apps/install-failure"
+import {
+  describeInstallError,
+  type InstallFailure,
+  versionConflictAdvice,
+} from "~/modules/apps/install-failure"
 import { type InstallResult, installAppFromTarball } from "~/modules/apps/install-service"
-import { hashTree } from "~/modules/apps/version-dir"
+import { hashTree, isKnownVersionConflict, recordVersionConflict } from "~/modules/apps/version-dir"
 
 /** One catalog entry, mirrored by the `catalog.json` written by
  * `scripts/build-app-catalog.ts`. */
@@ -623,6 +627,24 @@ async function reconcileCatalogAppsUnbatched(opts: {
       .filter((r) => r.name === entry.name)
       .sort((a, b) => b.installedAt.getTime() - a.installedAt.getTime())[0]
     const installedBy = priorRow?.installedBy ?? opts.fallbackInstalledBy
+    // This image's package was already refused for the installed version: the app
+    // runs the installed files, the conflict was reported when first seen, and the
+    // deploy step (`--strict`) still fails on it. Nothing new to try or to log.
+    if (
+      activeVersion === entry.version &&
+      onDiskPresent &&
+      isKnownVersionConflict(getInstallRoot(), entry.name, entry.version, catalogSha256)
+    ) {
+      failed.push({
+        name: entry.name,
+        version: entry.version,
+        kind: "version_conflict",
+        error: versionConflictAdvice(entry.name, entry.version),
+        known: true,
+      })
+      orgsToRegister.set(orgId, [...(orgsToRegister.get(orgId) ?? []), entry.name])
+      continue
+    }
     log.warn(
       {
         app: entry.name,
@@ -646,11 +668,20 @@ async function reconcileCatalogAppsUnbatched(opts: {
       })
       repaired.push(entry.name)
     } catch (err) {
-      log.error(
-        { err, app: entry.name, version: entry.version, activeVersion },
-        "Catalog reconcile: repairing app failed, continuing with the next app",
-      )
-      failed.push({ name: entry.name, version: entry.version, ...describeInstallError(err) })
+      const failure = describeInstallError(err)
+      if (failure.kind === "version_conflict") {
+        recordVersionConflict(getInstallRoot(), entry.name, entry.version, catalogSha256)
+        log.error(
+          { app: entry.name, version: entry.version, alert: "app_version_conflict" },
+          versionConflictAdvice(entry.name, entry.version),
+        )
+      } else {
+        log.error(
+          { err, app: entry.name, version: entry.version, activeVersion },
+          "Catalog reconcile: repairing app failed, continuing with the next app",
+        )
+      }
+      failed.push({ name: entry.name, version: entry.version, ...failure })
     }
     orgsToRegister.set(orgId, [...(orgsToRegister.get(orgId) ?? []), entry.name])
   }

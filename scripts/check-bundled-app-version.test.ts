@@ -134,6 +134,29 @@ describe("check-bundled-app-version", () => {
     ])
   })
 
+  // Two builds of one commit once shipped other dependency code under one version
+  // (the app's lock floated): a lock change ships other code whatever this checkout froze.
+  it("asks a bump for a new or changed bun.lock whatever the bytes", async () => {
+    const same: FreezePackage = async () => ({ bytes: new Uint8Array([1]), sources: [] })
+    const root = repo()
+    write(root, "bundled-apps/demo/bun.lock", "{ lock: 1 }\n")
+    commit(root)
+    expect(await checkBundledAppVersions(root, "base", same)).toEqual([
+      { app: "demo", base: "1.0.0", head: "1.0.0", files: ["bun.lock"] },
+    ])
+    git(root, "checkout", "-q", "base")
+    git(root, "merge", "-q", "work")
+    git(root, "checkout", "-q", "work")
+    write(root, "bundled-apps/demo/bun.lock", "{ lock: 2 }\n")
+    commit(root)
+    expect((await checkBundledAppVersions(root, "base", same)).map((i) => i.files)).toEqual([
+      ["bun.lock"],
+    ])
+    write(root, "bundled-apps/demo/app.manifest.json", manifest("1.0.1"))
+    commit(root)
+    expect(await checkBundledAppVersions(root, "base", same)).toEqual([])
+  })
+
   it("is skipped without a base", async () => {
     expect(await main([], {}, "/nonexistent")).toBe(0)
   })

@@ -75,8 +75,8 @@ echo "[build-bundled-app] OUT_DIR = ${OUT_DIR}"
 
 mkdir -p "${OUT_DIR}"
 
-echo "[build-bundled-app] Step 1/3 — bun install (app source)"
-( cd "${APP_SOURCE}" && bun install )
+echo "[build-bundled-app] Step 1/3 — bun install --frozen-lockfile (app source)"
+bash "${SCRIPT_DIR}/install-bundled-app-deps.sh" "${APP_SOURCE}"
 
 if [[ "${SKIP_TYPECHECK}" -eq 0 ]]; then
   echo "[build-bundled-app] Step 1.5/3 — bun run typecheck"

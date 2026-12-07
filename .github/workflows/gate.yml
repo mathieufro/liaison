@@ -186,7 +186,7 @@ jobs:
             echo "no bundled-apps/$app for suite $SUITE" >&2
             exit 1
           fi
-          (cd "bundled-apps/$app" && bun install)
+          bash scripts/install-bundled-app-deps.sh "bundled-apps/$app"
       - name: Install Chromium
         if: matrix.suite == 'playwright'
         working-directory: apps/web

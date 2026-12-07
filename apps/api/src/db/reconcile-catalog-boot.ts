@@ -157,10 +157,21 @@ export async function runReconcileCatalogBoot(): Promise<ReconcileBootOutcome> {
       return { result, derivationsOk: await applyCatalogDerivations() }
     })
     if (result.failed.length > 0) {
-      log.error(
-        { failed: result.failed, repaired: result.repaired, ok: result.ok },
-        "Boot catalog reconcile: some app install(s) failed and stay on their previous version",
-      )
+      const fresh = result.failed.filter((f) => !f.known)
+      const known = result.failed.filter((f) => f.known)
+      if (fresh.length > 0) {
+        log.error(
+          { failed: fresh, repaired: result.repaired, ok: result.ok },
+          "Boot catalog reconcile: some app install(s) failed and stay on their previous version",
+        )
+      }
+      // Reported when first seen (catalog.ts): a later start only notes them.
+      if (known.length > 0) {
+        log.info(
+          { apps: known.map((f) => `${f.name}@${f.version}`) },
+          "Boot catalog reconcile: version conflict(s) already reported stay on the installed files",
+        )
+      }
       return { ok: false, failed: result.failed, derivationsOk, threw: null }
     }
     if (!derivationsOk) return { ok: false, failed: [], derivationsOk, threw: null }

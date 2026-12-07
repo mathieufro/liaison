@@ -4,13 +4,21 @@
 // failure, and tells the operator to raise the app's version only when the
 // cause is a version directory holding other files for that version.
 import { describe, expect, test } from "bun:test"
+import { mkdtempSync, readdirSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { DrizzleQueryError } from "drizzle-orm/errors"
 import {
   describeInstallError,
   type InstallFailure,
   reconcileFailureReport,
+  versionConflictAdvice,
 } from "~/modules/apps/install-failure"
-import { VersionDirConflictError } from "~/modules/apps/version-dir"
+import {
+  isKnownVersionConflict,
+  recordVersionConflict,
+  VersionDirConflictError,
+} from "~/modules/apps/version-dir"
 
 const VERSION_ADVICE = /raise that app's version/i
 
@@ -88,5 +96,28 @@ describe("reconcileFailureReport", () => {
     const text = reconcileFailureReport({ failed: [], derivationsOk: false }).join("\n")
     expect(text).toContain("files SELECT policy")
     expect(text).not.toMatch(VERSION_ADVICE)
+  })
+})
+
+describe("a refused package is remembered per version and package", () => {
+  test("only the same package for the same version is a known conflict", () => {
+    const root = mkdtempSync(join(tmpdir(), "version-conflict-"))
+    try {
+      expect(isKnownVersionConflict(root, "fixture", "1.0.0", "aa")).toBe(false)
+      recordVersionConflict(root, "fixture", "1.0.0", "aa")
+      expect(isKnownVersionConflict(root, "fixture", "1.0.0", "aa")).toBe(true)
+      expect(isKnownVersionConflict(root, "fixture", "1.0.0", "bb")).toBe(false)
+      expect(isKnownVersionConflict(root, "fixture", "1.0.1", "aa")).toBe(false)
+      // A dot entry: never listed as a version of the app.
+      expect(readdirSync(join(root, "fixture")).every((e) => e.startsWith("."))).toBe(true)
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  test("the advice names the manifest to raise and keeps the installed files running", () => {
+    const advice = versionConflictAdvice("ads", "0.1.76")
+    expect(advice).toContain("bundled-apps/ads/app.manifest.json")
+    expect(advice).toContain("keeps running")
   })
 })
