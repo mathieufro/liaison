@@ -15,6 +15,7 @@ import {
 import { Portal } from "solid-js/web"
 import {
   type ActivityBarEntry,
+  compareActivityBarEntries,
   getActivityBarEntries,
   registryLabel,
   resolveRegisteredTabType,
@@ -107,7 +108,7 @@ export const ActivityBar: Component<ActivityBarProps> = (props) => {
   const bottomEntries = createMemo(() =>
     [...getActivityBarEntries()]
       .filter((e) => e.position === "bottom")
-      .sort((a, b) => a.order - b.order),
+      .sort(compareActivityBarEntries),
   )
 
   const activeTabType = createMemo(() => {

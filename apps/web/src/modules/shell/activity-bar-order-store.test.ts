@@ -25,6 +25,15 @@ describe("activity-bar-order-store", () => {
     resetActivityBarOrderStore()
   })
 
+  it("breaks a tie in registered order by id, whatever the arrival order", () => {
+    // Two apps sharing one `order` must not swap when an upgrade re-registers
+    // them in another order.
+    const one = applyActivityBarOrder([entry("stripe", 66), entry("agreements", 66)])
+    const two = applyActivityBarOrder([entry("agreements", 66), entry("stripe", 66)])
+    expect(one.map((e) => e.id)).toEqual(["agreements", "stripe"])
+    expect(two.map((e) => e.id)).toEqual(["agreements", "stripe"])
+  })
+
   it("falls back to registered order when no custom order is set", () => {
     const sorted = applyActivityBarOrder([entry("b", 2), entry("a", 1), entry("c", 3)])
     expect(sorted.map((e) => e.id)).toEqual(["a", "b", "c"])

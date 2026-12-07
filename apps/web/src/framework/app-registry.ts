@@ -296,12 +296,23 @@ const [activityBarStore, setActivityBarStore] = createStore<{ entries: ActivityB
   entries: [],
 })
 
+/** The rail's default order: the registered `order`, then the entry id for two
+ *  entries that share one. Never the registration order: apps register as their
+ *  bundles load, and an upgrade re-registers them, so arrival order is not a
+ *  stable fact and must not decide where an app sits. */
+export function compareActivityBarEntries(a: ActivityBarEntry, b: ActivityBarEntry): number {
+  if (a.order !== b.order) return a.order - b.order
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+}
+
 export function registerActivityBarEntry(entry: ActivityBarEntry): void {
   setActivityBarStore(
     produce((s) => {
-      const idx = s.entries.findIndex((e) => e.id === entry.id)
-      if (idx >= 0) s.entries[idx] = entry
-      else s.entries.push(entry)
+      const rest = s.entries.filter((e) => e.id !== entry.id)
+      const at = rest.findIndex((e) => compareActivityBarEntries(entry, e) < 0)
+      if (at === -1) rest.push(entry)
+      else rest.splice(at, 0, entry)
+      s.entries = rest
     }),
   )
 }
