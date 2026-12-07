@@ -12,6 +12,8 @@ struct AppHostScreen: View {
     let pool: AppHostPool
     /// A calm line above the frame (the app needs a newer Liaison, S30), or nil.
     var notice: LocalizedStringKey? = nil
+    /// A slot panel (AddOnView.panel): the frame keeps the host card's side margins.
+    var panel = false
 
     @State private var attempt = 0
 
@@ -22,6 +24,8 @@ struct AppHostScreen: View {
             if controller.phase == .loading || controller.phase == .shown {
                 AppHostFrameView(controller: controller, pool: pool)
                     .id(attempt)
+                    // A slot panel keeps the side margins the web's host card gives it.
+                    .padding(.horizontal, panel ? 16 : 0)
                     .opacity(controller.phase == .shown && !controller.empty ? 1 : 0)
                     .accessibilityHidden(controller.phase != .shown || controller.empty)
                     .accessibilityIdentifier("apphost-frame")

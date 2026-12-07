@@ -380,6 +380,8 @@ protocol AgentClient: AnyObject {
 
     /// The approvals this user may decide, pending, in the server's order.
     func pendingApprovals() async throws(CoreFailure) -> [ApprovalItem]
+    /// The scopes the session's token grants (an approval card's panels show their own actions by them).
+    func viewerScopes() async -> [String]
     func approval(id: String) async throws(CoreFailure) -> ApprovalItem
     /// Every step of a sequence (later steps are `deferred`), by bundle id.
     func bundleSteps(bundleId: String) async throws(CoreFailure) -> [ApprovalItem]
@@ -469,4 +471,8 @@ enum SecretRefusal: Equatable, Sendable {
 /// An approval edit's field that could not be read as the type it has (a number, a list).
 enum EditField {
     static let invalidCode = "native_edit_invalid_field"
+}
+
+extension AgentClient {
+    func viewerScopes() async -> [String] { [] }
 }

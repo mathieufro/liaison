@@ -5,6 +5,7 @@ import androidx.annotation.Keep
 import kotlinx.serialization.Serializable
 import sh.liaison.core.routing.Destination
 import sh.liaison.core.routing.RouteResult
+import sh.liaison.core.routing.Router
 import sh.liaison.mobile.contacts.CompaniesRoute
 import sh.liaison.mobile.contacts.CompanyRoute
 import sh.liaison.mobile.contacts.ContactRoute
@@ -168,8 +169,6 @@ object Routes {
             Destination.Calendar, is Destination.CalendarEvent -> AppTab.WORK
             Destination.Mail, is Destination.MailConversation -> AppTab.WORK
             Destination.ContactsList, is Destination.Contact, Destination.CompaniesList, is Destination.Company -> AppTab.WORK
-            // P4 T4.2: the tickets screens replace these placeholders (feat/native-android-p4-tickets).
-            Destination.TicketsInbox, is Destination.Ticket -> AppTab.WORK
             Destination.ProjectsHome, is Destination.Project, is Destination.Task, Destination.ProjectsCapacity,
             is Destination.ProjectTimesheet, is Destination.ProjectReconcile, is Destination.ProjectAutomations -> AppTab.WORK
             Destination.Dashboards, is Destination.Dashboard, is Destination.DashboardTable -> AppTab.WORK
@@ -180,7 +179,6 @@ object Routes {
             is Destination.ClientAction, is Destination.Detail -> AppTab.HOME
             Destination.Search -> AppTab.SEARCH
             Destination.Settings, is Destination.AppSettings, is Destination.AdminSettings, is Destination.ConnectionSettings -> AppTab.YOU
-            Destination.TicketsInbox, is Destination.Ticket -> AppTab.WORK
         }
 
     fun routeOf(destination: Destination): Any =
@@ -203,9 +201,6 @@ object Routes {
             is Destination.Approval -> ApprovalRoute(destination.approvalId)
             is Destination.AppSettings -> AppSettingsRoute(destination.app, destination.section)
             is Destination.AdminSettings -> sh.liaison.mobile.admin.AdminRoute(destination.section, destination.itemId)
-            // The native tickets screens land with their own change; the web opens them meanwhile.
-            Destination.TicketsInbox -> ElsewhereRoute("tickets", AppTab.WORK, webPath = "/tickets")
-            is Destination.Ticket -> ElsewhereRoute("ticket", AppTab.WORK, destination.ticketId, webPath = "/tickets/${destination.ticketId}")
             // The web's Home lists the item and opens it: Open in browser goes there.
             is Destination.AttentionEntity -> ElsewhereRoute("attention", AppTab.HOME, "${destination.app}/${destination.entityType}/${destination.entityId}", webPath = "/")
             Destination.Help -> sh.liaison.mobile.help.HelpRoute
@@ -257,26 +252,18 @@ object Routes {
      * company, a Read and sign); another in-tree app's entity opens as its attention item;
      * a bundled app's entity waits for the P6 container ([DetailTargetRoute]).
      */
+    /**
+     * An in-tree entity opens its own native screen (ticket, mail conversation, project, task,
+     * event, knowledge page, contact, company, Read and sign...), the same one a search hit or an
+     * attention link opens (core Router.entityDestination); one this version has no screen for
+     * says so with Open in browser. An add-on's entity opens in its container.
+     */
     private fun detailRoute(d: Destination.Detail): Any {
-        if (d.orderId == null && SCREEN_ID.matches(d.entityId) && (d.app == "kernel" || d.app == "contacts")) {
-            when (d.entity) {
-                "contact" -> return ContactRoute(d.entityId)
-                "company" -> return CompanyRoute(d.entityId)
-                "client_action" -> if (d.app == "kernel") return SignRoute(d.entityId)
-            }
-        }
-        if (d.orderId == null && SCREEN_ID.matches(d.entityId) && d.app == "knowledge") {
-            when (d.entity) {
-                "document" -> return sh.liaison.mobile.knowledge.KnowledgeDocumentRoute(d.entityId)
-                "source_link" -> return sh.liaison.mobile.knowledge.KnowledgeSourceRoute(d.entityId)
-            }
-        }
-        if (d.app in IN_TREE_APPS) return ElsewhereRoute("attention", AppTab.HOME, "${d.app}/${d.entity}/${d.entityId}", webPath = "/")
-        return DetailTargetRoute(d.app, d.entity, d.entityId, d.orderId)
+        if (d.app !in IN_TREE_APPS) return DetailTargetRoute(d.app, d.entity, d.entityId, d.orderId)
+        val native = if (d.orderId == null) Router.entityDestination(d.app, d.entity, d.entityId) else null
+        if (native != null && native !is Destination.AttentionEntity) return routeOf(native)
+        return ElsewhereRoute("attention", AppTab.HOME, "${d.app}/${d.entity}/${d.entityId}", webPath = "/")
     }
-
-    /** An id a native screen takes (the router's link id). */
-    private val SCREEN_ID = Regex("^[A-Za-z0-9_-]{1,64}$")
 
     /** The apps built into the server (`apps/api/src/apps`): their entities are never a P6 container's. */
     private val IN_TREE_APPS = setOf("kernel", "calendar", "contacts", "knowledge", "mail", "mcp-manager", "projects", "tickets")

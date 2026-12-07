@@ -258,6 +258,8 @@ fun AppHostRoute(
     pool: WebViewPool,
     onBack: () -> Unit,
     notice: (@Composable () -> Unit)? = null,
+    /** A slot panel: the frame keeps the side margins the web's host card gives it. */
+    panel: Boolean = false,
 ) {
     val phase by controller.phase.collectAsState()
     val decision by controller.decision.collectAsState()
@@ -291,7 +293,9 @@ fun AppHostRoute(
         onConfirm = controller::answerConfirm,
         empty = empty,
         frame = {
-            key(attempt) { FrameWebView(pool, controller::start) }
+            key(attempt) {
+                Box(if (panel) Modifier.fillMaxSize().padding(horizontal = 16.dp) else Modifier.fillMaxSize()) { FrameWebView(pool, controller::start) }
+            }
         },
         onDiscussion = if (discussion != null) controller::openDiscussion else null,
     )

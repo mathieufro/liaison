@@ -311,20 +311,43 @@ struct EditPayloadScreen: View {
 struct ApprovalDetailScreen: View {
     let approvalId: String
     let desk: AgentDesk
+    @State private var viewerScopes: [String] = []
 
     var body: some View {
-        let toolName = desk.item(approvalId)?.toolName
+        let item = desk.item(approvalId)
+        let toolName = item?.toolName
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {
                 InlineApprovalCard(approvalId: approvalId, desk: desk)
-                // The panels apps contribute for this tool (D30: each opens in a pushed screen).
-                if let toolName { AddOnSlotCards(slot: "approval:detail:panel", entityId: approvalId, forTool: toolName) }
+                // The panels apps contribute for this tool (D30: each opens in a pushed screen),
+                // given the request as the web gives it.
+                if let toolName, let item {
+                    AddOnSlotCards(
+                        slot: "approval:detail:panel", entityId: approvalId, forTool: toolName,
+                        panelProps: ApprovalPanelPropsJSON.of(item, canDecide: desk.isDecidable(approvalId), viewerScopes: viewerScopes))
+                }
             }
             .padding(16)
         }
+        .task { viewerScopes = await desk.client.viewerScopes() }
         .addOnSlot("approval:detail:panel", forTool: toolName)
         .navigationTitle("kernel.approvalsUi.approvalRequest")
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("approval-detail")
+    }
+}
+
+/// The props an approval card gives its tool's panels (`approval:detail:panel`), as the web's
+/// ApprovalDetailPanels.tsx does: the request and whether this viewer may decide it.
+enum ApprovalPanelPropsJSON {
+    static func of(_ item: ApprovalItem, canDecide: Bool, viewerScopes: [String]) -> String? {
+        var payload: [String: Any] = [:]
+        for field in item.payload { payload[field.key] = field.value.any }
+        let props: [String: Any] = [
+            "approvalId": item.id, "toolName": item.toolName, "status": item.status, "payload": payload,
+            "payloadHash": item.payloadHash, "threadId": item.threadId, "canDecide": canDecide, "viewerScopes": viewerScopes,
+        ]
+        guard let data = try? JSONSerialization.data(withJSONObject: props, options: [.sortedKeys]) else { return nil }
+        return String(data: data, encoding: .utf8)
     }
 }
