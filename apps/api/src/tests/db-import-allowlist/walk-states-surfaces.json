@@ -1,0 +1,5 @@
+{
+  "privileged": {
+    "seed/tiers/lively/walk-surfaces.ts": "Lively seed walk states (private test boxes only): the admin's walk computer (a node row with no credential, like the demo replay's laptop), its job claimed under lease generation 1 and the session created in the same transaction (createSessionForJob, privileged as in the product), every row bound to the seeded org; and a read of the org's drafted month-end runs to find the card the invoicing draft job staged, then checked under the admin's own RLS."
+  }
+}

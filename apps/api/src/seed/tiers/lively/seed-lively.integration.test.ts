@@ -21,6 +21,7 @@ import { actorFor, asUser, rowsOf as typedRows } from "~/seed/factories/people/a
 import { installFromDist } from "../../../../test-support/seed/install-dist-apps"
 import { type LivelyActivity, type SeedLivelyResult, seedLivelyWorld } from "./seed-lively"
 import { seedLivelyWalkStates, WALK_SCOPE_REQUESTED, WALK_STATE_PEOPLE } from "./walk-states"
+import { readWalkSourceLink, WALK_DRIVE_FILE } from "./walk-surfaces"
 
 const DB_URL = process.env.DATABASE_URL ?? ""
 const SLUG = `lively-${crypto.randomUUID().slice(0, 8)}`
@@ -419,7 +420,13 @@ describe("the lively tier", () => {
   it("adds the walk states on request: two-step person, throwaway, pending scope and secret requests", async () => {
     const world = latest.world
     const ctx = seedContext({ orgId: world.orgId, now: new Date(Date.now()) })
-    const walk = await seedLivelyWalkStates(ctx, world, { password: "Lively-Walk-1!" })
+    // The walk states hand the invoicing app's `recurring-draft` job to the job
+    // workers (this process runs them, as the server does) and wait for the
+    // month-end run it drafts and the card it stages.
+    const walk = await seedLivelyWalkStates(ctx, world, {
+      password: "Lively-Walk-1!",
+      monthEndWaitMs: 120_000,
+    })
     const [people] = rowsOf(
       await withSystemDb("lively-test-walk-people", (tx) =>
         tx.execute(
@@ -483,6 +490,71 @@ describe("the lively tier", () => {
       ),
     )
     expect(Number(scopeSeat?.n)).toBe(1)
+
+    // The Drive link, as the admin's Knowledge reads it: verified, its source keeps content.
+    const admin = await actorFor(ctx, world.org.adminUserId)
+    const link = await readWalkSourceLink(ctx, admin, walk.sourceLinkId)
+    expect(link?.source).toBe("google-drive")
+    expect(link?.title).toBe(WALK_DRIVE_FILE.title)
+    expect(link?.url).toBe(WALK_DRIVE_FILE.url)
+    expect(link?.reviewStatus).toBe("verified")
+    const [policy] = rowsOf(
+      await withSystemDb("lively-test-walk-policy", (tx) =>
+        tx.execute(
+          sql`SELECT policy, updated_at FROM app_knowledge.source_policies
+              WHERE org_id = ${world.orgId}::uuid AND source = 'google-drive'`,
+        ),
+      ),
+    )
+    expect(policy?.policy).toBe("content_cache")
+    expect(policy?.updated_at).not.toBeNull()
+
+    // The sessions, as the admin's own reads see them: one done, one needing them,
+    // their events numbered 1..last_seq, their jobs done and the lease freed.
+    const sessions = await asUser(admin, async (tx) =>
+      typedRows<{ id: string; status: string; last_seq: number; events: number; max_seq: number }>(
+        await tx.execute(
+          sql`SELECT s.id::text AS id, s.status, s.last_seq,
+                     (SELECT count(*)::int FROM kernel.node_session_events e WHERE e.session_id = s.id) AS events,
+                     (SELECT max(seq)::int FROM kernel.node_session_events e WHERE e.session_id = s.id) AS max_seq
+              FROM kernel.node_sessions s
+              WHERE s.id IN (${walk.node.sessions.done}::uuid, ${walk.node.sessions.needsYou}::uuid)
+                AND s.ended_at IS NOT NULL`,
+        ),
+      ),
+    )
+    const byId = new Map(sessions.map((s) => [s.id, s]))
+    expect(byId.get(walk.node.sessions.done)?.status).toBe("done")
+    expect(byId.get(walk.node.sessions.needsYou)?.status).toBe("needs_you")
+    for (const s of sessions) {
+      expect(s.events).toBeGreaterThan(5)
+      expect(s.max_seq).toBe(s.last_seq)
+      expect(s.events).toBe(s.last_seq)
+    }
+    const [jobs] = rowsOf(
+      await withSystemDb("lively-test-walk-jobs", (tx) =>
+        tx.execute(
+          sql`SELECT count(*) FILTER (WHERE j.status = 'done' AND j.lease_holder IS NULL)::int AS done,
+                     count(*)::int AS n
+              FROM kernel.node_jobs j JOIN kernel.node_sessions s ON s.job_id = j.id
+              WHERE s.node_id = ${walk.node.nodeId}::uuid`,
+        ),
+      ),
+    )
+    expect(Number(jobs?.n)).toBe(2)
+    expect(Number(jobs?.done)).toBe(2)
+
+    // The month-end run the draft job drafted, its card pending for the admin.
+    expect(walk.monthEnd).not.toBeNull()
+    const [card] = await asUser(admin, async (tx) =>
+      typedRows<{ status: string; tool_name: string }>(
+        await tx.execute(
+          sql`SELECT status, tool_name FROM kernel.approval_requests WHERE id = ${walk.monthEnd?.approvalId ?? ""}::uuid`,
+        ),
+      ),
+    )
+    expect(card?.status).toBe("pending")
+    expect(card?.tool_name).toContain("recurring_run_issue")
 
     // A re-run adopts all of it.
     const again = await seedLivelyWalkStates(ctx, world, { password: "Lively-Walk-1!" })

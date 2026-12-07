@@ -1,0 +1,6 @@
+{
+  "reviewedOutsideRoutes": {
+    "apps/api/src/modules/node-sessions/store.ts#ingestBatch": "the node row's own org (node.orgId): the node route passes the node its credential authenticated; the lively seed's walk states (seed/tiers/lively/walk-surfaces.ts, private test boxes only) pass the walk laptop row they inserted and read back by org, owner and device id under the seeded org (withPrivilegedDb(ctx.orgId)); the batch then locks only that org's session by id and checks the session's node and owner are that node's",
+    "apps/api/src/modules/nodes/jobs.ts#reserveNodeJobResult": "the node row's own org (node.orgId): the node's result route passes the node its credential authenticated; the lively seed's walk states (seed/tiers/lively/walk-surfaces.ts, private test boxes only) pass the walk laptop row they inserted and read back under the seeded org; the update matches the job by id, that org, running, leased by that node at that generation"
+  }
+}
