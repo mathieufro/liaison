@@ -16,6 +16,9 @@ import { env } from "~/lib/env"
 import { NATIVE_MODE_HEADER } from "~/lib/response"
 import { MANAGED_ON_WEB } from "~/modules/agent/runtime/native-app-copy"
 import { signAccessToken } from "~/modules/auth/jwt"
+import { seedCreditBalance, seedModelPricingRows } from "~/seed/factories/billing/billing"
+import { seedOrgRow, seedUserRow } from "~/seed/factories/org/rows"
+import { seedThreadParticipantRow, seedThreadRow } from "~/seed/factories/threads/rows"
 import { clearTestCreditPricing, setTestCreditPricing } from "~/tests/helpers/credit-pricing"
 import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
 
@@ -36,11 +39,17 @@ async function cappedOrg() {
   const orgId = `00000000-0000-4000-8000-0000ce01${suffix}`
   const userId = `00000000-0000-4000-8000-0000ce02${suffix}`
   const threadId = `00000000-0000-4000-8000-0000ce03${suffix}`
-  await sql`INSERT INTO kernel.organizations (id, name, slug) VALUES (${orgId}, ${`Capped ${n}`}, ${`capped-native-${n}`})`
-  await sql`INSERT INTO kernel.users (id, org_id, email, name) VALUES (${userId}, ${orgId}, ${`capped-${n}@test.com`}, 'Capped User')`
-  await sql`INSERT INTO kernel.threads (id, org_id, handle, type, created_by) VALUES (${threadId}, ${orgId}, ${`capped-chat-${n}`}, 'agent_chat', ${userId})`
-  await sql`INSERT INTO kernel.thread_participants (thread_id, user_id, org_id) VALUES (${threadId}, ${userId}, ${orgId})`
-  await sql`INSERT INTO kernel.credit_balances (org_id, included_balance, purchased_balance, currency) VALUES (${orgId}, '0.00000000', '0.00000000', 'EUR')`
+  await seedOrgRow({ id: orgId, name: `Capped ${n}`, slug: `capped-native-${n}` })
+  await seedUserRow({ id: userId, orgId, email: `capped-${n}@test.com`, name: "Capped User" })
+  await seedThreadRow({
+    id: threadId,
+    orgId,
+    handle: `capped-chat-${n}`,
+    type: "agent_chat",
+    createdBy: userId,
+  })
+  await seedThreadParticipantRow({ threadId, userId, orgId })
+  await seedCreditBalance(orgId, { included: "0.00000000", purchased: "0.00000000" })
   const bearer = await signAccessToken(
     {
       userId,
@@ -86,7 +95,18 @@ describe("native-session credit cap refusal (S14)", () => {
     _setEdition("managed")
     await setTestCreditPricing()
     // A model Auto can pick, so the refusal is the credits' and not "no model".
-    await sql`INSERT INTO kernel.model_pricing (provider, model_id, display_name, input_cost_per_m, output_cost_per_m, context_window, auto_eligible, tier_minimum) VALUES ('anthropic', 'claude-haiku-4-5', 'Claude Haiku 4.5', '1.00000000', '5.00000000', 200000, true, 'starter') ON CONFLICT DO NOTHING`
+    await seedModelPricingRows([
+      {
+        provider: "anthropic",
+        modelId: "claude-haiku-4-5",
+        displayName: "Claude Haiku 4.5",
+        inputCostPerM: "1.00000000",
+        outputCostPerM: "5.00000000",
+        contextWindow: 200000,
+        autoEligible: true,
+        tierMinimum: "starter",
+      },
+    ])
     process.env.LIAISON_ANTHROPIC_API_KEY = "sk-test-key"
   })
 
