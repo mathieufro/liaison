@@ -176,6 +176,20 @@ class AddOnsTest {
     }
 
     @Test
+    fun anApprovalPanelGetsTheRequestAsTheWebGivesIt() {
+        val card = dir.slotCards(listOf(ListSlotPanelsDataPanelsItem(app = "parity-fixture", component = "FixtureTicketPanel", id = "p", label = "Run"))).single()
+        val props = """{"approvalId":"a-1","status":"pending","payload":{"items":[{"item_id":"i-1"}]},"canDecide":true,"viewerScopes":["*"],"entityId":"spoof"}"""
+        val v = dir.slotView(card, "a-1", emptyMap(), props)
+        assertEquals(JsonPrimitive("a-1"), v.props["approvalId"])
+        assertEquals(JsonPrimitive(true), v.props["canDecide"])
+        assertEquals("i-1", ((v.props["payload"] as JsonObject)["items"] as JsonArray)[0].let { (it as JsonObject)["item_id"] }?.let { (it as JsonPrimitive).content })
+        assertEquals(JsonPrimitive("a-1"), v.props["entityId"])
+        // Anything but a JSON object adds nothing.
+        assertEquals(setOf("entityId"), dir.slotView(card, "a-1", emptyMap(), "[1]").props.keys)
+        assertEquals(setOf("entityId"), dir.slotView(card, "a-1", emptyMap(), "{").props.keys)
+    }
+
+    @Test
     fun aHostFrameIsToldTheContributionsToItsOwnSlots() {
         val contributor = buildJsonObject {
             put("name", "shipper")

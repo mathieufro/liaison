@@ -70,6 +70,8 @@ final class LiveAgentClient: AgentClient {
 
     // ---- approvals ---------------------------------------------------------------------
 
+    func viewerScopes() async -> [String] { (try? await connection.api.grantedScopes()) ?? [] }
+
     func pendingApprovals() async throws(CoreFailure) -> [ApprovalItem] {
         do {
             let items = try await connection.api.listApprovals(

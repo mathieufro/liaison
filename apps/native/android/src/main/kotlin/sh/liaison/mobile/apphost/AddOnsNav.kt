@@ -25,7 +25,7 @@ fun NavGraphBuilder.addOnsGraph(nav: NavController, workspace: WorkspaceModel, o
         AddOnViewHost(workspace, nav, offline(), webPath = "/${r.app}", fallbackTag = "${AppTags.ELSEWHERE}.slot") { dir ->
             val app = dir.addOn(r.app)?.takeIf { it.drawable } ?: return@AddOnViewHost null
             val card = AddOnSlotCard(app, r.component, r.label, null, r.component)
-            dir.slotView(card, r.entityId, r.hostKey?.let { mapOf(it to r.entityId) }.orEmpty())
+            dir.slotView(card, r.entityId, r.hostKey?.let { mapOf(it to r.entityId) }.orEmpty(), r.panelProps)
         }
     }
     composable<AppsIndexRoute> { AppsIndexHost(workspace, nav, offline()) }

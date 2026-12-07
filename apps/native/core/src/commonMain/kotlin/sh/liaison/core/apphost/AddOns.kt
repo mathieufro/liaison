@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import sh.liaison.core.contract.ContractJson
 import sh.liaison.core.contract.ListAddonManifestsResponse
 import sh.liaison.core.contract.ListAddonManifestsResponseDataItem
 import sh.liaison.core.contract.ListSlotPanelsDataPanelsItem
@@ -258,8 +259,19 @@ class AddOnDirectory(
      * The view of a slot card for the record [entityId] of the host screen; [hostProps] are the
      * props an older host contract also passes (a ticket panel's `ticketId`), as on the web.
      */
-    fun slotView(card: AddOnSlotCard, entityId: String, hostProps: Map<String, String> = emptyMap()): AddOnView {
+    fun slotView(card: AddOnSlotCard, entityId: String, hostProps: Map<String, String> = emptyMap()): AddOnView =
+        slotView(card, entityId, hostProps, null)
+
+    /**
+     * The same, with [panelProps]: a JSON object of the props the host screen gives this slot's
+     * panels beside the record id, as the web does (an approval card's panels get the request:
+     * `approvalId`, `status`, `payload`, `payloadHash`, `canDecide`, `viewerScopes`...,
+     * ApprovalDetailPanels.tsx). Anything but an object is ignored; `entityId` stays the record's.
+     */
+    fun slotView(card: AddOnSlotCard, entityId: String, hostProps: Map<String, String>, panelProps: String?): AddOnView {
+        val extra = panelProps?.let { runCatching { ContractJson.parseToJsonElement(it) as? JsonObject }.getOrNull() }
         val props = buildMap<String, JsonElement> {
+            extra?.forEach { (k, v) -> put(k, v) }
             hostProps.forEach { (k, v) -> put(k, JsonPrimitive(v)) }
             put("entityId", JsonPrimitive(entityId))
         }
@@ -414,4 +426,26 @@ class AddOnDirectory(
 
         private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
     }
+}
+
+/**
+ * The props an approval card gives the panels its tool's app contributes
+ * (`approval:detail:panel`), as the web's ApprovalDetailPanels.tsx does: the request itself and
+ * whether this viewer may decide it, so a panel shows what the request covers and its own
+ * actions only to who holds them.
+ */
+object ApprovalPanelProps {
+    fun json(item: sh.liaison.core.contract.ListApprovalsDataItem, canDecide: Boolean, viewerScopes: List<String>): String =
+        JsonObject(
+            mapOf(
+                "approvalId" to JsonPrimitive(item.id),
+                "toolName" to JsonPrimitive(item.toolName),
+                "status" to JsonPrimitive(item.status.wire),
+                "payload" to JsonObject(item.currentPayload),
+                "payloadHash" to JsonPrimitive(item.payloadHash),
+                "threadId" to JsonPrimitive(item.threadId),
+                "canDecide" to JsonPrimitive(canDecide),
+                "viewerScopes" to JsonArray(viewerScopes.map(::JsonPrimitive)),
+            ),
+        ).toString()
 }

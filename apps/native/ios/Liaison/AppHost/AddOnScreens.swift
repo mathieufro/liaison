@@ -128,13 +128,14 @@ struct AddOnSlotCards: View {
     let entityId: String
     var hostKey: String? = nil
     var forTool: String? = nil
+    var panelProps: String? = nil
     @Environment(\.addOns) private var addOns
 
     var body: some View {
         let cards = addOns?.cards[AddOnsModel.slotKey(slot, forTool)] ?? []
         if let addOns, !cards.isEmpty {
             AddOnSlotCardList(cards: cards) { c in
-                addOns.open(.addOnSlot(app: c.app.name, component: c.component, label: c.label, entityId: entityId, hostKey: hostKey))
+                addOns.open(.addOnSlot(app: c.app.name, component: c.component, label: c.label, entityId: entityId, hostKey: hostKey, panelProps: panelProps))
             }
         }
     }

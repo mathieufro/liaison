@@ -219,11 +219,11 @@ struct DestinationScreen: View {
                 ElsewhereScreen(model: model, webPath: "/\(app)")
             }
             .id("\(app)/\(type)/\(entityId)")
-        case .addOnSlot(let app, let component, let label, let entityId, let hostKey):
+        case .addOnSlot(let app, let component, let label, let entityId, let hostKey, let panelProps):
             AddOnViewHost(app: model, resolve: { dir in
                 guard let addOn = dir.addOn(name: app), addOn.drawable else { return nil }
                 let card = AddOnSlotCard(app: addOn, id: component, label: label, labelKey: nil, component: component)
-                return dir.slotView(card: card, entityId: entityId, hostProps: hostKey.map { [$0: entityId] } ?? [:])
+                return dir.slotView(card: card, entityId: entityId, hostProps: hostKey.map { [$0: entityId] } ?? [:], panelProps: panelProps)
             }) { ElsewhereScreen(model: model, webPath: "/\(app)") }
             .id("\(app)/\(component)/\(entityId)")
         case .appsIndex: AppsIndexScreen(app: model)

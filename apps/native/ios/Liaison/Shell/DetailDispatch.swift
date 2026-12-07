@@ -24,15 +24,15 @@ enum DetailRoute: Equatable {
     case screen(AppDestination)
     case later
 
-    /// The in-tree entities this version shows natively.
+    /// An in-tree entity opens its own native screen, the one a search hit or an attention link
+    /// opens (core Router.entityDestination: ticket, mail conversation, project, task, event,
+    /// knowledge page, contact, company, Read and sign...); anything else goes to the container.
     static func of(_ target: DetailTarget) -> DetailRoute {
-        guard target.app == "kernel" || target.app == "contacts" else { return .later }
-        switch target.entity {
-        case "contact": return .screen(.contact(id: target.entityId))
-        case "company": return .screen(.company(id: target.entityId))
-        case "client_action": return .screen(.clientAction(id: target.entityId))
-        default: return .later
-        }
+        guard target.orderId == nil else { return .later }
+        let destination = AppDestination(Router.shared.entityDestination(
+            app: target.app, type: target.entity, entityId: target.entityId, threadId: nil, messageId: nil))
+        if case .attentionEntity = destination { return .later }
+        return .screen(destination)
     }
 }
 

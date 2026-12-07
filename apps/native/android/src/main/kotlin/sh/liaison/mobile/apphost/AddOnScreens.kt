@@ -107,6 +107,8 @@ data class AddOnSlotRoute(
     val label: String,
     val entityId: String,
     val hostKey: String? = null,
+    /** The JSON object of the props the host screen gives its slot's panels (an approval card's request). */
+    val panelProps: String? = null,
 )
 
 /** You > Apps (S32). */
@@ -126,7 +128,7 @@ val LocalAddOnSlots = staticCompositionLocalOf<AddOnSlotHost?> { null }
  * contributing app's view in a pushed screen (D30). Nothing at all when there are none.
  */
 @Composable
-fun AddOnSlotCards(slot: String, entityId: String, hostKey: String? = null, forTool: String? = null) {
+fun AddOnSlotCards(slot: String, entityId: String, hostKey: String? = null, forTool: String? = null, panelProps: String? = null) {
     val host = LocalAddOnSlots.current ?: return
     val state by host.model.directory.collectAsStateWithLifecycle()
     var cards by remember(slot, entityId, forTool) { mutableStateOf<List<AddOnSlotCard>>(emptyList()) }
@@ -136,7 +138,7 @@ fun AddOnSlotCards(slot: String, entityId: String, hostKey: String? = null, forT
     LaunchedEffect(slot, forTool, state.items, locale) {
         cards = host.model.slotCards(slot, forTool) { key -> catalogString(context, key) }
     }
-    SlotCardList(cards) { c -> host.open(AddOnSlotRoute(c.app.name, c.component, c.label, entityId, hostKey)) }
+    SlotCardList(cards) { c -> host.open(AddOnSlotRoute(c.app.name, c.component, c.label, entityId, hostKey, panelProps)) }
 }
 
 /** The cards themselves (screenshot tests draw this). */
