@@ -49,12 +49,35 @@ describe("buildFilesSelectPolicy", () => {
     )
   })
 
-  it("legacyTextJoin option regenerates the text-cast join form", () => {
-    const sql = buildFilesSelectPolicy(parents, "kernel", { legacyTextJoin: true })
+  it("joins each parent by its own column type: one text-keyed parent leaves the others on uuid", () => {
+    const sql = buildFilesSelectPolicy([
+      ...parents.map((p) => ({ ...p, joinColumnType: "uuid" as const })),
+      {
+        app: "shipping",
+        entityType: "order",
+        schemaRef: "app_shipping",
+        tableName: "prep",
+        joinOn: "document_ref",
+        joinColumnType: "text",
+      },
+      {
+        app: "legacy",
+        entityType: "row",
+        schemaRef: "app_legacy",
+        tableName: "rows",
+        joinOn: "seq",
+        joinColumnType: "other",
+      },
+    ])
     expect(sql).toContain(
-      `EXISTS (SELECT 1 FROM "app_tickets"."tickets" p WHERE p."id"::text = "kernel".files.entity_id`,
+      `EXISTS (SELECT 1 FROM "app_shipping"."prep" p WHERE p."document_ref" = "kernel".files.entity_id AND`,
     )
-    expect(sql).not.toContain("CASE WHEN")
+    expect(sql).toContain(
+      `EXISTS (SELECT 1 FROM "app_legacy"."rows" p WHERE p."seq"::text = "kernel".files.entity_id AND`,
+    )
+    expect(sql).toContain(`EXISTS (SELECT 1 FROM "app_tickets"."tickets" p WHERE p."id" = (CASE`)
+    expect(sql).toContain(`EXISTS (SELECT 1 FROM "kernel"."threads" p WHERE p."id" = (CASE`)
+    expect(sql.match(/::text/g)).toHaveLength(1)
   })
 
   it("a soft-deletable parent hides its files once deleted", () => {
