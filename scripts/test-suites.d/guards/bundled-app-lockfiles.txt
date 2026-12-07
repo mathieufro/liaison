@@ -1,0 +1,2 @@
+# A bundled app builds only from its committed bun.lock (no lock or a drifting one fails). Temp apps, local file: deps.
+scripts/install-bundled-app-deps.test.ts

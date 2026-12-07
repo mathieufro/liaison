@@ -20,6 +20,17 @@ export interface InstallFailure {
   version: string
   kind: InstallFailureKind
   error: string
+  /** A version conflict an earlier start already reported for this same image package. */
+  known?: boolean
+}
+
+/**
+ * What to do about a version conflict: the image carries other files under a version the
+ * install root already holds (a change shipped without a new version, or a build whose
+ * dependencies floated). The app keeps running the installed files until it is fixed.
+ */
+export function versionConflictAdvice(name: string, version: string): string {
+  return `Catalog app '${name}' ${version}: this image carries other files than the installed ${version}, which keeps running. Raise the app's version in bundled-apps/${name}/app.manifest.json and rebuild the image (a bundled app builds only from its committed bun.lock, so a rebuild of one commit ships the same files).`
 }
 
 const STATEMENT_MAX = 200

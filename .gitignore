@@ -30,9 +30,13 @@ dist-e2e-*/
 #
 # Nested lockfiles stay ignored: this is a bun workspace, so a bun.lock inside a
 # workspace member is a stray from running an install in the wrong directory,
-# never something to version.
+# never something to version. The exception is each bundled app's own lock:
+# bundled-apps/* sit outside the workspace and install on their own, and
+# scripts/install-bundled-app-deps.sh refuses to build one without its
+# committed bun.lock, so two builds of a commit ship the same dependency code.
 bun.lock
 !/bun.lock
+!/bundled-apps/*/bun.lock
 
 # Provisioning input for a self-hosted instance (config + gathered knowledge),
 # mounted read only into the app container at /setup. Holds company data.

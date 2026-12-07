@@ -26,6 +26,7 @@ import {
   renameSync,
   rmSync,
   statSync,
+  writeFileSync,
 } from "node:fs"
 import { join } from "node:path"
 
@@ -161,5 +162,45 @@ export function sweepTransientDirs(appRoot: string, now: number = Date.now()): v
     } catch {
       // Gone already.
     }
+  }
+}
+
+/**
+ * A refused package, remembered next to its version directory as
+ * `<installRoot>/<name>/.conflict-<version>` holding the package's sha256. A dot
+ * entry is never a version (discover-apps.ts skips it; a prune of the version
+ * removes it). The catalog reconcile of every later server start finds the same
+ * image package here and does not unpack and refuse it again: the conflict was
+ * reported when first seen, and the deploy step (`--strict`) still fails on it.
+ */
+function conflictMarker(installRoot: string, name: string, version: string): string {
+  return join(installRoot, name, `.conflict-${version}`)
+}
+
+export function recordVersionConflict(
+  installRoot: string,
+  name: string,
+  version: string,
+  packageSha256: string,
+): void {
+  try {
+    mkdirSync(join(installRoot, name), { recursive: true })
+    writeFileSync(conflictMarker(installRoot, name, version), `${packageSha256}\n`)
+  } catch {
+    // Unwritable install root: the conflict is refused and reported again next time.
+  }
+}
+
+/** Whether this exact package was already refused for `<name>/<version>`. */
+export function isKnownVersionConflict(
+  installRoot: string,
+  name: string,
+  version: string,
+  packageSha256: string,
+): boolean {
+  try {
+    return readFileSync(conflictMarker(installRoot, name, version), "utf8").trim() === packageSha256
+  } catch {
+    return false
   }
 }

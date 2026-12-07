@@ -33,7 +33,9 @@
 // The base is `--base`, else `origin/$GITHUB_BASE_REF`; without either (a push to
 // main) the check is skipped. Paths the source digest leaves out
 // (scripts/app-signing/source-digest.ts: build output, installs, logs) and test
-// files do not count.
+// files do not count. The app's bun.lock does: it pins the dependency code the
+// build inlines (scripts/install-bundled-app-deps.sh), so a changed lock always
+// asks for a new version.
 import { spawnSync } from "node:child_process"
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -55,7 +57,6 @@ const IGNORED_SEGMENTS = new Set([
   "logs",
   ".chaos",
   ".DS_Store",
-  "bun.lock",
 ])
 
 function git(root: string, args: string[]): { ok: boolean; out: string } {
@@ -169,7 +170,10 @@ async function ownChangeKeepsPackage(
   files: readonly string[],
   freeze: FreezePackage,
 ): Promise<boolean> {
-  if (files.includes("app.manifest.json")) return false
+  // The app's bun.lock decides the dependency code its build inlines
+  // (scripts/install-bundled-app-deps.sh installs only from it), which a freeze of
+  // this checkout's installed tree cannot weigh: a changed lock always asks for a bump.
+  if (files.includes("app.manifest.json") || files.includes("bun.lock")) return false
   const before = new Map<string, string>()
   for (const file of files) {
     const path = `bundled-apps/${app}/${file}`

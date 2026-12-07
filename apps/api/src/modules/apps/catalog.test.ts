@@ -69,7 +69,11 @@ let catalogDir: string
 let installRoot: string
 
 /** A minimal valid `.liaisonapp` tarball staged into the catalog dir. */
-function writeCatalogTarball(version: string = VERSION, name: string = APP_NAME): string {
+function writeCatalogTarball(
+  version: string = VERSION,
+  name: string = APP_NAME,
+  bundle = "// noop\n",
+): string {
   const file = `${name}-${version}.liaisonapp`
   const stage = mkdtempSync(join(tmpdir(), "catalog-stage-"))
   const manifest = {
@@ -80,7 +84,7 @@ function writeCatalogTarball(version: string = VERSION, name: string = APP_NAME)
     scopes: [name === APP_NAME ? SCOPE : `${name}:items:read`],
   }
   writeFileSync(join(stage, "app.manifest.json"), JSON.stringify(manifest))
-  writeFileSync(join(stage, "bundle.js"), "// noop\n")
+  writeFileSync(join(stage, "bundle.js"), bundle)
   spawnSync("tar", ["-czf", join(catalogDir, file), "-C", stage, "app.manifest.json", "bundle.js"])
   rmSync(stage, { recursive: true, force: true })
   return file
@@ -333,6 +337,36 @@ describe("reconcileCatalogApps (rebuild-repair)", () => {
     const second = await reconcileCatalogApps({ fallbackInstalledBy: NIL_UUID })
     expect(second.ok).toContain(APP_NAME)
     expect(second.repaired).not.toContain(APP_NAME)
+  })
+
+  // An image rebuilt from one commit once carried other files under an installed
+  // version (its dependencies floated): every start then unpacked, refused and logged it.
+  it("reports a version conflict once with its fix, then remembers it while the image is the same", async () => {
+    await ensureAppsForOrg(TEST_ORG)
+    await installCatalogApp({ orgId: TEST_ORG, name: APP_NAME, installedBy: TEST_USER })
+    await enableApp(TEST_ORG, APP_NAME)
+    const installed = join(getInstallRoot(), APP_NAME, VERSION, "bundle.js")
+    // A new image: its own catalog package (a new process starts with an empty cache).
+    writeCatalogTarball(VERSION, APP_NAME, "// other files, same version\n")
+    resetCatalogCache()
+
+    const first = await reconcileCatalogApps({ fallbackInstalledBy: NIL_UUID })
+    const conflict = first.failed.find((f) => f.name === APP_NAME)
+    expect(conflict?.kind).toBe("version_conflict")
+    expect(conflict?.known).toBeUndefined()
+    expect(readFileSync(installed, "utf8")).toBe("// noop\n")
+
+    const second = await reconcileCatalogApps({ fallbackInstalledBy: NIL_UUID })
+    const again = second.failed.find((f) => f.name === APP_NAME)
+    expect(again).toMatchObject({ kind: "version_conflict", known: true, version: VERSION })
+    expect(again?.error).toContain(`Raise the app's version in bundled-apps/${APP_NAME}/app.manifest.json`)
+    expect(readFileSync(installed, "utf8")).toBe("// noop\n")
+
+    // Another image package for that version is a new conflict, reported again.
+    writeCatalogTarball(VERSION, APP_NAME, "// yet other files\n")
+    resetCatalogCache()
+    const third = await reconcileCatalogApps({ fallbackInstalledBy: NIL_UUID })
+    expect(third.failed.find((f) => f.name === APP_NAME)?.known).toBeUndefined()
   })
 
   it("leaves an already-consistent catalog app alone (reports ok, not repaired)", async () => {
