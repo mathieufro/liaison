@@ -687,10 +687,6 @@
     "wrongCode": "That code is not right. Check the email and try again.",
     "yourTurn": "{{org}}: your turn to sign this document."
   },
-  "detail": {
-    "laterMessage": "This version of the app cannot show it yet. It opens in a later version, or on the web and desktop app now.",
-    "laterTitle": "Opens in a later version"
-  },
   "appSettings": {
     "title": "App settings",
     "intro": "The settings of each app you use, and the ones you manage for the workspace.",

@@ -18,8 +18,6 @@
     "native.contacts.portalLog": "Journal d'accès",
     "native.contacts.saveFailed": "Enregistrement impossible. Rien n'a changé.",
     "native.contacts.select": "Sélectionner",
-    "native.detail.laterMessage": "Cette version de l'application ne peut pas encore l'afficher. Il s'ouvrira dans une prochaine version, ou dès maintenant sur le web et l'application de bureau.",
-    "native.detail.laterTitle": "S'ouvre dans une prochaine version",
     "native.sign.accept": "Accepter",
     "native.sign.alreadyAnswered": "Vous avez déjà répondu à cette demande. Plus rien à faire ici.",
     "native.sign.approve": "Approuver",

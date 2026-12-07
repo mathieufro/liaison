@@ -14808,7 +14808,7 @@
       "ios": {
         "status": "implemented",
         "symbol": "DetailDispatchScreen",
-        "testId": "detail-later"
+        "testId": "destination-pending"
       },
       "android": {
         "status": "implemented",
