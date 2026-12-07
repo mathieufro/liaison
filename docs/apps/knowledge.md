@@ -211,7 +211,7 @@ The import refuses, with the reason, a PDF or a web page instead of the zip, an 
 
 ### Undo a Notion import
 
-At the end of the report, click **Undo the import**, then **Remove them**. It removes the pages, folders and files the import made. A page someone changed since the import is kept, and so is the folder that holds it: the result names each page or folder kept and why.
+At the end of the report, click **Undo the import**, then **Remove them**. It removes the pages, folders and files the import made, and says how many pages and folders went (the same count as the report's). A page someone changed since the import is kept, and so is the folder that holds it: the result names each page or folder kept and why.
 
 Importing needs the **Imports** permissions (`kernel:imports:run` and `kernel:imports:read`) and the right to create pages and folders; undoing needs `kernel:imports:undo`. Without the **Imports** permissions, **Import from Notion** is not shown; a link to the tab says so: ask an administrator. The run also appears under **Settings › Organization › Imports**.
 
