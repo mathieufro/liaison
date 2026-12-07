@@ -126,13 +126,13 @@ class AddOnSurfacesScreenshotTest(private val variant: KitVariant) {
 
 /** A store of three listings: one to add, one installed with a previous version, one first-party. */
 object StoreFixtures {
-    val installed = StoreEntry("parity-fixture", "Parity fixture", "Every host call and settings block.", "0.2.0", true, "0.1.0", listOf("parity-fixture:items:read"), "0.0.9")
+    val installed = StoreEntry("parity-fixture", "Parity fixture", "Every host call and settings block.", "0.2.0", true, "0.1.0", listOf("parity-fixture:items:read"), "0.0.9", updatable = true)
     val state = StoreState(
         loading = false,
         entries = listOf(
             StoreEntry("invoicing", "Invoicing", "Quotes, invoices and credit notes.", "3.1.0", false, null, listOf("invoicing:documents:read", "invoicing:documents:write"), null),
             installed,
-            StoreEntry("monitoring", "Monitoring", null, "1.4.2", true, "1.4.2", emptyList(), null),
+            StoreEntry("monitoring", "Monitoring", null, "1.4.2", true, "1.4.2", emptyList(), null, updatable = true),
         ),
         canManage = true,
     )

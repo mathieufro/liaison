@@ -310,6 +310,24 @@ function legacyApiConnection(
 }
 
 /**
+ * The model provider an api_key label names ("OpenRouter API key", "Gemini key"), or null. A weak
+ * model asked for a provider's key took kind api_key, whose card mints a Liaison API key: the
+ * person would get a Liaison key where they meant to paste a provider's. "Google" alone is not a
+ * model provider here (a Liaison key for a Google Sheets script is a real use); "Gemini" is.
+ */
+const PROVIDER_WORDS: Array<[RegExp, ByokProvider]> = [
+  [/\bopen\s?router\b/i, "openrouter"],
+  [/\b(anthropic|claude)\b/i, "anthropic"],
+  [/\b(open\s?ai|chatgpt|gpt)\b/i, "openai"],
+  [/\bmistral\b/i, "mistral"],
+  [/\b(gemini|google ai)\b/i, "google"],
+]
+
+export function modelProviderNamedBy(label: string): ByokProvider | null {
+  return PROVIDER_WORDS.find(([words]) => words.test(label))?.[1] ?? null
+}
+
+/**
  * The tool's params as one kind's target, or what is wrong with them, in words.
  * `orgId` resolves the legacy API kind to the org's API connection.
  */
@@ -373,7 +391,14 @@ export function parseSecretTarget(params: RequestSecretParams, orgId?: string): 
         target: { kind: "connection_credentials", ...api, identifier: t.identifier as string },
       }
     }
-    case "api_key":
+    case "api_key": {
+      const provider = modelProviderNamedBy(String(t.label ?? ""))
+      if (provider) {
+        return {
+          ok: false,
+          error: `An api_key request mints a new Liaison API key; "${t.label}" is a ${BYOK_PROVIDER_NAMES[provider]} model key: ask with kind byok, provider ${provider}.`,
+        }
+      }
       return {
         ok: true,
         target: {
@@ -384,6 +409,7 @@ export function parseSecretTarget(params: RequestSecretParams, orgId?: string): 
             : {}),
         },
       }
+    }
     case "app_secret":
       return {
         ok: true,

@@ -9,6 +9,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -31,7 +33,9 @@ import sh.liaison.mobile.app.ListState
 import sh.liaison.mobile.appsettings.AppSettingsActions
 import sh.liaison.mobile.appsettings.AppSettingsScreen
 import sh.liaison.mobile.appsettings.SettingsTags
+import sh.liaison.mobile.TestWorld
 import sh.liaison.mobile.designsystem.LiaisonTheme
+import sh.liaison.mobile.signInWithPassword
 
 /** The Apps index, the App store and the N+1 rows: what each control does (T6.3). */
 @RunWith(RobolectricTestRunner::class)
@@ -265,5 +269,32 @@ class AddOnSurfacesUiTest {
     fun noCardsNoSection() {
         compose.setContent { LiaisonTheme(dynamicColor = false) { SlotCardList(emptyList()) {} } }
         compose.onNodeWithTag(AddOnTags.SLOTS).assertDoesNotExist()
+    }
+
+    /**
+     * A store action says what happened: Check for an update on an app that is up to date shows
+     * "<name> is up to date". The toast was consumed before it was shown, which cancelled it, so no
+     * store action ever said anything (P8 walk).
+     */
+    @Test
+    fun checkForAnUpdateSaysTheAppIsUpToDate() {
+        val world = TestWorld()
+        try {
+            world.server.ok("/api/app-catalog/catalog", """{"data":{"apps":[{"name":"acme","displayName":"Acme","version":"1.2.0","installed":true}]}}""")
+            world.server.ok("/api/app-catalog/install-permission", """{"data":{"canManageInstalls":true}}""")
+            world.server.ok(
+                "/api/app-catalog",
+                """{"data":[{"name":"acme","version":"1.2.0","source":"installed","status":"active","core":false,"orgStatus":"active","updateUrl":"https://apps.example/acme.liaisonapp"}]}""",
+            )
+            world.server.ok("/api/app-catalog/acme/upgrade/preview", """{"data":{"upToDate":true,"version":"1.2.0"}}""")
+            world.signInWithPassword()
+            val api = world.app.workspace.value!!.connection.api
+            compose.setContent { LiaisonTheme(dynamicColor = false) { AppStoreHost(api, offline = false, onBack = {}) } }
+            compose.waitUntil(10_000) { compose.onAllNodesWithTag(StoreTags.update("acme")).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithTag(StoreTags.update("acme")).performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("Acme is up to date").fetchSemanticsNodes().isNotEmpty() }
+        } finally {
+            world.close()
+        }
     }
 }

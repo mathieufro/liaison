@@ -3239,8 +3239,6 @@
     "native.dashboards.indexFailed",
     "native.dashboards.offlineWrite",
     "native.dashboards.undone",
-    "native.detail.laterMessage",
-    "native.detail.laterTitle",
     "native.dictation.micLost",
     "native.discussion.notDeclared",
     "native.discussion.notVisible",

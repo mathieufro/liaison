@@ -73,6 +73,11 @@ data class StoreEntry(
     val scopes: List<String>,
     /** The version a rollback returns to, or null (none, or a security release forbids it). */
     val previousVersion: String?,
+    /**
+     * The installed version has an update channel (the catalog's `updateUrl`), so Check for an
+     * update can answer; the web shows the button only then. A bundled app has none.
+     */
+    val updatable: Boolean = false,
 )
 
 /** What an update asks for (web `UpgradePreviewResponse`); null fields: up to date. */
@@ -168,6 +173,7 @@ class AppStoreModel(
                         installedVersion = a.str("installedVersion"),
                         scopes = a.list("scopes"),
                         previousVersion = reg?.previousVersion?.takeIf { reg.noRollback != true },
+                        updatable = !reg?.updateUrl.isNullOrBlank(),
                     )
                 }
                 _state.value = StoreState(false, false, entries, catalog.notice == "registry_unreachable", canManage)
@@ -325,8 +331,10 @@ private fun StoreRow(
             if (!e.installed) {
                 PrimaryButton(stringResource(R.string.native_addons_store_install), { onInstall(e) }, enabled = enabled, testTag = StoreTags.install(e.name))
             } else {
-                OutlinedButton(onClick = { onCheckUpdate(e) }, enabled = enabled, modifier = Modifier.testTag(StoreTags.update(e.name))) {
-                    Text(stringResource(R.string.native_addons_store_checkUpdate))
+                if (e.updatable) {
+                    OutlinedButton(onClick = { onCheckUpdate(e) }, enabled = enabled, modifier = Modifier.testTag(StoreTags.update(e.name))) {
+                        Text(stringResource(R.string.native_addons_store_checkUpdate))
+                    }
                 }
                 e.previousVersion?.let { v ->
                     TextButton(onClick = { onRollback(e) }, enabled = enabled, modifier = Modifier.testTag(StoreTags.rollback(e.name))) {
@@ -419,10 +427,12 @@ fun AppStoreHost(api: LiaisonApi, offline: Boolean, onBack: () -> Unit) {
     val toasts = remember { SnackbarHostState() }
     LaunchedEffect(model) { model.load() }
     val text = notice?.let { noticeText(it) }
+    // Shown, then consumed: consuming first changed this effect's key, which cancelled the
+    // snackbar before it drew (P8 walk: no store action ever said anything).
     LaunchedEffect(notice) {
         if (text != null) {
-            model.consumeNotice()
             toasts.showSnackbar(text)
+            model.consumeNotice()
         }
     }
     AppStoreScreen(
