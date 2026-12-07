@@ -12694,12 +12694,16 @@
       "source": "apps/web/src/modules/auth/SecondFactorEnrollment.tsx:1",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SecondFactorGateView",
+        "testId": "you.twoFactor.gate"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SecondFactorGateScreen",
+        "testId": "you.twoFactor.gate"
       },
-      "note": "Contract + core done (TwoFactorEnrollment, TokenScopes.secondFactorRequired). Android: the enrollment runs from You > Security; the gate itself (a `secondFactorRequired` session sees only the enrollment) is not wired on either app yet."
+      "note": "A `secondFactorRequired` session sees only the enrollment gate on both apps (iOS RootView, Android LiaisonApp AppPhase.SecondFactorRequired); setup also runs from You > Security."
     },
     {
       "id": "gate:server-update-required",
@@ -14101,12 +14105,16 @@
       "source": "apps/web/src/App.tsx:140",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ResetRequestScreen",
+        "testId": "onboarding-reset-request"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ResetRequestScreen",
+        "testId": "signin.reset.request"
       },
-      "note": "Contract + core ready (SignIn.requestPasswordReset, confirmPasswordReset, PasswordResetLink); no screen on either app yet."
+      "note": "Forgot password asks for the email and sends the reset link (SignIn.requestPasswordReset) on both apps."
     },
     {
       "id": "route:/reset-password/confirm",
@@ -14114,12 +14122,16 @@
       "source": "apps/web/src/App.tsx:141",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ResetConfirmScreen",
+        "testId": "onboarding-reset-confirm"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ResetConfirmScreen",
+        "testId": "signin.reset.confirm"
       },
-      "note": "Contract + core ready (SignIn.requestPasswordReset, confirmPasswordReset, PasswordResetLink); no screen on either app yet."
+      "note": "The reset link (opened or pasted, PasswordResetLink) leads to the new password screen, then sign-in (confirmPasswordReset) on both apps."
     },
     {
       "id": "settings:kernel:agent-behavior",
