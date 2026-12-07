@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.threads
 
+import sh.liaison.core.markdown.InlineTokens
+
 /*
  * Mentions on the wire are `@[Label](user:<id>)`, `@[Label](agent:<id>)`,
  * `@[Label](thread:<id>)` or `@[Label](<app>:<entityType>:<id>)` (web mention-format.ts).
@@ -37,11 +39,11 @@ object Mentions {
         return out
     }
 
-    /** The text a person reads (a preview, Copy text): mentions as `@Label`. */
+    /** The text a person reads (a preview, Copy text): mentions as the chip reads them (`@Name`, `#ticket-1`). */
     fun plain(text: String): String = parts(text).joinToString("") { p ->
         when (p) {
             is TextPart.Plain -> p.text
-            is TextPart.Mention -> "@${p.label}"
+            is TextPart.Mention -> InlineTokens.chipText(p.ref, p.label)
         }
     }
 

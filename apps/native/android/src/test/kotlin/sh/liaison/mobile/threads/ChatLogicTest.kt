@@ -224,6 +224,12 @@ class MentionsTest {
     }
 
     @Test
+    fun plainTakesTheSigilFromTheRefAsTheChipDoes() {
+        assertEquals("see #ticket-73482013", Mentions.plain("see @[ticket-73482013](tickets:ticket:t1)"))
+        assertEquals("#ticket-6507", Mentions.plain("@[#ticket-6507](tickets:ticket:t1)"))
+    }
+
+    @Test
     fun theAtTokenUnderTheCaretIsAQueryOnlyAtAWordStart() {
         assertEquals(MentionQuery("cla", 3, 7), Mentions.queryAt("Hi @cla", 7))
         assertNull(Mentions.queryAt("mail@cla", 8))

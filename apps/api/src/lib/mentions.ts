@@ -51,7 +51,8 @@ export function parseMentions(content: string): Mention[] {
 
 /**
  * The short plain preview of a message a notification row or a push shows:
- * the shared plain-text rendering (each `@[Label](type:id)` as `@Label`, links
+ * the shared plain-text rendering (each `@[Label](type:id)` as `@Label` or
+ * `#Label` by its ref, as the web chip reads it), links
  * as their text, emphasis dropped), capped at 140 characters. The raw markup is
  * for the renderer and the dispatcher, never for a reader.
  */

@@ -234,6 +234,7 @@ export {
   redactSecrets,
   sanitizeLocalTurnRecord,
 } from "./threads/local-turn"
+export { mentionChipLabel, mentionPrefix } from "./threads/mention-label"
 export { messagePlainText } from "./threads/plain-text"
 export type { ThreadAnchor } from "./threads/thread-anchor"
 export {

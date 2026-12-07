@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import Foundation
+@preconcurrency import LiaisonCore
 import SwiftUI
 
 /// Message text as the server stores it (Markdown with `@[Name](user:<id>)` and
@@ -16,10 +17,18 @@ enum ChatText {
         label.replacingOccurrences(of: #"\\([\]\\\[])"#, with: "$1", options: .regularExpression)
     }
 
-    /// One line of plain text for a list preview or a notification: tokens read `@Name`,
+    /// A mention's text as the chip reads it: the sigil from the target ("@" people, agents
+    /// and approvals, "#" everything else), never the stored one; a label that already carries
+    /// it is kept (core `InlineTokens.chipText`, shared `mentionChipLabel`).
+    static func mentionLabel(target: String, label: String) -> String {
+        InlineTokens.shared.chipText(ref: target, label: label)
+    }
+
+    /// One line of plain text for a list preview or a notification: tokens read `@Name` or
+    /// `#label` (sigil from the target),
     /// links their text, emphasis markers dropped, whitespace collapsed.
     static func plain(_ content: String) -> String {
-        var text = replace(token, in: content) { groups in groups[1] + unescape(groups[2]) }
+        var text = replace(token, in: content) { groups in mentionLabel(target: groups[3], label: unescape(groups[2])) }
         text = replace(link, in: text) { $0[1] }
         text = replace(emphasis, in: text) { $0[2] }
         return text.split(whereSeparator: \.isNewline)
@@ -53,8 +62,9 @@ enum ChatText {
             if match.range.location > cursor {
                 out.append(.text(ns.substring(with: NSRange(location: cursor, length: match.range.location - cursor))))
             }
-            let sigil = ns.substring(with: match.range(at: 1))
-            out.append(.mention(label: sigil + unescape(ns.substring(with: match.range(at: 2))), target: ns.substring(with: match.range(at: 3))))
+            let target = ns.substring(with: match.range(at: 3))
+            let label = mentionLabel(target: target, label: unescape(ns.substring(with: match.range(at: 2))))
+            out.append(.mention(label: label, target: target))
             cursor = match.range.location + match.range.length
         }
         if cursor < ns.length { out.append(.text(ns.substring(from: cursor))) }

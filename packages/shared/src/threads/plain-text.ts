@@ -6,15 +6,18 @@
 // content is markdown plus the mention grammar (`@[Name](user:<id>)`,
 // `@[Name](agent:<id>)`, `#[name](thread:<id>)`, `@[Label](app:type:<id>)`);
 // a lock screen showing `@[Recipient](user:2f1c…)` is the bug this exists for.
-// A mention reads as its label, taken from the markup itself: no lookup.
+// A mention reads as its label, taken from the markup itself: no lookup. Its
+// sigil comes from the ref (`mentionChipLabel`), as on the web chip.
+
+import { mentionChipLabel } from "./mention-label"
 
 const LABEL = String.raw`(?:[^\]\\]|\\.)+`
 /** `[@[Name](ref)](url)`: a mention the editor wrapped in a link. */
 const WRAPPED_MENTION_RE = new RegExp(
-  String.raw`\[([@#])\[(${LABEL})\]\([^)\s]+\)\]\([^)\s]+\)`,
+  String.raw`\[[@#]\[(${LABEL})\]\(([^)\s]+)\)\]\([^)\s]+\)`,
   "g",
 )
-const MENTION_RE = new RegExp(String.raw`([@#])\[(${LABEL})\]\([^)\s]+\)`, "g")
+const MENTION_RE = new RegExp(String.raw`[@#]\[(${LABEL})\]\(([^)\s]+)\)`, "g")
 const IMAGE_RE = /!\[([^\]]*)\]\([^)\s]*(?:\s+"[^"]*")?\)/g
 const LINK_RE = /\[([^\]]+)\]\([^)\s]*(?:\s+"[^"]*")?\)/g
 const AUTOLINK_RE = /<((?:https?|mailto):[^>\s]+)>/g
@@ -27,7 +30,8 @@ function unescapeLabel(label: string): string {
 }
 
 /**
- * The plain text of a message's markup, on one line: mentions as `@Name`,
+ * The plain text of a message's markup, on one line: mentions as `@Name` or
+ * `#label` (sigil from the ref),
  * links as their text, emphasis markers dropped, code kept verbatim (a mention
  * quoted in backticks is an example, not a mention), block markers flattened.
  */
@@ -40,8 +44,12 @@ export function messagePlainText(content: string): string {
   text = text.replace(CODE_SPAN_RE, (_m, _ticks: string, body: string) => keep(body.trim()))
 
   text = text
-    .replace(WRAPPED_MENTION_RE, (_m, sigil: string, label: string) => sigil + unescapeLabel(label))
-    .replace(MENTION_RE, (_m, sigil: string, label: string) => sigil + unescapeLabel(label))
+    .replace(WRAPPED_MENTION_RE, (_m, label: string, ref: string) =>
+      mentionChipLabel(ref, unescapeLabel(label)),
+    )
+    .replace(MENTION_RE, (_m, label: string, ref: string) =>
+      mentionChipLabel(ref, unescapeLabel(label)),
+    )
     .replace(IMAGE_RE, "$1")
     .replace(LINK_RE, "$1")
     .replace(AUTOLINK_RE, "$1")

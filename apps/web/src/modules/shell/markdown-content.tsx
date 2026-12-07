@@ -5,7 +5,7 @@
 // `@[Label](app:entityType:id)` entity mentions, with live previews) instead
 // of its own plain-text fallback. Everything is funnelled through sanitizeHtml.
 
-import { editorMarkdown, relabelAgentMentions } from "@liaison/shared"
+import { editorMarkdown, mentionChipLabel, relabelAgentMentions } from "@liaison/shared"
 import type { RendererExtension, TokenizerExtension, Tokens } from "marked"
 import { Marked } from "marked"
 import { type Component, createMemo, type JSX, Show, untrack } from "solid-js"
@@ -40,24 +40,12 @@ export function isActionableMention(ref: string): boolean {
   return parts.length >= 3
 }
 
-export function getMentionPrefix(ref: string): "@" | "#" {
-  if (ref.startsWith("user:") || ref.startsWith("agent:")) return "@"
-  if (ref.startsWith("kernel:user:")) return "@"
-  if (ref.startsWith("kernel:approval_request:")) return "@"
-  return "#"
-}
-
 /**
- * The chip's text: the prefix plus the label, unless the label already carries
- * it. A ticket's handle is written "#ticket-6507", and an agent that mentions
- * it as `@[#ticket-6507](tickets:ticket:...)` used to render as "##ticket-6507".
+ * The chip's text, HTML-escaped. The rule (sigil from the ref, a label that
+ * already carries it kept as written) is the shared `mentionChipLabel`.
  */
-function chipText(prefix: "@" | "#", label: string): string {
-  if (label.startsWith(prefix)) return escapeHtml(label)
-  // A link written `[@Project](projects:project:...)` carries the mention marker in its text:
-  // the chip's own prefix replaces it, so it never reads "#@Project".
-  const bare = prefix === "#" && label.startsWith("@") ? label.slice(1) : label
-  return `${prefix}${escapeHtml(bare)}`
+function chipText(ref: string, label: string): string {
+  return escapeHtml(mentionChipLabel(ref, label))
 }
 
 function escapeAttr(s: string): string {
@@ -140,10 +128,9 @@ const mentionExtension: TokenizerExtension & RendererExtension = {
     // A ref that names no entity (an id copied from an upstream system into
     // mention syntax) opens nothing: its label reads as plain text.
     if (!isEntityRefHref(t.ref) || isPlaceholderRef(t.ref)) return escapeHtml(t.label)
-    const prefix = getMentionPrefix(t.ref)
     const actionable = isActionableMention(t.ref)
     const cls = actionable ? "mention-pill mention-actionable" : "mention-pill"
-    return `<span class="${cls}" data-mention-ref="${escapeAttr(t.ref)}">${chipText(prefix, t.label)}</span>`
+    return `<span class="${cls}" data-mention-ref="${escapeAttr(t.ref)}">${chipText(t.ref, t.label)}</span>`
   },
 }
 
@@ -208,7 +195,7 @@ const entityLinkExtension: RendererExtension = {
     const label = t.text ?? t.href
     if (isPlaceholderRef(t.href)) return escapeHtml(label)
     const cls = isActionableMention(t.href) ? "mention-pill mention-actionable" : "mention-pill"
-    return `<span class="${cls}" data-mention-ref="${escapeAttr(t.href)}">${chipText(getMentionPrefix(t.href), label)}</span>`
+    return `<span class="${cls}" data-mention-ref="${escapeAttr(t.href)}">${chipText(t.href, label)}</span>`
   },
 }
 

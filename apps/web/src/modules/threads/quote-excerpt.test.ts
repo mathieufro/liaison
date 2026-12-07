@@ -47,4 +47,11 @@ describe("plainQuoteText", () => {
   it("shows an excerpt without its markdown", () => {
     expect(plainQuoteText("**shared** drive, see @[Bob](user:u-2)")).toBe("shared drive, see @Bob")
   })
+
+  it("reads an entity mention with the chip's sigil", () => {
+    expect(plainQuoteText("see @[ticket-7348](tickets:ticket:t-1)")).toBe("see #ticket-7348")
+    expect(
+      excerptForQuote("#ticket-7348 is", "see @[ticket-7348](tickets:ticket:t-1) is open"),
+    ).toBe("@[ticket-7348](tickets:ticket:t-1) is")
+  })
 })

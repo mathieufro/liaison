@@ -13,7 +13,7 @@ describe("readableHit", () => {
       title:
         "The correction on @[ticket-11204](tickets:ticket:080bc6af-7bfb-43b8-be96-ebdd25e22f60) is **still** waiting",
     }
-    expect(readableHit(hit).title).toBe("The correction on @ticket-11204 is still waiting")
+    expect(readableHit(hit).title).toBe("The correction on #ticket-11204 is still waiting")
   })
 
   it("leaves every other hit as it is", () => {
