@@ -31,7 +31,11 @@ platform trusts them, and how they get installed:
   `invoicing`, `boxtal`, `ads`, `social`, `calls`, `monitoring`,
   `pennylane`). They may only import `@liaison/app-sdk`, are frozen into
   `.liaisonapp` packages baked into the image's app catalog at build time, and
-  install through the same route as a third-party package.
+  install through the same route as a third-party package. Each one commits its
+  own `bun.lock`, and its build installs only from it: a missing lock, or one
+  that no longer matches `package.json`, stops the build. Run `bun install` in
+  the app's folder, commit the lock and raise the app's version (a changed lock
+  always asks for one).
 - **Installed apps** are `.liaisonapp` packages installed at runtime onto a
   deployed instance, whether from the baked-in catalog or from an external URL.
   They **always** run sandboxed (only the platform's core apps run as server

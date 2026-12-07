@@ -1,0 +1,2 @@
+A bundled app commits its bun.lock and builds only from it; a missing or drifting lock stops the build -> scripts/install-bundled-app-deps.sh ; scripts/build-bundled-app.sh (Step 1/3) ; scripts/install-bundled-app-deps.test.ts
+A changed bun.lock always asks for a version bump -> scripts/check-bundled-app-version.ts (ownChangeKeepsPackage) ; scripts/check-bundled-app-version.test.ts
