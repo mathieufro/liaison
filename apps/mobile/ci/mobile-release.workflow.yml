@@ -44,10 +44,6 @@ permissions: {}
 jobs:
   build-ios:
     runs-on: macos-latest
-    # A self-hosted Mac outlives the job and its system disk is small: keep temp files
-    # on the runner's work volume, which is wiped per job.
-    env:
-      TMPDIR: ${{ runner.temp }}
     timeout-minutes: 90
     permissions:
       contents: read
