@@ -27,7 +27,7 @@ import {
 } from "~/db/schema/kernel"
 import { idempotencyContentHash, withIdempotency } from "~/lib/idempotency"
 import { extractRlsContext, withRequestRls } from "~/lib/request-rls"
-import { success } from "~/lib/response"
+import { isNativeMode, success } from "~/lib/response"
 import { UUID_RE } from "~/lib/uuid"
 import { zValidator } from "~/lib/validate"
 import { threadIdParam, threadMessageParam, threadUserParam } from "~/lib/validators"
@@ -870,13 +870,17 @@ threads.post(
       // out entirely: "no view" and "no mailbox session" are the ordinary case,
       // and the run frame must not tell them from a forgotten value.
       const sessionRestricted = c.get("sessionRestricted") === true
+      // A message from the phone apps (native token mode, never a client header):
+      // its turn says plans and credits are for a workspace admin on the web (S14).
+      const nativeApp = isNativeMode(c)
       const turnContext =
-        currentView || turnNonce || clientSurface || sessionRestricted
+        currentView || turnNonce || clientSurface || sessionRestricted || nativeApp
           ? {
               ...(currentView ? { currentView } : {}),
               ...(turnNonce ? { mailboxTurnNonce: turnNonce } : {}),
               ...(clientSurface ? { clientSurface } : {}),
               ...(sessionRestricted ? { sessionRestricted: true } : {}),
+              ...(nativeApp ? { nativeApp: true } : {}),
             }
           : undefined
       await dispatchForPostedMessage((fn) => withRequestRls(c, fn), {
