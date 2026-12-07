@@ -99,10 +99,6 @@ env:
 jobs:
   build-macos:
     runs-on: ${{ vars.DESKTOP_RUNNER_MACOS || 'macos-latest' }}
-    # A self-hosted Mac outlives the job and its system disk is small: keep temp files
-    # on the runner's work volume, which is wiped per job.
-    env:
-      TMPDIR: ${{ runner.temp }}
     # A dry run or a test channel build may be narrowed to one runner with the
     # `platforms` input; a real release never is (the first clause below), so
     # every existing gate still holds and the publish job still waits on all
@@ -1151,10 +1147,6 @@ jobs:
     # reads bytes, the Linux check is a checksum, and the updater signature is
     # verified in process.
     runs-on: ${{ vars.DESKTOP_RUNNER_MACOS || 'macos-latest' }}
-    # A self-hosted Mac outlives the job and its system disk is small: keep temp files
-    # on the runner's work volume, which is wiped per job.
-    env:
-      TMPDIR: ${{ runner.temp }}
     needs: [build-macos, build-windows, build-linux]
     # A dry run publishes nothing. There is no signature to gate on, and a
     # manifest is the one artifact every installed copy acts on unattended.
@@ -1271,10 +1263,6 @@ jobs:
     # (mirror-to-downloads.ts, planMirror). It never runs on a tag push: the
     # channel input is empty there.
     runs-on: ${{ vars.DESKTOP_RUNNER_MACOS || 'macos-latest' }}
-    # A self-hosted Mac outlives the job and its system disk is small: keep temp files
-    # on the runner's work volume, which is wiped per job.
-    env:
-      TMPDIR: ${{ runner.temp }}
     needs: [build-macos, build-windows, build-linux]
     # The platforms not selected are SKIPPED, which would skip this job too,
     # so it runs whatever they did and then requires that nothing failed and
