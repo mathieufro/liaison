@@ -133,6 +133,8 @@ describe("secret request routes", () => {
       canSubmit: true,
       canCancel: true,
       fields: [{ name: "apiKey", secret: true, required: true }],
+      // The provider by its name, as the title says it (a walk read "openrouter" on every client).
+      destination: [{ name: "provider", value: "OpenRouter" }],
     })
     // Nothing the server compares against reaches a browser.
     expect(Object.keys(admin.body.data)).not.toContain("baseline")
