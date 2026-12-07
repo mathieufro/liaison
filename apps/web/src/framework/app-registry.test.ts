@@ -345,6 +345,32 @@ describe("app-registry", () => {
       expect(entries[0].position).toBe("top")
       expect(entries[1].position).toBe("bottom")
     })
+
+    it("keeps the same order whatever order the apps register or re-register in", async () => {
+      const { registerActivityBarEntry, getActivityBarEntries } = await import(
+        "~/framework/app-registry"
+      )
+      const entry = (id: string, order: number) => ({
+        id,
+        icon: () => null,
+        label: id,
+        order,
+        appId: id,
+        tabAction: { type: id, entityId: id, label: id },
+      })
+      // First load: one arrival order.
+      registerActivityBarEntry(entry("stripe", 66))
+      registerActivityBarEntry(entry("agreements", 66))
+      registerActivityBarEntry(entry("shop", 60))
+      const before = getActivityBarEntries().map((e) => e.id)
+      // An upgrade re-registers the same apps, in another order.
+      registerActivityBarEntry(entry("agreements", 66))
+      registerActivityBarEntry(entry("shop", 60))
+      registerActivityBarEntry(entry("stripe", 66))
+      const after = getActivityBarEntries().map((e) => e.id)
+      expect(before).toEqual(["shop", "agreements", "stripe"])
+      expect(after).toEqual(before)
+    })
   })
 
   describe("ws handler registry — unregister by app", () => {

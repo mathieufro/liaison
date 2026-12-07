@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { createSignal } from "solid-js"
-import type { ActivityBarEntry } from "~/framework/app-registry"
+import { type ActivityBarEntry, compareActivityBarEntries } from "~/framework/app-registry"
 
 const STORAGE_KEY = "liaison:activityBarOrder"
 
@@ -16,14 +16,15 @@ function readInitial(): string[] {
 }
 
 // Custom top-section order (entry ids, first = topmost). Entries not in the
-// list (newly installed apps) fall back to their registered `order` and sort
-// after the customized ones. A device-local layout preference — intentionally
-// NOT reset on session teardown so it survives logout.
+// list (newly installed apps) fall back to the default order (registered
+// `order`, then id: compareActivityBarEntries) and sort after the customized
+// ones. A device-local layout preference — intentionally NOT reset on session
+// teardown so it survives logout.
 const [customActivityBarOrder, _setCustomActivityBarOrder] = createSignal<string[]>(readInitial())
 
 export { customActivityBarOrder }
 
-/** Sort entries by the user's custom order, falling back to registered `order`. */
+/** Sort entries by the user's custom order, falling back to the default order. */
 export function applyActivityBarOrder(entries: ActivityBarEntry[]): ActivityBarEntry[] {
   const custom = customActivityBarOrder()
   const rank = new Map(custom.map((id, i) => [id, i]))
@@ -33,7 +34,7 @@ export function applyActivityBarOrder(entries: ActivityBarEntry[]): ActivityBarE
     if (ra !== undefined && rb !== undefined) return ra - rb
     if (ra !== undefined) return -1
     if (rb !== undefined) return 1
-    return a.order - b.order
+    return compareActivityBarEntries(a, b)
   })
 }
 
