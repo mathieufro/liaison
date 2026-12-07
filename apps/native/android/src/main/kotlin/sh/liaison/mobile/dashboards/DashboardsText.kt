@@ -131,7 +131,7 @@ fun dayString(d: CivilDate, locale: Locale): String =
 
 /** A short axis label: a day without its year. */
 fun axisString(label: String, locale: Locale): String = when (val v = DashboardFormat.axisLabel(label)) {
-    is ValueText.Day -> LocalDate.of(v.date.y, v.date.m, v.date.d).format(DateTimeFormatter.ofPattern("d MMM", locale))
+    is ValueText.Day -> LocalDate.of(v.date.y, v.date.m, v.date.d).format(sh.liaison.mobile.shared.dayMonthFormatter(locale))
     else -> valueString(v, locale)
 }
 

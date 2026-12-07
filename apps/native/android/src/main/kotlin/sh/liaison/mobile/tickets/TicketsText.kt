@@ -179,6 +179,6 @@ fun shortTime(iso: String?, now: Instant, zone: ZoneId): String {
     return when {
         d.toLocalDate() == today -> java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT).withLocale(loc).format(d)
         d.toLocalDate().isAfter(today.minusDays(6)) -> d.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, loc)
-        else -> java.time.format.DateTimeFormatter.ofPattern("d MMM", loc).format(d)
+        else -> sh.liaison.mobile.shared.dayMonthFormatter(loc).format(d)
     }
 }
