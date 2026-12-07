@@ -192,6 +192,23 @@ class AddOnsTest {
     }
 
     @Test
+    fun aViewsStructuredPropsCrossToTheFrameAsOnTheWeb() {
+        // P8-F84: primitives only left an approval panel without its payload ("0 invoices").
+        val payload = ContractJson.parseToJsonElement("""{"run_id":"r-1","items":[{"item_id":"i-1","total_minor":"34800"}]}""")
+        var deep: JsonElement = JsonPrimitive("bottom")
+        repeat(10) { deep = JsonArray(listOf(deep)) }
+        val crossed = FrameProtocol.frameProps(mapOf("payload" to payload, "viewerScopes" to JsonArray(listOf(JsonPrimitive("*"))), "deep" to deep, "n" to JsonPrimitive(1)))
+        assertEquals(payload, crossed["payload"])
+        assertEquals(JsonArray(listOf(JsonPrimitive("*"))), crossed["viewerScopes"])
+        assertEquals(JsonPrimitive(1), crossed["n"])
+        // Past eight levels a value is dropped, as the web's MAX_PROP_DEPTH.
+        var level = crossed["deep"]
+        var depth = 0
+        while (level is JsonArray && level.isNotEmpty()) { level = level[0]; depth++ }
+        assertTrue(depth < 10)
+    }
+
+    @Test
     fun aHostFrameIsToldTheContributionsToItsOwnSlots() {
         val contributor = buildJsonObject {
             put("name", "shipper")

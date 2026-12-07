@@ -201,9 +201,28 @@ object FrameProtocol {
         put("props", JsonObject(frameProps(props)))
     }
 
-    /** Plain data only (string, number, boolean, null), as the web's `frameProps`. */
+    /**
+     * The props of a view, for the frame, as the web's `frameProps` (host API 1.6): structured
+     * data (strings, numbers, booleans, null, and arrays and objects of them) down to
+     * [MAX_PROP_DEPTH] levels and [MAX_PROP_ENTRIES] entries each. An approval panel's `payload`
+     * and `viewerScopes` cross with it (P8-F84: primitives only left the month-end panel empty).
+     */
     fun frameProps(props: Map<String, JsonElement>): Map<String, JsonElement> =
-        props.filterValues { it is JsonPrimitive }
+        buildMap { for ((k, v) in props) frameProp(v, 0)?.let { put(k, it) } }
+
+    private const val MAX_PROP_DEPTH = 8
+    private const val MAX_PROP_ENTRIES = 1_000
+
+    private fun frameProp(value: JsonElement, depth: Int): JsonElement? =
+        when (value) {
+            is JsonPrimitive -> value
+            is JsonArray -> if (depth >= MAX_PROP_DEPTH) null else JsonArray(value.take(MAX_PROP_ENTRIES).mapNotNull { frameProp(it, depth + 1) })
+            is JsonObject -> if (depth >= MAX_PROP_DEPTH) {
+                null
+            } else {
+                JsonObject(buildMap { for ((k, v) in value.entries.take(MAX_PROP_ENTRIES)) frameProp(v, depth + 1)?.let { put(k, it) } })
+            }
+        }
 
     private fun JsonObject.string(key: String): String? =
         (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
