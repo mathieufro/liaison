@@ -13,9 +13,6 @@ import path from "node:path"
 import { sql } from "drizzle-orm"
 import { listTasks } from "~/apps/projects/service/tasks"
 import { withSystemDb } from "~/db/privileged"
-import { dispatchAppJobWithContext } from "~/infra/jobs/job-context"
-import { JobsTestAccess } from "~/infra/jobs/jobs"
-import { awaitOrgApps } from "~/modules/apps/init"
 import { DemoModeTestAccess } from "~/modules/demo/demo-mode"
 import { maybeDemoMetaResponse } from "~/modules/demo/meta/provider"
 import { DEMO_META_AD_ACCOUNT, DEMO_META_SENTINEL_TOKEN } from "~/modules/demo/meta/sentinel"
@@ -423,20 +420,12 @@ describe("the lively tier", () => {
   it("adds the walk states on request: two-step person, throwaway, pending scope and secret requests", async () => {
     const world = latest.world
     const ctx = seedContext({ orgId: world.orgId, now: new Date(Date.now()) })
-    // The server's invoicing draft job, run here (no server hosts it in a test):
-    // it drafts the month-end run of the schedule due now and stages its card.
-    await awaitOrgApps(world.orgId)
-    const draftJob = JobsTestAccess.getHandler("invoicing", "recurring-draft")
-    if (!draftJob) throw new Error("recurring-draft is not registered")
-    await dispatchAppJobWithContext(
-      draftJob,
-      { orgId: world.orgId },
-      { actorType: "system", orgId: world.orgId, purpose: "job", scopes: ["invoicing:*"] },
-      "session",
-    )
+    // The walk states hand the invoicing app's `recurring-draft` job to the job
+    // workers (this process runs them, as the server does) and wait for the
+    // month-end run it drafts and the card it stages.
     const walk = await seedLivelyWalkStates(ctx, world, {
       password: "Lively-Walk-1!",
-      monthEndWaitMs: 0,
+      monthEndWaitMs: 120_000,
     })
     const [people] = rowsOf(
       await withSystemDb("lively-test-walk-people", (tx) =>

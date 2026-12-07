@@ -370,8 +370,8 @@ liaison erase-user <userId>
   OpenRouter key) in the admin's chat with their agent, and for the admin: a
   verified Google Drive document linked in Knowledge, two ended sessions on a
   computer of theirs (one done, one that needs them), and the pending card of
-  the month-end invoice run (drafted by the invoicing app's own hourly job; the
-  seed waits up to two minutes for it). The seed's log line names each id. It needs `--passwords`
+  a month-end invoice run (a monthly schedule due now, which the invoicing
+  app's own job drafts; the seed waits up to two minutes for its card). The seed's log line names each id. It needs `--passwords`
   or `--passwords-env`, and is refused on a public demo instance and on a
   production server that is not declared private (`LIAISON_PRIVATE_DEMO_BOX`).
   The apps' "Update required" screen is not seed data: start the server with

@@ -20,8 +20,8 @@
 //   24 h, like every secret request);
 // - for the admin, the screens `walk-surfaces.ts` fills: a verified Google Drive
 //   source link in Knowledge, two ended sessions (done, needs you) on their
-//   computer, and the pending card of the month-end run the invoicing app's own
-//   draft job drafted (waited for, never written here).
+//   computer, and the pending card of a month-end run the invoicing app's own
+//   draft job drafts from a schedule due now (waited for, never written here).
 //
 // The update gate is not seed data: the minimum app version is the server's
 // (LIAISON_MIN_CLIENT_IOS / LIAISON_MIN_CLIENT_ANDROID, modules/client-policy).
@@ -53,7 +53,7 @@ import type { SeedDemoWorldResult } from "../demo/seed-demo"
 import { demoPersonEmail } from "../demo/seed-org"
 import { LIVELY_DESK_CHANNEL_TITLE } from "./activity-plan"
 import {
-  findWalkMonthEndRun,
+  seedWalkMonthEndRun,
   seedWalkNodeSessions,
   seedWalkSourceLink,
   WALK_MONTH_END_WAIT_MS,
@@ -309,9 +309,12 @@ export async function seedLivelyWalkStates(
     name: admin.name,
     agentId: founder.personalAgentId,
   })
-  const monthEnd = world.commerce
-    ? await findWalkMonthEndRun(ctx, adminActor, opts.monthEndWaitMs ?? WALK_MONTH_END_WAIT_MS)
-    : null
+  const monthEnd = await seedWalkMonthEndRun(
+    ctx,
+    world,
+    adminActor,
+    opts.monthEndWaitMs ?? WALK_MONTH_END_WAIT_MS,
+  )
 
   ctx.log(
     `lively: walk states: two-step ${twoStep.email}, throwaway ${throwaway.email}, ` +

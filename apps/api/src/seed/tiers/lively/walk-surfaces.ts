@@ -17,10 +17,11 @@
 //   written (`reserveNodeJobResult`, `completeNodeJob`), which ends the session
 //   and frees the lease. The computer has no credential: nothing can sign in as
 //   it, and no job is ever offered to it (it never connects).
-// - the pending month-end run card: the lively add-ons give one dealer schedule
-//   whose draft day has come and hand the invoicing app's own `recurring-draft`
-//   job to the server; that job drafts the run and stages its card. The walk
-//   states wait for that card (bounded) and name it; they write no invoicing row.
+// - the pending month-end run card: a monthly schedule of the walk's own, due
+//   now, for a French dealer given a billing address; the invoicing app's own
+//   `recurring-draft` job (handed to the server) drafts the run and stages its
+//   card. The walk states wait for that card (bounded) and name it; they write
+//   no run, row or card themselves.
 import { createHash } from "node:crypto"
 import type { NodeSessionCompletion, NodeSessionEventIn } from "@liaison/shared"
 import { and, eq, sql } from "drizzle-orm"
@@ -38,11 +39,16 @@ import type { UserContext } from "~/db/rls"
 import { nodeJobs, nodeSessions, nodes } from "~/db/schema/kernel"
 import { schemaRef } from "~/db/schema-ref"
 import { enqueueAppJobForServer } from "~/infra/jobs/jobs"
+import { addAddress } from "~/modules/contacts/addresses"
 import { appendServerEvents, createSessionForJob, ingestBatch } from "~/modules/node-sessions/store"
 import { completeNodeJob, reserveNodeJobResult } from "~/modules/nodes/jobs"
 import type { SeedContext } from "~/seed/context"
+import { seedRecurringSchedules } from "~/seed/factories/commerce/invoicing"
 import { knowledgeAuthor } from "~/seed/factories/knowledge/articles"
 import { asUser, rowsOf } from "~/seed/factories/people/actors"
+import { seedCompanies } from "~/seed/factories/people/companies"
+import type { SeedDemoWorldResult } from "../demo/seed-demo"
+import { civil, draftDayOf, dueNowCadence } from "./addon-specs"
 
 // ── The Knowledge source link ────────────────────────────────────────────────
 
@@ -428,25 +434,83 @@ async function pendingMonthEndRun(
   return null
 }
 
+/** The dealer the walk's month-end schedule bills: domestic (French VAT), so no VIES check. */
+export const WALK_MONTH_END_PARTY = "dealer-fr-lyo"
+const WALK_MONTH_END_BILLING = {
+  role: "billing" as const,
+  street1: "14 rue des Tanneurs",
+  postalCode: "69002",
+  city: "Lyon",
+  countryIso2: "FR",
+}
+
 /**
  * The month-end run the invoicing app's `recurring-draft` job drafted, with its
- * pending card. The job runs on the server (the lively add-ons handed it over);
- * when the card is not there yet the job is handed over once more and waited
- * for up to `waitMs`. Null when it did not come in time (it still comes: the
- * job runs every hour).
+ * pending card. The lively add-ons' schedule due now bills an EU dealer under
+ * reverse charge, whose row waits for a fix on a box (no billing address, no
+ * VIES), so it never gets a card. The walk adds a schedule of its own due now,
+ * for a French dealer given a billing address (through the contact address
+ * writer), hands the draft job to the server and waits up to `waitMs` for the
+ * card the job stages (the walk's row joins the same run, beside the one to
+ * fix). Null when it did not come in time; the job still stages it on its
+ * hourly tick.
  */
-export async function findWalkMonthEndRun(
+export async function seedWalkMonthEndRun(
   ctx: SeedContext,
+  world: SeedDemoWorldResult,
   admin: UserContext,
   waitMs: number,
 ): Promise<WalkMonthEndRun | null> {
   const found = await pendingMonthEndRun(ctx, admin)
-  if (found || waitMs <= 0) return found
+  if (found) return found
+  const commerce = world.commerce
+  if (!commerce) return null
+  const contactId = commerce.contactIdsByKey[WALK_MONTH_END_PARTY]
+  if (!contactId) throw new Error(`walk states: no contact for ${WALK_MONTH_END_PARTY}`)
+  const dealer = world.org.world.dealers.find((d) => `dealer-${d.key}` === WALK_MONTH_END_PARTY)
+  if (!dealer) throw new Error(`walk states: no dealer ${WALK_MONTH_END_PARTY}`)
+  await asUser(admin, (tx) =>
+    addAddress(tx as never, {
+      orgId: ctx.orgId,
+      userId: admin.userId,
+      contactId,
+      fields: WALK_MONTH_END_BILLING,
+    }),
+  )
+  const companyIds = await seedCompanies(
+    ctx,
+    admin,
+    [{ key: WALK_MONTH_END_PARTY, name: dealer.name }],
+    {},
+    { onlyExisting: true },
+  )
+  const due = dueNowCadence(ctx.now)
+  await seedRecurringSchedules(ctx, commerce.issuerProfileId, [
+    {
+      key: "walk:month-end-showroom-support",
+      contactId,
+      companyId: companyIds[WALK_MONTH_END_PARTY] ?? null,
+      repeats: "month",
+      billingDay: due.billingDay,
+      status: "active",
+      lines: [
+        {
+          description: "Showroom support plan, {period}",
+          qty: 1,
+          unitPriceMinor: 29_000,
+          vatBp: 2000,
+        },
+      ],
+      nextIssueOn: civil(due.issue),
+      nextDraftOn: civil(draftDayOf(due.issue)),
+    },
+  ])
+  if (waitMs <= 0) return null
   await enqueueAppJobForServer(
     "invoicing",
     "recurring-draft",
     { orgId: ctx.orgId },
-    { jobId: `walk-recurring-draft-${ctx.orgId}` },
+    { jobId: `walk-recurring-draft-${ctx.orgId}-${ctx.now.getTime()}` },
   )
   const deadline = Date.now() + waitMs
   while (Date.now() < deadline) {
