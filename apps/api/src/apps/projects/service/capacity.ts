@@ -3,7 +3,8 @@
 // projects that use time and budgets. Planned comes from timeboxes only, never from time anyone
 // entered; available from hours in a day, days per week, company days off and away days. A
 // colleague's day off shows only as a lower available figure: no date, label, reason or flag.
-// People come in name order and nothing ranks them: there is no sort and no score.
+// People come in name order and nothing ranks them: there is no sort and no score. With `person`
+// the week is that one person's, their tasks included.
 import {
   addCalendarDays,
   type EasterRule,
@@ -17,8 +18,9 @@ import {
 import { sql as drizzleSql } from "drizzle-orm"
 import { kernelRel, projectsRel } from "~/apps/projects/schema-refs"
 import { extractRows, type PrivilegedDb, type RlsClient } from "~/db"
+import { UUID_RE } from "~/lib/uuid"
 import { awayDays } from "~/modules/users/away"
-import { resolveTaskRef } from "./resolve"
+import { resolveAssignee, resolveTaskRef } from "./resolve"
 import { ProjectsServiceError } from "./statuses"
 import { hoursPerDayMinutes, orgTimezone } from "./time-plan"
 import { todayIn } from "./took"
@@ -73,6 +75,14 @@ export interface CapacityResult {
   nothingPlanned?: string
   candidates?: CapacityCandidate[]
   taskId?: string
+  /** Only when asked for one person: their week, with the tasks behind their planned time. */
+  person?: {
+    name: string
+    plannedMinutes: number
+    availableMinutes: number
+    note: string | null
+    tasks: CapacityTask[]
+  }
   /** The card's own reading of the above: the people, then the quiet row of who has left. */
   title: string
   groups: Array<{
@@ -153,6 +163,8 @@ export async function getCapacity(args: {
   orgId: string
   week?: string
   taskId?: string
+  /** A person's id or name: the week of that one person only. */
+  person?: string
   now?: Date
   /** Internal callers only: each task also names its project. Never set from a tool. */
   withProjects?: boolean
@@ -207,6 +219,9 @@ export async function getCapacity(args: {
     ).map((p) => [p.id, p]),
   )
   const active = assignees.filter((id) => people.get(id)?.status === "active")
+  // One person asked for: an active member, who may have nothing planned and so be in no row yet.
+  const focus = args.person ? await focusPerson(tx, orgId, args.person) : null
+  const readFor = focus && !active.includes(focus.id) ? [...active, focus.id] : active
 
   // Placement reads a span's working days, so company days off and away days are read across
   // the whole of every span that reaches this week.
@@ -219,7 +234,7 @@ export async function getCapacity(args: {
     }
   }
   const companyOff = new Set(expandDaysOff(dayOffRows, spanFrom, spanTo))
-  const away = await awayDays(orgId, active, spanFrom, spanTo)
+  const away = await awayDays(orgId, readFor, spanFrom, spanTo)
   const working = (userId: string, a: string, b: string) => {
     const off = new Set(away.get(userId) ?? [])
     return weekdays(a, b).filter((d) => !companyOff.has(d) && !off.has(d))
@@ -246,13 +261,13 @@ export async function getCapacity(args: {
 
   const hpd = await hoursPerDayMinutes(tx, orgId)
   const perWeek = new Map(
-    (active.length === 0
+    (readFor.length === 0
       ? []
       : extractRows<{ user_id: string; d: number }>(
           await tx.execute(drizzleSql`
             SELECT user_id::text AS user_id, days_per_week AS d FROM ${projectsRel("person_capacity")}
              WHERE org_id = ${orgId}::uuid AND user_id IN (${drizzleSql.join(
-               active.map((id) => drizzleSql`${id}::uuid`),
+               readFor.map((id) => drizzleSql`${id}::uuid`),
                drizzleSql`, `,
              )})`),
         )
@@ -289,19 +304,32 @@ export async function getCapacity(args: {
   }
   out.sort((a, b) => collator.compare(a.name, b.name) || a.userId.localeCompare(b.userId))
 
-  const left = live
-    .filter((r) => !active.includes(r.assignee_id as string))
-    .map((r) => ({ id: r.id, key: r.key, title: r.title, minutes: Math.round(inWeek(r)) }))
-    .filter((t) => t.minutes > 0)
+  const focused: CapacityPerson | null = focus
+    ? (out.find((p) => p.userId === focus.id) ?? {
+        userId: focus.id,
+        name: focus.name,
+        availableMinutes: availableOf(focus.id),
+        plannedMinutes: 0,
+        note: overNote(0, availableOf(focus.id)),
+        tasks: [],
+      })
+    : null
+  const shown = focused ? [focused] : out
+  const left = focused
+    ? []
+    : live
+        .filter((r) => !active.includes(r.assignee_id as string))
+        .map((r) => ({ id: r.id, key: r.key, title: r.title, minutes: Math.round(inWeek(r)) }))
+        .filter((t) => t.minutes > 0)
 
-  const availableMinutes = out.reduce((s, p) => s + p.availableMinutes, 0)
-  const plannedMinutes = out.reduce((s, p) => s + p.plannedMinutes, 0)
-  const over = out.filter((p) => p.plannedMinutes - p.availableMinutes > 180).length
+  const availableMinutes = shown.reduce((s, p) => s + p.availableMinutes, 0)
+  const plannedMinutes = shown.reduce((s, p) => s + p.plannedMinutes, 0)
+  const over = shown.filter((p) => p.plannedMinutes - p.availableMinutes > 180).length
   const hours = (m: number) => `${Math.round((m / 60) * 10) / 10} h`
   const groups: CapacityResult["groups"] = [
     {
       label: "People",
-      rows: out.map((p) => ({
+      rows: shown.map((p) => ({
         id: p.userId,
         name: p.name,
         plannedMinutes: p.plannedMinutes,
@@ -321,18 +349,18 @@ export async function getCapacity(args: {
     })
   }
   const result: CapacityResult = {
-    title: `Capacity, week ${Number(week.slice(6))} (${from} to ${to})`,
+    title: `Capacity${focused ? ` of ${focused.name}` : ""}, week ${Number(week.slice(6))} (${from} to ${to})`,
     groups,
     totals: [
-      { k: "Planned", text: hours(out.reduce((s, p) => s + p.plannedMinutes, 0)) },
-      { k: "Available", text: hours(out.reduce((s, p) => s + p.availableMinutes, 0)) },
+      { k: "Planned", text: hours(plannedMinutes) },
+      { k: "Available", text: hours(availableMinutes) },
     ],
     week,
     from,
     to,
     availableMinutes,
     plannedMinutes,
-    people: out,
+    people: shown,
     left,
     overLine:
       over === 0
@@ -348,6 +376,10 @@ export async function getCapacity(args: {
   if (!live.some((r) => inWeek(r) > 0)) {
     result.nothingPlanned = await nothingPlannedLine(tx, orgId, week, from, to)
   }
+  if (focused) {
+    const { userId: _id, ...week } = focused
+    result.person = week
+  }
   if (args.taskId) {
     // A key ("ATLAS-3") or an id; anything else is refused by name, never a raw cast error.
     const taskId = await resolveTaskRef(tx, orgId, String(args.taskId).trim())
@@ -355,6 +387,26 @@ export async function getCapacity(args: {
     result.candidates = await candidatesFor(tx, orgId, taskId, out, rows)
   }
   return result
+}
+
+/** The one person a question names, by id or by name, among the organization's active members. */
+async function focusPerson(
+  tx: Tx,
+  orgId: string,
+  ref: string,
+): Promise<{ id: string; name: string }> {
+  const raw = ref.trim()
+  const id = await resolveAssignee(
+    tx,
+    orgId,
+    UUID_RE.test(raw) ? { assigneeId: raw } : { assigneeName: raw },
+  )
+  if (!id) throw new ProjectsServiceError(400, "invalid_params", "person names nobody.")
+  const name = extractRows<{ name: string }>(
+    await tx.execute(drizzleSql`
+      SELECT name FROM ${kernelRel("users")} WHERE org_id = ${orgId}::uuid AND id = ${id}::uuid`),
+  )[0]?.name
+  return { id, name: name ?? "" }
 }
 
 /** The answer for a week where nobody has planned work, with how time gets planned. */

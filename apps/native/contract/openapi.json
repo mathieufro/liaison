@@ -19664,6 +19664,10 @@
                     "additionalProperties": false,
                     "description": "The params of projects:capacity_get.",
                     "properties": {
+                      "person": {
+                        "description": "A person's name or id: only their week.",
+                        "type": "string"
+                      },
                       "taskId": {
                         "description": "A task id: adds candidates who could take it.",
                         "type": "string"

@@ -53,6 +53,7 @@ Budget panel ask box fills the agent conversation's composer and sends nothing -
 Capacity: planned from timeboxes, placement rule, name order, notes -> apps/api/src/apps/projects/service/capacity.ts (getCapacity)
 Available: hours in a day, days per week, company days off, away days -> apps/api/src/apps/projects/service/capacity.ts (getCapacity)
 Assigned to people who have left, who can take this -> apps/api/src/apps/projects/service/capacity.ts (candidatesFor)
+In a conversation the capacity card carries the people; the agent gets the totals; one person's week by name -> apps/api/src/apps/projects/app.manifest.json (tools.capacity_get.cardOnly, tools.capacity_get.params.person) ; apps/api/src/modules/agent/tools/card-only.ts (withoutCardOnly) ; apps/api/src/apps/projects/service/capacity.ts (focusPerson)
 Away days read as dates only, active ranges -> apps/api/src/modules/users/away.ts (awayDays)
 Company days off: day, range, week, yearly; settings admin -> apps/api/src/apps/projects/service/days-off.ts (setDaysOff)
 Calendar days stay on remove -> apps/api/src/apps/projects/service/days-off.ts (removeDaysOff)

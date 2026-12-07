@@ -15,6 +15,7 @@ import { withPrivilegedDb } from "~/db/privileged"
 import type { UserContext } from "~/db/rls"
 import { withRlsContext } from "~/db/rls"
 import type { AppEvent } from "~/infra/events/event-bus"
+import { withoutCardOnly } from "~/modules/agent/tools/card-only"
 import { ensureAppsForOrg } from "~/modules/apps/init"
 import { forgetOrgApps, primeOrgApps } from "~/modules/apps/org-apps"
 import { resolveToolCard } from "~/modules/apps/result-card"
@@ -211,6 +212,43 @@ describe("the week's figures", () => {
       "Chloé Garnier",
     ])
     expect(new TextEncoder().encode(JSON.stringify(card)).length).toBeLessThan(24_576)
+  })
+
+  it("the model reads the team's week as totals: every person's row stays on the card", async () => {
+    const out = await capacity()
+    const tool = (projectsAppManifest as any).tools.capacity_get
+    const model = JSON.stringify(withoutCardOnly(out, tool.cardOnly))
+    for (const name of Object.keys(people)) expect(model).not.toContain(name)
+    expect(model).toContain("336 h")
+    const card = resolveToolCard(tool.resultCard, out)
+    expect(card?.groups?.[0]?.rows).toHaveLength(10)
+  })
+
+  it("one person's week, asked by first name, is theirs alone with the tasks behind it", async () => {
+    const out = await capacity({ person: "Nadia" })
+    expect(out.title).toStartWith("Capacity of Nadia Colin, week")
+    expect(out.person).toMatchObject({
+      name: "Nadia Colin",
+      plannedMinutes: 44 * 60,
+      availableMinutes: 35 * 60,
+      note: "9 h more than fits",
+    })
+    expect(out.person.tasks.map((t: { minutes: number }) => t.minutes)).toEqual([44 * 60])
+    expect([out.plannedMinutes, out.availableMinutes]).toEqual([44 * 60, 35 * 60])
+    const tool = (projectsAppManifest as any).tools.capacity_get
+    const model = withoutCardOnly(out, tool.cardOnly) as Record<string, any>
+    expect(model.person.name).toBe("Nadia Colin")
+    expect(JSON.stringify(model)).not.toContain("Bastien Morel")
+    const card = resolveToolCard(tool.resultCard, out)
+    expect(card?.groups?.[0]?.rows.map((r) => r.name)).toEqual(["Nadia Colin"])
+  })
+
+  it("one person with nothing planned reads none planned and their whole week free", async () => {
+    await newPerson("Zoé Blanc")
+    const out = await capacity({ person: "Zoé Blanc" })
+    expect(out.person).toMatchObject({ plannedMinutes: 0, availableMinutes: 35 * 60, tasks: [] })
+    expect(out.person.note).toBe("35 h free")
+    expect((await capacity({ person: "Nobody Here" })).error?.code).toBe("assignee_not_found")
   })
 
   it("a hundred hours of Took leave capacity byte for byte", async () => {

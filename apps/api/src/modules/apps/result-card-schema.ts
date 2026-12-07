@@ -618,6 +618,11 @@ export function resultCardErrors(manifest: { tools?: unknown }): string[] {
   const tools = manifest.tools as Record<string, ToolDef>
   const errors: string[] = []
   for (const [name, tool] of Object.entries(manifest.tools)) {
+    if (isObj(tool) && tool.cardOnly !== undefined && tool.resultCard === undefined) {
+      errors.push(
+        `tools.${name}.cardOnly: needs a resultCard, which shows what the model is not given`,
+      )
+    }
     if (!isObj(tool) || tool.resultCard === undefined) continue
     const check = new CardCheck(name, tools)
     check.card(tool.resultCard)

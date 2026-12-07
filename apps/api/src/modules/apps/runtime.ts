@@ -3503,6 +3503,7 @@ async function registerSingleApp(
             if (tool.resultCard !== null && typeof tool.resultCard === "object") {
               entry.resultCard = tool.resultCard
             }
+            if (Array.isArray(tool.cardOnly)) entry.cardOnly = tool.cardOnly
             if (typeof tool.runningLabel === "string") entry.runningLabel = tool.runningLabel
             if (typeof tool.runningLabelKey === "string") {
               entry.runningLabelKey = tool.runningLabelKey

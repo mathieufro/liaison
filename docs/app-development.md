@@ -461,6 +461,7 @@ Keys on a tool:
 | Key | Value | What it says |
 |---|---|---|
 | `resultCard` | object | How the tool's result is drawn as a card in chat |
+| `cardOnly` | string[] | Top-level result keys only the card shows: the model gets each as `"shown on the card"`, so its answer leaves them to the card. Needs `resultCard`; the app's own page and an outside MCP client still get the whole result |
 | `runningLabel`, `runningLabelKey` | string | The line shown while the tool runs, and its catalog key |
 | `pinnedOptionalOnRefs` | boolean | A call that chains `@ref` tokens stages without the pinned value; needs `pinnedParams` |
 | `approvalCard.pill` | `{label, labelKey?}` | A short tag on the approval card |

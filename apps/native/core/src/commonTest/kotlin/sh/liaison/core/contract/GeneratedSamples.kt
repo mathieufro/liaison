@@ -3888,7 +3888,7 @@ object GeneratedSamples {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsCapacityGetRequest>(it) }
         return listOf(
             ContractSample("AppToolProjectsCapacityGetRequest#0", "{}", decode),
-            ContractSample("AppToolProjectsCapacityGetRequest#1", "{\"params\":{\"taskId\":\"x\",\"week\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsCapacityGetRequest#1", "{\"params\":{\"person\":\"x\",\"taskId\":\"x\",\"week\":\"x\"},\"threadId\":\"x\"}", decode),
         )
     }
 

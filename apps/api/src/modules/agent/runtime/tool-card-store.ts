@@ -7,7 +7,7 @@
 // hold (mail redaction first), and stored beside the call. A reload reads the stored card and
 // never rebuilds it, because a stored result may be clipped. Nothing here feeds the model: the
 // history and the checkpoint name each field of a stored call they replay, and these are not
-// among them.
+// among them. What the model reads of a result the card shows: card-only.ts.
 import type { CardLabel, CardTemplate, ResolvedCard, ResolvedCardAction } from "@liaison/shared"
 import { and, asc, desc, eq, isNull, lte, sql } from "drizzle-orm"
 import type { PrivilegedDb } from "~/db"
@@ -22,6 +22,11 @@ import { redactMailToolResult } from "~/modules/agent/mailbox-plaintext/mail-pla
 import { CALL_TOOL_SDK_NAME } from "~/modules/agent/providers/fixed-tool-list"
 import { uncappedToolResult } from "~/modules/agent/runtime/result-truncation"
 import { projectTaintScopesForOrg } from "~/modules/agent/scopes/taint-read-scopes"
+import {
+  appOfStoredToolName,
+  registeredTool,
+  sanitizedToolName,
+} from "~/modules/agent/tools/card-only"
 import { isParkedForApproval } from "~/modules/agent/tools/tool-bridge"
 import { toolFailureModelOutput } from "~/modules/agent/tools/tool-failure-output"
 import { manifestRegistry, toolRegistry } from "~/modules/apps/app-registries"
@@ -70,33 +75,6 @@ let resolveCard: typeof resolveToolCard = resolveToolCard
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v)
-
-/** The app of a stored tool name (`app__tool`), or null for a tool of no app. */
-export function appOfStoredToolName(toolName: string): string | null {
-  const sep = toolName.indexOf("__")
-  return sep > 0 ? toolName.slice(0, sep) : null
-}
-
-function sanitizedToolName(name: string): string {
-  return name.replace(/[^a-zA-Z0-9_-]/g, "_")
-}
-
-/** The registered tool a stream names, or undefined (a chat tool, a node session's own step). */
-function registeredTool(orgId: string, sdkName: string) {
-  const app = appOfStoredToolName(sdkName)
-  if (!app) return undefined
-  const name = sdkName.slice(app.length + 2)
-  try {
-    const direct = toolRegistry.get([orgId, app, name])
-    if (direct) return direct
-    for (const [key, entry] of toolRegistry.entriesOf(orgId)) {
-      if (key[1] === app && sanitizedToolName(key[2]) === name) return entry
-    }
-  } catch (err) {
-    log.warn({ err, orgId, toolName: sdkName }, "Tool card: the tool could not be looked up")
-  }
-  return undefined
-}
 
 function templateOf(orgId: string, sdkName: string): CardTemplate | undefined {
   return registeredTool(orgId, sdkName)?.resultCard as CardTemplate | undefined

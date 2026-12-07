@@ -434,6 +434,7 @@ data class AppToolProjectsCapacityGetRequest(
 
 @Serializable
 data class AppToolProjectsCapacityGetRequestParams(
+    val person: String? = null,
     val taskId: String? = null,
     val week: String? = null,
 )
