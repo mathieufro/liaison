@@ -55,11 +55,13 @@ struct Avatar: View {
         }
     }
 
-    /// Up to two initials: first letters of the first and last words.
+    /// Up to two initials: the first letter or digit of the first and last words. Punctuation is
+    /// never an initial ("Scheduled job (Invoicing)" is SI, not "S("); a word with none counts for nothing.
     static func initials(for name: String) -> String {
-        let words = name.split(whereSeparator: { $0.isWhitespace || $0 == "-" })
-        guard let first = words.first?.first else { return "" }
-        guard words.count > 1, let last = words.last?.first else { return String(first).uppercased() }
+        let firsts = name.split(whereSeparator: { $0.isWhitespace || $0 == "-" })
+            .compactMap { $0.first(where: { $0.isLetter || $0.isNumber }) }
+        guard let first = firsts.first else { return "" }
+        guard firsts.count > 1, let last = firsts.last else { return String(first).uppercased() }
         return (String(first) + String(last)).uppercased()
     }
 }

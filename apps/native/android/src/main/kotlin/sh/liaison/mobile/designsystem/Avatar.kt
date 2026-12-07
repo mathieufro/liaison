@@ -79,12 +79,16 @@ fun Avatar(
     }
 }
 
-/** Up to two initials, from the first and last words of a display name. */
+/**
+ * Up to two initials: the first letter or digit of the first and last words of a display name.
+ * Punctuation is never an initial ("Scheduled job (Invoicing)" is SI, not "S("), and a word with
+ * no letter or digit counts for nothing.
+ */
 internal fun initials(name: String): String {
-    val words = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    val firsts = name.split(Regex("[\\s-]+")).mapNotNull { w -> w.firstOrNull { it.isLetterOrDigit() } }
     return when {
-        words.isEmpty() -> ""
-        words.size == 1 -> words[0].take(1).uppercase()
-        else -> (words.first().take(1) + words.last().take(1)).uppercase()
+        firsts.isEmpty() -> ""
+        firsts.size == 1 -> firsts[0].uppercase()
+        else -> (firsts.first().toString() + firsts.last()).uppercase()
     }
 }

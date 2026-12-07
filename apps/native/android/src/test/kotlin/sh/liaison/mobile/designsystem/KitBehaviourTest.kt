@@ -142,5 +142,8 @@ class KitBehaviourTest {
         assertEquals("CM", initials("Claire Anne Martin"))
         assertEquals("S", initials("support"))
         assertEquals("", initials("  "))
+        // Punctuation is never an initial (a scheduled job's requester name).
+        assertEquals("SI", initials("Scheduled job (Invoicing)"))
+        assertEquals("A", initials("Ada (-)"))
     }
 }
