@@ -8,6 +8,8 @@ object AgentTags {
     const val APPROVALS_SUMMARY = "approvals.summary"
     const val APPROVALS_EMPTY = "approvals.empty"
     const val APPROVALS_FAILED = "approvals.failed"
+    const val HOME_QUEUE = "home.decisions"
+    const val HOME_QUEUE_ALL = "home.decisions.all"
     const val APPROVALS_RETRY = "approvals.retry"
     const val APPROVALS_STALE = "approvals.stale"
 

@@ -157,6 +157,8 @@ fun HomeFeedScreen(
     /** Today's events still to come (null: the calendar is not available; no chip). */
     today: List<sh.liaison.core.calendar.TodayItem>? = null,
     todayZone: String = sh.liaison.core.calendar.TimeZones.UTC,
+    /** The decision queue above Needs you (the approvals waiting on this person); null: none. */
+    decisionQueue: (@Composable () -> Unit)? = null,
 ) {
     val listState = rememberLazyListState()
     var todayOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
@@ -221,7 +223,7 @@ fun HomeFeedScreen(
                     sections.isEmpty -> item(key = "clear") {
                         EmptyState(stringResource(R.string.kernel_allClear), testTag = HomeTags.ALL_CLEAR)
                     }
-                    else -> feedSections(sections, ui, actions)
+                    else -> feedSections(sections, ui, actions, decisionQueue)
                 }
             }
             val notice = ui.notice
@@ -323,9 +325,15 @@ private fun BriefCard(brief: HomeBrief, actions: HomeActions) {
 
 private const val BRIEF_CHARS = 600
 
-private fun LazyListScope.feedSections(sections: HomeSections, ui: HomeUi, actions: HomeActions) {
+private fun LazyListScope.feedSections(
+    sections: HomeSections,
+    ui: HomeUi,
+    actions: HomeActions,
+    decisionQueue: (@Composable () -> Unit)?,
+) {
     val slice = ui.slice
     if (slice == null || slice == HomeSlice.NEEDS_YOU) {
+        if (decisionQueue != null) item(key = "decisionQueue") { decisionQueue() }
         item(key = "h-needs") { SectionHeader(stringResource(R.string.kernel_homeDecisions_needsYouTitle)) }
         if (sections.needsCount == 0) {
             item(key = "everything") {
