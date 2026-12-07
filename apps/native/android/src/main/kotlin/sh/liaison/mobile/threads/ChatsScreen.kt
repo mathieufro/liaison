@@ -345,8 +345,12 @@ fun ChatRow(entry: ChatEntry, me: String, mentioned: Boolean, selected: Boolean,
     val name = conversationName(ChatLogic.name(t, me))
     val agent = ChatLogic.soleAgent(t, me) != null
     val unread = ChatLogic.needsReading(t)
+    val pageFallback = stringResource(R.string.kernel_editor_pageUnavailable)
+    val fileLabel = stringResource(R.string.kernel_editor_fileToken)
     val preview = t.lastMessage?.let { lm ->
-        val text = lm.content?.takeIf { it.isNotBlank() }?.let(Mentions::plain) ?: return@let null
+        val text = lm.content?.takeIf { it.isNotBlank() }
+            ?.let { ChatLogic.previewText(it, pageFallback, fileLabel) }
+            ?.takeIf { it.isNotEmpty() } ?: return@let null
         when (val by = ChatLogic.previewAuthor(t, me)) {
             is ChatLogic.PreviewAuthor.Agent -> "${by.rawName?.let { agentDisplayName(it) } ?: stringResource(R.string.kernel_threadsUi_agent)}: $text"
             is ChatLogic.PreviewAuthor.Person -> "${by.name}: $text"

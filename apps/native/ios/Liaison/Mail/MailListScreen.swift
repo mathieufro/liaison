@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
+@preconcurrency import LiaisonCore
 import SwiftUI
 
 /// Mail (charter `app-tab:mail:inbox`): the folders, the list with paging and search, the
@@ -266,9 +267,10 @@ struct MailRowView: View {
                         Text(verbatim: snippet).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
                     }
                 }
-                if !row.labels.isEmpty {
+                let labels = MailLabels.shared.visible(labels: row.labels)
+                if !labels.isEmpty {
                     HStack(spacing: 6) {
-                        ForEach(row.labels, id: \.self) { label in
+                        ForEach(labels, id: \.self) { label in
                             Text(verbatim: label)
                                 .font(.caption2.weight(.medium))
                                 .padding(.horizontal, 6).padding(.vertical, 2)

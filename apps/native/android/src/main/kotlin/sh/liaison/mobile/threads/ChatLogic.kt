@@ -2,6 +2,7 @@
 package sh.liaison.mobile.threads
 
 import sh.liaison.core.api.Timestamps
+import sh.liaison.core.markdown.MarkdownInline
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -53,6 +54,19 @@ const val AGENT_GUEST_SEAT_ROLE = "guest"
 const val MENTION_SEAT_ORIGIN = "mention"
 
 object ChatLogic {
+    private val BLOCK_MARKER = Regex("^\\s*(?:#{1,6}\\s+|>\\s?|[-*+]\\s+|\\d+[.)]\\s+)")
+    private val SPACES = Regex("\\s+")
+
+    /**
+     * A message as a Chats row's one readable line (iOS `ChatText.plain`, web
+     * `messagePlainText`): mentions as their label, emphasis, links and code marks
+     * dropped, list and heading markers flattened.
+     */
+    fun previewText(content: String, pageFallback: String, fileLabel: String): String {
+        val flat = content.lines().joinToString(" ") { it.replace(BLOCK_MARKER, "") }
+        return MarkdownInline.plainText(flat, { null }, pageFallback, fileLabel).replace(SPACES, " ").trim()
+    }
+
     /** Channels shown before the rest fold into "N more channels" (web CHANNEL_ROW_CAP). */
     const val CHANNEL_ROW_CAP = 3
 

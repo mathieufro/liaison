@@ -89,6 +89,8 @@ final class ChatUITests: XCTestCase {
         // Delete asks first.
         app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'for Friday'")).firstMatch.tap()
         XCTAssertTrue(element(app, "action-delete").waitForExistence(timeout: 5))
+        // The whole row shows when the sheet opens (it was cut off by the sheet's edge at .medium).
+        XCTAssertLessThanOrEqual(element(app, "action-delete").frame.maxY, app.windows.firstMatch.frame.maxY - 20, "Delete fully on screen")
         element(app, "action-delete").tap()
         let confirm = app.alerts.buttons["delete-confirm"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 5), "delete always asks")
