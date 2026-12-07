@@ -184,6 +184,8 @@ class AddOnsTest {
         assertEquals(JsonPrimitive(true), v.props["canDecide"])
         assertEquals("i-1", ((v.props["payload"] as JsonObject)["items"] as JsonArray)[0].let { (it as JsonObject)["item_id"] }?.let { (it as JsonPrimitive).content })
         assertEquals(JsonPrimitive("a-1"), v.props["entityId"])
+        // A panel keeps the host card's side margins, as on the web.
+        assertTrue(v.panel)
         // Anything but a JSON object adds nothing.
         assertEquals(setOf("entityId"), dir.slotView(card, "a-1", emptyMap(), "[1]").props.keys)
         assertEquals(setOf("entityId"), dir.slotView(card, "a-1", emptyMap(), "{").props.keys)

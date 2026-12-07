@@ -64,7 +64,8 @@ struct AddOnContainer: View {
             if let made {
                 AppHostScreen(
                     controller: made.controller, pool: addOns.pool,
-                    notice: SwiftAddOns.shared.needsNewerHost(app: view.app) ? "native.addons.updateView" : nil)
+                    notice: SwiftAddOns.shared.needsNewerHost(app: view.app) ? "native.addons.updateView" : nil,
+                    panel: view.panel)
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }

@@ -155,6 +155,11 @@ data class AddOnView(
      * `init.slots`: `<host>.<slot>` to `[{app, id}]`), as the web page lists them.
      */
     val slots: JsonObject = JsonObject(emptyMap()),
+    /**
+     * A slot panel: the web draws it inside the host card's padding, so the native screen gives
+     * its frame the same side margins (a full app view lays out its own).
+     */
+    val panel: Boolean = false,
 )
 
 /**
@@ -275,7 +280,7 @@ class AddOnDirectory(
             hostProps.forEach { (k, v) -> put(k, JsonPrimitive(v)) }
             put("entityId", JsonPrimitive(entityId))
         }
-        return AddOnView(card.app, card.component, props, "/${card.app.name}", card.label)
+        return AddOnView(card.app, card.component, props, "/${card.app.name}", card.label, panel = true)
     }
 
     /**

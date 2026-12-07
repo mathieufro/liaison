@@ -229,6 +229,7 @@ fun AddOnContainer(workspace: WorkspaceModel, view: AddOnView, nav: NavControlle
         pool = model.pool(context),
         onBack = { nav.popBackStack() },
         notice = notice,
+        panel = view.panel,
     )
 }
 
