@@ -5188,6 +5188,8 @@ async function runThreadTurn(
     agentDispatched?: boolean
     /** See RunAgentChatParams.sessionRestricted. */
     sessionRestricted?: boolean
+    /** See RunAgentChatParams.nativeApp. */
+    nativeApp?: boolean
     /** The person's message this turn answers, when it is not `messageId`: see RunAgentChatParams.askId. */
     askId?: string
     /** A turn nobody asked for, whose reply is news to the person: see RunAgentChatParams.unprompted. */
@@ -5462,6 +5464,7 @@ async function runThreadTurn(
     ...(turnContext?.clientSurface ? { clientSurface: turnContext.clientSurface } : {}),
     ...(turnContext?.agentDispatched ? { agentDispatched: true } : {}),
     ...(turnContext?.sessionRestricted ? { sessionRestricted: true } : {}),
+    ...(turnContext?.nativeApp ? { nativeApp: true } : {}),
     ...(turnContext?.askId ? { askId: turnContext.askId } : {}),
     ...(turnContext?.unprompted ? { unprompted: true } : {}),
     ...(turnContext?.answersApprovedCall ? { answersApprovedCall: true as const } : {}),
