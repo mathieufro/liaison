@@ -950,12 +950,12 @@ export function buildToolSet(
       // plain JSON result it could read as success or as pending (tool-failure-output.ts).
       // Everything else gets the SDK's own default: text for a string, JSON otherwise.
       // Its times are in the reader's zone (model-times.ts); the stored result keeps UTC.
-      // A part the tool's card shows reaches the model as "shown on the card" (card-only.ts).
+      // A part the tool's card shows reaches the model as the card's marker (card-only.ts).
       toModelOutput: ({ output: raw }: { output: unknown }) => {
         const zone = runFrame?.modelTimeZone
         const failed = toolFailureModelOutput(raw)
         if (failed) return { ...failed, value: timesForModel(failed.value, zone) }
-        const output = audience === "gateway" ? raw : withoutCardOnly(raw, toolDef.cardOnly)
+        const output = audience === "gateway" ? raw : withoutCardOnly(raw, toolDef)
         return typeof output === "string"
           ? { type: "text" as const, value: timesForModel(output, zone) }
           : { type: "json" as const, value: timesForModel(toJsonValue(output), zone) }

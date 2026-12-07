@@ -3018,6 +3018,8 @@ interface ToolCallMetadata {
   error?: unknown
   /** The provider metadata the call came with (Gemini's thoughtSignature), replayed as is. */
   providerMetadata?: Record<string, Record<string, unknown>>
+  /** The card the person was shown (tool-card-store.ts): what a card-only part replays as. */
+  card?: unknown
 }
 
 /** The tools whose `model` is the person's choice for ONE request (run_on_my_computer, computer_session_settings). */
@@ -3120,7 +3122,7 @@ function replayedToolResultPart(
     }
   }
   const replayed = timesForModel(
-    truncateReplayedToolResult(cardOnlyResult(orgId, tc.toolName, tc.result ?? null)),
+    truncateReplayedToolResult(cardOnlyResult(orgId, tc.toolName, tc.result ?? null, tc.card)),
     timeZone,
   )
   return {

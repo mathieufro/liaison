@@ -736,8 +736,9 @@ const toolSchema = {
     // Shape only here; the deep rules for a result card arrive with the card resolver.
     resultCard: { type: "object" },
     // Top-level result keys only the card (and the app's own page) read: the model gets each as
-    // "shown on the card", so its text points to the card instead of restating it. Needs
-    // `resultCard` (result-card-schema.ts).
+    // the card's marker ("shown with your answer, on its card: People, 10 rows"), so its text
+    // points to the card instead of restating it (card-only.ts). Needs `resultCard`
+    // (result-card-schema.ts).
     cardOnly: { type: "array", items: { type: "string", minLength: 1 }, minItems: 1 },
     // The line shown while the tool runs ("Reading subscriptions"), and its catalog key.
     runningLabel: { type: "string", minLength: 1 },
