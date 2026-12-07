@@ -105,6 +105,7 @@ const REVIEWED_NOT_REFUSED: Record<string, string> = {
   connections_getSettings: "read",
   connections_getToken: "read",
   contracts_binding: "read",
+  contracts_providerNames: "read",
   contracts_providers: "read",
   db_count: "read",
   db_findMany: "read",

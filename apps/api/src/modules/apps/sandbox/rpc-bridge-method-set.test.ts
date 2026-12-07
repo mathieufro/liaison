@@ -105,6 +105,7 @@ const EXPECTED_METHODS: ReadonlyArray<readonly [string, "sync" | "async"]> = [
   ["contracts_binding", "async"],
   ["contracts_call", "async"],
   ["contracts_grant", "async"],
+  ["contracts_providerNames", "async"],
   ["contracts_providers", "async"],
   ["contracts_setBinding", "async"],
   ["crypto_hmacSha256Base64ForConfig", "async"],

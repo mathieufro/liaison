@@ -2,13 +2,13 @@
 //
 // Ads dashboard — "the whole system at a glance" (SC 10). Four panels: spend +
 // blended MER trend (both variants), active experiments with days-to-decision,
-// health flags (learning-phase / disapproved products / zombie ACTIVE /
+// health flags (learning-phase / disapproved products / no-spend active /
 // connection issues), pending approvals. Four states: empty / loading / error /
 // populated — each its own data-testid per the e2e guidelines. Composes ONLY
 // the shared kit (bundling rule: explicit props, no `{...rest}` spread).
 
 import { CardTable, type CardTableColumn } from "@liaison/app-ui/card-table"
-import { app, navigate } from "@liaison/host"
+import { app } from "@liaison/host"
 import {
   type Component,
   createEffect,
@@ -36,6 +36,7 @@ import {
   dashboardCardError,
   daysToDecision,
   deriveDashboardState,
+  formatRatio,
   googleArmStatus,
   healthFlags,
   insightRows,
@@ -44,6 +45,8 @@ import {
   metaArmStatus,
   metaIssueFromError,
   metaPendingIssue,
+  noSpendChipLabel,
+  noSpendLineLabel,
   toolData,
   toolRows,
   weeklySpendTotal,
@@ -656,7 +659,7 @@ export const AdsDashboard: Component = () => {
                         class="font-mono tabular-nums text-text"
                         title={(m().caveats ?? []).join(" ")}
                       >
-                        {m().value}
+                        {formatRatio(m().value)}
                       </span>
                       <Show when={m().degraded}>
                         <Badge tone="warning">degraded</Badge>
@@ -686,7 +689,7 @@ export const AdsDashboard: Component = () => {
                         class="font-mono tabular-nums text-text"
                         title={(m().caveats ?? []).join(" ")}
                       >
-                        {m().value}
+                        {formatRatio(m().value)}
                       </span>
                       <Show when={m().degraded}>
                         <Badge tone="warning">degraded</Badge>
@@ -945,7 +948,7 @@ export const AdsDashboard: Component = () => {
                   testid="ads-dash-health-zombie"
                   tone={flags().zombieCount > 0 ? "warning" : "success"}
                 >
-                  {flags().zombieCount} zombie ACTIVE campaign{flags().zombieCount === 1 ? "" : "s"}
+                  {noSpendChipLabel(flags().zombieCount)}
                 </Badge>
               </Show>
               <Badge
@@ -979,7 +982,7 @@ export const AdsDashboard: Component = () => {
                       data-testid={`ads-dash-zombie-${c.id}`}
                       class="text-[11.5px] text-text-tertiary"
                     >
-                      {c.name} (ACTIVE, no spend this week)
+                      {noSpendLineLabel(c.name)}
                     </li>
                   )}
                 </For>
@@ -1001,7 +1004,7 @@ export const AdsDashboard: Component = () => {
                     type="button"
                     data-testid="ads-dash-approvals-link"
                     class="text-[12.5px] text-accent underline"
-                    onClick={() => navigate("/")}
+                    onClick={() => app.openApprovals()}
                   >
                     Open approvals
                   </button>
@@ -1017,7 +1020,7 @@ export const AdsDashboard: Component = () => {
                     type="button"
                     data-testid="ads-dash-approvals-link"
                     class="text-[12.5px] text-accent underline"
-                    onClick={() => navigate("/")}
+                    onClick={() => app.openApprovals()}
                   >
                     Open approvals
                   </button>

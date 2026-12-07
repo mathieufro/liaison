@@ -562,3 +562,21 @@ export function metaPendingIssue(value: unknown): MetaIssue | null {
   }
   return { kind: "pending", text: PENDING_TEXT, retry: true, tone: "notice" }
 }
+
+/** A ratio (MER) as a person reads it: two decimals ("153.53"), never the API's raw digits. A
+ *  value that is not a finite number is shown as it came. */
+export function formatRatio(value: string | number | null | undefined): string {
+  if (value === null || value === undefined || value === "") return "-"
+  const n = typeof value === "number" ? value : Number(value)
+  return Number.isFinite(n) ? n.toFixed(2) : String(value)
+}
+
+/** The Health chip for campaigns set to run that spent nothing this week, in plain words. */
+export function noSpendChipLabel(count: number): string {
+  return `${count} active campaign${count === 1 ? "" : "s"} with no spend this week`
+}
+
+/** One such campaign's line under the chip. */
+export function noSpendLineLabel(name: string): string {
+  return `${name} (running, no spend this week)`
+}
