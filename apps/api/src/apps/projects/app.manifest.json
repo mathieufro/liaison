@@ -5340,7 +5340,7 @@
       }
     },
     "capacity_get": {
-      "description": "Planned time against available time per person for one ISO week, in name order, on projects that use time and budgets. With taskId, who could take that task. Planned comes from timeboxes only; available from hours in a day, days per week, company days off and away days.",
+      "description": "Planned time against available time for one ISO week, on projects that use time and budgets: the team's totals, with each person's planned and available hours shown on a card in name order. With person, that one person's week and tasks. With taskId, who could take that task. Planned comes from timeboxes only; available from hours in a day, days per week, company days off and away days.",
       "searchKeywords": [
         "capacity",
         "charge",
@@ -5370,10 +5370,15 @@
           "taskId": {
             "type": "string",
             "description": "A task id: adds candidates who could take it."
+          },
+          "person": {
+            "type": "string",
+            "description": "A person's name or id: only their week."
           }
         },
         "additionalProperties": false
       },
+      "cardOnly": ["groups", "people", "left"],
       "returns": {
         "schema": {
           "week": "string",

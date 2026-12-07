@@ -145,6 +145,7 @@ import {
   selectAutoSurfacedSkills,
 } from "~/modules/agent/skills/skill-autosurface"
 import { parseSkillFile } from "~/modules/agent/skills/skill-loader"
+import { cardOnlyResult } from "~/modules/agent/tools/card-only"
 import { timesForModel } from "~/modules/agent/tools/model-times"
 import { resolveAllSkills } from "~/modules/agent/tools/skills-routines-tools"
 import {
@@ -2611,6 +2612,7 @@ Write numbers, amounts and dates the way that language writes them, never as a r
     placeSupersededRepliesAtTheirTurn(slicedMessages),
     attachmentsByMessageId,
     {
+      orgId,
       dropRetrievalToolParts: coldResume,
       timeZone: userTimezone,
       ...(keepToolCallIds ? { keepToolCallIds } : {}),
@@ -3098,6 +3100,7 @@ function replayedToolResultPart(
   tc: ToolCallMetadata,
   replayId: (id: string) => string,
   timeZone?: string,
+  orgId?: string,
 ) {
   // A failed call replays as the failure it was (tool-failure-output.ts), the same
   // error output the model got live, never as a plain result.
@@ -3116,7 +3119,10 @@ function replayedToolResultPart(
           : { ...failed, value: { status: "failed" as const, error: String(clipped) } },
     }
   }
-  const replayed = timesForModel(truncateReplayedToolResult(tc.result ?? null), timeZone)
+  const replayed = timesForModel(
+    truncateReplayedToolResult(cardOnlyResult(orgId, tc.toolName, tc.result ?? null)),
+    timeZone,
+  )
   return {
     type: "tool-result" as const,
     toolCallId: replayId(tc.toolCallId),
@@ -3226,6 +3232,8 @@ function normalizeToolCallId(id: string, idMap: Map<string, string>): string {
 }
 
 export interface ConvertToCoreMessagesOptions {
+  /** The organization whose tools the replayed calls ran: a part a card shows replays as such. */
+  orgId?: string
   /**
    * The zone the model reads times in (model-times.ts): replayed tool results give their
    * instants in it, as the live results did. Absent: as stored, in UTC.
@@ -3499,7 +3507,7 @@ export function convertToCoreMessages(
           result.push({
             role: "tool",
             content: step.calls.map((tc) =>
-              replayedToolResultPart(tc, replayId, options?.timeZone),
+              replayedToolResultPart(tc, replayId, options?.timeZone, options?.orgId),
             ),
           })
           const ids = new Set(step.calls.map((tc) => tc.toolCallId))
@@ -3527,7 +3535,9 @@ export function convertToCoreMessages(
         // Results replay clipped (replayedToolResultPart).
         result.push({
           role: "tool",
-          content: toolCalls.map((tc) => replayedToolResultPart(tc, replayId, options?.timeZone)),
+          content: toolCalls.map((tc) =>
+            replayedToolResultPart(tc, replayId, options?.timeZone, options?.orgId),
+          ),
         })
         for (const note of afterCalls) pushNote(note)
         if (superseded) result.push({ role: "assistant", content: SUPERSEDED_TURN_TEXT })

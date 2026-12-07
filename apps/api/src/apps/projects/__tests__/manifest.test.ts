@@ -190,8 +190,16 @@ describe("projects.manifest", () => {
 
   it("capacity has no sort parameter and answers in name order only", () => {
     const tool = (projectsManifest as any).tools.capacity_get
-    expect(Object.keys(tool.params.properties).sort()).toEqual(["taskId", "week"])
+    expect(Object.keys(tool.params.properties).sort()).toEqual(["person", "taskId", "week"])
     expect(JSON.stringify(tool.params)).not.toMatch(/sort|order|rank/i)
+  })
+
+  it("the team's capacity is answered by its card: the per-person rows never reach the model", () => {
+    const tool = (projectsManifest as any).tools.capacity_get
+    expect(tool.resultCard.groups.path).toBe("result.groups")
+    expect([...tool.cardOnly].sort()).toEqual(["groups", "left", "people"])
+    // One person's week (`person`) is theirs alone, so it stays readable to the model.
+    expect(tool.cardOnly).not.toContain("person")
   })
 
   it("the board's move is the person's own act: hidden from the agent, never gated, task write scoped", () => {

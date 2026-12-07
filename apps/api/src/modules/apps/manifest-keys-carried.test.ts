@@ -40,6 +40,12 @@ const CASES: KeyCase[] = [
     expected: CARD,
   },
   {
+    key: "cardOnly",
+    tool: { resultCard: CARD, cardOnly: ["rows"], returns: { schema: { name: "string" } } },
+    registry: "cardOnly",
+    expected: ["rows"],
+  },
+  {
     key: "editWith",
     tool: { gated: true, editWith: ["visible"] },
     registry: "editWith",

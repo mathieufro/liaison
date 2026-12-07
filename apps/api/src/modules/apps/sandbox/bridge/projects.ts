@@ -2878,7 +2878,11 @@ export function createProjectsMethods(ctx: BridgeContext): Record<string, any> {
     },
     /** Planned against available time per person for one ISO week, in name order. */
     projects_capacityGet: async (paramsJson: string): Promise<string> => {
-      const params = JSON.parse(paramsJson || "{}") as { week?: string; taskId?: string }
+      const params = JSON.parse(paramsJson || "{}") as {
+        week?: string
+        taskId?: string
+        person?: string
+      }
       return typedCall(async () => {
         const { getCapacity } = await import("~/apps/projects/service/capacity")
         return getCapacity({
@@ -2886,6 +2890,7 @@ export function createProjectsMethods(ctx: BridgeContext): Record<string, any> {
           orgId,
           ...(params.week ? { week: params.week } : {}),
           ...(params.taskId ? { taskId: params.taskId } : {}),
+          ...(params.person?.trim() ? { person: params.person } : {}),
         })
       })
     },

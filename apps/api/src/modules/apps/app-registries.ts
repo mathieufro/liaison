@@ -483,6 +483,8 @@ export const toolRegistry = createTypedRegistry<
     approvalCard?: { summary?: string; pill?: { label: string; labelKey?: string } }
     /** Manifest `resultCard`: how the tool's result is drawn as a card. */
     resultCard?: Record<string, unknown>
+    /** Manifest `cardOnly`: the result's top-level keys only the card reads (card-only.ts). */
+    cardOnly?: readonly string[]
     /** Manifest `runningLabel` / `runningLabelKey`: the line shown while the tool runs. */
     runningLabel?: string
     runningLabelKey?: string

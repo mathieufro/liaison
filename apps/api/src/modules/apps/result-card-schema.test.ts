@@ -321,6 +321,19 @@ describe("the groups card", () => {
     expect(judge(without)).toContain("resultCard.groups: is required on a groups card")
   })
 
+  it("keeps parts from the model only when a card shows them", () => {
+    const listed = {
+      description: "List items",
+      requiredScopes: [`${APP}:items:read`],
+      handler: "list_items",
+      cardOnly: ["groups"],
+    }
+    expect(judge(groupsCard(), { list_items: listed })).toContain(
+      "tools.list_items.cardOnly: needs a resultCard",
+    )
+    expect(judge(groupsCard(), { list_items: { ...listed, cardOnly: [] } })).not.toBe("")
+  })
+
   it("holds at most 5 columns", () => {
     const columns = (n: number) =>
       Array.from({ length: n }, (_v, i) => ({ key: `c${i}`, label: { label: `C${i}` } }))

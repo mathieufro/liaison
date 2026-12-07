@@ -33,6 +33,7 @@ import {
   wasRefusedBeforeRun,
 } from "~/modules/agent/scopes/scope-taint"
 import { watchTaintMarks } from "~/modules/agent/scopes/taint"
+import { withoutCardOnly } from "~/modules/agent/tools/card-only"
 import { isHostOnlyParam, stripHostOnlyParams } from "~/modules/agent/tools/host-only-params"
 import { timesForModel } from "~/modules/agent/tools/model-times"
 import { toJsonValue, toolFailureModelOutput } from "~/modules/agent/tools/tool-failure-output"
@@ -949,10 +950,12 @@ export function buildToolSet(
       // plain JSON result it could read as success or as pending (tool-failure-output.ts).
       // Everything else gets the SDK's own default: text for a string, JSON otherwise.
       // Its times are in the reader's zone (model-times.ts); the stored result keeps UTC.
-      toModelOutput: ({ output }: { output: unknown }) => {
+      // A part the tool's card shows reaches the model as "shown on the card" (card-only.ts).
+      toModelOutput: ({ output: raw }: { output: unknown }) => {
         const zone = runFrame?.modelTimeZone
-        const failed = toolFailureModelOutput(output)
+        const failed = toolFailureModelOutput(raw)
         if (failed) return { ...failed, value: timesForModel(failed.value, zone) }
+        const output = audience === "gateway" ? raw : withoutCardOnly(raw, toolDef.cardOnly)
         return typeof output === "string"
           ? { type: "text" as const, value: timesForModel(output, zone) }
           : { type: "json" as const, value: timesForModel(toJsonValue(output), zone) }

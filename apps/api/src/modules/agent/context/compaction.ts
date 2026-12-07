@@ -466,6 +466,7 @@ export async function runCompaction(params: {
     // mix up outlived the raw tail: it is baked into a checkpoint that every
     // later turn of the thread carries.
     const coreMessages = convertToCoreMessages(historyMessages, undefined, {
+      orgId,
       ...(agentId ? { selfAgentId: agentId } : {}),
       ...(agentId ? { agentLabels: await labelsForRegion(orgId, historyMessages, agentId) } : {}),
     })
