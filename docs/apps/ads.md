@@ -43,7 +43,7 @@ The access token, the OAuth tokens and any legacy developer token never reach th
 
 Open **Ads** in the activity bar.
 
-- **Dashboard** shows spend, blended MER, **Active Experiments**, **Health** and **Pending Approvals** at a glance, with **Daily Spend** and **By Campaign** breakdowns.
+- **Dashboard** shows spend, blended MER (two decimals), **Active Experiments**, **Health** and **Pending Approvals** at a glance, with **Daily Spend** and **By Campaign** breakdowns. **Health** flags campaigns that are running but spent nothing this week; **Open approvals** opens Approvals, on the web and in the phone apps.
 - **Guide** explains, in plain language, how to work with the Ads agent and what it will never do. **Copy** on an example prompt puts it on your clipboard, also where the app runs in a frame of its own.
 - **Campaigns** lists Meta Ads and Google Ads campaigns with their delivery status and budget. Open a Meta campaign to see its **Ad Sets**.
 - **Ads** shows creative thumbnails. Click one to preview it.
