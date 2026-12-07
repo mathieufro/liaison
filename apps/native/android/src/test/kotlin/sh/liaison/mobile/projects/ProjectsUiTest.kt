@@ -3,6 +3,7 @@ package sh.liaison.mobile.projects
 
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollToNode
@@ -163,6 +164,22 @@ class ProjectsUiTest {
         }
         compose.onNodeWithTag(ProjectTags.TIMESHEET_CONFIRM).performClick()
         assertEquals(listOf("pdf" to true), exports)
+    }
+
+    @Test
+    fun aWorkspaceWithoutTimeAndBudgetsSaysSoOnTheSheet() {
+        // The P8 walk: `feature_off` (no project uses time and budgets) read as a load failure on iOS
+        // and as "only the lead and finance" here; it says the project has no dated sheet.
+        compose.setContent {
+            LiaisonTheme(dynamicColor = false) {
+                TimesheetScreen(
+                    TimesheetState("2026-12", sheet = Loaded(null, loading = false), refusal = "feature_off"),
+                    false,
+                    TimesheetActions({}, {}, {}, { _, _ -> }, {}),
+                )
+            }
+        }
+        compose.onNodeWithTag(ProjectTags.TIMESHEET_REFUSED).assertTextContains("does not use time and budgets", substring = true)
     }
 
     @Test

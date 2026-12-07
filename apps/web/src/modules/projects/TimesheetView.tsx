@@ -62,12 +62,14 @@ function refusalCode(failure: unknown): string | undefined {
 
 /**
  * Why there is no sheet, in words that say what to do: a project with dated hours off is turned
- * on in its budget panel; a project not using time and budgets has no sheet; anyone else is not
+ * on in its budget panel; a project not using time and budgets (or a workspace where no project
+ * uses them) has no sheet; anyone else is not
  * its lead or finance.
  */
 export function noSheetKey(code: string | undefined): string {
   if (code === "dated_hours_off") return "projects.timesheet.datedOff"
-  if (code === "planning_off") return "projects.timesheet.planningOff"
+  // A project not using time and budgets, or none in the workspace (`feature_off`): no sheet.
+  if (code === "planning_off" || code === "feature_off") return "projects.timesheet.planningOff"
   return "projects.timesheet.noAccess"
 }
 

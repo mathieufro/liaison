@@ -178,7 +178,7 @@ fun TimesheetScreen(state: TimesheetState, offline: Boolean, actions: TimesheetA
                     stringResource(
                         when (refusal) {
                             "dated_hours_off" -> R.string.projects_timesheet_datedOff
-                            "planning_off" -> R.string.projects_timesheet_planningOff
+                            "planning_off", "feature_off" -> R.string.projects_timesheet_planningOff
                             else -> R.string.projects_timesheet_noAccess
                         },
                     ),

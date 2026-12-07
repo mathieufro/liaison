@@ -289,6 +289,19 @@ final class TimesheetModel {
         await load()
     }
 
+    /// Why there is no sheet, in words that say what to do (web `noSheetKey`): a project with dated
+    /// hours off, one not using time and budgets (or a workspace where none does, `feature_off`),
+    /// or a viewer who is not its lead or finance. Nil for a plain failure (Retry).
+    static func noSheetKey(_ failure: CoreFailure?) -> String? {
+        guard case .rejected(_, let code?) = failure else { return nil }
+        switch code {
+        case "dated_hours_off": return "projects.timesheet.datedOff"
+        case "planning_off", "feature_off": return "projects.timesheet.planningOff"
+        case "not_allowed": return "projects.timesheet.noAccess"
+        default: return nil
+        }
+    }
+
     func load() async {
         do {
             sheet = try await client.timesheet(projectId: projectId, month: monthKey)
@@ -402,6 +415,12 @@ struct TimesheetList: View {
         .overlay {
             if !model.loaded {
                 ProgressView()
+            } else if model.sheet == nil, let key = TimesheetModel.noSheetKey(model.failure) {
+                Text(LocalizedStringKey(key))
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.secondary)
+                    .padding()
+                    .accessibilityIdentifier("timesheet-refused")
             } else if model.sheet == nil, model.failure != nil {
                 ErrorState(title: "native.projects.timesheetFailed", id: "timesheet-error") { Task { await model.load() } }
             }
