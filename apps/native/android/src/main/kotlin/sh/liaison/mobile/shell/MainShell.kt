@@ -628,7 +628,12 @@ private fun HomeHost(
         home.loadBrief()
         home.loadDetails()
     }
-    val sections = remember(feed.items, ui.hidden) { home.sections(feed.items.orEmpty()) }
+    // Approvals and access requests count once, as the queue's own list (iOS HomeScreen.held):
+    // a request waiting on someone else is never "N need you now".
+    val approvals = desk?.approvals?.state?.collectAsStateWithLifecycle()?.value
+    val inFlight = desk?.queue?.inFlight?.collectAsStateWithLifecycle()?.value.orEmpty()
+    val held = approvals?.let { sh.liaison.mobile.agent.heldByQueue(it, inFlight) }
+    val sections = remember(feed.items, ui.hidden, held) { home.sections(feed.items.orEmpty(), held) }
     HomeFeedScreen(
         feed = feed,
         sections = sections,
@@ -645,6 +650,7 @@ private fun HomeHost(
             },
             onRefresh = {
                 home.refresh()
+                desk?.approvals?.refresh()
                 calendar.today.load()
             },
             onOpenEvent = { linkId -> open(Destination.CalendarEvent(linkId)) },
@@ -660,6 +666,15 @@ private fun HomeHost(
             // The routines screen lands with the agent settings; until then the destination says so.
             onSetUpBrief = { onElsewhere(ElsewhereRoute("routines", AppTab.HOME)) },
         ),
+        decisionQueue = desk?.let { d ->
+            {
+                sh.liaison.mobile.agent.HomeDecisionQueue(
+                    d,
+                    onOpenAll = { open(Destination.ApprovalsList) },
+                    onEdit = { id -> edit?.invoke(id) ?: open(Destination.Approval(id)) },
+                )
+            }
+        },
     )
 }
 

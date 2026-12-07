@@ -45,13 +45,19 @@ data class HomeSections(
     val mentions: List<AttentionRow>,
     val queues: List<HomeQueue>,
     val agents: List<AttentionRow>,
+    /**
+     * The approvals and access requests waiting on this person that Home's decision queue
+     * holds (the Approvals list's own count, iOS HomeSections.held): their feed rows are not
+     * listed, so a request waiting on someone else never counts here.
+     */
+    val held: Int = 0,
 ) {
-    /** "N need you now": the decisions and alerts (the badge's own count). */
-    val needsCount: Int get() = decisions.size + alerts.size
+    /** "N need you now": the decisions (incl. the queue's) and the alerts. */
+    val needsCount: Int get() = decisions.size + alerts.size + held
 
     val isEmpty: Boolean get() = needsCount == 0 && mentions.isEmpty() && queues.isEmpty() && agents.isEmpty()
 
-    fun has(slice: HomeSlice): Boolean = rows(slice).isNotEmpty()
+    fun has(slice: HomeSlice): Boolean = if (slice == HomeSlice.NEEDS_YOU) needsCount > 0 else rows(slice).isNotEmpty()
 
     fun rows(slice: HomeSlice?): List<AttentionRow> =
         when (slice) {
@@ -79,7 +85,12 @@ data class HomeSections(
         /** web NOW_URGENCY: from here an item is urgent (it sits in Needs you). */
         const val NOW_URGENCY = 70.0
         private val CONVERSATION_KINDS = setOf("thread_reply", "thread_followup", "mention")
-        private val DECISION_KINDS = setOf("approval_pending", "scope_request", "routine_mailbox_wait")
+        private val DECISION_KINDS = setOf("approval_pending", "approval_request", "scope_request", "routine_mailbox_wait")
+        private val QUEUE_KINDS = setOf("approval_pending", "approval_request", "scope_request")
+
+        /** An approval or access request: the decision queue (the Approvals list) decides it in place. */
+        fun isHeldByQueue(row: AttentionRow): Boolean =
+            row.decision != null || row.kind in QUEUE_KINDS || (row.app == "kernel" && row.entity == "approval_request")
 
         /** An approval, access request or run waiting on the user: decided, never just read. */
         fun isDecision(row: AttentionRow): Boolean =
@@ -90,6 +101,15 @@ data class HomeSections(
         private fun isAgentNotice(row: AttentionRow) = row.kind.startsWith("routine_") || row.kind.endsWith("notification") || row.app == "agent"
 
         private val byUrgency = compareByDescending<AttentionRow> { it.urgency }.thenByDescending { it.occurredAt }
+
+        /**
+         * The feed in sections with the decision queue holding its requests (iOS
+         * HomeScreen.visibleRows + held): while the queue could be read ([held] is its count),
+         * approvals and access requests leave the list and count once, as the queue's own;
+         * while it cannot ([held] null), their rows stay, so nothing waiting is hidden.
+         */
+        fun of(rows: List<AttentionRow>, held: Int?): HomeSections =
+            if (held == null) of(rows) else of(rows.filterNot(::isHeldByQueue)).copy(held = held)
 
         fun of(rows: List<AttentionRow>): HomeSections {
             val decisions = mutableListOf<AttentionRow>()
@@ -189,8 +209,12 @@ class HomeModel(
     private var noticeJob: Job? = null
     private var serial = 0L
 
-    /** The feed's rows in sections, minus the rows read here. */
-    fun sections(rows: List<AttentionRow>): HomeSections = HomeSections.of(rows.filterNot { it.id in _ui.value.hidden })
+    /**
+     * The feed's rows in sections, minus the rows read here; [held] is what the decision queue
+     * holds in their place (null while the queue cannot be read: [heldByQueue]).
+     */
+    fun sections(rows: List<AttentionRow>, held: Int? = null): HomeSections =
+        HomeSections.of(rows.filterNot { it.id in _ui.value.hidden }, held)
 
     fun select(slice: HomeSlice?) = _ui.update { it.copy(slice = if (it.slice == slice) null else slice) }
 

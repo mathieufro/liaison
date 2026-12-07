@@ -489,6 +489,41 @@ internal fun waitingCount(state: ApprovalsState, inFlight: Set<String>): Int =
         state.leads().count { DecisionQueue.keyOf(DecisionKind.APPROVAL, it.id) !in inFlight }
 
 /**
+ * What Home's decision queue holds in place of its feed rows (iOS HomeScreen.held): the
+ * Approvals list's own count, null while that list cannot be read (Home then keeps the rows).
+ */
+internal fun heldByQueue(state: ApprovalsState, inFlight: Set<String>): Int? =
+    if (state.approvals == null || state.failed) null else waitingCount(state, inFlight)
+
+/**
+ * Home's decision queue (iOS HomeDecisionQueue): "N waiting on you", opening the Approvals
+ * list, then the first two access requests and three approvals, decided in place. The same
+ * list as the Approvals tab, so a request waiting on someone else never shows or counts here.
+ */
+@Composable
+internal fun HomeDecisionQueue(desk: AgentDesk, onOpenAll: () -> Unit, onEdit: (String) -> Unit) {
+    val state by desk.approvals.state.collectAsStateWithLifecycle()
+    val inFlight by desk.queue.inFlight.collectAsStateWithLifecycle()
+    if (state.failed && state.approvals == null) {
+        ApprovalsLoadFailed(onRetry = { desk.approvals.refresh() })
+        return
+    }
+    val count = waitingCount(state, inFlight)
+    if (count == 0) return
+    val cards = DecidableList(desk, state, onEdit)
+    val access = state.access.count { DecisionQueue.keyOf(DecisionKind.SCOPE_REQUEST, it.id) !in inFlight }
+    Column(Modifier.fillMaxWidth().testTag(AgentTags.HOME_QUEUE)) {
+        SectionHeader(stringResource(R.string.kernel_approvalsTitle))
+        TextButton(onClick = onOpenAll, modifier = Modifier.padding(horizontal = 8.dp).testTag(AgentTags.HOME_QUEUE_ALL)) {
+            Text(stringResource(R.string.kernel_approvalsPending, count.toString()))
+        }
+        for (card in cards.take(access).take(2) + cards.drop(access).take(3)) {
+            Box(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) { card() }
+        }
+    }
+}
+
+/**
  * Approvals (tab:kernel:approvals): a large title with the count, the soonest expiry line
  * and the workspace, then every request waiting on this person, newest deadline first; pull
  * to refresh; "Nothing waiting on you." when empty.
