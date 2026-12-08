@@ -308,6 +308,13 @@ object DashboardBlocks {
     }
 
     /**
+     * Whether the legend names the chart's current series. The web draws a legend only for two
+     * or more: a lone series is the chart itself, and its name is the map's field
+     * (`grand_total_minor`), never words for a person. A comparison still gets its own entry.
+     */
+    fun namesSeries(content: BlockContent.Chart): Boolean = content.series.count { !it.previous } > 1
+
+    /**
      * What a pick on a chart asks for (the web's `seriesPick`, current series only): the
      * category as the server labels it, and the series when the chart splits into several.
      */

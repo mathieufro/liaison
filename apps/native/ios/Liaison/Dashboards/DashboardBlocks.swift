@@ -396,7 +396,9 @@ struct ChartBody: View {
             }
         }
         .frame(height: 180)
-        .accessibilityLabel(Text(verbatim: current.map(\.name).joined(separator: ", ")))
+        .accessibilityLabel(Text(verbatim: DashboardBlocks.shared.namesSeries(content: chart)
+                ? current.map(\.name).joined(separator: ", ")
+                : chart.labels.map(DashFormat.axis).joined(separator: ", ")))
     }
 
     private var pie: some View {
@@ -432,8 +434,11 @@ struct ChartBody: View {
                     .onTapGesture { onPick(i, 0) }
             }
         } else {
-            ForEach(Array(current.enumerated()), id: \.offset) { _, s in
-                legendItem(s.rightAxis ? DT.format("kernel.dashboards.chartRightAxis", s.name) : s.name, colour(s, place: -1))
+            // A lone series is the chart itself: its name is the map's field, never shown (web parity).
+            if DashboardBlocks.shared.namesSeries(content: chart) {
+                ForEach(Array(current.enumerated()), id: \.offset) { _, s in
+                    legendItem(s.rightAxis ? DT.format("kernel.dashboards.chartRightAxis", s.name) : s.name, colour(s, place: -1))
+                }
             }
             if chart.series.contains(where: \.previous) {
                 legendItem(DT.format("kernel.dashboards.chartVs", compareText), .secondary.opacity(0.4))
