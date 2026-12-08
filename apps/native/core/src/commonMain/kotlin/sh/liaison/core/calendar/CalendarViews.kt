@@ -270,10 +270,14 @@ object CalendarViews {
         return out
     }
 
-    /** The occurrences of today in [zone] still to come or under way at [nowMs]: all-day first, then by start; at most [max]. */
+    /**
+     * The occurrences of today in [zone] still to come or under way at [nowMs]: all-day first, then by start; at most [max].
+     * One meeting seen through two of the person's calendars (their own invitation and a teammate's shared calendar)
+     * arrives twice with the same event id and start: it is listed once.
+     */
     fun today(occurrences: List<Occurrence>, nowMs: Long, zone: String?, max: Int = 5): List<TodayItem> {
         val today = TimeZones.dateOf(nowMs, zone)
-        return occurrences.filter { o ->
+        return occurrences.distinctBy { it.key }.filter { o ->
             val (f, l) = o.days(zone)
             today in f..l && (if (o.allDay) true else o.endMs > nowMs)
         }.sortedWith(compareBy({ !it.allDay }, { it.startMs }))
