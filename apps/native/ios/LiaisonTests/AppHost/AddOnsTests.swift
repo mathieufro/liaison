@@ -29,7 +29,9 @@ final class AddOnsTests: XCTestCase {
         XCTAssertEqual(run.map { SwiftAddOns.shared.propsText(view: $0) }, #"{"entityId":"r-42"}"#)
         XCTAssertNil(dir.resolve(path: "/no-ui"), "an add-on with nothing to draw here stays on the web")
         XCTAssertNil(dir.resolve(path: "/tickets"), "a kernel path is not an add-on's")
-        XCTAssertNil(dir.resolve(path: "/parity-fixture/calls?x=1"))
+        // An app's own filter in the page URL keeps its view, and the frame reads the query (P8-F93).
+        XCTAssertEqual(dir.resolve(path: "/parity-fixture/calls?x=1")?.path, "/parity-fixture/calls?x=1")
+        XCTAssertNil(dir.resolve(path: "/parity-fixture/calls?x=<b>"), "a query outside URL-safe characters")
     }
 
     func testDetailAndOpenTabGoThroughTheSameDirectory() {

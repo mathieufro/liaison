@@ -204,12 +204,16 @@ class AddOnDirectory(
      * under it). Null: no add-on here draws it.
      */
     fun resolve(path: String): AddOnView? {
-        if (!path.startsWith("/") || '?' in path || '#' in path) return null
+        if (!path.startsWith("/") || '#' in path) return null
+        // `?query`: an app's own filter in the page URL (`/boxtal/shipments?status=in-transit`, set by the
+        // app through the host's navigate). The view is matched on the path; the frame reads the query.
+        val pathname = path.substringBefore('?')
+        if (pathname.length != path.length && !PAGE_QUERY.matches(path.substring(pathname.length + 1))) return null
         val tabs = drawable.flatMap { app -> app.tabs.filter { it.urlPattern != null }.map { app to it } }
         val dynamic = tabs.filter { ':' in it.second.urlPattern!! }
         val static = tabs.filter { ':' !in it.second.urlPattern!! }.sortedByDescending { it.second.urlPattern!!.length }
         for ((app, tab) in dynamic + static) {
-            val entityId = match(tab.urlPattern!!, path) ?: continue
+            val entityId = match(tab.urlPattern!!, pathname) ?: continue
             return tabView(app, tab, entityId, path)
         }
         return null
@@ -331,6 +335,9 @@ class AddOnDirectory(
         AddOnView(app, tab.component, mapOf("entityId" to JsonPrimitive(entityId)), path, tab.label, frameSlots(app.name))
 
     companion object {
+        /** A page query an app may set: URL-safe characters only, bounded (no `#`, no space). */
+        private val PAGE_QUERY = Regex("^[A-Za-z0-9_.~%+,:=&@/-]{1,512}$")
+
         /** The directory out of the manifests answer (D27). */
         fun of(response: ListAddonManifestsResponse): AddOnDirectory =
             AddOnDirectory(response.data.mapNotNull(::addOnOf), response.unavailableApps.toSet())

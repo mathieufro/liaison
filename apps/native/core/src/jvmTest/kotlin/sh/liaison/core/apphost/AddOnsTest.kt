@@ -88,6 +88,18 @@ class AddOnsTest {
     }
 
     @Test
+    fun anAppsOwnPageQueryKeepsItsViewAndReachesTheFrame() {
+        // P8-F93: a filter the app sets in the page URL (`?status=in-transit`) found no view, so the
+        // native host dropped the app's navigate and the filter never applied.
+        val filtered = assertNotNull(dir.resolve("/parity-fixture/calls?status=in-transit&page=2"))
+        assertEquals("FixtureCalls", filtered.exportName)
+        assertEquals("/parity-fixture/calls?status=in-transit&page=2", filtered.path, "the frame reads the query")
+        assertEquals(JsonPrimitive("parity-fixture/calls"), filtered.props["entityId"])
+        assertNull(dir.resolve("/parity-fixture/calls?x=<script>"), "a query outside URL-safe characters")
+        assertNull(dir.resolve("/parity-fixture/calls#top"))
+    }
+
+    @Test
     fun anAppIsNamedByItsActivityBarLabelLikeOnTheWeb() {
         // P8 walk: slot rows and the Apps index read "agreements" (a manifest with no displayName).
         val agreements = ContractJson.parseToJsonElement(File("../../../bundled-apps/agreements/app.manifest.json").readText()).jsonObject
