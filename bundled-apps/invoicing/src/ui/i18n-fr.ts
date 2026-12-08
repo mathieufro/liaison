@@ -1128,4 +1128,8 @@ export const FR: Record<string, string> = {
   "New invoice": "Nouvelle facture",
   "Note: your issuer profile has no VAT number. An invoice issued from an EU country states it, unless your company is not registered for VAT. Add it in Settings > Invoicing, Issuer profiles.":
     "À noter : votre profil émetteur n'a pas de numéro de TVA. Une facture émise depuis un pays de l'UE le mentionne, sauf si votre société n'est pas assujettie à la TVA. Ajoutez-le dans Paramètres > Facturation, Profils émetteurs.",
+  "Issued with its month-end run": "Émise avec sa facturation de fin de mois",
+  "Open the month-end run": "Ouvrir la facturation de fin de mois",
+  "This invoice belongs to a month-end run and issues with it. Open the run to approve and issue it.":
+    "Cette facture fait partie d'une facturation de fin de mois et est émise avec elle. Ouvrez ce lot pour l'approuver et l'émettre.",
 }

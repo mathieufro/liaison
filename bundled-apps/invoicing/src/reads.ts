@@ -153,6 +153,8 @@ export interface DocumentFull extends DocumentHeader {
   /** The recurring schedule the document came from (a month-end run's row, or a retainer month
    *  made from its card); null for none, or when that schedule is gone. */
   recurring_schedule_id: string | null
+  /** The month-end run a draft is a row of (it issues from that run's card only), else null. */
+  recurring_run_id: string | null
   /** The number, or for a draft when it gets one: an agent says this, never "number null". */
   number_label: string
   subtotal_minor: bigint
@@ -1117,7 +1119,7 @@ export async function documentsGet(
     updated_at: timestampOf(doc.updatedAt ?? doc.updated_at),
     billing_project_id: textOrNull(doc.billing_project_id),
     recurring_schedule_id: await scheduleOfDocument(ctx.db, doc),
-    number_label: await numberLabelOf(ctx.db, doc),
+    ...(await numberAndRunOf(ctx.db, doc)),
     subtotal_minor: String(
       drafted?.subtotal_minor ?? doc.subtotal_minor ?? "0",
     ) as unknown as bigint,
@@ -1150,7 +1152,21 @@ export async function documentsGet(
  * A document's number, or when it gets one. A month-end run's draft says what its row waits for:
  * approval, or the day it issues once approved.
  */
-async function numberLabelOf(db: ReadsCtx["db"], doc: Record<string, unknown>): Promise<string> {
+async function numberAndRunOf(
+  db: ReadsCtx["db"],
+  doc: Record<string, unknown>,
+): Promise<{ number_label: string; recurring_run_id: string | null }> {
+  const run = { id: null as string | null }
+  const number_label = await numberLabelOf(db, doc, run)
+  return { number_label, recurring_run_id: run.id }
+}
+
+/** The label, and (into `run`) the month-end run a draft is a row of: it issues from that run. */
+async function numberLabelOf(
+  db: ReadsCtx["db"],
+  doc: Record<string, unknown>,
+  found: { id: string | null },
+): Promise<string> {
   if (typeof doc.number === "string" && doc.number) return doc.number
   if (doc.status !== "draft") return "No number"
   const itemId = objectOf(doc.external_refs).recurring_run_item_id
@@ -1162,6 +1178,7 @@ async function numberLabelOf(db: ReadsCtx["db"], doc: Record<string, unknown>): 
     ? ((await db.findOne("recurring_runs", String(item.run_id))) as Record<string, unknown> | null)
     : null
   if (!item || !run) return "Not numbered yet: a draft takes its number when it is issued"
+  found.id = String(run.id)
   const issueOn = dayText(run.issue_on)
   if (item.state === "approved")
     return `Not numbered yet: approved, it takes its number when it issues${issueOn ? ` on ${issueOn} or later` : ""}`

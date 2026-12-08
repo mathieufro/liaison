@@ -30,6 +30,10 @@ function knownRefusal(code: string | null): string | null {
       return tr(
         "This draft comes from a schedule, so a change to its customer, lines or due date says whether it is for this month only or from now on. Change it from its row in the month-end run.",
       )
+    case "run_item_draft":
+      return tr(
+        "This invoice belongs to a month-end run and issues with it. Open the run to approve and issue it.",
+      )
     case "issuing_begun":
       return tr(
         "This invoice of the month-end run is being issued, so nothing was changed. Once it is issued, correct it with a credit note.",

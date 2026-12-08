@@ -1417,9 +1417,11 @@ describe("a recurring schedule and the documents it made", () => {
           { id: SCHEDULE, retainer_project_id: PROJECT },
           { id: OTHER_SCHEDULE, retainer_project_id: null },
         ],
+        recurring_runs: [{ id: "run-9", issue_on: "2026-11-30", status: "drafted" }],
         recurring_run_items: [
           {
             id: "i1",
+            run_id: "run-9",
             schedule_id: SCHEDULE,
             document_id: RUN_DRAFT,
             period_start: "2026-11-01",
@@ -1435,7 +1437,9 @@ describe("a recurring schedule and the documents it made", () => {
         ],
         documents: [
           // A month-end run's draft: the run row names the schedule, its refs too.
-          doc(RUN_DRAFT, { external_refs: { recurring_schedule_id: SCHEDULE } }),
+          doc(RUN_DRAFT, {
+            external_refs: { recurring_schedule_id: SCHEDULE, recurring_run_item_id: "i1" },
+          }),
           // An issued run invoice whose refs name nothing: the run row alone links it.
           doc(RUN_ISSUED, { status: "issued", number: "F-2026-0007", issued_at: "2026-09-30" }),
           // A retainer month drafted from the project's card.
@@ -1484,6 +1488,13 @@ describe("a recurring schedule and the documents it made", () => {
     const card = await documentsGet(ctx, { id: OTHER_CARD })
     expect(card?.recurring_schedule_id).toBeNull()
     expect(card?.billing_project_id).toBe(PROJECT)
+  })
+
+  test("a month-end run's draft names its run (it issues from that run); nothing else does", async () => {
+    const ctx = ctxOf()
+    expect((await documentsGet(ctx, { id: RUN_DRAFT }))?.recurring_run_id).toBe("run-9")
+    expect((await documentsGet(ctx, { id: RUN_ISSUED }))?.recurring_run_id).toBeNull()
+    expect((await documentsGet(ctx, { id: RETAINER_MONTH }))?.recurring_run_id).toBeNull()
   })
 
   test("a document whose schedule is gone names none", async () => {

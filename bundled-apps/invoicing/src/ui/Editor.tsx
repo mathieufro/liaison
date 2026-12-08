@@ -171,6 +171,8 @@ export interface DraftDocument {
   /** The draft's `updated_at` as it was read (documents_get). A month-end run's draft names it on
    *  every save, so a change someone made since is never written over unseen. */
   updated_at?: string | null
+  /** A month-end run's draft: it issues with its run, from the run's card (documents_get). */
+  recurring_run_id?: string | null
   type: DocType
   /** Lifecycle status — drives readOnly() / canIssue(). */
   status:
@@ -1574,24 +1576,44 @@ export const Editor: Component<EditorProps> = (props) => {
             <Show
               when={isNonDraftEditable()}
               fallback={
-                <>
-                  <Button
-                    variant="secondary"
-                    testid="editor-button-issue"
-                    disabled={!issuable()}
-                    onClick={onIssue}
-                  >
-                    {primaryActionLabel(draft().type)}
-                  </Button>
-                  <Button
-                    variant="primary"
-                    testid="editor-button-issue-email"
-                    disabled={!issuable()}
-                    onClick={onIssueEmail}
-                  >
-                    {primaryActionEmailLabel(draft().type)}
-                  </Button>
-                </>
+                <Show
+                  when={draft().recurring_run_id}
+                  fallback={
+                    <>
+                      <Button
+                        variant="secondary"
+                        testid="editor-button-issue"
+                        disabled={!issuable()}
+                        onClick={onIssue}
+                      >
+                        {primaryActionLabel(draft().type)}
+                      </Button>
+                      <Button
+                        variant="primary"
+                        testid="editor-button-issue-email"
+                        disabled={!issuable()}
+                        onClick={onIssueEmail}
+                      >
+                        {primaryActionEmailLabel(draft().type)}
+                      </Button>
+                    </>
+                  }
+                >
+                  {(runId) => (
+                    <>
+                      <span data-testid="editor-run-note" class="text-[12.5px] text-text-muted">
+                        {tr("Issued with its month-end run")}
+                      </span>
+                      <Button
+                        variant="primary"
+                        testid="editor-button-open-run"
+                        onClick={() => navigate(`/invoicing/run/${runId()}`)}
+                      >
+                        {tr("Open the month-end run")}
+                      </Button>
+                    </>
+                  )}
+                </Show>
               }
             >
               <Button variant="primary" testid="editor-button-save-changes" onClick={onSaveChanges}>
