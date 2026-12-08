@@ -1,0 +1,2 @@
+# An uploaded PDF of mixed page sizes: shown as its pages on the public page, signed, sealed with A4 signature pages.
+src/tests/integration/agreements-upload-signed.integration.test.ts
