@@ -98,22 +98,44 @@ final class NativePerfUITests: XCTestCase {
     /// metric over the walk (peak and delta, in the result bundle).
     func testMemoryAfterTwentyScreens() throws {
         let app = app()
-        app.launch()
-        XCTAssertNotNil(probe(app, waitingFor: "homeReadyMs"), "Home showed its rows")
         var visited = 0
         var missing: [String] = []
         let options = XCTMeasureOptions()
         options.iterationCount = 1
+        // XCTest runs the block more than once; the walk changes the stand-in's state (rows
+        // read, items opened), so each run starts from a new launch on Home and only the walk
+        // itself is measured.
+        options.invocationOptions = [.manuallyStart]
         measure(metrics: [XCTMemoryMetric(application: app)], options: options) {
+            app.terminate()
+            app.launch()
+            XCTAssertNotNil(probe(app, waitingFor: "homeReadyMs"), "Home showed its rows")
             visited = 0
             missing = []
+            startMeasuring()
             for step in Self.walk {
-                if visit(app, step) { visited += 1 } else { missing.append(step) }
+                if visit(app, step) { visited += 1 } else {
+                    if missing.isEmpty { snapshot(app, "native-perf-walk-stuck-at-\(step)") }
+                    missing.append(step)
+                }
             }
         }
         sleep(3)
         let json = try XCTUnwrap(probe(app, waitingFor: "footprintMB"))
         record("memoryAfterTwentyScreens", ["footprintMB": [json["footprintMB"] ?? -1], "screens": [Double(visited)]], missing: missing)
+    }
+
+    /// The screen and its element tree where the walk first failed (kept in the result bundle).
+    private func snapshot(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+        let tree = XCTAttachment(string: app.debugDescription)
+        tree.name = "\(name)-tree"
+        tree.lifetime = .keepAlways
+        add(tree)
+        print("NATIVE_PERF_TREE \(name)\n\(app.debugDescription)")
     }
 
     /// Twenty screens per walk: each step opens one (a tab, a page, or back to the one before).
@@ -138,19 +160,51 @@ final class NativePerfUITests: XCTestCase {
         }
         if step.hasPrefix("tab:") {
             let tab = String(step.dropFirst(4))
-            for label in Self.tabLabels[tab] ?? [] where app.tabBars.buttons[label].exists {
-                tapWhenSettled(app.tabBars.buttons[label])
-                return true
+            // On Search (iOS 26) the tab bar folds into one button, the tab Search was opened
+            // from, beside the field, under the keyboard while the field is focused: a person
+            // closes the keyboard (Close), then taps that button to get the tabs back.
+            let labels = Self.tabLabels[tab] ?? []
+            if !labels.contains(where: { app.tabBars.buttons[$0].exists }) {
+                if app.keyboards.count > 0, app.buttons["Close"].exists {
+                    tapWhenSettled(app.buttons["Close"])
+                    _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 3)
+                }
+                let folded = app.tabBars.buttons.element(boundBy: 0)
+                if folded.exists {
+                    tapWhenSettled(folded)
+                    _ = labels.contains { app.tabBars.buttons[$0].waitForExistence(timeout: 3) }
+                }
             }
-            let byId = element(app, "tab-\(tab)")
-            guard byId.exists else { return false }
-            tapWhenSettled(byId)
-            return true
+            for label in labels where app.tabBars.buttons[label].exists {
+                let button = app.tabBars.buttons[label]
+                tapWhenSettled(button)
+                // Search's button folds away with the tab bar once its screen opens.
+                if tab == "search" { return element(app, "search-screen").waitForExistence(timeout: 3) }
+                return selected(button)
+            }
+            return false
         }
         let target = element(app, step)
-        guard target.waitForExistence(timeout: 5) else { return false }
+        guard target.waitForExistence(timeout: 3) || scrollTo(app, target) else { return false }
         tapWhenSettled(target)
         return true
+    }
+
+    /// A row below or above the fold of a lazy list is not in the tree until it scrolls in.
+    private func scrollTo(_ app: XCUIApplication, _ target: XCUIElement) -> Bool {
+        let list = app.collectionViews.firstMatch.exists ? app.collectionViews.firstMatch : app.scrollViews.firstMatch
+        let surface: XCUIElement = list.exists ? list : app
+        // Slow swipes: a fast one flings past a row before the tree is read again.
+        for _ in 0..<8 where !target.exists { surface.swipeUp(velocity: .slow) }
+        for _ in 0..<12 where !target.exists { surface.swipeDown(velocity: .slow) }
+        return target.exists
+    }
+
+    /// The tab took the selection (a tap that lands elsewhere is not a visited screen).
+    private func selected(_ button: XCUIElement) -> Bool {
+        let end = Date().addingTimeInterval(3)
+        while !button.isSelected && Date() < end { Thread.sleep(forTimeInterval: 0.1) }
+        return button.isSelected
     }
 
     /// Taps once the element is hittable (a push or pop may still be animating); an element
