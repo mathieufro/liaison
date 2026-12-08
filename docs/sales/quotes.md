@@ -14,10 +14,9 @@ You need an issuer profile before anything can be issued. See [Create an issuer 
 3. Optionally, search a contact in **Contact** and pick it: the document is linked to that contact, which shows by its name, and an empty customer name and email are filled from it. **Unlink** removes the link.
 4. Fill in **Customer name**, **Customer email**, **Customer VAT ID**, **Customer country** and **Customer address**. Add a **Shipping address (if different)** if needed. The country decides the tax treatment.
 5. Click **+ Add line** for each line.
-6. Click **Preview PDF** to check it.
-7. Click **Create quote**, or **Create quote + email** to also email it to the customer.
+6. Click **Create quote**, or **Create quote + email** to also email it to the customer.
 
-The quote gets its number and its PDF. When the issuer profile is mapped to a Shopify shop and the draft order needs approval in Shopify first, you see **Draft order sent for approval in Shopify. The quote appears once it is approved.**
+The quote gets its number and its PDF: **Preview PDF** on its page opens it. When the issuer profile is mapped to a Shopify shop and the draft order needs approval in Shopify first, you see **Draft order sent for approval in Shopify. The quote appears once it is approved.**
 
 A price you type means net or gross depending on the issuer profile's **Prices include tax** setting. Match it to your Shopify shop's setting. See [Issue invoices and quotes](../apps/invoicing.md#create-an-issuer-profile).
 

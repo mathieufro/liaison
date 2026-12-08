@@ -325,7 +325,9 @@ describe("Editor (Phase 17 F4)", () => {
   it("Editor source emits the spec §12 testids, and no Save-draft button", () => {
     expect(sourceEditor).toContain("editor-button-issue")
     expect(sourceEditor).toContain("editor-button-issue-email")
-    expect(sourceEditor).toContain("editor-button-preview-pdf")
+    // P8-F95: "Preview PDF" did nothing on a draft (no PDF before issue): gone, the issued
+    // document's page previews its PDF.
+    expect(sourceEditor).not.toContain("editor-button-preview-pdf")
     expect(sourceEditor).toContain("editor-button-add-line")
     // A new document is created and issued in one step: the draft stage, and
     // with it the Save-draft button and drafts_create, are gone.
@@ -1394,5 +1396,18 @@ describe("goods fields on a services document", () => {
     expect(editor).toMatch(/when=\{!props\.compact && shipsGoods\(draft\(\)\)\}>/)
     const detail = readFileSync(join(import.meta.dir, "DocumentDetail.tsx"), "utf8")
     expect(detail).toMatch(/shipsGoods\(p\.doc\)/)
+  })
+})
+
+describe("the editor on a narrow screen", () => {
+  it("never pushes the fields past the right edge: the lines column shrinks and the summary goes under it below md", () => {
+    // The lines column could not shrink (no min-w-0) and the summary kept its fixed width beside it,
+    // so on a phone the issuer and customer email fields ran past the right edge.
+    expect(sourceEditor).toContain(
+      '<div class="flex min-h-0 flex-1 max-md:flex-col max-md:overflow-y-auto">',
+    )
+    expect(sourceEditor).toContain('<div class="flex min-w-0 flex-1 flex-col">')
+    expect(sourceEditor).toMatch(/<aside class="[^"]*max-md:border-t md:w-72[^"]*">/)
+    expect(sourceEditor).not.toContain('<aside class="w-72 shrink-0')
   })
 })

@@ -114,7 +114,7 @@ An invoice, a quote, a proforma and a purchase order can be started by hand: a o
 3. Optionally, search a contact in **Contact** and pick it: the document is linked to that contact, which shows by its name, and an empty customer name and email are filled from it. **Unlink** removes the link.
 4. Fill in **Customer name**, **Customer email**, **Customer VAT ID**, **Customer country** and **Customer address**. Add a **Shipping address (if different)** when the parcel goes elsewhere.
 5. Click **+ Add line** for each line.
-6. Click **Preview PDF** in the bar at the top of the editor to check it, then **Create quote** (or **Issue** for an invoice, **Issue proforma**, **Issue purchase order**). The **+ email** variant also emails it to the customer.
+6. Click **Create quote** in the bar at the top of the editor (or **Issue** for an invoice, **Issue proforma**, **Issue purchase order**). The **+ email** variant also emails it to the customer. The document's page then previews its PDF.
 
 When the issuer profile has no VAT number, a note says so where you decide to issue an invoice or credit note: under **Warnings** in the editor of a draft, on its issue approval card and on a month-end run's card. An invoice issued from an EU country states the seller's VAT number unless the company is not registered for VAT, so issuing is not refused; add the number in **Settings > Invoicing**, **Issuer profiles**.
 

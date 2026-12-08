@@ -3,7 +3,6 @@ Editor fields Issuer, Issue date, Due date -> bundled-apps/invoicing/src/ui/Edit
 Customer name, email, VAT ID, country, address, shipping address -> bundled-apps/invoicing/src/ui/Editor.tsx:1448-1527
 Country drives the tax classification -> bundled-apps/invoicing/app.manifest.json:2935
 + Add line -> bundled-apps/invoicing/src/ui/Editor.tsx:1888
-Preview PDF -> bundled-apps/invoicing/src/ui/Editor.tsx:1294
 Create quote / Create quote + email; Issue proforma; Issue purchase order -> bundled-apps/invoicing/src/ui/Editor.tsx:70-84
 Quote created / draft order sent for approval in Shopify -> bundled-apps/invoicing/src/ui/Editor.tsx:96-114
 Prices include tax setting, match the shop -> bundled-apps/invoicing/README.md:110-127

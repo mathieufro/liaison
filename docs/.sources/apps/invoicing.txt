@@ -32,7 +32,7 @@ Issue date / Due date -> bundled-apps/invoicing/src/ui/Editor.tsx:1394
 Customer name/email/VAT ID/country/address fields -> bundled-apps/invoicing/src/ui/Editor.tsx:1448
 Shipping address (if different) -> bundled-apps/invoicing/src/ui/Editor.tsx:1527
 + Add line -> bundled-apps/invoicing/src/ui/Editor.tsx:1888
-top bar Preview PDF and issue buttons, + email variant -> bundled-apps/invoicing/src/ui/Editor.tsx:1294
+top bar issue buttons, + email variant -> bundled-apps/invoicing/src/ui/Editor.tsx:1294
 Create quote / Issue proforma / Issue purchase order labels -> bundled-apps/invoicing/src/ui/Editor.tsx:70
 + email label -> bundled-apps/invoicing/src/ui/Editor.tsx:83
 PO to supplier vs customer po_number -> bundled-apps/invoicing/app.manifest.json:92
