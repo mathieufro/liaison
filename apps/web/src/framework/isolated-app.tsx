@@ -91,6 +91,7 @@ import {
   type HostToFrame,
   parseAppUiBridgeMessage,
   parseFrameMessage,
+  refusalCode,
 } from "../app-frame/protocol"
 
 /**
@@ -1105,13 +1106,16 @@ export function isolatedView(options: IsolatedViewOptions) {
             callState,
           ).then(
             (value) => post({ kind: "result", id, ok: true, value }),
-            (error: unknown) =>
+            (error: unknown) => {
+              const code = refusalCode(error)
               post({
                 kind: "result",
                 id,
                 ok: false,
                 error: error instanceof Error ? error.message : String(error),
-              }),
+                ...(code ? { code } : {}),
+              })
+            },
           )
           return
         }

@@ -165,12 +165,13 @@ object FrameProtocol {
         put("value", value)
     }
 
-    fun failure(id: Long, error: String, method: String? = null): JsonObject = buildJsonObject {
+    fun failure(id: Long, error: String, method: String? = null, code: String? = null): JsonObject = buildJsonObject {
         put("kind", "result")
         put("id", id)
         put("ok", false)
         put("error", error.take(500))
         if (method != null) put("method", method)
+        if (code != null) put("code", code.take(80))
     }
 
     fun entityChange(subscription: Long, events: JsonArray): JsonObject = buildJsonObject {

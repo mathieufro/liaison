@@ -52,7 +52,10 @@ export function refusalText(err: ToolRefusal | null | undefined): string {
   return message || tr("The request failed.")
 }
 
-/** The same for a thrown error (a tool that refused by throwing). */
+/** The same for a thrown error (a tool that refused by throwing): the host hands the server's
+ *  code on the error (`code`), the message is the text written for an agent. */
 export function thrownText(e: unknown): string {
-  return e instanceof Error ? refusalText({ message: e.message }) : tr("The request failed.")
+  if (!(e instanceof Error)) return tr("The request failed.")
+  const code = (e as Error & { code?: unknown }).code
+  return refusalText({ message: e.message, ...(typeof code === "string" ? { code } : {}) })
 }

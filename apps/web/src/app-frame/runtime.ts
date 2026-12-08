@@ -750,8 +750,10 @@ export function startFrameRuntime(win: Window & typeof globalThis = window): voi
         if (message.ok) waiting.resolve(message.value)
         else {
           // An unsupported method names itself, for an app that falls back.
-          const error = new Error(message.error) as Error & { method?: string }
+          const error = new Error(message.error) as Error & { method?: string; code?: string }
           if (message.method !== undefined) error.method = message.method
+          // A refused call's machine code, for an app to tell the person what happened.
+          if (typeof message.code === "string") error.code = message.code
           waiting.reject(error)
         }
         return
