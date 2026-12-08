@@ -11,7 +11,7 @@
     "native.sessions.auth.start": "Confirmez que c'est bien vous pour lancer cette session",
     "native.sessions.auth.allow": "Confirmez que c'est bien vous pour autoriser ceci",
     "native.sessions.auth.plan": "Confirmez que c'est bien vous pour approuver ce plan",
-    "native.sessions.auth.noScreenLock": "Définissez un verrouillage d'écran sur ce téléphone pour y lancer des sessions et approuver leurs demandes.",
+    "native.sessions.auth.noScreenLock": "Définissez un verrouillage d'écran sur cet appareil pour y lancer des sessions et approuver leurs demandes.",
     "native.sessions.startCheck.checking": "La réponse n'est pas arrivée. Vérification du lancement de la session…",
     "native.sessions.startCheck.notStarted": "Elle n'a pas été lancée. Vous pouvez la lancer de nouveau.",
     "native.sessions.startCheck.failed": "Impossible de vérifier si elle a été lancée. Vérifiez votre connexion, puis vérifiez de nouveau.",

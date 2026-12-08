@@ -224,7 +224,7 @@ class MailUiTest {
     @Test
     fun mailboxJobsRunningHereShowTheirProgressNotTheDesktop() {
         set { MailListScreen(MailSamples.LIST.copy(jobs = MailboxJobs(waiting = 1, needsAttention = 0, runningHere = true)), MailSamples.UNLOCKED, offline = false, actions = MailListActions()) }
-        compose.onNodeWithText("Mailbox work is running on this phone", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Mailbox work is running on this device", substring = true).assertIsDisplayed()
         compose.onNodeWithTag(MailTags.JOBS_PROGRESS).assertIsDisplayed()
         compose.onNodeWithText("desktop or web app", substring = true).assertDoesNotExist()
     }

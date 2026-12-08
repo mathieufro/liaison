@@ -1,7 +1,7 @@
 {
   "key": {
     "native.mail.actionFailed": "Cela n'a pas fonctionné. Rien n'a été modifié.",
-    "native.mail.alarmBody": "Ce téléphone a trouvé du courrier qui devrait être chiffré mais ne l'est pas, ou des clés de boîte qu'il ne peut pas vérifier. Votre courrier a peut-être été exposé. Vérifiez votre boîte sur le web ou l'application de bureau.",
+    "native.mail.alarmBody": "Cet appareil a trouvé du courrier qui devrait être chiffré mais ne l'est pas, ou des clés de boîte qu'il ne peut pas vérifier. Votre courrier a peut-être été exposé. Vérifiez votre boîte sur le web ou l'application de bureau.",
     "native.mail.alarmTitle": "Votre boîte privée demande votre attention",
     "native.mail.attach": "Joindre un fichier",
     "native.mail.attachmentFailed": "Cette pièce jointe n'a pas pu être ouverte, rien n'a été enregistré.",
@@ -13,7 +13,7 @@
     "native.mail.folders": "Choisir un dossier",
     "native.mail.forward": "Transférer",
     "native.mail.jobsAttention": "Une partie du travail de la boîte n'a pas pu se terminer. Ouvrez l'application de bureau ou le web pour la voir.",
-    "native.mail.jobsRunning": "Du travail de la boîte est en cours sur ce téléphone. Gardez l'application ouverte jusqu'à la fin.",
+    "native.mail.jobsRunning": "Du travail de la boîte est en cours sur cet appareil. Gardez l'application ouverte jusqu'à la fin.",
     "native.mail.jobsWaiting": "Du travail de la boîte vous attend. Il se termine sur l'application de bureau ou le web, quand votre boîte y est déverrouillée.",
     "native.mail.loadFailed": "Votre courrier n'a pas pu être chargé.",
     "native.mail.lock": "Verrouiller",
@@ -22,7 +22,7 @@
     "native.mail.moveToTrash": "Mettre à la corbeille",
     "native.mail.noAccount": "Connectez une boîte sur le web ou l'application de bureau pour envoyer du courrier.",
     "native.mail.noRecipient": "Ajoutez au moins un destinataire.",
-    "native.mail.noUnlockMethod": "Rien de ce que ce téléphone peut utiliser ne déverrouille cette boîte. Renouvelez le mot de passe de votre boîte sur le web ou l'application de bureau.",
+    "native.mail.noUnlockMethod": "Rien de ce que cet appareil peut utiliser ne déverrouille cette boîte. Renouvelez le mot de passe de votre boîte sur le web ou l'application de bureau.",
     "native.mail.offlineWrite": "Vous êtes hors ligne, rien n'a été modifié.",
     "native.mail.olderMessages": "Afficher les messages plus anciens",
     "native.mail.removeFailed": "Le fichier n'a pas pu être retiré du message, rien n'a été envoyé.",
@@ -35,9 +35,9 @@
     "native.mail.sendFailed": "Le message n'a pas été envoyé. Réessayez : il ne partira pas deux fois.",
     "native.mail.sentBy": "Envoyé par {{name}}",
     "native.mail.unlockWithPasskey": "Déverrouiller avec une clé d'accès",
-    "native.mail.unlockedLine": "Votre boîte est déverrouillée sur ce téléphone.",
-    "native.mail.unopenable": "Ce message n'a pas pu être ouvert sur ce téléphone.",
+    "native.mail.unlockedLine": "Votre boîte est déverrouillée sur cet appareil.",
+    "native.mail.unopenable": "Ce message n'a pas pu être ouvert sur cet appareil.",
     "native.mail.uploadFailed": "Un fichier n'a pas été envoyé. Retirez-le, puis joignez-le à nouveau.",
-    "native.mail.findingLedgerBroken": "Le registre que ce téléphone tient du courrier reçu a été modifié."
+    "native.mail.findingLedgerBroken": "Le registre que cet appareil tient du courrier reçu a été modifié."
   }
 }

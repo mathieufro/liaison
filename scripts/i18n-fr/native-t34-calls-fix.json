@@ -8,6 +8,6 @@
     "native.calls.signInAgain": "Reconnectez-vous à ce serveur pour appeler.",
     "native.calls.callsOff": "Les appels sont désactivés sur ce serveur.",
     "native.calls.couldNotConnect": "L'appel n'a pas pu se connecter. Réessayez.",
-    "native.calls.transcriptionOffFailedHere": "La transcription n'a pas pu être désactivée pour tout le monde. Ce téléphone ne transcrit plus. Réessayez."
+    "native.calls.transcriptionOffFailedHere": "La transcription n'a pas pu être désactivée pour tout le monde. Cet appareil ne transcrit plus. Réessayez."
   }
 }

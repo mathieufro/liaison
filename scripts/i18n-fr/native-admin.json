@@ -2,7 +2,7 @@
   "key": {
     "native.admin.title": "Administration de l’espace",
     "native.admin.offlineWrite": "Vous êtes hors ligne. Rien n’a été modifié.",
-    "native.admin.offlineRead": "Vous êtes hors ligne et cet élément n’a jamais été ouvert sur ce téléphone.",
+    "native.admin.offlineRead": "Vous êtes hors ligne et cet élément n’a jamais été ouvert sur cet appareil.",
     "native.admin.noRight": "Vous n’avez pas l’autorisation pour cela.",
     "native.admin.writeFailed": "Rien n’a été enregistré. Réessayez.",
     "native.admin.loadFailed": "Cet élément n’a pas pu être chargé.",

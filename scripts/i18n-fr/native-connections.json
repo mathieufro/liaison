@@ -2,7 +2,7 @@
   "key": {
     "native.connections.title": "Connexions et IA",
     "native.connections.offlineWrite": "Vous êtes hors ligne. Rien n’a été modifié.",
-    "native.connections.offlineRead": "Vous êtes hors ligne et cet élément n’a jamais été ouvert sur ce téléphone.",
+    "native.connections.offlineRead": "Vous êtes hors ligne et cet élément n’a jamais été ouvert sur cet appareil.",
     "native.connections.noRight": "Vous n’avez pas l’autorisation pour cela.",
     "native.connections.writeFailed": "Rien n’a été enregistré. Réessayez.",
     "native.connections.loadFailed": "Ceci n’a pas pu être chargé.",
@@ -21,7 +21,7 @@
     "native.connections.notSignedInYet": "Pas encore connecté. Terminez dans votre navigateur, puis revenez.",
     "native.connections.signInBrowser": "La connexion s’ouvre dans votre navigateur. Revenez ici une fois terminé.",
     "native.connections.waitingBrowser": "Terminez la connexion dans votre navigateur. Cette page se met à jour à votre retour.",
-    "native.connections.noBrowser": "Aucun navigateur n’a pu être ouvert sur ce téléphone.",
+    "native.connections.noBrowser": "Aucun navigateur n’a pu être ouvert sur cet appareil.",
     "native.connections.badUrl": "Saisissez l’adresse complète du serveur, commençant par https://.",
     "native.connections.fillRequired": "Renseignez d’abord ce dont le serveur a besoin.",
     "native.connections.fieldRequired": "{{field}} est obligatoire.",

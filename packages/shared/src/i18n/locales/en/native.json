@@ -264,7 +264,7 @@
       "start": "Confirm it's you to start this session",
       "allow": "Confirm it's you to allow this",
       "plan": "Confirm it's you to approve this plan",
-      "noScreenLock": "Set a screen lock on this phone to start sessions and approve their requests from it."
+      "noScreenLock": "Set a screen lock on this device to start sessions and approve their requests from it."
     },
     "startCheck": {
       "checking": "The answer did not arrive. Checking whether the session started…",
@@ -549,7 +549,7 @@
     "signInAgain": "Sign in to this server again to call.",
     "callsOff": "Calls are off on this server.",
     "couldNotConnect": "The call could not connect. Try again.",
-    "transcriptionOffFailedHere": "Transcription could not be switched off for everyone. This phone no longer transcribes. Try again."
+    "transcriptionOffFailedHere": "Transcription could not be switched off for everyone. This device no longer transcribes. Try again."
   },
   "calendar": {
     "accountsFailedTitle": "Calendar accounts could not be loaded",
@@ -825,20 +825,20 @@
   },
   "mail": {
     "actionFailed": "That did not work. Nothing was changed.",
-    "alarmBody": "This phone found mail that should be encrypted but is not, or mailbox keys it cannot verify. Your mail may have been exposed. Check your mailbox on the web or desktop app.",
+    "alarmBody": "This device found mail that should be encrypted but is not, or mailbox keys it cannot verify. Your mail may have been exposed. Check your mailbox on the web or desktop app.",
     "alarmTitle": "Your private mailbox needs your attention",
     "attach": "Attach a file",
     "attachmentFailed": "This attachment could not be opened, so nothing was saved.",
     "badAddress": "One of the addresses is not an email address.",
     "dismiss": "Dismiss",
-    "findingLedgerBroken": "This phone's own record of the mail it received has been altered.",
+    "findingLedgerBroken": "This device's own record of the mail it received has been altered.",
     "findingUnattested": "The mailbox keys listed by the server are not signed by your own key.",
     "findingUnopenable": "A message is encrypted to a key that is not yours.",
     "findingUnsealed": "A message arrived in your private mailbox without encryption.",
     "folders": "Choose a folder",
     "forward": "Forward",
     "jobsAttention": "Some mailbox work could not finish. Open the desktop or web app to see it.",
-    "jobsRunning": "Mailbox work is running on this phone. Keep the app open until it finishes.",
+    "jobsRunning": "Mailbox work is running on this device. Keep the app open until it finishes.",
     "jobsWaiting": "Mailbox work is waiting for you. It finishes on the desktop or web app, while your mailbox is unlocked there.",
     "loadFailed": "Your mail could not be loaded.",
     "lock": "Lock",
@@ -847,7 +847,7 @@
     "moveToTrash": "Move to Trash",
     "noAccount": "Connect a mailbox on the web or desktop app to send mail.",
     "noRecipient": "Add at least one recipient.",
-    "noUnlockMethod": "Nothing this phone can use unlocks this mailbox. Renew your mailbox password on the web or desktop app.",
+    "noUnlockMethod": "Nothing this device can use unlocks this mailbox. Renew your mailbox password on the web or desktop app.",
     "offlineWrite": "You are offline, so nothing was changed.",
     "olderMessages": "Show older messages",
     "removeFailed": "The file could not be removed from the message, so nothing was sent.",
@@ -860,14 +860,14 @@
     "sendFailed": "The message was not sent. Try again: it will not go out twice.",
     "sentBy": "Sent by {{name}}",
     "unlockWithPasskey": "Unlock with a passkey",
-    "unlockedLine": "Your mailbox is unlocked on this phone.",
-    "unopenable": "This message could not be opened on this phone.",
+    "unlockedLine": "Your mailbox is unlocked on this device.",
+    "unopenable": "This message could not be opened on this device.",
     "uploadFailed": "A file did not upload. Remove it, then attach it again.",
     "resetSetUpOnWeb": "After the reset, choose the new mailbox password; the mail then downloads again.",
-    "makeTransparentConfirm": "Make this mailbox transparent? This phone decrypts your mail and the server re-encrypts it with the mailbox's own key, so you and your agent read it without unlocking. Keep the app open until it finishes.",
-    "transparentNeedsUnlock": "Unlock your mailbox to continue: this phone decrypts your mail to re-encrypt it.",
-    "addPasskeyProof": "To add a passkey on this phone, type your mailbox password first.",
-    "passkeyAdded": "Passkey added. Next time this phone can open your mail without the password."
+    "makeTransparentConfirm": "Make this mailbox transparent? This device decrypts your mail and the server re-encrypts it with the mailbox's own key, so you and your agent read it without unlocking. Keep the app open until it finishes.",
+    "transparentNeedsUnlock": "Unlock your mailbox to continue: this device decrypts your mail to re-encrypt it.",
+    "addPasskeyProof": "To add a passkey on this device, type your mailbox password first.",
+    "passkeyAdded": "Passkey added. Next time this device can open your mail without the password."
   },
   "knowledge": {
     "createdCount_one": "{{count}} folder or page created.",
@@ -905,7 +905,7 @@
   "connections": {
     "title": "Connections and AI",
     "offlineWrite": "You are offline. Nothing was changed.",
-    "offlineRead": "You are offline and this was never opened on this phone.",
+    "offlineRead": "You are offline and this was never opened on this device.",
     "noRight": "You don’t have permission for that.",
     "writeFailed": "Nothing was saved. Try again.",
     "loadFailed": "This could not be loaded.",
@@ -924,7 +924,7 @@
     "notSignedInYet": "Not signed in yet. Finish in your browser, then come back.",
     "signInBrowser": "The sign-in opens in your browser. Come back here when it is done.",
     "waitingBrowser": "Finish signing in in your browser. This page updates when you come back.",
-    "noBrowser": "No browser could be opened on this phone.",
+    "noBrowser": "No browser could be opened on this device.",
     "badUrl": "Enter the server’s full address, starting with https://.",
     "fillRequired": "Fill in what the server needs first.",
     "fieldRequired": "{{field}} is required.",
@@ -951,7 +951,7 @@
   "admin": {
     "title": "Workspace admin",
     "offlineWrite": "You are offline. Nothing was changed.",
-    "offlineRead": "You are offline and this was never opened on this phone.",
+    "offlineRead": "You are offline and this was never opened on this device.",
     "noRight": "You don't have the permission for this.",
     "writeFailed": "It was not saved. Try again.",
     "loadFailed": "This could not be loaded.",

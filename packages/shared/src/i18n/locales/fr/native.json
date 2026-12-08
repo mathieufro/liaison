@@ -264,7 +264,7 @@
       "start": "Confirmez que c'est bien vous pour lancer cette session",
       "allow": "Confirmez que c'est bien vous pour autoriser ceci",
       "plan": "Confirmez que c'est bien vous pour approuver ce plan",
-      "noScreenLock": "Définissez un verrouillage d'écran sur ce téléphone pour y lancer des sessions et approuver leurs demandes."
+      "noScreenLock": "Définissez un verrouillage d'écran sur cet appareil pour y lancer des sessions et approuver leurs demandes."
     },
     "startCheck": {
       "checking": "La réponse n'est pas arrivée. Vérification du lancement de la session…",
@@ -549,7 +549,7 @@
     "signInAgain": "Reconnectez-vous à ce serveur pour appeler.",
     "callsOff": "Les appels sont désactivés sur ce serveur.",
     "couldNotConnect": "L'appel n'a pas pu se connecter. Réessayez.",
-    "transcriptionOffFailedHere": "La transcription n'a pas pu être désactivée pour tout le monde. Ce téléphone ne transcrit plus. Réessayez."
+    "transcriptionOffFailedHere": "La transcription n'a pas pu être désactivée pour tout le monde. Cet appareil ne transcrit plus. Réessayez."
   },
   "calendar": {
     "accountsFailedTitle": "Les comptes d'agenda n'ont pas pu être chargés",
@@ -825,20 +825,20 @@
   },
   "mail": {
     "actionFailed": "Cela n'a pas fonctionné. Rien n'a été modifié.",
-    "alarmBody": "Ce téléphone a trouvé du courrier qui devrait être chiffré mais ne l'est pas, ou des clés de boîte qu'il ne peut pas vérifier. Votre courrier a peut-être été exposé. Vérifiez votre boîte sur le web ou l'application de bureau.",
+    "alarmBody": "Cet appareil a trouvé du courrier qui devrait être chiffré mais ne l'est pas, ou des clés de boîte qu'il ne peut pas vérifier. Votre courrier a peut-être été exposé. Vérifiez votre boîte sur le web ou l'application de bureau.",
     "alarmTitle": "Votre boîte privée demande votre attention",
     "attach": "Joindre un fichier",
     "attachmentFailed": "Cette pièce jointe n'a pas pu être ouverte, rien n'a été enregistré.",
     "badAddress": "Une des adresses n'est pas une adresse e-mail.",
     "dismiss": "Fermer",
-    "findingLedgerBroken": "Le registre que ce téléphone tient du courrier reçu a été modifié.",
+    "findingLedgerBroken": "Le registre que cet appareil tient du courrier reçu a été modifié.",
     "findingUnattested": "Les clés de boîte listées par le serveur ne sont pas signées par votre propre clé.",
     "findingUnopenable": "Un message est chiffré pour une clé qui n'est pas la vôtre.",
     "findingUnsealed": "Un message est arrivé dans votre boîte privée sans chiffrement.",
     "folders": "Choisir un dossier",
     "forward": "Transférer",
     "jobsAttention": "Une partie du travail de la boîte n'a pas pu se terminer. Ouvrez l'application de bureau ou le web pour la voir.",
-    "jobsRunning": "Du travail de la boîte est en cours sur ce téléphone. Gardez l'application ouverte jusqu'à la fin.",
+    "jobsRunning": "Du travail de la boîte est en cours sur cet appareil. Gardez l'application ouverte jusqu'à la fin.",
     "jobsWaiting": "Du travail de la boîte vous attend. Il se termine sur l'application de bureau ou le web, quand votre boîte y est déverrouillée.",
     "loadFailed": "Votre courrier n'a pas pu être chargé.",
     "lock": "Verrouiller",
@@ -847,7 +847,7 @@
     "moveToTrash": "Mettre à la corbeille",
     "noAccount": "Connectez une boîte sur le web ou l'application de bureau pour envoyer du courrier.",
     "noRecipient": "Ajoutez au moins un destinataire.",
-    "noUnlockMethod": "Rien de ce que ce téléphone peut utiliser ne déverrouille cette boîte. Renouvelez le mot de passe de votre boîte sur le web ou l'application de bureau.",
+    "noUnlockMethod": "Rien de ce que cet appareil peut utiliser ne déverrouille cette boîte. Renouvelez le mot de passe de votre boîte sur le web ou l'application de bureau.",
     "offlineWrite": "Vous êtes hors ligne, rien n'a été modifié.",
     "olderMessages": "Afficher les messages plus anciens",
     "removeFailed": "Le fichier n'a pas pu être retiré du message, rien n'a été envoyé.",
@@ -860,14 +860,14 @@
     "sendFailed": "Le message n'a pas été envoyé. Réessayez : il ne partira pas deux fois.",
     "sentBy": "Envoyé par {{name}}",
     "unlockWithPasskey": "Déverrouiller avec une clé d'accès",
-    "unlockedLine": "Votre boîte est déverrouillée sur ce téléphone.",
-    "unopenable": "Ce message n'a pas pu être ouvert sur ce téléphone.",
+    "unlockedLine": "Votre boîte est déverrouillée sur cet appareil.",
+    "unopenable": "Ce message n'a pas pu être ouvert sur cet appareil.",
     "uploadFailed": "Un fichier n'a pas été envoyé. Retirez-le, puis joignez-le à nouveau.",
     "resetSetUpOnWeb": "Après la réinitialisation, choisissez le nouveau mot de passe de la boîte ; le courrier se télécharge alors à nouveau.",
-    "makeTransparentConfirm": "Rendre cette boîte transparente ? Ce téléphone déchiffre votre courrier et le serveur le chiffre à nouveau avec la clé propre à la boîte, pour que vous et votre agent le lisiez sans déverrouiller. Gardez l'app ouverte jusqu'à la fin.",
-    "transparentNeedsUnlock": "Déverrouillez votre boîte pour continuer : ce téléphone déchiffre votre courrier pour le chiffrer à nouveau.",
-    "addPasskeyProof": "Pour ajouter une clé d'accès sur ce téléphone, saisissez d'abord le mot de passe de votre boîte.",
-    "passkeyAdded": "Clé d'accès ajoutée. La prochaine fois, ce téléphone pourra ouvrir votre courrier sans le mot de passe."
+    "makeTransparentConfirm": "Rendre cette boîte transparente ? Cet appareil déchiffre votre courrier et le serveur le chiffre à nouveau avec la clé propre à la boîte, pour que vous et votre agent le lisiez sans déverrouiller. Gardez l'app ouverte jusqu'à la fin.",
+    "transparentNeedsUnlock": "Déverrouillez votre boîte pour continuer : cet appareil déchiffre votre courrier pour le chiffrer à nouveau.",
+    "addPasskeyProof": "Pour ajouter une clé d'accès sur cet appareil, saisissez d'abord le mot de passe de votre boîte.",
+    "passkeyAdded": "Clé d'accès ajoutée. La prochaine fois, cet appareil pourra ouvrir votre courrier sans le mot de passe."
   },
   "knowledge": {
     "createdCount_one": "{{count}} dossier ou page créé.",
@@ -905,7 +905,7 @@
   "connections": {
     "title": "Connexions et IA",
     "offlineWrite": "Vous êtes hors ligne. Rien n’a été modifié.",
-    "offlineRead": "Vous êtes hors ligne et cet élément n’a jamais été ouvert sur ce téléphone.",
+    "offlineRead": "Vous êtes hors ligne et cet élément n’a jamais été ouvert sur cet appareil.",
     "noRight": "Vous n’avez pas l’autorisation pour cela.",
     "writeFailed": "Rien n’a été enregistré. Réessayez.",
     "loadFailed": "Ceci n’a pas pu être chargé.",
@@ -924,7 +924,7 @@
     "notSignedInYet": "Pas encore connecté. Terminez dans votre navigateur, puis revenez.",
     "signInBrowser": "La connexion s’ouvre dans votre navigateur. Revenez ici une fois terminé.",
     "waitingBrowser": "Terminez la connexion dans votre navigateur. Cette page se met à jour à votre retour.",
-    "noBrowser": "Aucun navigateur n’a pu être ouvert sur ce téléphone.",
+    "noBrowser": "Aucun navigateur n’a pu être ouvert sur cet appareil.",
     "badUrl": "Saisissez l’adresse complète du serveur, commençant par https://.",
     "fillRequired": "Renseignez d’abord ce dont le serveur a besoin.",
     "fieldRequired": "{{field}} est obligatoire.",
@@ -951,7 +951,7 @@
   "admin": {
     "title": "Administration de l’espace",
     "offlineWrite": "Vous êtes hors ligne. Rien n’a été modifié.",
-    "offlineRead": "Vous êtes hors ligne et cet élément n’a jamais été ouvert sur ce téléphone.",
+    "offlineRead": "Vous êtes hors ligne et cet élément n’a jamais été ouvert sur cet appareil.",
     "noRight": "Vous n’avez pas l’autorisation pour cela.",
     "writeFailed": "Rien n’a été enregistré. Réessayez.",
     "loadFailed": "Cet élément n’a pas pu être chargé.",
