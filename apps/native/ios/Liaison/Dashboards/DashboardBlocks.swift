@@ -51,14 +51,19 @@ struct BlockCard: View {
     let actions: BlockActions
     var editable: AnyView?
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            // At the accessibility sizes the own period goes under the title: beside it, the title
+            // broke mid-word ("In-voiced").
             HStack(alignment: .firstTextBaseline) {
                 Text(verbatim: block.title).font(.subheadline.weight(.semibold))
                 Spacer()
-                if let period = slot.view?.info.ownPeriod { Text(verbatim: Self.periodText(period)).font(.caption2).foregroundStyle(.secondary) }
+                if !typeSize.isAccessibilitySize, let period = slot.view?.info.ownPeriod { periodLabel(period) }
                 if editable == nil { menu }
             }
+            if typeSize.isAccessibilitySize, let period = slot.view?.info.ownPeriod { periodLabel(period) }
             if let editable {
                 editable
             } else if let view = slot.view, let failure = view.failure {
@@ -75,6 +80,10 @@ struct BlockCard: View {
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(DashIds.block(block.id))
+    }
+
+    private func periodLabel(_ period: OwnPeriod) -> some View {
+        Text(verbatim: Self.periodText(period)).font(.caption2).foregroundStyle(.secondary)
     }
 
     private var menu: some View {

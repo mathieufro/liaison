@@ -293,26 +293,16 @@ struct BoardView: View {
         let lanes = model.lanes
         VStack(spacing: 0) {
             if !wide && lanes.count > 1 { statusPicker(lanes) }
-            // Each lane is as tall as the board below the header. Measured here rather than with
-            // `containerRelativeFrame(.vertical)`: beside a list (iPad) that container is the
-            // whole split column, and the lanes were drawn a header's height lower than their
-            // frames, under a band of empty board.
-            GeometryReader { board in
-                ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: wide ? 12 : 0) {
-                        ForEach(lanes) { lane in
-                            LaneView(model: model, lane: lane, wide: wide)
-                                .containerRelativeFrame(.horizontal) { length, _ in wide ? min(320, length) : length }
-                                .frame(height: board.size.height)
-                                .id(lane.id)
-                        }
-                    }
-                    .scrollTargetLayout()
-                    .padding(.horizontal, wide ? 12 : 0)
-                }
-                .scrollPosition(id: $shown)
-                .scrollTargetBehavior(.viewAligned)
-                .scrollIndicators(.hidden)
+            if wide {
+                // Each lane is as tall as the board below the header. Measured here rather than with
+                // `containerRelativeFrame(.vertical)`: beside a list (iPad) that container is the
+                // whole split column, and the lanes were drawn a header's height lower than their
+                // frames, under a band of empty board.
+                GeometryReader { board in lanesScroll(lanes) { $0.frame(height: board.size.height) } }
+            } else {
+                // The phone: one full-screen lane at a time. A GeometryReader here drew over the
+                // status picker above it (the chips laid out but never shown: a blank band).
+                lanesScroll(lanes) { $0.containerRelativeFrame(.vertical) }
             }
         }
         .background(LiaisonColor.screenBackground)
@@ -320,6 +310,23 @@ struct BoardView: View {
         .accessibilityIdentifier("project-board")
         .onAppear { shown = BoardView.openingLane(lanes, wide: wide, shown: shown) }
         .onChange(of: lanes.map(\.tasks.count)) { _, _ in shown = BoardView.openingLane(model.lanes, wide: wide, shown: shown) }
+    }
+
+    private func lanesScroll<Sized: View>(_ lanes: [BoardLane], height: @escaping (AnyView) -> Sized) -> some View {
+        ScrollView(.horizontal) {
+            LazyHStack(alignment: .top, spacing: wide ? 12 : 0) {
+                ForEach(lanes) { lane in
+                    height(AnyView(LaneView(model: model, lane: lane, wide: wide)
+                        .containerRelativeFrame(.horizontal) { length, _ in wide ? min(320, length) : length }))
+                        .id(lane.id)
+                }
+            }
+            .scrollTargetLayout()
+            .padding(.horizontal, wide ? 12 : 0)
+        }
+        .scrollPosition(id: $shown)
+        .scrollTargetBehavior(.viewAligned)
+        .scrollIndicators(.hidden)
     }
 
     /// The phone opens on the first lane that holds work: a board whose first status is empty
