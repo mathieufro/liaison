@@ -9,7 +9,7 @@
     <application
         android:name=".perf.PerfApplication"
         android:networkSecurityConfig="@xml/perf_network"
-        tools:replace="android:name">
+        tools:replace="android:name,android:networkSecurityConfig">
         <profileable
             android:shell="true"
             tools:targetApi="29" />

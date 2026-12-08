@@ -66,6 +66,9 @@ kotlin {
         jvmMain.dependencies {
             implementation(libs.tink.android)
             implementation(libs.ktor.client.okhttp)
+            // The same OkHttp as on the phone (androidMain): the benchmark build's tested-APK
+            // graph reaches this variant beside :calls' strict pin, and two versions cannot meet.
+            implementation(libs.okhttp.get().module.toString()) { version { strictly(libs.versions.okhttp.get()) } }
             // The JVM target runs the tests: an in-memory SQLite (JDBC) driver for the cache.
             implementation(libs.sqldelight.sqlite.driver)
         }
