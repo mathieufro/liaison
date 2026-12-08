@@ -61,7 +61,8 @@ class TicketsUiTest {
     fun anAttachmentCanBeSavedToTheDevice() {
         val saved = mutableListOf<String>()
         ticket(TicketSamples.DETAIL, TicketActions(files = TicketFileActions(save = { saved += it.id })))
-        compose.onNodeWithTag("${TicketTags.attachment("f1")}.save").performScrollTo().performClick()
+        compose.onNodeWithTag(TicketTags.STREAM).performScrollToNode(hasTestTag("${TicketTags.attachment("f1")}.save"))
+        compose.onNodeWithTag("${TicketTags.attachment("f1")}.save").performClick()
         assertEquals(listOf("f1"), saved)
     }
 
