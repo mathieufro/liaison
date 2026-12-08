@@ -248,6 +248,20 @@ describe("received invoice tab (rendered)", () => {
     expect(screen.queryByTestId("received-more")).toBeNull()
   })
 
+  it("at phone width the row's number, dates and amounts keep one line (the table scrolls sideways)", async () => {
+    listAnswer = () => ({
+      status: "ok",
+      items: [item(1)],
+      has_more: false,
+      last_refreshed_at: null,
+    })
+    render(() => <InvoicingReceived />)
+    const row = await screen.findByTestId("received-row-r1")
+    const cells = Array.from(row.querySelectorAll("td"))
+    // Supplier (0) and status (5) are words and may wrap; every other cell is one value.
+    for (const i of [1, 2, 3, 4, 6]) expect(cells[i]?.className).toContain("whitespace-nowrap")
+  })
+
   it("a reader without the permission to act sees no Refresh, Refuse or Dispute, and why", async () => {
     listAnswer = () => ({
       status: "ok",

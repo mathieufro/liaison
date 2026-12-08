@@ -234,12 +234,14 @@ export const InvoicingReceived: Component<{ entityId?: string }> = () => {
                           </div>
                         </Show>
                       </td>
-                      <td class="py-2 pr-3 text-text-secondary">{r.number}</td>
-                      <td class="py-2 pr-3 font-mono tabular-nums text-text-secondary">
+                      <td class="whitespace-nowrap py-2 pr-3 text-text-secondary">{r.number}</td>
+                      <td class="whitespace-nowrap py-2 pr-3 font-mono tabular-nums text-text-secondary">
                         {r.issued}
                       </td>
-                      <td class="py-2 pr-3 font-mono tabular-nums text-text-secondary">{r.due}</td>
-                      <td class="py-2 pr-3 text-right font-mono tabular-nums text-text">
+                      <td class="whitespace-nowrap py-2 pr-3 font-mono tabular-nums text-text-secondary">
+                        {r.due}
+                      </td>
+                      <td class="whitespace-nowrap py-2 pr-3 text-right font-mono tabular-nums text-text">
                         {r.total}
                         <span class="ml-1 text-text-tertiary">{r.currency}</span>
                       </td>
@@ -249,7 +251,9 @@ export const InvoicingReceived: Component<{ entityId?: string }> = () => {
                       >
                         {r.status}
                       </td>
-                      <td class="py-2 font-mono tabular-nums text-text-tertiary">{r.received}</td>
+                      <td class="whitespace-nowrap py-2 font-mono tabular-nums text-text-tertiary">
+                        {r.received}
+                      </td>
                     </tr>
                   )}
                 </For>
