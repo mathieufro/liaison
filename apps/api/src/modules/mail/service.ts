@@ -2133,25 +2133,31 @@ export async function sendDraft(
   if (outgoing.record) await recordCommercialSendAfterSend(outgoing.record)
 
   // Reparent any draft-staged attachments onto the new mail message before
-  // deleting the draft (otherwise the file rows would lose their parent).
+  // deleting the draft (otherwise the file rows would lose their parent and
+  // the sent message would list no attachment). The sent message was written
+  // through a privileged client (sendReply/sendCompose), so it is found the
+  // same way: under the caller's RLS a reply in a shared mailbox's
+  // conversation did not match and its files stayed on the deleted draft.
   // The UPDATE is gated by an EXISTS subquery on `drafts.created_by` so a
   // caller invoking `sendDraft` with another user's draftId cannot move that
   // user's staged files into a message they create.
   if (result.messageId) {
     const { schemaRef } = await import("~/db/schema-ref")
     const KS = drizzleSql.raw(schemaRef("kernel"))
-    const mailMsgRows = extractRows<{ id: string }>(
-      await db.execute(drizzleSql`
+    await withPrivilegedDb(params.orgId, "mail-reparent-draft-files", async (tx) => {
+      const mailMsgRows = extractRows<{ id: string }>(
+        await tx.execute(drizzleSql`
         SELECT id::text AS id FROM ${msgTable()}
         WHERE external_message_id = ${result.messageId}
           AND org_id = ${params.orgId}
+          AND account_id = ${draft.account_id}
         ORDER BY sent_at DESC NULLS LAST
         LIMIT 1
       `),
-    )
-    const sentMessageId = mailMsgRows[0]?.id
-    if (sentMessageId) {
-      await db.execute(drizzleSql`
+      )
+      const sentMessageId = mailMsgRows[0]?.id
+      if (sentMessageId) {
+        await tx.execute(drizzleSql`
         UPDATE ${KS}.files
         SET app = 'mail', entity_type = 'message', entity_id = ${sentMessageId}
         WHERE org_id = ${params.orgId}
@@ -2164,7 +2170,8 @@ export async function sendDraft(
               AND d.created_by = ${params.userId}
           )
       `)
-    }
+      }
+    })
   }
 
   // Delete draft only after send succeeds and attachments are reparented.

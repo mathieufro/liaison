@@ -16,6 +16,27 @@
 			</array>
 		</dict>
 	</array>
+	<!-- Files from other apps: the share sheet's "Liaison" (Files, Photos, Mail attachments)
+	     and "Open in" hand the app a copy in its Inbox; Chats then asks which conversation
+	     it goes to (Shared/SharedIn.swift). Alternate: the app never claims to be a type's viewer. -->
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>File</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.content</string>
+				<string>public.data</string>
+			</array>
+		</dict>
+	</array>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<false/>
 	<!-- Calls: PushKit VoIP rings reported to CallKit, and the call's audio while the app is
 	     in the background or the phone is locked (LiaisonCalls). -->
 	<key>UIBackgroundModes</key>

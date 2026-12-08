@@ -54,6 +54,10 @@ struct ChatsScreen: View {
             }
         }
         .listStyle(.plain)
+        .safeAreaInset(edge: .top) {
+            let waiting = SharedInbox.shared.pending.count
+            if waiting > 0 { SharedInBanner(count: waiting) { SharedInbox.shared.cancel() } }
+        }
         .accessibilityIdentifier("threads-list")
         .overlay { placeholder(state, sections: sections) }
         .searchable(text: $query, prompt: Text("kernel.searchThreads"))

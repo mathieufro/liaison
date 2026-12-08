@@ -55,7 +55,14 @@ struct LiaisonApp: App {
                 }
                 AppEnvironment.applyLaunchState(model)
             }
-            .onOpenURL { url in model.open(link: url.absoluteString) }
+            .onOpenURL { url in
+                // A file from another app (share sheet, "Open in"): Chats, to pick its conversation.
+                if url.isFileURL {
+                    if SharedInbox.shared.receive(url) { model.showChats() }
+                } else {
+                    model.open(link: url.absoluteString)
+                }
+            }
             .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
                 if let url = activity.webpageURL { model.open(link: url.absoluteString) }
             }

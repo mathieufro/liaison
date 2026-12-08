@@ -456,6 +456,8 @@ class AppModel(
             env.registry.remove(ws.server)
             env.attachments?.clearServer(ws.server.origin)
             env.addons?.clearServer(ws.server.origin)
+            // A share still waiting for a conversation never reaches the next person to sign in.
+            sh.liaison.mobile.threads.SharedInbox.cancel()
             forgetNotices(ws.server)
             push.afterSignOut(ws.server)
             ws.forget()
@@ -790,6 +792,11 @@ class AppModel(
         }
         // Not signed in yet: the destination waits for the sign-in.
         _navigation.value = result
+    }
+
+    /** Chats, at its list (a share from another app waits there for a conversation). */
+    fun showChats() {
+        _navigation.value = RouteResult.Open(server = null, destination = Destination.ThreadsList, backStack = listOf(Destination.ThreadsList))
     }
 
     fun consumeNavigation() {

@@ -111,6 +111,8 @@ fun ChatsScreen(
     onNewChannel: () -> Unit,
     onArchived: () -> Unit,
     toasts: SnackbarHostState = remember { SnackbarHostState() },
+    /** Above the list: a share from another app waiting for a conversation. */
+    banner: (@Composable () -> Unit)? = null,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var expand by rememberSaveable { mutableStateOf(false) }
@@ -140,6 +142,7 @@ fun ChatsScreen(
     ) { insets ->
         Column(Modifier.fillMaxSize().padding(insets)) {
             if (offline) OfflineBanner(Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            banner?.invoke()
             SearchField(query, { query = it })
             PullToRefreshBox(isRefreshing = threads.loading && items != null, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
                 when {

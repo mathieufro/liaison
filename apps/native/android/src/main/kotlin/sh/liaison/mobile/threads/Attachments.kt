@@ -9,21 +9,32 @@ import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.provider.Settings
 import android.util.LruCache
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import sh.liaison.mobile.R
+import sh.liaison.mobile.designsystem.LiaisonAlertDialog
 
 /** Loads an image attachment for the conversation (tests provide their own). */
 fun interface AttachmentImages {
@@ -202,7 +213,13 @@ fun rememberAttachLaunchers(onPicked: (Uri) -> Unit, onCameraShot: (File) -> Uni
         pending[0] = file
         shot.launch(uri)
     }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) takeShot() }
+    // A refusal is said, with the way to undo it: after "Don't allow" twice the system no
+    // longer asks, and the button would otherwise do nothing at all.
+    var cameraOff by remember { mutableStateOf(false) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) takeShot() else cameraOff = true
+    }
+    if (cameraOff) CameraOffDialog(onDismiss = { cameraOff = false })
     return remember(photo, doc, shot, permission) {
         AttachLaunchers(
             camera = { if (AttachmentFiles.cameraPermissionNeeded(context)) permission.launch(Manifest.permission.CAMERA) else takeShot() },
@@ -210,6 +227,29 @@ fun rememberAttachLaunchers(onPicked: (Uri) -> Unit, onCameraShot: (File) -> Uni
             files = { doc.launch(arrayOf("*/*")) },
         )
     }
+}
+
+/** The camera was refused: why the shot did not start, and the app's settings to allow it. */
+@Composable
+private fun CameraOffDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    LiaisonAlertDialog(
+        onDismissRequest = onDismiss,
+        text = { Text(stringResource(R.string.native_conversation_cameraOff)) },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onDismiss()
+                    context.startActivity(
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                },
+                modifier = Modifier.testTag(ThreadTags.CAMERA_OFF_SETTINGS),
+            ) { Text(stringResource(R.string.native_settings_openSystemSettings)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.native_kit_dismiss)) } },
+        modifier = Modifier.testTag(ThreadTags.CAMERA_OFF),
+    )
 }
 
 /** The quick reactions (web DEFAULT_FAVORITE_EMOJI) and the full picker's set. */

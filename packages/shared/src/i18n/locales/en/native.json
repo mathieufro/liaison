@@ -243,7 +243,8 @@
     "showChats": "Archived threads and more",
     "details": "Details",
     "mentionSuggestions": "People and agents to mention",
-    "attachmentTooLarge": "larger than {{limit}} MB"
+    "attachmentTooLarge": "larger than {{limit}} MB",
+    "cameraOff": "Camera access is off for Liaison. Turn it on in Settings > Apps > Liaison > Permissions."
   },
   "search": {
     "clear": "Clear search",
@@ -1097,5 +1098,10 @@
     "open": "Discussion",
     "notVisible": "This record's discussion could not be opened: it is gone or you cannot see it.",
     "notDeclared": "This kind of record has no discussion."
+  },
+  "shareIn": {
+    "pickFiles_one": "Pick a conversation to send {{count}} file to",
+    "pickFiles_other": "Pick a conversation to send {{count}} files to",
+    "pickText": "Pick a conversation to send the shared text to"
   }
 }

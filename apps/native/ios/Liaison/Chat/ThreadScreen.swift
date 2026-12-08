@@ -350,6 +350,11 @@ struct ThreadScreen: View {
                 focus: $composerFocused,
                 assist: assist)
                 .task {
+                    // Files shared from another app (Chats' banner) land in the first conversation opened after.
+                    for file in SharedInbox.shared.take() {
+                        model.composer.attach(fileAt: file.url, filename: file.filename)
+                        SharedInbox.shared.discard(file)
+                    }
                     guard assist == nil else { return }
                     let composer = model.composer
                     assist = app.makeAssist(getText: { composer.text }, setText: { composer.text = $0 })

@@ -46,6 +46,18 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- The system share sheet: files, photos and text from another app go to a
+                 conversation the person picks (threads/SharedIn.kt reads them on arrival). -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
             <!-- liaison://thread|session|attention|connect: the core Router decides, fail closed. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

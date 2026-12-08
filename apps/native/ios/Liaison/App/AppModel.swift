@@ -405,6 +405,8 @@ final class AppModel {
         await client.signOut()
         // The server's add-on bundles and any shown file copy go with the session.
         AppHostFiles.clearServer(client.address.origin)
+        // Shared files still waiting for a conversation never reach the next person to sign in.
+        SharedInbox.shared.cancel()
         await push.didSignOut(of: client.address, remaining: signedInServers.count)
         leaveToSignIn()
         // The session's agent client goes: its live turns, its decision queue.
@@ -625,6 +627,12 @@ final class AppModel {
         case .confirmServer(let target, let known, let then):
             pendingServerSwitch = PendingServerSwitch(target: target, known: known, then: then)
         }
+    }
+
+    /// Chats at its list: shared files wait there for a conversation (signed out: the banner waits for the sign-in).
+    func showChats() {
+        guard phase == .signedIn else { return }
+        show(tab: .threads, path: [])
     }
 
     private func show(tab: AppTab, path: [AppDestination]) {

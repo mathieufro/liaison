@@ -1,0 +1,8 @@
+{
+  "key": {
+    "native.shareIn.pickFiles_one": "Choisissez une conversation où envoyer {{count}} fichier",
+    "native.shareIn.pickFiles_other": "Choisissez une conversation où envoyer {{count}} fichiers",
+    "native.shareIn.pickText": "Choisissez une conversation où envoyer le texte partagé",
+    "native.conversation.cameraOff": "L'accès à l'appareil photo est désactivé pour Liaison. Activez-le dans Paramètres > Applications > Liaison > Autorisations."
+  }
+}

@@ -243,7 +243,8 @@
     "showChats": "Conversations archivées et plus",
     "details": "Détails",
     "mentionSuggestions": "Personnes et agents à mentionner",
-    "attachmentTooLarge": "plus de {{limit}} Mo"
+    "attachmentTooLarge": "plus de {{limit}} Mo",
+    "cameraOff": "L'accès à l'appareil photo est désactivé pour Liaison. Activez-le dans Paramètres > Applications > Liaison > Autorisations."
   },
   "search": {
     "clear": "Effacer la recherche",
@@ -1097,5 +1098,10 @@
     "open": "Discussion",
     "notVisible": "La discussion de cette fiche n'a pas pu s'ouvrir : elle n'existe plus ou vous ne pouvez pas la voir.",
     "notDeclared": "Ce type de fiche n'a pas de discussion."
+  },
+  "shareIn": {
+    "pickFiles_one": "Choisissez une conversation où envoyer {{count}} fichier",
+    "pickFiles_other": "Choisissez une conversation où envoyer {{count}} fichiers",
+    "pickText": "Choisissez une conversation où envoyer le texte partagé"
   }
 }
