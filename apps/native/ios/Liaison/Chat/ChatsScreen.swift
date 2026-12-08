@@ -224,11 +224,7 @@ struct ChatRowView: View {
     private func leading(kind: ConversationKind, name: String) -> some View {
         switch kind {
         case .channel:
-            Image(systemName: "number")
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(LiaisonColor.accent)
-                .frame(width: 40, height: 40)
-                .background(LiaisonColor.accentWash, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            ChannelGlyph()
         case .agentDM:
             Avatar(name: name, isAgent: true, baseSize: 40)
         case .peopleDM:
@@ -261,5 +257,21 @@ struct ChatRowView: View {
         .fixedSize()
         .accessibilityLabel(Text(verbatim: mentioned ? "@ " + count : count))
         .accessibilityIdentifier("thread-\(row.id)-unread")
+    }
+}
+
+/// A channel's "#" tile. On the selected row (iPad split, accent fill) it turns light: in the
+/// accent on the accent wash it vanished into the selection.
+private struct ChannelGlyph: View {
+    @Environment(\.backgroundProminence) private var prominence
+
+    var body: some View {
+        let selected = prominence == .increased
+        Image(systemName: "number")
+            .font(.title3.weight(.semibold))
+            .foregroundStyle(selected ? AnyShapeStyle(.white) : AnyShapeStyle(LiaisonColor.accent))
+            .frame(width: 40, height: 40)
+            .background(selected ? AnyShapeStyle(.white.opacity(0.18)) : AnyShapeStyle(LiaisonColor.accentWash),
+                        in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }

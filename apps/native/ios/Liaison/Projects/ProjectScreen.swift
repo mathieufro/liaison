@@ -288,31 +288,23 @@ struct BoardView: View {
     let wide: Bool
     /// The phone's lane on screen (the status picker and the swipe share it).
     @State private var shown: String?
+    /// The chip the picker keeps in view (follows `shown`; its own, so scrolling the chips never moves the lane).
+    @State private var chip: String?
 
     var body: some View {
         let lanes = model.lanes
         VStack(spacing: 0) {
             if !wide && lanes.count > 1 { statusPicker(lanes) }
-            // Each lane is as tall as the board below the header. Measured here rather than with
-            // `containerRelativeFrame(.vertical)`: beside a list (iPad) that container is the
-            // whole split column, and the lanes were drawn a header's height lower than their
-            // frames, under a band of empty board.
-            GeometryReader { board in
-                ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: wide ? 12 : 0) {
-                        ForEach(lanes) { lane in
-                            LaneView(model: model, lane: lane, wide: wide)
-                                .containerRelativeFrame(.horizontal) { length, _ in wide ? min(320, length) : length }
-                                .frame(height: board.size.height)
-                                .id(lane.id)
-                        }
-                    }
-                    .scrollTargetLayout()
-                    .padding(.horizontal, wide ? 12 : 0)
-                }
-                .scrollPosition(id: $shown)
-                .scrollTargetBehavior(.viewAligned)
-                .scrollIndicators(.hidden)
+            if wide {
+                // Each lane is as tall as the board below the header. Measured here rather than with
+                // `containerRelativeFrame(.vertical)`: beside a list (iPad) that container is the
+                // whole split column, and the lanes were drawn a header's height lower than their
+                // frames, under a band of empty board.
+                GeometryReader { board in lanesScroll(lanes) { $0.frame(height: board.size.height) } }
+            } else {
+                // The phone: one full-screen lane at a time, sized by its scroll view. A GeometryReader
+                // here (the iPad's measure) left the status picker above it laid out but not drawn.
+                lanesScroll(lanes) { $0.containerRelativeFrame(.vertical) }
             }
         }
         .background(LiaisonColor.screenBackground)
@@ -320,6 +312,23 @@ struct BoardView: View {
         .accessibilityIdentifier("project-board")
         .onAppear { shown = BoardView.openingLane(lanes, wide: wide, shown: shown) }
         .onChange(of: lanes.map(\.tasks.count)) { _, _ in shown = BoardView.openingLane(model.lanes, wide: wide, shown: shown) }
+    }
+
+    private func lanesScroll<Sized: View>(_ lanes: [BoardLane], height: @escaping (AnyView) -> Sized) -> some View {
+        ScrollView(.horizontal) {
+            LazyHStack(alignment: .top, spacing: wide ? 12 : 0) {
+                ForEach(lanes) { lane in
+                    height(AnyView(LaneView(model: model, lane: lane, wide: wide)
+                        .containerRelativeFrame(.horizontal) { length, _ in wide ? min(320, length) : length }))
+                        .id(lane.id)
+                }
+            }
+            .scrollTargetLayout()
+            .padding(.horizontal, wide ? 12 : 0)
+        }
+        .scrollPosition(id: $shown)
+        .scrollTargetBehavior(.viewAligned)
+        .scrollIndicators(.hidden)
     }
 
     /// The phone opens on the first lane that holds work: a board whose first status is empty
@@ -330,9 +339,11 @@ struct BoardView: View {
     }
 
     /// The phone's status picker: one chip per lane with its count; swiping moves it too.
+    /// It follows the lane on screen through its own horizontal scroll position: a
+    /// `ScrollViewReader.scrollTo(_:anchor: .center)` also centred the chips vertically in a scroll
+    /// view that reaches up under the header, and hid them there (a blank band, now and then).
     private func statusPicker(_ lanes: [BoardLane]) -> some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal) {
+        ScrollView(.horizontal) {
                 HStack(spacing: 8) {
                     ForEach(lanes) { lane in
                         let selected = (shown ?? lanes.first?.id) == lane.id
@@ -349,13 +360,14 @@ struct BoardView: View {
                         .accessibilityIdentifier("lane-pick.\(lane.status.label)")
                     }
                 }
+                .scrollTargetLayout()
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
-            }
-            .scrollIndicators(.hidden)
-            .fixedSize(horizontal: false, vertical: true)
-            .onChange(of: shown) { _, id in if let id { withAnimation { proxy.scrollTo(id, anchor: .center) } } }
         }
+        .scrollIndicators(.hidden)
+        .scrollPosition(id: $chip, anchor: .center)
+        .fixedSize(horizontal: false, vertical: true)
+        .onChange(of: shown) { _, id in withAnimation { chip = id } }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("project-status-picker")
     }

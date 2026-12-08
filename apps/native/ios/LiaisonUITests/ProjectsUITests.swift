@@ -46,6 +46,35 @@ final class ProjectsUITests: XCTestCase {
         XCTAssertTrue(element(app, "project-layout").waitForExistence(timeout: 5), "the project's board opens")
     }
 
+    /// The phone's status picker is drawn, not only laid out: each chip's pixels are not one colour
+    /// (a band of empty board where the chips should be read as a board without lanes).
+    func testThePhoneStatusPickerIsDrawn() {
+        let app = launch()
+        openProject(app)
+        guard oneLane(app) else { return }
+        let chip = element(app, "lane-pick.Todo")
+        XCTAssertTrue(chip.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1.5)
+        save("board-picker-\(isPad ? "ipad" : "iphone")")
+        XCTAssertFalse(Self.isOneColour(chip.screenshot().image), "the Todo chip is drawn")
+    }
+
+    /// Whether every pixel of `image` is the same colour (within a small tolerance).
+    static func isOneColour(_ image: UIImage) -> Bool {
+        guard let cg = image.cgImage else { return true }
+        let w = cg.width, h = cg.height
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        guard let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return true }
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+        let (r0, g0, b0) = (Int(px[0]), Int(px[1]), Int(px[2]))
+        for i in stride(from: 0, to: px.count, by: 4) where abs(Int(px[i]) - r0) + abs(Int(px[i + 1]) - g0) + abs(Int(px[i + 2]) - b0) > 24 {
+            return false
+        }
+        return true
+    }
+
     func testBoardThenATaskAndBack() {
         let app = launch()
         openProject(app)
