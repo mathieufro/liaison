@@ -288,6 +288,8 @@ struct BoardView: View {
     let wide: Bool
     /// The phone's lane on screen (the status picker and the swipe share it).
     @State private var shown: String?
+    /// The chip the picker keeps in view (follows `shown`; its own, so scrolling the chips never moves the lane).
+    @State private var chip: String?
 
     var body: some View {
         let lanes = model.lanes
@@ -300,8 +302,8 @@ struct BoardView: View {
                 // frames, under a band of empty board.
                 GeometryReader { board in lanesScroll(lanes) { $0.frame(height: board.size.height) } }
             } else {
-                // The phone: one full-screen lane at a time. A GeometryReader here drew over the
-                // status picker above it (the chips laid out but never shown: a blank band).
+                // The phone: one full-screen lane at a time, sized by its scroll view. A GeometryReader
+                // here (the iPad's measure) left the status picker above it laid out but not drawn.
                 lanesScroll(lanes) { $0.containerRelativeFrame(.vertical) }
             }
         }
@@ -337,9 +339,11 @@ struct BoardView: View {
     }
 
     /// The phone's status picker: one chip per lane with its count; swiping moves it too.
+    /// It follows the lane on screen through its own horizontal scroll position: a
+    /// `ScrollViewReader.scrollTo(_:anchor: .center)` also centred the chips vertically in a scroll
+    /// view that reaches up under the header, and hid them there (a blank band, now and then).
     private func statusPicker(_ lanes: [BoardLane]) -> some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal) {
+        ScrollView(.horizontal) {
                 HStack(spacing: 8) {
                     ForEach(lanes) { lane in
                         let selected = (shown ?? lanes.first?.id) == lane.id
@@ -356,13 +360,14 @@ struct BoardView: View {
                         .accessibilityIdentifier("lane-pick.\(lane.status.label)")
                     }
                 }
+                .scrollTargetLayout()
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
-            }
-            .scrollIndicators(.hidden)
-            .fixedSize(horizontal: false, vertical: true)
-            .onChange(of: shown) { _, id in if let id { withAnimation { proxy.scrollTo(id, anchor: .center) } } }
         }
+        .scrollIndicators(.hidden)
+        .scrollPosition(id: $chip, anchor: .center)
+        .fixedSize(horizontal: false, vertical: true)
+        .onChange(of: shown) { _, id in withAnimation { chip = id } }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("project-status-picker")
     }
