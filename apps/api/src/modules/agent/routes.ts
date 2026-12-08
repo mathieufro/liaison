@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 
-import { agentNoticeStoredText, clientSurfaceSchema, reasoningLevelSchema } from "@liaison/shared"
+import {
+  agentNoticeStoredText,
+  clientSurfaceSchema,
+  type ProviderNoticeCode,
+  reasoningLevelSchema,
+} from "@liaison/shared"
 import { eq, sql } from "drizzle-orm"
 import { type Context, Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
@@ -545,6 +550,9 @@ async function chatTurn(
     // agent message (metadata.error + a user-facing content line) instead of
     // leaving a dangling user turn with no reply.
     let streamErrorDetail: string | null = null
+    // Set when the failure is the provider having stopped answering with no
+    // re-run left: the stored line says so and says to continue.
+    let streamErrorNotice: ProviderNoticeCode | null = null
 
     try {
       for await (const part of fullStream) {
@@ -679,6 +687,15 @@ async function chatTurn(
 
           case "error": {
             const errObj = part.error
+            // A provider that stopped answering mid-step (a dropped stream, a
+            // 2xx whose body broke off, a 5xx) does not end the turn: the run
+            // hands it off and the resume runs the cut step again
+            // (onProviderFailure), as invokeAgentForThread's loop does. Nothing
+            // of the failure is shown or stored; the end of the stream finalizes
+            // the handoff and tells the client to re-attach (`restart`).
+            const verdict = chatResult.onProviderFailure?.(errObj) ?? null
+            if (verdict === "retry") break
+            if (verdict === "unavailable") streamErrorNotice = "provider_unavailable"
             const errMsg =
               errObj instanceof Error
                 ? errObj.message
@@ -790,6 +807,13 @@ async function chatTurn(
         }).catch((err) => log.error({ err, orgId, threadId }, "Auto-title failed"))
       }
     } catch (err) {
+      // A read the provider broke off can throw instead of sending an error
+      // part: handed off, the `finally` below finalizes the handoff.
+      const verdict = chatResult.onProviderFailure?.(err) ?? null
+      if (verdict === "unavailable" && streamErrorDetail === null) {
+        streamErrorNotice = "provider_unavailable"
+      }
+      if (verdict === "retry") return
       const errMsg = err instanceof Error ? err.message : "Internal error"
       const code = errMsg.includes("credits_exhausted") ? "credits_exhausted" : "internal_error"
       log.error({ err }, "Error during agent stream")
@@ -832,6 +856,7 @@ async function chatTurn(
             reasoning: finalReasoning,
             timeline: finalTimeline,
             errorDetail: erroredTurn ? (streamErrorDetail ?? undefined) : undefined,
+            ...(erroredTurn && streamErrorNotice ? { errorNotice: streamErrorNotice } : {}),
             steps: allSteps,
           })
           if (ended.finishReason === HANDOFF_FINISH_REASON) {
