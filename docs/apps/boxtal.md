@@ -125,7 +125,7 @@ When a document rule matches a parcel (by SKU, destination country or carrier), 
 
 A shipping profile (unit weight, carton dimensions, short code, content category) can serve several product variants, for example the retail and the wholesale variant of the same item. Each variant links to at most one profile, so a weight or a code is changed once for all of them.
 
-- **Product shipping profiles** in the **Catalog** lists each profile with its **Variants**. A profile no variant uses shows **Unused** and a **Delete** button.
+- **Product shipping profiles** in the **Catalog** lists each profile with its **Variants**, each named by its SKU (the store's variant id shows only when the variant has no SKU, and as a tooltip). A profile no variant uses shows **Unused** and a **Delete** button.
 - **Variants without a shipping profile** lists the variants a prepared order found with no profile. **Link to existing profile** picks a profile for the variant.
 - Linking does not recalculate orders already prepared: they keep their parcels until the next sync (**Pull orders**).
 - Agents use `product_profile_link` and `product_profile_unlink` for one variant, `product_profile_merge` to fold duplicate profiles into one, and `product_profile_delete` for a profile no variant uses. A merge first shows which variants move and which fields differ; it is refused when fields differ unless the agent names the profile whose values win. A delete is refused while a variant still links to the profile.

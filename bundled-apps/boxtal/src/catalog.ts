@@ -7,7 +7,12 @@
 // package resolver (Task 7) and customs assembly (Task 9).
 
 import type { DbBatchOp, DbBatchResult, DbBatchSpec } from "@liaison/app-sdk"
-import { codeSyncByProfile, type ProfileCodeSync } from "./product-attributes"
+import {
+  codeSyncByProfile,
+  knownVariantSkus,
+  type ProfileCodeSync,
+  refKey,
+} from "./product-attributes"
 import {
   listSharedProfiles,
   loadVariantProfiles,
@@ -221,7 +226,14 @@ export async function packagesList(
   profiles: VariantProfile[]
   /** One row per shared profile with the variants linked to it, and its short codes' sync state
    *  (null: in sync; else not synced yet, or in conflict with another profile). */
-  shared_profiles: Array<SharedProfileView & { short_code_sync: ProfileCodeSync | null }>
+  shared_profiles: Array<
+    Omit<SharedProfileView, "variants"> & {
+      /** Each linked variant with its SKU when known (cached, no store call), so a reader
+       *  names it by SKU instead of its store id. */
+      variants: Array<VariantRef & { sku: string | null }>
+      short_code_sync: ProfileCodeSync | null
+    }
+  >
   /** Variants the last draft resolutions found with no profile and that still have none. */
   unprofiled_variants: UnprofiledVariant[]
   packs: PackView[]
@@ -234,6 +246,10 @@ export async function packagesList(
     sharedProfiles.map((p) => ({ id: String(p.id), variants: p.variants })),
   ).catch(() => new Map<string, ProfileCodeSync>())
   const profileRefs = new Set(profiles.map((p) => `${p.product_source}:${p.product_id}`))
+  const skus = await knownVariantSkus(
+    ctx.db,
+    sharedProfiles.flatMap((p) => p.variants),
+  ).catch(() => new Map<string, string>())
   const localProducts = (await ctx.db.findMany("local_product", { limit: MAX })) as Array<
     Record<string, unknown>
   >
@@ -254,7 +270,7 @@ export async function packagesList(
         c.product_source === "local"
           ? (localBySku.get(String(c.product_id)) ?? null)
           : hasProfile
-            ? String(c.product_id)
+            ? (skus.get(ref) ?? String(c.product_id))
             : null
       return {
         product_source: String(c.product_source),
@@ -281,6 +297,7 @@ export async function packagesList(
     profiles,
     shared_profiles: sharedProfiles.map((p) => ({
       ...p,
+      variants: p.variants.map((v) => ({ ...v, sku: skus.get(refKey(v)) ?? null })),
       short_code_sync: codeSync.get(String(p.id)) ?? null,
     })),
     unprofiled_variants: await unprofiledVariants(ctx, profileRefs),

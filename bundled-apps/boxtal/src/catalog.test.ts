@@ -207,6 +207,30 @@ describe("catalog CRUD", () => {
     expect(res.packs[0]!.components[0]!.quantity).toBe(2)
   })
 
+  it("packages_list names a profile's variants (and pack components) by their cached SKU", async () => {
+    const { ctx, db } = makeCtx()
+    await productProfileUpsert(ctx, { product_source: "shopify", product_id: "V1", unit_weight: 1 })
+    await productProfileUpsert(ctx, { product_source: "shopify", product_id: "V2", unit_weight: 1 })
+    await db.insert("variant_sku", {
+      product_source: "shopify",
+      product_id: "V1",
+      sku: "EMB-TOTE-1",
+    })
+    await packUpsert(ctx, {
+      name: "box-a",
+      length: 40,
+      width: 30,
+      height: 20,
+      gross_weight: 5,
+      components: [{ product_source: "shopify", product_id: "V1", quantity: 1 }],
+    })
+    const res = await packagesList(ctx, {})
+    const variants = res.shared_profiles.flatMap((p) => p.variants)
+    expect(variants.find((v) => v.product_id === "V1")!.sku).toBe("EMB-TOTE-1")
+    expect(variants.find((v) => v.product_id === "V2")!.sku).toBeNull()
+    expect(res.packs[0]!.components[0]!.label).toBe("EMB-TOTE-1")
+  })
+
   it("packages_list flags stale when a component references a missing profile", async () => {
     const { ctx } = makeCtx()
     await packUpsert(ctx, {
