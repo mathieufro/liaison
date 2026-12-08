@@ -159,6 +159,17 @@ final class ComposerModel {
             tooLarge: true))
     }
 
+    /// A file on disk: refused unread when over `maxFileBytes`, else read and uploaded.
+    func attach(fileAt url: URL, filename: String, mimeType: String? = nil) {
+        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map { Int64($0) } ?? 0
+        guard size <= maxFileBytes else {
+            attachTooLarge(filename: filename, mimeType: mimeType)
+            return
+        }
+        guard let data = try? Data(contentsOf: url) else { return }
+        attach(data: data, filename: filename, mimeType: mimeType)
+    }
+
     func attach(data: Data, filename: String, mimeType: String?) {
         let type = mimeType ?? Self.mimeType(for: filename)
         guard Int64(data.count) <= maxFileBytes else {

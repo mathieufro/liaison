@@ -16,7 +16,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -145,6 +147,7 @@ private fun ChatsHost(deps: ThreadsDeps, selected: String?, offline: Boolean, on
     val toasts = remember { SnackbarHostState() }
     val failed = androidx.compose.ui.res.stringResource(R.string.native_conversation_actionFailed)
     LaunchedEffect(deps.chats) { deps.chats.notices.collect { toasts.showSnackbar(failed) } }
+    val shared by SharedInbox.pending.collectAsStateWithLifecycle()
     ChatsScreen(
         threads = threads,
         me = deps.chats.me,
@@ -164,6 +167,9 @@ private fun ChatsHost(deps: ThreadsDeps, selected: String?, offline: Boolean, on
         onNewChannel = { nav.navigate(NewConversationRoute(channel = true)) },
         onArchived = { nav.navigate(ArchivedThreadsRoute) },
         toasts = toasts,
+        banner = shared?.let { s ->
+            { SharedInBanner(s, onCancel = SharedInbox::cancel, modifier = androidx.compose.ui.Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
+        },
     )
 }
 
@@ -229,6 +235,25 @@ fun ConversationHost(
             }
         },
     )
+    // A share from another app (Chats' banner) lands in the first conversation opened after it.
+    LaunchedEffect(model) {
+        val shared = SharedInbox.take() ?: return@LaunchedEffect
+        for (picked in shared.files) {
+            when (picked) {
+                is AttachmentFiles.Picked.File -> model.attach(picked.file)
+                is AttachmentFiles.Picked.TooLarge -> model.attachTooLarge(
+                    picked.name,
+                    picked.mimeType,
+                    picked.sizeBytes,
+                    res.getString(R.string.native_conversation_attachmentTooLarge, (ConversationModel.MAX_ATTACHMENT_BYTES / (1024 * 1024)).toString()),
+                )
+            }
+        }
+        shared.text?.let { text ->
+            val joined = if (composer.text.isBlank()) text else composer.text + "\n" + text
+            composer = TextFieldValue(joined, androidx.compose.ui.text.TextRange(joined.length))
+        }
+    }
     val me = deps.chats.me
     val (calls, callCards) = sh.liaison.mobile.calls.rememberConversationCalls(deps.workspace, model.threadId, state.header, state.messages, me)
     CompositionLocalProvider(LocalAttachmentImages provides deps.images, sh.liaison.mobile.calls.LocalCallCards provides callCards) {

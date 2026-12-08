@@ -300,13 +300,7 @@ struct ChatComposer: View {
     }
 
     private func attach(_ url: URL, filename: String, mimeType: String?) {
-        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map { Int64($0) } ?? 0
-        guard size <= composer.maxFileBytes else {
-            composer.attachTooLarge(filename: filename, mimeType: mimeType)
-            return
-        }
-        guard let data = try? Data(contentsOf: url) else { return }
-        composer.attach(data: data, filename: filename, mimeType: mimeType)
+        composer.attach(fileAt: url, filename: filename, mimeType: mimeType)
     }
 }
 

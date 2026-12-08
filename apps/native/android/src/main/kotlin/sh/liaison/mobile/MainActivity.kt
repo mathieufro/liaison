@@ -18,12 +18,13 @@ import sh.liaison.mobile.platform.applyLockPrivacy
 import sh.liaison.mobile.push.PushTaps
 import sh.liaison.mobile.platform.BrowserPages
 import sh.liaison.mobile.signin.ChallengeReturns
+import sh.liaison.mobile.threads.SharedInbox
 
 /**
  * The single activity: edge to edge, predictive back (manifest), the app's one model.
  * A FragmentActivity because BiometricPrompt (the app lock) needs one. Links (`liaison://`,
  * Cloud https links) go to the core router; a spam check's return (`liaison://challenge`)
- * to [ChallengeReturns]. Notification taps arrive only through the non-exported
+ * to [ChallengeReturns]; a share from another app to [SharedInbox]. Notification taps arrive only through the non-exported
  * PushTapActivity, in memory ([PushTaps]): this exported activity never takes a push from
  * the intent that started it (P2A-8).
  */
@@ -73,6 +74,14 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun route(intent: Intent?) {
+        if (intent != null && SharedInbox.isShare(intent)) {
+            // Read now: the sender's grant ends with this intent. Then Chats, to pick where it goes.
+            lifecycleScope.launch {
+                SharedInbox.offer(SharedInbox.read(this@MainActivity, intent))
+                if (SharedInbox.pending.value != null) app.showChats()
+            }
+            return
+        }
         val link = intent?.dataString
         if (intent?.action == Intent.ACTION_VIEW && link != null) {
             if (ChallengeReturns.isChallenge(link)) {

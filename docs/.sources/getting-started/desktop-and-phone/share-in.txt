@@ -1,0 +1,2 @@
+Share a file or photo from another app to Liaison; Android also takes text -> apps/native/android/src/main/AndroidManifest.xml ; apps/native/ios/Config/Liaison-Info.plist ; apps/native/android/src/main/kotlin/sh/liaison/mobile/threads/SharedIn.kt
+Chats asks which conversation it goes to; it waits in that conversation's message box until sent -> apps/native/ios/Liaison/Shared/SharedIn.swift ; apps/native/ios/Liaison/Chat/ThreadScreen.swift ; apps/native/android/src/main/kotlin/sh/liaison/mobile/threads/ThreadsNav.kt ; packages/shared/src/i18n/locales/en/native.json
