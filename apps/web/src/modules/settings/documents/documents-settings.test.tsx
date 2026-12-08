@@ -39,6 +39,7 @@ import { visibleSettingsSections } from "~/modules/settings/visible-settings-sec
 import { ApiProvider } from "~/modules/shell/ApiContext"
 import DocumentsSettings from "./DocumentsSettings"
 import DocumentTemplateDetail from "./DocumentTemplateDetail"
+import { recordTypeWords } from "./documents-api"
 
 const RICH = "11111111-1111-4111-8111-111111111111"
 const FORM = "22222222-2222-4222-8222-222222222222"
@@ -629,5 +630,24 @@ describe("the Rules tab", () => {
       note: null,
       enabled: true,
     })
+  })
+})
+
+describe("recordTypeWords", () => {
+  const types = [
+    {
+      app: "shipping",
+      entity: "shipment",
+      recordType: "shipping:shipment",
+      label: "Shipment",
+      fields: [],
+    },
+  ]
+  it("reads a listed type by its label", () => {
+    expect(recordTypeWords("shipping:shipment", types)).toBe("Shipment")
+  })
+  it("reads a type that does not print as its entity in words, never the key", () => {
+    expect(recordTypeWords("agreements:agreement", types)).toBe("Agreement")
+    expect(recordTypeWords("invoicing:purchase_order", undefined)).toBe("Purchase order")
   })
 })

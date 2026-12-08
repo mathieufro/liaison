@@ -20,6 +20,7 @@ import {
   inlineError,
   listRecordTypes,
   listTemplates,
+  recordTypeWords,
   type TemplateKind,
 } from "./documents-api"
 
@@ -80,7 +81,7 @@ const DocumentsSettings: Component = () => {
   const [recordTypes] = createResource(isAdmin, () => listRecordTypes(api).catch(() => []))
   const recordTypeLabel = (rt: string | null) => {
     if (!rt) return i18n.t("kernel.documentsUi.noRecordType")
-    return recordTypes()?.find((r) => r.recordType === rt)?.label ?? rt
+    return recordTypeWords(rt, recordTypes())
   }
 
   const [creating, setCreating] = createSignal(false)

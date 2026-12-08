@@ -78,6 +78,20 @@ export interface RecordType {
   fields: RecordTypeField[]
 }
 
+/**
+ * A template's record type in words: the label the server lists for a printable type, else the
+ * entity of `app:entity` in words ("agreements:agreement" -> "Agreement"), never the raw key.
+ */
+export function recordTypeWords(
+  recordType: string,
+  types: readonly RecordType[] | undefined,
+): string {
+  const listed = types?.find((r) => r.recordType === recordType)?.label
+  if (listed?.trim()) return listed
+  const entity = (recordType.split(":").pop() ?? recordType).replace(/[_-]+/g, " ").trim()
+  return entity ? entity.charAt(0).toUpperCase() + entity.slice(1) : recordType
+}
+
 export interface PreviewBlank {
   field: string
   label: string

@@ -21,6 +21,7 @@ import {
   type InlineError,
   inlineError,
   listRecordTypes,
+  recordTypeWords,
   updateTemplate,
 } from "./documents-api"
 import { FieldMapping } from "./FieldMapping"
@@ -145,6 +146,17 @@ const DocumentTemplateDetail: Component = () => {
                       data-testid="document-template-record-type"
                     >
                       <option value="">{i18n.t("kernel.documentsUi.noRecordType")}</option>
+                      <Show
+                        when={
+                          t().recordType &&
+                          !recordTypes()?.some((r) => r.recordType === t().recordType)
+                        }
+                      >
+                        {/* A type that does not print (an agreement) is still this template's. */}
+                        <option value={t().recordType ?? ""}>
+                          {recordTypeWords(t().recordType ?? "", recordTypes())}
+                        </option>
+                      </Show>
                       <For each={recordTypes() ?? []}>
                         {(rt) => <option value={rt.recordType}>{rt.label}</option>}
                       </For>
