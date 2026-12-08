@@ -1893,6 +1893,66 @@ export interface PdfRef {
     file_id: string
     url: string | null
   }>
+  /** Only when there is no PDF to give: why, and what gets one. Never a bare row of nulls. */
+  missing?: PdfMissing
+}
+
+export interface PdfMissing {
+  code:
+    | "not_found"
+    | "pdf_not_rendered"
+    | "pdf_render_pending"
+    | "pdf_render_failed"
+    | "imported_original_missing"
+  message: string
+  next: string
+}
+
+const RENDER_NEXT =
+  "documents_retry_pdf renders it now (needs invoicing:documents:write); then call this tool again."
+
+/** Why a document found has no PDF, read from its own render state. */
+function pdfMissingOf(doc: Record<string, unknown>): PdfMissing {
+  const label =
+    typeof doc.number === "string" && doc.number
+      ? String(doc.number)
+      : `this ${String(doc.type ?? "document")}`
+  const refs = doc.external_refs
+  const imported =
+    refs !== null &&
+    typeof refs === "object" &&
+    typeof (refs as Record<string, unknown>).import_source === "string" &&
+    ((refs as Record<string, unknown>).import_source as string).trim() !== ""
+  if (imported) {
+    return {
+      code: "imported_original_missing",
+      message: `${label} was imported, and its imported file is not stored. Its PDF is that file; it is never rendered again.`,
+      next: "einvoicing_backfill_legacy_originals restores the imported file.",
+    }
+  }
+  const status = typeof doc.pdf_status === "string" ? doc.pdf_status : null
+  if (status === "pending") {
+    return {
+      code: "pdf_render_pending",
+      message: `The PDF of ${label} is being rendered and is not ready yet.`,
+      next: `Call this tool again in a minute. If it stays pending, ${RENDER_NEXT}`,
+    }
+  }
+  if (status === "failed" || status === "facturx_failed") {
+    return {
+      code: "pdf_render_failed",
+      message: `The PDF of ${label} failed to render, so there is no file to give.`,
+      next: RENDER_NEXT,
+    }
+  }
+  const issued = doc.status !== "draft" && typeof doc.number === "string" && doc.number !== ""
+  return {
+    code: "pdf_not_rendered",
+    message: `No PDF has been rendered for ${label} yet.`,
+    next: issued
+      ? `${RENDER_NEXT} documents_send_to_customer also renders it before it sends.`
+      : RENDER_NEXT,
+  }
 }
 
 function pdfRefRows(ref: Omit<PdfRef, "rows">): PdfRef["rows"] {
@@ -1914,8 +1974,9 @@ const inlineUrl = (fileId: string) => `/api/files/${fileId}/inline`
 /** Resolve a document's PDF reference (file id + inline URL). Backs the document-detail
  *  Preview/Download affordances and the agent's preview/download tools. An invoice or credit note
  *  with a legal original resolves to THAT file (the same one every delivery sends), never to a
- *  later management re-render. Returns nulls when no PDF has rendered (pending/failed) so the UI
- *  can show the retry path. */
+ *  later management re-render. With no PDF to give (not found, never rendered, pending, failed)
+ *  the file fields are null and `missing` says why and what renders it, so the UI shows the retry
+ *  path and an agent never answers from a row of nulls. */
 async function documentPdfRef(ctx: ReadsCtx, id: string | undefined): Promise<PdfRef> {
   const none: PdfRef = {
     file_id: null,
@@ -1925,9 +1986,17 @@ async function documentPdfRef(ctx: ReadsCtx, id: string | undefined): Promise<Pd
     facturx_xml_file_id: null,
     rows: [],
   }
-  if (!id) return none
+  const notFound: PdfRef = {
+    ...none,
+    missing: {
+      code: "not_found",
+      message: `No document matches ${id ? `"${id}"` : "an empty id"}.`,
+      next: "Find the document's id or number with documents_search, then call this tool again.",
+    },
+  }
+  if (!id) return notFound
   const r = await resolveDocumentRow(ctx.db, id)
-  if (!r) return none
+  if (!r) return notFound
   const current = (r.pdf_file_id as string | null) ?? null
   const chosen = await deliveryFileId(ctx.db, r)
   const fileId = chosen.file_id
@@ -1951,7 +2020,7 @@ async function documentPdfRef(ctx: ReadsCtx, id: string | undefined): Promise<Pd
         : null,
     facturx_xml_file_id: xmlId,
   }
-  return { ...ref, rows: pdfRefRows(ref) }
+  return { ...ref, rows: pdfRefRows(ref), ...(fileId ? {} : { missing: pdfMissingOf(r) }) }
 }
 
 export function documentsPreviewPdf(ctx: ReadsCtx, input: { id: string }): Promise<PdfRef> {
