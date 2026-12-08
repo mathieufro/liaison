@@ -75,6 +75,7 @@ struct ShellView: View {
                 })
             NavigationSplitView {
                 list(selection)
+                    .environment(\.inListColumn, true)
             } detail: {
                 NavigationStack(path: detailPath) {
                     Group {
@@ -122,7 +123,9 @@ struct ShellView: View {
                 NavigationStack(path: listPath) {
                     menu()
                         .navigationDestination(for: AppDestination.self) { destination in
+                            // On each pushed list: set on the stack, it did not reach them.
                             DestinationScreen(model: model, destination: destination)
+                                .environment(\.inListColumn, true)
                         }
                 }
             } detail: {

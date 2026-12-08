@@ -29,6 +29,7 @@ private struct ContactsList: View {
     let app: AppModel
     @Bindable var model: ContactsListModel
     @Environment(\.openURL) private var openURL
+    @Environment(\.inListColumn) private var inListColumn
     @State private var newGroupName = ""
     @State private var naming = false
 
@@ -160,16 +161,25 @@ private struct ContactsList: View {
                         }
                     }
                 }
+                if inListColumn, !model.selecting {
+                    // The narrow list column keeps its title readable: Select folds in here.
+                    Section {
+                        Button("native.contacts.select", systemImage: "checkmark.circle") { model.selecting = true }
+                            .accessibilityIdentifier("contacts-select")
+                    }
+                }
             } label: {
                 Label("contacts.contactFilter", systemImage: "line.3.horizontal.decrease.circle")
             }
             .accessibilityIdentifier("contacts-filter")
         }
-        ToolbarItem(placement: .topBarTrailing) {
-            Button(model.selecting ? "contacts.groups.clearSelection" : "native.contacts.select") {
-                if model.selecting { model.clearSelection() } else { model.selecting = true }
+        if !inListColumn || model.selecting {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(model.selecting ? "contacts.groups.clearSelection" : "native.contacts.select") {
+                    if model.selecting { model.clearSelection() } else { model.selecting = true }
+                }
+                .accessibilityIdentifier("contacts-select")
             }
-            .accessibilityIdentifier("contacts-select")
         }
     }
 
