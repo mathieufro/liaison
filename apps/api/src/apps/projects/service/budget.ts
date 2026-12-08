@@ -15,6 +15,7 @@ import {
   plannedOfLine,
   realByTask,
 } from "./coverage"
+import { billedHundredths } from "./reconcile-lines"
 import {
   type Basis,
   hoursPerDayMinutes,
@@ -182,18 +183,28 @@ async function readTasks(tx: Tx, orgId: string, projectId: string, tz: string) {
   )
 }
 
-/** The unit a project reads in: days for a project billed by the day, hours otherwise. */
-function unitOf(basis: Basis, hpd: number) {
-  const per = basis === "daily" ? hpd : 60
+/**
+ * The unit a project reads in: days for a project billed by the day, hours otherwise. Days are
+ * worded as its reconcile and invoice lines word them (hundredths, `billedHundredths`), so 21 h at 8 h a day
+ * reads 2.63 d here and on the reconcile card alike; hours keep one decimal.
+ */
+export function budgetFigure(basis: Basis, hpd: number): (minutes: number) => string {
+  const number = amountIn(basis, hpd)
   const unit = basis === "daily" ? "d" : "h"
-  return (minutes: number) => `${trim(minutes / per)} ${unit}`
+  return (minutes) => `${number(minutes)} ${unit}`
 }
 
 /** "8 of 7 d": real against planned, the unit said once. */
-function ofUnit(basis: Basis, hpd: number) {
-  const per = basis === "daily" ? hpd : 60
+export function budgetOf(basis: Basis, hpd: number): (real: number, planned: number) => string {
+  const number = amountIn(basis, hpd)
   const unit = basis === "daily" ? "d" : "h"
-  return (real: number, planned: number) => `${trim(real / per)} of ${trim(planned / per)} ${unit}`
+  return (real, planned) => `${number(real)} of ${number(planned)} ${unit}`
+}
+
+/** Minutes as a bare number in the project's unit: hundredths of a day, or hours to one decimal. */
+function amountIn(basis: Basis, hpd: number): (minutes: number) => string {
+  if (basis === "daily") return (minutes) => String(billedHundredths(minutes, hpd) / 100)
+  return (minutes) => trim(minutes / 60)
 }
 
 /** The most periods a budget reads back: two years of months. */
@@ -332,7 +343,7 @@ export async function getBudget(args: {
     ? period.minutes
     : (plan.timebox_minutes ?? (plannedOfLine(live) > 0 ? plannedOfLine(live) : null))
 
-  const fmt = unitOf(basis, hpd)
+  const fmt = budgetFigure(basis, hpd)
   const milestoneState = (t: BudgetTask) => (t.closed ? "done" : t.started ? "started" : "todo")
   const milestones: BudgetMilestone[] = live
     .filter((t) => t.isMilestone)
@@ -372,7 +383,7 @@ export async function getBudget(args: {
   }
 
   // The periods, newest first; the current one's real time is the one counted above.
-  const of = ofUnit(basis, hpd)
+  const of = budgetOf(basis, hpd)
   const periods: BudgetPeriod[] = periodRows.map((p) => {
     const current = p === currentRow
     const r = current ? real : p.real
