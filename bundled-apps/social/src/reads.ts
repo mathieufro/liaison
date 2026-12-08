@@ -57,6 +57,22 @@ function wrapExternalContent(content: string): string {
 }
 
 /** Fence one named string field on a row (if present + non-empty), immutably. */
+/**
+ * Findings stored before ingest decoded YouTube's HTML entities (adapters/youtube.ts)
+ * still carry them in their text ("&#129327;", "&amp;"): decode on the way out so no
+ * reader (the Findings view, a contact's panel, the agent) shows the escape.
+ */
+function decodeStoredText<T>(row: T): T {
+  if (!row || typeof row !== "object") return row
+  const r = row as Record<string, unknown>
+  const out: Record<string, unknown> = { ...r }
+  for (const field of ["content_text", "author_handle"]) {
+    const value = r[field]
+    if (typeof value === "string") out[field] = decodeHtmlEntities(value)
+  }
+  return out as T
+}
+
 function fenceField<T>(row: T, field: string): T {
   if (!row || typeof row !== "object") return row
   const value = (row as Record<string, unknown>)[field]
@@ -119,7 +135,9 @@ export async function findingsList(
   const overlay = (r: unknown) => withLiveApprovalState(r, pending)
   // content_text is the third party's post/comment — fence it as untrusted.
   const present = async (rows: unknown[]) =>
-    (await withPermalinks(ctx, rows)).map((r) => fenceField(overlay(r), "content_text"))
+    (await withPermalinks(ctx, rows)).map((r) =>
+      fenceField(decodeStoredText(overlay(r)), "content_text"),
+    )
 
   if (!params.status || !pending) {
     const rows = await ctx.db.findMany("finding", {
@@ -193,7 +211,9 @@ export async function findingsGet(
   const [finding] = await withPermalinks(ctx, [stored])
   const pending = await pendingFindingApprovals(ctx)
   // content_text is the third party's post/comment — fence it as untrusted.
-  return { finding: fenceField(withLiveApprovalState(finding, pending), "content_text") }
+  return {
+    finding: fenceField(decodeStoredText(withLiveApprovalState(finding, pending)), "content_text"),
+  }
 }
 
 /** List DM conversations, most-recently-active first; optionally by contact. */

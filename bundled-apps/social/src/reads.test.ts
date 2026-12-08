@@ -201,6 +201,32 @@ describe("dm reply-window enrichment (aged-DM-window honesty)", () => {
   })
 })
 
+describe("findings stored with HTML entities", () => {
+  test("findings_list and findings_get decode the text of rows stored before ingest decoded", async () => {
+    const db = createMockDb()
+    await db.insert("finding", {
+      id: "f-ent",
+      platform: "youtube",
+      external_id: "y-ent",
+      relation: "keyword_match",
+      status: "new",
+      author_handle: "Q &amp; A",
+      content_text: "Bro what is this &#128557;&#128518; don&#39;t",
+      occurred_at: "2026-11-28T08:00:00.000Z",
+    })
+    const list = await findingsList({}, makeCtx(db))
+    const row = list.findings[0] as { content_text: string; author_handle: string }
+    expect(row.author_handle).toBe("Q & A")
+    expect(row.content_text).toContain("Bro what is this \u{1F62D}\u{1F606} don't")
+    expect(row.content_text).not.toContain("&#")
+    const one = (await findingsGet({ finding_id: "f-ent" }, makeCtx(db))).finding as {
+      content_text: string
+    }
+    expect(one.content_text).toContain("don't")
+    expect(one.content_text).not.toContain("&#")
+  })
+})
+
 describe("watched + terms reads (B7)", () => {
   test("watched_list and monitor_terms_list return their rows", async () => {
     const db = createMockDb()

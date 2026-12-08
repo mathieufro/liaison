@@ -93,6 +93,8 @@ Platforms only allow a reply within 7 days of the person's last message. An Inst
 
 ## Follow posts and videos
 
+Titles and comment text show as written: YouTube sends them HTML-encoded (`&amp;`, `&#129327;`), and the app decodes them, also for findings and watched videos stored before it did.
+
 **Watched** lists the posts and videos whose new comments the app keeps polling. Active threads are added automatically. A watch that has slowed down shows **Resume**. Starting a watch also links the comments already found on that post or video to it, in the same save.
 
 ## Set monitor terms
