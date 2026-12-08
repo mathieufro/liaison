@@ -1045,7 +1045,12 @@ const UndoneReport: Component<{ run: ImportRun; undo: UndoResult | null }> = (pr
   return (
     <div data-testid="knowledge-import-undone">
       <p class="mb-3 text-[13px] text-text">
-        {t("knowledge.notionImport.undoneTitle", { count: result()?.deleted ?? 0 })}{" "}
+        {t(
+          (result()?.deleted ?? 0) === 1
+            ? "knowledge.notionImport.undoneTitle_one"
+            : "knowledge.notionImport.undoneTitle_other",
+          { count: result()?.deleted ?? 0 },
+        )}{" "}
         <Show when={result() && result()!.kept.length === 0 && result()!.otherKept === 0}>
           {t("knowledge.notionImport.undoneAll")}
         </Show>

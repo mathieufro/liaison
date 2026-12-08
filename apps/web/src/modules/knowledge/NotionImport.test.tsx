@@ -94,7 +94,13 @@ const preview = (over: Record<string, unknown> = {}) => ({
 })
 
 function makeApi(
-  opts: { runs?: Run[]; preview?: unknown; previewError?: unknown; afterStart?: Run } = {},
+  opts: {
+    runs?: Run[]
+    preview?: unknown
+    previewError?: unknown
+    afterStart?: Run
+    undoRecords?: number
+  } = {},
 ) {
   let current: Run | undefined = opts.runs?.[0]
   const api = {
@@ -119,7 +125,7 @@ function makeApi(
         current = { ...(current ?? run()), status: "undone" }
         return {
           deleted: 9,
-          records: 4,
+          records: opts.undoRecords ?? 4,
           refused: [
             { table: "app_knowledge.documents", id: "d-kept", reason: "changed_after_import" },
             { table: "kernel.files", id: "f1", reason: "still_referenced" },
@@ -319,6 +325,15 @@ describe("import and report", () => {
 })
 
 describe("undo", () => {
+  it("one record removed reads in the singular", async () => {
+    renderView(makeApi({ runs: [run()], undoRecords: 1 }))
+    await waitFor(() => screen.getByTestId("knowledge-import-undo"))
+    fireEvent.click(screen.getByTestId("knowledge-import-undo"))
+    fireEvent.click(screen.getByTestId("knowledge-import-undo-confirm"))
+    await waitFor(() => screen.getByTestId("knowledge-import-undone"))
+    expect(screen.getByTestId("knowledge-import-undone").textContent).toContain("1 item removed.")
+  })
+
   it("asks inline, then says how many went and what was kept, and why", async () => {
     renderView(makeApi({ runs: [run()] }))
     await waitFor(() => screen.getByTestId("knowledge-import-undo"))
