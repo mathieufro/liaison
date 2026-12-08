@@ -2,6 +2,7 @@
 
 import { randomUUID } from "node:crypto"
 import {
+  mailSnippet,
   maskHtmlWithNote,
   maskPaymentSecrets,
   maskWithNote,
@@ -418,7 +419,7 @@ async function insertMessage(
     ? maskHtmlWithNote(sanitizeCustomerHtml(params.raw.htmlBody)).text
     : null
   const text = params.raw.textBody ? maskWithNote(params.raw.textBody).text : null
-  const snippet = (text ?? html ?? "").slice(0, 200)
+  const snippet = mailSnippet(text, html)
   const externalMessageId = params.raw.messageId ?? null
   const inReplyTo = params.raw.inReplyTo ?? null
   const headerReferences = params.raw.references ?? []
