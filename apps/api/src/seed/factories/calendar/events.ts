@@ -9,10 +9,19 @@
 // credential (the seam the calendar sync tests use); events go in through
 // `createLocalEvent`. The account is org owned, so every active member gets
 // the calendar's access grant: a shared team calendar everyone can see.
+// `seedGoogleEvents` writes events as Google lists them instead (the initial
+// sync's `applyInitialSyncPages`), for what only Google gives: one invitation
+// seen on two calendars under the same Google id.
 //
 // No privileged write: everything runs on an RLS transaction as the actor.
 import { sql } from "drizzle-orm"
-import { createLocalEvent, onAccountConnected, runCalendarImport } from "~/apps/calendar/sync"
+import {
+  applyInitialSyncPages,
+  createLocalEvent,
+  type GoogleEventItem,
+  onAccountConnected,
+  runCalendarImport,
+} from "~/apps/calendar/sync"
 import type { UserContext } from "~/db/rls"
 import { schemaRef } from "~/db/schema-ref"
 import { seedClock } from "~/seed/clock"
@@ -59,7 +68,7 @@ export async function seedTeamCalendar(
      */
     owner?: "org" | "person"
   },
-): Promise<{ eventIds: string[]; calendarId: string }> {
+): Promise<{ eventIds: string[]; calendarId: string; accountId: string }> {
   const { orgId } = ctx
   const clock = seedClock(ctx.now)
   const noopEnqueue = async () => {
@@ -68,9 +77,10 @@ export async function seedTeamCalendar(
   }
   const eventIds: string[] = []
   let calendarId = ""
+  let accountId = ""
 
   await asUser(actor, async (tx) => {
-    const { accountId } = await onAccountConnected(
+    const connected = await onAccountConnected(
       tx as never,
       orgId,
       {
@@ -85,6 +95,7 @@ export async function seedTeamCalendar(
       } as never,
       noopEnqueue,
     )
+    accountId = connected.accountId
 
     const imported = await runCalendarImport(
       tx as never,
@@ -155,5 +166,23 @@ export async function seedTeamCalendar(
     )
   })
 
-  return { eventIds, calendarId }
+  return { eventIds, calendarId, accountId }
+}
+
+/**
+ * Write events into a seeded calendar as Google's listing of it gives them, through the
+ * initial sync (`applyInitialSyncPages`, no sync token: the calendar stays local only).
+ * The same items written into two calendars are one Google event seen through both, as an
+ * invitation is on its organiser's calendar and on each guest's.
+ */
+export async function seedGoogleEvents(
+  ctx: SeedContext,
+  actor: UserContext,
+  input: { calendarId: string; accountId: string; items: readonly GoogleEventItem[] },
+): Promise<void> {
+  await asUser(actor, async (tx) => {
+    await applyInitialSyncPages(tx as never, ctx.orgId, input.calendarId, input.accountId, [
+      { items: [...input.items] },
+    ])
+  })
 }
