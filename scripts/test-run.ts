@@ -1840,6 +1840,8 @@ const SUITES: Record<string, { cmd: string[]; cwd: string; env?: Record<string, 
             // this org ships with resolves to a mark, that every mark carries an accessible name,
             // and that an unknown carrier falls back to a text name rather than a nameless glyph.
             "src/ui/carrier-mark.test.ts",
+            // The catalog's New pack form: the pack_upsert call it builds and what it refuses.
+            "src/ui/new-pack.test.ts",
             // to_ship_by_product: the worklist as units per product code (codes merge, sums,
             // orders count, fully covered partial rows, rank order, empty worklist).
             "src/to-ship-by-product.test.ts",

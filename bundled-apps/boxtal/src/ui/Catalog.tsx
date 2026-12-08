@@ -292,6 +292,190 @@ const DeleteProfile: Component<{ profile: ProfileRow; onDeleted: () => void }> =
   )
 }
 
+/** One component line of a new pack: which product, how many. */
+interface ComponentDraft {
+  ref: string
+  quantity: number
+}
+
+/** A product a pack can hold: a local SKU or a profiled store variant, as `<source>:<id>`. */
+export function packChoices(
+  locals: LocalRow[],
+  profiles: ProfileRow[],
+): Array<{ ref: string; label: string }> {
+  const out = locals.map((l) => ({ ref: `local:${l.sku}`, label: `${l.label} (${l.sku})` }))
+  for (const p of profiles)
+    for (const v of p.variants)
+      out.push({ ref: `${v.product_source}:${v.product_id}`, label: profileName(p) })
+  return out
+}
+
+/** The `pack_upsert` call of the form, or the reason it cannot be sent yet. */
+export function packUpsertParams(f: {
+  name: string
+  weight: string
+  length: string
+  width: string
+  height: string
+  components: ComponentDraft[]
+}): { ok: true; params: Record<string, unknown> } | { ok: false; reason: string } {
+  const name = f.name.trim()
+  const num = (v: string) => Number(v.replace(",", "."))
+  const [w, l, wd, h] = [num(f.weight), num(f.length), num(f.width), num(f.height)]
+  if (!name) return { ok: false, reason: "Give the pack a name." }
+  if (![w, l, wd, h].every((n) => Number.isFinite(n) && n > 0))
+    return { ok: false, reason: "Weight and the three sizes are numbers above zero." }
+  const components = f.components
+    .filter((c) => c.ref && c.quantity > 0)
+    .map((c) => {
+      const at = c.ref.indexOf(":")
+      return {
+        product_source: c.ref.slice(0, at),
+        product_id: c.ref.slice(at + 1),
+        quantity: c.quantity,
+      }
+    })
+  if (components.length === 0) return { ok: false, reason: "Add at least one product to the pack." }
+  return {
+    ok: true,
+    params: { name, gross_weight: w, length: l, width: wd, height: h, components },
+  }
+}
+
+/** "+ New pack": a pack's name, gross weight, carton size and products, saved by `pack_upsert`. */
+const NewPack: Component<{
+  locals: LocalRow[]
+  profiles: ProfileRow[]
+  onClose: () => void
+  onSaved: () => void
+}> = (props) => {
+  const [name, setName] = createSignal("")
+  const [weight, setWeight] = createSignal("")
+  const [length, setLength] = createSignal("")
+  const [width, setWidth] = createSignal("")
+  const [height, setHeight] = createSignal("")
+  const [components, setComponents] = createSignal<ComponentDraft[]>([{ ref: "", quantity: 1 }])
+  const [busy, setBusy] = createSignal(false)
+  const [error, setError] = createSignal<string | null>(null)
+  const choices = () => packChoices(props.locals, props.profiles)
+  const setLine = (i: number, patch: Partial<ComponentDraft>) =>
+    setComponents((all) => all.map((c, j) => (j === i ? { ...c, ...patch } : c)))
+  const save = async () => {
+    const built = packUpsertParams({
+      name: name(),
+      weight: weight(),
+      length: length(),
+      width: width(),
+      height: height(),
+      components: components(),
+    })
+    if (!built.ok) {
+      setError(tr(built.reason))
+      return
+    }
+    setBusy(true)
+    setError(null)
+    try {
+      await app.invokeTool("pack_upsert", built.params)
+      props.onSaved()
+    } catch (e) {
+      setError(
+        tr("Could not save: {{message}}", { message: e instanceof Error ? e.message : String(e) }),
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+  const field = (
+    label: string,
+    value: () => string,
+    set: (v: string) => void,
+    testid: string,
+    mode?: "decimal",
+  ) => (
+    <label class="flex min-w-0 flex-col gap-1 text-[11.5px] text-text-secondary">
+      {label}
+      <input
+        class={inputClass}
+        data-testid={testid}
+        inputmode={mode}
+        value={value()}
+        onInput={(e) => set(e.currentTarget.value)}
+      />
+    </label>
+  )
+  return (
+    <Card>
+      <div class="space-y-3 p-4" data-testid="boxtal-new-pack-form">
+        <SectionLabel>{tr("New pack")}</SectionLabel>
+        {field(tr("Name"), name, setName, "boxtal-new-pack-name")}
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {field(tr("Gross weight (kg)"), weight, setWeight, "boxtal-new-pack-weight", "decimal")}
+          {field(tr("Length (cm)"), length, setLength, "boxtal-new-pack-length", "decimal")}
+          {field(tr("Width (cm)"), width, setWidth, "boxtal-new-pack-width", "decimal")}
+          {field(tr("Height (cm)"), height, setHeight, "boxtal-new-pack-height", "decimal")}
+        </div>
+        <div class="space-y-2">
+          <span class="text-[11.5px] text-text-secondary">{tr("Products in the pack")}</span>
+          <For each={components()}>
+            {(c, i) => (
+              <div class="flex flex-wrap items-center gap-2">
+                <select
+                  class={inputClass}
+                  data-testid={`boxtal-new-pack-product-${i()}`}
+                  aria-label={tr("Product")}
+                  value={c.ref}
+                  onChange={(e) => setLine(i(), { ref: e.currentTarget.value })}
+                >
+                  <option value="">{tr("Choose a product")}</option>
+                  <For each={choices()}>{(o) => <option value={o.ref}>{o.label}</option>}</For>
+                </select>
+                <input
+                  class={`${inputClass} w-16`}
+                  data-testid={`boxtal-new-pack-quantity-${i()}`}
+                  aria-label={tr("Quantity")}
+                  inputmode="numeric"
+                  value={String(c.quantity)}
+                  onInput={(e) =>
+                    setLine(i(), {
+                      quantity: Math.max(0, Math.trunc(Number(e.currentTarget.value) || 0)),
+                    })
+                  }
+                />
+              </div>
+            )}
+          </For>
+          <Button
+            variant="ghost"
+            testid="boxtal-new-pack-add-product"
+            onClick={() => setComponents((all) => [...all, { ref: "", quantity: 1 }])}
+          >
+            {tr("+ Add a product")}
+          </Button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <Button
+            variant="primary"
+            testid="boxtal-new-pack-save"
+            disabled={busy()}
+            onClick={() => void save()}
+          >
+            {tr("Create the pack")}
+          </Button>
+          <Button variant="ghost" testid="boxtal-new-pack-cancel" onClick={props.onClose}>
+            {tr("Cancel")}
+          </Button>
+          <Show when={error()}>
+            <span class="text-[11.5px] text-error" data-testid="boxtal-new-pack-error">
+              {error()}
+            </span>
+          </Show>
+        </div>
+      </div>
+    </Card>
+  )
+}
+
 export const Catalog: Component = () => {
   const [data, { refetch }] = app.createResource(fetchCatalog)
   const profiles = () => data()?.shared_profiles ?? []
@@ -299,6 +483,7 @@ export const Catalog: Component = () => {
   const reload = () => void refetch()
   const packs = () => data()?.packs ?? []
   const locals = () => data()?.local_products ?? []
+  const [newPack, setNewPack] = createSignal(false)
 
   return (
     <div class="flex h-full min-h-0 flex-col" data-testid="boxtal-catalog">
@@ -307,13 +492,24 @@ export const Catalog: Component = () => {
         subtitle="Shipping profiles, packs & local products"
         testid="boxtal-catalog-header"
         actions={
-          <Button variant="primary" testid="boxtal-new-pack">
-            + New pack
+          <Button variant="primary" testid="boxtal-new-pack" onClick={() => setNewPack(true)}>
+            {tr("+ New pack")}
           </Button>
         }
       />
 
       <div class="flex-1 space-y-4 overflow-auto p-5" data-testid="boxtal-catalog-body">
+        <Show when={newPack()}>
+          <NewPack
+            locals={locals()}
+            profiles={profiles()}
+            onClose={() => setNewPack(false)}
+            onSaved={() => {
+              setNewPack(false)
+              reload()
+            }}
+          />
+        </Show>
         {/* ── 1) Product shipping profiles ───────────────────────────────── */}
         <Card>
           <div class="border-b border-border-subtle px-4 py-2.5">
