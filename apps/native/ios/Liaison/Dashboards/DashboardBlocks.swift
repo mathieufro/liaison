@@ -398,7 +398,7 @@ struct ChartBody: View {
         .frame(height: 180)
         .accessibilityLabel(Text(verbatim: DashboardBlocks.shared.namesSeries(content: chart)
                 ? current.map(\.name).joined(separator: ", ")
-                : chart.labels.map(DashFormat.axis).joined(separator: ", ")))
+                : chart.labels.map { DashFormat.axis($0) }.joined(separator: ", ")))
     }
 
     private var pie: some View {
