@@ -3,6 +3,7 @@ import { createSignal } from "solid-js"
 import { AuthRefreshError, isInvalidRefreshStatus } from "~/lib/auth-refresh"
 import { noteIfDemoWorkspaceExpired } from "~/lib/demo-expired"
 import { authApiUrl, serverAddressOverride } from "~/lib/env"
+import { noteNetworkFailure } from "~/lib/network-stall"
 import { noteIfOrgSuspended } from "~/lib/org-suspended"
 import { startSession, teardownSession } from "~/lib/session-lifecycle"
 
@@ -176,6 +177,14 @@ export function onLogoutBroadcast(fn: () => void): () => void {
 }
 let bc: BroadcastChannel | null = null
 let restorePromise: Promise<void> | null = null
+/**
+ * What a caller waits on: the attempt, or in a shell the attempt or its bound,
+ * whichever comes first. The page's first render waits on this (startup.ts
+ * `initializeAuth`), so it must settle at the bound even when the request
+ * never does: an abort that does not take (a fetch that ignores its signal, a
+ * shell bridge awaiting its own store first) used to leave the window blank.
+ */
+let restoreWait: Promise<void> | null = null
 /** The live attempt's abort handle, so the bound and the user can drop it. */
 let restoreController: AbortController | null = null
 let restoreRetryTimer: ReturnType<typeof setTimeout> | null = null
@@ -426,7 +435,7 @@ export async function retryRestore(): Promise<boolean> {
   // A HUNG ATTEMPT IS WHAT THE USER IS CLICKING THROUGH. Waiting on it again
   // would make the button a second wait on the request that already failed
   // them, so it is dropped and the ask is a real new request.
-  const pending = restorePromise
+  const pending = restoreWait
   if (pending) {
     restoreController?.abort()
     await pending.catch(() => undefined)
@@ -457,7 +466,7 @@ export async function restoreSession(): Promise<void> {
   // The loop is kept alive here rather than by the released slot.
   if (restorePromise) {
     scheduleRestoreRetry()
-    return restorePromise
+    return restoreWait ?? restorePromise
   }
 
   _setIsRestoringSession(true)
@@ -475,14 +484,23 @@ export async function restoreSession(): Promise<void> {
   const controller =
     inWrappedShell() && typeof AbortController === "function" ? new AbortController() : null
   restoreController = controller
+  let releaseWait: () => void = () => undefined
+  const bound = new Promise<void>((resolve) => {
+    releaseWait = resolve
+  })
   const timer =
     inWrappedShell() && typeof setTimeout === "function"
       ? setTimeout(() => {
           // The UI is freed here even if the abort does not take (a fetch
           // that ignores its signal): the slot stays held, so nothing new is
           // sent, and the user has the message and the Try again button.
+          // The wait is released too, so the page renders whatever the
+          // request does next.
           controller?.abort()
           failOnce()
+          // A request the network swallowed (lib/network-stall.ts).
+          noteNetworkFailure()
+          releaseWait()
         }, RESTORE_TIMEOUT_MS)
       : null
 
@@ -503,11 +521,16 @@ export async function restoreSession(): Promise<void> {
       // already put its own in the slot, and clearing it blindly would let a
       // third run alongside the second.
       if (restoreController === controller) restoreController = null
-      if (restorePromise === attempt) restorePromise = null
+      if (restorePromise === attempt) {
+        restorePromise = null
+        restoreWait = null
+      }
     })
   restorePromise = attempt
+  const wait = timer === null ? attempt : Promise.race([attempt, bound])
+  restoreWait = wait
 
-  return attempt
+  return wait
 }
 
 function decodeJwtPayload(token: string): TokenPayload | null {

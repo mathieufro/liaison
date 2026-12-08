@@ -180,6 +180,27 @@ describe("wrapped shell, server unreachable", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
+  // The page's first render waits on the restore (startup.ts initializeAuth):
+  // a request that ignores its abort must not keep the window blank past the bound.
+  it("the wait the first render stands on ends at the bound even when the request never does", async () => {
+    vi.useFakeTimers()
+    window.localStorage.setItem("liaison:session", "1")
+    stubShell()
+    vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => {})))
+
+    const store = await loadStore()
+    let released = false
+    void store.restoreSession().then(() => {
+      released = true
+    })
+
+    await vi.advanceTimersByTimeAsync(29_000)
+    expect(released).toBe(false)
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(released).toBe(true)
+    expect(store.serverUnreachable()).toBe(true)
+  })
+
   it("a browser keeps the old behaviour: no unreachable state, splash stays up", async () => {
     window.localStorage.setItem("liaison:session", "1")
     stubBroadcastChannel()

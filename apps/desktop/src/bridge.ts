@@ -97,7 +97,7 @@ import {
   connectDeepLinkAddress,
   onOAuthCompleteLink,
 } from "./onboarding/DeepLinkHandler"
-import { refreshShell, shellReady, shellStatus } from "./served-shell"
+import { networkStalled, refreshShell, shellReady, shellStatus } from "./served-shell"
 import { isClaudeAuthError } from "./session/claude-auth-failure"
 import { buildDesktopServers } from "./session/desktop-servers"
 import {
@@ -2000,6 +2000,8 @@ function buildBridge(): DesktopBridge {
     shellReady: (buildId) => shellReady(buildId),
     shellStatus: () => shellStatus(),
     refreshShell: () => refreshShell(),
+    // Stall recovery (network_recovery.rs): the page's requests keep timing out.
+    networkStalled: ({ unsaved }) => networkStalled(unsaved),
     // P4 N-D T4: this computer as the user's node (node.rs).
     storeNodeCredential: (server, node) => storeNodeCredential(server, node),
     loadNodeCredential: (server) => loadNodeCredential(server),
