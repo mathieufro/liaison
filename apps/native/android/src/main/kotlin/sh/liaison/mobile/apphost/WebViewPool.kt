@@ -2,6 +2,8 @@
 package sh.liaison.mobile.apphost
 
 import android.content.ComponentCallbacks2
+import android.content.Context
+import android.content.MutableContextWrapper
 import android.os.MessageQueue
 import android.webkit.WebView
 
@@ -43,15 +45,22 @@ class WebViewPool(
         }
     }
 
-    /** A fresh web view: one made ahead, else a new one. The pool refills later. */
-    fun acquire(): WebView {
+    /**
+     * A fresh web view: one made ahead, else a new one. The pool refills later. A view made on the
+     * application context ahead of time is moved onto [screen] (the activity's): a page's `<select>`
+     * opens its list in a window, which the application context cannot show (P8-F94: every select
+     * of an add-on view stayed shut on Android).
+     */
+    fun acquire(screen: Context? = null): WebView {
         val view = ready.removeFirstOrNull() ?: make()
+        if (screen != null) (view.context as? MutableContextWrapper)?.baseContext = screen
         if (started) post { prewarm() }
         return view
     }
 
-    /** The view's frame is done: destroyed, whatever it held. */
+    /** The view's frame is done: destroyed, whatever it held, and the screen let go. */
     fun release(view: WebView) {
+        (view.context as? MutableContextWrapper)?.let { it.baseContext = it.applicationContext }
         view.stopLoading()
         view.loadUrl("about:blank")
         view.removeAllViews()

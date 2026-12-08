@@ -176,6 +176,19 @@ class AppHostWebViewTest {
     }
 
     @Test
+    fun aViewMadeAheadDrawsOnItsScreenSoASelectCanOpenItsList() {
+        // P8-F94: views made on the application context could not open a <select>'s list (a window).
+        val pool = WebViewPool({ WebView(android.content.MutableContextWrapper(context)) }, { })
+        pool.prewarm()
+        val screen = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
+        val view = pool.acquire(screen)
+        val wrapper = view.context as android.content.MutableContextWrapper
+        assertTrue("the handed-out view is on the activity", wrapper.baseContext === screen)
+        pool.release(view)
+        assertTrue("a released view lets the activity go", wrapper.baseContext === context.applicationContext)
+    }
+
+    @Test
     fun thePoolFillsAtTheFirstIdleMomentOnceAndNotAfterADrain() {
         val looper = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
         val pool = WebViewPool({ WebView(context) }, { it.run() })
