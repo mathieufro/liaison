@@ -1,8 +1,8 @@
 {
   "text": {
-    "Make this mailbox transparent? This phone decrypts your mail and the server re-encrypts it with the mailbox's own key, so you and your agent read it without unlocking. Keep the app open until it finishes.": "Rendre cette boîte transparente ? Ce téléphone déchiffre votre courrier et le serveur le chiffre à nouveau avec la clé propre à la boîte, pour que vous et votre agent le lisiez sans déverrouiller. Gardez l'app ouverte jusqu'à la fin.",
-    "Unlock your mailbox to continue: this phone decrypts your mail to re-encrypt it.": "Déverrouillez votre boîte pour continuer : ce téléphone déchiffre votre courrier pour le chiffrer à nouveau.",
-    "To add a passkey on this phone, type your mailbox password first.": "Pour ajouter une clé d'accès sur ce téléphone, saisissez d'abord le mot de passe de votre boîte.",
-    "Passkey added. Next time this phone can open your mail without the password.": "Clé d'accès ajoutée. La prochaine fois, ce téléphone pourra ouvrir votre courrier sans le mot de passe."
+    "Make this mailbox transparent? This device decrypts your mail and the server re-encrypts it with the mailbox's own key, so you and your agent read it without unlocking. Keep the app open until it finishes.": "Rendre cette boîte transparente ? Cet appareil déchiffre votre courrier et le serveur le chiffre à nouveau avec la clé propre à la boîte, pour que vous et votre agent le lisiez sans déverrouiller. Gardez l'app ouverte jusqu'à la fin.",
+    "Unlock your mailbox to continue: this device decrypts your mail to re-encrypt it.": "Déverrouillez votre boîte pour continuer : cet appareil déchiffre votre courrier pour le chiffrer à nouveau.",
+    "To add a passkey on this device, type your mailbox password first.": "Pour ajouter une clé d'accès sur cet appareil, saisissez d'abord le mot de passe de votre boîte.",
+    "Passkey added. Next time this device can open your mail without the password.": "Clé d'accès ajoutée. La prochaine fois, cet appareil pourra ouvrir votre courrier sans le mot de passe."
   }
 }
