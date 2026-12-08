@@ -181,6 +181,21 @@ describe("the agreement", () => {
     expect(screen.getAllByTestId("agreement-read-and-sign")).toHaveLength(1)
   })
 
+  it("a signer's name and email keep a readable width; the status moves under them, never over the email", async () => {
+    answers.agreement_get = () =>
+      agreement({ status: "sent" }, { signing_links: [link({ client_action_id: "theirs" })] })
+    render(() => <AgreementDetailView entityId={ID} />)
+    const row = await screen.findByTestId("agreement-signer-theirs")
+    const who = row.querySelector('[data-testid="agreement-signer-who"]') as HTMLElement
+    expect(who.className).toContain("min-w-[12rem]")
+    expect(who.querySelector('[data-testid="agreement-signer-email"]')?.className).toContain(
+      "[overflow-wrap:anywhere]",
+    )
+    expect(row.querySelector('[data-testid="agreement-signer-state"]')?.className).toContain(
+      "shrink-0",
+    )
+  })
+
   it("never shows a sign button for another person's link", async () => {
     answers.agreement_get = () =>
       agreement({ status: "sent" }, { signing_links: [link({ client_action_id: "theirs" })] })

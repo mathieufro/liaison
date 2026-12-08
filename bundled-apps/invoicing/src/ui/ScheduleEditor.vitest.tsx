@@ -140,6 +140,17 @@ function setPrice(w: ReturnType<typeof openWindow>, value: string) {
   fireEvent.change(w.price(), { target: { value } })
 }
 
+describe("at phone width", () => {
+  it("the end date field keeps inside its column (a date field sizes itself on iOS otherwise)", () => {
+    const { container } = render(() => (
+      <ScheduleEditor initial={draftFromRow("sched-1", structuredClone(stored))} />
+    ))
+    const ends = container.querySelector('[data-testid="schedule-ends-on"]') as HTMLInputElement
+    expect(ends.className).toContain("min-w-0")
+    expect(ends.className).toContain("appearance-none")
+  })
+})
+
 describe("two windows on one schedule", () => {
   it("a price saved in one window shows in the other, which has no edits of its own", async () => {
     const a = openWindow()

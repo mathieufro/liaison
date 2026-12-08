@@ -120,7 +120,12 @@ export const TypeLabel: Component<{ type: string; class?: string; testid?: strin
 // ── Form controls ────────────────────────────────────────────────────────────
 // `[color-scheme:dark]` themes the native date/number spinners to the charcoal
 // palette instead of the jarring default light widget.
-export const dateInputClass = cx(inputClass, "[color-scheme:dark]")
+/** A date field that stays inside its column: WebKit (iOS) gives a native date field its own
+ *  minimum width unless its appearance is reset, which ran it past the screen edge on a phone. */
+export const dateInputClass = cx(
+  inputClass,
+  "[color-scheme:dark] min-w-0 appearance-none [&::-webkit-date-and-time-value]:text-left",
+)
 /** A date field that sizes itself: the kit's `inputClass` carries `w-full`,
  *  which beats a caller's own width and stretches the field across its row. */
 export const dateRangeInputClass = cx(
