@@ -129,6 +129,28 @@ class AppSettingsUiTest {
     }
 
     @Test
+    fun aLinkedSectionStaysAtTheTopWhileTheSectionsAboveItGrow() {
+        val base = SettingsStates.ticketsAdmin
+        val page = requireNotNull(base.page)
+        var state by mutableStateOf(base)
+        compose.setContent {
+            LiaisonTheme(dynamicColor = false) {
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    AppSettingsScreen("tickets", state, false, FakeBackend("tickets", ToolAnswers.tickets), "api-keys", actions())
+                }
+            }
+        }
+        compose.waitForIdle()
+        val before = compose.onNodeWithTag(SettingsTags.section("api-keys")).fetchSemanticsNode().boundsInRoot.top
+        // The first section grows after the scroll, as an add-on frame does once it draws.
+        val first = page.sections.first()
+        state = base.copy(page = page.copy(sections = listOf(first.copy(blocks = first.blocks + first.blocks + first.blocks)) + page.sections.drop(1)))
+        compose.waitForIdle()
+        val after = compose.onNodeWithTag(SettingsTags.section("api-keys")).fetchSemanticsNode().boundsInRoot.top
+        assertEquals("the linked section did not move", before, after, 1f)
+    }
+
+    @Test
     fun aNewApiKeyIsShownOnceAndCreatedWithOneKeyPerPress() {
         val backend = FakeBackend("tickets", ToolAnswers.tickets)
         show("tickets", SettingsStates.ticketsAdmin, backend, section = "api-keys")
