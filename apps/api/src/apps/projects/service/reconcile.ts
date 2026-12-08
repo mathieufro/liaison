@@ -760,8 +760,8 @@ export async function reconcileFacts(args: {
     next: onInvoice
       ? "Call reconcile_propose with no lines (lines: []) to show the period's stored card; nothing is saved. Work of this period done since goes on the next card."
       : quietRetainer
-      ? "Call reconcile_propose with no lines (lines: []) to save the month's card; Create invoice on it drafts the month's invoice."
-      : "Read this period's traces with your own tools (commits, meetings, notes, mail), then call reconcile_propose with the lines. Every figure is worked out by the server.",
+        ? "Call reconcile_propose with no lines (lines: []) to save the month's card; Create invoice on it drafts the month's invoice."
+        : "Read this period's traces with your own tools (commits, meetings, notes, mail), then call reconcile_propose with the lines. Every figure is worked out by the server.",
   }
 }
 

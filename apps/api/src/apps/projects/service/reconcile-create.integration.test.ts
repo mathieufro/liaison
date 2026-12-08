@@ -183,7 +183,11 @@ describe("Create invoice on a reconcile card", () => {
       )
     for (const who of [owner.userId, otherLead.userId]) {
       // The facts say the period's card is already on its draft, and how to show it.
-      const facts = await run(reconcileFacts, { project: october1.key, month: "2026-10" }, { userId: who })
+      const facts = await run(
+        reconcileFacts,
+        { project: october1.key, month: "2026-10" },
+        { userId: who },
+      )
       expect(facts.error).toBeUndefined()
       expect(facts.onInvoice).toEqual({
         reconciliationId: october1.card.reconciliationId,
