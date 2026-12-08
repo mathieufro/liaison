@@ -201,7 +201,8 @@ private fun RunStep(state: ImportState, actions: ImportActions) {
     Column(Modifier.fillMaxWidth().testTag(if (run.active) KnowledgeTags.IMPORT_RUN else KnowledgeTags.IMPORT_REPORT), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when {
             undone != null || run.status == "undone" -> {
-                Text(stringResource(R.string.knowledge_notionImport_undoneTitle, (undone?.let { it.records ?: it.deleted } ?: 0L).toString()), style = MaterialTheme.typography.titleMedium)
+                val removed = (undone?.let { it.records ?: it.deleted } ?: 0L).toInt()
+                Text(pluralStringResource(R.plurals.knowledge_notionImport_undoneTitle, removed, removed), style = MaterialTheme.typography.titleMedium)
                 if (undone?.refused.isNullOrEmpty()) Text(stringResource(R.string.knowledge_notionImport_undoneAll))
             }
             run.active -> {
