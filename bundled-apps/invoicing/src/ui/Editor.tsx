@@ -4,8 +4,8 @@
 // Left side: header fields (type, issuer, counterparty, dates, language,
 // incoterm) + line-item table. Right side: EditorSummary panel (treatment,
 // totals, customs-readiness, validation warnings, approval-threshold info).
-// Bottom bar: Preview PDF / the primary create-or-issue action / the same
-// action + email. There is no draft-saving step: a new document is created
+// Bottom bar: the primary create-or-issue action / the same action + email
+// (a draft has no PDF until it is issued: the document's page previews it). There is no draft-saving step: a new document is created
 // and issued in one go.
 //
 // Pure logic (validateDraft / rollupTotals / customsReadiness / canIssue /
@@ -1405,12 +1405,6 @@ export const Editor: Component<EditorProps> = (props) => {
     )
   }
 
-  const onPreviewPdf = () => {
-    // PDF preview requires an issued document. Until the editor's draft
-    // persistence is wired (TODO above), the preview button is a no-op
-    // placeholder rather than a broken tool dispatch.
-  }
-
   const createAndIssueTool = (t: DocType): string => {
     switch (t) {
       case "invoice":
@@ -1536,13 +1530,6 @@ export const Editor: Component<EditorProps> = (props) => {
                 <>
                   <Button
                     variant="secondary"
-                    testid="editor-button-preview-pdf"
-                    onClick={onPreviewPdf}
-                  >
-                    {tr("Preview PDF")}
-                  </Button>
-                  <Button
-                    variant="secondary"
                     testid="editor-button-issue"
                     disabled={!issuable()}
                     onClick={onIssue}
@@ -1594,10 +1581,12 @@ export const Editor: Component<EditorProps> = (props) => {
         </div>
       </Show>
 
-      <div class="flex min-h-0 flex-1">
-        {/* Left: header + lines. Compact (inside a card) it may shrink to the card's width: the
-            lines table scrolls on its own instead of widening the page. */}
-        <div class={props.compact ? "flex min-w-0 flex-1 flex-col" : "flex flex-1 flex-col"}>
+      {/* Below md (a phone, a narrow pane) the summary goes under the lines and the page scrolls
+          as one column: side by side, its fixed width pushed the fields past the right edge. */}
+      <div class="flex min-h-0 flex-1 max-md:flex-col max-md:overflow-y-auto">
+        {/* Left: header + lines. It may shrink to the pane's width: the lines table scrolls on its
+            own instead of widening the page. */}
+        <div class="flex min-w-0 flex-1 flex-col">
           <Show when={issuerFailure() === "forbidden"}>
             <div
               data-testid="editor-issuer-forbidden-banner"
@@ -2124,7 +2113,7 @@ export const Editor: Component<EditorProps> = (props) => {
             class={
               props.compact
                 ? "flex-1 overflow-x-auto px-3 py-3"
-                : "flex-1 overflow-y-auto px-5 py-4"
+                : "flex-1 overflow-x-auto px-5 py-4 md:overflow-y-auto"
             }
           >
             <table
@@ -2355,7 +2344,7 @@ export const Editor: Component<EditorProps> = (props) => {
 
         {/* Right: summary */}
         <Show when={!props.compact}>
-          <aside class="w-72 shrink-0 overflow-y-auto border-l border-border-subtle bg-bg">
+          <aside class="shrink-0 border-border-subtle bg-bg max-md:border-t md:w-72 md:overflow-y-auto md:border-l">
             <EditorSummary
               draft={draft()}
               totals={totals()}
