@@ -41,10 +41,10 @@ class TicketsUiTest {
         }
     }
 
-    private fun ticket(state: TicketScreenState) = compose.setContent {
+    private fun ticket(state: TicketScreenState, actions: TicketActions = TicketActions()) = compose.setContent {
         LiaisonTheme(dynamicColor = false) {
             CompositionLocalProvider(LocalNow provides TicketSamples.NOW, LocalZone provides java.time.ZoneOffset.UTC) {
-                TicketScreen(state, offline = false, actions = TicketActions(), myUserId = "u2")
+                TicketScreen(state, offline = false, actions = actions, myUserId = "u2")
             }
         }
     }
@@ -55,6 +55,14 @@ class TicketsUiTest {
         inbox(TicketSamples.INBOX.copy(permissions = readOnly))
         compose.onNodeWithTag(TicketTags.SELECT).assertDoesNotExist()
         compose.onNodeWithTag(TicketTags.NEW).assertDoesNotExist()
+    }
+
+    @Test
+    fun anAttachmentCanBeSavedToTheDevice() {
+        val saved = mutableListOf<String>()
+        ticket(TicketSamples.DETAIL, TicketActions(files = TicketFileActions(save = { saved += it.id })))
+        compose.onNodeWithTag("${TicketTags.attachment("f1")}.save").performScrollTo().performClick()
+        assertEquals(listOf("f1"), saved)
     }
 
     @Test

@@ -66,10 +66,11 @@ import sh.liaison.mobile.threads.fileSize
 import sh.liaison.mobile.ui.AppIcons
 import sh.liaison.mobile.ui.AppTags
 
-/** A file of a message: open in a viewer, share out, print. */
+/** A file of a message: open in a viewer, share out, save to the device (the system's save dialog), print. */
 class TicketFileActions(
     val open: (TicketAttachment) -> Unit = {},
     val share: (TicketAttachment) -> Unit = {},
+    val save: (TicketAttachment) -> Unit = {},
     val print: (TicketAttachment) -> Unit = {},
 )
 
@@ -427,6 +428,7 @@ private fun Attachment(a: TicketAttachment, files: TicketFileActions) {
         Row {
             TextButton(onClick = { files.open(a) }, modifier = Modifier.testTag("${TicketTags.attachment(a.id)}.open")) { Text(stringResource(R.string.native_tickets_openFile)) }
             TextButton(onClick = { files.share(a) }, modifier = Modifier.testTag("${TicketTags.attachment(a.id)}.share")) { Text(stringResource(R.string.native_tickets_shareFile)) }
+            TextButton(onClick = { files.save(a) }, modifier = Modifier.testTag("${TicketTags.attachment(a.id)}.save")) { Text(stringResource(R.string.native_sharedFiles_save)) }
             TextButton(onClick = { files.print(a) }, modifier = Modifier.testTag("${TicketTags.attachment(a.id)}.print")) { Text(stringResource(R.string.native_tickets_printFile)) }
         }
     }

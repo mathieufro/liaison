@@ -231,9 +231,26 @@ private fun TicketHost(deps: TicketsDeps, ticketId: String, offline: () -> Boole
             }
         },
     )
+    // Save to device: the person picks the place in the system's save dialog (no storage permission).
+    var saving by remember { mutableStateOf<TicketAttachment?>(null) }
+    val saver = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("*/*")) { uri ->
+        val a = saving
+        saving = null
+        if (uri != null && a != null) {
+            scope.launch {
+                withFile(context, deps, me, a) { f, _ ->
+                    withContext(Dispatchers.IO) { runCatching { context.contentResolver.openOutputStream(uri)?.use { it.write(f.bytes) } != null }.getOrDefault(false) }
+                }
+            }
+        }
+    }
     val fileActions = TicketFileActions(
         open = { a -> scope.launch { withFile(context, deps, me, a) { f, target -> AttachmentFiles.open(context, target, f) } } },
         share = { a -> scope.launch { withFile(context, deps, me, a) { f, target -> shareFile(context, target, f) } } },
+        save = { a ->
+            saving = a
+            saver.launch(a.filename)
+        },
         print = { a -> scope.launch { withFile(context, deps, me, a) { f, target -> TicketPrint.print(context, target, f) } } },
     )
     TicketScreen(
