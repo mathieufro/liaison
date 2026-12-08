@@ -100,6 +100,7 @@ final class NativePerfUITests: XCTestCase {
         let app = app()
         app.launch()
         XCTAssertNotNil(probe(app, waitingFor: "homeReadyMs"), "Home showed its rows")
+        snapshot(app, "native-perf-walk-start")
         var visited = 0
         var missing: [String] = []
         let options = XCTMeasureOptions()
@@ -108,12 +109,28 @@ final class NativePerfUITests: XCTestCase {
             visited = 0
             missing = []
             for step in Self.walk {
-                if visit(app, step) { visited += 1 } else { missing.append(step) }
+                if visit(app, step) { visited += 1 } else {
+                    if missing.isEmpty { snapshot(app, "native-perf-walk-stuck-at-\(step)") }
+                    missing.append(step)
+                }
             }
         }
         sleep(3)
         let json = try XCTUnwrap(probe(app, waitingFor: "footprintMB"))
         record("memoryAfterTwentyScreens", ["footprintMB": [json["footprintMB"] ?? -1], "screens": [Double(visited)]], missing: missing)
+    }
+
+    /// The screen and its element tree where the walk first failed (kept in the result bundle).
+    private func snapshot(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+        let tree = XCTAttachment(string: app.debugDescription)
+        tree.name = "\(name)-tree"
+        tree.lifetime = .keepAlways
+        add(tree)
+        print("NATIVE_PERF_TREE \(name)\n\(app.debugDescription)")
     }
 
     /// Twenty screens per walk: each step opens one (a tab, a page, or back to the one before).

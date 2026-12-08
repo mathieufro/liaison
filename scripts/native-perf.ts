@@ -51,6 +51,26 @@ export const BUDGETS = {
   memoryMB: 300,
 } as const
 
+/** Screens the memory walk must open (both platforms' walks have twenty steps). */
+export const WALK_SCREENS = 20
+
+/**
+ * The memory budget's pass: the footprint within the budget AND the whole walk done. A walk that
+ * stopped short (fewer than twenty screens, or steps not found) fails whatever its footprint: the
+ * figure is the memory of a few screens, not of the twenty S21 names.
+ */
+function walkVerdict(v: Verdict, memory: Record<string, unknown> | undefined): Verdict {
+  if (v.value === null) return v
+  const screens = numbers(memory?.screens)[0]
+  const missing = Array.isArray(memory?.missing) ? memory.missing.length : 0
+  if (screens !== undefined && screens >= WALK_SCREENS && missing === 0) return v
+  return {
+    ...v,
+    pass: false,
+    detail: `${v.detail}; the walk stopped short of ${WALK_SCREENS} screens, so the figure is not the budget's`,
+  }
+}
+
 export type Platform = "ios" | "android"
 
 /** One budget's verdict. `value` null: the figure could not be measured. */
@@ -229,7 +249,7 @@ function evaluateIos(m: Measured): Verdict[] {
     `physical footprint after ${screens ?? "?"} screens${missing}` +
       (peak ? `; XCTest peak physical ${round(median(peak[1].values) ?? 0)} ${peak[1].unit}` : ""),
   )
-  return [coldStart, scroll, mem]
+  return [coldStart, scroll, walkVerdict(mem, memory)]
 }
 
 function evaluateAndroid(m: Measured): Verdict[] {
@@ -281,7 +301,7 @@ function evaluateAndroid(m: Measured): Verdict[] {
     (v) => v <= BUDGETS.memoryMB,
     `dumpsys meminfo total PSS after ${numbers(memory?.screens)[0] ?? "?"} screens${missing}; RSS ${rss !== undefined && rss > 0 ? round(rss / 1024) : "?"} MB`,
   )
-  return [coldStart, scroll, mem]
+  return [coldStart, scroll, walkVerdict(mem, memory)]
 }
 
 export function report(verdicts: Verdict[], env: Environment): string {

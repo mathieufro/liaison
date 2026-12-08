@@ -85,6 +85,30 @@ describe("native-perf budgets (S21)", () => {
     expect(exitCode(verdicts)).toBe(2)
   })
 
+  test("a memory walk that stopped short of twenty screens fails, whatever its footprint", () => {
+    const short = (
+      memoryAfterTwentyScreens: Record<string, unknown>,
+      platform: "ios" | "android",
+    ) =>
+      evaluate({
+        platform,
+        app: { coldStartToHome: { homeReadyMs: [800] }, memoryAfterTwentyScreens },
+      })[2]
+    // The 2026-12-08 iOS run: two screens, the rest not found, 115 MB.
+    const ios = short(
+      { footprintMB: [115], screens: [2], missing: ["thread-t-long", "back"] },
+      "ios",
+    )
+    expect([ios?.value, ios?.pass]).toEqual([115, false])
+    expect(ios?.detail).toContain("stopped short of 20 screens")
+    expect(short({ footprintMB: [115], screens: [20], missing: ["back"] }, "ios")?.pass).toBe(false)
+    expect(short({ footprintMB: [115] }, "ios")?.pass).toBe(false)
+    expect(short({ footprintMB: [115], screens: [20] }, "ios")?.pass).toBe(true)
+    const android = short({ pssKb: [102400], screens: [7], missing: ["tab:you"] }, "android")
+    expect([android?.value, android?.pass]).toEqual([100, false])
+    expect(short({ pssKb: [102400], screens: [20], missing: [] }, "android")?.pass).toBe(true)
+  })
+
   test("Android: full display time, JankStats share over all flings, PSS in MB", () => {
     const macro = parseMacrobenchmark({
       benchmarks: [
