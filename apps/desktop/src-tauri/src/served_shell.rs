@@ -45,7 +45,20 @@
 // `shell_ready` READY_WITHIN (45 s) after it first loaded is reloaded once; a second miss
 // quarantines it for this install (never retried until the server serves
 // another build id) and the window falls back to the server's last good build,
-// else the bundled shell. The bundled shell is always there: any refusal, any
+// else the bundled shell.
+//
+// EVERY DOCUMENT LOAD HAS A READY WINDOW, a reload included. A build that
+// rendered once in this process is proven, but its page can still come up
+// blank on a reload (the window stayed blank after a reload of a build that
+// had run for a day, its network stalled after an OS pause), and a proven
+// build used to arm nothing at all. Now each load is numbered and its ready
+// is the ready of THAT load. A proven build that misses one gets the
+// network checked (network_recovery.rs) and one more reload; a second
+// consecutive miss BENCHES it for this process only (it is not quarantined:
+// it rendered before, so the build is not what failed) and the window falls
+// back to the last good build, else the bundled shell.
+//
+// The bundled shell is always there: any refusal, any
 // missing file, a stale revocation list (older than 72 h) or either kill
 // switch means the bundled shell, a log line and no dialog.
 //
@@ -98,6 +111,9 @@ pub const REVOCATIONS_MAX_AGE: Duration = Duration::from_secs(72 * 3600);
 pub const READY_WITHIN: Duration = Duration::from_secs(45);
 /// Missed readies before a build is quarantined.
 pub const MISSES_TO_QUARANTINE: u32 = 2;
+/// Consecutive missed readies on reloads of a proven build before it is
+/// benched for the process.
+pub const RELOAD_MISSES_TO_BENCH: u32 = 2;
 /// Files fetched at once.
 const CONCURRENCY: usize = 6;
 /// Blobs and statements no pointer references are deleted after this long.
@@ -923,6 +939,9 @@ pub struct Local<'a> {
     pub fleet_enabled: bool,
     /// A revocation list read fresh within REVOCATIONS_MAX_AGE.
     pub revocations_fresh: bool,
+    /// Builds this process stopped running because their reloads stayed
+    /// blank (`ShellState::note_reload_miss`): never selected again here.
+    pub benched: HashSet<String>,
 }
 
 /// The build to run for `address`: its current build, or its last good one
@@ -941,12 +960,13 @@ pub fn select(store: &ShellStore, address: &str, local: &Local<'_>) -> Active {
     if !local.revocations_fresh {
         return Active::Bundled(Refusal::RevocationsStale.code().into());
     }
+    let usable = |id: &String| !pointer.quarantined.contains(id) && !local.benched.contains(id);
     let mut candidates = Vec::new();
-    if !pointer.quarantined.contains(&current) {
+    if usable(&current) {
         candidates.push(current.clone());
     }
     if let Some(last_good) = pointer.last_good.clone() {
-        if last_good != current && !pointer.quarantined.contains(&last_good) {
+        if last_good != current && usable(&last_good) {
             candidates.push(last_good);
         }
     }
@@ -1429,18 +1449,39 @@ struct Selection {
     /// chunk, an icon): without this flag, such a request would swap the
     /// build under the running page and arm a timer that page never answers.
     expect_document: bool,
-    /// The served build whose ready timer is running.
-    armed: Option<String>,
-    /// Builds that called `shell_ready` in this process.
+    /// Document loads of a served build so far in this process: each one is
+    /// numbered, and its ready window is that number's.
+    loads: u64,
+    /// The load whose ready window is running.
+    armed: Option<u64>,
+    /// The load that signalled ready last.
+    ready_load: Option<u64>,
+    /// Builds that called `shell_ready` in this process (proven).
     ready: HashSet<String>,
+    /// Consecutive missed readies of reloads of a proven build.
+    reload_misses: HashMap<String, u32>,
+    /// Proven builds whose reloads stayed blank twice: not run again by
+    /// this process.
+    benched: HashSet<String>,
+}
+
+/// A document load of a served build whose ready window starts now.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ArmedLoad {
+    pub build_id: String,
+    pub server: String,
+    /// The load's number (`Selection::loads`).
+    pub load: u64,
+    /// The build already rendered in this process: this load is a reload.
+    pub proven: bool,
 }
 
 /// The main window's build, shared by the asset resolver and the commands.
 pub struct ShellState {
     selection: RwLock<Selection>,
-    /// Called (off the lock) with a served build's id and its server when it
-    /// starts its ready window.
-    on_arm: OnceLock<Box<dyn Fn(String, String) + Send + Sync>>,
+    /// Called (off the lock) when a document load of a served build starts
+    /// its ready window.
+    on_arm: OnceLock<Box<dyn Fn(ArmedLoad) + Send + Sync>>,
     /// CspHash borrows its string: the few distinct hashes ever served live
     /// for the process.
     interned: Mutex<HashSet<&'static str>>,
@@ -1477,8 +1518,12 @@ impl ShellState {
                 previous: None,
                 pending: None,
                 expect_document: false,
+                loads: 0,
                 armed: None,
+                ready_load: None,
                 ready: HashSet::new(),
+                reload_misses: HashMap::new(),
+                benched: HashSet::new(),
             }),
             on_arm: OnceLock::new(),
             interned: Mutex::new(HashSet::new()),
@@ -1487,7 +1532,7 @@ impl ShellState {
         })
     }
 
-    pub fn set_on_arm(&self, hook: Box<dyn Fn(String, String) + Send + Sync>) {
+    pub fn set_on_arm(&self, hook: Box<dyn Fn(ArmedLoad) + Send + Sync>) {
         let _ = self.on_arm.set(hook);
     }
 
@@ -1593,21 +1638,45 @@ impl ShellState {
         }
         let server = build.server.clone();
         sel.ready.insert(build_id.to_string());
+        sel.ready_load = sel.armed;
+        sel.reload_misses.remove(build_id);
         sel.previous = None;
         Some(server)
     }
 
-    pub fn is_ready(&self, build_id: &str) -> bool {
-        self.selection
-            .read()
-            .is_ok_and(|sel| sel.ready.contains(build_id))
+    /// Whether `armed` ran out without its ready: the same build still runs,
+    /// no later load replaced it, and that load did not signal ready.
+    pub fn load_missed(&self, armed: &ArmedLoad) -> bool {
+        let Ok(sel) = self.selection.read() else {
+            return false;
+        };
+        let same_build = matches!(&sel.active, Active::Served(build)
+            if build.build_id == armed.build_id && build.server == armed.server);
+        same_build && sel.armed == Some(armed.load) && sel.ready_load != Some(armed.load)
     }
 
-    /// The next document load of the active build starts a new ready window.
-    pub fn disarm(&self) {
-        if let Ok(mut sel) = self.selection.write() {
-            sel.armed = None;
+    /// One more blank reload of the proven build `build_id`; true when that
+    /// makes RELOAD_MISSES_TO_BENCH in a row and the build is benched.
+    pub fn note_reload_miss(&self, build_id: &str) -> bool {
+        let Ok(mut sel) = self.selection.write() else {
+            return false;
+        };
+        let misses = sel.reload_misses.entry(build_id.to_string()).or_insert(0);
+        *misses += 1;
+        if *misses < RELOAD_MISSES_TO_BENCH {
+            return false;
         }
+        sel.reload_misses.remove(build_id);
+        sel.benched.insert(build_id.to_string());
+        true
+    }
+
+    /// The builds benched in this process.
+    pub fn benched(&self) -> HashSet<String> {
+        self.selection
+            .read()
+            .map(|sel| sel.benched.clone())
+            .unwrap_or_default()
     }
 
     fn resolve(&self, path: &str) -> Resolved {
@@ -1634,12 +1703,15 @@ impl ShellState {
                 return Resolved::Bundled;
             };
             let mut armed = None;
-            if document
-                && sel.armed.as_deref() != Some(build.build_id.as_str())
-                && !sel.ready.contains(&build.build_id)
-            {
-                sel.armed = Some(build.build_id.clone());
-                armed = Some((build.build_id.clone(), build.server.clone()));
+            if document {
+                sel.loads += 1;
+                sel.armed = Some(sel.loads);
+                armed = Some(ArmedLoad {
+                    build_id: build.build_id.clone(),
+                    server: build.server.clone(),
+                    load: sel.loads,
+                    proven: sel.ready.contains(&build.build_id),
+                });
             }
             (build, sel.previous.clone(), armed)
         };
@@ -1650,10 +1722,8 @@ impl ShellState {
                 previous.and_then(|p| p.read(path))
             }
         });
-        if let (Some((build_id, server)), Some(hook), true) =
-            (armed, self.on_arm.get(), bytes.is_some())
-        {
-            hook(build_id, server);
+        if let (Some(armed), Some(hook), true) = (armed, self.on_arm.get(), bytes.is_some()) {
+            hook(armed);
         }
         Resolved::Served(bytes)
     }
@@ -1841,6 +1911,9 @@ fn with_local<R: Runtime, T>(
         },
         fleet_enabled: store.fleet_enabled(keys),
         revocations_fresh: store.revocations_fresh(SystemTime::now()),
+        benched: state_of(app)
+            .map(|state| state.benched())
+            .unwrap_or_default(),
     };
     Ok(use_it(&store, &local))
 }
@@ -1884,8 +1957,8 @@ pub fn on_start<R: Runtime>(app: &AppHandle<R>) {
         return;
     };
     let handle = app.clone();
-    state.set_on_arm(Box::new(move |build_id, server| {
-        arm_ready_timer(handle.clone(), build_id, server)
+    state.set_on_arm(Box::new(move |armed| {
+        arm_ready_timer(handle.clone(), armed)
     }));
     let address = crate::sidecar::resolve_base_url(app);
     if enabled() {
@@ -2160,19 +2233,20 @@ fn reload_main<R: Runtime>(app: &AppHandle<R>, state: &ShellState) {
     }
 }
 
-fn arm_ready_timer<R: Runtime>(app: AppHandle<R>, build_id: String, server: String) {
+/// One ready window per document load. A reload of a cached, proven build
+/// gets the same READY_WITHIN as a first load: the page's first render waits
+/// on its session restore whatever the cache holds (bounded at 30 s, see the
+/// constant), and that wait is the network's, so a shorter window would
+/// bench a good build on a slow network.
+fn arm_ready_timer<R: Runtime>(app: AppHandle<R>, armed: ArmedLoad) {
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(READY_WITHIN).await;
         let Some(state) = state_of(&app) else {
             return;
         };
-        let still_running = state
-            .active_served()
-            .is_some_and(|b| b.build_id == build_id && b.server == server);
-        if state.is_ready(&build_id) || !still_running {
-            return;
+        if state.load_missed(&armed) {
+            missed_ready(&app, &state, &armed);
         }
-        missed_ready(&app, &state, &build_id, &server);
     });
 }
 
@@ -2200,7 +2274,26 @@ pub fn note_good(pointer: &mut Pointer, build_id: &str) {
     pointer.misses.remove(build_id);
 }
 
-fn missed_ready<R: Runtime>(app: &AppHandle<R>, state: &ShellState, build_id: &str, server: &str) {
+fn missed_ready<R: Runtime>(app: &AppHandle<R>, state: &ShellState, armed: &ArmedLoad) {
+    let (build_id, server) = (armed.build_id.as_str(), armed.server.as_str());
+    // A page that never rendered is most often a page waiting on a network
+    // that stopped answering: the network is checked (and reset when the
+    // server answers a fresh connection) before the window loads again.
+    crate::network_recovery::kick(app, crate::network_recovery::Trigger::BlankReload);
+    if armed.proven {
+        if state.note_reload_miss(build_id) {
+            eprintln!(
+                "liaison: served shell {build_id} reloaded blank twice: not run again by this process"
+            );
+            let next = select_from_disk(app, Some(server));
+            log_active(Some(server), &next);
+            state.set_active(next);
+        } else {
+            eprintln!("liaison: served shell {build_id} reload did not signal ready in time: reloading once");
+        }
+        reload_main(app, state);
+        return;
+    }
     let Some(store) = store_for(app) else {
         return;
     };
@@ -2216,7 +2309,6 @@ fn missed_ready<R: Runtime>(app: &AppHandle<R>, state: &ShellState, build_id: &s
         state.set_active(next);
     } else {
         eprintln!("liaison: served shell {build_id} did not signal ready in time: reloading once");
-        state.disarm();
     }
     reload_main(app, state);
 }

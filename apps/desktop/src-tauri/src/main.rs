@@ -69,6 +69,9 @@ mod driver;
 /// The saved servers, and everything filed under each one.
 mod server_listeners;
 mod servers;
+/// Stall recovery: the webview's network process reset when its connections
+/// go stale while the server answers a fresh one (after a sleep or a pause).
+mod network_recovery;
 /// The connected server's own web build, verified against the app-signing
 /// keys, served in the main window instead of the bundled one (S5).
 mod served_shell;
@@ -95,7 +98,7 @@ mod verified_apps;
 /// Every command a RELEASE build registers. Pinned as a list so a debug only
 /// command that leaked into the release arm is a failing test rather than a
 /// command shipped to every user.
-pub const RELEASE_COMMANDS: [&str; 100] = [
+pub const RELEASE_COMMANDS: [&str; 101] = [
     "start_session",
     "stop_session",
     "cancel_device_approval",
@@ -196,6 +199,7 @@ pub const RELEASE_COMMANDS: [&str; 100] = [
     "shell_ready",
     "shell_status",
     "refresh_shell",
+    "network_stalled",
 ];
 
 /// What a debug build adds on top.
@@ -316,7 +320,8 @@ fn main() {
         .manage(server_listeners::Listeners::default())
         .manage(claude_auth::ClaudeLogin::default())
         .manage(verified_apps::VerifiedApps::default())
-        .manage(served_shell::Shell(shell_state.clone()));
+        .manage(served_shell::Shell(shell_state.clone()))
+        .manage(network_recovery::NetworkRecovery::default());
     // THE MACOS MENU BAR: the standard menus and no Account menu, which the
     // app's own Servers and Claude account UI replaced on every OS. Windows
     // and Linux get no menu (Tauri would draw it as a strip in the window).
@@ -444,6 +449,7 @@ fn main() {
         served_shell::shell_ready,
         served_shell::shell_status,
         served_shell::refresh_shell,
+        network_recovery::network_stalled,
     ]);
     #[cfg(debug_assertions)]
     let builder = builder.invoke_handler(tauri::generate_handler![
@@ -547,6 +553,7 @@ fn main() {
         served_shell::shell_ready,
         served_shell::shell_status,
         served_shell::refresh_shell,
+        network_recovery::network_stalled,
         diagnostics::report_webview_diagnostic,
         driver::report_driver_result,
         driver::hide_to_tray,
@@ -660,6 +667,10 @@ fn main() {
             if let Err(error) = tray::install(app.handle()) {
                 eprintln!("liaison: no tray icon ({error}); closing the window will close it");
             }
+            // A sleep or a pause of the process leaves the webview's
+            // connections stale: the network is checked and reset after one
+            // (network_recovery.rs).
+            network_recovery::watch_resume(app.handle());
             // Launch at login, as the user chose or the release default.
             autostart::apply_on_start(app.handle());
             // The system's notification setting, watched so a change reaches
@@ -1073,6 +1084,7 @@ mod handler_registration_tests {
                 format!("updater::{command},"),
                 format!("verified_apps::{command},"),
                 format!("served_shell::{command},"),
+                format!("network_recovery::{command},"),
             ];
             assert!(
                 named.iter().any(|name| release_arm.contains(name)),

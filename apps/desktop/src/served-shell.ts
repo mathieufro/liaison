@@ -11,6 +11,7 @@ import { invoke } from "./tauri"
 export const SHELL_READY_COMMAND = "shell_ready"
 export const SHELL_STATUS_COMMAND = "shell_status"
 export const REFRESH_SHELL_COMMAND = "refresh_shell"
+export const NETWORK_STALLED_COMMAND = "network_stalled"
 
 /** The page rendered: the shell marks a served build good (D9). */
 export async function shellReady(buildId: string): Promise<void> {
@@ -50,5 +51,14 @@ export async function refreshShell(): Promise<string | null> {
     return typeof pending === "string" ? pending : null
   } catch {
     return null
+  }
+}
+
+/** The page's requests keep timing out: the shell checks and repairs the network (network_recovery.rs). */
+export async function networkStalled(unsaved: boolean): Promise<void> {
+  try {
+    await invoke(NETWORK_STALLED_COMMAND, { unsaved })
+  } catch {
+    // An older shell: nothing to repair with.
   }
 }

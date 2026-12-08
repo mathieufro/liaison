@@ -7,6 +7,8 @@ const { invoke } = vi.hoisted(() => ({
 vi.mock("./tauri", () => ({ invoke }))
 
 import {
+  NETWORK_STALLED_COMMAND,
+  networkStalled,
   REFRESH_SHELL_COMMAND,
   refreshShell,
   SHELL_READY_COMMAND,
@@ -42,5 +44,12 @@ describe("the served shell asks", () => {
     expect(await refreshShell()).toBeNull()
     invoke.mockRejectedValueOnce(new Error("offline"))
     await expect(shellReady("x")).resolves.toBeUndefined()
+  })
+
+  it("a stall report names whether the page holds unsaved work, and never throws", async () => {
+    await networkStalled(true)
+    expect(invoke).toHaveBeenCalledWith(NETWORK_STALLED_COMMAND, { unsaved: true })
+    invoke.mockRejectedValueOnce(new Error("no such command"))
+    await expect(networkStalled(false)).resolves.toBeUndefined()
   })
 })
