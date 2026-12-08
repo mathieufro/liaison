@@ -98,6 +98,27 @@ class CalendarViewsTest {
     }
 
     @Test
+    fun todayListsAOneOffInvitationSeenThroughTwoCalendarsOnce() {
+        // Each calendar's copy of a one-off invitation is its own row (its own event id) under one Google id.
+        val now = ms("2026-03-29T10:00:00Z")
+        val mine = timed("row-a", "2026-03-29T15:00:00Z", "2026-03-29T16:00:00Z", title = "Comex").copy(googleEventId = "g-comex")
+        val shared = mine.copy(eventId = "row-b", calendarId = "c2")
+        val (from, to) = CalendarViews.todayWindow(now, "Europe/Paris")
+        val occ = CalendarViews.expand(listOf(mine, shared), from, to)
+        assertEquals(2, occ.size)
+        assertEquals(listOf("Comex"), CalendarViews.today(occ, now, "Europe/Paris").map { it.occurrence.title })
+    }
+
+    @Test
+    fun todayKeepsTwoMeetingsWithoutAGoogleIdApart() {
+        val now = ms("2026-03-29T10:00:00Z")
+        val a = timed("row-a", "2026-03-29T15:00:00Z", "2026-03-29T16:00:00Z", title = "Comex")
+        val b = a.copy(eventId = "row-b", calendarId = "c2")
+        val (from, to) = CalendarViews.todayWindow(now, "Europe/Paris")
+        assertEquals(2, CalendarViews.today(CalendarViews.expand(listOf(a, b), from, to), now, "Europe/Paris").size)
+    }
+
+    @Test
     fun aMasterWithAComplexRuleShowsItsOwnOccurrence() {
         val complex = series.copy(recurrence = listOf("RRULE:FREQ=MONTHLY;BYSETPOS=-1;BYDAY=MO"))
         val occ = CalendarViews.expand(listOf(complex), ms("2026-03-01T00:00:00Z"), ms("2026-04-01T00:00:00Z")).single()
