@@ -6,7 +6,7 @@
 // of a host this app's manifest declares in a new tab (no opener, no referrer);
 // in the page it opens the tab directly, as before.
 
-import { app } from "@liaison/host"
+import { app, navigate } from "@liaison/host"
 
 /** Open an outside page; a refusal is logged, never thrown at a click handler. */
 export function openOutside(href: string | null | undefined): void {
@@ -20,6 +20,15 @@ export function openOutside(href: string | null | undefined): void {
 export function onOutsideLinkClick(event: MouseEvent, href: string): void {
   event.preventDefault()
   openOutside(href)
+}
+
+/**
+ * A click on a link to a Liaison route (`/detail/...`): the host opens it. Followed as a plain
+ * link, a framed screen would load that route inside its own frame, on its own origin.
+ */
+export function onInAppLinkClick(event: MouseEvent, href: string): void {
+  event.preventDefault()
+  navigate(href)
 }
 
 /** Whether this screen runs in a frame (no popups there; the host opens outside pages). */
