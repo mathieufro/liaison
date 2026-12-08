@@ -59,6 +59,22 @@ final class ProjectsUITests: XCTestCase {
         XCTAssertFalse(Self.isOneColour(chip.screenshot().image), "the Todo chip is drawn")
     }
 
+    /// Opened by a link, the board is drawn before the header's add-on chips arrive and the header
+    /// grows under the navigation bar: the picker is still drawn then (S20: a blank band on a
+    /// board opened by its link whose first lane holds work).
+    func testThePhoneStatusPickerIsDrawnOnABoardOpenedByLink() throws {
+        try XCTSkipIf(isPad, "the iPad draws columns")
+        let app = launch(["-LiaisonStubSlowSlots", "-LiaisonStubOpen", "liaison://attention/projects/project/p-app"])
+        XCTAssertTrue(element(app, "project-layout").waitForExistence(timeout: 10), "the board opens from its link")
+        XCTAssertTrue(element(app, "addons-slots").waitForExistence(timeout: 10), "the header's add-on chips arrive")
+        let chip = element(app, "lane-pick.Todo")
+        XCTAssertTrue(chip.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1.5)
+        save("board-picker-link-iphone")
+        XCTAssertFalse(Self.isOneColour(chip.screenshot().image), "the Todo chip is drawn")
+        XCTAssertTrue(element(app, "task-card.APP-2").isHittable, "the first lane's work shows under the picker")
+    }
+
     /// Whether every pixel of `image` is the same colour (within a small tolerance).
     static func isOneColour(_ image: UIImage) -> Bool {
         guard let cg = image.cgImage else { return true }

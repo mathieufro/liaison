@@ -59,7 +59,11 @@ struct ProjectScreen: View {
     @ViewBuilder
     private var content: some View {
         if let project = model.project {
+            // The header sits above the board, not in a top safe-area inset: an inset that grew
+            // after the board was drawn (the add-on chips arrive late on a board opened by its
+            // link) left the status picker's scroll view laid out under it, a blank band.
             VStack(spacing: 0) {
+                header(project)
                 if project.archived { archivedBanner }
                 if model.isPipeline {
                     DealBoardView(model: model, wide: sizeClass == .regular)
@@ -71,7 +75,6 @@ struct ProjectScreen: View {
                     }
                 }
             }
-            .safeAreaInset(edge: .top, spacing: 0) { header(project) }
         } else if model.loaded, let failure = model.failure {
             ErrorState(
                 title: "projects.thisProjectCanTBeOpened",
