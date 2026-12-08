@@ -22,8 +22,9 @@
 //   showed (an app's differing one, or an edit during the dialog, is refused);
 // - `editApproval(id, fields)`: one of this app's own pending approvals, through the
 //   approvals route, which changes only the fields the tool declares editable;
-// - `openExternal(url)`: https only, a host the app's manifest declares, never
-//   this page's origin; opened with noopener and noreferrer;
+// - `openExternal(url)`: https only, never this page's origin; a host the app's
+//   manifest declares opens at once, any other only after the person's tap and a
+//   confirm naming the host (D31); opened with noopener and noreferrer;
 // - `openRecord(app, entity, id)`: another app's record in its own tab (the
 //   person's session decides whether it shows); `openApprovals()`: the queue.
 //
@@ -53,7 +54,7 @@ import { getEntityOpener, getTabType, urlToTabInfo } from "~/framework/app-regis
 import { appStorage } from "~/framework/app-storage"
 import { userFromToken } from "~/modules/auth/auth-store"
 import { canOpenDownloadedFile, openDownloadedFile } from "~/modules/desktop/desktop-store"
-import { currentLocale } from "~/modules/i18n/i18n-context"
+import { currentLocale, tNow } from "~/modules/i18n/i18n-context"
 import { confirmAppApproval } from "~/modules/shell/app-approval-confirm"
 import { confirmForApp } from "~/modules/shell/app-confirm"
 import { orgName } from "~/modules/shell/branding-store"
@@ -126,6 +127,16 @@ export function externalTarget(
   declared: readonly string[],
   pageOrigin: string,
 ): string | null {
+  const target = linkTarget(url, pageOrigin)
+  if (target === null || !hostDeclared(new URL(target).hostname, declared)) return null
+  return target
+}
+
+/**
+ * An https page a person's tap may open after the host's confirm (D31), whatever
+ * its host, or null: https only, no credentials, never this page's own origin.
+ */
+export function linkTarget(url: unknown, pageOrigin: string): string | null {
   if (typeof url !== "string" || url.length > 4_096) return null
   let parsed: URL
   try {
@@ -135,7 +146,6 @@ export function externalTarget(
   }
   if (parsed.protocol !== "https:" || parsed.username || parsed.password) return null
   if (parsed.origin === pageOrigin) return null
-  if (!hostDeclared(parsed.hostname, declared)) return null
   return parsed.href
 }
 
@@ -403,13 +413,33 @@ export function buildAppHostCalls(deps: AppHostCallDeps) {
       })
     },
 
-    openExternal: async (app: string, url: string): Promise<void> => {
+    openExternal: async (
+      app: string,
+      url: string,
+      options?: { tapped?: boolean },
+    ): Promise<void> => {
       const pageOrigin = typeof window !== "undefined" ? window.location.origin : ""
-      const target = externalTarget(url, appExternalHosts(app), pageOrigin)
+      const declared = externalTarget(url, appExternalHosts(app), pageOrigin)
+      if (declared) {
+        openNewTab(declared)
+        return
+      }
+      // A host the app does not declare (D31): only right after the person's tap,
+      // and only once they saw the host and chose Open. Cancel opens nothing.
+      const target = linkTarget(url, pageOrigin)
       if (!target) {
         throw new Error("openExternal: only an https page on a host this app declares")
       }
-      openNewTab(target)
+      if (options?.tapped !== true) {
+        throw new Error("openExternal: only right after a tap in the app")
+      }
+      const host = new URL(target).hostname
+      const open = await confirmForApp({
+        app,
+        message: tNow("app-frame.openLink.message", { host }),
+        confirmLabel: tNow("app-frame.openLink.open"),
+      })
+      if (open) openNewTab(target)
     },
 
     openRecord: (_caller: string, app: string, entity: string, id: string): void => {

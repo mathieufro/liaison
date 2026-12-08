@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.webkit.WebView
 import androidx.core.content.FileProvider
+import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,8 +37,8 @@ import sh.liaison.core.apphost.FrameHttpClient
 import sh.liaison.core.apphost.FrameInit
 import sh.liaison.core.apphost.FrameSession
 import sh.liaison.core.apphost.FrameSessionListener
+import sh.liaison.mobile.R
 import sh.liaison.mobile.platform.BrowserPages
-import java.io.File
 
 /** What the container shows around (or instead of) the frame. */
 enum class AppHostPhase {
@@ -296,6 +297,14 @@ class AppHostController(
     override fun openExternal(url: String) {
         BrowserPages.open(context, url)
     }
+
+    /** D31: the frame's own yes/no dialog, its message naming the host the link goes to. */
+    override suspend fun confirmOpenLink(app: String, host: String): Boolean = confirm(
+        app,
+        context.getString(R.string.app_frame_openLink_message, host),
+        false,
+        context.getString(R.string.app_frame_openLink_open),
+    )
 
     /** The app's own connection is connected from its settings page, where the host draws every step. */
     override suspend fun openConnect(app: String, connectionName: String?, params: Map<String, String>): JsonElement {

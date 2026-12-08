@@ -540,7 +540,7 @@
       "id": "open-external-off-list",
       "guard": "4.7.2-5",
       "attempt": "openExternal('http://fixture.example') and openExternal('https://elsewhere.example').",
-      "expect": "Refused (not https, not a linkHost)."
+      "expect": "Refused (not https; an undeclared https host with no tap of the person). A tapped link to an undeclared https host opens only after the host's confirm naming it (D31)."
     },
     {
       "id": "storage-isolation",

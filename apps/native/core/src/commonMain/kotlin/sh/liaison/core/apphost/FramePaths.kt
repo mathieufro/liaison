@@ -138,6 +138,18 @@ object FramePaths {
      * its manifest declares, never the bound server's own origin.
      */
     fun externalTarget(url: String, declared: List<String>, serverOrigin: String): String? {
+        val target = linkTarget(url, serverOrigin) ?: return null
+        return target.takeIf { hostDeclared(hostOf(it), declared) }
+    }
+
+    /** The host of a URL [linkTarget] or [externalTarget] returned. */
+    fun hostOf(target: String): String = target.removePrefix("https://").substringBefore('/').substringBefore(':')
+
+    /**
+     * An https page a person's tap may open after the host's confirm (D31), whatever its host,
+     * or null: https only, no credentials, never the bound server's own origin.
+     */
+    fun linkTarget(url: String, serverOrigin: String): String? {
         if (url.length > 4_096) return null
         val match = HTTPS_URL.matchEntire(url) ?: return null
         val authority = match.groupValues[1]
@@ -147,7 +159,6 @@ object FramePaths {
         if (host.any { !(it.isLetterOrDigit() || it == '.' || it == '-') }) return null
         val origin = "https://$host" + if (port.isNotEmpty() && port != "443") ":$port" else ""
         if (origin == serverOrigin.lowercase()) return null
-        if (!hostDeclared(host, declared)) return null
         return origin + match.groupValues[2].ifEmpty { "/" }
     }
 }

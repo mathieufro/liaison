@@ -64,4 +64,17 @@ class FramePathsTest {
             assertNull(FramePaths.externalTarget(refused, hosts + "liaison.example.com", server), refused)
         }
     }
+
+    @Test
+    fun aLinkTargetIsAnyHttpsHostButNeverCredentialsOrTheServer() {
+        val server = "https://liaison.example.com"
+        assertEquals("https://alerts.elsewhere.example/a?b=1", FramePaths.linkTarget("https://alerts.elsewhere.example/a?b=1", server))
+        assertEquals("alerts.elsewhere.example", FramePaths.hostOf("https://alerts.elsewhere.example:8443/a"))
+        for (refused in listOf(
+            "http://elsewhere.example", "https://user:pw@elsewhere.example/", "javascript:alert(1)",
+            "https://liaison.example.com/x", "intent://elsewhere.example", "https://bad host.example/",
+        )) {
+            assertNull(FramePaths.linkTarget(refused, server), refused)
+        }
+    }
 }

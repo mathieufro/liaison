@@ -156,7 +156,7 @@ export interface IsolatedHost {
     payloadHash?: string,
   ) => Promise<unknown>
   editApproval?: (app: string, id: string, fields: Record<string, unknown>) => Promise<unknown>
-  openExternal?: (app: string, url: string) => Promise<void>
+  openExternal?: (app: string, url: string, options?: { tapped?: boolean }) => Promise<void>
   openRecord?: (caller: string, app: string, entity: string, id: string) => void
   openApprovals?: () => void
   // Host API 1.6 (framework/host-app-calls.ts).
@@ -554,7 +554,8 @@ export async function answerFrameCall(
       const [url] = args
       if (typeof url !== "string" || !host.openExternal)
         throw new Error("openExternal: a URL is required")
-      await host.openExternal(app, url)
+      // A host the app does not declare opens only after a tap and the person's confirm (D31).
+      await host.openExternal(app, url, { tapped: state.gesture?.() === true })
       return null
     }
     case "openRecord": {

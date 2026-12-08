@@ -4,6 +4,8 @@
     "app-frame.confirm.cancel",
     "app-frame.confirm.ok",
     "app-frame.confirm.title",
+    "app-frame.openLink.message",
+    "app-frame.openLink.open",
     "calendar.accountsLoadFailed",
     "calendar.addAttendee",
     "calendar.addLiaisonCall",

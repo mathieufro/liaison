@@ -89,6 +89,12 @@ interface SwiftAppHostChrome {
     fun confirm(app: String, message: String, destructive: Boolean, confirmLabel: String?, answer: (Boolean) -> Unit)
 
     /**
+     * A tapped https link to a host [app] does not declare (D31): the same dialog, its message
+     * naming [host]. [answer] gets true only on Open.
+     */
+    fun confirmOpenLink(app: String, host: String, answer: (Boolean) -> Unit)
+
+    /**
      * `openBlob`: bytes the app holds. [contentType] is one a viewer may render
      * ([HostFileTypes.blobType]); [filename] carries its extension; [download] saves or shares
      * the file instead of previewing it.
@@ -291,6 +297,13 @@ class SwiftFrameHost(
         override suspend fun confirm(app: String, message: String, destructive: Boolean, confirmLabel: String?): Boolean =
             suspendCancellableCoroutine { cont ->
                 chrome.confirm(app, message, destructive, confirmLabel) { confirmed ->
+                    if (cont.isActive) cont.resume(confirmed)
+                }
+            }
+
+        override suspend fun confirmOpenLink(app: String, host: String): Boolean =
+            suspendCancellableCoroutine { cont ->
+                chrome.confirmOpenLink(app, host) { confirmed ->
                     if (cont.isActive) cont.resume(confirmed)
                 }
             }

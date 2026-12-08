@@ -447,6 +447,12 @@ final class AppHostController {
         }
     }
 
+    /// D31: a tapped link to a host the app does not declare opens after the same dialog, naming the host.
+    func confirmOpenLink(_ app: String, _ host: String, _ answer: @escaping (Bool) -> Void) {
+        let message = String(format: String(localized: "app-frame.openLink.message"), host)
+        confirm(app, message, false, String(localized: "app-frame.openLink.open"), answer)
+    }
+
     /// The person answered the frame's `confirm` dialog.
     func answerConfirm(_ confirmed: Bool) { confirmation?.answer(confirmed) }
 
@@ -551,6 +557,12 @@ private final class AppHostProxy: NSObject, SwiftAppHostChrome, SwiftFrameListen
         let deliver: @Sendable (Bool) -> Void = { answer(KotlinBoolean(bool: $0)) }
         guard let controller else { return deliver(false) }
         MainActor.assumeIsolated { controller.confirm(app, message, destructive, confirmLabel, deliver) }
+    }
+    func confirmOpenLink(app: String, host: String, answer: @escaping (KotlinBoolean) -> Void) {
+        nonisolated(unsafe) let answer = answer
+        let deliver: @Sendable (Bool) -> Void = { answer(KotlinBoolean(bool: $0)) }
+        guard let controller else { return deliver(false) }
+        MainActor.assumeIsolated { controller.confirmOpenLink(app, host, deliver) }
     }
     func openBlob(bytes: Data, contentType: String, filename: String, download: Bool) {
         onMain(()) { $0.openBlob(bytes, filename, download: download) }

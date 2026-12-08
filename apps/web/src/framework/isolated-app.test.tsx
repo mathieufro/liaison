@@ -950,7 +950,9 @@ describe("the typed host calls a frame may make (host API 1.3)", () => {
   it("openExternal, openRecord and openApprovals are bound to the calling app", async () => {
     const host = typedHost()
     await answerFrameCall("acme", "openExternal", ["https://admin.acme.test/x"], host)
-    expect(host.openExternal).toHaveBeenCalledWith("acme", "https://admin.acme.test/x")
+    expect(host.openExternal).toHaveBeenCalledWith("acme", "https://admin.acme.test/x", {
+      tapped: false,
+    })
     await answerFrameCall("acme", "openRecord", ["invoicing", "document", "d1"], host)
     expect(host.openRecord).toHaveBeenCalledWith("acme", "invoicing", "document", "d1")
     await answerFrameCall("acme", "openApprovals", [], host)

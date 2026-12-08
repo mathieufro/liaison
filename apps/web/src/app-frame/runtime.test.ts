@@ -151,7 +151,7 @@ describe("the isolated app's frame runtime", () => {
     }
   })
 
-  it("leaves alone a link it must not take: modifier, other button, target, download, external, handled", () => {
+  it("leaves alone a link it must not take: modifier, other button, target, download, http, handled", () => {
     if (!URL.createObjectURL) URL.createObjectURL = () => "blob:shim"
     const { win, posted, click } = frameWindow()
     startFrameRuntime(win)
@@ -164,8 +164,9 @@ describe("the isolated app's frame runtime", () => {
     }
     const before = posted.length
     const links = [
-      make("https://example.com/x"),
-      make("//example.com/x"),
+      make("http://example.com/x"),
+      make("mailto:a@example.com"),
+      make("https://example.com/x", { download: "" }),
       make("/acme/x", { target: "_blank" }),
       make("/acme/x", { download: "" }),
       make("#section"),
@@ -183,6 +184,34 @@ describe("the isolated app's frame runtime", () => {
       expect(posted.length).toBe(before)
     } finally {
       for (const a of [...links, handled, plain]) a.remove()
+    }
+  })
+
+  it("a tapped https link off the frame is an openExternal call: the host opens or confirms it (D31)", () => {
+    if (!URL.createObjectURL) URL.createObjectURL = () => "blob:shim"
+    const { win, posted, click } = frameWindow()
+    startFrameRuntime(win)
+    const links = ["https://alerts.example.com/a/1", "https://alerts.example.com/b"].map(
+      (href, i) => {
+        const a = document.createElement("a")
+        a.setAttribute("href", href)
+        if (i === 0) a.setAttribute("target", "_blank")
+        a.textContent = "Open in source system"
+        document.body.appendChild(a)
+        return a
+      },
+    )
+    try {
+      for (const a of links) {
+        expect(click(a).defaultPrevented).toBe(true)
+        expect(posted.at(-1)).toMatchObject({
+          kind: "call",
+          method: "openExternal",
+          args: [a.getAttribute("href")],
+        })
+      }
+    } finally {
+      for (const a of links) a.remove()
     }
   })
 
