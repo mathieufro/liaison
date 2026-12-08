@@ -14,10 +14,13 @@
 //
 // 1. A TRIGGER. The page reports a stall (`network_stalled`, from apps/web
 //    lib/network-stall.ts: several requests or socket attempts timed out in a
-//    short window while the browser believed it was online); the process
-//    woke from a sleep or a pause (`watch_resume`: the wall clock jumped past
-//    its tick); or a reload of a build that rendered before did not render
-//    (served_shell.rs).
+//    short window while the browser believed it was online, or a single one
+//    in the two minutes after the page saw its clock jump over a sleep or a
+//    pause); or a reload of a build that rendered before did not render
+//    (served_shell.rs). A wake or a pause ALONE never resets anything: it
+//    happens at every laptop wake, and App Nap delays a hidden app's timers
+//    with no sleep at all, while the page may hold live sockets, uploads and
+//    calls that a reset would cut. It only makes the page's detector quicker.
 // 2. A PROBE on a FRESH connection, from Rust, outside the webview: a client
 //    built for this one request asks the server's `/api/health`. Any HTTP
 //    answer means the server is reachable from this machine, so a stall in
@@ -56,14 +59,6 @@ pub const RESET_COOLDOWN: Duration = Duration::from_secs(90);
 /// A stall reported this soon after a reset (and past RESET_COOLDOWN) means
 /// the reset did not help: the next step is the relaunch.
 pub const ESCALATE_WITHIN: Duration = Duration::from_secs(10 * 60);
-/// How often the resume watcher reads the wall clock.
-pub const RESUME_TICK: Duration = Duration::from_secs(5);
-/// A wall-clock jump this much longer than the tick is a sleep or a pause.
-pub const RESUME_GAP: Duration = Duration::from_secs(60);
-/// After a resume the network may still be coming up (Wi-Fi, a VPN): the
-/// probe is tried this many times, RESUME_PROBE_SPACING apart.
-pub const RESUME_PROBE_ATTEMPTS: u32 = 6;
-pub const RESUME_PROBE_SPACING: Duration = Duration::from_secs(5);
 
 /// What started a recovery.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -71,8 +66,6 @@ pub enum Trigger {
     /// The page's requests keep timing out. `unsaved`: the page holds work a
     /// relaunch would lose.
     Stalled { unsaved: bool },
-    /// The process woke from a sleep or a pause.
-    Resumed,
     /// A reload of a build that rendered before never rendered.
     BlankReload,
 }
@@ -140,14 +133,6 @@ impl Ladder {
     }
 }
 
-/// How long the process was away, when the wall clock moved from `before`
-/// to `now` across one `tick` by more than `tick + RESUME_GAP`: a sleep or a
-/// pause. A clock set back is no resume.
-pub fn resumed_after(before: SystemTime, now: SystemTime, tick: Duration) -> Option<Duration> {
-    let elapsed = now.duration_since(before).ok()?;
-    (elapsed > tick + RESUME_GAP).then_some(elapsed)
-}
-
 /// The server's health route, the probe's target.
 pub fn probe_url(server: &str) -> String {
     format!("{}/api/health", server.trim_end_matches('/'))
@@ -199,20 +184,7 @@ async fn recover<R: Runtime>(app: &AppHandle<R>, trigger: Trigger) {
     let Some(server) = crate::sidecar::resolve_base_url(app) else {
         return;
     };
-    let attempts = match trigger {
-        Trigger::Resumed => RESUME_PROBE_ATTEMPTS,
-        _ => 1,
-    };
-    let mut reachable = false;
-    for attempt in 0..attempts {
-        if attempt > 0 {
-            tokio::time::sleep(RESUME_PROBE_SPACING).await;
-        }
-        if probe(&server).await {
-            reachable = true;
-            break;
-        }
-    }
+    let reachable = probe(&server).await;
     let step = match state.ladder.lock() {
         Ok(mut ladder) => ladder.decide(trigger, reachable, can_reset(), SystemTime::now()),
         Err(_) => return,
@@ -291,28 +263,6 @@ unsafe fn terminate_network_process(webview: *mut std::ffi::c_void) {
     let _: () = msg_send![store, _terminateNetworkProcess];
 }
 
-/// Watches the wall clock for a sleep or a pause of the process and starts a
-/// recovery after one: the connections the webview held before it are the
-/// ones that go stale.
-pub fn watch_resume<R: Runtime>(app: &AppHandle<R>) {
-    let app = app.clone();
-    tauri::async_runtime::spawn(async move {
-        let mut before = SystemTime::now();
-        loop {
-            tokio::time::sleep(RESUME_TICK).await;
-            let now = SystemTime::now();
-            if let Some(away) = resumed_after(before, now, RESUME_TICK) {
-                eprintln!(
-                    "liaison: resumed after {} s away: checking the network",
-                    away.as_secs()
-                );
-                kick(&app, Trigger::Resumed);
-            }
-            before = now;
-        }
-    });
-}
-
 /// The page's requests keep timing out while it believes it is online
 /// (apps/web lib/network-stall.ts). `unsaved`: the page holds work a relaunch
 /// would lose.
@@ -351,7 +301,7 @@ mod tests {
 
     #[test]
     fn a_stall_while_the_server_answers_resets_the_network_process() {
-        for trigger in [STALLED, Trigger::Resumed, Trigger::BlankReload] {
+        for trigger in [STALLED, Trigger::BlankReload] {
             let mut ladder = Ladder::default();
             assert_eq!(
                 ladder.decide(trigger, true, true, at(0)),
@@ -373,7 +323,7 @@ mod tests {
             Step::Nothing("cooldown")
         );
         assert_eq!(
-            ladder.decide(Trigger::Resumed, true, true, at(89)),
+            ladder.decide(Trigger::BlankReload, true, true, at(89)),
             Step::Nothing("cooldown")
         );
         assert!(!ladder.cooling_down(at(90)));
@@ -402,11 +352,7 @@ mod tests {
             ladder.decide(STALLED, true, true, at(0)),
             Step::ResetNetwork
         );
-        // A wake or a blank reload after a reset resets again.
-        assert_eq!(
-            ladder.decide(Trigger::Resumed, true, true, at(100)),
-            Step::ResetNetwork
-        );
+        // A blank reload after a reset resets again, never relaunches.
         assert_eq!(
             ladder.decide(Trigger::BlankReload, true, true, at(200)),
             Step::ResetNetwork
@@ -430,19 +376,6 @@ mod tests {
             ladder.decide(STALLED, true, true, at(0)),
             Step::ResetNetwork
         );
-    }
-
-    #[test]
-    fn a_wall_clock_jump_past_the_tick_is_a_resume() {
-        let tick = RESUME_TICK;
-        assert_eq!(resumed_after(at(0), at(5), tick), None);
-        assert_eq!(resumed_after(at(0), at(64), tick), None);
-        assert_eq!(
-            resumed_after(at(0), at(3_600), tick),
-            Some(Duration::from_secs(3_600))
-        );
-        // A clock set back is not a resume.
-        assert_eq!(resumed_after(at(100), at(0), tick), None);
     }
 
     #[test]

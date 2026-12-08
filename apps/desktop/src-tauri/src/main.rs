@@ -70,7 +70,7 @@ mod driver;
 mod server_listeners;
 mod servers;
 /// Stall recovery: the webview's network process reset when its connections
-/// go stale while the server answers a fresh one (after a sleep or a pause).
+/// go stale while the server answers a fresh one.
 mod network_recovery;
 /// The connected server's own web build, verified against the app-signing
 /// keys, served in the main window instead of the bundled one (S5).
@@ -667,10 +667,6 @@ fn main() {
             if let Err(error) = tray::install(app.handle()) {
                 eprintln!("liaison: no tray icon ({error}); closing the window will close it");
             }
-            // A sleep or a pause of the process leaves the webview's
-            // connections stale: the network is checked and reset after one
-            // (network_recovery.rs).
-            network_recovery::watch_resume(app.handle());
             // Launch at login, as the user chose or the release default.
             autostart::apply_on_start(app.handle());
             // The system's notification setting, watched so a change reaches

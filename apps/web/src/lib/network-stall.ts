@@ -15,6 +15,12 @@
 // browser believes it is online, is a stall: the shell is told once, and it
 // checks the server on a fresh connection of its own before it does anything.
 //
+// A WAKE ONLY ARMS THE DETECTOR. When the page sees its own clock jump (the
+// machine slept, or the OS paused or throttled the app), the stale
+// connections are most likely, so for RESUME_ARMED_MS a single swallowed
+// request is a stall. The wake itself reports nothing: it happens at every
+// laptop wake, and a reset cuts live sockets, uploads and calls.
+//
 // A BROWSER IS NEVER TOLD ANYTHING: no reporter is installed without the
 // desktop bridge, and every note is then a no-op.
 
@@ -29,6 +35,17 @@ export const STALL_REPORT_EVERY_MS = 2 * 60_000
  * fails the requests in flight at once, and those are the cure, not a new stall.
  */
 export const STALL_GRACE_MS = 30_000
+/** After a wake, this long during which one failure is a stall. */
+export const RESUME_ARMED_MS = 2 * 60_000
+/** How often the page reads its clock to notice a wake. */
+export const RESUME_TICK_MS = 5_000
+/** A clock jump this much longer than the tick is a sleep or a pause. */
+export const RESUME_GAP_MS = 60_000
+
+/** True when the clock moved from `before` to `now` across one tick by more than tick + gap. */
+export function resumedBetween(before: number, now: number): boolean {
+  return now - before > RESUME_TICK_MS + RESUME_GAP_MS
+}
 
 export interface StallDetectorEnv {
   /** Tell the shell. */
@@ -41,19 +58,26 @@ export interface StallDetectorEnv {
 export interface StallDetector {
   /** A request or a socket attempt was swallowed. True when this one made a report. */
   noteFailure: () => boolean
+  /** The page woke (a sleep or a pause): one failure is a stall for RESUME_ARMED_MS. */
+  noteResume: () => void
 }
 
 export function createStallDetector(env: StallDetectorEnv): StallDetector {
   const now = env.now ?? (() => Date.now())
   let failures: number[] = []
   let lastReport = Number.NEGATIVE_INFINITY
+  let armedUntil = Number.NEGATIVE_INFINITY
   return {
+    noteResume() {
+      armedUntil = now() + RESUME_ARMED_MS
+    },
     noteFailure() {
       const at = now()
       if (at - lastReport < STALL_GRACE_MS) return false
       failures = failures.filter((t) => at - t < STALL_WINDOW_MS)
       failures.push(at)
-      if (failures.length < STALL_FAILURES) return false
+      const needed = at < armedUntil ? 1 : STALL_FAILURES
+      if (failures.length < needed) return false
       if (env.isOffline?.() === true) return false
       if (at - lastReport < STALL_REPORT_EVERY_MS) return false
       lastReport = at
@@ -65,13 +89,22 @@ export function createStallDetector(env: StallDetectorEnv): StallDetector {
 }
 
 let detector: StallDetector | null = null
+let clock: ReturnType<typeof setInterval> | null = null
 
-/** Installs the page's one reporter (the desktop shell's). Replaces an earlier one. */
+/** Installs the page's one reporter (the desktop shell's) and its wake watch. Replaces an earlier one. */
 export function installNetworkStallReporter(report: () => void): void {
-  detector = createStallDetector({
+  const installed = createStallDetector({
     report,
     isOffline: () => typeof navigator !== "undefined" && navigator.onLine === false,
   })
+  detector = installed
+  if (clock !== null) clearInterval(clock)
+  let before = Date.now()
+  clock = setInterval(() => {
+    const at = Date.now()
+    if (resumedBetween(before, at)) installed.noteResume()
+    before = at
+  }, RESUME_TICK_MS)
 }
 
 /** A request or socket attempt was swallowed by the network. A no-op without a reporter. */
@@ -81,5 +114,7 @@ export function noteNetworkFailure(): void {
 
 /** Test seam. */
 export function resetNetworkStallReporter(): void {
+  if (clock !== null) clearInterval(clock)
+  clock = null
   detector = null
 }

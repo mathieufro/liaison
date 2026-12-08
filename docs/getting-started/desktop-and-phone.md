@@ -114,7 +114,7 @@ With no connection, the app shows **Offline. You are seeing what is saved on thi
 
 When the connection drops, after sleep, a network change or the app coming back to the foreground, the app notices within about 10 seconds and reconnects on its own, in the browser, the desktop app and the phone apps alike. The open pages then catch up on what happened while you were away.
 
-The desktop app also repairs its own connections. When its requests keep going unanswered while your server answers, or when it wakes from sleep or the computer paused it, it checks your server on a new connection and, when the server answers, drops the connections it held and makes new ones; you stay signed in and nothing is shown. If that does not help, it restarts itself, but only when nothing you typed would be lost. This works on a Mac.
+The desktop app also repairs its own connections. When its requests keep going unanswered (in the two minutes after it wakes from sleep or a pause, a single one is enough), it checks your server on a new connection and, when the server answers, drops the connections it held and makes new ones; you stay signed in and nothing is shown. Waking up alone changes nothing. If that does not help, it restarts itself, but only when nothing you typed would be lost. This works on a Mac.
 
 ### Lock, language and permissions
 

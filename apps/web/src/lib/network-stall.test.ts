@@ -4,7 +4,11 @@ import {
   createStallDetector,
   installNetworkStallReporter,
   noteNetworkFailure,
+  RESUME_ARMED_MS,
+  RESUME_GAP_MS,
+  RESUME_TICK_MS,
   resetNetworkStallReporter,
+  resumedBetween,
   STALL_FAILURES,
   STALL_GRACE_MS,
   STALL_REPORT_EVERY_MS,
@@ -21,11 +25,49 @@ function detector(offline = false) {
       clock = atMs
       return d.noteFailure()
     },
+    resume: (atMs: number) => {
+      clock = atMs
+      d.noteResume()
+    },
   }
 }
 
 describe("network stall detector", () => {
-  afterEach(() => resetNetworkStallReporter())
+  afterEach(() => {
+    resetNetworkStallReporter()
+    vi.useRealTimers()
+  })
+
+  it("a wake alone reports nothing; after it, one swallowed request is a stall for a while", () => {
+    const d = detector()
+    d.resume(0)
+    expect(d.report).not.toHaveBeenCalled()
+    expect(d.fail(1_000)).toBe(true)
+    // Past the armed window the usual threshold is back.
+    const e = detector()
+    e.resume(0)
+    expect(e.fail(RESUME_ARMED_MS + 1)).toBe(false)
+    expect(e.report).not.toHaveBeenCalled()
+  })
+
+  it("a clock jump past the tick is a wake; an ordinary tick is not", () => {
+    expect(resumedBetween(0, RESUME_TICK_MS)).toBe(false)
+    expect(resumedBetween(0, RESUME_TICK_MS + RESUME_GAP_MS)).toBe(false)
+    expect(resumedBetween(0, 3_600_000)).toBe(true)
+    expect(resumedBetween(100, 0)).toBe(false)
+  })
+
+  it("the installed reporter arms itself when its clock jumps", () => {
+    vi.useFakeTimers()
+    const report = vi.fn()
+    installNetworkStallReporter(report)
+    // The page's timers were held for an hour: the next tick sees the jump.
+    vi.setSystemTime(Date.now() + 3_600_000)
+    vi.advanceTimersByTime(RESUME_TICK_MS)
+    expect(report).not.toHaveBeenCalled()
+    noteNetworkFailure()
+    expect(report).toHaveBeenCalledTimes(1)
+  })
 
   it("reports once several requests were swallowed in a short window", () => {
     const d = detector()
