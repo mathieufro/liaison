@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
-import { IMAP_AUTH_FAILED_PREFIX, imapLoginFailure, normalizeAppPassword } from "@liaison/shared"
+import {
+  IMAP_AUTH_FAILED_PREFIX,
+  imapLoginFailure,
+  mailSnippet,
+  normalizeAppPassword,
+} from "@liaison/shared"
 import { rootLogger } from "~/lib/logger"
 import { validateExternalHost } from "~/modules/apps/sandbox/host-validation"
 import {
@@ -240,7 +245,7 @@ export function normalizeImapMessage(
     subject: envelope.subject ?? "",
     textBody,
     htmlBody: msg.htmlBody ?? "",
-    snippet: textBody.slice(0, 200),
+    snippet: mailSnippet(textBody, msg.htmlBody),
     headers: parseImapHeaders(msg.headers),
     inReplyTo: inReplyTo ?? null,
     references: references ? references.trim().split(/\s+/).filter(Boolean) : [],

@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 
-import { displayTicketHandle, imapSyncSummary, type TicketIdSegment } from "@liaison/shared"
+import {
+  cleanMailSnippet,
+  displayTicketHandle,
+  imapSyncSummary,
+  type TicketIdSegment,
+} from "@liaison/shared"
 import { and, sql as drizzleSql, eq } from "drizzle-orm"
 import { HTTPException } from "hono/http-exception"
 import mailManifest from "~/apps/mail/app.manifest.json"
@@ -530,7 +535,8 @@ export async function listConversations(db: RlsClient, params: ListConversations
       id: rest.id,
       accountId: rest.account_id,
       subject: rest.subject,
-      snippet: rest.snippet,
+      // Rows stored before previews were built by mailSnippet may still carry markup.
+      snippet: cleanMailSnippet(rest.snippet),
       // The inbox list reads a sealed mailbox too: without the envelope every
       // row in it would render as an untitled conversation with no preview.
       subjectCiphertext: sealedColumn(rest.subject_ciphertext),
@@ -755,7 +761,7 @@ export async function getConversation(
       id: conv.id,
       accountId: conv.account_id,
       subject: conv.subject,
-      snippet: conv.snippet,
+      snippet: cleanMailSnippet(conv.snippet),
       // Same reason as the message projection: on a sealed mailbox the two
       // fields above are NULL and the header is unreadable without these.
       subjectCiphertext: sealedColumn(conv.subject_ciphertext),
