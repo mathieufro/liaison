@@ -25,6 +25,7 @@ import {
   resumeFlowWait,
   runFlowResumeJob,
 } from "~/modules/agent/routines/flow-runner"
+import { MAX_STORED_DURATION_MS } from "~/modules/agent/routines/routine-run-window"
 import { runRoutineTick } from "~/modules/agent/routines/routine-worker"
 import { ensureAppsForOrg } from "~/modules/apps/init"
 import { seedContext } from "~/seed/context"
@@ -117,8 +118,9 @@ async function run(runId: string) {
     {
       status: string
       steps: Array<{ id: string; state: string; output?: { deadline?: string } }>
+      duration_ms: number | null
     }[]
-  >`SELECT status, steps FROM kernel.routine_runs WHERE id = ${runId}::uuid`
+  >`SELECT status, steps, duration_ms FROM kernel.routine_runs WHERE id = ${runId}::uuid`
   return row!
 }
 
@@ -271,6 +273,9 @@ describe("routine flow waits", () => {
     const a = await run(first.runId!)
     expect(a.status).toBe("skipped_condition")
     expect(a.steps[0]!.state).toBe("skipped")
+    // The first run started at T0, weeks ago: its span is past what duration_ms holds, and the
+    // row still ends, at the column's ceiling (started_at and ran_at keep the true span).
+    expect(a.duration_ms).toBe(MAX_STORED_DURATION_MS)
     expect((await run(second.runId!)).status).toBe("waiting")
     // Both arms carry the same job id: the newer replaces the older (replaceDelayed).
     expect(new Set(armed.map((x) => x.jobId)).size).toBe(1)

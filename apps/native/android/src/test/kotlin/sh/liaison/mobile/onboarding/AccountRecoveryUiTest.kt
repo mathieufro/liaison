@@ -3,6 +3,7 @@ package sh.liaison.mobile.onboarding
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -97,6 +98,10 @@ class AccountRecoveryUiTest {
         compose.onNodeWithTag(AppTags.RESET_PASSWORD).performTextInput("short")
         compose.onNodeWithTag(AppTags.RESET_PASSWORD_AGAIN).performTextInput("short")
         compose.onNodeWithTag(AppTags.RESET_SAVE).performClick()
+        // The check runs in the flow's coroutine (as the server call would): wait for its answer.
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(hasText("Use at least 8 characters.")).fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithText("Use at least 8 characters.").assertIsDisplayed()
         world.onModel { flow.submitNewPassword("correct horse battery", "correct horse battery") }
         waitFor(AppTags.RESET_DONE)

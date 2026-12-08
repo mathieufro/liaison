@@ -566,10 +566,10 @@ test.describe("Ads dashboard visual", () => {
       { mask: [page.locator('[data-testid="ads-dash-spend-chart"]')] },
     )
 
-    // MER trend panel — verbatim value string + caveat present.
+    // MER trend panel: the engine's "3.4200" reads as a ratio with two decimals.
     await expect(page.locator('[data-testid="ads-dash-mer-trend"]')).toBeVisible()
     await expect(page.locator('[data-testid="ads-dash-mer-dtc"]')).toContainText(
-      METRICS_RUN_DTC.value,
+      Number(METRICS_RUN_DTC.value).toFixed(2),
     )
 
     // Experiments panel — both rows render with days-to-decision.

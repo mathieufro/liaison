@@ -29,6 +29,18 @@ export interface RunWindowFacts {
   durationMs: number | null
 }
 
+/** The largest duration `routine_runs.duration_ms` (a Postgres integer) holds: about 24.8 days. */
+export const MAX_STORED_DURATION_MS = 2_147_483_647
+
+/**
+ * A run's duration as its row stores it. A run that waits (a flow's wait step, an approval, a
+ * mailbox) can span weeks, past what the column holds; the row's `started_at` and `ran_at` keep
+ * the true span, so the stored figure stops at the column's ceiling instead of failing the write.
+ */
+export function storedDurationMs(ms: number): number {
+  return Math.min(Math.max(0, Math.round(ms)), MAX_STORED_DURATION_MS)
+}
+
 /** The run's slice of the output thread, or null when it has none. */
 export function runWindow(run: RunWindowFacts): { from: Date; to: Date } | null {
   if (run.status === "dispatched" || run.status.startsWith("skipped_")) return null

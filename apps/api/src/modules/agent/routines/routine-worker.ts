@@ -88,6 +88,7 @@ import {
 } from "~/modules/agent/runtime/run-token-limit"
 import { isScopeCovered } from "~/modules/agent/scopes/scope-coverage"
 import type { RoutineRunPlan } from "~/modules/nodes/routine-dispatch"
+import { storedDurationMs } from "./routine-run-window"
 
 const log = rootLogger.child({ module: "routine-worker" })
 
@@ -462,7 +463,7 @@ export async function writeRunRow(
         routineId,
         status,
         ranAt: new Date(),
-        durationMs: fields.durationMs ?? null,
+        durationMs: fields.durationMs == null ? null : storedDurationMs(fields.durationMs),
         error: fields.error ?? null,
         turnsAdded: fields.turnsAdded ?? null,
         trigger: trigger?.trigger ?? null,
@@ -494,7 +495,7 @@ async function settleRunRow(
       .set({
         status,
         ranAt: new Date(),
-        durationMs: fields.durationMs,
+        durationMs: storedDurationMs(fields.durationMs),
         error: fields.error,
         turnsAdded: fields.turnsAdded,
       })
@@ -1160,7 +1161,7 @@ async function failNodeDispatch(
     await withPrivilegedDb(opts.orgId, "routine-node-dispatch-failed", (tx) =>
       tx
         .update(routineRuns)
-        .set({ status: "failed", error, durationMs })
+        .set({ status: "failed", error, durationMs: storedDurationMs(durationMs) })
         .where(eq(routineRuns.id, failed)),
     )
   } else {

@@ -3,7 +3,7 @@
 // Calendar: the caller's own synced events block their slots, the guests' busy times come from
 // freebusy.query, and a token without the free/busy scope degrades to the caller's calendar alone
 // with a consent request (the scope is asked for incrementally, on first use).
-import { afterAll, beforeAll, describe, expect, it } from "bun:test"
+import { afterAll, beforeAll, describe, expect, it, setSystemTime } from "bun:test"
 import { seedOrgRow, seedUserRow } from "~/seed/factories/org/rows"
 import { acquireAppSchemaJsLock, releaseAppSchemaJsLock } from "~/tests/helpers/app-schema-lock"
 import { FakeGoogleCalendar } from "./__fixtures__/google/fake-google-calendar"
@@ -16,6 +16,9 @@ const OUTSIDER = "someone@elsewhere.test"
 const PARIS = "Europe/Paris"
 // Monday 7 and Tuesday 8 December 2026, Paris time (UTC+1).
 const WINDOW = { timeMin: "2026-12-07T00:00:00+01:00", timeMax: "2026-12-09T00:00:00+01:00" }
+// The tool offers no slot before now: the clock stands on the Sunday before the window,
+// so these dates stay in the future whatever day the suite runs.
+const NOW = new Date("2026-12-06T12:00:00Z")
 
 let orgId: string
 let userId: string
@@ -50,9 +53,11 @@ beforeAll(async () => {
     new Set(["connected_account:create", "connected_account:disconnect"]),
   )
   await registerApps([calendarAppManifest], orgId)
+  setSystemTime(NOW)
 }, 120_000)
 
 afterAll(async () => {
+  setSystemTime()
   await releaseAppSchemaJsLock("app_calendar")
 })
 

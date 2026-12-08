@@ -160,6 +160,9 @@ const READERS: Record<string, string> = {
   "modules/agent/runtime/tool-card-store.ts":
     "agent turn (agent-service) or HTTP request (agent and apps routes): each sets the org up at its entry",
   "modules/agent/tools/tool-name-resolve.ts": AGENT,
+  // A card-only tool's registration, read when a result is replayed into a turn
+  // (context.ts) or its card is resolved (tool-card-store.ts): both set up at their entry.
+  "modules/agent/tools/card-only.ts": AGENT,
   "modules/approvals/route-world.ts":
     "approval routing: reached from a tool call, a decision or a Home read, each set up at its entry, and from the routed reminder sweep (routed-reminders.ts), which awaits awaitOrgApps(orgId) before reading an org's routes",
   "modules/mail/send-guard.ts":
