@@ -1417,6 +1417,7 @@ describe("a recurring schedule and the documents it made", () => {
           { id: SCHEDULE, retainer_project_id: PROJECT },
           { id: OTHER_SCHEDULE, retainer_project_id: null },
         ],
+        recurring_runs: [{ id: "run-9", issue_on: "2026-11-30", status: "drafted" }],
         recurring_run_items: [
           {
             id: "i1",
@@ -1436,7 +1437,9 @@ describe("a recurring schedule and the documents it made", () => {
         ],
         documents: [
           // A month-end run's draft: the run row names the schedule, its refs too.
-          doc(RUN_DRAFT, { external_refs: { recurring_schedule_id: SCHEDULE } }),
+          doc(RUN_DRAFT, {
+            external_refs: { recurring_schedule_id: SCHEDULE, recurring_run_item_id: "i1" },
+          }),
           // An issued run invoice whose refs name nothing: the run row alone links it.
           doc(RUN_ISSUED, { status: "issued", number: "F-2026-0007", issued_at: "2026-09-30" }),
           // A retainer month drafted from the project's card.
