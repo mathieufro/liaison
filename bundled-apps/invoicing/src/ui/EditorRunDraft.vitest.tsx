@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// A month-end run's draft opened in the editor: Issue saves the draft first, and a run draft
-// refuses a save that does not name the version it was read at. The editor names the version
-// documents_get gave it, takes the new one from each save, and a refusal reads as a sentence,
-// never as the tool's text for agents.
+// A month-end run's draft opened in the editor: Issue saves what the person changed first, and a
+// run draft refuses a save that does not name the version it was read at. The editor names the
+// version documents_get gave it, takes the new one from each save, sends only the fields that
+// changed (a scheduled row asks "this month only, or from now on?" of any change to its customer,
+// lines or due date), and a refusal reads as a sentence, never as the tool's text for agents.
 import { cleanup, fireEvent, render, screen, waitFor } from "@solidjs/testing-library"
 import { createResource } from "solid-js"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -11,6 +12,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 const calls: Array<{ tool: string; params: Record<string, unknown> }> = []
 let stored = "2026-11-27T09:00:00.000Z"
 let changedBySomeoneElse = false
+
+const TERMS = ["counterparty_name", "counterparty_email", "counterparty_country", "due_at", "lines"]
+const APPLIES =
+  "Draft d-1 is a scheduled row of a month-end run, and this change touches its customer, lines or due date; nothing was changed. Ask: this month only, or from now on? Then pass applies this_month or from_now_on."
 
 const RAW =
   'Draft d-1 is a row of a month-end run, so a change names the version it was read at; nothing was changed. Pass if_unchanged_since "x" (its updated_at) to change it as it stands now.'
@@ -37,6 +42,12 @@ vi.mock("@liaison/host", () => ({
             status: "error",
             error: { code: "tool_error", message: `if_unchanged_since_required: ${RAW}` },
           }
+        }
+        // A scheduled row's terms, as drafts.ts updateRunDraft applies it. The host hands a
+        // refused tool to the frame as a thrown error carrying the server's code.
+        const patch = (params.patch ?? {}) as Record<string, unknown>
+        if (Object.keys(patch).some((k) => TERMS.includes(k)) && params.applies === undefined) {
+          throw Object.assign(new Error(APPLIES), { code: "applies_required" })
         }
         if (changedBySomeoneElse || params.if_unchanged_since !== stored) {
           return {
@@ -82,11 +93,20 @@ function runDraft() {
 
 const updates = () => calls.filter((c) => c.tool === "drafts_update")
 
-async function issue() {
+async function ready() {
   await waitFor(() =>
     expect(calls.some((c) => c.tool === "settings_issuer_profile_list")).toBe(true),
   )
+}
+
+async function issue() {
+  await ready()
   fireEvent.click(await screen.findByTestId("editor-button-issue"))
+}
+
+async function editNotes(text: string) {
+  await ready()
+  fireEvent.input(await screen.findByTestId("editor-field-notes"), { target: { value: text } })
 }
 
 describe("a month-end run's draft in the editor", () => {
@@ -97,22 +117,47 @@ describe("a month-end run's draft in the editor", () => {
   })
   afterEach(cleanup)
 
-  it("Issue saves naming the version it read, then issues; the next save names the new one", async () => {
+  it("Issue on an untouched scheduled draft issues it, sending none of its terms back", async () => {
     render(() => <Editor initial={runDraft() as never} documentId="d-1" />)
     await issue()
     await waitFor(() => expect(calls.some((c) => c.tool === "invoice_issue")).toBe(true))
+    expect(updates()).toHaveLength(0)
+    expect(screen.queryByTestId("editor-error-banner")).toBeNull()
+  })
+
+  it("Issue saves only what changed, naming the version it read; the next save names the new one", async () => {
+    render(() => <Editor initial={runDraft() as never} documentId="d-1" />)
+    await editNotes("PO 4411")
+    fireEvent.click(await screen.findByTestId("editor-button-issue"))
+    await waitFor(() => expect(calls.some((c) => c.tool === "invoice_issue")).toBe(true))
+    expect(updates()[0]?.params.patch).toEqual({ notes: "PO 4411" })
     expect(updates()[0]?.params.if_unchanged_since).toBe("2026-11-27T09:00:00.000Z")
     expect(screen.queryByTestId("editor-error-banner")).toBeNull()
     const after = stored
+    fireEvent.input(screen.getByTestId("editor-field-notes"), { target: { value: "PO 4412" } })
     fireEvent.click(await screen.findByTestId("editor-button-issue"))
     await waitFor(() => expect(updates()).toHaveLength(2))
     expect(updates()[1]?.params.if_unchanged_since).toBe(after)
   })
 
+  it("a change to a scheduled row's terms, refused by a thrown error, reads as a sentence", async () => {
+    render(() => <Editor initial={runDraft() as never} documentId="d-1" />)
+    await ready()
+    fireEvent.input(await screen.findByTestId("editor-field-due-at"), {
+      target: { value: "2027-01-15" },
+    })
+    fireEvent.click(await screen.findByTestId("editor-button-issue"))
+    const banner = await screen.findByTestId("editor-error-banner")
+    expect(banner.textContent).toContain("this month only or from now on")
+    expect(banner.textContent).not.toMatch(/pass applies|this_month|from_now_on/)
+    expect(calls.some((c) => c.tool === "invoice_issue")).toBe(false)
+  })
+
   it("a draft someone changed since reads as a sentence, never the tool's text", async () => {
     changedBySomeoneElse = true
     render(() => <Editor initial={runDraft() as never} documentId="d-1" />)
-    await issue()
+    await editNotes("PO 4411")
+    fireEvent.click(await screen.findByTestId("editor-button-issue"))
     const banner = await screen.findByTestId("editor-error-banner")
     expect(banner.textContent).toContain("This draft changed since you opened it")
     expect(banner.textContent).not.toMatch(/if_unchanged_since|updated_at|draft_changed/)

@@ -156,4 +156,24 @@ class FrameHttpClientTest {
         assertEquals("nope", error.message)
         assertFailsWith<FrameCallException> { FrameHttpClient.valueOf(r("text/html", "<html>")) }
     }
+
+    @Test
+    fun aRefusedToolKeepsItsCodeForTheFrame() {
+        // A tool refusal is written for an agent; the code lets the app say it to a person.
+        val refused = FrameResponse(
+            400, "application/json",
+            """{"error":{"message":"Draft d1 is a scheduled row; pass applies.","code":"applies_required"}}""".encodeToByteArray(),
+        )
+        val error = assertFailsWith<FrameCallException> { FrameHttpClient.valueOf(refused) }
+        assertEquals("applies_required", error.code)
+        val answer = FrameProtocol.failure(7, error.message ?: "", code = error.code)
+        assertEquals("applies_required", answer["code"]!!.jsonPrimitive.content)
+        assertEquals("Draft d1 is a scheduled row; pass applies.", answer["error"]!!.jsonPrimitive.content)
+        // No code, or one that is not a code, sends none.
+        val plain = assertFailsWith<FrameCallException> {
+            FrameHttpClient.valueOf(FrameResponse(400, "application/json", """{"error":{"message":"x","code":"Not A Code"}}""".encodeToByteArray()))
+        }
+        assertEquals(null, plain.code)
+        assertEquals(null, FrameProtocol.failure(8, "x")["code"])
+    }
 }

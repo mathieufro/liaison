@@ -1338,6 +1338,22 @@ export const Editor: Component<EditorProps> = (props) => {
     return patch
   }
 
+  // What the server holds, field by field, as this editor last read or wrote it: a save sends only
+  // the fields the person changed since. A month-end run's scheduled draft asks "this month only,
+  // or from now on?" of any change to its customer, lines or due date, so an untouched draft must
+  // not send them back (Issue on it then issues it as it stands).
+  const serialized = (patch: Record<string, unknown>): Map<string, string> =>
+    new Map(Object.entries(patch).map(([k, v]) => [k, JSON.stringify(v ?? null)]))
+  const saved = serialized(draftPatch())
+  const markSaved = (patch: Record<string, unknown>) => {
+    for (const [k, v] of serialized(patch)) saved.set(k, v)
+  }
+  const changedPatch = (): Record<string, unknown> => {
+    const full = draftPatch()
+    const now = serialized(full)
+    return Object.fromEntries(Object.entries(full).filter(([k]) => saved.get(k) !== now.get(k)))
+  }
+
   // The version of the draft this editor last read or wrote. A month-end run's draft refuses a
   // write that does not name it (someone else may have changed the row since), so every save
   // names it and takes the new one from the answer; a plain draft ignores it.
@@ -1356,12 +1372,15 @@ export const Editor: Component<EditorProps> = (props) => {
     documentId: string,
     extra?: Record<string, unknown>,
   ): Promise<boolean> => {
+    const patch = changedPatch()
+    // Nothing changed since the last read or save: the draft already is what the person sees.
+    if (Object.keys(patch).length === 0) return true
     try {
       const result = await app.invokeTool<
         Record<string, unknown> | { status: "error"; error: { code: string; message: string } }
       >("drafts_update", {
         draft_id: documentId,
-        patch: draftPatch(),
+        patch,
         ...(extra ?? {}),
         ...versionArg(),
       })
@@ -1371,6 +1390,7 @@ export const Editor: Component<EditorProps> = (props) => {
         return false
       }
       keepVersion(result)
+      markSaved(patch)
       return true
     } catch (e) {
       setLastError(thrownText(e))
@@ -1411,6 +1431,7 @@ export const Editor: Component<EditorProps> = (props) => {
         return
       }
       keepVersion(result)
+      markSaved(einvoicingDraftPatch(draft()))
       refetchVerdict()
     } catch (e) {
       setLastError(thrownText(e))

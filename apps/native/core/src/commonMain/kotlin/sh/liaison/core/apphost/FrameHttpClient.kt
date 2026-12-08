@@ -59,8 +59,12 @@ class FrameResponse(val status: Int, val contentType: String, val body: ByteArra
     val ok: Boolean get() = status in 200..299
 }
 
-/** A refusal or failure a frame's call is answered with (the message goes back to the frame). */
-class FrameCallException(message: String) : Exception(message)
+/**
+ * A refusal or failure a frame's call is answered with (the message goes back to the frame), with
+ * the server's machine code when it named one (`error.code` of a refused tool), so an app can tell
+ * a person what happened instead of showing the text written for an agent.
+ */
+class FrameCallException(message: String, val code: String? = null) : Exception(message)
 
 /** A call this host does not draw yet: answered `{error: "unsupported", method}`, like an unknown one. */
 class FrameUnsupportedException(val method: String) : Exception("unsupported")
@@ -178,6 +182,9 @@ class FrameHttpClient(
         /** At most one token rotation a frame's 401s can cause in this window. */
         const val REFRESH_WINDOW_MS: Long = 60_000
         private val TOOL_NAME = Regex("^[A-Za-z0-9_.-]{1,128}$")
+
+        /** A machine code the server names a refusal with (`applies_required`). */
+        private val CODE = Regex("^[a-z][a-z0-9_]{0,79}$")
         const val SLOTS_LIST = "kernel:slots.list"
 
         /**
@@ -189,11 +196,12 @@ class FrameHttpClient(
             val type = response.contentType.lowercase()
             val text = response.body.decodeToString()
             if (!response.ok) {
-                val message = runCatching {
-                    ((FrameProtocol.json.parseToJsonElement(text) as? JsonObject)?.get("error") as? JsonObject)
-                        ?.get("message")?.let { (it as? JsonPrimitive)?.content }
+                val error = runCatching {
+                    (FrameProtocol.json.parseToJsonElement(text) as? JsonObject)?.get("error") as? JsonObject
                 }.getOrNull()
-                throw FrameCallException(message ?: "HTTP ${response.status}")
+                val message = (error?.get("message") as? JsonPrimitive)?.content
+                val code = (error?.get("code") as? JsonPrimitive)?.content?.takeIf { CODE.matches(it) }
+                throw FrameCallException(message ?: "HTTP ${response.status}", code)
             }
             if (text.isBlank()) return JsonNull
             if (type.contains("json")) {
