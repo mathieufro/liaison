@@ -373,7 +373,8 @@ class AdminCoreTest {
             sh.liaison.core.contract.ListDocumentRecordTypesDataItem(app = "invoicing", entity = "document", fields = emptyList(), label = "Invoice", recordType = "invoicing:document"),
         )
         assertEquals("Invoice", TemplateList.recordTypeLabel("invoicing:document", types))
-        assertEquals("agreements:agreement", TemplateList.recordTypeLabel("agreements:agreement", types), "no label: the key")
+        assertEquals("Agreement", TemplateList.recordTypeLabel("agreements:agreement", types), "a type that does not print: its entity in words")
+        assertEquals("Purchase order", TemplateList.recordTypeLabel("invoicing:purchase_order", types))
         assertNull(TemplateList.recordTypeLabel(null, types))
     }
 }

@@ -63,10 +63,17 @@ object TemplateList {
 
     /**
      * A record type in words: its label from the record types the server lists (web documents
-     * settings), the key itself only when the server names none (a type that does not print).
+     * settings); a type the server does not list (one that does not print, an agreement) reads
+     * as the entity of its `app:entity` key in words ("agreements:agreement" -> "Agreement"),
+     * never the raw key (web `recordTypeWords`).
      */
     fun recordTypeLabel(recordType: String?, types: List<ListDocumentRecordTypesDataItem>): String? =
-        recordType?.let { key -> types.firstOrNull { it.recordType == key }?.label?.takeIf { it.isNotBlank() } ?: key }
+        recordType?.let { key -> types.firstOrNull { it.recordType == key }?.label?.takeIf { it.isNotBlank() } ?: entityWords(key) }
+
+    private fun entityWords(key: String): String {
+        val entity = key.substringAfterLast(':').replace(Regex("[_-]+"), " ").trim()
+        return if (entity.isEmpty()) key else entity.replaceFirstChar { it.uppercaseChar() }
+    }
 
     /** The rules that ask for [template] (its record type, naming it). */
     fun rulesOf(template: ListDocumentTemplatesDataItem, rules: List<ListDocumentTemplateRulesDataItem>): List<ListDocumentTemplateRulesDataItem> =
