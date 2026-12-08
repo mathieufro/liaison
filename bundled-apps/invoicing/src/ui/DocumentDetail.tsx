@@ -79,6 +79,8 @@ export interface DocumentDetailProps {
 
 export interface DocumentSummary {
   id: string
+  /** When the document last changed (documents_get): the version a run draft's save names. */
+  updated_at?: string | null
   type: "invoice" | "quote" | "proforma" | "purchase_order" | "credit_note"
   status: string
   payment_status?: string

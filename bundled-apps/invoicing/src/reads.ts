@@ -145,6 +145,9 @@ export interface DocumentLine {
 }
 
 export interface DocumentFull extends DocumentHeader {
+  /** When the document last changed: the version a month-end run draft's write names
+   *  (drafts_update `if_unchanged_since`). */
+  updated_at: string | null
   /** The project this document bills (its billing plan, card or retainer); null for none. */
   billing_project_id: string | null
   /** The recurring schedule the document came from (a month-end run's row, or a retainer month
@@ -1087,6 +1090,12 @@ async function draftTotals(
   }
 }
 
+/** A timestamp column as text, exactly as stored (a Date as ISO); null when unset. */
+function timestampOf(v: unknown): string | null {
+  if (v === null || v === undefined || v === "") return null
+  return v instanceof Date ? v.toISOString() : String(v)
+}
+
 export async function documentsGet(
   ctx: ReadsCtx,
   input: { id: string },
@@ -1105,6 +1114,7 @@ export async function documentsGet(
   return {
     ...header,
     ...(drafted ? { grand_total_minor: drafted.grand_total_minor as unknown as bigint } : {}),
+    updated_at: timestampOf(doc.updatedAt ?? doc.updated_at),
     billing_project_id: textOrNull(doc.billing_project_id),
     recurring_schedule_id: await scheduleOfDocument(ctx.db, doc),
     number_label: await numberLabelOf(ctx.db, doc),
