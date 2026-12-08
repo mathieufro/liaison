@@ -97,6 +97,7 @@ export function mapDocumentToDraft(
   const base = defaultDraft(doc.type)
   return {
     id: doc.id,
+    updated_at: doc.updated_at ?? null,
     type: doc.type,
     status: doc.status as DraftDocument["status"],
     currency: doc.currency,

@@ -83,4 +83,12 @@ export const MONTH_END_FR: Record<string, string> = {
   "What it bills": "Ce qui est facturé",
   Quantity: "Quantité",
   "Unit price excl. VAT": "Prix unitaire HT",
+  "This draft changed since you opened it, so nothing was saved. Open it again to see the change, then make yours.":
+    "Ce brouillon a changé depuis que vous l'avez ouvert : rien n'a été enregistré. Rouvrez-le pour voir la modification, puis faites la vôtre.",
+  "This draft comes from a schedule, so a change to its customer, lines or due date says whether it is for this month only or from now on. Change it from its row in the month-end run.":
+    "Ce brouillon vient d'un échéancier : une modification de son client, de ses lignes ou de son échéance précise si elle vaut pour ce mois seulement ou désormais. Modifiez-le depuis sa ligne dans le lot de fin de mois.",
+  "This invoice of the month-end run is being issued, so nothing was changed. Once it is issued, correct it with a credit note.":
+    "Cette facture du lot de fin de mois est en cours d'émission : rien n'a été modifié. Une fois émise, corrigez-la par un avoir.",
+  "This invoice is already issued, so nothing was changed. Correct it with a credit note.":
+    "Cette facture est déjà émise : rien n'a été modifié. Corrigez-la par un avoir.",
 }

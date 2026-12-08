@@ -64,6 +64,7 @@ import {
   StatusBadge,
   TypeLabel,
 } from "./kit"
+import { refusalText, thrownText } from "./refusal"
 
 export { EditorSummary } from "./EditorSummary"
 
@@ -167,6 +168,9 @@ export interface DraftLine {
 
 export interface DraftDocument {
   id?: string
+  /** The draft's `updated_at` as it was read (documents_get). A month-end run's draft names it on
+   *  every save, so a change someone made since is never written over unseen. */
+  updated_at?: string | null
   type: DocType
   /** Lifecycle status — drives readOnly() / canIssue(). */
   status:
@@ -1219,7 +1223,7 @@ export const Editor: Component<EditorProps> = (props) => {
       if (result && typeof result === "object" && "status" in result && result.status === "error") {
         const err = (result as { error?: { code?: string; message?: string } }).error
         alsoBills.note(result)
-        setLastError(err?.message ?? err?.code ?? tr("The request failed."))
+        setLastError(refusalText(err))
         return
       }
       if (
@@ -1242,7 +1246,7 @@ export const Editor: Component<EditorProps> = (props) => {
       )
       props.onPersist?.(draft())
     } catch (e) {
-      setLastError(e instanceof Error ? e.message : tr("The request failed."))
+      setLastError(thrownText(e))
     }
   }
 
@@ -1334,6 +1338,17 @@ export const Editor: Component<EditorProps> = (props) => {
     return patch
   }
 
+  // The version of the draft this editor last read or wrote. A month-end run's draft refuses a
+  // write that does not name it (someone else may have changed the row since), so every save
+  // names it and takes the new one from the answer; a plain draft ignores it.
+  let version: string | null = props.initial.updated_at ?? null
+  const versionArg = (): Record<string, unknown> => (version ? { if_unchanged_since: version } : {})
+  const keepVersion = (result: unknown) => {
+    const r = result as { updated_at?: unknown; run_row?: { updated_at?: unknown } } | null
+    const next = r?.run_row?.updated_at ?? r?.updated_at
+    if (typeof next === "string" && next !== "") version = next
+  }
+
   /** Push the current editor state onto the existing draft (no banner) so a
    *  subsequent issue call issues WHAT THE USER SEES, not the last-saved
    *  state. Returns false (and surfaces the error) when the update failed. */
@@ -1344,15 +1359,21 @@ export const Editor: Component<EditorProps> = (props) => {
     try {
       const result = await app.invokeTool<
         Record<string, unknown> | { status: "error"; error: { code: string; message: string } }
-      >("drafts_update", { draft_id: documentId, patch: draftPatch(), ...(extra ?? {}) })
+      >("drafts_update", {
+        draft_id: documentId,
+        patch: draftPatch(),
+        ...(extra ?? {}),
+        ...versionArg(),
+      })
       if (result && typeof result === "object" && "status" in result && result.status === "error") {
         const err = (result as { error?: { code?: string; message?: string } }).error
-        setLastError(err?.message ?? err?.code ?? tr("The request failed."))
+        setLastError(refusalText(err))
         return false
       }
+      keepVersion(result)
       return true
     } catch (e) {
-      setLastError(e instanceof Error ? e.message : tr("The request failed."))
+      setLastError(thrownText(e))
       return false
     }
   }
@@ -1379,15 +1400,20 @@ export const Editor: Component<EditorProps> = (props) => {
     try {
       const result = await app.invokeTool<
         Record<string, unknown> | { status: "error"; error: { code: string; message: string } }
-      >("drafts_update", { draft_id: documentId, patch: einvoicingDraftPatch(draft()) })
+      >("drafts_update", {
+        draft_id: documentId,
+        patch: einvoicingDraftPatch(draft()),
+        ...versionArg(),
+      })
       if (result && typeof result === "object" && "status" in result && result.status === "error") {
         const err = (result as { error?: { code?: string; message?: string } }).error
-        setLastError(err?.message ?? err?.code ?? tr("The request failed."))
+        setLastError(refusalText(err))
         return
       }
+      keepVersion(result)
       refetchVerdict()
     } catch (e) {
-      setLastError(e instanceof Error ? e.message : tr("The request failed."))
+      setLastError(thrownText(e))
     }
   }
 
@@ -1476,7 +1502,7 @@ export const Editor: Component<EditorProps> = (props) => {
       if (result && typeof result === "object" && "status" in result && result.status === "error") {
         const err = (result as { error?: { code?: string; message?: string } }).error
         alsoBills.note(result)
-        setLastError(err?.message ?? err?.code ?? tr("The request failed."))
+        setLastError(refusalText(err))
         return
       }
       if (
@@ -1493,7 +1519,7 @@ export const Editor: Component<EditorProps> = (props) => {
       setLastSuccess(emailedMessage(draft().type, result as Record<string, unknown>))
       props.onPersist?.(draft())
     } catch (e) {
-      setLastError(e instanceof Error ? e.message : tr("The request failed."))
+      setLastError(thrownText(e))
     }
   }
 
