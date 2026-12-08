@@ -563,11 +563,15 @@ export interface ConnectionSettings {
  * injected value is redacted from the answer.
  *
  * - `"header:<Name>"`: the header carries the oauth2 connection's token, or for a
- *   credentials connection the one field in `fields`.
+ *   credentials connection the one field in `fields`; with `exchange`, the token
+ *   the host exchanged (the whole header value, no `Bearer ` prefix).
  * - `"bearer"`: `Authorization: Bearer <token or field>`; with `exchange`, a
  *   client-credentials token the host obtains (Basic of `exchange.fields` POSTed
  *   to `exchange.url`), caches until shortly before it expires, and drops on a
- *   401 answer so a retry exchanges again.
+ *   401 answer so a retry exchanges again. `exchange.grant: "refresh_token"`
+ *   instead form-posts the RFC 6749 refresh-token grant from three fields
+ *   (`[clientId, clientSecret, refreshToken]`, client authentication in the body)
+ *   and reads `access_token` / `expires_in`.
  * - `"basic"`: `Authorization: Basic base64(fields[0]:fields[1])` of a credentials
  *   connection.
  * - `"query:<param>"`: the value as that query parameter of the URL that goes out
@@ -593,10 +597,13 @@ export interface FetchAuth {
   exchange?: {
     url: string
     method?: "POST" | "GET"
-    fields: [string, string]
-    /** Default `accessToken`. */
+    /** `[key, secret]`; with `grant: "refresh_token"`, `[clientId, clientSecret, refreshToken]`. */
+    fields: [string, string] | [string, string, string]
+    /** RFC 6749 refresh-token grant (form body) instead of Basic(key:secret). */
+    grant?: "refresh_token"
+    /** Default `accessToken` (`access_token` for the refresh_token grant). */
     tokenField?: string
-    /** Seconds; default `expiresIn`. */
+    /** Seconds; default `expiresIn` (`expires_in` for the refresh_token grant). */
     expiresInField?: string
   }
 }

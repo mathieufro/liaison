@@ -114,6 +114,7 @@ export const DOCS_MAP: { glob: string; pages: string[] }[] = [
   { glob: "apps/api/src/modules/sharing/**", pages: ["apps/knowledge"] },
   { glob: "apps/web/src/modules/sharing/**", pages: ["apps/knowledge"] },
   { glob: "bundled-apps/google-drive/**", pages: ["apps/google-drive"] },
+  { glob: "bundled-apps/amazon-seller/**", pages: ["apps/amazon-seller"] },
   { glob: "bundled-apps/gitlab/**", pages: ["apps/gitlab"] },
   { glob: "bundled-apps/github/**", pages: ["apps/github"] },
   { glob: "apps/api/src/apps/contacts/**", pages: ["apps/contacts", "sales/contacts"] },

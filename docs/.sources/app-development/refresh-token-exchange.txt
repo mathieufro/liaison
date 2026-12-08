@@ -1,0 +1,2 @@
+An exchange with grant refresh_token posts the refresh-token grant host-side from three credentials fields -> apps/api/src/modules/apps/sandbox/bridge/fetch-auth.ts:47-58 ; apps/api/src/modules/apps/sandbox/bridge/fetch-auth.ts:415 ; apps/api/src/modules/apps/sandbox/bridge/fetch-auth-schemes.test.ts (refresh_token exchange)
+The exchanged token goes out as a bearer or as the whole value of a named header -> apps/api/src/modules/apps/sandbox/bridge/fetch-auth.ts:56-58 ; packages/app-sdk/src/types.ts:603
