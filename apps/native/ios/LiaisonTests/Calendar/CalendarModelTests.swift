@@ -295,6 +295,19 @@ final class CalendarModelTests: XCTestCase {
         XCTAssertEqual(items.map(\.eventId), ["ev-review", "ev-declined"])
     }
 
+    func testTodayListsAnInvitationSeenThroughTwoCalendarsOnce() {
+        // Each calendar's copy of a one-off invitation is its own row under one Google id.
+        let stub = client()
+        for (id, cal) in [("ev-conf-mine", "cal-work"), ("ev-conf-team", "cal-team")] {
+            stub.externalChange(CalendarEvent(
+                eventId: id, googleEventId: "gdealerconf", calendarId: cal, title: "Dealer conference",
+                start: CalendarPoint(date: "2026-10-20"), end: CalendarPoint(date: "2026-10-22"), allDay: true))
+        }
+        let all = stub.expand(from: Self.now.addingTimeInterval(-86_400), to: Self.now.addingTimeInterval(86_400))
+        let items = HomeTodayModel.today(all, now: Self.now, calendar: Self.paris)
+        XCTAssertEqual(items.filter { $0.title == "Dealer conference" }.count, 1)
+    }
+
     func testEventLinksRoundTripThroughTheCore() {
         let at = CalendarPoint(dateTime: "2026-10-20T07:30:00.000Z")
         let id = CalendarLinks.id(eventId: "ev-standup", occurrence: at)

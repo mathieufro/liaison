@@ -159,6 +159,8 @@ struct CalendarOccurrence: Hashable, Identifiable, Sendable {
     var occurrenceStart: CalendarPoint
     /// The person may change it (a writable calendar, and the organizer when there are guests).
     var editable = true
+    /// Google's id of the event: the same on every calendar an invitation is on (Home lists it once).
+    var googleEventId: String?
 
     var id: String { "\(eventId)|\(occurrenceStart.key)" }
 

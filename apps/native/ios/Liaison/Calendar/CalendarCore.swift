@@ -42,7 +42,8 @@ extension CalendarOccurrence {
     var core: LiaisonCore.Occurrence {
         LiaisonCore.Occurrence(
             eventId: eventId, calendarId: calendarId, title: title, start: startPoint.core, end: endPoint.core, allDay: allDay,
-            recurrenceComplex: recurrenceComplex, colorId: colorId, declined: declined, seriesOccurrence: recurring)
+            recurrenceComplex: recurrenceComplex, colorId: colorId, declined: declined, seriesOccurrence: recurring,
+            googleEventId: googleEventId)
     }
 
     /// The core's key of an occurrence (`<event>@<start>`).
