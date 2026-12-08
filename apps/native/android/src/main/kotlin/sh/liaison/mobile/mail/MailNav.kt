@@ -2,7 +2,6 @@
 package sh.liaison.mobile.mail
 
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -332,7 +331,7 @@ private fun MailConversationHost(nav: NavController, d: MailDeps, conversationId
     var unlocking by rememberSaveable { mutableStateOf(false) }
     var clearing by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf<MailAttachment?>(null) }
-    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
+    val save = rememberLauncherForActivityResult(sh.liaison.mobile.shared.SaveDocument()) { uri ->
         val attachment = saving
         saving = null
         if (uri != null && attachment != null) {
@@ -370,7 +369,7 @@ private fun MailConversationHost(nav: NavController, d: MailDeps, conversationId
             onAlwaysImages = model::alwaysShowImages,
             onAttachment = { a ->
                 saving = a
-                save.launch(a.filename)
+                save.launch(sh.liaison.mobile.shared.SaveDocument.Request(a.filename, a.mimeType))
             },
             onUnlock = { unlocking = true },
             onLock = { scope.launch { d.mailbox.lock() } },

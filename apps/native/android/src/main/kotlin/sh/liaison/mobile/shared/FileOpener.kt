@@ -4,7 +4,6 @@ package sh.liaison.mobile.shared
 import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -118,7 +117,7 @@ fun rememberFileActions(opener: FileOpener, onProblem: (String) -> Unit, delete:
     val scope = rememberCoroutineScope()
     val problem = rememberUpdatedState(onProblem)
     val saving = remember { arrayOfNulls<AttachmentItem>(1) }
-    val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
+    val saver = rememberLauncherForActivityResult(SaveDocument()) { uri ->
         val item = saving[0]
         saving[0] = null
         if (uri != null && item != null) scope.act(context, problem.value) { opener.saveTo(item, uri) }
@@ -129,7 +128,7 @@ fun rememberFileActions(opener: FileOpener, onProblem: (String) -> Unit, delete:
             share = { item -> scope.act(context, problem.value) { opener.share(item) } },
             save = { item ->
                 saving[0] = item
-                saver.launch(item.name)
+                saver.launch(SaveDocument.Request(item.name, item.mimeType))
             },
             print = { item -> scope.act(context, problem.value) { opener.print(item) } },
             delete = delete,

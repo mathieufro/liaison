@@ -10,7 +10,8 @@ import XCTest
 ///
 /// - `app:<bundle id>` brings that app forward (`app:liaison` is the app under test);
 /// - `tap:<id or label>`, `hold:<id or label>` (long press), `tapn:<n>:<id or label>` (the n-th match);
-/// - `cell:<n>` taps the n-th cell or image; `swipe:up|down|left|right`; `wait:<seconds>`;
+/// - `cell:<n>` taps the n-th cell or image; `tapxy:<x>:<y>` a point in screen fractions;
+///   `swipe:up|down|left|right`; `wait:<seconds>`;
 /// - `shot:<name>` saves a screenshot and the screen's text; `expect:<id or label>` fails when absent.
 ///
 /// Without the values the test is skipped (not a walk).
@@ -29,12 +30,30 @@ final class CrossAppWalkUITests: XCTestCase {
             to: URL(fileURLWithPath: out).appendingPathComponent("\(name).ax.txt"), atomically: true, encoding: .utf8)
     }
 
+    /// The n-th match of [key] (identifier, exact label, then label containing it), visible ones first:
+    /// a menu or sheet often keeps a hidden twin of the control it shows.
     private func element(_ app: XCUIApplication, _ key: String, _ n: Int = 0) -> XCUIElement {
-        let byId = app.descendants(matching: .any).matching(identifier: key)
-        if byId.count > n { return byId.element(boundBy: n) }
-        let byLabel = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", key))
-        if byLabel.count > n { return byLabel.element(boundBy: n) }
-        return app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", key)).element(boundBy: n)
+        let queries = [
+            app.descendants(matching: .any).matching(identifier: key),
+            app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", key)),
+            app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", key)),
+        ]
+        for query in queries {
+            let visible = query.allElementsBoundByIndex.filter { $0.exists && $0.isHittable }
+            if visible.count > n { return visible[n] }
+        }
+        for query in queries where query.count > n { return query.element(boundBy: n) }
+        return queries[2].element(boundBy: n)
+    }
+
+    /// Taps [e], at its centre when XCUITest calls it not hittable (an overlay it misjudges).
+    private func tap(_ e: XCUIElement, hold: Bool = false) {
+        if e.isHittable {
+            if hold { e.press(forDuration: 1.2) } else { e.tap() }
+        } else {
+            let c = e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            if hold { c.press(forDuration: 1.2) } else { c.tap() }
+        }
     }
 
     func testCrossAppSteps() throws {
@@ -60,18 +79,18 @@ final class CrossAppWalkUITests: XCTestCase {
             case "tap", "hold":
                 let e = element(current, arg)
                 guard e.waitForExistence(timeout: 15) else { XCTFail("no \(arg)"); save(current, "missing-\(arg.prefix(20))"); continue }
-                if verb == "tap" { e.tap() } else { e.press(forDuration: 1.2) }
+                tap(e, hold: verb == "hold")
             case "tapn":
                 let p = arg.split(separator: ":", maxSplits: 1).map(String.init)
                 let e = element(current, p[1], Int(p[0]) ?? 0)
                 guard e.waitForExistence(timeout: 15) else { XCTFail("no \(arg)"); continue }
-                e.tap()
+                tap(e)
             case "cell":
                 let i = Int(arg) ?? 0
                 let cells = current.cells
                 let e = cells.count > i ? cells.element(boundBy: i) : current.images.element(boundBy: i)
                 guard e.waitForExistence(timeout: 15) else { XCTFail("no cell \(i)"); continue }
-                e.tap()
+                tap(e)
             case "swipe":
                 switch arg {
                 case "down": current.swipeDown()
@@ -79,6 +98,10 @@ final class CrossAppWalkUITests: XCTestCase {
                 case "right": current.swipeRight()
                 default: current.swipeUp()
                 }
+            case "tapxy":
+                // A point in screen fractions, e.g. `tapxy:0.5:0.1` (closes a menu by tapping beside it).
+                let p = arg.split(separator: ":").compactMap { Double($0) }
+                if p.count == 2 { current.coordinate(withNormalizedOffset: CGVector(dx: p[0], dy: p[1])).tap() }
             case "wait":
                 Thread.sleep(forTimeInterval: Double(arg) ?? 1)
             case "shot":
