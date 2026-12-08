@@ -358,6 +358,11 @@ export const APP_TOOL_ERROR_STATUS: Readonly<Record<string, number>> = {
   operation_category_missing: 422,
   registry_unconfirmed: 422,
   imported_original_missing: 409,
+  // documents_download_pdf on a document whose PDF is not there yet: not rendered, still
+  // rendering, or its render failed. The document's state, with what renders it named.
+  pdf_not_rendered: 409,
+  pdf_render_pending: 409,
+  pdf_render_failed: 409,
   // E-invoicing transmission (provider contract): the document is not one that may be sent, what
   // was approved changed since, or the platform is not set up yet. Refusals, never faults.
   einvoice_not_eligible: 422,
