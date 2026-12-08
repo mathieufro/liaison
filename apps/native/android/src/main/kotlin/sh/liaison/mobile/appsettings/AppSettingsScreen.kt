@@ -40,6 +40,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.key
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -222,13 +223,15 @@ fun AppSettingsScreen(
                 // brings itself into view without a lazy list re-measuring under it.
                 val scroll = rememberScrollState()
                 val tops = remember(page) { mutableStateMapOf<String, Int>() }
-                var focused by rememberSaveable(focusSection) { mutableStateOf(false) }
+                // The linked section stays at the top while what is above it settles (an add-on
+                // frame drawing its block grows after the first scroll and pushed the section
+                // below the fold): its top is followed until the person scrolls the page.
+                var released by rememberSaveable(focusSection) { mutableStateOf(false) }
+                val dragged by scroll.interactionSource.collectIsDraggedAsState()
+                LaunchedEffect(dragged) { if (dragged) released = true }
                 val target = focusSection?.let { tops[it] }
-                LaunchedEffect(target) {
-                    if (!focused && target != null) {
-                        scroll.scrollTo(target)
-                        focused = true
-                    }
+                LaunchedEffect(target, released) {
+                    if (!released && target != null && scroll.value != target) scroll.scrollTo(target)
                 }
                 Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
                     if (updateRow) sh.liaison.mobile.apphost.AddOnUpdateRow(stringResource(R.string.native_addons_updateSettings))
