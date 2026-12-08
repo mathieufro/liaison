@@ -162,7 +162,8 @@ struct CalendarOccurrence: Hashable, Identifiable, Sendable {
     /// Google's id of the event: the same on every calendar an invitation is on (Home lists it once).
     var googleEventId: String?
 
-    var id: String { "\(eventId)|\(occurrenceStart.key)" }
+    /// An event's id is unique only within its calendar: one meeting on two calendars is two rows.
+    var id: String { "\(calendarId)|\(eventId)|\(occurrenceStart.key)" }
 
     /// Part of a recurring meeting: a change to it asks which occurrences.
     var partOfSeries: Bool { recurring || changedOccurrence }

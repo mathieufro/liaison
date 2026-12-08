@@ -30,8 +30,12 @@ data class Occurrence(
     /** The id a link or the event screen takes (`<series>~<start>` for one occurrence of a series). */
     val linkId: String get() = EventLink.idOf(eventId, if (seriesOccurrence) start else null)
 
-    /** A stable key for a list (two occurrences of a series differ by start). */
-    val key: String get() = "$eventId@${start.date ?: start.dateTime}"
+    /**
+     * A stable key for a list: two occurrences of a series differ by start, and one meeting seen
+     * through two calendars (an invitation on the person's own and a team calendar) by calendar,
+     * since an event's id is unique only within its calendar (Google's id is shared).
+     */
+    val key: String get() = "$calendarId/$eventId@${start.date ?: start.dateTime}"
 
     /**
      * The meeting, whichever calendar it is seen through: Google's id when it has one (each
