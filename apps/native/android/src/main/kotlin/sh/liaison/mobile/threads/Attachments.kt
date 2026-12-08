@@ -14,7 +14,6 @@ import android.util.LruCache
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,6 +34,7 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import sh.liaison.mobile.R
+import sh.liaison.mobile.designsystem.LiaisonAlertDialog
 
 /** Loads an image attachment for the conversation (tests provide their own). */
 fun interface AttachmentImages {
@@ -233,7 +233,7 @@ fun rememberAttachLaunchers(onPicked: (Uri) -> Unit, onCameraShot: (File) -> Uni
 @Composable
 private fun CameraOffDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
-    AlertDialog(
+    LiaisonAlertDialog(
         onDismissRequest = onDismiss,
         text = { Text(stringResource(R.string.native_conversation_cameraOff)) },
         confirmButton = {
