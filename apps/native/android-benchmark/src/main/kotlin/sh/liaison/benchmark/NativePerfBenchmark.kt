@@ -58,7 +58,7 @@ class NativePerfBenchmark {
             },
         ) {
             startActivityAndWait()
-            assertTrue("Home shows its rows", device.wait(Until.hasObject(By.res("home.row.a0")), 10_000))
+            homeShowsRows()
             waitForLog("homeReadyMs")?.let { homeReady += it }
         }
         write("coldStartToHome", mapOf("homeReadyMs" to homeReady.joinToString(",", "[", "]")))
@@ -120,6 +120,7 @@ class NativePerfBenchmark {
         var rssKb = -1L
         var visited = 0
         val missing = mutableListOf<String>()
+        var stuckScreen = ""
         rule.measureRepeated(
             packageName = PACKAGE,
             metrics = listOf(StartupTimingMetric()),
@@ -129,10 +130,11 @@ class NativePerfBenchmark {
             setupBlock = { pressHome() },
         ) {
             startActivityAndWait()
-            assertTrue(device.wait(Until.hasObject(By.res("home.row.a0")), 10_000))
+            homeShowsRows()
             // Each run (Macrobenchmark's warm-up runs too) walks from Home; the last run counts.
             visited = 0
             missing.clear()
+            stuckScreen = ""
             for (step in WALK) {
                 val target = when {
                     // The screen's own back button: a system back on a tab's root would leave the app.
@@ -140,13 +142,24 @@ class NativePerfBenchmark {
                     // The n-th conversation on screen (the list's order is the app's).
                     step.startsWith("row:") -> device.wait(Until.findObjects(By.res(Pattern.compile("threads\\.row\\.[^.]+"))), 5_000)
                         ?.getOrNull(step.removePrefix("row:").toInt())
-                    else -> device.wait(Until.findObject(By.res(step)), 5_000)
+                    else -> {
+                        // Search opens with its field focused: the keyboard covers the tab bar,
+                        // and a person closes it (back) before picking another tab.
+                        if (step.startsWith("shell.tab.") && !device.hasObject(By.res(step)) && keyboardShown()) {
+                            device.pressBack()
+                            device.waitForIdle()
+                        }
+                        device.wait(Until.findObject(By.res(step)), 5_000)
+                    }
                 }
                 val ok = target?.let {
                     it.click()
                     true
                 } ?: false
-                if (ok) visited++ else missing += step
+                if (ok) visited++ else {
+                    if (missing.isEmpty()) stuckScreen = screenIds()
+                    missing += step
+                }
                 device.waitForIdle()
                 Thread.sleep(400)
             }
@@ -157,11 +170,23 @@ class NativePerfBenchmark {
         }
         write(
             "memoryAfterTwentyScreens",
-            mapOf("pssKb" to "$pssKb", "rssKb" to "$rssKb", "screens" to "$visited", "missing" to missing.joinToString(",", "[", "]") { "\"$it\"" }),
+            mapOf("pssKb" to "$pssKb", "rssKb" to "$rssKb", "screens" to "$visited", "missing" to missing.joinToString(",", "[", "]") { "\"$it\"" }, "stuckScreen" to "\"$stuckScreen\""),
         )
     }
 
     private fun MacrobenchmarkScope.shell(command: String): String = device.executeShellCommand(command)
+
+    /**
+     * Home shows its rows (any row: the default filter shows what needs the person, not every
+     * item); else fails with the screen and the routes the stand-in did not answer.
+     */
+    private fun MacrobenchmarkScope.homeShowsRows() {
+        if (device.wait(Until.hasObject(By.res(Pattern.compile("home\\.row\\.[^.]+"))), 10_000)) return
+        val unseeded = shell("logcat -d -s LiaisonPerf:I").lines().filter { it.contains("unseededRoute") }.map { it.substringAfter("unseededRoute\":\"").substringBefore('"') }.distinct()
+        error("Home shows no rows; on screen: ${screenIds()}; unseeded routes: $unseeded")
+    }
+
+    private fun MacrobenchmarkScope.keyboardShown(): Boolean = shell("dumpsys input_method").contains("mInputShown=true")
 
     /** The resource ids on screen (a failure says where the app was). */
     private fun MacrobenchmarkScope.screenIds(): String =
@@ -209,8 +234,10 @@ class NativePerfBenchmark {
         val WALK = listOf(
             "shell.tab.threads", "row:1", BACK, "threads.row.t-long", BACK,
             "shell.tab.work", "shell.tab.search", "shell.tab.you", "you.row.about", BACK,
-            "you.row.notifications", BACK, "shell.tab.home", "home.row.a0", BACK,
-            "shell.tab.threads", "row:2", BACK, "shell.tab.you", "shell.tab.home",
+            // a0 mentions the person: Home lists it under Mentions (its default filter shows
+            // what waits on the person), and it opens the 500-message conversation.
+            "you.row.notifications", BACK, "shell.tab.home", "home.chip.mentions", "home.row.a0", BACK,
+            "shell.tab.threads", "row:2", BACK, "shell.tab.home",
         )
     }
 }
