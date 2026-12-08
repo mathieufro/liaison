@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 const calls: Array<{ tool: string; params: Record<string, unknown> }> = []
 let stored = "2026-11-27T09:00:00.000Z"
 let changedBySomeoneElse = false
+const navigated: string[] = []
 
 const TERMS = ["counterparty_name", "counterparty_email", "counterparty_country", "due_at", "lines"]
 const APPLIES =
@@ -25,7 +26,9 @@ const CHANGED =
 
 vi.mock("@liaison/host", () => ({
   hostLocale: () => "en",
-  navigate: () => {},
+  navigate: (path: string) => {
+    navigated.push(path)
+  },
   app: {
     createResource,
     invokeTool: async (tool: string, params: Record<string, unknown>) => {
@@ -114,8 +117,22 @@ describe("a month-end run's draft in the editor", () => {
     calls.length = 0
     stored = "2026-11-27T09:00:00.000Z"
     changedBySomeoneElse = false
+    navigated.length = 0
   })
   afterEach(cleanup)
+
+  it("a draft of a month-end run issues with its run: no Issue here, its run opens instead", async () => {
+    render(() => (
+      <Editor initial={{ ...runDraft(), recurring_run_id: "run-1" } as never} documentId="d-1" />
+    ))
+    await ready()
+    expect(screen.queryByTestId("editor-button-issue")).toBeNull()
+    expect(screen.queryByTestId("editor-button-issue-email")).toBeNull()
+    expect((await screen.findByTestId("editor-run-note")).textContent).toContain("month-end run")
+    fireEvent.click(screen.getByTestId("editor-button-open-run"))
+    expect(navigated).toEqual(["/invoicing/run/run-1"])
+    expect(calls.some((c) => c.tool === "invoice_issue" || c.tool === "drafts_update")).toBe(false)
+  })
 
   it("Issue on an untouched scheduled draft issues it, sending none of its terms back", async () => {
     render(() => <Editor initial={runDraft() as never} documentId="d-1" />)

@@ -153,6 +153,8 @@ export interface DocumentFull extends DocumentHeader {
   /** The recurring schedule the document came from (a month-end run's row, or a retainer month
    *  made from its card); null for none, or when that schedule is gone. */
   recurring_schedule_id: string | null
+  /** The month-end run a draft is a row of (it issues from that run's card only), else null. */
+  recurring_run_id: string | null
   /** The number, or for a draft when it gets one: an agent says this, never "number null". */
   number_label: string
   subtotal_minor: bigint
@@ -1118,6 +1120,7 @@ export async function documentsGet(
     billing_project_id: textOrNull(doc.billing_project_id),
     recurring_schedule_id: await scheduleOfDocument(ctx.db, doc),
     number_label: await numberLabelOf(ctx.db, doc),
+    recurring_run_id: await runOfDraft(ctx.db, doc),
     subtotal_minor: String(
       drafted?.subtotal_minor ?? doc.subtotal_minor ?? "0",
     ) as unknown as bigint,
@@ -1167,6 +1170,24 @@ async function numberLabelOf(db: ReadsCtx["db"], doc: Record<string, unknown>): 
     return `Not numbered yet: approved, it takes its number when it issues${issueOn ? ` on ${issueOn} or later` : ""}`
   if (item.state === "left_out") return "No number: taken out of its month-end run"
   return `Not numbered yet: a row of the month-end run${issueOn ? ` of ${issueOn}` : ""}, it takes its number once that run is approved and issues`
+}
+
+/** The month-end run a draft is a row of: named on the draft, else the row that holds it. */
+async function runOfDraft(
+  db: ReadsCtx["db"],
+  doc: Record<string, unknown>,
+): Promise<string | null> {
+  if (doc.status !== "draft") return null
+  const itemId = objectOf(doc.external_refs).recurring_run_item_id
+  const item =
+    typeof itemId === "string" && itemId
+      ? ((await db.findOne("recurring_run_items", itemId)) as Record<string, unknown> | null)
+      : ((
+          (await db.findMany("recurring_run_items", {
+            where: { document_id: String(doc.id) },
+          })) as Array<Record<string, unknown>>
+        )[0] ?? null)
+  return item && typeof item.run_id === "string" ? item.run_id : item ? String(item.run_id) : null
 }
 
 function objectOf(v: unknown): Record<string, unknown> {

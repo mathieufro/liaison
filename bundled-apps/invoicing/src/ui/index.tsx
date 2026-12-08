@@ -98,6 +98,7 @@ export function mapDocumentToDraft(
   return {
     id: doc.id,
     updated_at: doc.updated_at ?? null,
+    recurring_run_id: doc.recurring_run_id ?? null,
     type: doc.type,
     status: doc.status as DraftDocument["status"],
     currency: doc.currency,

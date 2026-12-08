@@ -1420,6 +1420,7 @@ describe("a recurring schedule and the documents it made", () => {
         recurring_run_items: [
           {
             id: "i1",
+            run_id: "run-9",
             schedule_id: SCHEDULE,
             document_id: RUN_DRAFT,
             period_start: "2026-11-01",
@@ -1484,6 +1485,13 @@ describe("a recurring schedule and the documents it made", () => {
     const card = await documentsGet(ctx, { id: OTHER_CARD })
     expect(card?.recurring_schedule_id).toBeNull()
     expect(card?.billing_project_id).toBe(PROJECT)
+  })
+
+  test("a month-end run's draft names its run (it issues from that run); nothing else does", async () => {
+    const ctx = ctxOf()
+    expect((await documentsGet(ctx, { id: RUN_DRAFT }))?.recurring_run_id).toBe("run-9")
+    expect((await documentsGet(ctx, { id: RUN_ISSUED }))?.recurring_run_id).toBeNull()
+    expect((await documentsGet(ctx, { id: RETAINER_MONTH }))?.recurring_run_id).toBeNull()
   })
 
   test("a document whose schedule is gone names none", async () => {
