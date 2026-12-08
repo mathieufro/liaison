@@ -43,6 +43,8 @@ Client's own tasks left out; others go to Other closed tasks -> apps/api/src/app
 An estimate marked ~ never counts as time, budget, coverage or bill -> apps/api/src/apps/projects/service/reconcile-lines.ts (computeLines)
 A proposal is its creator's alone -> apps/api/src/db/migrations/0326_projects_reconcile.sql (reconciliations_select)
 Asked again unchanged returns the same card; a change updates it -> apps/api/src/apps/projects/service/reconcile.ts (reconcilePropose)
+The facts list the hosts the caller cannot read as not seen -> apps/api/src/apps/projects/service/reconcile.ts (reconcileFacts, withUnreadable)
+A period already on an invoice: the facts say so; propose shows the stored card -> apps/api/src/apps/projects/service/reconcile.ts (periodOnInvoice)
 Late ask: the invoice issues with today's date -> apps/api/src/apps/projects/service/reconcile-lines.ts (lateNote)
 Task reads carry timeboxMinutes, realTotalMinutes and isMilestone only on a project using it; total has no person's part -> apps/api/src/apps/projects/service/task-time-keys.ts (attachTaskTimeKeys)
 Task detail, task list, edit answer, cross-project lists carry the keys -> apps/api/src/apps/projects/service/tasks.ts (getTask) ; apps/api/src/apps/projects/service/tasks.ts (listTasks) ; apps/api/src/apps/projects/service/tasks.ts (listTasksAcrossProjects) ; apps/api/src/apps/projects/service/recently-involved.ts (listRecentlyInvolvedTasks)
