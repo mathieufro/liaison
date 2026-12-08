@@ -43,6 +43,7 @@ import {
   buildAppHostCalls,
   externalTarget,
   hostDeclared,
+  linkTarget,
   safeFilename,
   setAppExternalHosts,
 } from "./host-app-calls"
@@ -73,6 +74,8 @@ function deps(answers: Record<string, unknown> = {}) {
 }
 
 afterEach(() => {
+  appConfirm.answer = true
+  appConfirm.asked = []
   confirm.answer = true
   confirm.asked = []
   confirm.during = null
@@ -112,6 +115,41 @@ describe("openExternal", () => {
     await expect(calls.openExternal("shopify", "javascript:alert(1)")).rejects.toThrow()
     await expect(calls.openExternal("boxtal", "https://shop.myshopify.com/")).rejects.toThrow()
     expect(open).toHaveBeenCalledTimes(1)
+  })
+
+  it("opens a tapped link to an undeclared host only after a confirm naming the host (D31)", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null)
+    setAppExternalHosts("monitoring", [])
+    appConfirm.asked = []
+    const calls = buildAppHostCalls(deps())
+    // No tap: refused, and no dialog.
+    await expect(
+      calls.openExternal("monitoring", "https://alerts.example.com/a/1"),
+    ).rejects.toThrow(/after a tap/)
+    // Never http, credentials or the page's own origin, tap or not.
+    for (const bad of ["http://alerts.example.com/", "https://u:p@alerts.example.com/"]) {
+      await expect(calls.openExternal("monitoring", bad, { tapped: true })).rejects.toThrow()
+    }
+    expect(appConfirm.asked).toEqual([])
+    // Cancel: nothing opens.
+    appConfirm.answer = false
+    await calls.openExternal("monitoring", "https://alerts.example.com/a/1", { tapped: true })
+    expect(open).not.toHaveBeenCalled()
+    // Open: the page opens, with no opener and no referrer.
+    appConfirm.answer = true
+    await calls.openExternal("monitoring", "https://alerts.example.com/a/1", { tapped: true })
+    expect(open).toHaveBeenCalledWith(
+      "https://alerts.example.com/a/1",
+      "_blank",
+      "noopener,noreferrer",
+    )
+    expect(appConfirm.asked).toHaveLength(2)
+    expect(appConfirm.asked[0]).toMatchObject({ app: "monitoring" })
+    expect(JSON.stringify(appConfirm.asked[0])).toContain("alerts.example.com")
+    expect(linkTarget("https://alerts.example.com/x", "https://acme.liaison.test")).toBe(
+      "https://alerts.example.com/x",
+    )
+    expect(linkTarget("https://acme.liaison.test/x", "https://acme.liaison.test")).toBeNull()
   })
 })
 

@@ -82,6 +82,31 @@ function pageLinkOf(event: MouseEvent): string | null {
 }
 
 /**
+ * The outside page a click follows, or null: the nearest link around the click
+ * target, not a download, its `href` an https URL off the frame's own origin
+ * (`target="_blank"` or not). The frame cannot open it itself (no popups, and
+ * the page stops a frame that loads a second document): the host opens it, at
+ * once for a host the app declares, after the person's confirm for any other (D31).
+ */
+function externalLinkOf(event: MouseEvent, base: string, ownOrigin: string): string | null {
+  for (const node of event.composedPath()) {
+    const el = node as Element
+    if (typeof el.getAttribute !== "function" || el.localName !== "a") continue
+    const href = el.getAttribute("href")
+    if (href === null || el.hasAttribute("download") || isPagePath(href)) return null
+    let url: URL
+    try {
+      url = new URL(href, base)
+    } catch {
+      return null
+    }
+    if (url.protocol !== "https:" || url.origin === ownOrigin) return null
+    return url.href
+  }
+  return null
+}
+
+/**
  * The page's origin a frame served on an app's own origin was given by its server
  * (`<meta name="liaison-parent-origin">`), or null for an opaque or shell frame.
  */
@@ -501,9 +526,17 @@ export function startFrameRuntime(win: Window & typeof globalThis = window): voi
     if (click.defaultPrevented || click.button !== 0) return
     if (click.metaKey || click.ctrlKey || click.shiftKey || click.altKey) return
     const href = pageLinkOf(click)
-    if (href === null) return
+    if (href !== null) {
+      click.preventDefault()
+      host.navigate(href)
+      return
+    }
+    // The frame's own document URL (an opaque frame's origin is "null": every https link is off it).
+    const here = (win as { location?: Location }).location
+    const outside = externalLinkOf(click, here?.href ?? "about:blank", here?.origin ?? "null")
+    if (outside === null) return
     click.preventDefault()
-    host.navigate(href)
+    void call("openExternal", [outside]).catch(() => {})
   })
 
   // An app that moves the URL itself (`history.pushState(state, "", "/<app>/...")`,

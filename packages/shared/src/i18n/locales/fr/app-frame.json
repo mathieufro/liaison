@@ -12,5 +12,9 @@
     "askedBy": "Demandé depuis l'app {{app}}.",
     "ok": "Confirmer",
     "cancel": "Annuler"
+  },
+  "openLink": {
+    "message": "Ouvrir {{host}} dans votre navigateur ?",
+    "open": "Ouvrir"
   }
 }

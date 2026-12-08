@@ -85,6 +85,11 @@ class AppHostDispatchTest {
         override fun toast(message: String, variant: String) { log += "toast $message $variant" }
         override fun setOpenRecord(tabType: String, entityId: String?) { log += "record $tabType $entityId" }
         override fun openExternal(url: String) { log += "external $url" }
+        var openLinkAnswer = true
+        override suspend fun confirmOpenLink(app: String, host: String): Boolean {
+            log += "openLink $app $host"
+            return openLinkAnswer
+        }
         override suspend fun openConnect(app: String, connectionName: String?, params: Map<String, String>): JsonElement {
             log += "connect $app $connectionName"
             return JsonNull
@@ -317,6 +322,32 @@ class AppHostDispatchTest {
         ok(HostMethod.OPEN_EXTERNAL, """["https://fixture.example/docs"]""")
         refused(HostMethod.OPEN_EXTERNAL, """["https://fixture.example/docs"]""")
         assertEquals(1, chrome.log.count { it.startsWith("external") })
+    }
+
+    @Test
+    fun aTappedLinkToAnUndeclaredHostOpensOnlyAfterTheConfirmShowingItsHost() = runTest {
+        // D31: no tap, nothing (not even the dialog); http and credentials never.
+        assertEquals("openExternal: only right after a tap in the app", refused(HostMethod.OPEN_EXTERNAL, """["https://alerts.elsewhere.example/a/1"]"""))
+        dispatcher.noteUserGesture()
+        refused(HostMethod.OPEN_EXTERNAL, """["http://alerts.elsewhere.example/"]""")
+        dispatcher.noteUserGesture()
+        refused(HostMethod.OPEN_EXTERNAL, """["https://u:p@alerts.elsewhere.example/"]""")
+        assertTrue(chrome.log.none { it.startsWith("openLink") })
+        // Cancel: nothing opens, and the app is not told off.
+        chrome.openLinkAnswer = false
+        dispatcher.noteUserGesture()
+        ok(HostMethod.OPEN_EXTERNAL, """["https://alerts.elsewhere.example/a/1"]""")
+        assertEquals("openLink parity-fixture alerts.elsewhere.example", chrome.log.last())
+        // Open: the page opens.
+        chrome.openLinkAnswer = true
+        dispatcher.noteUserGesture()
+        ok(HostMethod.OPEN_EXTERNAL, """["https://alerts.elsewhere.example/a/1"]""")
+        assertEquals("external https://alerts.elsewhere.example/a/1", chrome.log.last())
+        // A declared host opens with no dialog.
+        dispatcher.noteUserGesture()
+        ok(HostMethod.OPEN_EXTERNAL, """["https://fixture.example/docs"]""")
+        assertEquals(2, chrome.log.count { it.startsWith("openLink") })
+        assertEquals("external https://fixture.example/docs", chrome.log.last())
     }
 
     @Test

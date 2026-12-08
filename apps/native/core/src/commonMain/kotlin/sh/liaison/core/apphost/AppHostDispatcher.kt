@@ -36,6 +36,12 @@ interface AppHostChrome {
      */
     fun openExternal(url: String)
 
+    /**
+     * A tapped https link to a host the app does not declare (D31): the host's own dialog shows
+     * [host] ("Open alerts.example.com in your browser?", Open / Cancel); true only on Open.
+     */
+    suspend fun confirmOpenLink(app: String, host: String): Boolean
+
     /** The app's own connection's connect flow, in the system's web auth session. */
     suspend fun openConnect(app: String, connectionName: String?, params: Map<String, String>): JsonElement
 
@@ -256,11 +262,13 @@ class AppHostDispatcher(
         }
         HostMethod.OPEN_EXTERNAL -> {
             val url = args.str(0) ?: refuse("openExternal: a URL is required")
-            val target = FramePaths.externalTarget(url, frame.externalHosts, frame.serverOrigin)
+            val target = FramePaths.linkTarget(url, frame.serverOrigin)
                 ?: refuse("openExternal: only an https page on a host this app declares")
             // Only right after the person tapped in the frame: never on load, never in a loop.
             if (!consumeUserGesture()) refuse("openExternal: only right after a tap in the app")
-            chrome.openExternal(target)
+            // A host the app does not declare opens only once the person saw it and chose Open (D31).
+            val declared = FramePaths.hostDeclared(FramePaths.hostOf(target), frame.externalHosts)
+            if (declared || chrome.confirmOpenLink(app, FramePaths.hostOf(target))) chrome.openExternal(target)
             value(JsonNull)
         }
         HostMethod.OPEN_RECORD -> {
