@@ -21,6 +21,8 @@ data class Occurrence(
     val colorId: String? = null,
     val declined: Boolean = false,
     val seriesOccurrence: Boolean = false,
+    /** Google's id of the event: the same on every calendar the meeting is on (an invitation). */
+    val googleEventId: String? = null,
 ) {
     val startMs: Long get() = start.epochMs ?: 0
     val endMs: Long get() = end.epochMs ?: startMs
@@ -30,6 +32,12 @@ data class Occurrence(
 
     /** A stable key for a list (two occurrences of a series differ by start). */
     val key: String get() = "$eventId@${start.date ?: start.dateTime}"
+
+    /**
+     * The meeting, whichever calendar it is seen through: Google's id when it has one (each
+     * calendar's copy of an invitation is its own row, under the same Google id), else [key].
+     */
+    val meetingKey: String get() = "${googleEventId ?: eventId}@${start.date ?: start.dateTime}"
 
     /** The first and last calendar days it covers in [zone] (all-day `end.date` is exclusive). */
     fun days(zone: String?): Pair<CivilDate, CivilDate> {
@@ -117,7 +125,10 @@ object CalendarViews {
     private fun own(e: CalendarEvent, complex: Boolean): Occurrence? {
         val start = e.start ?: return null
         val end = e.end ?: return null
-        return Occurrence(e.eventId, e.calendarId, e.title, start, end, e.allDay || start.isDate, complex, e.colorId, e.declined)
+        return Occurrence(
+            e.eventId, e.calendarId, e.title, start, end, e.allDay || start.isDate, complex, e.colorId, e.declined,
+            googleEventId = e.googleEventId,
+        )
     }
 
     /** The ids a series' exceptions name: Google's id, or (not on Google yet) its uuid without dashes. */
@@ -153,6 +164,7 @@ object CalendarViews {
                     colorId = master.colorId,
                     declined = master.declined,
                     seriesOccurrence = true,
+                    googleEventId = master.googleEventId,
                 ),
             )
         }
@@ -273,11 +285,11 @@ object CalendarViews {
     /**
      * The occurrences of today in [zone] still to come or under way at [nowMs]: all-day first, then by start; at most [max].
      * One meeting seen through two of the person's calendars (their own invitation and a teammate's shared calendar)
-     * arrives twice with the same event id and start: it is listed once.
+     * arrives twice: a series under the same event id, a one-off as two rows under the same Google id. It is listed once.
      */
     fun today(occurrences: List<Occurrence>, nowMs: Long, zone: String?, max: Int = 5): List<TodayItem> {
         val today = TimeZones.dateOf(nowMs, zone)
-        return occurrences.distinctBy { it.key }.filter { o ->
+        return occurrences.distinctBy { it.meetingKey }.filter { o ->
             val (f, l) = o.days(zone)
             today in f..l && (if (o.allDay) true else o.endMs > nowMs)
         }.sortedWith(compareBy({ !it.allDay }, { it.startMs }))
