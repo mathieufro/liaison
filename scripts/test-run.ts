@@ -1918,6 +1918,20 @@ const SUITES: Record<string, { cmd: string[]; cwd: string; env?: Record<string, 
     ],
     cwd: path.join(ROOT, "bundled-apps/database"),
   },
+  // Amazon Seller bundled-app oracles: the SP-API client (auth, hosts, retries,
+  // errors) and every tool's summary over the official static sandbox answers
+  // (src/fixtures/sandbox.ts), plus the manifest. src/live/sandbox-smoke.ts is
+  // a live script, never part of this suite.
+  "bundled-amazon-seller": {
+    cmd: [
+      "bun",
+      "test",
+      ...bailBun,
+      ...bunTestFlags,
+      ...(fileFilter ? fileArg : ["src/amazon-seller.test.ts", "src/manifest.test.ts"]),
+    ],
+    cwd: path.join(ROOT, "bundled-apps/amazon-seller"),
+  },
   // GitLab bundled-app oracles: the tools' answers over a fake ctx.fetch, the
   // knowledge source's pages and cursor, provisioning verify (src/test-ctx.ts).
   "bundled-gitlab": {
@@ -2496,6 +2510,7 @@ const FULL_ORDER = [
   "bundled-monitoring",
   "bundled-database",
   "bundled-google-drive",
+  "bundled-amazon-seller",
   "bundled-gitlab",
   "bundled-github",
   "bundled-api-connector",

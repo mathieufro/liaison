@@ -40,6 +40,10 @@ const TAINT_SOURCES: Array<[string, string[]]> = [
       "github_search",
     ],
   ],
+  [
+    join(BUNDLED, "amazon-seller", "app.manifest.json"),
+    ["orders_search", "orders_get", "listings_search", "listings_get"],
+  ],
   [join(BUNDLED, "google-drive", "app.manifest.json"), ["search", "read"]],
   [join(BUNDLED, "database", "app.manifest.json"), ["db_read", "db_query"]],
   [

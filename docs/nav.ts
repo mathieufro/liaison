@@ -82,6 +82,7 @@ export const NAV: NavSection[] = [
       { id: "apps/recurring", url: "apps/recurring" },
       { id: "apps/boxtal", url: "apps/boxtal" },
       { id: "apps/store", url: "apps/store" },
+      { id: "apps/amazon-seller", url: "apps/amazon-seller" },
       { id: "apps/pennylane", url: "apps/pennylane" },
       { id: "apps/stripe", url: "apps/stripe" },
       { id: "apps/social", url: "apps/social" },
