@@ -397,6 +397,25 @@ async function ownProposal(tx: Tx, orgId: string, userId: string, c: Context) {
   )[0]
 }
 
+/** The period's card already on an invoice (drafted or issued), whoever made it: asked again, it is returned as stored. */
+async function periodOnInvoice(tx: Tx, orgId: string, c: Pick<Context, "project" | "period">) {
+  return extractRows<{
+    id: string
+    revision: number
+    state: "drafted" | "invoiced"
+    created_by: string
+  }>(
+    await tx.execute(drizzleSql`
+      SELECT id::text AS id, revision, state, created_by::text AS created_by
+        FROM ${projectsRel("reconciliations")}
+       WHERE org_id = ${orgId}::uuid AND project_id = ${c.project.id}::uuid
+         AND period_start = ${c.period.from}::date
+         AND (state = 'invoiced' OR (state = 'drafted' AND document_ref IS NOT NULL))
+       ORDER BY updated_at DESC
+       LIMIT 1`),
+  )[0]
+}
+
 /** Work of invoiced periods that their invoices do not hold, for the card being asked. */
 interface LateWork {
   /** Closed tasks, on a project billed by the day or the hour. */
@@ -646,6 +665,15 @@ export async function reconcileFacts(args: {
     : null
 
   const latest = await ownProposal(tx, orgId, userId, c)
+  const onInvoice = await periodOnInvoice(tx, orgId, c)
+  const onInvoiceSaid = onInvoice
+    ? onInvoice.state === "drafted"
+      ? "This period is already on an invoice draft: its card is kept as stored."
+      : "This period is already invoiced: its card is kept as stored, its billed lines locked."
+    : null
+  // The trace sources this caller cannot read, said here as on the card, so an empty
+  // sourceRepos is never read as a project without repositories.
+  const notSeen = withUnreadable([], args.scopes)
   const isLate = c.today > c.period.to
   const unit = c.basis === "daily" ? "day" : "hour"
   const timeboxRow = extractRows<{ minutes: number | null }>(
@@ -708,6 +736,10 @@ export async function reconcileFacts(args: {
         documentNumber: cl.document_number,
       })),
     latestProposal: latest ? { id: latest.id, revision: latest.revision } : null,
+    onInvoice: onInvoice
+      ? { reconciliationId: onInvoice.id, revision: onInvoice.revision, state: onInvoice.state }
+      : null,
+    notSeen,
     late: isLate,
     ...(c.today <= c.period.to ? { notOver: earlyNote(c.period) } : {}),
     ...(byHand ? { billByHand: byHand } : {}),
@@ -720,8 +752,14 @@ export async function reconcileFacts(args: {
       (byHand ? ` ${byHand}` : "") +
       (quietRetainer
         ? ` A retainer month still has its invoice with no work in it: its monthly fee, less an advance already invoiced for it.`
+        : "") +
+      (onInvoiceSaid ? ` ${onInvoiceSaid}` : "") +
+      (notSeen.length > 0
+        ? ` Not seen: ${notSeen.map((n) => n.source).join(", ")} (${NOT_YOURS_TO_READ}).`
         : ""),
-    next: quietRetainer
+    next: onInvoice
+      ? "Call reconcile_propose with no lines (lines: []) to show the period's stored card; nothing is saved. Work of this period done since goes on the next card."
+      : quietRetainer
       ? "Call reconcile_propose with no lines (lines: []) to save the month's card; Create invoice on it drafts the month's invoice."
       : "Read this period's traces with your own tools (commits, meetings, notes, mail), then call reconcile_propose with the lines. Every figure is worked out by the server.",
   }
@@ -1392,21 +1430,7 @@ export async function reconcilePropose(args: {
 
   // A period already on a draft or an invoice is not proposed again: whoever can read that card
   // gets it, as stored, until the draft is issued or released (no second row for the period).
-  const onInvoice = extractRows<{
-    id: string
-    revision: number
-    state: StoredHead["state"]
-    created_by: string
-  }>(
-    await tx.execute(drizzleSql`
-      SELECT id::text AS id, revision, state, created_by::text AS created_by
-        FROM ${projectsRel("reconciliations")}
-       WHERE org_id = ${orgId}::uuid AND project_id = ${c.project.id}::uuid
-         AND period_start = ${c.period.from}::date
-         AND (state = 'invoiced' OR (state = 'drafted' AND document_ref IS NOT NULL))
-       ORDER BY updated_at DESC
-       LIMIT 1`),
-  )[0]
+  const onInvoice = await periodOnInvoice(tx, orgId, c)
   if (onInvoice) {
     return cardData({
       c,
