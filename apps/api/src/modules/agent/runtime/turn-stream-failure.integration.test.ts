@@ -9,6 +9,9 @@
 //    resume runs the cut step again, and the turn ends `done` with one reply
 //    that holds nothing of the cut step, and the complete step's write is not
 //    run again;
+//  - broken off once in a turn the chat route runs (POST /api/agent/chat):
+//    the same hand-off, the client is told to re-attach (`restart`), and no
+//    error reaches it or the thread;
 //  - broken off every time: after its re-runs the turn ends `failed`, and the
 //    reply says the provider stopped responding and to continue;
 //  - stopped by its own deadline after writing some text: the reply keeps the
@@ -19,6 +22,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, spyOn } from "bun:test"
 import { AGENT_NOTICE_STORED_LINES } from "@liaison/shared"
 import { z } from "zod"
+import { app } from "~/app"
 import type { RlsClient } from "~/db"
 import { sql } from "~/db"
 import { withPrivilegedDb } from "~/db/privileged"
@@ -250,6 +254,54 @@ describe("a provider that stops answering mid-step", () => {
     expect(streamActions()).toContain("resume")
     expect(streamActions()).not.toContain("error")
     // The complete step's write was not run again by the re-run: it is journaled.
+    expect(counted.get(done1)).toBe(1)
+  })
+
+  it("a /chat turn the provider breaks off is handed off and run again, never ended on the error", async () => {
+    await freshThread()
+    const done1 = `sf-chat-${crypto.randomUUID()}`
+    await setScriptedTurn(threadId, [
+      { toolCalls: [{ name: COUNTER, args: { key: done1 } }] },
+      { text: "It is recorded.", streamFailure: { times: 1, partial: PARTIAL } },
+    ])
+    const res = await app.request("/api/agent/chat", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${owner.bearer}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ threadId, content: "record it" }),
+    })
+    expect(res.status).toBe(200)
+    const frames = (await res.text())
+      .split("\n\n")
+      .map((part) => {
+        const event = /^event: (.*)$/m.exec(part)?.[1]
+        const data = /^data: (.*)$/m.exec(part)?.[1]
+        return event && data ? { event, data: JSON.parse(data) as Record<string, unknown> } : null
+      })
+      .filter((f): f is { event: string; data: Record<string, unknown> } => f !== null)
+    // The client is told to follow the turn elsewhere, and sees no failure.
+    expect(frames.some((f) => f.event === "error")).toBe(false)
+    const restart = frames.find((f) => f.event === "restart")
+    expect(restart).toBeDefined()
+    const turnId = String(restart?.data.turnId)
+    const handed = await turnRow(turnId)
+    expect({ state: handed.state, steps: handed.step_count }).toEqual({
+      state: "handoff",
+      steps: 1,
+    })
+    expect((await agentReplies()).length).toBe(0)
+    expect(streamActions()).not.toContain("error")
+
+    expect(await resumeTurn(owner.orgId, turnId)).toBe("resumed")
+    const done = await until(
+      () => turnRow(turnId),
+      (row) => row.state === "done",
+    )
+    expect({ state: done.state, steps: done.step_count, attempt: done.attempt }).toEqual({
+      state: "done",
+      steps: 2,
+      attempt: 1,
+    })
+    expect((await agentReplies()).map((m) => m.content)).toEqual(["It is recorded."])
     expect(counted.get(done1)).toBe(1)
   })
 
