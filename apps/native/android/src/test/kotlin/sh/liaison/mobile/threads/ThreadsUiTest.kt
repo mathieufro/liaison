@@ -323,6 +323,18 @@ class ThreadsUiTest {
         compose.waitForIdle()
         assertEquals("the list follows your own message to the foot", 0, list.firstVisibleItemIndex)
         compose.onAllNodes(hasTestTag(ThreadTags.NEW_BELOW)).assertCountEquals(0)
+        // At the foot, the answers that follow (several rows) come into view as they arrive, also
+        // with the foot row a little scrolled (the keyboard, a grown composer): the list anchors
+        // that row by key, so the new rows would land below the screen.
+        compose.runOnIdle { kotlinx.coroutines.runBlocking { list.scrollToItem(0, 30) } }
+        compose.waitForIdle()
+        state = state.copy(messages = state.messages!! + many(1, from = 404)) // others: 404 and 406, 407
+        compose.waitForIdle()
+        state = state.copy(messages = state.messages!! + many(2, from = 406))
+        compose.waitForIdle()
+        assertEquals("the list stays at its foot as answers arrive", 0, list.firstVisibleItemIndex)
+        assertEquals("the newest row is the one on screen", state.messages!!.last().key, list.layoutInfo.visibleItemsInfo.first().key)
+        compose.onAllNodes(hasTestTag(ThreadTags.NEW_BELOW)).assertCountEquals(0)
     }
 
     /**

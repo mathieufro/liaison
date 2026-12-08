@@ -396,13 +396,21 @@ private fun MessageList(
     val atBottom by remember { derivedStateOf { listState.firstVisibleItemIndex <= 1 } }
     val newBelow = newest != seenNewest && !atBottom
     LaunchedEffect(newest, atBottom) { if (atBottom) seenNewest = newest }
-    // The person's own message just sent: the list follows it to the foot, where the answer comes.
-    LaunchedEffect(newest) {
+    // The list follows its foot (the newest row, or an agent's live turn under it) when the person
+    // was at the foot, and when the newest row is their own message just sent. A row arriving
+    // below keeps the rows on screen where they were (the list anchors by key), so "at the foot"
+    // is read by key: the foot from before the change is still on screen.
+    val foot: Any? = liveTurns.lastOrNull()?.let { liveTurnKey(threadId.orEmpty(), it) } ?: newest
+    var previousFoot by remember { mutableStateOf(foot) }
+    LaunchedEffect(foot) {
+        val shown = listState.layoutInfo.visibleItemsInfo.map { it.key }
+        val wasAtFoot = shown.isEmpty() || previousFoot in shown
         val own = (rows.firstOrNull() as? ChatLogic.TimelineItem.Message)?.message?.item?.let { ChatLogic.isOwn(it, me) } == true
-        if (own && newest != seenNewest) {
+        if (foot != previousFoot && (wasAtFoot || (own && newest != seenNewest))) {
             listState.animateScrollToItem(0)
             seenNewest = newest
         }
+        previousFoot = foot
     }
     // Older pages load as the top comes near.
     LaunchedEffect(listState, rows.size) {
