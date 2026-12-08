@@ -215,4 +215,40 @@ final class IPadListDetailUITests: XCTestCase {
     func testKnowledgeAndAProjectBoardSitBesideTheirListsDark() {
         boardsBesideTheirLists(launch(["-LiaisonStubDark"]), "dark")
     }
+
+    /// The list column (about 320 pt) keeps its title readable beside the toolbar: Select folds
+    /// into the view navigator's menu (Tickets) or the filter menu (Contacts), in both
+    /// orientations. Before, the inbox's title was squeezed to "T" by four toolbar buttons.
+    func testAListColumnKeepsItsTitleReadable() {
+        let app = launch()
+        openWork(app, row: "work-tickets")
+        XCTAssertTrue(element(app, "ticket-t-1").waitForExistence(timeout: 10))
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            let title = app.navigationBars.staticTexts["Tickets"].firstMatch
+            XCTAssertTrue(title.waitForExistence(timeout: 5), "the inbox's title")
+            // "Tickets" reads about 60 pt wide; squeezed, the label kept one letter and an ellipsis.
+            XCTAssertGreaterThanOrEqual(title.frame.width, 50, "the whole title shows (\(orientation.rawValue))")
+            shoot(app, "tickets-column-title-\(orientation.rawValue)")
+        }
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(element(app, "tickets-new").exists, "New ticket stays on the bar")
+        element(app, "tickets-navigator").tap()
+        let select = element(app, "tickets-select")
+        XCTAssertTrue(select.waitForExistence(timeout: 5), "Select is in the navigator's menu")
+        select.tap()
+        XCTAssertTrue(app.navigationBars.buttons["Done"].waitForExistence(timeout: 5), "selecting: Done ends it")
+        app.navigationBars.buttons["Done"].tap()
+
+        listBack(app)
+        let contacts = element(app, "work-contacts")
+        XCTAssertTrue(contacts.waitForExistence(timeout: 10))
+        contacts.tap()
+        let contactsTitle = app.navigationBars.staticTexts["Contacts"].firstMatch
+        XCTAssertTrue(contactsTitle.waitForExistence(timeout: 10), "the contacts' title")
+        XCTAssertGreaterThanOrEqual(contactsTitle.frame.width, 55, "the whole contacts title shows")
+        element(app, "contacts-filter").tap()
+        XCTAssertTrue(element(app, "contacts-select").waitForExistence(timeout: 5), "Select is in the filter menu")
+        shoot(app, "contacts-column-filter-menu")
+    }
 }

@@ -127,6 +127,8 @@ final class TicketsScreenshotUITests: XCTestCase {
     func testTheBulkBarSetsTheAudience() {
         let app = launch([])
         openInbox(app)
+        // In an iPad's list column, Select sits in the view navigator's menu.
+        if UIDevice.current.userInterfaceIdiom == .pad { element(app, "tickets-navigator").tap() }
         let select = element(app, "tickets-select")
         XCTAssertTrue(select.waitForExistence(timeout: 5))
         select.tap()

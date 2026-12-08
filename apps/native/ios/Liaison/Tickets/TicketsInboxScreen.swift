@@ -52,6 +52,7 @@ private struct TicketsInboxList: View {
     let app: AppModel
     @Bindable var model: TicketsInboxModel
     @State private var sheet: InboxSheet?
+    @Environment(\.inListColumn) private var inListColumn
 
     var body: some View {
         List {
@@ -169,25 +170,44 @@ private struct TicketsInboxList: View {
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
-            Button {
-                sheet = .navigator
-            } label: {
-                Label("native.tickets.chooseView", systemImage: "line.3.horizontal.decrease.circle")
+            if inListColumn, model.abilities.canWrite, !model.selecting {
+                // The narrow list column keeps its title readable: Select folds into the view
+                // navigator's menu there, leaving the title, New ticket and the sidebar button.
+                Menu {
+                    Button("native.tickets.chooseView", systemImage: "line.3.horizontal.decrease.circle") { sheet = .navigator }
+                        .accessibilityIdentifier("tickets-choose-view")
+                    Button("native.tickets.select", systemImage: "checkmark.circle") { model.selecting = true }
+                        .accessibilityIdentifier("tickets-select")
+                } label: {
+                    Label("native.tickets.chooseView", systemImage: "line.3.horizontal.decrease.circle")
+                }
+                .accessibilityIdentifier("tickets-navigator")
+            } else {
+                Button {
+                    sheet = .navigator
+                } label: {
+                    Label("native.tickets.chooseView", systemImage: "line.3.horizontal.decrease.circle")
+                }
+                .accessibilityIdentifier("tickets-navigator")
             }
-            .accessibilityIdentifier("tickets-navigator")
         }
         if model.abilities.canWrite {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button(model.selecting ? "native.tickets.done" : "native.tickets.select") {
-                    if model.selecting { model.clearSelection() } else { model.selecting = true }
+            if !inListColumn || model.selecting {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(model.selecting ? "native.tickets.done" : "native.tickets.select") {
+                        if model.selecting { model.clearSelection() } else { model.selecting = true }
+                    }
+                    .accessibilityIdentifier("tickets-select")
                 }
-                .accessibilityIdentifier("tickets-select")
             }
-            ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink(value: AppDestination.newTicket) {
-                    Label("native.tickets.newTicket", systemImage: "square.and.pencil")
+            // While selecting in the narrow column, Done takes New ticket's place.
+            if !(inListColumn && model.selecting) {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink(value: AppDestination.newTicket) {
+                        Label("native.tickets.newTicket", systemImage: "square.and.pencil")
+                    }
+                    .accessibilityIdentifier("tickets-new")
                 }
-                .accessibilityIdentifier("tickets-new")
             }
         }
     }
