@@ -96,16 +96,41 @@ object FramePaths {
      */
     fun navigationTarget(app: String, path: String, ownTabPath: (String) -> Boolean = { false }): String? {
         if (!APP_NAME.matches(app)) return null
+        if (app !in RESERVED_ROUTE_SEGMENTS) detailTarget(app, path)?.let { return it }
         val url = plainPath(path) ?: return null
         val pathname = url.pathname
         if (app !in RESERVED_ROUTE_SEGMENTS && isAtOrUnder(pathname, "/$app")) return pathname + url.search + url.hash
         val first = pathname.split('/').getOrNull(1).orEmpty()
         if (first.isNotEmpty() && first !in RESERVED_ROUTE_SEGMENTS && ownTabPath(pathname)) return pathname + url.search + url.hash
-        if (app !in RESERVED_ROUTE_SEGMENTS && pathname.startsWith("/detail/$app/")) return pathname + url.search
         val settings = "$SETTINGS_APPS_ROOT/$app"
         if (isAtOrUnder(pathname, settings) || pathname == SETTINGS_CONNECTORS_PATH) return pathname
         if (pathname == SETTINGS_APPS_ROOT) return settings
         return null
+    }
+
+    private val DETAIL_ENTITY = Regex("^[A-Za-z][A-Za-z0-9_-]{0,63}$")
+
+    /**
+     * The detail page of one of the app's own entities, `/detail/<app>/<entity>/<id>`, query kept
+     * and hash dropped, or null. The id is `encodeURIComponent` of the entity's id, so it is the one
+     * segment where an encoded separator is the norm (a GID's `%2F`): it may sit there, and only
+     * there; decoded once (the router's reading) the id must be valid UTF-8 with no control
+     * character, backslash or dot segment. Port of the web's `frameDetailTarget`.
+     */
+    private fun detailTarget(app: String, path: String): String? {
+        val prefix = "/detail/$app/"
+        if (!path.startsWith(prefix)) return null
+        val end = path.indexOfFirst { it == '?' || it == '#' }.let { if (it < 0) path.length else it }
+        val rest = path.substring(prefix.length, end).split('/')
+        if (rest.size != 2) return null
+        val (entity, rawId) = rest
+        if (!DETAIL_ENTITY.matches(entity) || rawId.isEmpty()) return null
+        val id = sh.liaison.core.routing.Router.percentDecode(rawId) ?: return null
+        if (id.any { it.code < 0x20 || it.code == 0x7F || it == '\\' }) return null
+        if (id.split('/').any { it == "." || it == ".." }) return null
+        // The rest of the path is held to the plain-path rules with the id set aside.
+        val plain = plainPath(prefix + entity + "/id" + path.substring(end)) ?: return null
+        return prefix + entity + "/" + encode(rawId, ::keepsInPath) + plain.search
     }
 
     const val SETTINGS_APPS_ROOT: String = "/settings/apps"

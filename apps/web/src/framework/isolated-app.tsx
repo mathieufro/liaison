@@ -331,6 +331,38 @@ function isAtOrUnder(pathname: string, base: string): boolean {
 }
 
 /**
+ * The detail page of one of the app's own entities, `/detail/<app>/<entity>/<id>`, query kept
+ * and hash dropped, or null. The id is `encodeURIComponent` of the entity's id, so it is the one
+ * segment where an encoded separator is the norm (a GID's `%2F`): it may sit there, and only
+ * there; decoded once (the detail route's reading) it must be valid UTF-8 with no control
+ * character, backslash or dot segment. Native's `FramePaths.detailTarget` gives the same answer.
+ */
+function frameDetailTarget(name: string, path: string): string | null {
+  const prefix = `/detail/${name}/`
+  if (!path.startsWith(prefix)) return null
+  const end = path.search(/[?#]/)
+  const cut = end < 0 ? path.length : end
+  const rest = path.slice(prefix.length, cut).split("/")
+  if (rest.length !== 2) return null
+  const [entity = "", rawId = ""] = rest
+  if (!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(entity) || !rawId) return null
+  let id: string
+  try {
+    id = decodeURIComponent(rawId)
+  } catch {
+    return null
+  }
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what is refused
+  if (/[\u0000-\u001f\u007f\\]/.test(id)) return null
+  if (id.split("/").some((segment) => segment === "." || segment === "..")) return null
+  // The rest of the path is held to the plain-path rules with the id set aside.
+  const plain = plainInAppPath(`${prefix}${entity}/id${path.slice(cut)}`)
+  if (!plain) return null
+  const encodedId = new URL(`/${rawId}`, "http://frame.invalid").pathname.slice(1)
+  return `${prefix}${entity}/${encodedId}${plain.search}`
+}
+
+/**
  * The page path a frame may navigate to, or null. Only the app's own routes (`/<app>` and below,
  * and the paths of the tab types its own manifest declares elsewhere, never on a Liaison page
  * route), the detail pages of its own entities
@@ -340,10 +372,15 @@ function isAtOrUnder(pathname: string, base: string): boolean {
  * a query or hash is kept only under `/<app>`.
  */
 export function frameNavigationTarget(app: string, path: string): string | null {
+  const name = encodeURIComponent(app)
+  // The detail page of one of its own entities (`/detail/<app>/<entity>/<id>`).
+  if (!isReservedWebRouteSegment(app)) {
+    const detail = frameDetailTarget(name, path)
+    if (detail) return detail
+  }
   const url = plainInAppPath(path)
   if (!url) return null
   const { pathname } = url
-  const name = encodeURIComponent(app)
   // An app named after a Liaison page route would own that page through its prefix
   // (`/login/magic` signs in on load); the install refuses such a name, and so does this.
   if (!isReservedWebRouteSegment(app) && isAtOrUnder(pathname, `/${name}`)) {
@@ -358,10 +395,6 @@ export function frameNavigationTarget(app: string, path: string): string | null 
     getTabType(urlToTabInfo(pathname)?.type ?? "")?.appId === app
   ) {
     return `${pathname}${url.search}${url.hash}`
-  }
-  // The detail page of one of its own entities (`/detail/<app>/<entity>/<id>`).
-  if (!isReservedWebRouteSegment(app) && pathname.startsWith(`/detail/${name}/`)) {
-    return `${pathname}${url.search}`
   }
   // A Liaison page gets the normalized path alone: no query or hash a frame chose.
   if (isAtOrUnder(pathname, appSettingsPath(name)) || pathname === SETTINGS_CONNECTORS_PATH) {
