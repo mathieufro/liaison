@@ -18,6 +18,8 @@ import { initSandboxPool, shutdownSandboxPool } from "~/modules/apps/sandbox/poo
 import { mailRoutes } from "~/modules/mail/routes"
 import * as mailService from "~/modules/mail/service"
 import { seedContext } from "~/seed/context"
+import { seedFileRow } from "~/seed/factories/files/file-row"
+import { insertUnarmedMail } from "~/seed/factories/mail/conversations"
 import { bootstrapAdminCtx } from "~/tests/helpers/agent-ctx"
 import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
 import { ensureMailAccount } from "../../../test-support/seed/mail"
@@ -88,31 +90,38 @@ describe("a reply sent from a draft with a file", () => {
       expect(res.status === 200 ? 200 : await res.text()).toBe(200)
     }
 
-    // A conversation to reply in: the first mail of it.
+    // A conversation to reply in: Jane's mail in the shared mailbox.
     const subject = `Your volume quote ${suffix}`
-    const first = await withRlsContext(admin, (tx) =>
-      mailService.createDraft(tx as never, {
-        orgId,
-        userId,
-        accountId,
-        to: [{ email: `jane-${suffix}@acme.example` }],
-        subject,
-      }),
-    )
-    await sendDraft((first as { id: string }).id, subject)
-    const [conversation] = await sql<Array<{ id: string }>>`
-      SELECT conversation_id::text AS id FROM app_mail.messages WHERE org_id = ${orgId} AND subject = ${subject}`
-    expect(conversation?.id).toBeDefined()
-    // Jane answers: the reply goes back to her.
-    await sql`
-      INSERT INTO app_mail.messages (id, org_id, conversation_id, account_id, external_message_id, external_provider_id,
-        from_address, to_addresses, cc_addresses, bcc_addresses, subject, text_body, snippet, is_read, is_starred, labels,
-        direction, sent_at, owner_type, owner_id, message_references, raw_headers)
-      SELECT gen_random_uuid(), ${orgId}, c.id, ${accountId}, ${`<jane-${suffix}@acme.example>`}, ${`jane-${suffix}`},
-        ${JSON.stringify({ email: `jane-${suffix}@acme.example`, name: "Jane" })}::jsonb, '[{"email":"support@org.test"}]'::jsonb,
-        '[]'::jsonb, '[]'::jsonb, ${subject}, 'Can you send the quote?', 'Can you send the quote?', false, false,
-        '["INBOX"]'::jsonb, 'inbound', now(), c.owner_type, c.owner_id, '[]'::jsonb, '{}'::jsonb
-      FROM app_mail.conversations c WHERE c.id = ${conversation.id}`
+    const { conversationIds } = await insertUnarmedMail(seedContext({ orgId, now: new Date() }), {
+      domain: "acme.example",
+      mailboxes: [
+        { box: "org", ownerUserId: null, email: "support@org.test", displayName: "Support" },
+      ],
+      conversations: [
+        {
+          key: `reply-${suffix}`,
+          box: "org",
+          subject,
+          status: "open",
+          labels: ["INBOX"],
+          isRead: true,
+          isStarred: false,
+          messages: [
+            {
+              direction: "inbound",
+              fromName: "Jane",
+              fromEmail: `jane-${suffix}@acme.example`,
+              toName: "Support",
+              toEmail: "support@org.test",
+              hoursAgo: 1,
+              body: "Can you send the quote?",
+            },
+          ],
+        },
+      ],
+    })
+    const conversation = { id: conversationIds[0] as string }
+    expect(conversation.id).toBeDefined()
 
     // The reply's draft, with a file uploaded onto it (what the upload route leaves).
     const reply = (await withRlsContext(admin, (tx) =>
@@ -127,10 +136,19 @@ describe("a reply sent from a draft with a file", () => {
     const bytes = Buffer.from("%PDF-1.4\nquote\n")
     const storageKey = `orgs/${orgId}/mail/draft/${reply.id}/${filename}`
     await putObject({ key: storageKey, body: bytes, contentType: "application/pdf" })
-    const [file] = await sql<Array<{ id: string }>>`
-      INSERT INTO kernel.files (id, org_id, app, entity_type, entity_id, filename, mime_type, size_bytes, storage_key, uploaded_by)
-      VALUES (gen_random_uuid(), ${orgId}, 'mail', 'draft', ${reply.id}, ${filename}, 'application/pdf', ${bytes.byteLength}, ${storageKey}, ${userId})
-      RETURNING id::text AS id`
+    const file = {
+      id: await seedFileRow({
+        orgId,
+        app: "mail",
+        entityType: "draft",
+        entityId: reply.id,
+        filename,
+        mimeType: "application/pdf",
+        sizeBytes: bytes.byteLength,
+        storageKey,
+        uploadedBy: userId,
+      }),
+    }
 
     await sendDraft(reply.id, `Re: ${subject}`)
 
