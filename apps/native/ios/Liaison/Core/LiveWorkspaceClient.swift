@@ -175,7 +175,7 @@ final class LiveWorkspaceClient: WorkspaceClient {
 
     /// One transcript event. The payload crosses as JSON text: Kotlin/Native hands a JsonObject to
     /// Swift as an NSDictionary, whose `description` is not JSON (every row then read as empty).
-    static func event(_ e: ListNodeSessionEventsDataEventsItem) -> SessionEvent {
+    nonisolated static func event(_ e: ListNodeSessionEventsDataEventsItem) -> SessionEvent {
         SessionEvent(
             seq: Int(e.seq), type: e.type, parentToolUseId: e.parentToolUseId,
             payload: SwiftJson.shared.text(element: e.payload).flatMap(WireJSON.parse) ?? .null)
