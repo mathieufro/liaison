@@ -178,6 +178,11 @@ describe("the mobile release workflow", () => {
       "LIAISON_KEYSTORE_FILE",
       "LIAISON_KEYSTORE_PASSWORD",
     ])
-    expect(source).not.toContain("GITHUB_ENV")
+    // No android step exports anything into the job environment. (The iOS job
+    // exports TMPDIR from its first step; that is a path, never a credential.)
+    for (const s of steps) expect(s.run ?? "").not.toContain("GITHUB_ENV")
+    const exports = source.split("\n").filter((line) => line.includes("GITHUB_ENV"))
+    for (const line of exports)
+      expect(line.trim()).toBe('run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"')
   })
 })

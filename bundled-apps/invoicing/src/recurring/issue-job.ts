@@ -157,12 +157,27 @@ export async function recurringItemIssue(
       `The run of item ${input.item_id} is not issuing; nothing was issued and no number was used.`,
     )
   }
+  // A second call for the same item that lost the race: it read the item approved, then the
+  // winner's commit issued the draft (found below no longer a draft), or its own commit fails on
+  // the unique period key. The first one issued it, and this one wrote nothing: it says so, with
+  // the number the winner took.
+  const lostRace = async (): Promise<ErrorEnvelope | null> => {
+    const now = (await ctx.db.findOne("recurring_run_items", input.item_id)) as Row | null
+    if (now?.state !== "issued") return null
+    return fail(
+      "already_issued",
+      `Item ${input.item_id} is already issued as ${String(now.issued_number ?? now.document_id)}; nothing was issued again.`,
+    )
+  }
   const draftId = String(item.document_id)
   const draft = (await ctx.db.findOne("documents", draftId)) as Row | null
   if (!draft || draft.status !== "draft") {
-    return fail(
-      "draft_missing",
-      `Draft ${draftId} of item ${input.item_id} is gone; nothing was issued and no number was used.`,
+    return (
+      (await lostRace()) ??
+      fail(
+        "draft_missing",
+        `Draft ${draftId} of item ${input.item_id} is gone; nothing was issued and no number was used.`,
+      )
     )
   }
   // The backstop: a draft, or its issuer's legal or bank details, changed since its approval: it
@@ -216,17 +231,6 @@ export async function recurringItemIssue(
   ]
   // A date the row's terms gave is counted from the day it issues; a date a person set stays.
   const given = await termsGivenDays(ctx, run, item, draft)
-  // A second call for the same item that lost the race (the period key is unique, the draft is
-  // gone, so its commit fails or answers that the draft went away): the first one issued it, and
-  // this one wrote nothing. It says so, with the number the winner took.
-  const lostRace = async (): Promise<ErrorEnvelope | null> => {
-    const now = (await ctx.db.findOne("recurring_run_items", input.item_id)) as Row | null
-    if (now?.state !== "issued") return null
-    return fail(
-      "already_issued",
-      `Item ${input.item_id} is already issued as ${String(now.issued_number ?? now.document_id)}; nothing was issued again.`,
-    )
-  }
   let issued: Awaited<ReturnType<typeof issueRunDraft>>
   try {
     // A statement the row's draft holds is claimed first and used by this invoice, or given back.

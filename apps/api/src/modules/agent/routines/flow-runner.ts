@@ -54,6 +54,7 @@ import {
   readFlowRecordLoad,
   readFlowRecords,
 } from "./flow-records"
+import { storedDurationMs } from "./routine-run-window"
 import type {
   RoutineRunStatus,
   RoutineTickOpts,
@@ -895,7 +896,7 @@ async function supersedeWaitingRuns(
           steps,
           ranAt: new Date(),
           error: "Superseded by a newer run for the same record.",
-          durationMs: w.startedAt ? Date.now() - w.startedAt.getTime() : null,
+          durationMs: w.startedAt ? storedDurationMs(Date.now() - w.startedAt.getTime()) : null,
         })
         .where(and(eq(routineRuns.id, w.id), eq(routineRuns.status, "waiting"))),
     )
@@ -1420,7 +1421,13 @@ async function endFlowRun(
   await withPrivilegedDb(run.orgId, "routine-flow-end", (tx) =>
     tx
       .update(routineRuns)
-      .set({ status, steps: run.steps, ranAt: new Date(), durationMs, error })
+      .set({
+        status,
+        steps: run.steps,
+        ranAt: new Date(),
+        durationMs: storedDurationMs(durationMs),
+        error,
+      })
       .where(
         and(
           eq(routineRuns.id, run.runId),

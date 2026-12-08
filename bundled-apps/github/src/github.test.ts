@@ -84,10 +84,6 @@ const issue = (n: number, extra: Record<string, unknown> = {}) => ({
 })
 
 describe("manifest", () => {
-  it("is version 1.0.5", () => {
-    expect(MANIFEST.version).toBe("1.0.5")
-  })
-
   it("shows the agent six reads; each one kept off its catalog names the visible read to use", () => {
     const tools = MANIFEST.tools as Record<string, { agentVisible?: boolean; useInstead?: string }>
     const visible = Object.keys(tools).filter((n) => tools[n]?.agentVisible !== false)

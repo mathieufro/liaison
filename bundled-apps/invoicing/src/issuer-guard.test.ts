@@ -881,6 +881,57 @@ describe("the issuer guard on every path that invoices a named customer", () => 
     expect((await db.findOne("documents", DRAFT)) as Obj).toMatchObject({ status: "draft" })
   })
 
+  test("a second issue call that read the row approved, then lost the race to the first, says it is already issued", async () => {
+    const { db, ctx } = world({ connected: false })
+    await db.insert("recurring_schedules", {
+      id: SCHEDULE,
+      issuer_profile_id: ISSUER,
+      contact_id: PAYER,
+      status: "active",
+      repeats: "month",
+      billing_day: "last",
+      lines: [],
+      version: 2,
+      created_by: "person-1",
+    })
+    await db.insert("recurring_runs", {
+      id: RUN,
+      issuer_profile_id: ISSUER,
+      issue_on: "2026-11-30",
+      latest_issue_on: "2026-11-30",
+      status: "issuing",
+    })
+    await seedDraft(db, { external_ref: `recurring:${SCHEDULE}:2026-11` })
+    await db.insert("recurring_run_items", {
+      id: ITEM,
+      run_id: RUN,
+      schedule_id: SCHEDULE,
+      document_id: DRAFT,
+      period_key: "2026-11",
+      state: "approved",
+      approved_hash: "h",
+    })
+    // The first call commits right after this one read the row (still approved): the draft is
+    // issued and the row names its number before this call reads the draft.
+    const findOne = db.findOne.bind(db)
+    let reads = 0
+    ;(db as { findOne: typeof db.findOne }).findOne = async (table: string, id: string) => {
+      const row = await findOne(table, id)
+      if (table === "recurring_run_items" && ++reads === 1) {
+        await db.update("documents", DRAFT, { status: "issued", number: "F-2026-0007" })
+        await db.update("recurring_run_items", ITEM, {
+          state: "issued",
+          issued_number: "F-2026-0007",
+        })
+      }
+      return row
+    }
+    const r = (await recurringItemIssue(ctx as never, { item_id: ITEM })) as Obj
+    expect(r.error.code).toBe("already_issued")
+    expect(r.error.message).toContain("is already issued as F-2026-0007")
+    expect((await findOne("recurring_run_items", ITEM)) as Obj).toMatchObject({ state: "issued" })
+  })
+
   test("a charge with an invoice is keyed by that invoice, so a payment invoiced by hand and the finalized invoice share one external_ref", () => {
     expect(stripeDocumentRef({ id: "ch_1", invoice: "in_1" })).toBe("stripe:in_1")
     expect(stripeDocumentRef({ id: "ch_1", invoice: null })).toBe("stripe:ch_1")

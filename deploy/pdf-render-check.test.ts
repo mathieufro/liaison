@@ -97,7 +97,9 @@ describe("the render service isolation check", () => {
     expect(r.code).toBe(1)
     expect(r.out).toContain("FAIL the pdf-render service is not running (pdf-render restarting")
     expect(r.calls.some((c) => c.includes(" exec "))).toBe(false)
-    expect(Date.now() - started).toBeLessThan(5_000)
+    // "At once" is against the 120 s probe bound, not a stopwatch: a few seconds of a busy
+    // machine (the nightly runs this beside the native builds) must not fail it.
+    expect(Date.now() - started).toBeLessThan(30_000)
   })
 
   it("the probe from the app exits once it printed its lines, whatever the app left open", () => {

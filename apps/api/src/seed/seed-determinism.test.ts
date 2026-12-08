@@ -20,6 +20,10 @@ const ALLOWED: Record<string, number> = {
   "tiers/demo/seed-demo.ts": 1,
   // The tier's base-time default.
   "tiers/lively/seed-lively.ts": 1,
+  // The walk states a live server checks against its own clock: a node job's lease
+  // (10 minutes past the wall clock, or the server reclaims it), the batch the node
+  // sends as it sends it, and the month-end run's bounded wait for a real job.
+  "tiers/lively/walk-surfaces.ts": 4,
   "tiers/load/seed-load.ts": 1,
   "tiers/standard/seed-standard.ts": 1,
   // A test factory's follow-up: the snooze service refuses a past time, so a

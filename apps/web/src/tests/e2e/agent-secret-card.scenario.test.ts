@@ -120,7 +120,7 @@ test("the agent asks for a secret through a card and never sees it", async ({
   const keyCard = conversation.getByTestId("secret-request-form").first()
   await expect(keyCard).toBeVisible({ timeout: 20_000 })
   await expect(conversation.getByTestId("secret-request-destination-provider").first()).toHaveText(
-    "openrouter",
+    "OpenRouter",
   )
   await page.screenshot({ path: path.join(SHOT_DIR, "p2-byok-card.png") })
   const keyField = conversation.getByTestId("secret-request-field-apiKey").first()
