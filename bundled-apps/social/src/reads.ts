@@ -9,6 +9,7 @@ import type { SocialToolCtx } from "./ctx"
 import { type DmAccessNotice, dmAccessNotices } from "./dm-access"
 import { type DmWindowOptions, dmReplyWindow } from "./dm-window"
 import { findingPermalink, needsParentPermalink } from "./lib/finding-permalink"
+import { decodeHtmlEntities } from "./lib/html-entities"
 import {
   derivedFindingStatus,
   type PendingFindingIndex,
@@ -284,9 +285,15 @@ export async function watchedList(
   params: { status?: string; limit?: number },
   ctx: SocialToolCtx,
 ): Promise<{ watched: unknown[] }> {
-  const watched = await ctx.db.findMany("watched_object", {
+  const rows = await ctx.db.findMany("watched_object", {
     where: params.status ? { status: params.status } : undefined,
     limit: params.limit ?? 200,
+  })
+  // Titles stored before ingest decoded YouTube's HTML entities (adapters/youtube.ts) still
+  // carry them ("&#129327;", "&amp;"): decode on the way out so no reader shows the escape.
+  const watched = rows.map((r) => {
+    const row = r as Record<string, unknown>
+    return typeof row.title === "string" ? { ...row, title: decodeHtmlEntities(row.title) } : r
   })
   return { watched }
 }

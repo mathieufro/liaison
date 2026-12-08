@@ -225,6 +225,24 @@ describe("watched + terms reads (B7)", () => {
   })
 })
 
+describe("watched_list titles", () => {
+  test("a title stored HTML-encoded reads decoded", async () => {
+    const db = createMockDb()
+    await db.insert("watched_object", {
+      id: "w1",
+      platform: "youtube",
+      external_id: "v1",
+      kind: "video",
+      status: "decayed",
+      title: "Did he make furniture out of cotton swabs? &#129327; Q &amp; A",
+    })
+    const w = await watchedList({}, makeCtx(db))
+    expect((w.watched[0] as { title: string }).title).toBe(
+      "Did he make furniture out of cotton swabs? \u{1F92F} Q & A",
+    )
+  })
+})
+
 describe("external-content fencing (taint defense)", () => {
   const FENCE_OPEN = '<external-content source="untrusted">'
 

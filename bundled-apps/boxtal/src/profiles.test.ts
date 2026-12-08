@@ -588,7 +588,7 @@ describe("packages_list", () => {
     let list = await packagesList(ctx, {})
     expect(list.shared_profiles).toHaveLength(3)
     expect(list.shared_profiles.find((p) => p.id === p1)?.variants).toEqual([
-      { product_source: "shopify", product_id: "V1" },
+      { product_source: "shopify", product_id: "V1", sku: null },
     ])
     expect(list.profiles).toHaveLength(3)
     expect(list.unprofiled_variants).toEqual([

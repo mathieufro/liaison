@@ -226,7 +226,7 @@
       }
     ]
   },
-  "version": "0.25.3",
+  "version": "0.25.4",
   "iconName": "box",
   "description": "Boxtal shipping integration: carrier quotes, tracking, shipments, customs documents",
   "listing": {
