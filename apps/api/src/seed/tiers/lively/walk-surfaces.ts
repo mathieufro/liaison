@@ -22,9 +22,16 @@
 //   `recurring-draft` job (handed to the server) drafts the run and stages its
 //   card. The walk states wait for that card (bounded) and name it; they write
 //   no run, row or card themselves.
+// - two meetings the admin sees through two calendars: their own (a primary
+//   calendar of theirs, connected as theirs) and the shared team calendar, the
+//   same Google event on each, as an invitation is on every guest's calendar. A
+//   daily series and a one-off, all day so they sit at the top of Home's Today
+//   whatever the hour of the walk. Written as Google lists them, through the
+//   initial sync (`seedGoogleEvents`).
 import { createHash } from "node:crypto"
 import type { NodeSessionCompletion, NodeSessionEventIn } from "@liaison/shared"
 import { and, eq, sql } from "drizzle-orm"
+import type { GoogleEventItem } from "~/apps/calendar/sync"
 import type { KnowledgeSourceRegistry } from "~/apps/knowledge/federated-search"
 import {
   linkRemoteDocument,
@@ -43,6 +50,7 @@ import { addAddress } from "~/modules/contacts/addresses"
 import { appendServerEvents, createSessionForJob, ingestBatch } from "~/modules/node-sessions/store"
 import { completeNodeJob, reserveNodeJobResult } from "~/modules/nodes/jobs"
 import type { SeedContext } from "~/seed/context"
+import { seedGoogleEvents, seedTeamCalendar } from "~/seed/factories/calendar/events"
 import { seedRecurringSchedules } from "~/seed/factories/commerce/invoicing"
 import { knowledgeAuthor } from "~/seed/factories/knowledge/articles"
 import { asUser, rowsOf } from "~/seed/factories/people/actors"
@@ -524,4 +532,104 @@ export async function seedWalkMonthEndRun(
 /** The link as the admin's Knowledge reads it (for the walk-states test). */
 export async function readWalkSourceLink(ctx: SeedContext, admin: UserContext, id: string) {
   return asUser(admin, (tx) => loadSourceLink(tx as never, id, knowledgeAuthor(ctx, admin)))
+}
+
+// ── The meetings seen through two calendars ─────────────────────────────────
+
+/** The demo world's shared team calendar (its provider id, `seed-support.ts`). */
+const TEAM_CALENDAR_EXTERNAL_ID = "demo-team-calendar"
+
+/** The civil date `days` after `date` (YYYY-MM-DD). */
+function plusDays(date: string, days: number): string {
+  const d = new Date(`${date}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
+/**
+ * The two meetings as Google lists them, around `today` (the org's civil date): a daily
+ * all-day series from yesterday and a one-off all-day conference from yesterday to the day
+ * after tomorrow, both with the admin and a teammate as guests. Each covers the walk's day
+ * and the next, so a walk that crosses midnight still has them in Today.
+ */
+export function walkSharedMeetingItems(
+  today: string,
+  guests: { admin: string; teammate: string },
+): GoogleEventItem[] {
+  const attendees = [
+    { email: guests.admin, responseStatus: "accepted" },
+    { email: guests.teammate, responseStatus: "accepted", organizer: true },
+  ]
+  const common = {
+    status: "confirmed",
+    etag: '"walk-shared-1"',
+    updated: `${plusDays(today, -2)}T09:00:00.000Z`,
+    organizer: { email: guests.teammate },
+    attendees,
+  }
+  return [
+    {
+      ...common,
+      id: "walksharedcomex",
+      summary: "Comex week",
+      start: { date: plusDays(today, -1) },
+      end: { date: today },
+      recurrence: ["RRULE:FREQ=DAILY;COUNT=10"],
+    },
+    {
+      ...common,
+      id: "walkshareddealerconf",
+      summary: "Dealer conference",
+      location: "Lyon",
+      start: { date: plusDays(today, -1) },
+      end: { date: plusDays(today, 3) },
+    },
+  ]
+}
+
+/**
+ * The admin's own calendar (connected as theirs, primary) and the team calendar both get the
+ * two meetings, under the same Google ids: Home's Today must list each once.
+ */
+export async function seedWalkSharedMeetings(
+  ctx: SeedContext,
+  world: SeedDemoWorldResult,
+  admin: UserContext,
+  adminPerson: { email: string; name: string },
+): Promise<{ calendarIds: string[]; googleIds: string[] }> {
+  const timezone = world.org.timezone
+  const own = await seedTeamCalendar(ctx, admin, {
+    accountEmail: adminPerson.email,
+    calendarExternalId: adminPerson.email,
+    calendarName: adminPerson.name,
+    timezone,
+    people: {},
+    events: [],
+    owner: "person",
+  })
+  const [team] = await withPrivilegedDb(ctx.orgId, "seed-walk-shared-meetings:team", async (tx) =>
+    rowsOf<{ id: string; account: string }>(
+      await tx.execute(
+        sql`SELECT id::text AS id, account_id::text AS account
+            FROM ${sql.raw(schemaRef("app_calendar"))}.calendars
+            WHERE org_id = ${ctx.orgId}::uuid AND google_calendar_id = ${TEAM_CALENDAR_EXTERNAL_ID}
+            LIMIT 1`,
+      ),
+    ),
+  )
+  if (!team) throw new Error("walk states: the world has no team calendar")
+  const teammate = world.org.people.find((p) => p.userId !== world.org.adminUserId)
+  if (!teammate) throw new Error("walk states: the world has no teammate for the meetings")
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(ctx.now)
+  const items = walkSharedMeetingItems(today, {
+    admin: adminPerson.email,
+    teammate: teammate.email,
+  })
+  for (const calendar of [
+    { calendarId: own.calendarId, accountId: own.accountId },
+    { calendarId: team.id, accountId: team.account },
+  ]) {
+    await seedGoogleEvents(ctx, admin, { ...calendar, items })
+  }
+  return { calendarIds: [own.calendarId, team.id], googleIds: items.map((i) => i.id) }
 }
