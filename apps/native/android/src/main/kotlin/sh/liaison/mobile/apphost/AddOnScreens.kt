@@ -179,8 +179,11 @@ class AddOnNavigation(
     private val app: String,
 ) : AppHostNavigation {
     override fun navigate(path: String) {
-        val open = Router.route(workspace.server.origin + path, RouterContext(workspace.server)) as? RouteResult.Open ?: return
-        nav.navigate(Routes.routeOf(open.destination))
+        val open = Router.route(workspace.server.origin + path, RouterContext(workspace.server)) as? RouteResult.Open
+        if (open != null) return nav.navigate(Routes.routeOf(open.destination))
+        // An app's own page with a query (its filter, `/boxtal/shipments?status=in-transit`): links from
+        // outside never carry one (the router refuses them), but the app moving its own page does.
+        if ('?' in path && workspace.addOns.current?.resolve(path) != null) nav.navigate(AddOnViewRoute(path))
     }
 
     override fun openTab(type: String, entityId: String, label: String): Boolean {
