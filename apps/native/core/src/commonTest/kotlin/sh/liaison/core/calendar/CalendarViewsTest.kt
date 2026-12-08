@@ -21,6 +21,18 @@ class CalendarViewsTest {
     )
 
     @Test
+    fun oneMeetingOnTwoCalendarsKeepsTwoKeysAndOneMeetingKey() {
+        // A recurring invitation synced on the person's own calendar and on a team calendar: the
+        // same event id (Google's) on both. A list keyed by occurrence must not see a duplicate.
+        val own = series.copy(eventId = "g1", calendarId = "own")
+        val team = series.copy(eventId = "g1", calendarId = "team")
+        val occ = CalendarViews.expand(listOf(own, team), ms("2026-03-24T00:00:00Z"), ms("2026-03-25T00:00:00Z"))
+        assertEquals(2, occ.size)
+        assertEquals(2, occ.map { it.key }.toSet().size)
+        assertEquals(1, occ.map { it.meetingKey }.toSet().size)
+    }
+
+    @Test
     fun exceptionsReplaceTheirOccurrence() {
         val moved = timed("x1", "2026-03-25T11:00:00+01:00", "2026-03-25T11:15:00+01:00", "Standup (moved)").copy(recurringEventId = "g1", originalStartTime = CalendarPoint(dateTime = "2026-03-25T08:00:00Z"))
         val cancelled = CalendarEvent(eventId = "x2", calendarId = "c1", recurringEventId = "g1", status = "cancelled", originalStartTime = CalendarPoint(dateTime = "2026-03-26T08:00:00Z"))
