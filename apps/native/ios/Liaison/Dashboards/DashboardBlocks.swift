@@ -362,6 +362,17 @@ struct ChartBody: View {
         }
     }
 
+    /// What VoiceOver reads for one mark: its category, then its series only when the legend names
+    /// series (a lone series' name is the map's field), then the comparison it belongs to.
+    private func spoken(_ p: Point) -> String {
+        Self.markLabel(category: p.label, series: p.series, namesSeries: DashboardBlocks.shared.namesSeries(content: chart),
+                       previous: p.previous ? DT.format("kernel.dashboards.chartVs", compareText) : nil)
+    }
+
+    nonisolated static func markLabel(category: String, series: String, namesSeries: Bool, previous: String?) -> String {
+        ([category] + (namesSeries ? [series] : []) + (previous.map { [$0] } ?? [])).joined(separator: ", ")
+    }
+
     private var cartesian: some View {
         let pts = points
         let inProgress = chart.inProgressIndex.map { Int($0.int32Value) }
@@ -370,19 +381,26 @@ struct ChartBody: View {
                 LineMark(x: .value("x", p.label), y: .value("y", p.value), series: .value("s", p.series + (p.previous ? "·" : "")))
                     .foregroundStyle(p.colour)
                     .lineStyle(StrokeStyle(lineWidth: 2, dash: p.previous ? [4, 3] : []))
+                    .accessibilityLabel(Text(verbatim: spoken(p)))
+                    .accessibilityValue(Text(verbatim: value(p.value)))
                 if chart.kind == .area && !p.previous {
                     AreaMark(x: .value("x", p.label), y: .value("y", p.value), stacking: chart.stacked ? .standard : .unstacked)
                         .foregroundStyle(p.colour.opacity(0.25))
+                        .accessibilityHidden(true)
                 }
             } else if chart.horizontal {
                 BarMark(x: .value("y", p.value), y: .value("x", p.label), stacking: chart.stacked ? .standard : .unstacked)
                     .foregroundStyle(p.colour)
                     .position(by: .value("s", chart.stacked ? "" : p.series + (p.previous ? "·" : "")))
+                    .accessibilityLabel(Text(verbatim: spoken(p)))
+                    .accessibilityValue(Text(verbatim: value(p.value)))
             } else {
                 BarMark(x: .value("x", p.label), y: .value("y", p.value), stacking: chart.stacked ? .standard : .unstacked)
                     .foregroundStyle(p.colour)
                     .opacity(p.place == inProgress ? 0.55 : 1)
                     .position(by: .value("s", chart.stacked ? "" : p.series + (p.previous ? "·" : "")))
+                    .accessibilityLabel(Text(verbatim: spoken(p)))
+                    .accessibilityValue(Text(verbatim: value(p.value)))
             }
         }
         .chartLegend(.hidden)
