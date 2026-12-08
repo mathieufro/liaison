@@ -2,6 +2,7 @@
 package sh.liaison.mobile.apphost
 
 import android.content.Context
+import android.content.MutableContextWrapper
 import android.os.Handler
 import android.os.Looper
 import android.webkit.WebView
@@ -106,7 +107,7 @@ class AddOnsModel(
 
     /** The view pool, made on first use (destroyed views never come back to it). */
     fun pool(context: Context): WebViewPool =
-        pool ?: WebViewPool({ WebView(context.applicationContext) }, { r -> Handler(Looper.getMainLooper()).post(r) }).also { pool = it }
+        pool ?: WebViewPool({ WebView(MutableContextWrapper(context.applicationContext)) }, { r -> Handler(Looper.getMainLooper()).post(r) }).also { pool = it }
 
     /**
      * Fills the pool at the main thread's first idle moment (the signed-in shell calls it once

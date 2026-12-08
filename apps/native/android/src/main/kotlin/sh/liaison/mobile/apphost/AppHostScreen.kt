@@ -311,8 +311,8 @@ fun AppHostRoute(
 @Composable
 internal fun FrameWebView(pool: WebViewPool, start: (WebView) -> Unit) {
     AndroidView(
-        factory = {
-            pool.acquire().also { view ->
+        factory = { screen ->
+            pool.acquire(screen).also { view ->
                 view.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                 start(view)
             }
