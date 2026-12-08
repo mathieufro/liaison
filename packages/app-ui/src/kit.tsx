@@ -160,7 +160,7 @@ export function Segmented<T extends string>(props: {
     <div
       role="group"
       aria-label={props.ariaLabel}
-      class="inline-flex items-center gap-0.5 rounded-lg border border-border-subtle bg-surface p-0.5"
+      class="inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-lg border border-border-subtle bg-surface p-0.5"
     >
       <For each={props.options}>
         {(opt) => {
@@ -172,7 +172,7 @@ export function Segmented<T extends string>(props: {
               aria-pressed={active()}
               onClick={() => props.onChange(opt.value)}
               class={cx(
-                "rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors",
+                "shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors",
                 active()
                   ? "bg-elevated text-text shadow-[0_1px_2px_rgba(0,0,0,0.25)]"
                   : "text-text-tertiary hover:text-text-secondary",
