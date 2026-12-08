@@ -23,7 +23,8 @@
  * - Android: a node of the app's package that is clickable, long-clickable, checkable or an
  *   EditText needs `text`, `content-desc` or `hint`, its own or a descendant's (TalkBack merges a
  *   clickable node's children into one announcement, as Compose's merged semantics do).
- * Elements with an empty frame (off screen, collapsed) are skipped.
+ * Elements with an empty frame (off screen, collapsed) are skipped, and so is an add-on's web view
+ * (the web app's page, held to the web's own accessibility checks).
  *
  * Exit 0 when every dump passes, 1 when a control is unlabelled, 2 on usage or when no dump was found.
  */
@@ -181,6 +182,8 @@ export function auditIos(text: string, file = "<ios>"): ScreenAudit {
   const visit = (node: IosNode, covered: boolean) => {
     // The system keyboard and its keys are not the app's controls.
     if (node.kind === "Keyboard") return
+    // An add-on's web view: its page is the web app's, held to the web's own accessibility checks.
+    if (node.kind === "WebView") return
     // A labelled control is one accessibility element: VoiceOver stops on it and reads its label,
     // never the parts inside it (a toolbar item's inner bar button, a toggle row's inner switch,
     // a button row's inner button), so those are not controls of their own.
@@ -268,6 +271,8 @@ export function auditAndroid(
   const audit: ScreenAudit = { file, platform: "android", controls: 0, unlabelled: [] }
   const visit = (n: AndroidNode) => {
     const a = n.attrs
+    // An add-on's web view: its page is the web app's, held to the web's own accessibility checks.
+    if ((a.class ?? "").endsWith("WebView")) return
     const interactive =
       a.clickable === "true" ||
       a["long-clickable"] === "true" ||

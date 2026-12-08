@@ -29,6 +29,8 @@ Element subtree:
         TextView, 0x17, {{16.0, 440.0}, {370.0, 28.0}}, identifier: 'editor.block.1', value: Cash forecast
         Cell, 0x18, {{16.0, 480.0}, {370.0, 52.0}}
           TextField, 0x19, {{32.0, 495.0}, {338.0, 22.0}}, identifier: 'org.name', placeholderValue: 'Organization name', value: Resonant
+    WebView, 0x20, {{0.0, 600.0}, {402.0, 200.0}}
+      Button, 0x21, {{0.0, 600.0}, {40.0, 40.0}}
     Keyboard, 0xd, {{0.0, 600.0}, {402.0, 274.0}}
       Key, 0xe, {{0.0, 600.0}, {40.0, 40.0}}
       Button, 0xf, {{0.0, 650.0}, {40.0, 40.0}}
@@ -53,6 +55,9 @@ const ANDROID = `<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
     <node index="4" text="" resource-id="mute" class="android.view.View" package="sh.liaison.mobile" content-desc="" checkable="true" clickable="true" long-clickable="false" bounds="[900,600][1040,680]" />
     <node index="5" text="" resource-id="gone" class="android.view.View" package="sh.liaison.mobile" content-desc="" checkable="false" clickable="true" long-clickable="false" bounds="[0,0][0,0]" />
   </node>
+  <node index="2" text="" resource-id="" class="android.webkit.WebView" package="sh.liaison.mobile" content-desc="" checkable="false" clickable="true" long-clickable="false" bounds="[0,300][1080,2100]">
+    <node index="0" text="" resource-id="" class="android.widget.EditText" package="sh.liaison.mobile" content-desc="" checkable="false" clickable="true" long-clickable="false" bounds="[100,400][900,460]" />
+  </node>
   <node index="1" text="" resource-id="com.android.systemui:id/back" class="android.widget.ImageView" package="com.android.systemui" content-desc="" checkable="false" clickable="true" long-clickable="false" bounds="[0,2300][200,2424]" />
 </hierarchy>`
 
@@ -65,7 +70,7 @@ describe("native accessibility label audit (S20)", () => {
     expect(window?.children[0]?.children.map((c) => c.id)).toContain("row-1")
   })
 
-  test("iOS: a control with no label, or an SF Symbol name for one, is reported; keyboards, empty frames and the parts inside a labelled control are not", () => {
+  test("iOS: a control with no label, or an SF Symbol name for one, is reported; keyboards, web views, empty frames and the parts inside a labelled control are not", () => {
     const audit = auditIos(IOS)
     expect(audit.unlabelled.map((u) => [u.id, u.reason])).toEqual([
       ["thread-more", "no label"],
@@ -79,7 +84,7 @@ describe("native accessibility label audit (S20)", () => {
     expect(audit.controls).toBe(14)
   })
 
-  test("Android: a clickable or checkable node of the app with no text, description or hint, its own or a child's, is reported", () => {
+  test("Android: a clickable or checkable node of the app with no text, description or hint, its own or a child's, is reported; a web view is not", () => {
     const audit = auditAndroid(ANDROID)
     expect(audit.unlabelled.map((u) => u.id)).toEqual(["thread.attach", "mute"])
     // The row (child text), more, attach, the field (hint), mute; the empty node and the system bar are skipped.
