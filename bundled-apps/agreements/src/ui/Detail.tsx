@@ -508,13 +508,23 @@ export const AgreementDetailView: Component<{ entityId?: string; id?: string }> 
                                       <span class="w-5 tabular-nums text-text-tertiary">
                                         {l.sign_order ?? i() + 1}
                                       </span>
-                                      <span class="min-w-0 flex-1">
+                                      <span
+                                        data-testid="agreement-signer-who"
+                                        class="min-w-[12rem] flex-1"
+                                      >
                                         <span class="text-text">{l.signer}</span>{" "}
-                                        <span class="text-text-tertiary">{l.email}</span>
+                                        <span
+                                          data-testid="agreement-signer-email"
+                                          class="text-text-tertiary [overflow-wrap:anywhere]"
+                                        >
+                                          {l.email}
+                                        </span>
                                       </span>
-                                      <Badge tone={l.state === "decided" ? "success" : "neutral"}>
-                                        {tr(LINK_LABEL[l.state] ?? "Link sent, not signed yet")}
-                                      </Badge>
+                                      <span data-testid="agreement-signer-state" class="shrink-0">
+                                        <Badge tone={l.state === "decided" ? "success" : "neutral"}>
+                                          {tr(LINK_LABEL[l.state] ?? "Link sent, not signed yet")}
+                                        </Badge>
+                                      </span>
                                       <Show when={l.state === "open"}>
                                         <span class="text-[11.5px] text-text-tertiary">
                                           {tr("Link works until {{date}}", {
