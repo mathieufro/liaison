@@ -87,6 +87,17 @@ class CalendarViewsTest {
     }
 
     @Test
+    fun todayListsAMeetingSeenThroughTwoCalendarsOnce() {
+        val now = ms("2026-03-29T10:00:00Z")
+        val mine = timed("comex", "2026-03-29T15:00:00Z", "2026-03-29T16:00:00Z")
+        val shared = mine.copy(calendarId = "c2")
+        val (from, to) = CalendarViews.todayWindow(now, "Europe/Paris")
+        val occ = CalendarViews.expand(listOf(mine, shared), from, to)
+        assertEquals(2, occ.size)
+        assertEquals(listOf("comex"), CalendarViews.today(occ, now, "Europe/Paris").map { it.occurrence.eventId })
+    }
+
+    @Test
     fun aMasterWithAComplexRuleShowsItsOwnOccurrence() {
         val complex = series.copy(recurrence = listOf("RRULE:FREQ=MONTHLY;BYSETPOS=-1;BYDAY=MO"))
         val occ = CalendarViews.expand(listOf(complex), ms("2026-03-01T00:00:00Z"), ms("2026-04-01T00:00:00Z")).single()
