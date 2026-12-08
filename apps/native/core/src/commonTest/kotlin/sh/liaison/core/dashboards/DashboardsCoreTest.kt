@@ -159,6 +159,19 @@ class DashboardsCoreTest {
     }
 
     @Test
+    fun aLoneSeriesIsNotNamedInTheLegendSeveralAre() {
+        val lone = DashboardFixtures.BARS
+            .replace(""",{"name":"Shop","values":[1,null,4]}""", "")
+            .replace(""",{"name":"Shop","values":[null,null,null]}""", "")
+            .replace(""""name":"Web"""", """"name":"grand_total_minor"""")
+        val one = assertIs<BlockContent.Chart>(DashboardBlocks.view(block("orders"), DashboardFixtures.data(lone)).content)
+        assertEquals(listOf("grand_total_minor", "grand_total_minor"), one.series.map { it.name })
+        assertFalse(DashboardBlocks.namesSeries(one))
+        val two = assertIs<BlockContent.Chart>(DashboardBlocks.view(block("orders"), DashboardFixtures.data(DashboardFixtures.BARS)).content)
+        assertTrue(DashboardBlocks.namesSeries(two))
+    }
+
+    @Test
     fun barRowsFunnelTableTextAndEditableTable() {
         val pipe = assertIs<BlockContent.BarRows>(DashboardBlocks.view(block("pipe"), DashboardFixtures.data(DashboardFixtures.PIPELINE)).content)
         assertTrue(pipe.pipeline)

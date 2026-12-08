@@ -412,7 +412,8 @@ private fun ChartBody(c: BlockContent.Chart, fmt: (Double) -> String, drill: ((s
         }
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        current.forEachIndexed { k, s ->
+        // A lone series is the chart itself: its name is the map's field, never shown (web parity).
+        if (sh.liaison.core.dashboards.DashboardBlocks.namesSeries(c)) current.forEachIndexed { k, s ->
             LegendItem(colours[k], if (s.rightAxis) stringResource(R.string.kernel_dashboards_chartRightAxis, s.name) else s.name)
         }
         previous.forEachIndexed { k, s -> LegendItem(prevColours[k], stringResource(R.string.kernel_dashboards_chartVs, s.name)) }
