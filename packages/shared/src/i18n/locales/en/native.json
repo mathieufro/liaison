@@ -780,7 +780,12 @@
     "offlineRead": "You are offline, and this is not saved on this device yet.",
     "taskActions": "Task actions",
     "undoFailed": "Could not undo the move. Nothing was changed.",
-    "involvedCapped": "Showing the first {{n}}"
+    "involvedCapped": "Showing the first {{n}}",
+    "about": "About",
+    "descriptionTitle": "Description",
+    "discussionTitle": "Discussion",
+    "dueOverdue": "Overdue, {{date}}",
+    "priorityValue": "Priority: {{level}}"
   },
   "appHost": {
     "loadFailedTitle": "This app did not open",

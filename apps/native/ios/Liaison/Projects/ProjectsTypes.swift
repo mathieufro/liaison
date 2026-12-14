@@ -354,4 +354,12 @@ enum ProjectDates {
         out.dateStyle = .medium
         return out.string(from: date)
     }
+
+    /// A due date (`YYYY-MM-DD`) before today, on a task not done: the only due date drawn red.
+    static func isOverdue(_ text: String?, done: Bool, now: Date = Date()) -> Bool {
+        guard !done, let text, text.count >= 10 else { return false }
+        let today = gregorian.dateComponents([.year, .month, .day], from: now)
+        let key = String(format: "%04ld-%02ld-%02ld", today.year ?? 0, today.month ?? 0, today.day ?? 0)
+        return String(text.prefix(10)) < key
+    }
 }

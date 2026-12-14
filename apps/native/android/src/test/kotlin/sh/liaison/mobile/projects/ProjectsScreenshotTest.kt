@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
@@ -25,6 +26,9 @@ import sh.liaison.mobile.designsystem.KitVariant
 import sh.liaison.mobile.designsystem.LiaisonTheme
 import sh.liaison.mobile.designsystem.SHOT_TAG
 import sh.liaison.mobile.designsystem.assertKitSemantics
+import sh.liaison.mobile.shell.LocalNow
+
+private val TODAY: java.time.Instant = java.time.Instant.parse("2026-12-10T12:00:00Z")
 
 internal val NO_HOME = ProjectsHomeActions({}, {}, {}, {}, {}, {}, {}, {})
 internal val NO_PROJECT = ProjectActions({}, {}, {}, {}, { _, _ -> }, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {})
@@ -56,7 +60,10 @@ class ProjectsScreenshotTest(private val variant: KitVariant) {
         compose.setContent {
             LiaisonTheme(dynamicColor = false) {
                 Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize().testTag(SHOT_TAG)) {
-                    Box(Modifier.fillMaxSize()) { content() }
+                    // A fixed today: a due date before it is drawn red (overdue), whatever the clock says.
+                    CompositionLocalProvider(LocalNow provides TODAY) {
+                        Box(Modifier.fillMaxSize()) { content() }
+                    }
                 }
             }
         }

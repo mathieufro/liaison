@@ -211,6 +211,8 @@ struct ProjectIcon: View {
     let icon: String?
     let color: String?
     let key: String
+    /// The square's side at the default text size (36 in lists, smaller in the bar).
+    var side: CGFloat = 36
 
     var body: some View {
         let tint = ProjectColors.color(color) ?? LiaisonColor.accent
@@ -221,10 +223,10 @@ struct ProjectIcon: View {
             case .none: Text(verbatim: String(key.prefix(2)))
             }
         }
-            .font(.subheadline.weight(.semibold))
+            .font(side < 30 ? .caption.weight(.semibold) : .subheadline.weight(.semibold))
             .foregroundStyle(tint)
-            .frame(minWidth: 36, minHeight: 36)
-            .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .frame(minWidth: side, minHeight: side)
+            .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: side * 0.28, style: .continuous))
             .accessibilityHidden(true)
     }
 }
