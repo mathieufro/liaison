@@ -22,12 +22,14 @@ import {
   api,
   bootstrap,
   createRoleCell,
+  packagePrefixFor,
   type RoleCell,
   type RoleProcess,
 } from "@liaison/test-helpers"
 import { Queue } from "bullmq"
 import IORedis from "ioredis"
 import { getObjectBuffer } from "~/infra/storage/object-storage"
+import { packagesRoot } from "~/modules/apps/package-store"
 
 // The parallel runner gives this file a private worker id; a plain run takes
 // one clear of the lanes (0-3), the helper tests (50-61, 99) and the cell
@@ -89,9 +91,14 @@ async function until<T>(
   return undefined
 }
 
-async function stored(version: string): Promise<boolean> {
+async function stored(cell: RoleCell, version: string): Promise<boolean> {
   try {
-    await getObjectBuffer(`instance/apps/${APP}/${version}.liaisonapp`)
+    // The cell's processes keep their packages in the cell's own folder (LIAISON_TEST_PACKAGE_PREFIX).
+    const root = packagesRoot({
+      NODE_ENV: "test",
+      LIAISON_TEST_PACKAGE_PREFIX: packagePrefixFor(cell.meiliIndexPrefix),
+    })
+    await getObjectBuffer(`${root}${APP}/${version}.liaisonapp`)
     return true
   } catch {
     return false
@@ -196,7 +203,7 @@ describe("S1.4: install, upgrade and uninstall on one process reach the others, 
     await bFollows([ALPHA])
     // B fetched the package: its own install root holds the version now.
     expect(existsSync(join(rootB, APP, "1.0.0", "bundle.js"))).toBe(true)
-    expect(await stored("1.0.0")).toBe(true)
+    expect(await stored(cell, "1.0.0")).toBe(true)
     // BullMQ names a Worker's connection `…:w:<instance id>`.
     const bId = await instanceId(b)
     const bound = await until(async () => {
@@ -231,8 +238,8 @@ describe("S1.4: install, upgrade and uninstall on one process reach the others, 
       FOLLOW_MS,
     )
     expect(cleaned).toBe(true)
-    expect(await stored("1.0.0")).toBe(false)
-    expect(await stored("2.0.0")).toBe(false)
+    expect(await stored(cell, "1.0.0")).toBe(false)
+    expect(await stored(cell, "2.0.0")).toBe(false)
   }, 60_000)
 
   it("neither process restarted", () => {

@@ -30,6 +30,7 @@ export {
   type StandardWorld,
   seedStandardWorld,
 } from "./standard-world"
+export { packagePrefixFor } from "./test-namespace"
 export { TestWorld } from "./test-world"
 export { extractSecretFromUri, generateTotpCode } from "./totp"
 export { spawnViteServer, type ViteServer } from "./vite"
