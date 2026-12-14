@@ -330,8 +330,9 @@ struct AgendaView: View {
 
     private func scroll(_ proxy: ScrollViewProxy, to focus: CalendarDay, in days: [AgendaDay]) {
         guard let target = days.first(where: { $0.day >= focus }) ?? days.last else { return }
-        // A little below the top, so the day's header shows under the strip.
-        proxy.scrollTo(target.day, anchor: UnitPoint(x: 0.5, y: 0.02))
+        // The day's header at the top edge, right under the strip: never the cut-off tail of
+        // the day before (Apple Calendar's list lands on the day the same way).
+        proxy.scrollTo(target.day, anchor: .top)
     }
 }
 
@@ -352,7 +353,7 @@ private struct DayStrip: View {
                             .foregroundStyle(.secondary)
                         Text(day.day, format: .number.grouping(.never))
                             .font(.callout.weight(isToday ? .bold : .regular))
-                            .foregroundStyle(selected ? Color.white : (isToday ? LiaisonColor.accent : .primary))
+                            .foregroundStyle(selected ? LiaisonColor.onAccent : (isToday ? LiaisonColor.accent : .primary))
                             .frame(minWidth: 32, minHeight: 32)
                             .background(Circle().fill(selected ? LiaisonColor.accent : Color.clear))
                     }
@@ -367,6 +368,9 @@ private struct DayStrip: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
+        // A bar over the list, with its hairline, so the list scrolls under an edge.
+        .background(.bar)
+        .overlay(alignment: .bottom) { Divider() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("calendar-strip")
     }
