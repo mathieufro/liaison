@@ -476,6 +476,8 @@ class ComposerActions(
     val onRemoveFile: (String) -> Unit = {},
     val onSend: () -> Unit = {},
     val onClose: () -> Unit = {},
+    /** Dictation and the wand (inside the box, the recorder line in its place). */
+    val assist: (@Composable (androidx.compose.ui.text.input.TextFieldValue, (androidx.compose.ui.text.input.TextFieldValue) -> Unit) -> sh.liaison.mobile.assist.AssistUi)? = null,
 )
 
 /**
@@ -532,14 +534,6 @@ fun ComposerSheet(state: TicketScreenState, actions: ComposerActions) {
                     modifier = Modifier.fillMaxWidth().testTag(TicketTags.COMPOSER_CC),
                 )
             }
-            OutlinedTextField(
-                value = c.text,
-                onValueChange = actions.onText,
-                placeholder = {
-                    Text(stringResource(if (c.mode == ComposerMode.REPLY) R.string.tickets_replyToCustomer else R.string.tickets_internalNoteVisibleToAgentsOnly))
-                },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp).testTag(TicketTags.COMPOSER_TEXT),
-            )
             for (f in c.files) {
                 Column(Modifier.fillMaxWidth().testTag("${TicketTags.COMPOSER_ATTACH}.${f.localId}")) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -563,23 +557,59 @@ fun ComposerSheet(state: TicketScreenState, actions: ComposerActions) {
                     modifier = Modifier.testTag(TicketTags.COMPOSER_ERROR),
                 )
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = actions.onCamera, modifier = Modifier.testTag("${TicketTags.COMPOSER_ATTACH}.camera")) { Text(stringResource(R.string.native_conversation_camera)) }
-                TextButton(onClick = actions.onPhotos, modifier = Modifier.testTag("${TicketTags.COMPOSER_ATTACH}.photos")) { Text(stringResource(R.string.native_conversation_photos)) }
-                TextButton(onClick = actions.onFiles, modifier = Modifier.testTag("${TicketTags.COMPOSER_ATTACH}.files")) { Text(stringResource(R.string.native_conversation_files)) }
-                if (c.mode == ComposerMode.REPLY) {
-                    TextButton(onClick = {
-                        templatesOpen = true
-                        actions.onTemplates()
-                    }, modifier = Modifier.testTag(TicketTags.COMPOSER_TEMPLATES)) { Text(stringResource(R.string.tickets_insertMacro)) }
-                }
+            if (c.mode == ComposerMode.REPLY) {
+                TextButton(onClick = {
+                    templatesOpen = true
+                    actions.onTemplates()
+                }, modifier = Modifier.testTag(TicketTags.COMPOSER_TEMPLATES)) { Text(stringResource(R.string.tickets_insertMacro)) }
             }
-            PrimaryButton(
-                stringResource(if (c.mode == ComposerMode.REPLY) R.string.tickets_sendReply else R.string.tickets_addNote),
-                actions.onSend,
-                enabled = c.canSend,
-                testTag = TicketTags.COMPOSER_SEND,
-            )
+            var attachOpen by rememberSaveable { mutableStateOf(false) }
+            // The field keeps its caret; the model's text wins when it changes (a saved reply).
+            var field by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(c.text, androidx.compose.ui.text.TextRange(c.text.length))) }
+            LaunchedEffect(c.text) { if (field.text != c.text) field = androidx.compose.ui.text.input.TextFieldValue(c.text, androidx.compose.ui.text.TextRange(c.text.length)) }
+            val onField: (androidx.compose.ui.text.input.TextFieldValue) -> Unit = {
+                field = it
+                if (it.text != c.text) actions.onText(it.text)
+            }
+            val assist = actions.assist?.invoke(field, onField)
+            assist?.note?.invoke()
+            val sendLabel = stringResource(if (c.mode == ComposerMode.REPLY) R.string.tickets_sendReply else R.string.tickets_addNote)
+            val placeholder = stringResource(if (c.mode == ComposerMode.REPLY) R.string.tickets_replyToCustomer else R.string.tickets_internalNoteVisibleToAgentsOnly)
+            sh.liaison.mobile.designsystem.ComposerBox(
+                canSend = c.canSend,
+                onSend = actions.onSend,
+                sendDescription = sendLabel,
+                sendTag = TicketTags.COMPOSER_SEND,
+                modifier = Modifier.testTag(TicketTags.COMPOSER + sh.liaison.mobile.designsystem.COMPOSER_BOX_SUFFIX),
+                leading = {
+                    Box {
+                        IconButton(onClick = { attachOpen = true }, modifier = Modifier.testTag(TicketTags.COMPOSER_ATTACH)) {
+                            Icon(sh.liaison.mobile.designsystem.LiaisonIcons.Add, contentDescription = stringResource(R.string.native_kit_attach))
+                        }
+                        androidx.compose.material3.DropdownMenu(expanded = attachOpen, onDismissRequest = { attachOpen = false }) {
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(stringResource(R.string.native_conversation_camera)) },
+                                onClick = { attachOpen = false; actions.onCamera() },
+                                modifier = Modifier.testTag("${TicketTags.COMPOSER_ATTACH}.camera"),
+                            )
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(stringResource(R.string.native_conversation_photos)) },
+                                onClick = { attachOpen = false; actions.onPhotos() },
+                                modifier = Modifier.testTag("${TicketTags.COMPOSER_ATTACH}.photos"),
+                            )
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(stringResource(R.string.native_conversation_files)) },
+                                onClick = { attachOpen = false; actions.onFiles() },
+                                modifier = Modifier.testTag("${TicketTags.COMPOSER_ATTACH}.files"),
+                            )
+                        }
+                    }
+                },
+                trailing = if (assist != null) ({ assist.buttons() }) else null,
+                replacement = assist?.takeIf { it.replacesBox }?.line,
+            ) { m ->
+                sh.liaison.mobile.designsystem.ComposerTextField(field, onField, placeholder, m, testTag = TicketTags.COMPOSER_TEXT)
+            }
         }
     }
     if (templatesOpen) {
