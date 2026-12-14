@@ -48,12 +48,20 @@ fun liveTurnKey(threadId: String, live: LiveAgentStream): String =
     "live.$threadId.${live.agentId ?: "agent"}" + if (live.replaced) ".${live.stream.turnId}" else ""
 
 @Composable
-fun LiveTurn(threadId: String, live: LiveAgentStream, agentName: String?, modifier: Modifier = Modifier) {
+fun LiveTurn(
+    threadId: String,
+    live: LiveAgentStream,
+    agentName: String?,
+    modifier: Modifier = Modifier,
+    /** False in a chat with one agent: the conversation names it once at its top. */
+    showHeader: Boolean = true,
+) {
     AgentTurnBlock(
         stream = live.stream,
         agentName = agentName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.kernel_agent),
         turnKey = liveTurnKey(threadId, live),
         modifier = modifier,
+        showHeader = showHeader,
     )
 }
 

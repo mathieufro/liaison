@@ -130,4 +130,20 @@ final class ChatPlumbingTests: XCTestCase {
         ThreadModel.tombstone(&deleted)
         XCTAssertTrue(MessageRow.innerActions(deleted, showsReplies: true).isEmpty)
     }
+
+    // ---- a chat with an agent (D35) -----------------------------------------------------
+
+    func testOnlyAChatWithAnAgentDrawsBubblesAndAnswers() {
+        let mine = ChatMessage(id: "m1", threadId: "t1", authorId: "me", authorName: "A", content: "x", createdAt: Date())
+        var answer = mine
+        answer.authorType = "agent"
+        var system = mine
+        system.authorType = "system"
+        XCTAssertEqual(MessageRow.rowLayout(mine, style: .agentChat), .userBubble)
+        XCTAssertEqual(MessageRow.rowLayout(answer, style: .agentChat), .agentAnswer)
+        XCTAssertEqual(MessageRow.rowLayout(system, style: .agentChat), .log)
+        for message in [mine, answer, system] {
+            XCTAssertEqual(MessageRow.rowLayout(message, style: .log), .log, "a team thread or a DM keeps its log")
+        }
+    }
 }
