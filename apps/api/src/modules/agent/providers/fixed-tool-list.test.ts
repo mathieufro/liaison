@@ -346,7 +346,8 @@ describe("a call through the entry whose arguments were lost", () => {
       ],
     }),
   })
-  const textStep = {
+  // A fresh stream per use: a stream is read once.
+  const textStep = () => ({
     stream: simulateReadableStream({
       chunks: [
         { type: "stream-start" as const, warnings: [] },
@@ -356,9 +357,9 @@ describe("a call through the entry whose arguments were lost", () => {
         finish("stop"),
       ],
     }),
-  }
+  })
 
-  async function run(steps: Array<ReturnType<typeof callStep> | typeof textStep>) {
+  async function run(steps: Array<ReturnType<typeof callStep>>) {
     const ran: Array<{ tool: string; input: unknown }> = []
     const record = (name: string) => async (input: unknown) => {
       ran.push({ tool: name, input })
@@ -396,7 +397,7 @@ describe("a call through the entry whose arguments were lost", () => {
 
   it("is answered by the entry, not run, for a tool that takes arguments; a later step's repeat runs", async () => {
     const empty = { name: "mail__search", arguments: {} }
-    const ran = await run([callStep([empty, empty]), callStep([empty]), textStep])
+    const ran = await run([callStep([empty, empty]), callStep([empty]), textStep()])
     // Step 1: both empty calls go to the entry (which answers that the arguments were lost).
     expect(ran.slice(0, 2).map((r) => r.tool)).toEqual([CALL_TOOL_SDK_NAME, CALL_TOOL_SDK_NAME])
     // Step 2: the model repeated it after that answer: it meant no arguments, so it runs.
@@ -410,7 +411,7 @@ describe("a call through the entry whose arguments were lost", () => {
         { name: "mail__search", arguments: { query: "from:ada" } },
         { name: "mail__listAccounts", arguments: {} },
       ]),
-      textStep,
+      textStep(),
     ])
     expect(ran).toEqual([
       { tool: "mail__search", input: { query: "from:ada" } },
