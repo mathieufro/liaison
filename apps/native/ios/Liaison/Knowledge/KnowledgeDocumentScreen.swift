@@ -136,7 +136,8 @@ struct KnowledgeDocumentScreen: View {
                             .id(model.editorVersion)
                             .onChange(of: model.editor.markdown()) { _, _ in model.bodyMaybeChanged() }
                     } else {
-                        MarkdownView(markdown: doc.body, links: knowledgeLinks(app, titles: model.pageTitles))
+                        // A synced or imported page's leading "# Title" is not shown under the same title.
+                        MarkdownView(markdown: ReadingBody.shared.of(title: model.title, body: doc.body), links: knowledgeLinks(app, titles: model.pageTitles))
                     }
                     backlinks
                 }
