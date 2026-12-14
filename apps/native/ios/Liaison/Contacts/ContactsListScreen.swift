@@ -105,7 +105,7 @@ private struct ContactsList: View {
     private func rowView(_ row: ContactRow) -> some View {
         let subtitle = [row.email, row.company].compactMap { $0 }.joined(separator: " · ")
         let content = ListRow(id: "contact-\(row.id)", title: row.displayName, subtitle: subtitle.isEmpty ? nil : subtitle) {
-            Avatar(name: row.displayName, id: nil, baseSize: 36)
+            Avatar(name: row.displayName, id: nil, seed: row.id, baseSize: 36)
         } accessory: {
             if model.selecting {
                 Image(systemName: model.selection.contains(row.id) ? "checkmark.circle.fill" : "circle")

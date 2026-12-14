@@ -249,7 +249,7 @@ private struct AttendeeRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Avatar(name: attendee.name ?? attendee.email, baseSize: 32)
+            Avatar(name: attendee.name ?? attendee.email, seed: attendee.email, baseSize: 32)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: attendee.name ?? attendee.email).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 6) {

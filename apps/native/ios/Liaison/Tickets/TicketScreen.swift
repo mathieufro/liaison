@@ -492,16 +492,16 @@ struct TicketMetaStrip: View {
     @ViewBuilder
     private var pills: some View {
         switch info.row.sla {
-        case .breached: TicketPill(text: String(localized: "native.tickets.slaBreached"), tone: LiaisonColor.ticketPriority("urgent"))
-        case .atRisk: TicketPill(text: String(localized: "native.tickets.slaRisk"), tone: LiaisonColor.ticketPriority("high"))
+        case .breached: Pill(text: String(localized: "native.tickets.slaBreached"), tone: LiaisonColor.ticketPriority("urgent"))
+        case .atRisk: Pill(text: String(localized: "native.tickets.slaRisk"), tone: LiaisonColor.ticketPriority("high"))
         case .none: EmptyView()
         }
-        TicketPill(text: TicketLabels.status(info.row.status), dot: LiaisonColor.ticketStatus(info.row.status))
-        TicketPill(
+        Pill(text: TicketLabels.status(info.row.status), dot: LiaisonColor.ticketStatus(info.row.status))
+        Pill(
             text: TicketLabels.priority(info.row.priority), tone: LiaisonColor.ticketPriority(info.row.priority),
             glyph: BrandColours.shared.TICKET_PRIORITY_GLYPH[info.row.priority]
         )
-        if let category = info.row.categoryName { TicketPill(text: category) }
+        if let category = info.row.categoryName { Pill(text: category) }
     }
 
     @ViewBuilder
@@ -516,7 +516,7 @@ struct TicketMetaStrip: View {
                 name: assignee, seed: info.row.assignedTo,
                 label: String(format: String(localized: "native.tickets.assigneeLabel"), assignee), id: "ticket-assignee")
         } else {
-            TicketPill(text: String(localized: "tickets.unassigned"))
+            Pill(text: String(localized: "tickets.unassigned"))
                 .accessibilityIdentifier("ticket-assignee")
         }
     }

@@ -173,15 +173,8 @@ fun messageStamp(iso: String?, now: Instant, zone: ZoneId, locale: java.util.Loc
     return java.time.format.DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, skeleton), locale).format(d)
 }
 
-/** A short relative time for a row ("09:41", "Mon", "28 Nov"). */
+/** A row's time ("09:41", "Yesterday", "Mon", "28 Nov"): the shell's [sh.liaison.mobile.shell.rowTime], shared with chats and mail. */
 fun shortTime(iso: String?, now: Instant, zone: ZoneId): String {
     val at = Timestamps.epochMs(iso)?.let(Instant::ofEpochMilli) ?: return ""
-    val d = at.atZone(zone)
-    val today = now.atZone(zone).toLocalDate()
-    val loc = java.util.Locale.getDefault()
-    return when {
-        d.toLocalDate() == today -> java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT).withLocale(loc).format(d)
-        d.toLocalDate().isAfter(today.minusDays(6)) -> d.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, loc)
-        else -> java.time.format.DateTimeFormatter.ofPattern("d MMM", loc).format(d)
-    }
+    return sh.liaison.mobile.shell.rowTime(at, zone, now.atZone(zone).toLocalDate())
 }

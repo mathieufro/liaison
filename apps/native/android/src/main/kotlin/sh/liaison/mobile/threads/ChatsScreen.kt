@@ -78,7 +78,7 @@ import sh.liaison.mobile.designsystem.ErrorState
 import sh.liaison.mobile.designsystem.OfflineBanner
 import sh.liaison.mobile.designsystem.SectionHeader
 import sh.liaison.mobile.designsystem.ToastHost
-import sh.liaison.mobile.shell.displayTime
+import sh.liaison.mobile.shell.displayRowTime
 import sh.liaison.mobile.ui.AppIcons
 import sh.liaison.mobile.ui.AppTags
 
@@ -372,7 +372,7 @@ fun ChatRow(entry: ChatEntry, me: String, mentioned: Boolean, selected: Boolean,
                     Icon(ThreadIcons.Channel, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
-                Avatar(name, kind = if (agent) AvatarKind.Agent else AvatarKind.Person, testTag = "${ThreadTags.row(t.id)}.avatar")
+                Avatar(name, kind = if (agent) AvatarKind.Agent else AvatarKind.Person, seed = ChatLogic.avatarSeed(t, me), testTag = "${ThreadTags.row(t.id)}.avatar")
             }
         },
         headlineContent = {
@@ -390,7 +390,7 @@ fun ChatRow(entry: ChatEntry, me: String, mentioned: Boolean, selected: Boolean,
         },
         trailingContent = {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(displayTime(t.lastMessage?.createdAt ?: t.updatedAt), style = MaterialTheme.typography.labelMedium)
+                Text(displayRowTime(t.lastMessage?.createdAt ?: t.updatedAt), style = MaterialTheme.typography.labelMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (t.isPinned || t.isPinnedByUser) {
                         Icon(ThreadIcons.Pin, contentDescription = stringResource(R.string.kernel_pinned), modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
