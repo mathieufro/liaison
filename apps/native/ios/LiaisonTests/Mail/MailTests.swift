@@ -399,11 +399,16 @@ final class MailModelTests: XCTestCase {
             defer { window.isHidden = true }
             view.loadHTMLString(MailHTML.document(html, imagesAllowed: imagesAllowed, attachments: [own]), baseURL: nil)
             let asked = { Set(service.writes.map(\.what).filter { $0.hasPrefix("proxy:") || $0.hasPrefix("inline:") }) }
-            let deadline = ContinuousClock.now + (settle ?? .seconds(15))
+            // Wait for the message's own part (WebKit's content process can take a while to start on
+            // a loaded machine: a fixed short window failed there), then, when blocking, settle so a
+            // wrongful proxy request has its chance to show. A healthy run leaves in about a second.
+            let deadline = ContinuousClock.now + .seconds(45)
             while ContinuousClock.now < deadline {
-                if settle == nil, Set(vectors).isSubset(of: asked()), asked().contains("inline:f-own") { break }
+                let seen = asked()
+                if seen.contains("inline:f-own"), settle != nil || Set(vectors).isSubset(of: seen) { break }
                 try await Task.sleep(for: .milliseconds(100))
             }
+            if let settle { try await Task.sleep(for: settle) }
             return asked()
         }
 
