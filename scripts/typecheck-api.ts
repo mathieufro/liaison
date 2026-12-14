@@ -41,7 +41,11 @@ import { Glob } from "bun"
 const REPO = resolve(import.meta.dir, "..")
 const API = join(REPO, "apps/api")
 const CACHE = join(API, "node_modules/.cache/tsc")
+// The declarations mirror the repository (the API's program also holds workspace packages and a few
+// root scripts: with the API as root, tsgo would write theirs beside their sources); the API's own
+// are under DTS_API.
 const DTS = join(CACHE, "dts")
+const DTS_API = join(DTS, "apps/api")
 
 /**
  * The chunks, in order: a file belongs to the first chunk with a matching area. An area is a
@@ -132,7 +136,7 @@ export function rewriteSpecifier(dtsFile: string, spec: string): string {
     .join("/")
     .replace(/\.(ts|tsx|js)$/, "")
   if (target.startsWith("src/")) return `~/${target.slice(4)}`
-  const fromDts = relative(dirname(join(DTS, dtsFile)), join(API, target))
+  const fromDts = relative(dirname(join(DTS_API, dtsFile)), join(API, target))
     .split(sep)
     .join("/")
   return fromDts.startsWith(".") ? fromDts : `./${fromDts}`
@@ -219,7 +223,7 @@ export function chunkPaths(areas: string[], configDir: string): Record<string, s
       paths[`${name}/*`] = [rel(join(API, a, "*"))]
     }
   }
-  paths["~/*"] = [rel(join(DTS, "src/*")), rel(join(API, "src/*"))]
+  paths["~/*"] = [rel(join(DTS_API, "src/*")), rel(join(API, "src/*"))]
   return paths
 }
 
@@ -282,7 +286,7 @@ function writeDeclarations(tool: "tsgo" | "tsc", extra: string[]): Step {
           incremental: true,
           // Inside the output directory: deleting the declarations forgets that they were written.
           tsBuildInfoFile: join(DTS, `dts.${tool}.tsbuildinfo`),
-          rootDir: relative(CACHE, API),
+          rootDir: relative(CACHE, REPO),
           outDir: relative(CACHE, DTS),
         },
         include: ["../../../src", "../../../test-support"],
@@ -296,8 +300,8 @@ function writeDeclarations(tool: "tsgo" | "tsc", extra: string[]): Step {
   if (step.status !== 0) return step
   // Rewrite the relative specifiers once per emitted file version (a marker line records it).
   const MARK = "// typecheck-api: specifiers rewritten\n"
-  for (const f of new Glob("**/*.d.ts").scanSync({ cwd: DTS })) {
-    const path = join(DTS, f)
+  for (const f of new Glob("**/*.d.ts").scanSync({ cwd: DTS_API })) {
+    const path = join(DTS_API, f)
     const text = readFileSync(path, "utf8")
     if (text.startsWith(MARK)) continue
     writeFileSync(path, MARK + rewriteDeclaration(f, text))

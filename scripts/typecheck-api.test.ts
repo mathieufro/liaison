@@ -114,6 +114,6 @@ describe("typecheck-api chunkPaths", () => {
     )
     expect(paths["~/modules/agent/*"]).toEqual(["../../../src/modules/agent/*"])
     expect(paths["~/app"]).toEqual(["../../../src/app.ts"])
-    expect(paths["~/*"]).toEqual(["./dts/src/*", "../../../src/*"])
+    expect(paths["~/*"]).toEqual(["./dts/apps/api/src/*", "../../../src/*"])
   })
 })
