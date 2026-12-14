@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { describe, expect, it } from "bun:test"
-import { jsonSchema } from "ai"
+import { jsonSchema, simulateReadableStream, stepCountIs, tool } from "ai"
+import { MockLanguageModelV4 } from "ai/test"
 import { z } from "zod"
 import {
   indexedToolPart,
@@ -9,10 +10,12 @@ import {
   toolPurpose,
 } from "~/modules/agent/context/guide-notes"
 import { type RunContext, runContextStore } from "~/modules/agent/runtime/run-context"
-import { handleCallTool } from "~/modules/agent/tools/call-tool"
+import { runAgentStream } from "~/modules/agent/runtime/agent-service"
+import { handleCallTool, lostArgumentsNote } from "~/modules/agent/tools/call-tool"
 import {
   CALL_TOOL_SDK_NAME,
   callToolArguments,
+  callToolInputHasNoArguments,
   describeLoadedTool,
   fixedToolListFrame,
   undeliveredLoadedTools,
@@ -165,7 +168,9 @@ describe("a loaded tool's schema and an argument error", () => {
       turnToolNames: new Set(["tickets__get"]),
     } as unknown as RunContext
     const refused = (await runContextStore
-      .run(frame, () => handleCallTool({ name: "tickets__get", arguments: {} }, { orgId: "o" }))
+      .run(frame, () =>
+        handleCallTool({ name: "tickets__get", arguments: { id: "t1" } }, { orgId: "o" }),
+      )
       .then(
         () => null,
         (e: unknown) => e,
@@ -311,5 +316,143 @@ describe("a tool loaded on speculation is listed by name until the model asks fo
     expect(requested).toEqual(["shop__refund"])
     expect(error).toContain("Invalid arguments for shop__refund")
     expect(error).toContain('"required":["orderId"]')
+  })
+})
+
+// A host can return a call through kernel__call_tool with its arguments gone
+// (`{"name": "mail__search", "arguments": {}}`). Run as it came, a search runs
+// unfiltered and its result reads as an answer.
+describe("a call through the entry whose arguments were lost", () => {
+  const USAGE = {
+    inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
+    outputTokens: { total: 5, text: 5, reasoning: 0 },
+  }
+  const finish = (unified: "stop" | "tool-calls") => ({
+    type: "finish" as const,
+    finishReason: { unified, raw: unified },
+    usage: USAGE,
+  })
+  const callStep = (calls: Array<{ name: string; arguments: Record<string, unknown> }>) => ({
+    stream: simulateReadableStream({
+      chunks: [
+        { type: "stream-start" as const, warnings: [] },
+        ...calls.map((c, i) => ({
+          type: "tool-call" as const,
+          toolCallId: `c${i}-${Math.random()}`,
+          toolName: CALL_TOOL_SDK_NAME,
+          input: JSON.stringify(c),
+        })),
+        finish("tool-calls"),
+      ],
+    }),
+  })
+  const textStep = {
+    stream: simulateReadableStream({
+      chunks: [
+        { type: "stream-start" as const, warnings: [] },
+        { type: "text-start" as const, id: "t1" },
+        { type: "text-delta" as const, id: "t1", delta: "done" },
+        { type: "text-end" as const, id: "t1" },
+        finish("stop"),
+      ],
+    }),
+  }
+
+  async function run(steps: Array<ReturnType<typeof callStep> | typeof textStep>) {
+    const ran: Array<{ tool: string; input: unknown }> = []
+    const record = (name: string) => async (input: unknown) => {
+      ran.push({ tool: name, input })
+      return { ok: true }
+    }
+    const model = new MockLanguageModelV4({ doStream: steps })
+    const result = runAgentStream({
+      model,
+      stepTokenCap: null,
+      system: "sys",
+      messages: [{ role: "user", content: "mail from Ada?" }],
+      fixedToolList: new Set([CALL_TOOL_SDK_NAME]),
+      tools: {
+        [CALL_TOOL_SDK_NAME]: tool({
+          description: "call a loaded tool",
+          inputSchema: z.object({ name: z.string(), arguments: z.record(z.string(), z.unknown()) }),
+          execute: record(CALL_TOOL_SDK_NAME),
+        }),
+        mail__search: tool({
+          description: "search mail",
+          inputSchema: z.object({ query: z.string().optional() }),
+          execute: record("mail__search"),
+        }),
+        mail__listAccounts: tool({
+          description: "list accounts",
+          inputSchema: z.object({}),
+          execute: record("mail__listAccounts"),
+        }),
+      },
+      stopWhen: stepCountIs(steps.length),
+    })
+    await result.text
+    return ran
+  }
+
+  it("is answered by the entry, not run, for a tool that takes arguments; a later step's repeat runs", async () => {
+    const empty = { name: "mail__search", arguments: {} }
+    const ran = await run([callStep([empty, empty]), callStep([empty]), textStep])
+    // Step 1: both empty calls go to the entry (which answers that the arguments were lost).
+    expect(ran.slice(0, 2).map((r) => r.tool)).toEqual([CALL_TOOL_SDK_NAME, CALL_TOOL_SDK_NAME])
+    // Step 2: the model repeated it after that answer: it meant no arguments, so it runs.
+    expect(ran[2]).toEqual({ tool: "mail__search", input: {} })
+    expect(ran).toHaveLength(3)
+  })
+
+  it("never holds back a call with arguments, or an empty call to a tool that takes none", async () => {
+    const ran = await run([
+      callStep([
+        { name: "mail__search", arguments: { query: "from:ada" } },
+        { name: "mail__listAccounts", arguments: {} },
+      ]),
+      textStep,
+    ])
+    expect(ran).toEqual([
+      { tool: "mail__search", input: { query: "from:ada" } },
+      { tool: "mail__listAccounts", input: {} },
+    ])
+  })
+
+  it("the entry's answer says the arguments were lost and how to resend them", async () => {
+    const params = { type: "object", properties: { conversationId: { type: "string" } } }
+    expect(lostArgumentsNote("mail__read", {}, params)).toContain("lost on the way")
+    expect(lostArgumentsNote("mail__read", {}, params)).toContain(
+      'kernel__call_tool with {"name": "mail__read"',
+    )
+    expect(lostArgumentsNote("mail__read", { conversationId: "c1" }, params)).toBeNull()
+    expect(lostArgumentsNote("mail__listAccounts", {}, { type: "object", properties: {} })).toBeNull()
+
+    const tool = {
+      description: "Read one conversation.",
+      inputSchema: jsonSchema(params),
+    }
+    const frame = {
+      turnToolNames: new Set(["mail__read"]),
+      fixedToolList: {
+        listed: new Set([CALL_TOOL_SDK_NAME]),
+        isLoaded: () => true,
+        describe: (name: string) => describeLoadedTool(name, tool),
+        validate: (_name: string, args: unknown) => validateLoadedToolInput(tool, args),
+      },
+    } as unknown as RunContext
+    const answer = await runContextStore.run(frame, () =>
+      handleCallTool({ name: "mail__read", arguments: {} }, { orgId: "o" }),
+    )
+    expect(answer).toMatchObject({ ran: false })
+    expect(JSON.stringify(answer)).toContain("lost on the way")
+  })
+
+  it("reads an input with no arguments in any of the shapes", () => {
+    expect(callToolInputHasNoArguments('{"name":"x","arguments":{}}')).toBe(true)
+    expect(callToolInputHasNoArguments('{"name":"x"}')).toBe(true)
+    expect(callToolInputHasNoArguments('{"name":"x","arguments":"{}"}')).toBe(true)
+    expect(callToolInputHasNoArguments('{"name":"x","arguments":{"a":1}}')).toBe(false)
+    expect(callToolInputHasNoArguments('{"name":"x","a":1}')).toBe(false)
+    expect(callToolInputHasNoArguments("nope")).toBe(false)
   })
 })
