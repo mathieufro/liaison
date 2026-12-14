@@ -97,6 +97,9 @@ final class AddOnsUITests: XCTestCase {
         wait(element(app, "ticket-t-1"))
         element(app, "ticket-t-1").tap()
         wait(element(app, "ticket-stream"))
+        // The ticket folds its apps into one "N apps" row after the conversation.
+        reveal(app, "addons-slots-disclosure")
+        element(app, "addons-slots-disclosure").tap()
         reveal(app, "addons-slot-parity-fixture-fixture-panel")
         XCTAssertFalse(element(app, "addons-slot-no-ui-hidden").exists, "a card of an app not drawn here is left out")
         element(app, "addons-slot-parity-fixture-fixture-panel").tap()

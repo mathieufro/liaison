@@ -473,6 +473,9 @@
     "readByCount": "Read by {{number}}",
     "readByNames": "Read by {{names}}",
     "regenerate": "Regenerate",
+    "summarise": "Summarise",
+    "requesterLabel": "Requester: {{name}}",
+    "assigneeLabel": "Assignee: {{name}}",
     "removeAttachment": "Remove {{name}}",
     "reopenTicket": "Reopen ticket",
     "reopened": "Ticket reopened",
@@ -1031,6 +1034,8 @@
     "updateSettings": "Update the app to see every setting",
     "updateView": "Update the app to use everything in this view",
     "slotsHeader": "From your apps",
+    "slotsCount_one": "{{count}} app",
+    "slotsCount_other": "{{count}} apps",
     "slotOpen": "Open {{label}} from {{app}}",
     "store": {
       "row": "App store",
