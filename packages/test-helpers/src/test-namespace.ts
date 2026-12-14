@@ -160,6 +160,14 @@ export function resolveTestCoordinates(
 
 /** The one index the app creates under a prefix (apps/api/src/infra/search/client.ts). */
 export const MEILI_CANONICAL_INDEX = "liaison_search"
+
+/**
+ * The app package folder of a namespace or worker (LIAISON_TEST_PACKAGE_PREFIX), from its own
+ * Meilisearch prefix: letters, digits, `_` and `-` only, never empty.
+ */
+export function packagePrefixFor(meiliPrefix: string): string {
+  return meiliPrefix.replace(/[^A-Za-z0-9_-]/g, "_").replace(/-+$/, "") || "default"
+}
 /** Worker and shard ids a namespace's index sweep covers. */
 export const MEILI_SWEEP_IDS = 200
 
@@ -221,6 +229,8 @@ export function namespaceEnv(
     E2E_DB_NAME: c.dbName,
     REDIS_PREFIX: c.redisPrefix,
     MEILI_INDEX_PREFIX: c.meiliPrefix,
+    // Its own folder for the instance's app packages on the shared bucket (package-store.ts).
+    LIAISON_TEST_PACKAGE_PREFIX: packagePrefixFor(c.meiliPrefix),
     // The substrate's key, like the database URLs above: a run talks to the test
     // substrate, never to whatever Meilisearch the checkout's own `.env` names.
     // That `.env` is auto-loaded into the runner and `--env-file=.env.test` never
