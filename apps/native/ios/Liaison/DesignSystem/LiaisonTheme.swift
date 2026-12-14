@@ -83,7 +83,78 @@ enum LiaisonColor {
 struct AppGlyph: View {
     let appId: String
     let systemImage: String
-    @ScaledMetric(relativeTo: .body) private var side: CGFloat = 30
+
+    var body: some View {
+        GlyphSquare(fill: LiaisonColor.appSquare(appId), systemImage: systemImage, baseSide: 30)
+    }
+}
+
+/// A Settings row's tint (the Settings app's coloured squares): each hue goes through the same
+/// rule as an app square, so the white glyph keeps at least 3:1 on it in light and dark.
+enum SettingsTint {
+    case red, orange, green, teal, blue, indigo, purple, grey
+
+    var color: Color {
+        switch self {
+        case .grey: return Color(uiColor: UIColor(hex: BrandColours.shared.hsl(hue: 220, saturation: 9, lightness: 46)))
+        case .red: return Self.square(hue: 2)
+        case .orange: return Self.square(hue: 28)
+        case .green: return Self.square(hue: 140)
+        case .teal: return Self.square(hue: 185)
+        case .blue: return Self.square(hue: 212)
+        case .indigo: return Self.square(hue: 238)
+        case .purple: return Self.square(hue: 275)
+        }
+    }
+
+    private static func square(hue: Int32) -> Color {
+        Color(uiColor: UIColor(hex: BrandColours.shared.appSquareForHue(hue: hue)))
+    }
+}
+
+/// A Settings row's leading symbol: a white glyph on a 29 pt tinted rounded square.
+struct SettingsGlyph: View {
+    let tint: SettingsTint
+    let systemImage: String
+
+    var body: some View {
+        GlyphSquare(fill: tint.color, systemImage: systemImage, baseSide: 29)
+    }
+}
+
+/// A Settings row's label: its tinted square, then the title.
+struct SettingsLabel: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+    let tint: SettingsTint
+
+    init(_ title: LocalizedStringKey, systemImage: String, tint: SettingsTint) {
+        self.title = title
+        self.systemImage = systemImage
+        self.tint = tint
+    }
+
+    var body: some View {
+        Label {
+            Text(title)
+        } icon: {
+            SettingsGlyph(tint: tint, systemImage: systemImage)
+        }
+    }
+}
+
+/// A white glyph centred on a filled continuous rounded square that grows with the text size
+/// (capped, so an accessibility size keeps the row's text the room).
+struct GlyphSquare: View {
+    let fill: Color
+    let systemImage: String
+    @ScaledMetric private var side: CGFloat
+
+    init(fill: Color, systemImage: String, baseSide: CGFloat) {
+        self.fill = fill
+        self.systemImage = systemImage
+        _side = ScaledMetric(wrappedValue: baseSide, relativeTo: .body)
+    }
 
     var body: some View {
         let s = min(side, 52)
@@ -91,7 +162,7 @@ struct AppGlyph: View {
             .font(.system(size: s * 0.52, weight: .semibold))
             .foregroundStyle(.white)
             .frame(width: s, height: s)
-            .background(LiaisonColor.appSquare(appId), in: RoundedRectangle(cornerRadius: s * 0.26, style: .continuous))
+            .background(fill, in: RoundedRectangle(cornerRadius: s * 0.26, style: .continuous))
             .accessibilityHidden(true)
     }
 }

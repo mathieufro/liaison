@@ -16,19 +16,27 @@ struct YouScreen: View {
         List {
             Section {
                 ProfileHeader(profile: model.profile, host: model.current?.label)
+                if let host = model.current?.label {
+                    // The server on its own row, as Settings lists an account's details.
+                    LabeledContent("native.settings.server") {
+                        BreakableText(host).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("profile-server")
+                }
             }
             Section("kernel.common.settings") {
                 NavigationLink(value: AppDestination.youPage(.notifications)) {
-                    Label("kernel.shellUi.notifications", systemImage: "bell.badge")
+                    SettingsLabel("kernel.shellUi.notifications", systemImage: "bell.badge.fill", tint: .red)
                 }
                 .accessibilityIdentifier("settings-notifications")
                 NavigationLink(value: AppDestination.youPage(.security)) {
-                    Label("kernel.security", systemImage: "lock.shield")
+                    SettingsLabel("kernel.security", systemImage: "lock.shield.fill", tint: .grey)
                 }
                 .accessibilityIdentifier("settings-security")
                 if model.youSettings != nil {
                     NavigationLink(value: AppDestination.youPage(.sidebar)) {
-                        Label("kernel.sidebarSettings.title", systemImage: "sidebar.left")
+                        SettingsLabel("kernel.sidebarSettings.title", systemImage: "sidebar.left", tint: .teal)
                     }
                     .accessibilityIdentifier(YouSettingsIds.sidebarRow)
                 }
@@ -39,28 +47,28 @@ struct YouScreen: View {
                     LabeledContent {
                         Image(systemName: "arrow.up.forward").foregroundStyle(.tertiary)
                     } label: {
-                        Label("kernel.settings.language", systemImage: "globe")
+                        SettingsLabel("kernel.settings.language", systemImage: "globe", tint: .blue)
                     }
                 }
                 .foregroundStyle(.primary)
                 .accessibilityIdentifier("settings-language")
                 NavigationLink(value: AppDestination.youPage(.appSettings)) {
-                    Label("native.appSettings.title", systemImage: "square.grid.2x2")
+                    SettingsLabel("native.appSettings.title", systemImage: "square.grid.2x2.fill", tint: .orange)
                 }
                 .accessibilityIdentifier("settings-apps")
                 if model.connections != nil { ConnectionsYouRow(app: model) }
                 if adminVisible { AdminYouRow(app: model) }
                 // The add-ons and their views (S32); no App store on iOS (D2).
                 NavigationLink(value: AppDestination.appsIndex) {
-                    Label("native.addons.appsRow", systemImage: "square.stack.3d.up")
+                    SettingsLabel("native.addons.appsRow", systemImage: "square.stack.3d.up.fill", tint: .indigo)
                 }
                 .accessibilityIdentifier("you.row.apps")
                 NavigationLink(value: AppDestination.youPage(.servers)) {
-                    Label("native.servers.row", systemImage: "server.rack")
+                    SettingsLabel("native.servers.row", systemImage: "server.rack", tint: .grey)
                 }
                 .accessibilityIdentifier("settings-servers")
                 NavigationLink(value: AppDestination.youPage(.about)) {
-                    Label("native.settings.about", systemImage: "info.circle")
+                    SettingsLabel("native.settings.about", systemImage: "info", tint: .grey)
                 }
                 .accessibilityIdentifier("settings-about")
             }
@@ -68,7 +76,7 @@ struct YouScreen: View {
                 Button {
                     model.bugReportShown = true
                 } label: {
-                    Label("kernel.bugReport.title", systemImage: "ladybug")
+                    SettingsLabel("kernel.bugReport.title", systemImage: "ladybug.fill", tint: .green)
                 }
                 .foregroundStyle(.primary)
                 .accessibilityIdentifier("settings-bug-report")
@@ -100,7 +108,8 @@ struct YouScreen: View {
     }
 }
 
-/// The signed-in person: picture or initials, name, email and the server. At accessibility
+/// The signed-in person: picture or initials, name and email (the server has its own row below).
+/// At accessibility
 /// text sizes the picture goes above the text, which then has the row's whole width
 /// (P2W-12); VoiceOver reads the name once (the picture is decoration here, P2W-11).
 struct ProfileHeader: View {
@@ -121,10 +130,17 @@ struct ProfileHeader: View {
                     .font(.title3.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
                 if let email = profile?.email, !email.isEmpty {
-                    BreakableText(email).font(.subheadline).foregroundStyle(.secondary)
-                }
-                if let host {
-                    BreakableText(host).font(.footnote).foregroundStyle(.tertiary)
+                    // One line, shortened in the middle so both ends of the address stay; at
+                    // accessibility sizes it wraps by character instead (never mid-word hyphens).
+                    if typeSize.isAccessibilitySize {
+                        BreakableText(email).font(.subheadline).foregroundStyle(.secondary)
+                    } else {
+                        Text(verbatim: email)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
                 }
             }
         }
@@ -144,7 +160,7 @@ struct AppLockToggle: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Toggle(isOn: Binding(get: { lock.isEnabled }, set: { value in Task { await lock.setEnabled(value) } })) {
-                Label("native.settings.appLock", systemImage: "faceid")
+                SettingsLabel("native.settings.appLock", systemImage: "faceid", tint: .blue)
             }
             .disabled(!available && !lock.isEnabled)
             .accessibilityIdentifier("settings-app-lock")
