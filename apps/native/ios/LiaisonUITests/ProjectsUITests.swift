@@ -75,6 +75,20 @@ final class ProjectsUITests: XCTestCase {
         XCTAssertTrue(element(app, "task-card.APP-2").isHittable, "the first lane's work shows under the picker")
     }
 
+    /// At the accessibility text sizes the project's key takes its own line above the view picker:
+    /// squeezed beside it, a key such as "BACKLOG" broke mid-word ("BACK-LOG", S20 close walk).
+    func testTheProjectKeyTakesItsOwnLineAtAccessibilitySizes() {
+        // Opened by its link: at this text size Work's menu rows sit below the fold.
+        let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+                          "-LiaisonStubOpen", "liaison://attention/projects/project/p-app"])
+        let key = element(app, "project-key")
+        let picker = element(app, "project-layout")
+        XCTAssertTrue(picker.waitForExistence(timeout: 10), "the board opens from its link")
+        XCTAssertTrue(key.exists)
+        XCTAssertLessThanOrEqual(key.frame.maxY, picker.frame.minY + 1, "the key sits above the view picker, not beside it")
+        save("board-key-ax5-\(isPad ? "ipad" : "iphone")")
+    }
+
     /// Whether every pixel of `image` is the same colour (within a small tolerance).
     static func isOneColour(_ image: UIImage) -> Bool {
         guard let cg = image.cgImage else { return true }
