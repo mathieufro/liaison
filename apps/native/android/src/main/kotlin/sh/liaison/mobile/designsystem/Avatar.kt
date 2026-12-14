@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -31,7 +32,9 @@ enum class AvatarKind { Person, Agent }
 /**
  * A person or an agent. People are circles; agents wear the expressive
  * nine-sided cookie, so "{User}'s agent" never reads as the person
- * themselves (the shape, not only the colour, tells them apart). TalkBack reads the name (agents: "<name>, agent").
+ * themselves (the shape, not only the colour, tells them apart). A team conversation's author
+ * column draws people as rounded squares ([roundedSquare], as Slack does); agents keep the cookie.
+ * TalkBack reads the name (agents: "<name>, agent").
  * Initials are sized in dp: the avatar is a fixed-size glyph, not text.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -47,8 +50,14 @@ fun Avatar(
     seed: String? = null,
     /** An agent's stored colour slot (`avatarColor`), when the read carried one. */
     agentColor: Long? = null,
+    /** A person as a rounded square instead of a disc. */
+    roundedSquare: Boolean = false,
 ) {
-    val shape = if (kind == AvatarKind.Agent) MaterialShapes.Cookie9Sided.toShape() else CircleShape
+    val shape = when {
+        kind == AvatarKind.Agent -> MaterialShapes.Cookie9Sided.toShape()
+        roundedSquare -> RoundedCornerShape(size * AVATAR_SQUARE_CORNER)
+        else -> CircleShape
+    }
     val label = if (kind == AvatarKind.Agent) stringResource(R.string.native_kit_agentAvatarLabel, name) else name
     // The web's palettes: a person wears one of eight solid discs, an agent one of eight
     // gradients (never a person's colour); white initials on both.
@@ -81,6 +90,9 @@ fun Avatar(
         }
     }
 }
+
+/** A rounded-square avatar's corner, of its side (as iOS draws it). */
+private const val AVATAR_SQUARE_CORNER = 0.22f
 
 /**
  * Up to two initials: the first letter or digit of the first and last words of a display name.

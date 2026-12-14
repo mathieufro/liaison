@@ -201,6 +201,15 @@ class ThreadsUiTest {
     }
 
     @Test
+    fun aReactionStoredAsAShortcodeShowsItsEmojiNeverItsNameOrABox() {
+        conversation(ThreadSamples.CONVERSATION, Calls())
+        val chip = hasTestTag(ThreadTags.reaction("m3", "rocket"))
+        compose.onNodeWithTag(ThreadTags.MESSAGES).performScrollToNode(chip)
+        compose.onNode(chip and hasAnyDescendant(hasText("🚀")), useUnmergedTree = true).assertExists()
+        compose.onAllNodes(hasText("rocket", substring = true), useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test
     fun theQuickReactionStripReacts() {
         val calls = Calls()
         conversation(ThreadSamples.CONVERSATION, calls)

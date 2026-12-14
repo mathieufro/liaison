@@ -665,7 +665,7 @@ struct ReactionsCard: View {
                             }
                         }
                     } header: {
-                        Text(verbatim: [reaction.emoji, String(reaction.count)].joined(separator: "  "))
+                        Text(verbatim: [reaction.shown, String(reaction.count)].joined(separator: "  "))
                             .font(.title3)
                     }
                 }

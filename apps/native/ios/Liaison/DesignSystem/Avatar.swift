@@ -16,6 +16,16 @@ struct Avatar: View {
     var agentColor: Int64?
     /// Base diameter at the default text size; scales with Dynamic Type up to `maxSize`.
     var baseSize: CGFloat = 40
+    /// A disc, or a rounded square (a team conversation's author column, as Slack draws it).
+    var outline: Outline = .circle
+
+    enum Outline: Equatable {
+        case circle
+        case roundedSquare
+    }
+
+    /// The rounded square's corner, of its side.
+    static let squareCornerFraction: CGFloat = 0.22
 
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
     @Environment(\.colorSchemeContrast) private var contrast
@@ -26,7 +36,7 @@ struct Avatar: View {
         ZStack(alignment: .bottomTrailing) {
             face
                 .frame(width: size, height: size)
-                .clipShape(Circle())
+                .clipShape(clip)
             if isAgent {
                 Image(systemName: "sparkle")
                     .font(.system(size: size * 0.24, weight: .semibold))
@@ -42,6 +52,13 @@ struct Avatar: View {
         .accessibilityLabel(isAgent ? LiaisonStrings.agentAvatarLabel(name) : name)
         .accessibilityAddTraits(.isImage)
         .accessibilityIdentifier(id ?? "")
+    }
+
+    private var clip: AnyShape {
+        switch outline {
+        case .circle: AnyShape(Circle())
+        case .roundedSquare: AnyShape(RoundedRectangle(cornerRadius: size * Self.squareCornerFraction, style: .continuous))
+        }
     }
 
     @ViewBuilder private var face: some View {

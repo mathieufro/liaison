@@ -60,7 +60,7 @@ object ThreadSamples {
         loading = false,
     )
 
-    private val reactions = """[{"count":2,"emoji":"👍","reacted":true,"users":[{"id":"$ME","name":"Ada Lovelace"},{"id":"u3","name":"Tomas Weber"}]},{"count":1,"emoji":"🎉","reacted":false,"users":[{"id":"u3","name":"Tomas Weber"}]}]"""
+    private val reactions = """[{"count":2,"emoji":"👍","reacted":true,"users":[{"id":"$ME","name":"Ada Lovelace"},{"id":"u3","name":"Tomas Weber"}]},{"count":1,"emoji":"🎉","reacted":false,"users":[{"id":"u3","name":"Tomas Weber"}]},{"count":1,"emoji":"rocket","reacted":false,"users":[{"id":"u3","name":"Tomas Weber"}]}]"""
     private val file = """[{"createdAt":"2026-11-28T09:30:00Z","disposition":"attachment","filename":"return-label.pdf","id":"f1","mimeType":"application/pdf","ordinal":0,"sizeBytes":184320}]"""
 
     val MESSAGES = listOf(
