@@ -20,7 +20,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -146,11 +145,10 @@ fun SearchScreen(state: SearchState, offline: Boolean, actions: SearchActions, a
     LaunchedEffect(Unit) { if (autoFocus) runCatching { focus.requestFocus() } }
     TabPage(stringResource(R.string.kernel_searchTitle), offline, SearchTags.SCREEN) {
         Column(Modifier.fillMaxSize().imePadding()) {
-            OutlinedTextField(
-                value = state.query,
-                onValueChange = actions.onType,
-                placeholder = { Text(stringResource(R.string.kernel_searchEverything)) },
-                leadingIcon = { Icon(AppIcons.Search, contentDescription = null) },
+            sh.liaison.mobile.designsystem.LiaisonSearchField(
+                query = state.query,
+                onQueryChange = actions.onType,
+                placeholder = stringResource(R.string.kernel_searchEverything),
                 trailingIcon = if (state.query.isNotEmpty()) {
                     {
                         IconButton(onClick = actions.onClear, modifier = Modifier.testTag(SearchTags.CLEAR)) {
@@ -160,7 +158,6 @@ fun SearchScreen(state: SearchState, offline: Boolean, actions: SearchActions, a
                 } else {
                     null
                 },
-                singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { actions.onSubmit(state.query) }),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).focusRequester(focus).testTag(SearchTags.FIELD),

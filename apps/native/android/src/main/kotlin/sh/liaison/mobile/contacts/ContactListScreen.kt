@@ -103,15 +103,13 @@ fun ContactListScreen(
     LaunchedEffect(atEnd, state.items?.size, state.hasMore) { if (atEnd && state.hasMore) actions.onLoadMore() }
 
     ContactsPage(stringResource(R.string.kernel_nav_contacts), offline, ContactsTags.LIST, actions.onBack, toasts) {
-        OutlinedTextField(
-            value = query,
-            onValueChange = {
+        sh.liaison.mobile.designsystem.LiaisonSearchField(
+            query = query,
+            onQueryChange = {
                 query = it
                 actions.onSearch(it)
             },
-            placeholder = { Text(stringResource(if (state.filter.all) R.string.contacts_searchAllSenders else R.string.contacts_searchPeople)) },
-            leadingIcon = { Icon(AppIcons.Search, contentDescription = null) },
-            singleLine = true,
+            placeholder = stringResource(if (state.filter.all) R.string.contacts_searchAllSenders else R.string.contacts_searchPeople),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag(ContactsTags.SEARCH),
         )
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

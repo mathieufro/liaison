@@ -26,10 +26,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -39,8 +40,6 @@ import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -62,7 +61,6 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import sh.liaison.core.contract.ListThreadsDataItem
@@ -75,6 +73,8 @@ import sh.liaison.mobile.designsystem.LiaisonDropdownMenu
 import sh.liaison.mobile.designsystem.AvatarKind
 import sh.liaison.mobile.designsystem.EmptyState
 import sh.liaison.mobile.designsystem.ErrorState
+import sh.liaison.mobile.designsystem.LiaisonSearchField
+import sh.liaison.mobile.designsystem.rowTitleStyle
 import sh.liaison.mobile.designsystem.OfflineBanner
 import sh.liaison.mobile.designsystem.SectionHeader
 import sh.liaison.mobile.designsystem.ToastHost
@@ -96,7 +96,7 @@ class ChatRowActions(
  * a search field, and the sections in the web's order. Pull to refresh; a row swipes to
  * Read (start to end) or Pin/Unpin (end to start); a long press opens the chat actions.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ChatsScreen(
     threads: ListState<ListThreadsDataItem>,
@@ -126,7 +126,8 @@ fun ChatsScreen(
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection).testTag(ThreadTags.CHATS),
         topBar = {
-            LargeTopAppBar(
+            // The tabs' medium flexible bar (see TabPage): short at rest, folded once scrolled.
+            MediumFlexibleTopAppBar(
                 title = { Text(stringResource(R.string.kernel_chats)) },
                 actions = {
                     IconButton(onClick = onArchived, modifier = Modifier.testTag(ThreadTags.CHATS_ARCHIVED)) {
@@ -221,19 +222,10 @@ private fun ComposeMenu(onNewMessage: () -> Unit, onNewChannel: () -> Unit) {
 @Composable
 private fun SearchField(query: String, onQuery: (String) -> Unit) {
     val hint = stringResource(R.string.kernel_searchThreads)
-    TextField(
-        value = query,
-        onValueChange = onQuery,
-        placeholder = { Text(hint) },
-        leadingIcon = { Icon(AppIcons.Search, contentDescription = null) },
-        singleLine = true,
-        shape = RoundedCornerShape(28.dp),
-        colors = TextFieldDefaults.colors(
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ),
+    LiaisonSearchField(
+        query = query,
+        onQueryChange = onQuery,
+        placeholder = hint,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)
@@ -377,7 +369,7 @@ fun ChatRow(entry: ChatEntry, me: String, mentioned: Boolean, selected: Boolean,
         },
         headlineContent = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(name, fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f, fill = false))
+                Text(name, style = rowTitleStyle(unread), modifier = Modifier.weight(1f, fill = false))
                 if (entry.mine) {
                     Text(stringResource(R.string.kernel_chatsList_yours), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -390,7 +382,7 @@ fun ChatRow(entry: ChatEntry, me: String, mentioned: Boolean, selected: Boolean,
         },
         trailingContent = {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(displayRowTime(t.lastMessage?.createdAt ?: t.updatedAt), style = MaterialTheme.typography.labelMedium)
+                Text(displayRowTime(t.lastMessage?.createdAt ?: t.updatedAt), style = MaterialTheme.typography.labelSmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (t.isPinned || t.isPinnedByUser) {
                         Icon(ThreadIcons.Pin, contentDescription = stringResource(R.string.kernel_pinned), modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -15,8 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -112,12 +110,10 @@ class HelpModel(private val client: HelpDocsClient, private val scope: Coroutine
 fun HelpScreen(state: HelpState, offline: Boolean, onType: (String) -> Unit, onOpen: (HelpTarget) -> Unit, onRetry: () -> Unit, onBack: () -> Unit) {
     TabPage(stringResource(R.string.kernel_help_title), offline, HelpTags.SCREEN, onBack = onBack) {
         Column(Modifier.fillMaxSize().imePadding()) {
-            OutlinedTextField(
-                value = state.query,
-                onValueChange = onType,
-                placeholder = { Text(stringResource(R.string.kernel_help_searchPlaceholder)) },
-                leadingIcon = { Icon(AppIcons.Search, contentDescription = null) },
-                singleLine = true,
+            sh.liaison.mobile.designsystem.LiaisonSearchField(
+                query = state.query,
+                onQueryChange = onType,
+                placeholder = stringResource(R.string.kernel_help_searchPlaceholder),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag(HelpTags.SEARCH),
             )
