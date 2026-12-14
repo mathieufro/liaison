@@ -586,7 +586,7 @@ fun ComposerSheet(state: TicketScreenState, actions: ComposerActions) {
                         IconButton(onClick = { attachOpen = true }, modifier = Modifier.testTag(TicketTags.COMPOSER_ATTACH)) {
                             Icon(sh.liaison.mobile.designsystem.LiaisonIcons.Add, contentDescription = stringResource(R.string.native_kit_attach))
                         }
-                        androidx.compose.material3.DropdownMenu(expanded = attachOpen, onDismissRequest = { attachOpen = false }) {
+                        sh.liaison.mobile.designsystem.LiaisonDropdownMenu(expanded = attachOpen, onDismissRequest = { attachOpen = false }) {
                             androidx.compose.material3.DropdownMenuItem(
                                 text = { Text(stringResource(R.string.native_conversation_camera)) },
                                 onClick = { attachOpen = false; actions.onCamera() },
