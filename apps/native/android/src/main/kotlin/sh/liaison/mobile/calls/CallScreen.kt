@@ -671,7 +671,7 @@ private fun StageTile(
                                 TileSize.GRID -> 64.dp
                                 else -> 40.dp
                             }
-                            Avatar(if (p.isLocal) p.name.ifBlank { name } else typed, size = avatar, testTag = "${CallTags.tile(p.identity)}.avatar")
+                            Avatar(if (p.isLocal) p.name.ifBlank { name } else typed, size = avatar, seed = p.identity, testTag = "${CallTags.tile(p.identity)}.avatar")
                         }
                     }
                 }
@@ -870,7 +870,7 @@ private fun PersonRow(p: CallParticipant) {
         else -> typed
     }
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Avatar(if (p.isLocal) p.name.ifBlank { name } else typed, size = 36.dp, testTag = "call.person.${p.identity}")
+        Avatar(if (p.isLocal) p.name.ifBlank { name } else typed, size = 36.dp, seed = p.identity, testTag = "call.person.${p.identity}")
         Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         if (p.sharing) Icon(CallIcons.ScreenShare, contentDescription = stringResource(R.string.calls_ui_screenOf, name), modifier = Modifier.size(18.dp))
         if (!p.micEnabled) Icon(CallIcons.MicOff, contentDescription = stringResource(R.string.native_calls_muted), modifier = Modifier.size(18.dp))

@@ -114,7 +114,7 @@ struct ProfileHeader: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
             : AnyLayout(HStackLayout(spacing: 14))
         layout {
-            Avatar(name: profile?.name ?? host ?? "", baseSize: 56)
+            Avatar(name: profile?.name ?? host ?? "", seed: profile?.id, baseSize: 56)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: profile?.name ?? "")

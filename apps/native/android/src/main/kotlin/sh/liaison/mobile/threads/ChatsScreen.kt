@@ -372,7 +372,7 @@ fun ChatRow(entry: ChatEntry, me: String, mentioned: Boolean, selected: Boolean,
                     Icon(ThreadIcons.Channel, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
-                Avatar(name, kind = if (agent) AvatarKind.Agent else AvatarKind.Person, testTag = "${ThreadTags.row(t.id)}.avatar")
+                Avatar(name, kind = if (agent) AvatarKind.Agent else AvatarKind.Person, seed = ChatLogic.avatarSeed(t, me), testTag = "${ThreadTags.row(t.id)}.avatar")
             }
         },
         headlineContent = {

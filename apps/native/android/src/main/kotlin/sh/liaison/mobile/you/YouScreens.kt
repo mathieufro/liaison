@@ -131,7 +131,7 @@ private fun ProfileHeader(state: YouState) {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Avatar(name.ifEmpty { state.host }, size = 56.dp)
+        Avatar(name.ifEmpty { state.host }, size = 56.dp, seed = state.profile?.userId)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (name.isNotEmpty()) Text(name, style = MaterialTheme.typography.titleLarge)
             state.profile?.email?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }

@@ -803,7 +803,7 @@ private struct StageTile: View {
             // until there is a track to draw, the avatar shows.
             CallVideoView(identity: person.identity, screen: false, source: video).id(key)
         } else {
-            Avatar(name: CallLogic.avatarName(person), baseSize: size == .stage ? 96 : size == .grid ? 64 : 40)
+            Avatar(name: CallLogic.avatarName(person), seed: person.identity, baseSize: size == .stage ? 96 : size == .grid ? 64 : 40)
                 .accessibilityHidden(true)
         }
     }
@@ -966,7 +966,7 @@ private struct PersonRow: View {
     var body: some View {
         let name = CallLogic.tileName(person)
         HStack(spacing: 12) {
-            Avatar(name: CallLogic.avatarName(person), baseSize: 36).accessibilityHidden(true)
+            Avatar(name: CallLogic.avatarName(person), seed: person.identity, baseSize: 36).accessibilityHidden(true)
             Text(verbatim: name).font(.body).frame(maxWidth: .infinity, alignment: .leading)
             if person.sharing {
                 Image(systemName: "rectangle.inset.filled.on.rectangle")
@@ -1008,7 +1008,7 @@ struct RingPickerSheet: View {
                         if picked.contains(p.id) { picked.remove(p.id) } else { picked.insert(p.id) }
                     } label: {
                         HStack(spacing: 12) {
-                            Avatar(name: p.name, baseSize: 32).accessibilityHidden(true)
+                            Avatar(name: p.name, seed: p.id, baseSize: 32).accessibilityHidden(true)
                             Text(verbatim: p.name).frame(maxWidth: .infinity, alignment: .leading)
                             if picked.contains(p.id) { Image(systemName: "checkmark").accessibilityHidden(true) }
                         }

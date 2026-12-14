@@ -291,7 +291,7 @@ private fun ContactRow(c: ListContactsDataItem, selecting: Boolean, selected: Bo
                     if (selecting) {
                         Checkbox(checked = selected, onCheckedChange = { onToggle() })
                     } else {
-                        Avatar(name)
+                        Avatar(name, seed = c.id)
                     }
                 },
             )

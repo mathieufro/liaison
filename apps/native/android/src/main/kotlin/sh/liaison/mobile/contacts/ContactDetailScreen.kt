@@ -153,7 +153,7 @@ private fun ContactBody(c: ListContactGroupMembersDataItem, state: ContactDetail
     LazyColumn(Modifier.fillMaxSize()) {
         item(key = "head") {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Avatar(name, size = 56.dp)
+                Avatar(name, size = 56.dp, seed = c.id)
                 Column(Modifier.weight(1f)) {
                     Text(name, style = MaterialTheme.typography.titleLarge)
                     val added = stringResource(R.string.contacts_addedWhen, displayTime(c.createdAt))

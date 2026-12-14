@@ -470,7 +470,7 @@ struct TaskCard: View {
                 }
                 if let key = task.key { Text(key).font(.caption.monospaced()).foregroundStyle(.secondary) }
                 Spacer(minLength: 0)
-                if let assignee = task.assignee { Avatar(name: assignee.name, baseSize: 22) }
+                if let assignee = task.assignee { Avatar(name: assignee.name, seed: assignee.id, baseSize: 22) }
             }
             Text(task.title).font(.subheadline.weight(.medium)).foregroundStyle(.primary)
                 .multilineTextAlignment(.leading)

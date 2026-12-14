@@ -168,7 +168,7 @@ struct ChatRowView: View {
         let stacked = typeSize.isAccessibilitySize
         let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
         layout {
-            leading(kind: kind, name: name).accessibilityHidden(true)
+            leading(kind: kind, name: name, seed: Conversation.others(row.participants, me: me).first?.avatarSeed).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(verbatim: name)
@@ -221,14 +221,14 @@ struct ChatRowView: View {
     }
 
     @ViewBuilder
-    private func leading(kind: ConversationKind, name: String) -> some View {
+    private func leading(kind: ConversationKind, name: String, seed: String?) -> some View {
         switch kind {
         case .channel:
             ChannelGlyph()
         case .agentDM:
-            Avatar(name: name, isAgent: true, baseSize: 40)
+            Avatar(name: name, isAgent: true, seed: seed, baseSize: 40)
         case .peopleDM:
-            Avatar(name: name, baseSize: 40)
+            Avatar(name: name, seed: seed, baseSize: 40)
         }
     }
 
