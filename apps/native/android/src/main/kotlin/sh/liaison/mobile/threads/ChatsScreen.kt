@@ -382,7 +382,7 @@ fun ChatRow(entry: ChatEntry, me: String, mentioned: Boolean, selected: Boolean,
         },
         trailingContent = {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(displayRowTime(t.lastMessage?.createdAt ?: t.updatedAt), style = MaterialTheme.typography.labelMedium)
+                Text(displayRowTime(t.lastMessage?.createdAt ?: t.updatedAt), style = MaterialTheme.typography.labelSmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (t.isPinned || t.isPinnedByUser) {
                         Icon(ThreadIcons.Pin, contentDescription = stringResource(R.string.kernel_pinned), modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
