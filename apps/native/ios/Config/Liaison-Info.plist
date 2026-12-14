@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- Apple's export compliance code for the approved encryption declaration (standard algorithms; France
+	     declaration filed). With it, uploads stop asking the encryption questions per build. -->
+	<key>ITSEncryptionExportComplianceCode</key>
+	<string>a428b84e-157b-49f5-a5c9-4b6768d51e78</string>
 	<!-- The `liaison://` links (pushes' deep links, liaison://connect), as 1.0 registered them. -->
 	<key>CFBundleURLTypes</key>
 	<array>

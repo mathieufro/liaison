@@ -65,6 +65,9 @@ final class BundleDeclarationTests: XCTestCase {
         // Calls bundle WebRTC, which encrypts media (DTLS-SRTP) with its own library, not the OS's:
         // the app declares non-exempt (standard) encryption.
         XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "ITSAppUsesNonExemptEncryption") as? Bool, true)
+        // The code App Store Connect returned for the approved declaration: an upload without it is refused.
+        XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "ITSEncryptionExportComplianceCode") as? String,
+                       "a428b84e-157b-49f5-a5c9-4b6768d51e78")
         XCTAssertTrue(AppVersion.current.hasPrefix("2."), "native iOS ships as 2.Y.Z (S28)")
         XCTAssertEqual(AppVersion.current.split(separator: ".").count, 3)
     }
