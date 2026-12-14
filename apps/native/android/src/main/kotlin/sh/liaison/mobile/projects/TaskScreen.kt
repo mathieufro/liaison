@@ -8,12 +8,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -41,10 +45,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.ZoneOffset
@@ -66,15 +72,19 @@ import sh.liaison.core.projects.TaskEdit
 import sh.liaison.core.projects.TaskFields
 import sh.liaison.core.projects.TaskPriority
 import sh.liaison.core.projects.isArchived
+import sh.liaison.core.theme.BrandColours
 import sh.liaison.mobile.R
 import sh.liaison.mobile.dashboards.CellEditorFields
+import sh.liaison.mobile.designsystem.Avatar
 import sh.liaison.mobile.designsystem.ErrorState
 import sh.liaison.mobile.designsystem.LiaisonAlertDialog
 import sh.liaison.mobile.designsystem.LiaisonBottomSheet
 import sh.liaison.mobile.designsystem.LiaisonDropdownMenu
 import sh.liaison.mobile.designsystem.ListRow
+import sh.liaison.mobile.designsystem.Pill
 import sh.liaison.mobile.designsystem.PrimaryButton
 import sh.liaison.mobile.designsystem.SectionHeader
+import sh.liaison.mobile.designsystem.ticketPriorityColor
 import sh.liaison.mobile.ui.P3Icons
 
 class TaskActions(
@@ -178,13 +188,24 @@ private fun TaskBody(
     var failNoteFor by rememberSaveable { mutableStateOf<List<String>?>(null) }
     val statuses = ProjectBoard.statuses(project)
     LazyColumn(Modifier.fillMaxSize().testTag(ProjectTags.TASK_LIST)) {
+        // Linear's issue: the title large, the properties as one wrapping row of chips, then the
+        // description, the checklist and the discussion; fields and the history after.
         item(key = "head") {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                TextButton(onClick = { actions.onOpenProject(project.id) }, modifier = Modifier.testTag(ProjectTags.TASK_PROJECT)) { Text(project.name) }
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = { actions.onOpenProject(project.id) }, modifier = Modifier.testTag(ProjectTags.TASK_PROJECT)) {
+                    ProjectBadge(project.icon, project.color, project.key, size = 20.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(project.name)
+                }
                 task.key?.let { key ->
                     TextButton(onClick = { actions.onCopyKey(key) }, modifier = Modifier.testTag(ProjectTags.TASK_KEY)) { Text(key) }
                 }
-                Text(task.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+                Text(
+                    task.title,
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.semantics { heading() },
+                )
                 Text(
                     stringResource(R.string.projects_createdByLine, task.createdByAgentLabel ?: task.createdByName ?: stringResource(R.string.projects_checklist_detail_someone), dayText(task.createdAt).orEmpty()),
                     style = MaterialTheme.typography.bodySmall,
@@ -193,8 +214,33 @@ private fun TaskBody(
                 if (canWrite) TextButton(onClick = { editing = true }, modifier = Modifier.testTag(ProjectTags.TASK_EDIT)) { Text(stringResource(R.string.native_projects_editTask)) }
             }
         }
-        item(key = "meta") { Meta(task, statuses, canWrite, me, actions) }
-        item(key = "addonSlots") { sh.liaison.mobile.apphost.AddOnSlotCards("project:task:actions", task.id) }
+        item(key = "meta") { Properties(task, statuses, canWrite, me, actions) }
+        item(key = "desc") {
+            Column {
+                // Sentence case, never the uppercase "DESCRIPTION".
+                SectionHeader(stringResource(R.string.native_projects_descriptionTitle))
+                Text(
+                    task.description?.takeIf { it.isNotBlank() } ?: stringResource(R.string.native_projects_noDescription),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
+        }
+        if (checklist != null) checklistItems(checklist, canWrite, me, actions, failNoteFor, onAskRemove = { confirmRemove = it }, onAskFail = { failNoteFor = it })
+        // A checklist that did not load is never drawn as "no checklist": say so, with Retry
+        // (the previous list, when there is one, stays above).
+        if (checklistProblem != null) {
+            if (checklist == null) item(key = "cl-h") { SectionHeader(stringResource(R.string.projects_checklist_detail_title)) }
+            item(key = "cl-error") { ChecklistLoadFailed(actions.onRetry) }
+        }
+        item(key = "discussion") {
+            Column {
+                SectionHeader(stringResource(R.string.native_projects_discussionTitle))
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    PrimaryButton(stringResource(R.string.native_projects_openDiscussion), { actions.onDiscussion(task.threadId) }, testTag = ProjectTags.TASK_DISCUSSION)
+                }
+            }
+        }
         if (project.fields.isNotEmpty()) {
             item(key = "fields-h") { SectionHeader(stringResource(R.string.projects_fields_title)) }
             items(project.fields, key = { "f-${it.key}" }) { f ->
@@ -219,19 +265,7 @@ private fun TaskBody(
                 }
             }
         }
-        item(key = "desc") {
-            Column(Modifier.padding(16.dp)) {
-                SectionHeader(stringResource(R.string.projects_description))
-                Text(task.description?.takeIf { it.isNotBlank() } ?: stringResource(R.string.native_projects_noDescription), style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-        if (checklist != null) checklistItems(checklist, canWrite, me, actions, failNoteFor, onAskRemove = { confirmRemove = it }, onAskFail = { failNoteFor = it })
-        // A checklist that did not load is never drawn as "no checklist": say so, with Retry
-        // (the previous list, when there is one, stays above).
-        if (checklistProblem != null) {
-            if (checklist == null) item(key = "cl-h") { SectionHeader(stringResource(R.string.projects_checklist_detail_title)) }
-            item(key = "cl-error") { ChecklistLoadFailed(actions.onRetry) }
-        }
+        item(key = "addonSlots") { sh.liaison.mobile.apphost.AddOnSlotCards("project:task:actions", task.id) }
         item(key = "history-h") { SectionHeader(stringResource(R.string.projects_statusHistory_title)) }
         if (task.transitions.isEmpty()) {
             item(key = "history-empty") { Text(stringResource(R.string.projects_statusHistory_empty), modifier = Modifier.padding(horizontal = 16.dp)) }
@@ -242,11 +276,7 @@ private fun TaskBody(
             else stringResource(R.string.projects_statusHistory_moved, tr.fromStatusLabel ?: unknown, tr.toStatusLabel ?: unknown)
             ListRow(line, supporting = transitionActor(tr.actorType, tr.actorName), meta = dayText(tr.at))
         }
-        item(key = "discussion") {
-            Column(Modifier.padding(16.dp)) {
-                PrimaryButton(stringResource(R.string.native_projects_openDiscussion), { actions.onDiscussion(task.threadId) }, testTag = ProjectTags.TASK_DISCUSSION)
-            }
-        }
+        item(key = "end") { Spacer(Modifier.height(24.dp)) }
     }
     if (editing) EditTaskSheet(task, onDismiss = { editing = false }) { edit -> editing = false; actions.onEdit(edit) }
     confirmRemove?.let { itemId ->
@@ -294,57 +324,77 @@ internal fun fieldText(v: JsonElement?): String? = when (v) {
     else -> null
 }
 
+/**
+ * The properties as one wrapping row of chips (Linear's issue properties): status, priority,
+ * assignee, due date, release, blocked, then the timebox and labels. Each opens the menu,
+ * picker or dialog its row opened; TalkBack reads "Status, In progress".
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Meta(task: TaskDetail, statuses: List<sh.liaison.core.projects.ProjectStatus>, canWrite: Boolean, me: String?, actions: TaskActions) {
-    Column {
-        MenuRow(
+private fun Properties(task: TaskDetail, statuses: List<sh.liaison.core.projects.ProjectStatus>, canWrite: Boolean, me: String?, actions: TaskActions) {
+    val status = statuses.firstOrNull { it.id == task.statusId }
+    val today = boardToday()
+    FlowRow(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag(ProjectTags.TASK_PROPERTIES),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        MenuChip(
             label = stringResource(R.string.native_projects_status),
-            value = statuses.firstOrNull { it.id == task.statusId }?.label?.let { projectStatusText(it) }.orEmpty(),
+            value = status?.label?.let { projectStatusText(it) }.orEmpty(),
             enabled = canWrite,
             testTag = ProjectTags.TASK_STATUS,
             options = statuses.filter { it.id != task.statusId }.map { projectStatusText(it.label) to { actions.onEdit(TaskEdit(statusId = it.id)) } },
-        )
-        val assignee = task.assignee?.name ?: stringResource(R.string.projects_unassigned)
-        MenuRow(
+        ) { status?.let { StatusMark(it) } }
+        MenuChip(
+            label = stringResource(R.string.projects_priority),
+            value = priorityText(TaskPriority.of(task.priority)),
+            enabled = canWrite,
+            testTag = ProjectTags.TASK_PRIORITY,
+            tone = ticketPriorityColor(task.priority),
+            options = TaskPriority.entries.filter { it.wire != task.priority }.map { p -> priorityText(p) to { actions.onEdit(TaskEdit(priority = p)) } },
+        ) { Text(BrandColours.TICKET_PRIORITY_GLYPH[task.priority] ?: "-", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold) }
+        val assignee = task.assignee
+        MenuChip(
             label = stringResource(R.string.projects_assignee),
-            value = assignee,
+            value = assignee?.name ?: stringResource(R.string.projects_unassigned),
             enabled = canWrite,
             testTag = ProjectTags.TASK_ASSIGNEE,
             options = buildList {
                 if (me != null && task.assigneeId != me) add(stringResource(R.string.projects_assignToMe) to { actions.onEdit(TaskEdit(assigneeId = Clearable(me))) })
                 if (task.assigneeId != null) add(stringResource(R.string.native_projects_unassign) to { actions.onEdit(TaskEdit(assigneeId = Clearable(null))) })
             },
-        )
-        DueRow(task.dueDate, canWrite, actions)
-        MenuRow(
-            label = stringResource(R.string.projects_priority),
-            value = priorityText(TaskPriority.of(task.priority)),
-            enabled = canWrite,
-            testTag = ProjectTags.TASK_PRIORITY,
-            options = TaskPriority.entries.filter { it.wire != task.priority }.map { p -> priorityText(p) to { actions.onEdit(TaskEdit(priority = p)) } },
-        )
+        ) { assignee?.let { Avatar(it.name, size = 20.dp, seed = it.id, testTag = "${ProjectTags.TASK_ASSIGNEE}.avatar") } }
+        DueRow(task.dueDate, isOverdue(task.dueDate, status?.terminal == true, today), canWrite, actions)
         ReleaseRow(task.release, canWrite, actions)
-        MenuRow(
-            label = stringResource(R.string.projects_blocked),
-            value = stringResource(if (task.blocked) R.string.projects_blocked else R.string.projects_notBlocked),
-            enabled = canWrite,
-            testTag = ProjectTags.TASK_BLOCKED,
-            options = listOf(stringResource(if (task.blocked) R.string.projects_notBlocked else R.string.projects_blocked) to { actions.onEdit(TaskEdit(blocked = !task.blocked)) }),
-        )
-        task.timeboxMinutes?.let { ListRow(stringResource(R.string.native_projects_planned, minutesText(it))) }
-        if (task.labels.isNotEmpty()) {
-            val chips = task.labels.map { stringResource(R.string.projects_labels_chip, it.groupName, it.valueName) }
-            ListRow(stringResource(R.string.projects_labels_label), supporting = chips.joinToString(" · "))
+        if (canWrite || task.blocked) {
+            PropertyChip(
+                label = stringResource(R.string.projects_blocked),
+                value = stringResource(if (task.blocked) R.string.projects_blocked else R.string.projects_notBlocked),
+                testTag = ProjectTags.TASK_BLOCKED,
+                tone = if (task.blocked) dangerColor() else null,
+                onClick = if (canWrite) ({ actions.onEdit(TaskEdit(blocked = !task.blocked)) }) else null,
+            ) { Icon(ProjectIcons.Block, contentDescription = null, modifier = Modifier.size(16.dp)) }
         }
+        task.timeboxMinutes?.let { PropertyChip(stringResource(R.string.projects_time_timebox), minutesText(it), "projects.task.timebox") }
+        task.labels.forEach { l -> Pill(stringResource(R.string.projects_labels_chip, l.groupName, l.valueName)) }
     }
 }
 
-/** A meta row: its value, and a menu of the changes allowed (none: read only). */
+/** A property chip with a menu of the changes allowed (none: read only). */
 @Composable
-private fun MenuRow(label: String, value: String, enabled: Boolean, testTag: String, options: List<Pair<String, () -> Unit>>) {
+private fun MenuChip(
+    label: String,
+    value: String,
+    enabled: Boolean,
+    testTag: String,
+    options: List<Pair<String, () -> Unit>>,
+    tone: Color? = null,
+    leading: @Composable RowScope.() -> Unit = {},
+) {
     var open by remember { mutableStateOf(false) }
     Box {
-        ListRow(label, supporting = value, onClick = if (enabled && options.isNotEmpty()) ({ open = true }) else null, testTag = testTag)
+        PropertyChip(label, value, testTag, tone = tone, onClick = if (enabled && options.isNotEmpty()) ({ open = true }) else null, leading = leading)
         LiaisonDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEachIndexed { i, (text, run) ->
                 DropdownMenuItem(text = { Text(text) }, onClick = { open = false; run() }, modifier = Modifier.testTag("$testTag.option.$i"))
@@ -355,14 +405,17 @@ private fun MenuRow(label: String, value: String, enabled: Boolean, testTag: Str
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DueRow(due: String?, canWrite: Boolean, actions: TaskActions) {
+private fun DueRow(due: String?, overdue: Boolean, canWrite: Boolean, actions: TaskActions) {
     var picking by remember { mutableStateOf(false) }
-    ListRow(
-        stringResource(R.string.projects_dueDate),
-        supporting = dayText(due) ?: stringResource(R.string.projects_addDueDate),
-        onClick = if (canWrite) ({ picking = true }) else null,
+    val label = stringResource(R.string.projects_dueDate)
+    // Red only once it is past; TalkBack hears "Overdue" before the date.
+    PropertyChip(
+        label = if (overdue) stringResource(R.string.native_projects_dueOverdue, label) else label,
+        value = dayText(due) ?: stringResource(R.string.projects_addDueDate),
         testTag = ProjectTags.TASK_DUE,
-    )
+        tone = if (overdue) dangerColor() else null,
+        onClick = if (canWrite) ({ picking = true }) else null,
+    ) { Icon(ProjectIcons.Event, contentDescription = null, modifier = Modifier.size(16.dp)) }
     if (picking) {
         val picker = rememberDatePickerState(initialSelectedDateMillis = due?.let { sh.liaison.core.projects.CivilDay.parse(it) }?.let { it.epochDay * 86_400_000L })
         LiaisonBottomSheet(onDismissRequest = { picking = false }) {
@@ -389,11 +442,11 @@ private fun DueRow(due: String?, canWrite: Boolean, actions: TaskActions) {
 @Composable
 private fun ReleaseRow(release: String?, canWrite: Boolean, actions: TaskActions) {
     var editing by remember { mutableStateOf(false) }
-    ListRow(
-        stringResource(R.string.projects_release_label),
-        supporting = release ?: stringResource(R.string.projects_release_add),
-        onClick = if (canWrite) ({ editing = true }) else null,
+    PropertyChip(
+        label = stringResource(R.string.projects_release_label),
+        value = release?.let { stringResource(R.string.projects_release_title, it) } ?: stringResource(R.string.projects_release_add),
         testTag = ProjectTags.TASK_RELEASE,
+        onClick = if (canWrite) ({ editing = true }) else null,
     )
     if (editing) {
         var text by rememberSaveable { mutableStateOf(release.orEmpty()) }

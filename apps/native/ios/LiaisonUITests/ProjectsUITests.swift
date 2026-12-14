@@ -75,18 +75,37 @@ final class ProjectsUITests: XCTestCase {
         XCTAssertTrue(element(app, "task-card.APP-2").isHittable, "the first lane's work shows under the picker")
     }
 
-    /// At the accessibility text sizes the project's key takes its own line above the view picker:
-    /// squeezed beside it, a key such as "BACKLOG" broke mid-word ("BACK-LOG", S20 close walk).
+    /// At the accessibility text sizes the project's key takes its own line in the header, above
+    /// the "About" button: squeezed beside another control, a key such as "BACKLOG" broke mid-word
+    /// ("BACK-LOG", S20 close walk). The view picker is a menu in the bar.
     func testTheProjectKeyTakesItsOwnLineAtAccessibilitySizes() {
         // Opened by its link: at this text size Work's menu rows sit below the fold.
         let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
                           "-LiaisonStubOpen", "liaison://attention/projects/project/p-app"])
         let key = element(app, "project-key")
+        let about = element(app, "project-about")
         let picker = element(app, "project-layout")
         XCTAssertTrue(picker.waitForExistence(timeout: 10), "the board opens from its link")
         XCTAssertTrue(key.exists)
-        XCTAssertLessThanOrEqual(key.frame.maxY, picker.frame.minY + 1, "the key sits above the view picker, not beside it")
+        XCTAssertTrue(about.exists, "the description sits behind About")
+        XCTAssertLessThanOrEqual(key.frame.maxY, about.frame.minY + 1, "the key sits above About, not beside it")
         save("board-key-ax5-\(isPad ? "ipad" : "iphone")")
+    }
+
+    /// The view picker is a menu in the bar: List shows the task rows, Kanban the board again.
+    func testTheViewMenuSwitchesBetweenBoardAndList() {
+        let app = launch(["-LiaisonStubOpen", "liaison://attention/projects/project/p-app"])
+        let picker = element(app, "project-layout")
+        XCTAssertTrue(picker.waitForExistence(timeout: 10), "the board opens from its link")
+        picker.tap()
+        let list = app.buttons["List view"].firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: 5), "the menu offers List view")
+        list.tap()
+        XCTAssertTrue(element(app, "project-list").waitForExistence(timeout: 5), "the list shows")
+        XCTAssertTrue(element(app, "task-row.APP-1").exists)
+        picker.tap()
+        app.buttons["Kanban view"].firstMatch.tap()
+        XCTAssertTrue(element(app, "project-board").waitForExistence(timeout: 5), "the board again")
     }
 
     /// Whether every pixel of `image` is the same colour (within a small tolerance).

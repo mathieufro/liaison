@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -45,6 +46,30 @@ class ProjectsUiTest {
         compose.onNodeWithTag(ProjectTags.cardMenu("2")).performClick()
         compose.onNodeWithTag(ProjectTags.moveTo("up")).performClick()
         assertEquals(MoveTaskRequest(statusId = "todo", beforeTaskId = "1"), moves[1].second)
+    }
+
+    /** The view picker is a menu in the top bar: List and Board, the current one checked. */
+    @Test
+    fun theViewMenuPicksTheListOrTheBoard() {
+        val picked = mutableListOf<Boolean>()
+        val actions = ProjectActions({}, {}, {}, {}, { _, _ -> }, { _, _ -> }, { picked += it }, {}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {})
+        compose.setContent { LiaisonTheme(dynamicColor = false) { ProjectScreen(ProjectState(board = Loaded(Px.BOARD, loading = false), permissions = Px.ALL), emptyList(), false, actions) } }
+        compose.onNodeWithTag(ProjectTags.VIEW_TOGGLE).performClick()
+        compose.onNodeWithTag(ProjectTags.VIEW_LIST).performClick()
+        assertEquals(listOf(true), picked)
+        compose.onNodeWithTag(ProjectTags.VIEW_TOGGLE).performClick()
+        compose.onNodeWithTag(ProjectTags.VIEW_BOARD).performClick()
+        assertEquals("the board is already shown: nothing to switch", listOf(true), picked)
+    }
+
+    /** The description sits behind "About", on a sheet, not in the header. */
+    @Test
+    fun theDescriptionOpensFromAbout() {
+        compose.setContent { LiaisonTheme(dynamicColor = false) { ProjectScreen(ProjectState(board = Loaded(Px.BOARD, loading = false), permissions = Px.ALL), emptyList(), false, NO_PROJECT) } }
+        compose.onAllNodesWithText("The new storefront, shipped before the winter sale.", useUnmergedTree = true).assertCountEquals(0)
+        compose.onNodeWithTag(ProjectTags.ABOUT).performClick()
+        compose.onNodeWithTag(ProjectTags.ABOUT_SHEET).assertIsDisplayed()
+        compose.onNodeWithText("The new storefront, shipped before the winter sale.", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test

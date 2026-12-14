@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
+@preconcurrency import LiaisonCore
 import SwiftUI
 
 struct ProjectDestination: View {
@@ -28,6 +29,7 @@ struct ProjectScreen: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var confirmArchive = false
     @State private var lostReason = ""
+    @State private var showAbout = false
 
     var body: some View {
         content
@@ -53,6 +55,10 @@ struct ProjectScreen: View {
                     lostReason = ""
                 }
             }
+            .sheet(isPresented: $showAbout) {
+                if let project = model.project { ProjectAboutSheet(project: project) }
+            }
+            .onChange(of: model.layout) { _, _ in Haptics.play(.selection) }
             .addOnSlot("project:detail:panel")
             .accessibilityIdentifier("project-screen")
     }
@@ -87,30 +93,34 @@ struct ProjectScreen: View {
         }
     }
 
+    /// The compact header under the bar (Linear's project header): the icon and name live in the
+    /// bar; here the key, "About" when there is a description, the deal totals, the filters and
+    /// the add-on chips. At the accessibility text sizes the key takes its own line: beside
+    /// another control it broke mid-word ("BACK-LOG").
     private func header(_ project: ProjectDetail) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            // At the accessibility text sizes the key takes its own line: beside the view picker
-            // it broke mid-word ("BACK-LOG").
-            let keyAndLayout = typeSize.isAccessibilitySize
+            let keyLine = typeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 8))
-            keyAndLayout {
-                Text(project.key).font(.caption.monospaced()).foregroundStyle(.secondary)
+            keyLine {
+                Text(verbatim: project.key).font(.caption.monospaced()).foregroundStyle(.tertiary)
                     .accessibilityIdentifier("project-key")
-                if !model.isPipeline {
-                    Picker("native.projects.layout", selection: $model.layout) {
-                        Text("projects.kanbanView").tag(ProjectModel.Layout.board)
-                        Text("projects.listView").tag(ProjectModel.Layout.list)
-                    }
-                    .pickerStyle(.segmented)
-                    .fixedSize()
-                    .accessibilityIdentifier("project-layout")
+                if model.isPipeline, let deals = model.deals, !typeSize.isAccessibilitySize {
+                    Text(Self.dealLine(deals)).font(.footnote).foregroundStyle(.secondary)
                 }
                 if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+                if let description = project.description, !description.isEmpty {
+                    Button {
+                        showAbout = true
+                    } label: {
+                        Label("native.projects.about", systemImage: "info.circle").font(.subheadline)
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityIdentifier("project-about")
+                }
             }
-            if let description = project.description, !description.isEmpty {
-                Text(description).font(.footnote).foregroundStyle(.secondary).lineLimit(3)
+            if model.isPipeline, let deals = model.deals, typeSize.isAccessibilitySize {
+                Text(Self.dealLine(deals)).font(.footnote).foregroundStyle(.secondary)
             }
-            if model.isPipeline, let deals = model.deals { Text(Self.dealLine(deals)).font(.footnote).foregroundStyle(.secondary) }
             filterChips
             AddOnSlotChips(slot: "project:detail:panel", entityId: project.id)
         }
@@ -170,6 +180,19 @@ struct ProjectScreen: View {
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         if let project = model.project {
+            ToolbarItem(placement: .principal) {
+                // The project's colour and icon beside its name, as Linear's project header.
+                HStack(spacing: 8) {
+                    ProjectIcon(icon: project.icon, color: project.color, key: project.key, side: 24)
+                    Text(verbatim: project.name).font(.headline).lineLimit(1)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("project-title")
+            }
+            if !model.isPipeline {
+                ToolbarItem(placement: .topBarTrailing) { layoutMenu }
+            }
             if model.canEdit {
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink(value: AppDestination.newTask(projectId: project.id, statusId: nil, parentTaskId: nil)) {
@@ -181,6 +204,20 @@ struct ProjectScreen: View {
             }
             ToolbarItem(placement: .topBarTrailing) { actionsMenu(project) }
         }
+    }
+
+    /// Board or list, as a menu in the bar (Linear's display menu), not a segmented capsule.
+    private var layoutMenu: some View {
+        Menu {
+            Picker("native.projects.layout", selection: $model.layout) {
+                Label("projects.kanbanView", systemImage: "rectangle.split.3x1").tag(ProjectModel.Layout.board)
+                Label("projects.listView", systemImage: "list.bullet").tag(ProjectModel.Layout.list)
+            }
+        } label: {
+            Label("native.projects.layout", systemImage: model.layout == .board ? "rectangle.split.3x1" : "list.bullet")
+        }
+        .accessibilityValue(Text(model.layout == .board ? "projects.kanbanView" : "projects.listView"))
+        .accessibilityIdentifier("project-layout")
     }
 
     private func actionsMenu(_ project: ProjectDetail) -> some View {
@@ -288,6 +325,70 @@ enum ProjectLinks {
     }
 }
 
+/// "About": the project's description, owner and key on a sheet, so the board keeps the screen.
+struct ProjectAboutSheet: View {
+    let project: ProjectDetail
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 12) {
+                        ProjectIcon(icon: project.icon, color: project.color, key: project.key)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: project.name).font(.title3.weight(.semibold))
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(verbatim: project.key).font(.caption.monospaced()).foregroundStyle(.tertiary)
+                        }
+                    }
+                    if let description = project.description, !description.isEmpty {
+                        Text((try? AttributedString(markdown: description, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(description))
+                            .font(.body)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("project-about-description")
+                    }
+                    if let owner = project.owner {
+                        HStack(spacing: 8) {
+                            Avatar(name: owner.name, seed: owner.id, baseSize: 24)
+                            Text(verbatim: owner.name).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                .padding(20)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .navigationTitle("native.projects.about")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("native.kit.done") { dismiss() } }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .accessibilityIdentifier("project-about-sheet")
+    }
+}
+
+/// A status's mark (Linear's status icons): a done status as a filled check, any other as a dot,
+/// in the status's own colour. Hidden from VoiceOver: the status's name is always beside it.
+struct StatusGlyph: View {
+    let status: ProjectStatus
+
+    var body: some View {
+        let tint = ProjectColors.color(status.color) ?? Color.secondary
+        Group {
+            if status.terminal {
+                Image(systemName: "checkmark.circle.fill").font(.footnote.weight(.semibold))
+            } else {
+                Image(systemName: "circle.fill").font(.system(size: 8))
+            }
+        }
+        .foregroundStyle(tint)
+        .accessibilityHidden(true)
+    }
+}
+
 // ---- board ---------------------------------------------------------------------------
 
 /// The board. Phone: one full-width lane per status, swiped sideways (paging). iPad: the
@@ -359,8 +460,11 @@ struct BoardView: View {
                         Button {
                             withAnimation(.snappy) { shown = lane.id }
                         } label: {
-                            Text(String(format: String(localized: "native.projects.laneCount"), ProjectStatusText.display(lane.status.label), "\(lane.tasks.count)"))
-                                .font(.subheadline.weight(selected ? .semibold : .regular))
+                            HStack(spacing: 6) {
+                                StatusGlyph(status: lane.status)
+                                Text(String(format: String(localized: "native.projects.laneCount"), ProjectStatusText.display(lane.status.label), "\(lane.tasks.count)"))
+                                    .font(.subheadline.weight(selected ? .semibold : .regular))
+                            }
                         }
                         .buttonStyle(.bordered)
                         .tint(selected ? LiaisonColor.accent : .secondary)
@@ -394,7 +498,7 @@ struct LaneView: View {
                 Section {
                     ForEach(lane.tasks) { task in
                         NavigationLink(value: AppDestination.task(projectId: task.projectId, taskId: task.id)) {
-                            TaskCard(task: task, showChecklist: model.project?.checklistOnCards ?? false)
+                            TaskCard(task: task, showChecklist: model.project?.checklistOnCards ?? false, done: lane.status.terminal)
                         }
                         .buttonStyle(.plain)
                         .contextMenu { MoveMenuItems(model: model, task: task) }
@@ -406,8 +510,11 @@ struct LaneView: View {
                             .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
                     }
                 } header: {
-                    HStack {
-                        Text(verbatim: ProjectStatusText.display(lane.status.label)).font(.headline)
+                    // The column's header (Linear): status mark, name, count.
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        StatusGlyph(status: lane.status)
+                        Text(verbatim: ProjectStatusText.display(lane.status.label)).font(.subheadline.weight(.semibold))
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(lane.tasks.count, format: .number).font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
                         Spacer(minLength: 0)
                     }
@@ -456,70 +563,123 @@ struct MoveMenuItems: View {
     }
 }
 
-/// A board card: key, title, "Release {release}", labels, checklist counter, due date.
+/// A board card (Linear's issue card): the key small and quiet, the title, release and labels as
+/// pills, then a footer with the priority glyph, the checklist counter, the due date (red only
+/// once it is past and the task is not done) and the assignee's avatar trailing.
 struct TaskCard: View {
     let task: TaskRow
     var showChecklist = false
+    /// The task sits in a done status: its due date never reads as overdue.
+    var done = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 if task.blocked {
-                    Circle().fill(.secondary).frame(width: 6, height: 6)
+                    Image(systemName: "nosign").font(.caption.weight(.semibold)).foregroundStyle(LiaisonColor.danger)
                         .accessibilityLabel(Text("projects.blocked"))
                 }
-                if let key = task.key { Text(key).font(.caption.monospaced()).foregroundStyle(.secondary) }
-                Spacer(minLength: 0)
-                if let assignee = task.assignee { Avatar(name: assignee.name, seed: assignee.id, baseSize: 22) }
+                if let key = task.key { Text(verbatim: key).font(.caption.monospaced()).foregroundStyle(.tertiary) }
             }
-            Text(task.title).font(.subheadline.weight(.medium)).foregroundStyle(.primary)
+            Text(task.title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
-            if let release = task.release {
-                Text(String(format: String(localized: "projects.release.title"), release))
-                    .font(.caption).foregroundStyle(.secondary)
+            if task.release != nil || !task.labels.isEmpty {
+                FlowLabels(labels: task.labels, release: task.release)
             }
-            if !task.labels.isEmpty {
-                FlowLabels(labels: task.labels)
-            }
-            HStack(spacing: 10) {
-                if showChecklist, let c = task.checklist, c.total > 0 {
-                    Label(String(format: String(localized: "projects.checklist.detail.complete"), "\(c.complete)", "\(c.total)"), systemImage: "checklist")
+            if hasFooter {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        footerItems
+                        Spacer(minLength: 0)
+                        avatar
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        footerItems
+                        avatar
+                    }
                 }
-                if let due = ProjectDates.day(task.dueDate) { Label(due, systemImage: "calendar") }
             }
-            .font(.caption).foregroundStyle(.secondary)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(LiaisonColor.cardBackground, in: RoundedRectangle(cornerRadius: LiaisonRadius.well, style: .continuous))
         .accessibilityElement(children: .combine)
     }
-}
 
-struct FlowLabels: View {
-    let labels: [TaskLabel]
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 4) { chips }
-            VStack(alignment: .leading, spacing: 4) { chips }
+    private var checklist: ChecklistSummary? {
+        guard showChecklist, let c = task.checklist, c.total > 0 else { return nil }
+        return c
+    }
+
+    private var hasFooter: Bool {
+        task.priority != .normal || checklist != nil || task.dueDate != nil || task.assignee != nil
+    }
+
+    @ViewBuilder
+    private var footerItems: some View {
+        if task.priority != .normal { PriorityGlyph(priority: task.priority) }
+        if let c = checklist {
+            Label(String(format: String(localized: "projects.checklist.detail.complete"), "\(c.complete)", "\(c.total)"), systemImage: "checklist")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        if let due = ProjectDates.day(task.dueDate) {
+            DueChip(text: due, overdue: ProjectDates.isOverdue(task.dueDate, done: done))
         }
     }
 
     @ViewBuilder
-    private var chips: some View {
-        ForEach(labels) { label in
-            Text(String(format: String(localized: "projects.labels.chip"), label.groupName, label.valueName))
-                .font(.caption2)
-                .padding(.horizontal, 6).padding(.vertical, 2)
-                .background(LiaisonColor.wellBackground, in: Capsule())
+    private var avatar: some View {
+        if let assignee = task.assignee { Avatar(name: assignee.name, seed: assignee.id, baseSize: 20) }
+    }
+}
+
+/// A priority as the web's glyph (high orange, urgent red, low and normal neutral); VoiceOver
+/// reads "Priority: High".
+struct PriorityGlyph: View {
+    let priority: TaskPriority
+
+    var body: some View {
+        Text(verbatim: BrandColours.shared.TICKET_PRIORITY_GLYPH[priority.rawValue] ?? "-")
+            .font(.caption.weight(.bold))
+            .foregroundStyle(LiaisonColor.ticketPriority(priority.rawValue) ?? Color.secondary)
+            .accessibilityLabel(Text(String(format: String(localized: "native.projects.priorityValue"), priority.label)))
+    }
+}
+
+/// A due date as a pill: neutral, red only once it is past (D33); VoiceOver says "Overdue".
+struct DueChip: View {
+    let text: String
+    let overdue: Bool
+
+    var body: some View {
+        Pill(text: text, tone: overdue ? LiaisonColor.danger : nil)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(overdue ? String(format: String(localized: "native.projects.dueOverdue"), text) : text))
+    }
+}
+
+/// A task's release and label values as pills that wrap onto the next line.
+struct FlowLabels: View {
+    let labels: [TaskLabel]
+    var release: String? = nil
+
+    var body: some View {
+        WrapLayout(spacing: 4, lineSpacing: 4) {
+            if let release {
+                Pill(text: String(format: String(localized: "projects.release.title"), release))
+            }
+            ForEach(labels) { label in
+                Pill(text: String(format: String(localized: "projects.labels.chip"), label.groupName, label.valueName))
+            }
         }
     }
 }
 
 // ---- list ----------------------------------------------------------------------------
 
-/// The list view: a tree with subtasks, blocked dot, key, title, due date and the status pill.
+/// The list view: a tree with subtasks, each row as Linear's: status mark, key, title, then the
+/// due date and the assignee; blocked shows its mark.
 struct TaskTreeList: View {
     let model: ProjectModel
 
@@ -527,15 +687,8 @@ struct TaskTreeList: View {
         List {
             ForEach(model.treeRows) { task in
                 NavigationLink(value: AppDestination.task(projectId: task.projectId, taskId: task.id)) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        if task.blocked { Circle().fill(.secondary).frame(width: 6, height: 6) }
-                        if let key = task.key { Text(key).font(.caption.monospaced()).foregroundStyle(.secondary) }
-                        Text(task.title).fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 4)
-                        if let label = model.statusLabel(task.statusId) { Pill(text: ProjectStatusText.display(label)) }
-                    }
-                    .padding(.leading, CGFloat(min(task.depth, 4)) * 16)
-                    .accessibilityElement(children: .combine)
+                    TaskListRow(task: task, status: model.project?.statuses.first { $0.id == task.statusId })
+                        .padding(.leading, CGFloat(min(task.depth, 4)) * 16)
                 }
                 .contextMenu { MoveMenuItems(model: model, task: task) }
                 .accessibilityIdentifier("task-row.\(task.key ?? task.id)")
@@ -548,6 +701,38 @@ struct TaskTreeList: View {
             }
         }
         .accessibilityIdentifier("project-list")
+    }
+}
+
+struct TaskListRow: View {
+    let task: TaskRow
+    let status: ProjectStatus?
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            if let status { StatusGlyph(status: status) }
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    if task.blocked {
+                        Image(systemName: "nosign").font(.caption.weight(.semibold)).foregroundStyle(LiaisonColor.danger)
+                            .accessibilityLabel(Text("projects.blocked"))
+                    }
+                    if let key = task.key { Text(verbatim: key).font(.caption.monospaced()).foregroundStyle(.tertiary) }
+                    if let status { Text(verbatim: ProjectStatusText.display(status.label)).font(.caption).foregroundStyle(.secondary) }
+                }
+                Text(task.title).font(.body).fixedSize(horizontal: false, vertical: true)
+                if task.priority != .normal || task.dueDate != nil || task.assignee != nil {
+                    HStack(spacing: 8) {
+                        if task.priority != .normal { PriorityGlyph(priority: task.priority) }
+                        if let due = ProjectDates.day(task.dueDate) {
+                            DueChip(text: due, overdue: ProjectDates.isOverdue(task.dueDate, done: status?.terminal ?? false))
+                        }
+                        if let assignee = task.assignee { Avatar(name: assignee.name, seed: assignee.id, baseSize: 20) }
+                    }
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

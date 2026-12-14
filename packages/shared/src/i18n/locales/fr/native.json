@@ -780,7 +780,12 @@
     "offlineRead": "Vous êtes hors ligne, et ceci n'est pas encore enregistré sur cet appareil.",
     "taskActions": "Actions de la tâche",
     "undoFailed": "Impossible d'annuler le déplacement. Rien n'a été modifié.",
-    "involvedCapped": "Affichage des {{n}} premières"
+    "involvedCapped": "Affichage des {{n}} premières",
+    "about": "À propos",
+    "descriptionTitle": "Description",
+    "discussionTitle": "Discussion",
+    "dueOverdue": "En retard, {{date}}",
+    "priorityValue": "Priorité : {{level}}"
   },
   "appHost": {
     "loadFailedTitle": "Cette app ne s'est pas ouverte",

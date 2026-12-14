@@ -1,0 +1,9 @@
+{
+  "key": {
+    "native.projects.about": "À propos",
+    "native.projects.descriptionTitle": "Description",
+    "native.projects.discussionTitle": "Discussion",
+    "native.projects.dueOverdue": "En retard, {{date}}",
+    "native.projects.priorityValue": "Priorité : {{level}}"
+  }
+}
