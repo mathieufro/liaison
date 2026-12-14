@@ -111,6 +111,8 @@ fun rowTime(instant: Instant, zone: ZoneId, today: LocalDate, locale: Locale = L
             RelativeDateTimeFormatter.Style.LONG,
             android.icu.text.DisplayContext.CAPITALIZATION_FOR_STANDALONE,
         ).format(RelativeDateTimeFormatter.Direction.LAST, RelativeDateTimeFormatter.AbsoluteUnit.DAY)
+            // Some ICU builds ignore the standalone capitalisation context: a row starts with a capital.
+            .replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
         day.isAfter(today.minusDays(7)) -> at.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, locale)
         else -> absoluteTime(instant, zone, today, locale, withTime = false)
     }
