@@ -108,7 +108,12 @@ function sseCalls(host: string, calls: Call[]): Response {
           index: 0,
           delta: {
             tool_calls: [
-              { index: i, id: `call_${i}`, type: "function", function: { name: c.name, arguments: c.arguments.slice(0, half) } },
+              {
+                index: i,
+                id: `call_${i}`,
+                type: "function",
+                function: { name: c.name, arguments: c.arguments.slice(0, half) },
+              },
             ],
           },
         },
@@ -117,7 +122,10 @@ function sseCalls(host: string, calls: Call[]): Response {
     body += chunk({
       provider: host,
       choices: [
-        { index: 0, delta: { tool_calls: [{ index: i, function: { arguments: c.arguments.slice(half) } }] } },
+        {
+          index: 0,
+          delta: { tool_calls: [{ index: i, function: { arguments: c.arguments.slice(half) } }] },
+        },
       ],
     })
   })
@@ -161,7 +169,8 @@ afterEach(() => {
 describe("reading a response's tool calls", () => {
   it("assembles streamed calls from their deltas, and reads a JSON body", () => {
     const c = new ToolCallCollector()
-    const res = 'data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"name":"a","arguments":"{\\"x\\""}}]}}]}\n\n' +
+    const res =
+      'data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"name":"a","arguments":"{\\"x\\""}}]}}]}\n\n' +
       'data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":":1}"}}]}}]}\n\ndata: [DONE]\n\n'
     // Split mid-line: a piece boundary never loses a line.
     c.pushStream(res.slice(0, 50))
@@ -180,7 +189,9 @@ describe("reading a response's tool calls", () => {
   it("an empty-argument call: an entry call with no tool or no arguments, or a bare call to a tool that requires some", () => {
     const required = requiredParamsByTool({ tools: TOOLS })
     expect(required.get("tickets__get")).toEqual(["id"])
-    expect(isEmptyArgumentCall(callTool({ name: "mail__search", arguments: {} }), required)).toBe(true)
+    expect(isEmptyArgumentCall(callTool({ name: "mail__search", arguments: {} }), required)).toBe(
+      true,
+    )
     expect(isEmptyArgumentCall(callTool({ name: "mail__search" }), required)).toBe(true)
     expect(isEmptyArgumentCall(callTool({ arguments: {} }), required)).toBe(true)
     expect(isEmptyArgumentCall({ name: "kernel__call_tool", arguments: "" }, required)).toBe(true)
@@ -188,9 +199,13 @@ describe("reading a response's tool calls", () => {
     expect(
       isEmptyArgumentCall(callTool({ name: "mail__search", arguments: { q: "x" } }), required),
     ).toBe(false)
-    expect(isEmptyArgumentCall({ name: "tickets__get", arguments: '{"id":"t"}' }, required)).toBe(false)
+    expect(isEmptyArgumentCall({ name: "tickets__get", arguments: '{"id":"t"}' }, required)).toBe(
+      false,
+    )
     // A tool that takes none.
-    expect(isEmptyArgumentCall({ name: "kernel__setup_state", arguments: "{}" }, required)).toBe(false)
+    expect(isEmptyArgumentCall({ name: "kernel__setup_state", arguments: "{}" }, required)).toBe(
+      false,
+    )
     // Malformed arguments are another fault.
     expect(isEmptyArgumentCall({ name: "tickets__get", arguments: "{" }, required)).toBe(false)
   })
@@ -243,7 +258,11 @@ describe("a pinned host that loses tool arguments", () => {
     expect(faults.cooled.size).toBe(0)
     await call(f)
     expect([...(faults.cooled.get(MODEL) ?? [])]).toEqual(["HostA"])
-    expect(warn.mock.calls.some((c) => (c[0] as { event?: string }).event === "provider_tool_arguments_lost")).toBe(true)
+    expect(
+      warn.mock.calls.some(
+        (c) => (c[0] as { event?: string }).event === "provider_tool_arguments_lost",
+      ),
+    ).toBe(true)
 
     // The next request leaves HostA and re-pins where it lands.
     const healthy = upstream("HostB", [callTool({ name: "mail__search", arguments: { q: "x" } })])
@@ -259,7 +278,11 @@ describe("a pinned host that loses tool arguments", () => {
     const switched = warn.mock.calls.find(
       (c) => (c[0] as { event?: string }).event === "provider_pin_switched",
     )
-    expect(switched?.[0]).toMatchObject({ from: "HostA", to: "HostB", reason: "empty_tool_arguments" })
+    expect(switched?.[0]).toMatchObject({
+      from: "HostA",
+      to: "HostB",
+      reason: "empty_tool_arguments",
+    })
   })
 
   it("another thread pinned there leaves it too, without burning its own turns", async () => {

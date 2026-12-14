@@ -9,8 +9,8 @@ import {
   renderIndexedToolsBlock,
   toolPurpose,
 } from "~/modules/agent/context/guide-notes"
-import { type RunContext, runContextStore } from "~/modules/agent/runtime/run-context"
 import { runAgentStream } from "~/modules/agent/runtime/agent-service"
+import { type RunContext, runContextStore } from "~/modules/agent/runtime/run-context"
 import { handleCallTool, lostArgumentsNote } from "~/modules/agent/tools/call-tool"
 import {
   CALL_TOOL_SDK_NAME,
@@ -322,6 +322,12 @@ describe("a tool loaded on speculation is listed by name until the model asks fo
 // A host can return a call through kernel__call_tool with its arguments gone
 // (`{"name": "mail__search", "arguments": {}}`). Run as it came, a search runs
 // unfiltered and its result reads as an answer.
+/** One step the mock model streams, as its constructor takes it. */
+type DoStream = NonNullable<
+  NonNullable<ConstructorParameters<typeof MockLanguageModelV4>[0]>["doStream"]
+>
+type Step = Extract<DoStream, readonly unknown[]>[number]
+
 describe("a call through the entry whose arguments were lost", () => {
   const USAGE = {
     inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
@@ -332,7 +338,7 @@ describe("a call through the entry whose arguments were lost", () => {
     finishReason: { unified, raw: unified },
     usage: USAGE,
   })
-  const callStep = (calls: Array<{ name: string; arguments: Record<string, unknown> }>) => ({
+  const callStep = (calls: Array<{ name: string; arguments: Record<string, unknown> }>): Step => ({
     stream: simulateReadableStream({
       chunks: [
         { type: "stream-start" as const, warnings: [] },
@@ -347,7 +353,7 @@ describe("a call through the entry whose arguments were lost", () => {
     }),
   })
   // A fresh stream per use: a stream is read once.
-  const textStep = () => ({
+  const textStep = (): Step => ({
     stream: simulateReadableStream({
       chunks: [
         { type: "stream-start" as const, warnings: [] },
@@ -359,7 +365,7 @@ describe("a call through the entry whose arguments were lost", () => {
     }),
   })
 
-  async function run(steps: Array<ReturnType<typeof callStep>>) {
+  async function run(steps: Array<Step>) {
     const ran: Array<{ tool: string; input: unknown }> = []
     const record = (name: string) => async (input: unknown) => {
       ran.push({ tool: name, input })
@@ -426,7 +432,9 @@ describe("a call through the entry whose arguments were lost", () => {
       'kernel__call_tool with {"name": "mail__read"',
     )
     expect(lostArgumentsNote("mail__read", { conversationId: "c1" }, params)).toBeNull()
-    expect(lostArgumentsNote("mail__listAccounts", {}, { type: "object", properties: {} })).toBeNull()
+    expect(
+      lostArgumentsNote("mail__listAccounts", {}, { type: "object", properties: {} }),
+    ).toBeNull()
 
     const tool = {
       description: "Read one conversation.",
