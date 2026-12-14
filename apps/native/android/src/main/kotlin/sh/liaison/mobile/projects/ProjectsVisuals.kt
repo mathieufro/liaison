@@ -110,7 +110,9 @@ internal fun ProjectBadge(icon: String?, color: String?, key: String, size: Dp =
         Modifier.size(size).background(tint.copy(alpha = 0.16f), RoundedCornerShape(size * 0.28f)).clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
-        Text(emoji ?: key.take(2), color = tint, fontSize = fontSize, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+        // The line height follows the glyph too: the inherited one scales with the text size and
+        // would no longer fit the fixed square at large text sizes.
+        Text(emoji ?: key.take(2), color = tint, fontSize = fontSize, lineHeight = fontSize, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
     }
 }
 
