@@ -197,6 +197,20 @@ class ApprovalsUiTest {
     }
 
     @Test
+    fun theToastIsAnUndoBarWhoseLongTitleStaysOneLineAndReachesTalkBackInFull() {
+        val long = "Reply publicly to @tourbusaudio about the travel case, the tripod mount and the dealer price list for next season"
+        val item = DecisionToastItem("approval:ap1", DecisionKind.APPROVAL, "ap1", DecisionVerb.DENY, DecisionLabel(long, steps = listOf("Draft", "Post")), DecisionPhase.QUEUED, 1_000_000L, 8_000)
+        compose.setContent { LiaisonTheme(dynamicColor = false) { DecisionToastsView(listOf(item), onUndo = {}, onUndoAll = {}, clock = { 1_000_000L }) } }
+        val title = compose.onNodeWithTag(AgentTags.toastAnnounce("approval:ap1")).fetchSemanticsNode()
+        val layout = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        title.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layout)
+        assertEquals("the title is one line on screen", 1, layout.single().lineCount)
+        val spoken = title.config[SemanticsProperties.ContentDescription].joinToString()
+        assertTrue("TalkBack hears the whole title: $spoken", spoken.contains(long))
+        assertTrue("and the steps: $spoken", spoken.contains("Draft") && spoken.contains("Post"))
+    }
+
+    @Test
     fun theToastCountsDownOnTheMonotonicClockWhateverTheWallClockDoes() {
         var mono = 50_000L
         val item = DecisionToastItem("approval:ap1", DecisionKind.APPROVAL, "ap1", DecisionVerb.APPROVE, DecisionLabel("Reply"), DecisionPhase.QUEUED, 1_000_000L, 8_000, monotonicAt = 50_000L)

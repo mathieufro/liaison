@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import SwiftUI
 
-/// The decision toast (ui:decision-toasts): one calm glass toast per decision ("Approving in
-/// 6s", a countdown bar, Undo), grouped when there are several ("3 decisions", Undo all,
+/// The decision toast (ui:decision-toasts): one calm glass undo bar per decision ("Approving in
+/// 6s" over the item's title, a countdown bar, Undo), grouped when there are several ("3 decisions", Undo all,
 /// Hide decisions). It sits in the bottom safe area of the screen, above the tab bar and
 /// never over a decide row (the list scrolls above it). The countdown reads the queue's own
 /// send time, so what it shows and when the decision goes never differ.
@@ -38,46 +38,54 @@ struct DecisionToastStack: View {
         if waiting > 0 { parts.append(L10n.t("kernel.decisionToast.waiting", "\(waiting)")) }
         if sending > 0 { parts.append(L10n.t("kernel.decisionToast.inProgress", "\(sending)")) }
         if done > 0 { parts.append(L10n.t("kernel.decisionToast.done", "\(done)")) }
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) { groupContent(parts, waiting: waiting) }
-            VStack(alignment: .leading, spacing: 6) { groupContent(parts, waiting: waiting) }
+        return HStack(spacing: 10) {
+            Text(verbatim: parts.joined(separator: " · "))
+                .font(.subheadline.weight(.medium))
+                .lineLimit(2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("decision-toast-summary")
+            if waiting > 0 {
+                Button("kernel.decisionToast.undoAll") { withAnimation(.snappy) { desk.undoAll() } }
+                    .buttonStyle(.glass)
+                    .frame(minHeight: 44)
+                    .fixedSize()
+                    .accessibilityIdentifier("decision-toast-undo-all")
+            }
+            Button(desk.toastsHidden ? "kernel.decisionToast.show" : "kernel.decisionToast.hide") {
+                withAnimation(.snappy) { desk.toastsHidden.toggle() }
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .frame(minHeight: 44)
+            .fixedSize()
+            .accessibilityIdentifier("decision-toast-toggle")
         }
-    }
-
-    @ViewBuilder private func groupContent(_ parts: [String], waiting: Int) -> some View {
-        Text(verbatim: parts.joined(separator: " · "))
-            .font(.subheadline.weight(.medium))
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityIdentifier("decision-toast-summary")
-        Spacer(minLength: 0)
-        if waiting > 0 {
-            Button("kernel.decisionToast.undoAll") { withAnimation(.snappy) { desk.undoAll() } }
-                .buttonStyle(.glass)
-                .frame(minHeight: 44)
-                .accessibilityIdentifier("decision-toast-undo-all")
-        }
-        Button(desk.toastsHidden ? "kernel.decisionToast.show" : "kernel.decisionToast.hide") {
-            withAnimation(.snappy) { desk.toastsHidden.toggle() }
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(.secondary)
-        .frame(minHeight: 44)
-        .accessibilityIdentifier("decision-toast-toggle")
     }
 }
 
-/// One decision: what it does to which item, the time left with a bar, Undo while it waits.
+/// One decision as an undo bar, like Mail's "Undo Send": what happens (with the seconds left)
+/// over the item's title on one line, Undo trailing, a thin countdown bar under it. The title
+/// is truncated on screen and read in full by VoiceOver, so the bar never grows into a slab.
 struct DecisionToastRowView: View {
     let row: DecisionToastRow
     let desk: AgentDesk
+
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.25)) { context in
             let left = max(0, row.sendsAt.timeIntervalSince(context.date))
             VStack(alignment: .leading, spacing: 6) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 10) { content(left: left) }
-                    VStack(alignment: .leading, spacing: 6) { content(left: left) }
+                HStack(alignment: .center, spacing: 12) {
+                    text(left: left)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if row.phase == .queued {
+                        Button("kernel.decisionToast.undo") { withAnimation(.snappy) { desk.undo(row) } }
+                            .buttonStyle(.glass)
+                            .frame(minHeight: 44)
+                            .fixedSize()
+                            .accessibilityIdentifier("decision-toast-undo-\(row.key)")
+                    }
                 }
                 if row.phase == .queued {
                     ProgressView(value: left, total: max(row.windowSeconds, 0.1))
@@ -91,32 +99,33 @@ struct DecisionToastRowView: View {
         .accessibilityIdentifier("decision-toast-row-\(row.key)")
     }
 
-    @ViewBuilder private func content(left: TimeInterval) -> some View {
+    private func text(left: TimeInterval) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(verbatim: row.statusText(left: left))
                 .font(.subheadline.weight(.semibold))
+                .monospacedDigit()
+                .lineLimit(1)
                 .accessibilityIdentifier("decision-toast-status-\(row.key)")
             if let title = row.title {
-                Text(verbatim: title)
+                Text(verbatim: stepsSuffix.map { "\(title) · \($0)" } ?? title)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if row.steps.count > 1 {
-                Text(verbatim: L10n.t("kernel.decisionToast.sequenceSteps", "\(row.steps.count)"))
-                    .font(.footnote).foregroundStyle(.secondary)
-                ForEach(Array(row.steps.enumerated()), id: \.offset) { index, step in
-                    Text(verbatim: L10n.numbered(index, step)).font(.caption).foregroundStyle(.secondary)
-                }
+                    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                    .accessibilityLabel(Text(verbatim: accessibleTitle(title)))
+                    .accessibilityIdentifier("decision-toast-title-\(row.key)")
             }
         }
-        Spacer(minLength: 0)
-        if row.phase == .queued {
-            Button("kernel.decisionToast.undo") { withAnimation(.snappy) { desk.undo(row) } }
-                .buttonStyle(.glass)
-                .frame(minHeight: 44)
-                .accessibilityIdentifier("decision-toast-undo-\(row.key)")
-        }
+    }
+
+    /// "3 steps" for a sequence; the steps themselves are read by VoiceOver, not drawn.
+    private var stepsSuffix: String? {
+        row.steps.count > 1 ? L10n.t("kernel.decisionToast.sequenceSteps", "\(row.steps.count)") : nil
+    }
+
+    private func accessibleTitle(_ title: String) -> String {
+        guard let stepsSuffix else { return title }
+        let steps = row.steps.enumerated().map { L10n.numbered($0.offset, $0.element) }
+        return ([title, stepsSuffix] + steps).joined(separator: ", ")
     }
 }
 
