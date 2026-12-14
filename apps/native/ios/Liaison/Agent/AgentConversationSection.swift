@@ -7,11 +7,13 @@ import SwiftUI
 struct AgentConversationSection: View {
     let model: AgentTurnsModel
     let desk: AgentDesk?
+    /// A chat with one agent draws its turns with no name line (the conversation names it once).
+    var style: MessageRow.ChatStyle = .log
     let agentName: (String?) -> String
 
     var body: some View {
         ForEach(model.live) { turn in
-            LiveAgentRow(turn: turn, agentName: agentName(turn.agentId), desk: desk)
+            LiveAgentRow(turn: turn, agentName: agentName(turn.agentId), desk: desk, style: style)
         }
     }
 }
@@ -22,9 +24,32 @@ struct LiveAgentRow: View {
     let turn: AgentTurn
     let agentName: String
     let desk: AgentDesk?
+    var style: MessageRow.ChatStyle = .log
     @ScaledMetric(relativeTo: .body) private var avatarSize: CGFloat = 34
 
+    @ViewBuilder
     var body: some View {
+        if style == .agentChat { answer } else { logRow }
+    }
+
+    /// In a chat with one agent: the answer full width, laid out as the landed answer row is.
+    /// VoiceOver still hears who writes it.
+    private var answer: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Color.clear
+                .frame(maxWidth: .infinity, minHeight: 1, maxHeight: 1)
+                .accessibilityElement()
+                .accessibilityLabel(Text(verbatim: LiaisonStrings.agentAvatarLabel(agentName)))
+                .accessibilityIdentifier("agent-turn-\(turn.id).author")
+            AgentTurnView(turn: turn, agentName: agentName, desk: desk, showsHeader: false)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 2)
+    }
+
+    private var logRow: some View {
         HStack(alignment: .top, spacing: 10) {
             Avatar(name: agentName, isAgent: true, baseSize: 34)
                 .frame(width: avatarSize)

@@ -5,7 +5,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -226,8 +228,10 @@ fun MarkdownText(text: String, modifier: Modifier = Modifier) {
     val blocks = remember(text) { parser.update(text) }
     val codeBg = MaterialTheme.colorScheme.surfaceContainer
     val link = MaterialTheme.colorScheme.primary
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (b in blocks) {
+    Column(modifier) {
+        blocks.forEachIndexed { i, b ->
+            // 8 between the items of one list, 12 between paragraphs and other blocks.
+            if (i > 0) Spacer(Modifier.height(if (b is MdBlock.Bullet && blocks[i - 1] is MdBlock.Bullet) 8.dp else 12.dp))
             when (b) {
                 is MdBlock.Paragraph -> Text(Md.inline(b.text, codeBg, link), style = MaterialTheme.typography.bodyLarge)
                 is MdBlock.Heading -> Text(

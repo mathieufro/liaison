@@ -70,6 +70,8 @@ struct ThreadScreen: View {
     @Environment(\.scenePhase) private var scenePhase
 
     private var isReplies: Bool { model.rootId != nil }
+    /// A chat with one agent reads like a chat: the person's turns as bubbles, the agent's as answers.
+    private var chatStyle: MessageRow.ChatStyle { model.chatAgent != nil ? .agentChat : .log }
 
     var body: some View {
         messageList
@@ -133,6 +135,10 @@ struct ThreadScreen: View {
     private var messageList: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
+                // The agent a chat is with, once at the top (its answers carry no name).
+                if let agent = model.chatAgent, !isReplies, !model.hasOlder {
+                    AgentChatHeader(agent: agent)
+                }
                 if let root = model.root {
                     row(root, grouped: false, showsReplies: false)
                     Divider().padding(.vertical, 8).accessibilityHidden(true)
@@ -150,7 +156,7 @@ struct ThreadScreen: View {
                 }
                 ForEach(model.timeline) { item in
                     switch item {
-                    case .day(let day): DaySeparator(day: day).id(item.id)
+                    case .day(let day): DaySeparator(day: day, quiet: chatStyle == .agentChat).id(item.id)
                     case .message(let message, let grouped):
                         row(message, grouped: grouped, showsReplies: !isReplies).id(item.id)
                             .hitchStall()
@@ -163,7 +169,7 @@ struct ThreadScreen: View {
             // outside the lazy stack, so their changing heights never re-estimate its rows.
             if let turns = model.agentTurns {
                 VStack(alignment: .leading, spacing: 0) {
-                    AgentConversationSection(model: turns, desk: app.desk) { agentName($0) }
+                    AgentConversationSection(model: turns, desk: app.desk, style: chatStyle) { agentName($0) }
                 }
             }
             Color.clear.frame(height: 4).id("bottom")
@@ -223,7 +229,7 @@ struct ThreadScreen: View {
                 onOpenFile: { previewURL = $0 },
                 turn: turns.persistedTurn(
                     id: message.id, agentId: message.agentId, content: message.content, metadataJSON: message.metadataJSON),
-                desk: app.desk)
+                desk: app.desk, style: chatStyle)
         } else if !message.isDeleted, let card = CallCards.shared.cardOfJson(metadataJson: message.metadataJSON) {
             // A call's card (ui:call-card): status, people, and the documents for its members.
             CallCardRow(meta: card, me: model.me) { id in
@@ -253,7 +259,8 @@ struct ThreadScreen: View {
             onActions: { if !message.isDeleted && !message.pending { actionsFor = message } },
             onReactions: { reactionsFor = message },
             onReplies: { openReplies(message) },
-            onOpenFile: { previewURL = $0 })
+            onOpenFile: { previewURL = $0 },
+            style: chatStyle)
     }
 
     private func positionAtNewest() async {

@@ -75,6 +75,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import java.time.ZoneId
 import kotlinx.coroutines.delay
@@ -383,6 +388,9 @@ private fun MessageList(
     val scope = rememberCoroutineScope()
     val rootId = state.root?.item?.id
     val liveTurns = if (threadId == null) emptyList() else rememberLiveTurns(threadId).filter { it.stream.replyRootId == rootId }
+    val style = ChatLogic.chatStyle(state.header)
+    val agentChat = style == ChatStyle.AgentChat
+    val agentName = (state.header?.name as? ConversationName.Agent)?.let { conversationName(it) }
     // "New activity below": a message arrived while the user reads older ones.
     var seenNewest by remember { mutableStateOf(rows.firstOrNull()?.key) }
     val newest = rows.firstOrNull()?.key
@@ -421,12 +429,23 @@ private fun MessageList(
             for (live in liveTurns.asReversed()) {
                 item(key = liveTurnKey(threadId.orEmpty(), live), contentType = "liveTurn") {
                     val raw = live.agentId?.let { state.agentNames[it] }?.takeIf { it.isNotBlank() }
-                    LiveTurn(threadId.orEmpty(), live, raw?.let { agentDisplayName(it) }, Modifier.padding(start = 12.dp, end = 16.dp, top = 10.dp))
+                    val name = raw?.let { agentDisplayName(it) }
+                    if (agentChat) {
+                        // A chat with one agent: its answer streams with no name line; TalkBack still says who writes.
+                        val spoken = name ?: stringResource(R.string.kernel_agent)
+                        LiveTurn(
+                            threadId.orEmpty(), live, name,
+                            Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).semantics { text = AnnotatedString(spoken) },
+                            showHeader = false,
+                        )
+                    } else {
+                        LiveTurn(threadId.orEmpty(), live, name, Modifier.padding(start = 12.dp, end = 16.dp, top = 10.dp))
+                    }
                 }
             }
             items(rows, key = { it.key }, contentType = { it::class }) { row ->
                 when (row) {
-                    is ChatLogic.TimelineItem.Day -> DaySeparator(row)
+                    is ChatLogic.TimelineItem.Day -> DaySeparator(row, quiet = agentChat)
                     is ChatLogic.TimelineItem.Unread -> UnreadMarker(row.count)
                     is ChatLogic.TimelineItem.Message -> MessageRow(
                         message = row.message,
@@ -436,13 +455,14 @@ private fun MessageList(
                         onActions = onActions,
                         onReactions = onReactions,
                         showReplies = !replies,
+                        style = style,
                     )
                 }
             }
             state.root?.let { root ->
                 item(key = "root", contentType = "root") {
                     Column {
-                        MessageRow(root, grouped = false, editing = state.editingId == root.item.id, actions = actions, onActions = onActions, onReactions = onReactions, showReplies = false)
+                        MessageRow(root, grouped = false, editing = state.editingId == root.item.id, actions = actions, onActions = onActions, onReactions = onReactions, showReplies = false, style = style)
                         HorizontalDivider(Modifier.padding(vertical = 8.dp))
                     }
                 }
@@ -456,6 +476,10 @@ private fun MessageList(
                         modifier = Modifier.fillMaxWidth().padding(12.dp).testTag(ThreadTags.LOADING_OLDER),
                     )
                 }
+            }
+            // The agent a chat is with, once at the top of the conversation (its answers carry no name).
+            if (agentName != null && !replies && !state.hasOlder && !state.loadingOlder) {
+                item(key = "agentHeader", contentType = "agentHeader") { AgentChatHeader(agentName) }
             }
         }
         if (newBelow) {
@@ -478,7 +502,19 @@ private fun MessageList(
 private const val OLDER_PREFETCH = 5
 
 @Composable
-private fun DaySeparator(day: ChatLogic.TimelineItem.Day) {
+private fun DaySeparator(day: ChatLogic.TimelineItem.Day, quiet: Boolean = false) {
+    if (quiet) {
+        // A chat with an agent: a small centred date, no rules.
+        Text(
+            dayLabel(day.date),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp, start = 16.dp, end = 16.dp)
+                .semantics { heading() }.testTag(ThreadTags.day(day.date)),
+        )
+        return
+    }
     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 16.dp).testTag(ThreadTags.day(day.date)), verticalAlignment = Alignment.CenterVertically) {
         HorizontalDivider(Modifier.weight(1f))
         Text(
@@ -488,6 +524,23 @@ private fun DaySeparator(day: ChatLogic.TimelineItem.Day) {
             modifier = Modifier.padding(horizontal = 12.dp).semantics { heading() },
         )
         HorizontalDivider(Modifier.weight(1f))
+    }
+}
+
+/** The agent a chat is with: its identity avatar and name, once, at the top of the conversation. */
+@Composable
+private fun AgentChatHeader(name: String) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp)
+            .semantics(mergeDescendants = true) { heading() }
+            .testTag(ThreadTags.AGENT_HEADER),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Avatar(name.ifBlank { "?" }, kind = AvatarKind.Agent, size = 56.dp, testTag = "${ThreadTags.AGENT_HEADER}.avatar")
+        Text(name, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
     }
 }
 
@@ -505,7 +558,7 @@ private fun UnreadMarker(count: Int) {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MessageRow(
     message: ChatMessage,
@@ -515,6 +568,8 @@ fun MessageRow(
     onActions: (ChatMessage) -> Unit,
     onReactions: (ChatMessage) -> Unit,
     showReplies: Boolean,
+    /** How the conversation draws its turns (a chat with an agent: bubbles and answers). */
+    style: ChatStyle = ChatStyle.Log,
 ) {
     val m = message.item
     val deleted = ChatLogic.isDeleted(m)
@@ -526,6 +581,11 @@ fun MessageRow(
             onLongClick = { onActions(message) },
             onClickLabel = stringResource(R.string.native_conversation_moreActions),
         )
+    }
+    val layout = ChatLogic.rowLayout(m.authorType, style)
+    if (layout != RowLayout.Log) {
+        ChatTurnRow(message, layout, grouped, editing, name, clickable, actions, onReactions, showReplies)
+        return
     }
     Row(
         Modifier
@@ -546,47 +606,125 @@ fun MessageRow(
                     Text(clockTime(m.createdAt, LocalChatZone.current), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            val callCard = remember(m.metadata) { sh.liaison.mobile.calls.CallLogic.card(m.metadata) }
-            val callCards = sh.liaison.mobile.calls.LocalCallCards.current
-            when {
-                !deleted && callCard != null && callCards != null -> sh.liaison.mobile.calls.CallCard(callCard, callCards)
-                deleted -> Text(stringResource(R.string.kernel_messageDeleted), fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                editing -> EditField(m.id, m.content.orEmpty(), actions)
-                agent && m.metadata.carriesTurn() -> {
-                    // The landed reply keeps the turn it streamed: thinking, tools and their cards.
-                    AgentReply(m.id, m.content, JsonObject(m.metadata.orEmpty()), name, showHeader = false)
-                    for (a in m.attachments.sortedBy { it.ordinal }) AttachmentView(a, actions)
-                }
-                else -> {
-                    val content = m.content.orEmpty()
-                    if (content.isNotBlank() || m.editedAt != null) {
-                        val edited = if (m.editedAt != null) " " + stringResource(R.string.kernel_threadsUi_edited) else ""
-                        Text(messageText(content + edited), style = MaterialTheme.typography.bodyLarge)
-                    }
-                    for (a in m.attachments.sortedBy { it.ordinal }) AttachmentView(a, actions)
-                }
-            }
-            if (!deleted && m.reactions.isNotEmpty()) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (r in m.reactions) {
-                        val label = stringResource(R.string.kernel_threadsUi_reactWith, r.emoji) + ", " + r.count
-                        Surface(
-                            onClick = { onReactions(message) },
-                            shape = RoundedCornerShape(14.dp),
-                            color = if (r.reacted) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                            modifier = Modifier.testTag(ThreadTags.reaction(message.key, r.emoji)).semantics { contentDescription = label },
-                        ) {
-                            Text(r.emoji + " " + r.count, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelLarge)
+            MessageBody(message, name, editing, actions)
+            MessageExtras(message, showReplies, actions, onReactions)
+        }
+    }
+}
+
+/** Widest a person's bubble grows in a chat with an agent (of the row's width). */
+private const val BUBBLE_WIDTH = 0.8f
+
+/**
+ * A turn of a chat with one agent: the person's message as a tinted bubble at the end edge, the
+ * agent's answer as full-width text. Neither draws a name; TalkBack still says who wrote it.
+ */
+@Composable
+private fun ChatTurnRow(
+    message: ChatMessage,
+    layout: RowLayout,
+    grouped: Boolean,
+    editing: Boolean,
+    name: String,
+    clickable: Modifier,
+    actions: ConversationActions,
+    onReactions: (ChatMessage) -> Unit,
+    showReplies: Boolean,
+) {
+    val m = message.item
+    val bubble = layout == RowLayout.UserBubble
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .then(clickable)
+            .alpha(if (message.state == SendState.SENDING) 0.6f else 1f)
+            .padding(start = 16.dp, end = 16.dp, top = if (grouped) 2.dp else 12.dp, bottom = 2.dp)
+            .semantics { text = AnnotatedString(name) }
+            .testTag(ThreadTags.message(message.key)),
+        horizontalAlignment = if (bubble) Alignment.End else Alignment.Start,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (bubble && !editing) {
+            val hasText = ChatLogic.isDeleted(m) || m.content.orEmpty().isNotBlank() || m.editedAt != null
+            if (hasText) {
+                Box(Modifier.fillMaxWidth(BUBBLE_WIDTH), contentAlignment = Alignment.TopEnd) {
+                    // A plain box, not a Surface: a Surface would take the row's tap for itself.
+                    Box(
+                        Modifier
+                            .clip(BubbleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer)
+                            .padding(horizontal = 14.dp, vertical = 9.dp)
+                            .testTag(ThreadTags.bubble(message.key)),
+                    ) {
+                        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onPrimaryContainer) {
+                            MessageBody(message, name, editing = false, actions = actions, files = false)
                         }
                     }
                 }
             }
-            if (showReplies && !deleted && m.replyCount > 0) {
-                val n = m.replyCount.toInt()
-                TextButton(onClick = { actions.onReplies(m.id) }, modifier = Modifier.testTag(ThreadTags.replies(message.key))) {
-                    Text(if (n == 1) stringResource(R.string.kernel_replyThreads_replyCountOne) else stringResource(R.string.kernel_replyThreads_replyCountMany, n.toString()))
+            for (a in m.attachments.sortedBy { it.ordinal }) AttachmentView(a, actions)
+        } else {
+            MessageBody(message, name, editing, actions)
+        }
+        MessageExtras(message, showReplies, actions, onReactions)
+    }
+}
+
+private val BubbleShape = RoundedCornerShape(18.dp)
+
+/** A message's content: a call card, "deleted", the edit field, an agent's turn, or its text and files. */
+@Composable
+private fun MessageBody(message: ChatMessage, name: String, editing: Boolean, actions: ConversationActions, files: Boolean = true) {
+    val m = message.item
+    val deleted = ChatLogic.isDeleted(m)
+    val agent = m.authorType == "agent"
+    val callCard = remember(m.metadata) { sh.liaison.mobile.calls.CallLogic.card(m.metadata) }
+    val callCards = sh.liaison.mobile.calls.LocalCallCards.current
+    when {
+        !deleted && callCard != null && callCards != null -> sh.liaison.mobile.calls.CallCard(callCard, callCards)
+        deleted -> Text(stringResource(R.string.kernel_messageDeleted), fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        editing -> EditField(m.id, m.content.orEmpty(), actions)
+        agent && m.metadata.carriesTurn() -> {
+            // The landed reply keeps the turn it streamed: thinking, tools and their cards.
+            AgentReply(m.id, m.content, JsonObject(m.metadata.orEmpty()), name, showHeader = false)
+            if (files) for (a in m.attachments.sortedBy { it.ordinal }) AttachmentView(a, actions)
+        }
+        else -> {
+            val content = m.content.orEmpty()
+            if (content.isNotBlank() || m.editedAt != null) {
+                val edited = if (m.editedAt != null) " " + stringResource(R.string.kernel_threadsUi_edited) else ""
+                Text(messageText(content + edited), style = MaterialTheme.typography.bodyLarge)
+            }
+            if (files) for (a in m.attachments.sortedBy { it.ordinal }) AttachmentView(a, actions)
+        }
+    }
+}
+
+/** A message's reactions and its replies link. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MessageExtras(message: ChatMessage, showReplies: Boolean, actions: ConversationActions, onReactions: (ChatMessage) -> Unit) {
+    val m = message.item
+    val deleted = ChatLogic.isDeleted(m)
+    if (!deleted && m.reactions.isNotEmpty()) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (r in m.reactions) {
+                val label = stringResource(R.string.kernel_threadsUi_reactWith, r.emoji) + ", " + r.count
+                Surface(
+                    onClick = { onReactions(message) },
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (r.reacted) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.testTag(ThreadTags.reaction(message.key, r.emoji)).semantics { contentDescription = label },
+                ) {
+                    Text(r.emoji + " " + r.count, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelLarge)
                 }
             }
+        }
+    }
+    if (showReplies && !deleted && m.replyCount > 0) {
+        val n = m.replyCount.toInt()
+        TextButton(onClick = { actions.onReplies(m.id) }, modifier = Modifier.testTag(ThreadTags.replies(message.key))) {
+            Text(if (n == 1) stringResource(R.string.kernel_replyThreads_replyCountOne) else stringResource(R.string.kernel_replyThreads_replyCountMany, n.toString()))
         }
     }
 }
