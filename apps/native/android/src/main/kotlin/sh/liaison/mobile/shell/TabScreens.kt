@@ -8,9 +8,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -31,8 +32,14 @@ import sh.liaison.mobile.designsystem.OfflineBanner
 import sh.liaison.mobile.ui.AppIcons
 import sh.liaison.mobile.ui.AppTags
 
-/** A tab's root screen: a large collapsing title, the offline line, the content. */
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * A tab's root screen: a medium collapsing title, the offline line, the content.
+ *
+ * The root bar is M3 Expressive's medium flexible bar: a headline that folds into the small bar
+ * as the content scrolls, so the band above the first row is short at rest and gone once scrolled.
+ * A pushed page (with [onBack]) keeps the small bar.
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun TabPage(
     title: String,
@@ -44,13 +51,13 @@ fun TabPage(
 ) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
-        // Only the large bar collapses with the content. A pushed page's small bar has no scroll
+        // Only the root bar collapses with the content. A pushed page's small bar has no scroll
         // behaviour, so its state never learns a height limit: wired anyway, the connection took
         // every drag for the bar and the page's list never scrolled (walk finding P8-F8, You > Apps).
         modifier = (if (onBack == null) Modifier.nestedScroll(scroll.nestedScrollConnection) else Modifier).testTag(testTag),
         topBar = {
             if (onBack == null) {
-                LargeTopAppBar(title = { Text(title) }, actions = actions, scrollBehavior = scroll)
+                MediumFlexibleTopAppBar(title = { Text(title) }, actions = actions, scrollBehavior = scroll)
             } else {
                 TopAppBar(
                     title = { Text(title) },

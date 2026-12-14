@@ -214,7 +214,8 @@ private fun MailRowView(row: MailRow, state: MailListState, actions: MailListAct
                     sender,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = if (row.isRead) FontWeight.Normal else FontWeight.Bold,
-                    maxLines = 1,
+                    // Two lines, so a long name wraps at large text sizes instead of being cut.
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )

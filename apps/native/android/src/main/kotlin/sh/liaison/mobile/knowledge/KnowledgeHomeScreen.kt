@@ -214,12 +214,10 @@ private fun LazyListScope.homeItems(state: KnowledgeHomeState, search: SearchSta
                     OutlinedButton(onClick = actions.onImport, modifier = Modifier.testTag(KnowledgeTags.IMPORT)) { Text(stringResource(R.string.knowledge_notionImport_entry)) }
                 }
             }
-            OutlinedTextField(
-                value = search.query,
-                onValueChange = actions.onSearch,
-                label = { Text(stringResource(R.string.knowledge_searchKnowledgeAndSources)) },
-                leadingIcon = { Icon(AppIcons.Search, contentDescription = null) },
-                singleLine = true,
+            sh.liaison.mobile.designsystem.LiaisonSearchField(
+                query = search.query,
+                onQueryChange = actions.onSearch,
+                placeholder = stringResource(R.string.knowledge_searchKnowledgeAndSources),
                 modifier = Modifier.fillMaxWidth().testTag(KnowledgeTags.SEARCH),
             )
         }

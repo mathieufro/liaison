@@ -21,14 +21,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import sh.liaison.mobile.R
 
 /**
  * One row of a list (a thread, a ticket, a mail, a setting). Every line wraps:
  * at font scale 2.0 a long subject takes more lines, never an ellipsis.
- * Unread is a weight change and a small accent dot; a count is a quiet badge.
+ * The title is the scale's row title ([rowTitleStyle]): unread is a weight change and a small
+ * accent dot; a count is a quiet badge.
  * Urgency is the caller's sort order, never a colour here.
  */
 @Composable
@@ -49,10 +49,7 @@ fun ListRow(
         modifier = modifier.fillMaxWidth().then(clickModifier).testTag(testTag),
         overlineContent = overline?.let { { Text(it) } },
         headlineContent = {
-            Text(
-                title,
-                fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Normal,
-            )
+            Text(title, style = rowTitleStyle(unread))
         },
         supportingContent = supporting?.let { { Text(it) } },
         leadingContent = leading,
@@ -71,7 +68,7 @@ private fun RowTrailing(meta: String?, unread: Boolean, badgeCount: Int) {
         horizontalAlignment = androidx.compose.ui.Alignment.End,
     ) {
         if (meta != null) {
-            Text(meta, style = MaterialTheme.typography.labelMedium)
+            Text(meta, style = MaterialTheme.typography.labelSmall)
         }
         if (badgeCount > 0) {
             val label = pluralStringResource(R.plurals.native_kit_badgeCount, badgeCount, badgeCount)
