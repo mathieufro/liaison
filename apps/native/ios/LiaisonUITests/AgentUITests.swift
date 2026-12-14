@@ -121,6 +121,9 @@ final class AgentUITests: XCTestCase {
         reason.typeText("Not this week")
         el(app, "approval-a-2.denyConfirm").tap()
         XCTAssertTrue(waitFor(app, "decision-toast-status-approval:a-2").label.hasPrefix("Rejecting in"))
+        // An undo bar, not a slab: one status line, the title on one line, Undo beside them.
+        let bar = waitFor(app, "decision-toast")
+        XCTAssertLessThan(bar.frame.height, 140, "the undo bar stays a strip: \(bar.frame)")
         waitForDecision(app, "approval:a-2:deny")
     }
 
