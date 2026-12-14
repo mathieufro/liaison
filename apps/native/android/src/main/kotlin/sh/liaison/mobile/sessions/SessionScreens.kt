@@ -828,7 +828,7 @@ fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit
             if (onContacts != null && "contacts" !in hidden) {
                 ListRow(
                     title = stringResource(R.string.kernel_nav_contacts),
-                    leading = { Icon(AppIcons.Person, contentDescription = null) },
+                    leading = { sh.liaison.mobile.designsystem.AppGlyph("contacts", AppIcons.Person) },
                     onClick = onContacts,
                     testTag = WORK_CONTACTS,
                 )
@@ -836,7 +836,7 @@ fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit
             if (onTickets != null && "tickets" !in hidden) {
                 ListRow(
                     title = stringResource(R.string.kernel_ticketsTitle),
-                    leading = { Icon(sh.liaison.mobile.designsystem.LiaisonIcons.Inbox, contentDescription = null) },
+                    leading = { sh.liaison.mobile.designsystem.AppGlyph("tickets", sh.liaison.mobile.designsystem.LiaisonIcons.Inbox) },
                     onClick = onTickets,
                     testTag = WORK_TICKETS,
                 )
@@ -844,7 +844,7 @@ fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit
             if (onMail != null && "mail" !in hidden) {
                 ListRow(
                     title = stringResource(R.string.mail_mail2),
-                    leading = { Icon(AppIcons.Mail, contentDescription = null) },
+                    leading = { sh.liaison.mobile.designsystem.AppGlyph("mail", AppIcons.Mail) },
                     onClick = onMail,
                     testTag = sh.liaison.mobile.mail.MailTags.WORK_ROW,
                 )
@@ -852,21 +852,21 @@ fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit
             if (onCalendar != null && "calendar" !in hidden) {
                 ListRow(
                     title = stringResource(R.string.native_calendar_title),
-                    leading = { Icon(sh.liaison.mobile.calendar.CalendarIcons.Event, contentDescription = null) },
+                    leading = { sh.liaison.mobile.designsystem.AppGlyph("calendar", sh.liaison.mobile.calendar.CalendarIcons.Event) },
                     onClick = onCalendar,
                     testTag = WORK_CALENDAR,
                 )
             }
             if ("projects" !in hidden) ListRow(
                 title = stringResource(R.string.projects_projects),
-                leading = { Icon(AppIcons.Work, contentDescription = null) },
+                leading = { sh.liaison.mobile.designsystem.AppGlyph("projects", AppIcons.Work) },
                 onClick = onProjects,
                 testTag = sh.liaison.mobile.projects.ProjectTags.WORK_ROW,
             )
             if (onDashboards != null && "dashboards" !in hidden) {
                 ListRow(
                     title = stringResource(R.string.kernel_nav_dashboards),
-                    leading = { Icon(sh.liaison.mobile.dashboards.DashIcons.Chart, contentDescription = null) },
+                    leading = { sh.liaison.mobile.designsystem.AppGlyph("dashboards", sh.liaison.mobile.dashboards.DashIcons.Chart) },
                     onClick = onDashboards,
                     testTag = sh.liaison.mobile.dashboards.DashTags.WORK_ROW,
                 )
@@ -874,7 +874,7 @@ fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit
             if (onAgents != null && "agents" !in hidden) {
                 ListRow(
                     title = stringResource(R.string.kernel_nav_agents),
-                    leading = { Icon(P3Icons.Wand, contentDescription = null) },
+                    leading = { sh.liaison.mobile.designsystem.AppGlyph("agents", P3Icons.Wand) },
                     onClick = onAgents,
                     testTag = sh.liaison.mobile.agents.AgentTags.WORK_ROW,
                 )
@@ -882,14 +882,14 @@ fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit
             if (onKnowledge != null && "knowledge" !in hidden) {
                 ListRow(
                     title = stringResource(R.string.knowledge_knowledge),
-                    leading = { Icon(sh.liaison.mobile.shared.SharedIcons.Page, contentDescription = null) },
+                    leading = { sh.liaison.mobile.designsystem.AppGlyph("knowledge", sh.liaison.mobile.shared.SharedIcons.Page) },
                     onClick = onKnowledge,
                     testTag = sh.liaison.mobile.knowledge.KnowledgeTags.WORK_ROW,
                 )
             }
             if ("sessions" !in hidden) ListRow(
                 title = stringResource(R.string.kernel_nodeSessions_phone_back),
-                leading = { Icon(P3Icons.Computer, contentDescription = null) },
+                leading = { sh.liaison.mobile.designsystem.AppGlyph("sessions", P3Icons.Computer) },
                 onClick = onSessions,
                 testTag = WORK_SESSIONS,
             )
@@ -897,7 +897,7 @@ fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit
             if (onHelp != null) {
                 ListRow(
                     title = stringResource(R.string.kernel_help_title),
-                    leading = { Icon(sh.liaison.mobile.shared.SharedIcons.Page, contentDescription = null) },
+                    leading = { sh.liaison.mobile.designsystem.AppGlyph("help", sh.liaison.mobile.shared.SharedIcons.Page) },
                     onClick = onHelp,
                     testTag = sh.liaison.mobile.help.HelpTags.WORK_ROW,
                 )

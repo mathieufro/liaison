@@ -253,12 +253,13 @@ struct AgentDisc: View {
     var size: CGFloat = 40
 
     var body: some View {
-        let c = SwiftAgents.shared.color(agentId: agentId, stored: color.map { KotlinLong(value: $0) })
+        // The web's agent gradient for the slot (its stop colours from the shared core).
+        let c = LiaisonColor.agent(agentId, stored: color)
         Text(verbatim: initials)
             .font(.system(size: size * 0.38, weight: .semibold))
             .foregroundStyle(.white)
             .frame(width: size, height: size)
-            .background(Circle().fill(c.color))
+            .background(Circle().fill(LinearGradient(colors: [c.from, c.to], startPoint: .topLeading, endPoint: .bottomTrailing)))
             .accessibilityHidden(true)
     }
 

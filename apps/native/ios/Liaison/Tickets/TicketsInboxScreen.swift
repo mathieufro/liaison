@@ -368,7 +368,7 @@ struct TicketRowView: View {
     private var pills: some View {
         let items = TicketRowView.pills(for: row)
         if !items.isEmpty || row.assigneeName != nil {
-            FlowPills(items: items, assignee: row.assigneeName)
+            FlowPills(items: items, assignee: row.assigneeName, status: row.status)
         }
     }
 
@@ -391,6 +391,8 @@ struct TicketRowView: View {
 private struct FlowPills: View {
     let items: [String]
     let assignee: String?
+    /// The row's status, whose pill (the last item) carries the web's dot.
+    var status: String?
 
     var body: some View {
         WrapLayout(spacing: 6, lineSpacing: 4) { content }
@@ -398,8 +400,8 @@ private struct FlowPills: View {
 
     @ViewBuilder
     private var content: some View {
-        ForEach(items, id: \.self) { item in
-            TicketPill(text: item)
+        ForEach(Array(items.enumerated()), id: \.offset) { i, item in
+            TicketPill(text: item, dot: i == items.count - 1 ? LiaisonColor.ticketStatus(status) : nil)
         }
         if let assignee {
             Label(assignee, systemImage: "person.crop.circle")
@@ -409,17 +411,27 @@ private struct FlowPills: View {
     }
 }
 
+/// A ticket chip: its word on a quiet well, with the web's status dot or priority colour and
+/// glyph when it has one (the word always stays, so colour is never the only cue).
 struct TicketPill: View {
     let text: String
+    var dot: Color?
+    var tone: Color?
+    var glyph: String?
 
     var body: some View {
-        Text(text)
-            .font(.caption.weight(.medium))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(LiaisonColor.wellBackground, in: Capsule())
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
+        HStack(spacing: 5) {
+            if let dot { Circle().fill(dot).frame(width: 7, height: 7).accessibilityHidden(true) }
+            // The glyph is its own text, hidden from VoiceOver: the word is what is read and found.
+            if let glyph { Text(verbatim: glyph).accessibilityHidden(true) }
+            Text(verbatim: text)
+        }
+        .font(.caption.weight(.medium))
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .background(LiaisonColor.wellBackground, in: Capsule())
+        .foregroundStyle(tone ?? Color.secondary)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 

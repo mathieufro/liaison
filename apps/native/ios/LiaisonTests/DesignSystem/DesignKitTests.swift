@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import SwiftUI
 import XCTest
+@preconcurrency import LiaisonCore
 
 @testable import Liaison
 
@@ -219,6 +220,26 @@ final class DesignKitTests: XCTestCase {
             XCTAssertGreaterThan(
                 RenderHarness.distinctColors(result.image), 3, "the avatar disappears on the selection [\(scheme)]")
         }
+    }
+
+    /// D33: the colour roles come from the shared core (BrandColoursWebParityTest holds the core to
+    /// theme.css): status tones per theme, person discs by seed, app squares by app id.
+    func testColourRolesResolveToTheCoreValues() {
+        func hex(_ color: Color, _ style: UIUserInterfaceStyle) -> String {
+            let resolved = UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            resolved.getRed(&r, green: &g, blue: &b, alpha: &a)
+            return String(format: "#%02x%02x%02x", Int((r * 255).rounded()), Int((g * 255).rounded()), Int((b * 255).rounded()))
+        }
+        XCTAssertEqual(hex(LiaisonColor.success, .light), "#1f9d55")
+        XCTAssertEqual(hex(LiaisonColor.success, .dark), "#3dbf70")
+        XCTAssertEqual(hex(LiaisonColor.danger, .light), "#c93236")
+        XCTAssertEqual(hex(LiaisonColor.person("Claire Martin"), .light), BrandColours.shared.personAvatar(seed: "Claire Martin"))
+        XCTAssertEqual(hex(LiaisonColor.appSquare("tickets"), .dark), BrandColours.shared.appSquare(appId: "tickets"))
+        XCTAssertEqual(hex(LiaisonColor.ticketStatus("open")!, .light), "#059669")
+        XCTAssertEqual(hex(LiaisonColor.ticketStatus("open")!, .dark), "#34d399")
+        XCTAssertNil(LiaisonColor.ticketPriority("normal"), "a normal priority stays neutral")
+        XCTAssertNotNil(LiaisonColor.ticketPriority("urgent"))
     }
 
     func testAccentMatchesTheWebThemeTokens() {

@@ -20,10 +20,7 @@ struct WorkScreen: View {
                         model.select(.sessionsList, in: nil, on: .work)
                     } label: {
                         ListRow(id: "work-sessions", title: String(localized: "kernel.nodeSessions.phone.back")) {
-                            Image(systemName: "desktopcomputer")
-                                .font(.title3)
-                                .foregroundStyle(LiaisonColor.accent)
-                                .frame(width: 32)
+                            AppGlyph(appId: "sessions", systemImage: "desktopcomputer")
                         }
                     }
                     .buttonStyle(.plain)
@@ -33,10 +30,7 @@ struct WorkScreen: View {
                         model.select(.contactsList, in: nil, on: .work)
                     } label: {
                         ListRow(id: "work-contacts", title: String(localized: "contacts.contacts")) {
-                            Image(systemName: "person.2")
-                                .font(.title3)
-                                .foregroundStyle(LiaisonColor.accent)
-                                .frame(width: 32)
+                            AppGlyph(appId: "contacts", systemImage: "person.2")
                         }
                     }
                     .buttonStyle(.plain)
@@ -46,10 +40,7 @@ struct WorkScreen: View {
                         model.select(.ticketsInbox, in: nil, on: .work)
                     } label: {
                         ListRow(id: "work-tickets", title: String(localized: "native.tickets.title")) {
-                            Image(systemName: "tray.full")
-                                .font(.title3)
-                                .foregroundStyle(LiaisonColor.accent)
-                                .frame(width: 32)
+                            AppGlyph(appId: "tickets", systemImage: "tray.full")
                         }
                     }
                     .buttonStyle(.plain)
@@ -59,10 +50,7 @@ struct WorkScreen: View {
                         model.select(.mail, in: nil, on: .work)
                     } label: {
                         ListRow(id: "work-mail", title: String(localized: "kernel.nav.mail")) {
-                            Image(systemName: "envelope")
-                                .font(.title3)
-                                .foregroundStyle(LiaisonColor.accent)
-                                .frame(width: 32)
+                            AppGlyph(appId: "mail", systemImage: "envelope")
                         }
                     }
                     .buttonStyle(.plain)
@@ -72,10 +60,7 @@ struct WorkScreen: View {
                         model.select(.calendar, in: nil, on: .work)
                     } label: {
                         ListRow(id: "work-calendar", title: String(localized: "kernel.nav.calendar")) {
-                            Image(systemName: "calendar")
-                                .font(.title3)
-                                .foregroundStyle(LiaisonColor.accent)
-                                .frame(width: 32)
+                            AppGlyph(appId: "calendar", systemImage: "calendar")
                         }
                     }
                     .buttonStyle(.plain)
@@ -85,10 +70,7 @@ struct WorkScreen: View {
                         model.select(.projects, in: nil, on: .work)
                     } label: {
                         ListRow(id: "work-projects", title: String(localized: "projects.projects")) {
-                            Image(systemName: "square.grid.3x2")
-                                .font(.title3)
-                                .foregroundStyle(LiaisonColor.accent)
-                                .frame(width: 32)
+                            AppGlyph(appId: "projects", systemImage: "square.grid.3x2")
                         }
                     }
                     .buttonStyle(.plain)
@@ -98,10 +80,7 @@ struct WorkScreen: View {
                         model.select(.dashboards, in: nil, on: .work)
                     } label: {
                         ListRow(id: DashIds.workRow, title: String(localized: "kernel.nav.dashboards")) {
-                            Image(systemName: "chart.bar.xaxis")
-                                .font(.title3)
-                                .foregroundStyle(LiaisonColor.accent)
-                                .frame(width: 32)
+                            AppGlyph(appId: "dashboards", systemImage: "chart.bar.xaxis")
                         }
                     }
                     .buttonStyle(.plain)
@@ -111,10 +90,7 @@ struct WorkScreen: View {
                         model.select(.knowledgeHome, in: nil, on: .work)
                     } label: {
                         ListRow(id: "work.row.knowledge", title: String(localized: "knowledge.knowledge")) {
-                            Image(systemName: "books.vertical")
-                                .font(.title3)
-                                .foregroundStyle(LiaisonColor.accent)
-                                .frame(width: 32)
+                            AppGlyph(appId: "knowledge", systemImage: "books.vertical")
                         }
                     }
                     .buttonStyle(.plain)
@@ -124,10 +100,7 @@ struct WorkScreen: View {
                         model.select(.agent(handle: "self", tab: nil), in: nil, on: .work)
                     } label: {
                         ListRow(id: "work.row.agents", title: String(localized: "kernel.nav.agents")) {
-                            Image(systemName: "wand.and.stars")
-                                .font(.title3)
-                                .foregroundStyle(LiaisonColor.accent)
-                                .frame(width: 32)
+                            AppGlyph(appId: "agents", systemImage: "wand.and.stars")
                         }
                     }
                     .buttonStyle(.plain)
@@ -139,10 +112,7 @@ struct WorkScreen: View {
                     model.select(.help, in: nil, on: .work)
                 } label: {
                     ListRow(id: "work.row.help", title: String(localized: "kernel.help.title")) {
-                        Image(systemName: "book")
-                            .font(.title3)
-                            .foregroundStyle(LiaisonColor.accent)
-                            .frame(width: 32)
+                        AppGlyph(appId: "help", systemImage: "book")
                     }
                 }
                 .buttonStyle(.plain)
