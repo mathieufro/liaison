@@ -4,7 +4,12 @@ import { type RlsClient, sql } from "~/db"
 import { __privileged_db__ as db } from "~/db/connection"
 import { entityRegistry, viewRegistry } from "~/modules/apps/app-registries"
 import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
-import { externalEntitySnippet, resolveReferenceDisplay, tabEntity } from "./reference-display"
+import {
+  encryptedMailSnippet,
+  externalEntitySnippet,
+  resolveReferenceDisplay,
+  tabEntity,
+} from "./reference-display"
 
 const rlsDb = db as unknown as RlsClient
 
@@ -166,5 +171,26 @@ describe("resolveReferenceDisplay — registry-driven app entity labels", () => 
     // No registry entry → no per-app SQL → generic id fallback.
     expect(display.label).toContain("#abcdef12")
     expect(display.tabType).toBe("unregistered:widget")
+  })
+})
+
+describe("encryptedMailSnippet", () => {
+  test("an encrypted conversation names how its owner's agent reads it, and never its content", () => {
+    const id = "333824c7-0000-4000-8000-000000000001"
+    const snippet = encryptedMailSnippet("mail:conversation", "conversation", id)
+    expect(snippet).toContain(`[Entity: mail:conversation, id: ${id}]`)
+    expect(snippet).toContain(`mail__read with conversationId "${id}"`)
+    expect(snippet).toContain("their own agent can read it")
+    // The old wording read as a dead end to the owner's own agent.
+    expect(snippet).not.toContain("readable only by the mailbox owner")
+  })
+
+  test("a message points at its conversation, anything else at the mail tools", () => {
+    expect(encryptedMailSnippet("mail:message", "message", "m1")).toContain(
+      "call mail__read on its conversation",
+    )
+    expect(encryptedMailSnippet("mail:draft", "draft", "d1")).toContain(
+      "open it through the mail tools",
+    )
   })
 })
