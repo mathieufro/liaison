@@ -130,7 +130,8 @@ final class ColourTourUITests: XCTestCase {
             let row = element(app, "you.row.apps")
             for _ in 0..<6 where !(row.exists && row.isHittable) { app.swipeUp() }
             row.tap()
-            wait(app, "addons-index-app-parity-fixture", 15)
+            // The index itself: at AX5 a given app's section can sit below the fold of the lazy list.
+            wait(app, "addons-index", 15)
         }
     }
 }
