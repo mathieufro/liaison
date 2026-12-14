@@ -198,8 +198,34 @@ function asCount(v: unknown): number {
   return Number.isFinite(n) ? n : 0
 }
 
+/** How long a process reuses a model's cooldown list before reading it again. */
+const COOLING_CACHE_MS = 15_000
+
+/**
+ * `store` with its cooldown reads cached per model for `COOLING_CACHE_MS`
+ * (every chat request reads it); a cooldown set in this process applies at
+ * once, one set elsewhere within the cache window.
+ */
+export function withCachedCooling(store: ToolArgsFaultStore): ToolArgsFaultStore {
+  const cache = new Map<string, { at: number; hosts: string[] }>()
+  return {
+    count: (key, empty, total) => store.count(key, empty, total),
+    async cooling(model) {
+      const hit = cache.get(model)
+      if (hit && Date.now() - hit.at < COOLING_CACHE_MS) return hit.hosts
+      const hosts = await store.cooling(model)
+      cache.set(model, { at: Date.now(), hosts })
+      return hosts
+    },
+    async cool(model, host) {
+      await store.cool(model, host)
+      cache.delete(model)
+    },
+  }
+}
+
 /** The Redis store: a counter hash per thread, model and host; a cooldown hash per model. */
-export const redisToolArgsFaultStore: ToolArgsFaultStore = {
+const redisStore: ToolArgsFaultStore = {
   async count(key, empty, total) {
     const { redis } = await import("~/lib/redis")
     const res = await redis
@@ -228,3 +254,5 @@ export const redisToolArgsFaultStore: ToolArgsFaultStore = {
       .exec()
   },
 }
+
+export const redisToolArgsFaultStore: ToolArgsFaultStore = withCachedCooling(redisStore)
