@@ -128,7 +128,7 @@ private struct NewConversationForm: View {
     private func candidate(_ candidate: MentionCandidate) -> some View {
         Button { model.choose(candidate) } label: {
             HStack(spacing: 12) {
-                Avatar(name: DisplayName.of(candidate.label), isAgent: candidate.kind == .agent, baseSize: 34)
+                Avatar(name: DisplayName.of(candidate.label), isAgent: candidate.kind == .agent, seed: candidate.id, baseSize: 34)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: DisplayName.of(candidate.label)).foregroundStyle(.primary)
                     if let secondary = candidate.secondaryLabel {

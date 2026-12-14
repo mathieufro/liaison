@@ -152,6 +152,15 @@ internal fun displayTime(iso: String): String {
     return shortTime(iso, zone, LocalToday.current ?: java.time.LocalDate.now(zone))
 }
 
+/** A list row's time (chats, mail, tickets): see [rowTime]. "" when [iso] is not a date. */
+@Composable
+internal fun displayRowTime(iso: String): String {
+    val zone = LocalZone.current ?: java.time.ZoneId.systemDefault()
+    val now = LocalNow.current ?: LocalToday.current?.atTime(12, 0)?.atZone(zone)?.toInstant() ?: java.time.Instant.now()
+    val at = parseInstant(iso, zone) ?: return ""
+    return rowTime(at, zone, now.atZone(zone).toLocalDate(), androidx.compose.ui.platform.LocalConfiguration.current.locales[0])
+}
+
 /** A Home row's time, relative (P2W-2), through the shell's formatter. */
 @Composable
 internal fun displayRelativeTime(iso: String): String {

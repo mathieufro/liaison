@@ -81,7 +81,7 @@ fun CallCard(meta: CallCardMeta, host: CallCardHost, modifier: Modifier = Modifi
             }
             if (people.isNotEmpty()) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    for (p in people.take(6)) Avatar(p.name.ifBlank { "?" }, size = 24.dp, testTag = "${CallTags.CARD}.person.${p.id}")
+                    for (p in people.take(6)) Avatar(p.name.ifBlank { "?" }, size = 24.dp, seed = p.id, testTag = "${CallTags.CARD}.person.${p.id}")
                 }
             }
             val zone = LocalChatZone.current

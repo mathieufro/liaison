@@ -131,7 +131,7 @@ private struct ContactDetailBody: View {
     private func header(_ contact: ContactDetail) -> some View {
         Section {
             HStack(spacing: 14) {
-                Avatar(name: contact.name ?? contact.email ?? "?", baseSize: 52)
+                Avatar(name: contact.name ?? contact.email ?? "?", seed: contact.id, baseSize: 52)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(contact.name ?? contact.email ?? String(localized: "contacts.unnamedContact"))
                         .font(.title3.weight(.semibold))

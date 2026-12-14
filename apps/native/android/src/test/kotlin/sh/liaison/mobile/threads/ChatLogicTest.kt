@@ -57,6 +57,15 @@ class ChatLogicTest {
     }
 
     @Test
+    fun aDmRowsAvatarIsSeededByTheOtherPersonsIdOrTheAgentsIdAsOnTheWeb() {
+        val withClaire = thread(threadJson("d", null, listOf(me, claire)))
+        val claireId = ChatLogic.seats(withClaire).single { it.id != ME }.id
+        assertEquals(claireId, ChatLogic.avatarSeed(withClaire, ME))
+        assertEquals("ag1", ChatLogic.avatarSeed(thread(threadJson("a", null, listOf(me, agent("s1", "ag1", "Support")))), ME))
+        assertEquals(null, ChatLogic.avatarSeed(thread(threadJson("g", null, listOf(me, claire, tomas))), ME))
+    }
+
+    @Test
     fun aMentionSeatedAgentDoesNotMakeATwoPersonDmAGroup() {
         val dm = thread(threadJson("d", null, listOf(me, claire, agent("s1", "ag1", "Support", role = "guest"))))
         assertEquals(ConversationName.People(listOf("Claire")), ChatLogic.name(dm, ME))

@@ -57,7 +57,7 @@ struct MessageRow: View {
             if !showsHeader {
                 Color.clear.frame(width: avatarSize, height: 1)
             } else {
-                Avatar(name: DisplayName.of(message.authorName), isAgent: message.isAgent, baseSize: 34)
+                Avatar(name: DisplayName.of(message.authorName), isAgent: message.isAgent, seed: message.authorId, baseSize: 34)
                     .frame(width: avatarSize)
             }
             VStack(alignment: .leading, spacing: 4) {

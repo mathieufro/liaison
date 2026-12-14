@@ -89,7 +89,7 @@ fun MergeContactScreen(
             LazyColumn(Modifier.fillMaxSize()) {
                 items(candidates, key = { it.id }) { c ->
                     val n = contactName(c.name, c.email)
-                    ListRow(title = n, supporting = c.email, leading = { Avatar(n) }, onClick = { picked = c.id }, testTag = ContactsTags.mergeCandidate(c.id))
+                    ListRow(title = n, supporting = c.email, leading = { Avatar(n, seed = c.id) }, onClick = { picked = c.id }, testTag = ContactsTags.mergeCandidate(c.id))
                 }
             }
         } else {

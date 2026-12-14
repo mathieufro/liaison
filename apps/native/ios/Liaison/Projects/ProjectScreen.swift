@@ -470,7 +470,7 @@ struct TaskCard: View {
                 }
                 if let key = task.key { Text(key).font(.caption.monospaced()).foregroundStyle(.secondary) }
                 Spacer(minLength: 0)
-                if let assignee = task.assignee { Avatar(name: assignee.name, baseSize: 22) }
+                if let assignee = task.assignee { Avatar(name: assignee.name, seed: assignee.id, baseSize: 22) }
             }
             Text(task.title).font(.subheadline.weight(.medium)).foregroundStyle(.primary)
                 .multilineTextAlignment(.leading)
@@ -532,7 +532,7 @@ struct TaskTreeList: View {
                         if let key = task.key { Text(key).font(.caption.monospaced()).foregroundStyle(.secondary) }
                         Text(task.title).fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 4)
-                        if let label = model.statusLabel(task.statusId) { StatusPill(label: label) }
+                        if let label = model.statusLabel(task.statusId) { Pill(text: ProjectStatusText.display(label)) }
                     }
                     .padding(.leading, CGFloat(min(task.depth, 4)) * 16)
                     .accessibilityElement(children: .combine)

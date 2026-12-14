@@ -183,7 +183,7 @@ fun NewConversationScreen(
                         val n = localize(ChatLogic.name(t, me))
                         ListItem(
                             headlineContent = { Text(n) },
-                            leadingContent = { Avatar(n, kind = if (ChatLogic.soleAgent(t, me) != null) AvatarKind.Agent else AvatarKind.Person, size = 36.dp, testTag = "${ThreadTags.newConversation(t.id)}.avatar") },
+                            leadingContent = { Avatar(n, kind = if (ChatLogic.soleAgent(t, me) != null) AvatarKind.Agent else AvatarKind.Person, size = 36.dp, seed = ChatLogic.avatarSeed(t, me), testTag = "${ThreadTags.newConversation(t.id)}.avatar") },
                             modifier = Modifier.fillMaxWidth().combinedClickable(onClick = { onOpenExisting(t.id) }).testTag(ThreadTags.newConversation(t.id)),
                         )
                     }
@@ -227,7 +227,7 @@ private fun Suggestion(c: MentionCandidate, onPick: () -> Unit) {
     ListItem(
         headlineContent = { Text(label) },
         supportingContent = c.secondary?.let { s -> { Text(s) } },
-        leadingContent = { Avatar(label, kind = if (c.kind == "agent") AvatarKind.Agent else AvatarKind.Person, size = 36.dp, testTag = "${ThreadTags.newSuggestion(c.id)}.avatar") },
+        leadingContent = { Avatar(label, kind = if (c.kind == "agent") AvatarKind.Agent else AvatarKind.Person, size = 36.dp, seed = c.id, testTag = "${ThreadTags.newSuggestion(c.id)}.avatar") },
         modifier = Modifier.fillMaxWidth().combinedClickable(onClick = onPick).testTag(ThreadTags.newSuggestion(c.id)),
     )
 }

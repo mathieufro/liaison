@@ -28,7 +28,7 @@ struct CallCardRow: View {
                 HStack(spacing: 4) {
                     ForEach(view.peopleIds, id: \.self) { id in
                         let n = name(id)
-                        Avatar(name: n.isEmpty ? "?" : n, baseSize: 24)
+                        Avatar(name: n.isEmpty ? "?" : n, seed: id, baseSize: 24)
                             .accessibilityLabel(Text(verbatim: n))
                             .accessibilityIdentifier("call.card.person.\(id)")
                     }

@@ -319,7 +319,7 @@ private fun CompanyOverview(c: ListCompaniesDataItem, state: CompanyDetailState,
             val main = state.mainContact
             if (main != null) {
                 val n = contactName(main.name, main.email)
-                ListRow(title = n, overline = stringResource(R.string.contacts_companies_mainContact), supporting = main.email, leading = { Avatar(n) }, onClick = { actions.onOpenContact(main.id) }, testTag = "company.mainContact")
+                ListRow(title = n, overline = stringResource(R.string.contacts_companies_mainContact), supporting = main.email, leading = { Avatar(n, seed = main.id) }, onClick = { actions.onOpenContact(main.id) }, testTag = "company.mainContact")
             }
             if (c.peopleCount == 0L) {
                 QuietLine(stringResource(R.string.contacts_companies_noPeopleNew))
@@ -458,7 +458,7 @@ private fun AddPersonSheet(search: suspend (String) -> List<ListContactsDataItem
         LazyColumn {
             items(rows.orEmpty(), key = { it.id }) { p ->
                 val n = contactName(p.name, p.email)
-                ListRow(title = n, supporting = p.email, leading = { Avatar(n) }, onClick = { onPick(p) }, testTag = "company.addPerson.${p.id}")
+                ListRow(title = n, supporting = p.email, leading = { Avatar(n, seed = p.id) }, onClick = { onPick(p) }, testTag = "company.addPerson.${p.id}")
             }
         }
     }
