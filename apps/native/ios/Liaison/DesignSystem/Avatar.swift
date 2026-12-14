@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import SwiftUI
 
-/// A person's or an agent's picture, or their initials on a quiet accent wash.
+/// A person's or an agent's picture, or their white initials on the web's palette: a person
+/// on one of eight solid discs, an agent on one of eight gradients (never a person's colour).
 /// An agent carries a small sparkle badge; its name is "{User}'s agent" as the
 /// server gives it, never the person's own name.
 struct Avatar: View {
@@ -9,10 +10,15 @@ struct Avatar: View {
     var image: Image?
     var isAgent = false
     var id: String?
+    /// What picks the colour: a user or agent id when known, else the name.
+    var seed: String?
+    /// An agent's stored colour slot (`avatarColor`), when the read carried one.
+    var agentColor: Int64?
     /// Base diameter at the default text size; scales with Dynamic Type up to `maxSize`.
     var baseSize: CGFloat = 40
 
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+    @Environment(\.colorSchemeContrast) private var contrast
 
     private var size: CGFloat { min(baseSize * scale, baseSize * 2) }
 
@@ -43,15 +49,27 @@ struct Avatar: View {
             image.resizable().scaledToFill()
         } else {
             ZStack {
-                // An opaque disc under the wash: on a selected row (the accent fill) a bare wash and
-                // accent initials would vanish into the selection.
-                Color(uiColor: .systemBackground)
-                LiaisonColor.accentWash
+                fill
                 Text(verbatim: Self.initials(for: name))
                     .font(.system(size: size * 0.38, weight: .semibold, design: .rounded))
-                    .foregroundStyle(LiaisonColor.accent)
+                    .foregroundStyle(.white)
                     .minimumScaleFactor(0.5)
             }
+        }
+    }
+
+    /// Increased contrast takes the gradient's darker stop as a solid fill.
+    @ViewBuilder private var fill: some View {
+        let key = seed ?? name
+        if isAgent {
+            let a = LiaisonColor.agent(key, stored: agentColor)
+            if contrast == .increased {
+                a.to
+            } else {
+                LinearGradient(colors: [a.from, a.to], startPoint: .topLeading, endPoint: .bottomTrailing)
+            }
+        } else {
+            LiaisonColor.person(key)
         }
     }
 

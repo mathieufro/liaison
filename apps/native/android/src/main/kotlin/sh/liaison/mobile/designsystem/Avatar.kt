@@ -31,7 +31,7 @@ enum class AvatarKind { Person, Agent }
 /**
  * A person or an agent. People are circles; agents wear the expressive
  * nine-sided cookie, so "{User}'s agent" never reads as the person
- * themselves. TalkBack reads the name (agents: "<name>, agent").
+ * themselves (the shape, not only the colour, tells them apart). TalkBack reads the name (agents: "<name>, agent").
  * Initials are sized in dp: the avatar is a fixed-size glyph, not text.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -43,24 +43,27 @@ fun Avatar(
     image: Painter? = null,
     size: Dp = 40.dp,
     testTag: String = KitTags.AVATAR,
+    /** What picks the colour: a user or agent id when known, else the name. */
+    seed: String? = null,
+    /** An agent's stored colour slot (`avatarColor`), when the read carried one. */
+    agentColor: Long? = null,
 ) {
     val shape = if (kind == AvatarKind.Agent) MaterialShapes.Cookie9Sided.toShape() else CircleShape
     val label = if (kind == AvatarKind.Agent) stringResource(R.string.native_kit_agentAvatarLabel, name) else name
-    val container = if (kind == AvatarKind.Agent) {
-        MaterialTheme.colorScheme.tertiaryContainer
+    // The web's palettes: a person wears one of eight solid discs, an agent one of eight
+    // gradients (never a person's colour); white initials on both.
+    val key = seed ?: name
+    val fill = if (kind == AvatarKind.Agent) {
+        Modifier.background(BrandColors.agent(key, agentColor))
     } else {
-        MaterialTheme.colorScheme.primaryContainer
+        Modifier.background(BrandColors.person(key))
     }
-    val content = if (kind == AvatarKind.Agent) {
-        MaterialTheme.colorScheme.onTertiaryContainer
-    } else {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    }
+    val content = BrandColors.onAvatar
     Box(
         modifier = modifier
             .size(size)
             .clip(shape)
-            .background(container)
+            .then(fill)
             .testTag(testTag)
             .clearAndSetSemantics { contentDescription = label },
         contentAlignment = Alignment.Center,

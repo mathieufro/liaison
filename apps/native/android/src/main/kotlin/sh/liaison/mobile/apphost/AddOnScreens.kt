@@ -337,7 +337,15 @@ fun AppsIndexScreen(
 @Composable
 private fun AppHeader(app: AddOn) {
     Column(Modifier.fillMaxWidth().testTag(AddOnTags.app(app.name))) {
-        SectionHeader(addOnName(app))
+        // The app's identity square (web appSquareColor) beside its name.
+        androidx.compose.foundation.layout.Row(
+            Modifier.padding(start = 16.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            // The header's text sits 12dp lower than centre (20dp above it, 8dp below).
+            sh.liaison.mobile.designsystem.AppGlyph(app.name, AppIcons.Apps, Modifier.padding(top = 12.dp))
+            SectionHeader(addOnName(app))
+        }
         Text(
             publisherLine(app),
             style = MaterialTheme.typography.bodySmall,

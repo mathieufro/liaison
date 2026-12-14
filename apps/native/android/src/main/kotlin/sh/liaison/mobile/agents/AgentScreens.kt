@@ -137,7 +137,7 @@ internal fun ProblemState(problem: AgentProblem, onRetry: () -> Unit, testTag: S
 @Composable
 internal fun AgentDisc(name: String, agentId: String, color: Long?, size: Int = 40) {
     Box(Modifier.size(size.dp).clip(CircleShape).background(AgentColor.of(agentId, color).color()), contentAlignment = Alignment.Center) {
-        Avatar(name, kind = AvatarKind.Agent, size = (size - 4).dp)
+        Avatar(name, kind = AvatarKind.Agent, size = (size - 4).dp, seed = agentId, agentColor = color)
     }
 }
 

@@ -464,8 +464,11 @@ struct TicketMetaStrip: View {
         case .atRisk: TicketPill(text: String(localized: "native.tickets.slaRisk"))
         case .none: EmptyView()
         }
-        TicketPill(text: TicketLabels.status(info.row.status))
-        TicketPill(text: TicketLabels.priority(info.row.priority))
+        TicketPill(text: TicketLabels.status(info.row.status), dot: LiaisonColor.ticketStatus(info.row.status))
+        TicketPill(
+            text: TicketLabels.priority(info.row.priority), tone: LiaisonColor.ticketPriority(info.row.priority),
+            glyph: BrandColours.shared.TICKET_PRIORITY_GLYPH[info.row.priority]
+        )
         if let category = info.row.categoryName { TicketPill(text: category) }
     }
 }

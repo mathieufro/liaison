@@ -263,9 +263,12 @@ struct AppsIndexList: View {
                             AppsIndexRow(view: view, link: URL(string: addOns.serverOrigin + view.path), onOpen: onOpen)
                         }
                     } header: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: addOnName(entry.app))
-                            Text(verbatim: AddOnText.publisher(entry.app)).textCase(nil).font(.caption)
+                        HStack(spacing: 10) {
+                            AppGlyph(appId: entry.app.name, systemImage: "square.grid.2x2")
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(verbatim: addOnName(entry.app))
+                                Text(verbatim: AddOnText.publisher(entry.app)).textCase(nil).font(.caption)
+                            }
                         }
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("addons-index-app-\(entry.app.name)")

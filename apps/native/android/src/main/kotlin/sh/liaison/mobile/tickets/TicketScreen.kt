@@ -276,18 +276,22 @@ private fun Meta(t: Ticket) {
                 SlaPill.RISK -> add(stringResource(R.string.kernel_ticketPillSla))
                 null -> Unit
             }
-            add(statusLabel(t.status))
-            add(priorityLabel(t.priority))
             t.categoryLabel?.let { add(it) }
             t.team?.let { add(it) }
             add(t.assigneeLabel ?: stringResource(R.string.kernel_ticketsUnassigned))
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            for (c in chips) {
-                androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.small) {
-                    Text(c, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
-                }
-            }
+            val style = MaterialTheme.typography.labelMedium
+            val sla = if (slaPill(t, now) != null) 1 else 0
+            for (c in chips.take(sla)) TicketChip(c, style, tone = MaterialTheme.colorScheme.onSurface)
+            // The status with the web's dot; the priority with its glyph, high and urgent in their colour.
+            TicketChip(statusLabel(t.status), style, dot = sh.liaison.mobile.designsystem.ticketStatusColor(t.status), tone = MaterialTheme.colorScheme.onSurface)
+            TicketChip(
+                priorityLabel(t.priority), style,
+                tone = sh.liaison.mobile.designsystem.ticketPriorityColor(t.priority) ?: MaterialTheme.colorScheme.onSurface,
+                glyph = sh.liaison.core.theme.BrandColours.TICKET_PRIORITY_GLYPH[t.priority],
+            )
+            for (c in chips.drop(sla)) TicketChip(c, style, tone = MaterialTheme.colorScheme.onSurface)
         }
         t.party?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }

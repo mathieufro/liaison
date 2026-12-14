@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -45,6 +46,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -310,7 +312,7 @@ fun TicketRow(t: Ticket, state: TicketsInboxState, actions: TicketsInboxActions)
     )
 }
 
-/** The row's pills, in the web's order: SLA, Waiting on us, Draft ready, Replied, the status; the assignee. Calm tones only. */
+/** The row's pills, in the web's order: SLA, Waiting on us, Draft ready, Replied, the status; the assignee. The status carries the web's dot colour beside its word. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Pills(t: Ticket, draft: Boolean, now: Long) {
@@ -323,16 +325,47 @@ fun Pills(t: Ticket, draft: Boolean, now: Long) {
         if (t.waitingOnUs) add(stringResource(R.string.kernel_ticketPillWaiting))
         if (draft) add(stringResource(R.string.kernel_ticketPillDraft))
         if (!t.waitingOnUs && t.lastOutboundAt != null && !t.isClosed) add(stringResource(R.string.kernel_ticketPillReplied))
-        add(statusLabel(t.status))
-        t.assigneeLabel?.let { add(it) }
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        for (label in labels) {
-            androidx.compose.material3.Surface(
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                shape = MaterialTheme.shapes.small,
-            ) { Text(label, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)) }
+        val style = MaterialTheme.typography.labelSmall
+        for (label in labels) TicketChip(label, style)
+        TicketChip(statusLabel(t.status), style, dot = sh.liaison.mobile.designsystem.ticketStatusColor(t.status))
+        t.assigneeLabel?.let { TicketChip(it, style) }
+    }
+}
+
+/**
+ * One ticket chip: a word on a quiet container, with the web's status dot or priority colour
+ * and glyph when it has one (the word always stays, so colour is never the only cue).
+ */
+@Composable
+fun TicketChip(
+    label: String,
+    style: androidx.compose.ui.text.TextStyle,
+    dot: androidx.compose.ui.graphics.Color? = null,
+    tone: androidx.compose.ui.graphics.Color? = null,
+    glyph: String? = null,
+) {
+    androidx.compose.material3.Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = tone ?: MaterialTheme.colorScheme.onSurfaceVariant,
+        shape = MaterialTheme.shapes.small,
+    ) {
+        androidx.compose.foundation.layout.Row(
+            Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            if (dot != null) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.size(7.dp).background(dot, androidx.compose.foundation.shape.CircleShape),
+                )
+            }
+            // The glyph is its own text, hidden from TalkBack: the word is what is read and found.
+            if (glyph != null) {
+                Text(glyph, style = style, modifier = Modifier.clearAndSetSemantics {})
+            }
+            Text(label, style = style)
         }
     }
 }

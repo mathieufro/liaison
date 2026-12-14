@@ -22,10 +22,11 @@ import androidx.compose.ui.unit.dp
 /**
  * The Liaison look on Android: Material 3 Expressive.
  *
- * Colour: the wallpaper's dynamic scheme on Android 12+, otherwise the brand
- * scheme below, derived from the web theme tokens (apps/web/src/styles/theme.css):
- * a quiet slate accent (#4a5468 light, #b0b8c8 dark) over neutral surfaces.
- * Error red is kept for real failures; urgency never changes colour, only order.
+ * Colour: the brand scheme below, derived from the web theme tokens
+ * (apps/web/src/styles/theme.css): the slate accent (#4a5468 light, #b0b8c8 dark) over neutral
+ * surfaces, plus the web's colour roles from the shared core ([BrandColors]: app identity,
+ * person and agent avatars, ticket status and priority, charts). The wallpaper's dynamic scheme
+ * is opt-in ([dynamicColor]): it would replace the brand accent, never the identity colours.
  *
  * Motion: [MotionScheme.expressive] (spring-based, the Android 16 feel).
  * Shape: the expressive scale, rounder than the baseline, so cards and sheets
@@ -36,7 +37,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun LiaisonTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val colorScheme = when {
