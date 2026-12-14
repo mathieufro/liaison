@@ -340,10 +340,14 @@ function bin(name: string): string {
  * its own copy of the types it creates, so fewer checkers trade time for memory: on apps/api, 4 peak
  * at 7.7 GB in 21 s, 2 at 6.4 GB in 28 s, 1 at 5.7 GB in 46 s (an 8-vCPU Linux box).
  */
-export function checkerArgs(tool: "tsc" | "tsgo", env: Record<string, string | undefined> = process.env): string[] {
+export function checkerArgs(
+  tool: "tsc" | "tsgo",
+  env: Record<string, string | undefined> = process.env,
+): string[] {
   const n = env.LIAISON_TSGO_CHECKERS
   if (tool !== "tsgo" || !n) return []
-  if (!/^[1-9]\d?$/.test(n)) throw new Error(`LIAISON_TSGO_CHECKERS must be a count from 1 to 99, not ${n}`)
+  if (!/^[1-9]\d?$/.test(n))
+    throw new Error(`LIAISON_TSGO_CHECKERS must be a count from 1 to 99, not ${n}`)
   return ["--checkers", n]
 }
 
@@ -451,7 +455,14 @@ async function main(argv: string[]): Promise<number> {
     )
     let failed = 0
     for (const p of selected) {
-      const cmd = [bin(tool), "--noEmit", "-p", join(ROOT, p.tsconfig), ...buildInfoArgs(p, tool), ...checkerArgs(tool)]
+      const cmd = [
+        bin(tool),
+        "--noEmit",
+        "-p",
+        join(ROOT, p.tsconfig),
+        ...buildInfoArgs(p, tool),
+        ...checkerArgs(tool),
+      ]
       if (run(cmd, join(ROOT, p.dir)) !== 0) failed++
     }
     return failed === 0 ? 0 : 1
