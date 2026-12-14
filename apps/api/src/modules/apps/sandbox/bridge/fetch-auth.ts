@@ -8,9 +8,10 @@
 //     account?: "<account id>",      // oauth2: exactly this account (an id ctx.accounts.list gave)
 //     scheme: "header:<Name>" | "bearer" | "basic" | "query:<param>",
 //     fields?: [...],                // a credentials connection: the field(s) to send
-//     exchange?: {                   // bearer only: client-credentials token exchange
+//     exchange?: {                   // bearer or header:<Name>: a token the host exchanges
 //       url, method?, fields: [keyField, secretField],
 //       tokenField?: "accessToken", expiresInField?: "expiresIn",
+//       grant?: "refresh_token",     // fields: [clientIdField, clientSecretField, refreshTokenField]
 //     },
 //     grant?: "client_credentials",  // oauth2 + bearer: an app token from the connection's
 //                                    // own OAuth client, not an account's token
@@ -42,6 +43,17 @@
 // drops it when the provider answers 401, so the app's own retry re-exchanges.
 // A failed exchange answers the app with the token endpoint's own status and
 // body (no token in it), which is what the app saw when it exchanged itself.
+//
+// An exchange with `grant: "refresh_token"` (RFC 6749 6) instead posts the form
+// `grant_type=refresh_token&refresh_token&client_id&client_secret` (client
+// authentication in the body, RFC 6749 2.3.1) from three credentials fields, for
+// a provider whose long-lived credential is a refresh token the person pasted
+// (an app they authorized themselves). Its answer's `access_token` and
+// `expires_in` are read unless tokenField/expiresInField say otherwise.
+//
+// An exchanged token goes out as `Authorization: Bearer <token>` (`"bearer"`) or
+// as the whole value of a named header (`"header:<Name>"`), for a provider that
+// takes it in a header of its own.
 
 import { createHmac, randomBytes } from "node:crypto"
 import {
@@ -57,9 +69,12 @@ import { matchesDomain } from "~/modules/apps/sandbox/bridge/shared"
 export interface FetchAuthExchange {
   url: string
   method?: string
-  fields: [string, string]
+  /** [key, secret]; with `grant: "refresh_token"`, [clientId, clientSecret, refreshToken]. */
+  fields: [string, string] | [string, string, string]
   tokenField?: string
   expiresInField?: string
+  /** RFC 6749 refresh-token grant from three credentials fields, instead of Basic(key:secret). */
+  grant?: "refresh_token"
 }
 
 export interface FetchAuth {
@@ -180,22 +195,46 @@ export function parseFetchAuth(raw: unknown): FetchAuth | null {
     out.grant = "client_credentials"
   }
   if (r.exchange !== undefined) {
-    if (scheme !== "bearer") throw invalid("exchange is for the bearer scheme")
+    if (scheme !== "bearer" && !scheme.startsWith("header:")) {
+      throw invalid("exchange is for the bearer or header:<Name> scheme")
+    }
     const e = r.exchange as Record<string, unknown> | null
     if (!e || typeof e !== "object") throw invalid("exchange must be an object")
     if (typeof e.url !== "string") throw invalid("exchange.url is required")
-    if (!Array.isArray(e.fields) || e.fields.length !== 2) {
-      throw invalid("exchange.fields must name the key and secret fields")
+    if (e.grant !== undefined && e.grant !== "refresh_token") {
+      throw invalid(`unknown exchange.grant "${String(e.grant)}"`)
     }
+    const refresh = e.grant === "refresh_token"
     const method = e.method === undefined ? "POST" : String(e.method).toUpperCase()
     if (method !== "POST" && method !== "GET") throw invalid("exchange.method must be POST or GET")
+    if (refresh) {
+      if (method !== "POST") throw invalid("a refresh_token exchange is a POST")
+      if (!Array.isArray(e.fields) || e.fields.length !== 3) {
+        throw invalid(
+          "a refresh_token exchange names the client id, client secret and refresh token fields",
+        )
+      }
+    } else if (!Array.isArray(e.fields) || e.fields.length !== 2) {
+      throw invalid("exchange.fields must name the key and secret fields")
+    }
+    const fields = e.fields.map((f: unknown) => ident(f, "field"))
     out.exchange = {
       url: e.url,
       method,
-      fields: [ident(e.fields[0], "field"), ident(e.fields[1], "field")],
-      tokenField: e.tokenField === undefined ? "accessToken" : ident(e.tokenField, "tokenField"),
+      fields: refresh ? [fields[0]!, fields[1]!, fields[2]!] : [fields[0]!, fields[1]!],
+      tokenField:
+        e.tokenField === undefined
+          ? refresh
+            ? "access_token"
+            : "accessToken"
+          : ident(e.tokenField, "tokenField"),
       expiresInField:
-        e.expiresInField === undefined ? "expiresIn" : ident(e.expiresInField, "expiresInField"),
+        e.expiresInField === undefined
+          ? refresh
+            ? "expires_in"
+            : "expiresIn"
+          : ident(e.expiresInField, "expiresInField"),
+      ...(refresh ? { grant: "refresh_token" as const } : {}),
     }
   }
   return out
@@ -372,28 +411,70 @@ function exchangeSlot(deps: FetchAuthDeps, auth: FetchAuth, exchange: FetchAuthE
   ].join("\u0000")
 }
 
-async function runExchange(
+/** The refresh-token grant (RFC 6749 6): the stored client and refresh token, form-posted. */
+async function sendRefreshGrant(
   deps: FetchAuthDeps,
   auth: FetchAuth,
   exchange: FetchAuthExchange,
+  declared: Set<string>,
   timeoutMs: number | undefined,
-): Promise<CachedBearer | FetchResult> {
+): Promise<FetchResult> {
+  assertConnectionHost(deps.manifest, auth.connection, exchange.url)
+  const creds = await deps.readCredentials(auth.connection, auth.identifier)
+  const [clientId, clientSecret, refreshToken] = exchange.fields.map((f) =>
+    fieldValue(creds, auth.connection, f, declared),
+  )
+  const form = new URLSearchParams({
+    grant_type: "refresh_token",
+    refresh_token: refreshToken!,
+    client_id: clientId!,
+    client_secret: clientSecret!,
+  }).toString()
   const answer = JSON.parse(
     await deps.send(
       exchange.url,
       JSON.stringify({
-        method: exchange.method ?? "POST",
-        headers: { "Content-Type": "application/json" },
-        auth: {
-          connection: auth.connection,
-          ...(auth.identifier !== undefined ? { identifier: auth.identifier } : {}),
-          scheme: "basic",
-          fields: exchange.fields,
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+          Accept: "application/json",
         },
+        body: form,
         ...(timeoutMs ? { timeoutMs } : {}),
       }),
     ),
   ) as FetchResult
+  if (answer.status < 400) return answer
+  const secrets = [clientSecret!, refreshToken!].flatMap((s) => [s, encodeURIComponent(s)])
+  return { ...answer, body: redactSecrets(answer.body, secrets) }
+}
+
+async function runExchange(
+  deps: FetchAuthDeps,
+  auth: FetchAuth,
+  exchange: FetchAuthExchange,
+  declared: Set<string>,
+  timeoutMs: number | undefined,
+): Promise<CachedBearer | FetchResult> {
+  const answer =
+    exchange.grant === "refresh_token"
+      ? await sendRefreshGrant(deps, auth, exchange, declared, timeoutMs)
+      : (JSON.parse(
+          await deps.send(
+            exchange.url,
+            JSON.stringify({
+              method: exchange.method ?? "POST",
+              headers: { "Content-Type": "application/json" },
+              auth: {
+                connection: auth.connection,
+                ...(auth.identifier !== undefined ? { identifier: auth.identifier } : {}),
+                scheme: "basic",
+                fields: exchange.fields,
+              },
+              ...(timeoutMs ? { timeoutMs } : {}),
+            }),
+          ),
+        ) as FetchResult)
   if (answer.status >= 400) return answer
   let parsed: Record<string, unknown>
   try {
@@ -426,10 +507,9 @@ async function exchangeKey(
   declared: Set<string>,
 ): Promise<string> {
   const creds = await deps.readCredentials(auth.connection, auth.identifier)
-  const user = fieldValue(creds, auth.connection, exchange.fields[0], declared)
-  const pass = fieldValue(creds, auth.connection, exchange.fields[1], declared)
+  const values = exchange.fields.map((f) => fieldValue(creds, auth.connection, f, declared))
   const fingerprint = createHmac("sha256", FINGERPRINT_KEY)
-    .update(`${user.length}:${user}\u0000${pass}`, "utf8")
+    .update(values.map((v) => `${v.length}:${v}`).join("\u0000"), "utf8")
     .digest("hex")
   const slot = exchangeSlot(deps, auth, exchange)
   const key = `${slot}\u0000${fingerprint}`
@@ -451,7 +531,7 @@ async function exchangedBearer(
   if (cached && Date.now() < cached.expiresAtMs) return { key, bearer: cached }
   let inflight = bearerInflight.get(key)
   if (!inflight) {
-    inflight = runExchange(deps, auth, exchange, timeoutMs).finally(() => {
+    inflight = runExchange(deps, auth, exchange, declared, timeoutMs).finally(() => {
       bearerInflight.delete(key)
     })
     bearerInflight.set(key, inflight)
@@ -603,7 +683,11 @@ export async function injectFetchAuth(
     if (!isCredentials) throw invalid("a bearer exchange needs a credentials connection")
     const got = await exchangedBearer(deps, auth, auth.exchange, declared, timeoutMs)
     if ("failed" in got) return { secrets: [], failed: got.failed }
-    setHeader(headers, "Authorization", `Bearer ${got.bearer.token}`)
+    if (auth.scheme === "bearer") {
+      setHeader(headers, "Authorization", `Bearer ${got.bearer.token}`)
+    } else {
+      setHeader(headers, auth.scheme.slice("header:".length), got.bearer.token)
+    }
     return { secrets: [got.bearer.token], bearerKey: got.key }
   }
 

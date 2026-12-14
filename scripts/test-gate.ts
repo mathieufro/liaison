@@ -87,6 +87,7 @@ export const GATE_LANES: Record<string, number> = {
   "bundled-monitoring": 1,
   "bundled-database": 1,
   "bundled-google-drive": 1,
+  "bundled-amazon-seller": 1,
   "bundled-gitlab": 1,
   "bundled-github": 1,
   "bundled-api-connector": 1,

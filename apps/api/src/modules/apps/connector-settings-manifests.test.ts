@@ -4,6 +4,7 @@
 // no `views.settings` entry left, every block bound to a tool the app has, and
 // the status read never approval-gated.
 import { describe, expect, it } from "bun:test"
+import amazonSeller from "../../../../../bundled-apps/amazon-seller/app.manifest.json"
 import apiConnector from "../../../../../bundled-apps/api-connector/app.manifest.json"
 import database from "../../../../../bundled-apps/database/app.manifest.json"
 import github from "../../../../../bundled-apps/github/app.manifest.json"
@@ -36,6 +37,11 @@ const CONNECTORS: Array<{ manifest: Manifest; adminScope?: string; status?: stri
     manifest: github as Manifest,
     adminScope: "github:accounts:admin",
     status: "github_list_repos",
+  },
+  {
+    manifest: amazonSeller as Manifest,
+    adminScope: "amazon-seller:accounts:admin",
+    status: "connection_status",
   },
   // No accounts scope of its own: the default org-section scope administers it.
   { manifest: database as Manifest, adminScope: undefined, status: "db_probe" },

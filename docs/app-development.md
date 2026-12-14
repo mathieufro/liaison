@@ -635,7 +635,10 @@ await ctx.fetch(`https://${shop}/admin/api/graphql.json`, {
 in `fields`), `"bearer"` (with `exchange`, a client-credentials token the host
 obtains, caches and drops on a 401), `"basic"` (two credentials fields) or
 `"query:<param>"` (the value as a query parameter of the URL that goes out; the
-app's own URL never carries it). `grant: "client_credentials"` with `"bearer"`
+app's own URL never carries it). An `exchange` with `grant: "refresh_token"` and three
+fields (client id, client secret, refresh token) instead posts the OAuth refresh-token grant
+host-side, for a provider whose credential is a refresh token the person pasted; its token goes
+out as `"bearer"` or as the whole value of a `"header:<Name>"`. `grant: "client_credentials"` with `"bearer"`
 sends an app token of an oauth2 connection's own OAuth client instead of an
 account's: the host posts the client id and secret to the connection's
 `tokenUrl` (RFC 6749 client credentials), caches the token and drops it on a 401,
@@ -650,6 +653,7 @@ subscription).
 | A key as a query parameter | `{ connection, scheme: "query:api_key", fields: ["apiKey"] }` |
 | HTTP Basic | `{ connection, scheme: "basic", fields: ["user", "password"] }` |
 | A token exchanged from a key pair | `{ connection, scheme: "bearer", exchange: { url, fields: [key, secret] } }` |
+| A token refreshed from a pasted refresh token, in a named header | `{ connection, scheme: "header:x-amz-access-token", exchange: { url, grant: "refresh_token", fields: [clientId, clientSecret, refreshToken] } }` |
 | The app's own token (OAuth client credentials) | `{ connection, scheme: "bearer", grant: "client_credentials" }` |
 
 One request carries one connection's credential. A non-secret header a provider
