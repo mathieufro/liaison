@@ -22,6 +22,8 @@ import sh.liaison.core.contract.ListApprovalsDataItem
 import sh.liaison.core.contract.ListApprovalsDataItemStatus
 import sh.liaison.core.contract.ListScopeRequestsDataItem
 import sh.liaison.mobile.R
+import sh.liaison.mobile.designsystem.LiaisonHaptics
+import sh.liaison.core.approvals.DecisionVerb
 
 /** Copy a screen resolves: a string resource with its arguments, or the server's own words. */
 sealed interface Say {
@@ -167,6 +169,7 @@ class ApprovalsModel(private val desk: AgentDesk, private val scope: CoroutineSc
         _state.update { it.copy(failures = it.failures - id) }
         desk.queue.forgetNotSent(kind, id)
         val outcome = desk.queue.queue(kind, id, body, label) ?: return null
+        LiaisonHaptics.play(if (body.decision == DecisionVerb.APPROVE) LiaisonHaptics.Kind.SUCCESS else LiaisonHaptics.Kind.WARNING)
         return scope.launch {
             when (val o = outcome.await()) {
                 DecisionOutcome.Sent -> {
@@ -176,6 +179,7 @@ class ApprovalsModel(private val desk: AgentDesk, private val scope: CoroutineSc
                 }
                 DecisionOutcome.Undone -> Unit
                 is DecisionOutcome.Failed -> {
+                    LiaisonHaptics.play(LiaisonHaptics.Kind.ERROR)
                     val gone = o.error is ApiError.Http && (o.error as ApiError.Http).status in setOf(404, 409)
                     _state.update { it.copy(failures = it.failures + (id to decideErrorSay(o.error))) }
                     if (gone || (o.error as? ApiError.Http)?.code == "payload_changed") refresh()

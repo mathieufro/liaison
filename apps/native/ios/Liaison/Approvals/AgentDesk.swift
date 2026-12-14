@@ -305,6 +305,7 @@ final class AgentDesk {
         failures[key] = nil
         decisions.queue.forgetNotSent(kind: kind, id: id)
         let approves = body.decision == .approve
+        Haptics.play(approves ? .success : .warning)
         _ = decisions.decide(kind: kind, id: id, body: body, label: label) { [weak self] outcome in
             MainActor.assumeIsolated { self?.finished(kind: kind, id: id, key: key, approves: approves, outcome: outcome) }
         }
@@ -323,6 +324,7 @@ final class AgentDesk {
         case .undone:
             break
         case .failed(let failed):
+            Haptics.play(.error)
             failures[key] = DecideFailure(failed.error)
             Task {
                 if kind == .approval { await load(approvalId: id) } else { await refreshScopeRequests() }
@@ -332,10 +334,12 @@ final class AgentDesk {
 
     func undo(_ row: DecisionToastRow) {
         let (kind, id) = Self.parse(row.key)
+        Haptics.play(.undo)
         _ = decisions.queue.undo(kind: kind, id: id)
     }
 
     func undoAll() {
+        Haptics.play(.undo)
         _ = decisions.queue.undoAll()
     }
 

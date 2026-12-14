@@ -25,6 +25,7 @@ import sh.liaison.core.tickets.TicketTeam
 import sh.liaison.core.tickets.TicketWrite
 import sh.liaison.core.tickets.TicketsClient
 import sh.liaison.mobile.threads.PickedFile
+import sh.liaison.mobile.designsystem.LiaisonHaptics
 
 /** The composer's mode: a reply to the customer or an internal note. */
 enum class ComposerMode { REPLY, NOTE }
@@ -380,6 +381,7 @@ class TicketModel(
                     ComposerMode.NOTE -> tickets.addNote(ticketId, text, key, attachmentSessionId = session)
                 }
                 keys.answered(action)
+                LiaisonHaptics.play(LiaisonHaptics.Kind.SENT)
                 if (session != null) sessionId = null
                 picked.clear()
                 _state.update {
@@ -393,6 +395,7 @@ class TicketModel(
                 throw e
             } catch (e: ApiError) {
                 keys.failed(action, e)
+                LiaisonHaptics.play(LiaisonHaptics.Kind.ERROR)
                 val notice = if (e is ApiError.Offline) TicketNotice.OFFLINE else TicketNotice.FAILED
                 _state.update { it.copy(composer = it.composer.copy(sending = false, error = notice)) }
             }

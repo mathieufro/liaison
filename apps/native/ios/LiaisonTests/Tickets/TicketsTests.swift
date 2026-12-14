@@ -180,6 +180,25 @@ final class TicketModelTests: XCTestCase {
         model.stop()
     }
 
+    /// Haptics land with the outcome: approve plays success, a send a light tap, a failed
+    /// send an error (DesignSystem/Haptics.swift).
+    func testDecisionsAndSendsPlayTheirHaptic() async {
+        var played: [Haptics.Kind] = []
+        Haptics.recorder = { played.append($0) }
+        defer { Haptics.recorder = nil }
+        let client = StubTicketsClient()
+        let model = TicketModel(client: client, ticketId: "t-1")
+        await model.start()
+        await model.approve(model.detail!.pendingDrafts[0])
+        XCTAssertEqual(played, [.success])
+        _ = await model.send(mode: .note, text: "Checked.", cc: [], sessionId: nil, fileIds: [])
+        XCTAssertEqual(played.last, .sent)
+        client.failures["reply"] = .offline
+        _ = await model.send(mode: .reply, text: "Hello", cc: [], sessionId: nil, fileIds: [])
+        XCTAssertEqual(played.last, .error)
+        model.stop()
+    }
+
     func testAGatedReplyIsPendingAndTheSecondApproverNoteShows() async {
         let client = StubTicketsClient()
         let model = TicketModel(client: client, ticketId: "t-1")

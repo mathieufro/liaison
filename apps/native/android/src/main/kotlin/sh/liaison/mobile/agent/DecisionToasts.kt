@@ -38,6 +38,7 @@ import sh.liaison.core.approvals.DecisionPhase
 import sh.liaison.core.approvals.DecisionToastItem
 import sh.liaison.core.approvals.DecisionVerb
 import sh.liaison.mobile.R
+import sh.liaison.mobile.designsystem.LiaisonHaptics
 
 /** Where the item's Undo window started: on the monotonic clock when the queue has one, else the wall clock. */
 internal fun windowStart(item: DecisionToastItem): Long = item.monotonicAt ?: item.queuedAt
@@ -119,8 +120,14 @@ fun DecisionToasts(
     val items by desk.queue.toastItems.collectAsStateWithLifecycle()
     DecisionToastsView(
         items = items,
-        onUndo = { desk.queue.undo(it.kind, it.id) },
-        onUndoAll = { desk.queue.undoAll() },
+        onUndo = {
+            LiaisonHaptics.play(LiaisonHaptics.Kind.UNDO)
+            desk.queue.undo(it.kind, it.id)
+        },
+        onUndoAll = {
+            LiaisonHaptics.play(LiaisonHaptics.Kind.UNDO)
+            desk.queue.undoAll()
+        },
         modifier = modifier,
         clock = clock,
         monotonic = monotonic,
