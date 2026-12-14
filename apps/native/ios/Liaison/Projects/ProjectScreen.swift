@@ -25,6 +25,7 @@ struct ProjectScreen: View {
     var isOffline = false
     var serverOrigin: String?
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var confirmArchive = false
     @State private var lostReason = ""
 
@@ -88,8 +89,13 @@ struct ProjectScreen: View {
 
     private func header(_ project: ProjectDetail) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
+            // At the accessibility text sizes the key takes its own line: beside the view picker
+            // it broke mid-word ("BACK-LOG").
+            let keyAndLayout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 8))
+            keyAndLayout {
                 Text(project.key).font(.caption.monospaced()).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("project-key")
                 if !model.isPipeline {
                     Picker("native.projects.layout", selection: $model.layout) {
                         Text("projects.kanbanView").tag(ProjectModel.Layout.board)
@@ -99,7 +105,7 @@ struct ProjectScreen: View {
                     .fixedSize()
                     .accessibilityIdentifier("project-layout")
                 }
-                Spacer(minLength: 0)
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
             }
             if let description = project.description, !description.isEmpty {
                 Text(description).font(.footnote).foregroundStyle(.secondary).lineLimit(3)
