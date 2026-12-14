@@ -651,10 +651,10 @@ private fun ChatTurnRow(
                     // A plain box, not a Surface: a Surface would take the row's tap for itself.
                     Box(
                         Modifier
+                            .testTag(ThreadTags.bubble(message.key))
                             .clip(BubbleShape)
                             .background(MaterialTheme.colorScheme.primaryContainer)
-                            .padding(horizontal = 14.dp, vertical = 9.dp)
-                            .testTag(ThreadTags.bubble(message.key)),
+                            .padding(horizontal = 14.dp, vertical = 9.dp),
                     ) {
                         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onPrimaryContainer) {
                             MessageBody(message, name, editing = false, actions = actions, files = false)
