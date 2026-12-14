@@ -218,7 +218,7 @@ private fun MailRowView(row: MailRow, state: MailListState, actions: MailListAct
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                Text(row.lastMessageAt?.let { sh.liaison.mobile.shell.displayTime(it) }.orEmpty(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(row.lastMessageAt?.let { sh.liaison.mobile.shell.displayRowTime(it) }.orEmpty(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (row.isSealed && opened == null) Icon(AppIcons.Lock, contentDescription = null, modifier = Modifier.padding(end = 2.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
