@@ -35,7 +35,7 @@ import {
 } from "@liaison/mailbox-crypto/src/client"
 import { signKeyringAttestation } from "@liaison/mailbox-crypto/src/keyring-attestation"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { errorHandler } from "~/middleware/error-handler"
 import { sealForUser } from "~/modules/mailbox-crypto/seal-service"
 import { mailboxKeysRoutes } from "~/modules/mailbox-keys/routes"

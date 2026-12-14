@@ -8,7 +8,7 @@
  * decide which panels to mount on a slot host page (e.g. contact_detail).
  */
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { success } from "~/lib/response"
 import { primeOrgApps } from "~/modules/apps/org-apps"
 import { listSlotPanels } from "./registry"

@@ -1,9 +1,49 @@
 {
   "platform": "linux-x64",
   "projects": {
-    "apps/api": {
-      "instantiations": 7784647,
-      "rssMb": 6037
+    "apps/api:agent": {
+      "instantiations": 1701992,
+      "rssMb": 1285
+    },
+    "apps/api:apps-runtime": {
+      "instantiations": 1213780,
+      "rssMb": 1248
+    },
+    "apps/api:bundled-apps": {
+      "instantiations": 1104935,
+      "rssMb": 1071
+    },
+    "apps/api:core": {
+      "instantiations": 1677631,
+      "rssMb": 1102
+    },
+    "apps/api:declarations": {
+      "instantiations": 1714496,
+      "rssMb": 1541
+    },
+    "apps/api:modules-a-c": {
+      "instantiations": 1609665,
+      "rssMb": 1106
+    },
+    "apps/api:modules-d-l": {
+      "instantiations": 1503695,
+      "rssMb": 1131
+    },
+    "apps/api:modules-m-o": {
+      "instantiations": 1595787,
+      "rssMb": 1026
+    },
+    "apps/api:modules-p-z": {
+      "instantiations": 1620628,
+      "rssMb": 1067
+    },
+    "apps/api:seed-cli": {
+      "instantiations": 1336288,
+      "rssMb": 956
+    },
+    "apps/api:tests": {
+      "instantiations": 1340725,
+      "rssMb": 1278
     },
     "apps/db-gate": {
       "instantiations": 8445,

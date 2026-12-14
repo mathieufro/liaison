@@ -13,7 +13,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test"
 import crypto from "node:crypto"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { mcpManagerRoutes } from "~/apps/mcp-manager/routes"
 import { buildMcpWorld, type McpTestWorld } from "~/apps/mcp-manager/test-helpers/world"
 import { sql } from "~/db"

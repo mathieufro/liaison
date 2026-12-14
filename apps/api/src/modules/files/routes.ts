@@ -2,7 +2,7 @@
 
 import { sql } from "drizzle-orm"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { withPrivilegedDb } from "~/db/privileged"
 import { schemaRef } from "~/db/schema-ref"
 import { storageDelivery } from "~/infra/storage/delivery"

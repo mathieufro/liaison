@@ -18,7 +18,7 @@
  */
 import { APP_DISABLED_CODE, APP_DISABLED_MESSAGE, APP_RESTRICTED_MESSAGE } from "@liaison/shared"
 import { createMiddleware } from "hono/factory"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { rootLogger } from "~/lib/logger"
 import {
   APP_STATE_UNAVAILABLE_CODE,

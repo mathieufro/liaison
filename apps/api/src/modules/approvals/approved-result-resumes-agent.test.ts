@@ -52,7 +52,7 @@ const { startFixtureHttpMcpServer } = await import(
 const { loadEffectivePermissions } = await import("~/modules/permissions/permissions")
 const { acquireTestLock, releaseTestLock } = await import("~/tests/route-test-setup")
 
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import type { UserContext } from "~/db/rls"
 import type { ApprovalResultTurnPayload } from "~/modules/approvals/approval-result-turn"
 

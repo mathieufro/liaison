@@ -48,7 +48,7 @@ import {
 import { and, asc, desc, eq, gt, inArray, isNull, lt, or, type SQL, sql } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { nodeSessionEvents, nodeSessions } from "~/db/schema/kernel"
 import { broadcastEphemeral } from "~/infra/events/event-bus"
 import { withRequestRls } from "~/lib/request-rls"

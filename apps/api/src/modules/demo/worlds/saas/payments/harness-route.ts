@@ -16,7 +16,7 @@
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
 import { z } from "zod"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { env } from "~/lib/env"
 import { verifyHarnessContext } from "~/lib/load-harness"
 import { rootLogger } from "~/lib/logger"

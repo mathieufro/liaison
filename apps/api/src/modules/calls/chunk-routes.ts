@@ -11,7 +11,7 @@
 // the generic /api cap is 1 MiB). Every check is in chunks.ts `ingestChunk`.
 import { Hono } from "hono"
 import { z } from "zod"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { success } from "~/lib/response"
 import { requireScope } from "~/middleware/require-scope"
 import {

@@ -24,7 +24,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test"
 import type { OrgKernelSettings } from "@liaison/shared"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { sql } from "~/db"
 import { env } from "~/lib/env"
 import { OutboundFetchTestAccess } from "~/lib/outbound-fetch"

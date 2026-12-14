@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { Hono } from "hono"
 import { z } from "zod"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { withPrivilegedDb } from "~/db/privileged"
 import { withRequestRls } from "~/lib/request-rls"
 import { success } from "~/lib/response"

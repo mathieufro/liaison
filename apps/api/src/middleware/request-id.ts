@@ -13,7 +13,7 @@
 // Mounted before the request logger: hono-pino reads `c.var.requestId` into
 // the `reqId` of the request's log lines.
 import type { MiddlewareHandler } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 
 export const REQUEST_ID_HEADER = "X-Request-Id"
 

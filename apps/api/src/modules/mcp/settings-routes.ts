@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { orgPublicBaseUrl } from "~/lib/org-public-url"
 import { success } from "~/lib/response"
 import { listConnectionsForUser, revokeConnection } from "~/modules/mcp/connection-service"

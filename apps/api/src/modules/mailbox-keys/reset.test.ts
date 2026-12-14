@@ -20,7 +20,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { sql as drizzleSql } from "drizzle-orm"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { mailAppManifest } from "~/apps/mail/manifest-descriptor"
 import { ticketsAppManifest } from "~/apps/tickets/manifest-descriptor"
 import { extractRows } from "~/db"

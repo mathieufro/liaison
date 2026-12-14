@@ -7,7 +7,7 @@
 // decides, so a member row never reads anything even if it held a portal token.
 import { createMiddleware } from "hono/factory"
 import { HTTPException } from "hono/http-exception"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { portalAvailable } from "~/db/portal-rls"
 import { rootLogger } from "~/lib/logger"
 import { hostAllowsOrg } from "~/lib/org-host"

@@ -10,7 +10,7 @@
  * keys, booleans and a timestamp, no names and no counts.
  */
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { success } from "~/lib/response"
 import { requireScope } from "~/middleware/require-scope"
 import { computeSetupState, type SetupItemKey } from "~/modules/provisioning/setup-state"

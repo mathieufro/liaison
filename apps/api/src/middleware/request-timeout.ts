@@ -18,7 +18,7 @@
  */
 import { createMiddleware } from "hono/factory"
 import { HTTPException } from "hono/http-exception"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 
 /** Reason attached to the AbortSignal when WE gave up (vs the client leaving). */
 export const REQUEST_TIMEOUT_ABORT_REASON = "request_timeout"

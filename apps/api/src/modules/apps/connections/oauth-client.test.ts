@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test"
 import { randomUUID } from "node:crypto"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { sql } from "~/db/connection"
 import { _setEdition } from "~/lib/edition"
 import { env } from "~/lib/env"

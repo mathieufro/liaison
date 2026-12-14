@@ -22,7 +22,7 @@
 // calls an outdated app still has to make (read the policy and the server's
 // version, sign out, stop its pushes, post a notification receipt).
 import type { MiddlewareHandler } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { env } from "~/lib/env"
 import { isNativeMode } from "~/lib/response"
 import { CLIENT_HEADER } from "~/modules/client-policy/routes"

@@ -5,7 +5,7 @@
 // load balancer polls it every second. /healthz stays the liveness and
 // dependency probe.
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { markOwnDependencyDown } from "~/lib/own-dependency-down"
 import { readiness } from "~/lib/readiness"
 

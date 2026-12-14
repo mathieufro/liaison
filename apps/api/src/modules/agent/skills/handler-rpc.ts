@@ -7,7 +7,7 @@
 
 import type { Context } from "hono"
 import type { ContentfulStatusCode } from "hono/utils/http-status"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { rootLogger } from "~/lib/logger"
 import { extractRlsContext } from "~/lib/request-rls"
 import type { AppContext } from "~/modules/apps/context"

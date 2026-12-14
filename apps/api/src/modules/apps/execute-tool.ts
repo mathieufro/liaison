@@ -543,7 +543,7 @@ function buildSequencingOutputs(
   }
 }
 
-interface ExecuteToolResult<TData = unknown> {
+export interface ExecuteToolResult<TData = unknown> {
   data: TData
   blocked?: BlockedEnvelope
 }

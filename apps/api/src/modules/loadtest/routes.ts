@@ -8,7 +8,7 @@
 // elapsed `_serverEmittedAt`.
 
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { broadcastEphemeral } from "~/infra/events/event-bus"
 import { authMiddleware } from "~/middleware/auth"
 

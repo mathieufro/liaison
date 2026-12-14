@@ -9,8 +9,8 @@ import { describe, expect, it } from "bun:test"
 import { createHash } from "node:crypto"
 import type { DrawCommand } from "@liaison/shared"
 import { PDFDocument, PDFName, PDFRawStream } from "pdf-lib"
+import { MAX_PAGES } from "~/modules/pdf/replay"
 import { extractPdfText } from "../pdf/pdf-text"
-import { MAX_PAGES } from "../pdf/replay"
 import {
   blankFields,
   formatMinorUnits,

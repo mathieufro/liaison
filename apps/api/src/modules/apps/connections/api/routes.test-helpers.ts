@@ -7,7 +7,7 @@
 // caller's org, user and scopes the way a tool call carries them.
 
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import type { UserContext } from "~/db/rls"
 import {
   TEST_API_APP as API_CONNECTOR_APP,

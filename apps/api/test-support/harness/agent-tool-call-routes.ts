@@ -17,7 +17,7 @@
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
 import { z } from "zod"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { env, qaSeedRoutesEnabled } from "~/lib/env"
 import { extractRlsContext } from "~/lib/request-rls"
 import { success } from "~/lib/response"

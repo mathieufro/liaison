@@ -16,7 +16,7 @@ import { __privileged_db__ as db } from "~/db/connection"
 import type { UserContext } from "~/db/rls"
 import { createRlsSession, withRlsContext } from "~/db/rls"
 import { decideApproval } from "~/modules/approvals/decide"
-import { executeTool } from "~/modules/apps/execute-tool"
+import { type ExecuteToolResult, executeTool } from "~/modules/apps/execute-tool"
 import { ensureAppsForOrg } from "~/modules/apps/init"
 import { forgetOrgApps, primeOrgApps } from "~/modules/apps/org-apps"
 import { registerApps } from "~/modules/apps/runtime"
@@ -126,7 +126,11 @@ export async function call<T = Record<string, any>>(method: string, input: unkno
   return out
 }
 
-export async function invoicing(tool: string, params: Record<string, unknown>, scopes = FINANCE) {
+export async function invoicing(
+  tool: string,
+  params: Record<string, unknown>,
+  scopes = FINANCE,
+): Promise<ExecuteToolResult<Record<string, unknown>>> {
   return executeTool<Record<string, unknown>>({
     toolName: `invoicing:${tool}`,
     orgId,

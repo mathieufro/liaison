@@ -11,7 +11,7 @@
  */
 import { Hono } from "hono"
 import { z } from "zod"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { withPrivilegedDb } from "~/db/privileged"
 import { nodeJobs } from "~/db/schema/kernel"
 import { zValidator } from "~/lib/validate"

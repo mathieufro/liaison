@@ -46,7 +46,7 @@ import {
 import { and, eq, isNull } from "drizzle-orm"
 import { type Context, Hono } from "hono"
 import { z } from "zod"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { nodes } from "~/db/schema/kernel"
 import { withRequestRls } from "~/lib/request-rls"
 import { success } from "~/lib/response"

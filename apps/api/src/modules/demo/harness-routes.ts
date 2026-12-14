@@ -14,7 +14,7 @@
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
 import { z } from "zod"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { buildFanoutReport } from "~/infra/jobs/fanout-report"
 import { enqueueAppJobs } from "~/infra/jobs/jobs"
 import {

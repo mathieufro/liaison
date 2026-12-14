@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { afterAll, beforeAll, describe, expect, it } from "bun:test"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { sql } from "~/db"
 import { type AppEvent, onEvent } from "~/infra/events/event-bus"
 import { integrationsRoutes } from "~/modules/settings/integrations-routes"

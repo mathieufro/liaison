@@ -15,7 +15,7 @@
 
 import { Hono } from "hono"
 import { z } from "zod"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { FairnessTestAccess, readQueueFairness } from "~/infra/jobs/fairness"
 import { enqueueAppJobs, getJobQueue, registerJobWorker } from "~/infra/jobs/jobs"
 import {

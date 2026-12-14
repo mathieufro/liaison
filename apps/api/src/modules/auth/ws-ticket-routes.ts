@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { randomBytes } from "node:crypto"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { hostBindingEnabled } from "~/lib/org-host"
 import { redis } from "~/lib/redis"
 import { effectiveRequest } from "~/lib/request-context"

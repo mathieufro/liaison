@@ -9,7 +9,7 @@
 // peer node that only sees the `connection:deleted` event.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "bun:test"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import type { UserContext } from "~/db/rls"
 import { errorHandler } from "~/middleware/error-handler"
 import { runContextStore } from "~/modules/agent/runtime/run-context"

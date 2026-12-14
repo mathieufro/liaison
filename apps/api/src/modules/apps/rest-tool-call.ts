@@ -16,7 +16,7 @@
 import { createHash } from "node:crypto"
 import { and, eq } from "drizzle-orm"
 import type { Context } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { withPrivilegedDb, withSystemDb } from "~/db/privileged"
 import { sessions, threads } from "~/db/schema/kernel"
 import type { ToolOrigin } from "~/modules/apps/execute-tool"

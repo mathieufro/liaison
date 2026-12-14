@@ -2,7 +2,7 @@
 import { mentionQuerySchema } from "@liaison/shared"
 import { type Context, Hono } from "hono"
 import { z } from "zod"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { markOwnDependencyDown } from "~/lib/own-dependency-down"
 import { withRequestRls } from "~/lib/request-rls"
 import { success } from "~/lib/response"

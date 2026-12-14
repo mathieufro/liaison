@@ -21,7 +21,7 @@
 import { Hono } from "hono"
 import * as jose from "jose"
 import { z } from "zod"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { storageDelivery } from "~/infra/storage/delivery"
 import { getObjectStream, presignGet } from "~/infra/storage/object-storage"
 import { clientRequestKeyMiddleware } from "~/lib/client-request-key"
