@@ -52,6 +52,12 @@
 // lands (`provider_pin_switched`, reason `denied_host`). Every OpenRouter chat
 // request path applies the same helper (openrouter.ts `openRouterBaseRouting`
 // for requests outside a thread).
+//
+// LOST TOOL ARGUMENTS (openrouter-tool-args-fault.ts). A host whose responses
+// carry tool calls with their arguments missing goes on a short instance-wide
+// cooldown for the model; while it lasts it is denied like the hosts above, so
+// a thread pinned there re-pins (`provider_pin_switched`, reason
+// `empty_tool_arguments`) and no new thread starts there.
 import { rootLogger } from "~/lib/logger"
 import {
   type BlockedHostsSource,
@@ -72,6 +78,15 @@ import {
   hostSpeedFloor,
   isBelowFloor,
 } from "~/modules/agent/providers/openrouter-host-speed"
+import {
+  isEmptyArgumentCall,
+  isToolArgsFault,
+  redisToolArgsFaultStore,
+  requiredParamsByTool,
+  ToolCallCollector,
+  type ToolArgsFaultStore,
+  toolArgsCountKey,
+} from "~/modules/agent/providers/openrouter-tool-args-fault"
 
 /** Exported so a test can hear `provider_pin_switched`. */
 export const providerPinLog = rootLogger.child({ module: "openrouter-provider-pin" })
@@ -162,6 +177,41 @@ export function applyHostDenyList(
 }
 
 /**
+ * Adds a response's calls to the thread's counts for `host`; when the host is
+ * now judged to lose tool arguments, puts it on cooldown for `model` and logs
+ * `provider_tool_arguments_lost`. Never awaited, never fails the request.
+ */
+function checkToolArgs(
+  faults: ToolArgsFaultStore,
+  threadId: string,
+  model: string,
+  host: string,
+  empty: number,
+  total: number,
+): void {
+  faults
+    .count(toolArgsCountKey(threadId, model, host), empty, total)
+    .then(async (counts) => {
+      if (empty === 0 || !isToolArgsFault(counts)) return
+      await faults.cool(model, host)
+      providerPinLog.warn(
+        {
+          event: "provider_tool_arguments_lost",
+          threadId,
+          model,
+          host,
+          emptyCalls: counts.empty,
+          calls: counts.total,
+        },
+        "provider_tool_arguments_lost: the host returned tool calls without their arguments; it cools down for this model",
+      )
+    })
+    .catch((err) => {
+      providerPinLog.warn({ err, threadId, model, host }, "tool argument count failed")
+    })
+}
+
+/**
  * A fetch that pins a thread's OpenRouter chat requests to one upstream host
  * (see above). Requests without a JSON chat body pass through untouched.
  */
@@ -189,9 +239,12 @@ export function providerPinFetch(
     blockedHosts?: Pick<BlockedHostsSource, "get">
     /** A fixed host deny-list, overriding the org's (tests). */
     deniedHosts?: readonly string[]
+    /** Where lost-argument counts and host cooldowns live; replaced by tests. */
+    toolArgsFaults?: ToolArgsFaultStore
   } = {},
 ): typeof fetch {
   const speedSource = opts.speeds ?? defaultHostSpeedSource
+  const faults = opts.toolArgsFaults ?? redisToolArgsFaultStore
   const pinned = async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
     let body: Record<string, unknown> | null = null
     if (typeof init?.body === "string") {
@@ -222,15 +275,30 @@ export function providerPinFetch(
         return null
       }
     }
+    const readCooling = async (): Promise<string[]> => {
+      try {
+        return await Promise.race([
+          faults.cooling(model),
+          new Promise<string[]>((resolve) => setTimeout(() => resolve([]), PIN_READ_TIMEOUT_MS)),
+        ])
+      } catch {
+        return []
+      }
+    }
     // The ranking and blocked-host sources bound their own reads and never throw.
-    const [storedPin, hosts, denied] = await Promise.all([
+    const [storedPin, hosts, blocked, cooling] = await Promise.all([
       readPin(),
       ranking.get(model).catch(() => null),
       opts.deniedHosts ?? (opts.blockedHosts ?? blockedHostsSource).get(opts.orgId ?? null),
+      readCooling(),
     ])
+    // A host cooling down after lost tool arguments is denied like a blocked one.
+    const denied = [...blocked, ...cooling.filter((h) => !isDeniedHost(h, blocked))]
     // A pin on a denied host is not honoured: the request goes out as a new
     // thread's would, and the thread re-pins where it lands.
     const deniedPin = storedPin !== null && isDeniedHost(storedPin, denied) ? storedPin : null
+    const deniedReason =
+      deniedPin && !isDeniedHost(deniedPin, blocked) ? "empty_tool_arguments" : "denied_host"
     const pin = deniedPin ? null : storedPin
     // The speed floor: slow hosts go last; a pin far below it is left (above).
     const floor = hostSpeedFloor()
@@ -280,9 +348,11 @@ export function providerPinFetch(
             model,
             from: deniedPin,
             to: host,
-            reason: "denied_host",
+            reason: deniedReason,
           },
-          "provider_pin_switched: the pinned host is on the deny-list, the thread moves to another one",
+          deniedReason === "empty_tool_arguments"
+            ? "provider_pin_switched: the pinned host lost tool call arguments, the thread moves to another one"
+            : "provider_pin_switched: the pinned host is on the deny-list, the thread moves to another one",
         )
       } else if (slowPin) {
         const speed = speeds.get(slowPin)
@@ -320,34 +390,57 @@ export function providerPinFetch(
       })
     }
 
+    // The response's tool calls are read only when the request offered tools.
+    const required = requiredParamsByTool(body)
+    const collector = required.size > 0 ? new ToolCallCollector() : null
+    const judgeCalls = (host: string | null) => {
+      if (!collector || !host) return
+      const calls = collector.calls()
+      if (calls.length === 0) return
+      const empty = calls.filter((c) => isEmptyArgumentCall(c, required)).length
+      checkToolArgs(faults, threadId, model, host, empty, calls.length)
+    }
+
     const isStream = (res.headers.get("content-type") ?? "").includes("text/event-stream")
     if (!isStream) {
       res
         .clone()
         .text()
-        .then((text) => record(readResponseProvider(text)))
+        .then((text) => {
+          const host = readResponseProvider(text)
+          record(host)
+          collector?.pushJson(text)
+          judgeCalls(host)
+        })
         .catch(() => {})
       return res
     }
     let seen = false
     let head = ""
+    let servedBy: string | null = null
     const decoder = new TextDecoder()
+    const scanner = collector ? new TextDecoder() : null
     const stream = res.body.pipeThrough(
       new TransformStream<Uint8Array, Uint8Array>({
         transform(chunk, controller) {
           controller.enqueue(chunk)
+          if (scanner && collector) collector.pushStream(scanner.decode(chunk, { stream: true }))
           if (seen) return
           head += decoder.decode(chunk, { stream: true })
           const host = readResponseProvider(head)
           if (host) {
             seen = true
             head = ""
+            servedBy = host
             record(host)
           } else if (head.length > 65536) {
             // Every chunk names its provider; one this far in without it never will.
             seen = true
             head = ""
           }
+        },
+        flush() {
+          judgeCalls(servedBy)
         },
       }),
     )
