@@ -63,6 +63,7 @@ import sh.liaison.mobile.shared.SharedIcons
 import sh.liaison.mobile.shared.SuggestBar
 import sh.liaison.mobile.shell.displayRelativeTime
 import sh.liaison.mobile.ui.P3Icons
+import sh.liaison.core.knowledge.ReadingBody
 
 class DocumentActions(
     val onBack: () -> Unit,
@@ -155,7 +156,8 @@ fun KnowledgeDocumentScreen(
                         if (state.canEdit) {
                             key(state.editorVersion) { MarkdownEditor(editor, links) }
                         } else {
-                            MarkdownView(doc.body, links)
+                            // A synced or imported page's leading "# Title" is not shown under the same title.
+                            MarkdownView(ReadingBody.of(state.title, doc.body), links)
                         }
                         Backlinks(state, actions.onOpenBacklink)
                     }
