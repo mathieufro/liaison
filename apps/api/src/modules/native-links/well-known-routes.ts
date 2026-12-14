@@ -17,7 +17,7 @@
 // excluded first, so they always stay in the browser.
 
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { env } from "~/lib/env"
 
 /** How long Apple's CDN, Google's verifier and caches may keep a file. */

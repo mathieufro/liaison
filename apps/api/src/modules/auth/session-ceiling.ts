@@ -41,7 +41,7 @@
 // tools that need one park, and the message does not clear the thread's outside-text mark.
 import type { Context } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { SECOND_FACTOR_REQUIRED_MESSAGE } from "~/modules/auth/admin-second-factor"
 import { hasScope } from "~/modules/permissions/permissions"
 import { getScopeCatalog } from "~/modules/permissions/scope-catalog"

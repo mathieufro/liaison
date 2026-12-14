@@ -13,7 +13,7 @@
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
 import { z } from "zod"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { sql } from "~/db"
 import { withRlsContext } from "~/db/rls"
 import { qaSeedRoutesEnabled } from "~/lib/env"

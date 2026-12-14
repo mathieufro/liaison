@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { searchPageQuerySchema, searchQuerySchema } from "@liaison/shared"
 import { type Context, Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { markOwnDependencyDown } from "~/lib/own-dependency-down"
 import { success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"

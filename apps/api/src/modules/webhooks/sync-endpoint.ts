@@ -16,7 +16,7 @@
  */
 import type { Context } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { webhooksLogger as log } from "~/lib/logger"
 import { redis } from "~/lib/redis"
 import { checkRateLimit } from "~/middleware/rate-limiter"

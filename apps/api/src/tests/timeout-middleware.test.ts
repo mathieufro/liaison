@@ -19,7 +19,7 @@
 import { describe, expect, it } from "bun:test"
 import type { Context } from "hono"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { requestTimeout } from "~/middleware/request-timeout"
 
 // ---------------------------------------------------------------------------

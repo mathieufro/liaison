@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test"
 import { Hono } from "hono"
 import type Redis from "ioredis"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { rootLogger } from "~/lib/logger"
 import { REDIS_PREFIX, redis } from "~/lib/redis"
 import { errorHandler } from "~/middleware/error-handler"

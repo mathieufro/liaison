@@ -14,7 +14,7 @@
 import type { Context } from "hono"
 import { Hono } from "hono"
 import { z } from "zod"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import type { PrivilegedDb } from "~/db"
 import { withPrivilegedDb } from "~/db/privileged"
 import { storageDelivery } from "~/infra/storage/delivery"

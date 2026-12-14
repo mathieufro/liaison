@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { existsSync, readFileSync } from "node:fs"
 import { createMiddleware } from "hono/factory"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { env } from "~/lib/env"
 import { markOwnDependencyDown } from "~/lib/own-dependency-down"
 import { isOrgUnderMaintenance } from "~/middleware/org-maintenance"

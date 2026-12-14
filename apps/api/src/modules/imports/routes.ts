@@ -26,7 +26,7 @@
 import { and, desc, eq } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { withRlsContext } from "~/db/rls"
 import { importRuns } from "~/db/schema/kernel"
 import { clientRequestKeyMiddleware } from "~/lib/client-request-key"

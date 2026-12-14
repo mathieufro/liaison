@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import type { Context } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { extractRlsContext } from "~/lib/request-rls"
 import { success } from "~/lib/response"
 import { getRequestSignal } from "~/middleware/request-timeout"

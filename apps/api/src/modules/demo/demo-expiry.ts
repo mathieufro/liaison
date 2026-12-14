@@ -34,7 +34,7 @@ import {
 import { sql as drizzleSql } from "drizzle-orm"
 import type { Context, MiddlewareHandler, Next } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { withSystemDb } from "~/db/privileged"
 import { schemaRef } from "~/db/schema-ref"
 import { rootLogger } from "~/lib/logger"

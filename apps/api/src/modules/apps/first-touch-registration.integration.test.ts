@@ -7,7 +7,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "bun:test"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { JobsTestAccess, registerJobWorker } from "~/infra/jobs/jobs"
 import { env } from "~/lib/env"
 import { authMiddleware } from "~/middleware/auth"

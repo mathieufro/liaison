@@ -12,7 +12,7 @@ import {
 } from "bun:test"
 import { and, eq } from "drizzle-orm"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { withSystemDb } from "~/db/privileged"
 import type { UserContext } from "~/db/rls"
 import { mcpConnections } from "~/db/schema/app_mcp_manager"

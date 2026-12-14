@@ -10,7 +10,7 @@
 import { sql } from "drizzle-orm"
 import type { Context } from "hono"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { extractRows } from "~/db"
 import { withPortalContext } from "~/db/portal-rls"
 import { schemaRef } from "~/db/schema-ref"

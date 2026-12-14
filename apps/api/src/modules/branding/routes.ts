@@ -44,7 +44,7 @@
 // never by something in between serving other tenants.
 import { asc, eq } from "drizzle-orm"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { withSystemDb } from "~/db/privileged"
 import { organizations } from "~/db/schema/kernel"
 import { customAppsEnabled, isManagedEdition } from "~/lib/edition"

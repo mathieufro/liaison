@@ -9,7 +9,7 @@ import {
 } from "@liaison/shared"
 import { eq } from "drizzle-orm"
 import { type Context, Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { withPrivilegedDb } from "~/db/privileged"
 import { userPreferences } from "~/db/schema/kernel"
 import { rootLogger } from "~/lib/logger"

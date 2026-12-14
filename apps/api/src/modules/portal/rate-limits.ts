@@ -9,7 +9,7 @@
 import type { MiddlewareHandler } from "hono"
 import { HTTPException } from "hono/http-exception"
 import type Redis from "ioredis"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { env } from "~/lib/env"
 import { envFlag } from "~/lib/env-boolean"
 import { rootLogger } from "~/lib/logger"

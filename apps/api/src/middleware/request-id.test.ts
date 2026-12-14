@@ -8,7 +8,7 @@ import { Writable } from "node:stream"
 import { Hono } from "hono"
 import { pinoLogger } from "hono-pino"
 import pino from "pino"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { REQUEST_ID_HEADER, requestIdFor, requestIdMiddleware } from "~/middleware/request-id"
 
 describe("requestIdFor", () => {

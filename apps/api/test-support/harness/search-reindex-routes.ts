@@ -19,7 +19,7 @@
 // Mounted only when `qaSeedRoutesEnabled` (NODE_ENV=test or ENABLE_QA_SEED_ROUTES);
 // the env validator refuses to boot that flag in production.
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { runReindex } from "~/modules/search/reindex"
 
 export const searchReindexTestRoutes = new Hono<AppEnv>()

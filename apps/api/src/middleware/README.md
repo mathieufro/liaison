@@ -16,7 +16,7 @@ All middleware exports factory functions returning `MiddlewareHandler`.
 
 ```typescript
 import { createMiddleware } from "hono/factory"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 
 export function myMiddleware(config: Config) {
   return createMiddleware<AppEnv>(async (c, next) => {

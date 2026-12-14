@@ -16,7 +16,7 @@
 // (decoded once by Hono), with repeated slashes folded and any case, so no
 // spelling the router would route to /api/apps escapes it.
 import type { MiddlewareHandler } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { requestNativeMode } from "~/lib/response"
 
 export const NATIVE_MODE_REFUSED = "native_mode_refused"

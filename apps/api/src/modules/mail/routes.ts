@@ -2,7 +2,7 @@
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
 import { z } from "zod"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { searchMailConversations } from "~/apps/mail/search"
 import { clientRequestKeyMiddleware } from "~/lib/client-request-key"
 import { fetchWithRedirectValidation, UnsafeOutboundUrlError } from "~/lib/outbound-fetch"

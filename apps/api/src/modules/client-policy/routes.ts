@@ -19,7 +19,7 @@
 import { SETTINGS_SCHEMA_VERSION } from "@liaison/app-sdk"
 import type { MiddlewareHandler } from "hono"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { env } from "~/lib/env"
 import { rootLogger } from "~/lib/logger"
 import { success } from "~/lib/response"

@@ -5,7 +5,7 @@
 // people and roles, which RLS already lets every member read.
 
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { withRequestRls } from "~/lib/request-rls"
 import { success } from "~/lib/response"
 import "~/modules/sharing/native-contract"

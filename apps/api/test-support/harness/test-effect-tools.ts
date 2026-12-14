@@ -19,7 +19,7 @@
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
 import { z } from "zod"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { qaSeedRoutesEnabled } from "~/lib/env"
 import { redis } from "~/lib/redis"
 import { success } from "~/lib/response"

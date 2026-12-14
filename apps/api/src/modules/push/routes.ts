@@ -51,7 +51,7 @@
 import { and, eq } from "drizzle-orm"
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { withPrivilegedDb, withSystemDb } from "~/db/privileged"
 import { withRlsContext } from "~/db/rls"
 import { isNativePushApp, pushTokens, sessions } from "~/db/schema/kernel"

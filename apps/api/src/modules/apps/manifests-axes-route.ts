@@ -12,7 +12,7 @@
 //
 // Apps without an `attention` block are absent from the response.
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { success } from "~/lib/response"
 import {
   manifestAttentionAxesRegistry,

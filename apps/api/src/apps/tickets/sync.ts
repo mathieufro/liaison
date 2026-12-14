@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
+
+import { rootLogger } from "~/lib/logger"
 import { type GmailMessageResource, parseGmailPayload } from "../../lib/email/parse"
 import type { ParsedEmail } from "../../lib/email/types"
-import { rootLogger } from "../../lib/logger"
 import { INBOUND_ATTACHMENT_MAX_BYTES, INBOUND_EMAIL_MAX_BYTES } from "./inbound"
 
 const log = rootLogger.child({ module: "tickets-sync" })

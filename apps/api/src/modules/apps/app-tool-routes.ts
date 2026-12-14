@@ -20,7 +20,7 @@
  * an unlisted tool, a different spelling, an encoded separator or a dot segment.
  */
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { clientRequestKeyMiddleware, refuseClientRequestKey } from "~/lib/client-request-key"
 import { nativeAppToolRoutes } from "~/modules/apps/app-tool-routes-list"
 import { nativeToolIsReadOnly } from "~/modules/apps/app-tools-native-contract"
