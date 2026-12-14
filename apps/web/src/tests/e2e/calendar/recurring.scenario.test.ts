@@ -98,8 +98,16 @@ test.describe("Calendar — recurring events", () => {
     await page.mouse.up()
     await expect(page.getByTestId("move-scope-dialog")).toBeVisible()
     await page.getByTestId("move-scope-series").click()
+    // The week re-renders as the move lands, so the block has no box for a moment: that reads as
+    // "not moved yet" and the poll asks again (a throw in the callback would end the poll at once).
     await expect
-      .poll(async () => Math.round((await block.boundingBox())!.y - box.y), { timeout: 15000 })
+      .poll(
+        async () => {
+          const moved = await block.boundingBox()
+          return moved ? Math.round(moved.y - box.y) : null
+        },
+        { timeout: 15000 },
+      )
       .toBe(shift)
   })
 })
