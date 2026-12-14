@@ -431,7 +431,11 @@ describe("a call through the entry whose arguments were lost", () => {
       description: "Read one conversation.",
       inputSchema: jsonSchema(params),
     }
-    const frame = {
+    const frame: RunContext = {
+      runId: "r1",
+      parentRunId: null,
+      rootRunId: "r1",
+      nestingDepth: 0,
       turnToolNames: new Set(["mail__read"]),
       fixedToolList: {
         listed: new Set([CALL_TOOL_SDK_NAME]),
@@ -439,7 +443,7 @@ describe("a call through the entry whose arguments were lost", () => {
         describe: (name: string) => describeLoadedTool(name, tool),
         validate: (_name: string, args: unknown) => validateLoadedToolInput(tool, args),
       },
-    } as unknown as RunContext
+    }
     const answer = await runContextStore.run(frame, () =>
       handleCallTool({ name: "mail__read", arguments: {} }, { orgId: "o" }),
     )
