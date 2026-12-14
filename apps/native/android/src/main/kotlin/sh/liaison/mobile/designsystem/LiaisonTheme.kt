@@ -14,10 +14,15 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
  * The Liaison look on Android: Material 3 Expressive.
@@ -30,8 +35,8 @@ import androidx.compose.ui.unit.dp
  *
  * Motion: [MotionScheme.expressive] (spring-based, the Android 16 feel).
  * Shape: the expressive scale, rounder than the baseline, so cards and sheets
- * read as soft containers. Type: the platform type scale in sp, so it follows
- * the system font size up to 2.0; components never cap essential text lines.
+ * read as soft containers. Type: [LiaisonTypography], the system font in sp, so it
+ * follows the system font size up to 2.0; components never cap essential text lines.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -147,5 +152,71 @@ val LiaisonShapes = Shapes(
     extraLarge = RoundedCornerShape(36.dp),
 )
 
-/** The platform (Roboto Flex on current Android) type scale, all in sp. */
-val LiaisonTypography = Typography()
+/**
+ * The Liaison type scale: the system font (Roboto Flex on current Android, no bundled assets),
+ * all in sp so it follows the system font size, with the hierarchy the iOS app reads with.
+ *
+ * - Screen titles: [Typography.headlineMedium], semibold (the medium top bar's expanded title);
+ *   [Typography.titleLarge] semibold once the bar collapses.
+ * - List row titles: [Typography.titleMedium], semibold (see [rowTitleStyle]).
+ * - Meta and body lines: [Typography.bodyMedium]. Chips: [Typography.labelMedium].
+ * - Times: [Typography.labelSmall], a touch larger than the baseline so it stays legible.
+ *
+ * The emphasised variants (M3 Expressive) step one weight further for hero text.
+ */
+val LiaisonTypography: Typography = liaisonTypography()
+
+private fun liaisonTypography(): Typography {
+    val base = Typography()
+    val headlineLarge = base.headlineLarge.copy(fontWeight = FontWeight.SemiBold)
+    val headlineMedium = base.headlineMedium.copy(fontWeight = FontWeight.SemiBold)
+    val headlineSmall = base.headlineSmall.copy(fontWeight = FontWeight.SemiBold)
+    val titleLarge = base.titleLarge.copy(fontWeight = FontWeight.SemiBold)
+    val titleMedium = base.titleMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.1.sp)
+    val titleSmall = base.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+    val labelMedium = base.labelMedium.copy(fontWeight = FontWeight.Medium)
+    val labelSmall = base.labelSmall.copy(fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.3.sp)
+    return Typography(
+        displayLarge = base.displayLarge,
+        displayMedium = base.displayMedium,
+        displaySmall = base.displaySmall,
+        headlineLarge = headlineLarge,
+        headlineMedium = headlineMedium,
+        headlineSmall = headlineSmall,
+        titleLarge = titleLarge,
+        titleMedium = titleMedium,
+        titleSmall = titleSmall,
+        bodyLarge = base.bodyLarge,
+        bodyMedium = base.bodyMedium,
+        bodySmall = base.bodySmall,
+        labelLarge = base.labelLarge,
+        labelMedium = labelMedium,
+        labelSmall = labelSmall,
+        displayLargeEmphasized = base.displayLargeEmphasized,
+        displayMediumEmphasized = base.displayMediumEmphasized,
+        displaySmallEmphasized = base.displaySmallEmphasized,
+        headlineLargeEmphasized = headlineLarge.copy(fontWeight = FontWeight.Bold),
+        headlineMediumEmphasized = headlineMedium.copy(fontWeight = FontWeight.Bold),
+        headlineSmallEmphasized = headlineSmall.copy(fontWeight = FontWeight.Bold),
+        titleLargeEmphasized = titleLarge.copy(fontWeight = FontWeight.Bold),
+        titleMediumEmphasized = titleMedium.copy(fontWeight = FontWeight.Bold),
+        titleSmallEmphasized = titleSmall.copy(fontWeight = FontWeight.Bold),
+        bodyLargeEmphasized = base.bodyLargeEmphasized,
+        bodyMediumEmphasized = base.bodyMediumEmphasized,
+        bodySmallEmphasized = base.bodySmallEmphasized,
+        labelLargeEmphasized = base.labelLargeEmphasized,
+        labelMediumEmphasized = base.labelMediumEmphasized,
+        labelSmallEmphasized = labelSmall.copy(fontWeight = FontWeight.SemiBold),
+    )
+}
+
+/**
+ * A list row's title: [Typography.titleMedium]. Unread keeps the scale's semibold; a read row
+ * steps down to medium, so unread stays a weight change (plus the row's dot), as on iOS.
+ */
+@Composable
+@ReadOnlyComposable
+fun rowTitleStyle(unread: Boolean = true): TextStyle {
+    val style = MaterialTheme.typography.titleMedium
+    return if (unread) style else style.copy(fontWeight = FontWeight.Medium)
+}

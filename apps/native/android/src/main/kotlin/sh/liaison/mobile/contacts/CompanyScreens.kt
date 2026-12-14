@@ -96,15 +96,13 @@ fun CompanyListScreen(state: CompanyListState, canCreate: Boolean, offline: Bool
             }
         },
     ) {
-        OutlinedTextField(
-            value = query,
-            onValueChange = {
+        sh.liaison.mobile.designsystem.LiaisonSearchField(
+            query = query,
+            onQueryChange = {
                 query = it
                 actions.onSearch(it)
             },
-            placeholder = { Text(stringResource(R.string.contacts_companies_search)) },
-            leadingIcon = { Icon(AppIcons.Search, contentDescription = null) },
-            singleLine = true,
+            placeholder = stringResource(R.string.contacts_companies_search),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag(ContactsTags.COMPANIES_SEARCH),
         )
         val items = state.items
