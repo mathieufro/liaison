@@ -12,6 +12,7 @@ import {
   PORT_BLOCK_COUNT,
   PORT_BLOCK_SIZE,
   PORT_BLOCKS_START,
+  packagePrefixFor,
   portBlockBase,
   preferredPortBlock,
   resolveTestCoordinates,
@@ -123,6 +124,7 @@ describe("resolveTestCoordinates", () => {
       E2E_SERVER_DATABASE_URL: "postgres://liaison_app:liaison_app@localhost:5432/liaison_test_a",
       REDIS_PREFIX: "a:",
       MEILI_INDEX_PREFIX: "a-",
+      LIAISON_TEST_PACKAGE_PREFIX: "a",
       MEILISEARCH_API_KEY: "dev-master-key",
     })
   })
@@ -194,5 +196,14 @@ describe("resolveTestCoordinates", () => {
     expect(
       deterministicPorts(1, 2, { LIAISON_TEST_NS: "a", LIAISON_TEST_PORT_BASE: "16000" }),
     ).toEqual([16010, 16011])
+  })
+})
+
+describe("packagePrefixFor", () => {
+  it("is a safe, non-empty folder name per namespace (LIAISON_TEST_PACKAGE_PREFIX)", () => {
+    expect(packagePrefixFor("tree_3564_n1-")).toBe("tree_3564_n1")
+    expect(packagePrefixFor("tree_3564_n10-")).not.toBe(packagePrefixFor("tree_3564_n1-"))
+    expect(packagePrefixFor("a.b/c-")).toBe("a_b_c")
+    expect(packagePrefixFor("")).toBe("default")
   })
 })

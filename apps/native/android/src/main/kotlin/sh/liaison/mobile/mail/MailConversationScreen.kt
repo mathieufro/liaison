@@ -2,6 +2,8 @@
 package sh.liaison.mobile.mail
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -140,7 +142,8 @@ fun MailConversationScreen(
                     stringResource(if (state.forbidden) R.string.mail_conversationUnavailable else R.string.mail_conversationLoadFailed),
                     onRetry = if (state.forbidden) null else actions.onRetry,
                 )
-                else -> LazyColumn(Modifier.fillMaxSize().testTag(MailTags.MESSAGES)) {
+                // Edge to edge: no tab bar under a conversation on a phone (D34); the last message clears the gesture bar.
+                else -> LazyColumn(Modifier.fillMaxSize().testTag(MailTags.MESSAGES), contentPadding = androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues()) {
                     item(key = "subject") {
                         Text(
                             state.subject()?.takeIf { it.isNotBlank() } ?: stringResource(if (sealed && mailbox.status != MailboxStatus.UNLOCKED) R.string.native_mail_lockedRow else R.string.mail_noSubject),

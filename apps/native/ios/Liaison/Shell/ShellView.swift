@@ -197,12 +197,15 @@ struct DestinationScreen: View {
         case .thread(let id, let replyRootId, _):
             ThreadDestination(app: model, threadId: id, replyRootId: replyRootId)
                 .id("\(id)|\(replyRootId ?? "")")
+                // The conversation replaces the tab bar from the first frame (loading included),
+                // so the push and the pop never jump (D34).
+                .conversationReplacesTheTabBar()
         case .newConversation(let channel): NewConversationScreen(app: model, isChannel: channel)
         case .archivedThreads: ArchivedThreadsScreen(app: model)
         case .work: WorkScreen(model: model)
         case .search: SearchScreen(model: model)
         case .sessionsList: SessionsScreen(model: model)
-        case .session(let id): SessionScreen(app: model, sessionId: id).id(id)
+        case .session(let id): SessionScreen(app: model, sessionId: id).id(id).conversationReplacesTheTabBar()
         case .newSession: NewSessionScreen(app: model)
         case .elsewhere(let webPath): ElsewhereScreen(model: model, webPath: webPath)
         case .appView(let path):
@@ -242,7 +245,7 @@ struct DestinationScreen: View {
         case .detail(let app, let entity, let entityId, let orderId):
             DetailDispatchScreen(model: model, target: DetailTarget(app: app, entity: entity, entityId: entityId, orderId: orderId))
         case .ticketsInbox: TicketsInboxScreen(app: model)
-        case .ticket(let id): TicketScreen(app: model, ticketId: id).id(id)
+        case .ticket(let id): TicketScreen(app: model, ticketId: id).id(id).conversationReplacesTheTabBar()
         case .newTicket: NewTicketScreen(app: model)
         case .approvalsList:
             if let desk = model.desk { ApprovalsScreen(desk: desk, workspaceName: model.current?.host) }
@@ -277,7 +280,7 @@ struct DestinationScreen: View {
         case .projectReconcile(let id): ReconcileScreen(app: model, reconciliationId: id)
         case .projectAutomations(let id): ProjectAutomationsScreen(app: model, projectId: id)
         case .mail: MailScreen(app: model)
-        case .mailConversation(let id): MailConversationScreen(app: model, conversationId: id).id(id)
+        case .mailConversation(let id): MailConversationScreen(app: model, conversationId: id).id(id).conversationReplacesTheTabBar()
         case .dashboards: DashboardsIndexDestination(app: model)
         case .dashboard(let id, let rangeQuery): DashboardDestination(app: model, dashboardId: id, rangeQuery: rangeQuery).id(id)
         case .dashboardTable(let id): TableDestination(app: model, tableId: id).id(id)

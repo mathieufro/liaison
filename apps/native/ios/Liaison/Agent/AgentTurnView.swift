@@ -26,12 +26,15 @@ struct AgentTurnView: View {
 
     @ViewBuilder private var parts: some View {
             if showsHeader { header }
-            ForEach(segments) { segment in
+            let all = segments
+            ForEach(all) { segment in
                 switch segment.kind {
                 case .reasoning(let text):
+                    // Only the live stage is in progress: the thinking still streaming is the
+                    // timeline's last entry; an earlier one has finished (F125).
                     ThinkingSection(
                         id: "\(testId).thinking", text: text,
-                        isStreaming: turn.reasoningStreaming && turn.isLive, isSummary: false)
+                        isStreaming: turn.reasoningStreaming && turn.isLive && segment.id == all.last?.id, isSummary: false)
                 case .text(let text):
                     AgentMarkdown(text: text, id: "\(testId).text")
                 case .rollup(let calls):
@@ -66,7 +69,7 @@ struct AgentTurnView: View {
     @ViewBuilder
     private var footer: some View {
         switch turn.phase {
-        case .streaming:
+        case .streaming where !stageInProgress:
             HStack(spacing: 6) {
                 ProgressView().controlSize(.mini)
                 Text("kernel.generating").font(.caption).foregroundStyle(.secondary)
@@ -85,6 +88,12 @@ struct AgentTurnView: View {
         default:
             EmptyView()
         }
+    }
+
+    /// A running tool or live thinking is its own indicator: the working line shows only while
+    /// nothing else moves (web AgentTurnBlock `isGenerating`).
+    private var stageInProgress: Bool {
+        turn.reasoningStreaming || turn.toolCalls.contains { $0.status == .running || $0.status == .pending }
     }
 
     /// The error in calm words: an interrupted turn says so; a credit cap names no plan or URL (S14).
@@ -164,7 +173,7 @@ struct ThinkingSection: View {
             } label: {
                 HStack(spacing: 6) {
                     if isStreaming {
-                        ProgressView().controlSize(.mini)
+                        ProgressView().controlSize(.mini).accessibilityIdentifier("agent-stage-spinner")
                         Text("kernel.thinking")
                     } else {
                         Image(systemName: "brain")
@@ -396,7 +405,7 @@ struct ToolCallRowView: View {
 
     @ViewBuilder private var statusIcon: some View {
         switch call.status {
-        case .pending, .running: ProgressView().controlSize(.mini)
+        case .pending, .running: ProgressView().controlSize(.mini).accessibilityIdentifier("agent-stage-spinner")
         case .completed: Image(systemName: call.approvalId != nil ? "hourglass" : "checkmark.circle").foregroundStyle(.secondary)
         case .error: Image(systemName: "exclamationmark.circle").foregroundStyle(.secondary)
         }

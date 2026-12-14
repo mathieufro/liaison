@@ -21,14 +21,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -39,7 +35,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,8 +48,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -129,7 +122,7 @@ class ConversationActions(
     val onLeave: () -> Unit = {},
     val onCopy: (String) -> Unit = {},
     /** The composer's dictation and magic wand (ui:dictation-magic-wand): drawn above the field. */
-    val assist: (@Composable (TextFieldValue, (TextFieldValue) -> Unit) -> Unit)? = null,
+    val assist: (@Composable (TextFieldValue, (TextFieldValue) -> Unit) -> sh.liaison.mobile.assist.AssistUi)? = null,
 )
 
 /**
@@ -680,52 +673,49 @@ private fun ComposerArea(
         delay(MENTION_DEBOUNCE_MS)
         this.value = runCatching { actions.onSearchMentions(q) }.getOrDefault(emptyList())
     }
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth().testTag(ThreadTags.COMPOSER)) {
-        Column(Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)).padding(horizontal = 8.dp, vertical = 6.dp)) {
-            if (query != null && candidates.isNotEmpty()) MentionSuggestions(candidates) { c -> Mentions.insert(value.text, query, c)?.let { (t, caret) -> onValue(TextFieldValue(t, androidx.compose.ui.text.TextRange(caret))) } }
-            ChatLogic.typingLine(state.typing)?.let { line ->
-                StatusLine(typingText(line), ThreadTags.TYPING)
-            }
-            if (state.reconnecting) StatusLine(stringResource(R.string.kernel_reconnecting), ThreadTags.RECONNECTING)
-            if (state.queuedText != null) StatusLine(stringResource(R.string.kernel_filesUi_sendWhenUploaded), ThreadTags.COMPOSER_HOLD)
-            state.quote?.let { q -> QuoteBar(q, onRemove = { actions.onQuote(null) }) }
-            for (a in state.attachments) PendingRow(a, actions)
-            actions.assist?.invoke(value, onValue)
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    sh.liaison.mobile.designsystem.ComposerDock(Modifier.testTag(ThreadTags.COMPOSER)) {
+        if (query != null && candidates.isNotEmpty()) MentionSuggestions(candidates) { c -> Mentions.insert(value.text, query, c)?.let { (t, caret) -> onValue(TextFieldValue(t, androidx.compose.ui.text.TextRange(caret))) } }
+        ChatLogic.typingLine(state.typing)?.let { line ->
+            StatusLine(typingText(line), ThreadTags.TYPING)
+        }
+        if (state.reconnecting) StatusLine(stringResource(R.string.kernel_reconnecting), ThreadTags.RECONNECTING)
+        if (state.queuedText != null) StatusLine(stringResource(R.string.kernel_filesUi_sendWhenUploaded), ThreadTags.COMPOSER_HOLD)
+        state.quote?.let { q -> QuoteBar(q, onRemove = { actions.onQuote(null) }) }
+        for (a in state.attachments) PendingRow(a, actions)
+        val assist = actions.assist?.invoke(value, onValue)
+        assist?.note?.invoke()
+        val canSend = (value.text.isNotBlank() || state.attachments.isNotEmpty()) && state.attachments.none { it.failed }
+        val placeholder = stringResource(if (replies) R.string.kernel_replyThreads_replyPlaceholder else R.string.kernel_writeAMessage)
+        sh.liaison.mobile.designsystem.ComposerBox(
+            canSend = canSend || state.queuedText != null,
+            onSend = { if (actions.onSend(value.text)) onValue(TextFieldValue("")) },
+            sendDescription = stringResource(R.string.native_kit_send),
+            sendTag = ThreadTags.COMPOSER_SEND,
+            modifier = Modifier.testTag(ThreadTags.COMPOSER + sh.liaison.mobile.designsystem.COMPOSER_BOX_SUFFIX),
+            leading = {
                 IconButton(onClick = onAttach, modifier = Modifier.testTag(ThreadTags.COMPOSER_ATTACH)) {
                     Icon(ThreadIcons.Attach, contentDescription = stringResource(R.string.kernel_filesUi_attach))
                 }
-                val placeholder = stringResource(if (replies) R.string.kernel_replyThreads_replyPlaceholder else R.string.kernel_writeAMessage)
-                TextField(
-                    value = value,
-                    onValueChange = {
-                        if (it.text != value.text) actions.onTyping()
-                        onValue(it)
-                    },
-                    placeholder = { Text(placeholder) },
-                    maxLines = 6,
-                    visualTransformation = MentionTransformation(MaterialTheme.colorScheme.onSecondaryContainer, MaterialTheme.colorScheme.secondaryContainer),
-                    shape = MaterialTheme.shapes.large,
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                    ),
-                    modifier = Modifier.weight(1f).testTag(ThreadTags.COMPOSER_FIELD).semantics { contentDescription = placeholder },
-                )
+            },
+            trailing = {
                 IconButton(onClick = onEmoji, modifier = Modifier.testTag(ThreadTags.COMPOSER_EMOJI)) {
                     Icon(ThreadIcons.Emoji, contentDescription = stringResource(R.string.kernel_composeEmoji))
                 }
-                val canSend = (value.text.isNotBlank() || state.attachments.isNotEmpty()) && state.attachments.none { it.failed }
-                FilledIconButton(
-                    onClick = { if (actions.onSend(value.text)) onValue(TextFieldValue("")) },
-                    enabled = canSend || state.queuedText != null,
-                    modifier = Modifier.testTag(ThreadTags.COMPOSER_SEND),
-                ) {
-                    Icon(sh.liaison.mobile.designsystem.LiaisonIcons.Send, contentDescription = stringResource(R.string.native_kit_send))
-                }
-            }
+                assist?.buttons?.invoke()
+            },
+            replacement = assist?.takeIf { it.replacesBox }?.line,
+        ) { m ->
+            sh.liaison.mobile.designsystem.ComposerTextField(
+                value = value,
+                onValueChange = {
+                    if (it.text != value.text) actions.onTyping()
+                    onValue(it)
+                },
+                placeholder = placeholder,
+                testTag = ThreadTags.COMPOSER_FIELD,
+                visualTransformation = MentionTransformation(MaterialTheme.colorScheme.onSecondaryContainer, MaterialTheme.colorScheme.secondaryContainer),
+                modifier = m,
+            )
         }
     }
 }
