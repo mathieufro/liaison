@@ -220,7 +220,9 @@ export async function loginAs(page: Page, env: WorkerEnv, email: string, passwor
     await passwordToggle.waitFor({ state: "visible", timeout: 30000 })
   } catch (error) {
     if (!networkChanged) throw error
-    process.stderr.write("[loginAs] the login page lost its assets to net::ERR_NETWORK_CHANGED: loading it again\n")
+    process.stderr.write(
+      "[loginAs] the login page lost its assets to net::ERR_NETWORK_CHANGED: loading it again\n",
+    )
     await page.goto(`http://localhost:${vitePort}/login`)
     await passwordToggle.waitFor({ state: "visible", timeout: 30000 })
   } finally {
