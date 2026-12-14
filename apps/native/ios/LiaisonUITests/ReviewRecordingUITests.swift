@@ -126,7 +126,7 @@ final class ReviewRecordingUITests: XCTestCase {
     /// each scene by hand, a screenshot after every step, before the scenes above are trusted.
     /// `REVIEW_STEPS` (`;`-separated): `tap:<id>`, `label:<text>` (a button or cell with that label),
     /// `type:<id>:<text>`, `secret:<id>:<ENV>` (types the value of that environment variable),
-    /// `tab:<label>`, `back`, `swipe:up|down`, `wait:<s>`, `home`.
+    /// `tab:<label>`, `back`, `swipe:up|down`, `wait:<s>`, `home`, `sys:<button>` (a system alert's button).
     func testStep() throws {
         guard let steps = env["REVIEW_STEPS"] else { throw XCTSkip("no REVIEW_STEPS: not a rehearsal step") }
         app = XCUIApplication(bundleIdentifier: env["REVIEW_BUNDLE"] ?? "sh.liaison.mobile")
@@ -150,6 +150,9 @@ final class ReviewRecordingUITests: XCTestCase {
             case "swipe": if parts[1] == "up" { app.swipeUp() } else { app.swipeDown() }
             case "wait": Thread.sleep(forTimeInterval: Double(parts[1]) ?? 1)
             case "home": XCUIDevice.shared.press(.home)
+            case "sys":
+                let b = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons[parts[1]]
+                if b.waitForExistence(timeout: 10) { b.tap() } else { print("REVIEW-STEP-MISSING system \(parts[1])") }
             default: print("REVIEW-STEP-UNKNOWN \(step)")
             }
             Thread.sleep(forTimeInterval: 1)
@@ -157,7 +160,10 @@ final class ReviewRecordingUITests: XCTestCase {
         print("REVIEW-TREE-BEGIN")
         print(app.state == .runningForeground ? app.debugDescription : "app not in front (state \(app.state.rawValue))")
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        if springboard.alerts.firstMatch.exists { print("SPRINGBOARD ALERT: \(springboard.alerts.firstMatch.debugDescription)") }
+        if springboard.alerts.firstMatch.exists {
+            let alert = springboard.alerts.firstMatch
+            print("SPRINGBOARD ALERT: \(alert.label) buttons: \(alert.buttons.allElementsBoundByIndex.map { $0.label })")
+        }
         print("REVIEW-TREE-END")
     }
 
