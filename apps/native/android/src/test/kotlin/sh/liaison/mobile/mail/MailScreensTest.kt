@@ -10,9 +10,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -236,6 +239,23 @@ class MailUiTest {
         compose.onNodeWithTag(MailTags.LABELS).assertIsDisplayed()
         compose.onNodeWithText("Q4").assertIsDisplayed()
         compose.onNodeWithText("Later").assertDoesNotExist()
+    }
+
+    @Test
+    fun theSubjectIsTheOneHeadingAndToFoldsToTheFirstRecipientUntilTapped() {
+        val many = MailSamples.CONVERSATION.copy(
+            messages = MailSamples.CONVERSATION.messages!!.map {
+                it.copy(to = listOf(MailAddress("ada@acme.example", "Ada"), MailAddress("bo@acme.example", "Bo")), cc = listOf(MailAddress("cy@acme.example", "Cy")))
+            },
+        )
+        set { MailConversationScreen(many, MailSamples.UNLOCKED, MailSamples.ALL, offline = false, actions = MailConversationActions(), resources = null) }
+        compose.onNodeWithTag(MailTags.CONVERSATION_SUBJECT).assertIsDisplayed()
+        // At the top the bar stays bare: the subject is said once, as the heading.
+        compose.onAllNodesWithText("Quarterly figures").assertCountEquals(1)
+        compose.onAllNodesWithText("To: Ada, 2 more")[0].assertIsDisplayed()
+        compose.onAllNodesWithTag(MailTags.RECIPIENTS)[0].performClick()
+        compose.onAllNodesWithText("To: Ada, Bo")[0].assertIsDisplayed()
+        compose.onAllNodesWithText("Cc: Cy")[0].assertIsDisplayed()
     }
 
     @Test

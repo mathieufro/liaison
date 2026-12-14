@@ -64,6 +64,8 @@ object YouSections {
 /** Test tags of the You screens added for T2.9. */
 object YouTags {
     const val SERVERS_ROW = "you.row.servers"
+    /** The account's server, its own row under the profile. */
+    const val PROFILE_SERVER = "you.profile.server"
     const val APP_SETTINGS_ROW = "you.row.appSettings"
     const val APPS_ROW = "you.row.apps"
     const val SERVERS = "you.servers"
