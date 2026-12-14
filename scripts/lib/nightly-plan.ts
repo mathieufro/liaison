@@ -336,19 +336,27 @@ export function unknownNightlySuites(only: readonly string[], suites: readonly s
 }
 
 /**
- * Suites whose failing files the nightly reruns alone once every lane is done:
- * the single-process `bun test` suites. Their timing-bound tests (a tenant's tool
- * answering under 1.5 s beside another's flood, two sends racing) are the ones
- * the lanes' shared CPUs can push over a bound; the unit runner already reruns
- * its own failures alone, and vitest's files hold no such bound.
+ * A failing suite's failing files run once more, alone, once every lane is done (the box is
+ * quiet then): fail twice is RED, fail then pass is FLAKY, printed by name under the suite and
+ * never hidden. Every suite whose failing files can be named is retried (`bun test` suites and
+ * Playwright): a timing-bound test the lanes' shared CPUs pushed over its bound, or a page a
+ * loaded browser never painted, otherwise turned a whole 50-minute run red (2026-12-14).
  */
-export const QUIET_RETRY_SUITES: ReadonlySet<string> = new Set([
-  "integration",
-  "relations",
-  "security",
-  // Its scenarios bound first-touch latency across a booted cell (S19's p95).
-  "cell",
-])
+export function failedFilesFor(suite: string, output: string): string[] {
+  return suite === "playwright" ? failedPlaywrightFiles(output) : failedBunTestFiles(output)
+}
+
+const PLAYWRIGHT_FAILURE = /^\s*\d+\) \[[^\]]+\] › (\S+?\.(?:test|spec)\.[cm]?[jt]sx?):\d+:\d+ ›/
+
+/** The spec files of a Playwright run's failures (`  1) [chromium] › src/x.test.ts:38:1 › ...`). */
+export function failedPlaywrightFiles(output: string): string[] {
+  const failed = new Set<string>()
+  for (const raw of output.split("\n")) {
+    const m = PLAYWRIGHT_FAILURE.exec(raw.replace(ANSI, ""))
+    if (m) failed.add(m[1] as string)
+  }
+  return [...failed]
+}
 
 /** At most this many files are rerun: more means the suite is broken, not loaded. */
 export const QUIET_RETRY_MAX_FILES = 8
