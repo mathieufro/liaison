@@ -23,16 +23,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AssistChip
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.material3.Card
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.TextRange
@@ -345,7 +339,7 @@ class SessionActions(
     /** Reads the output before the oldest line held (a long session, SES-8). */
     val onLoadEarlier: () -> Unit = {},
     /** Dictation and the magic wand for the composer's field (null in previews and tests). */
-    val assist: (@Composable (TextFieldValue, (TextFieldValue) -> Unit) -> Unit)? = null,
+    val assist: (@Composable (TextFieldValue, (TextFieldValue) -> Unit) -> sh.liaison.mobile.assist.AssistUi)? = null,
 )
 
 /**
@@ -395,7 +389,10 @@ fun SessionScreen(state: SessionState, offline: Boolean, actions: SessionActions
                 },
             )
         },
-        bottomBar = { if (state.canSteer) SessionComposer(state, actions) },
+        bottomBar = {
+            if (state.canSteer) SessionComposer(state, actions)
+            else androidx.compose.foundation.layout.Spacer(Modifier.fillMaxWidth().windowInsetsBottomHeight(WindowInsets.navigationBars))
+        },
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0.dp),
     ) { insets ->
         Column(Modifier.fillMaxSize().padding(insets)) {
@@ -480,55 +477,42 @@ private fun SessionComposer(state: SessionState, actions: SessionActions) {
             ComposerHint.ENDED -> R.string.kernel_nodeSessions_steer_composer_placeholder_ended
         },
     )
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth().testTag(SessionTags.COMPOSER)) {
-        Column(Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)).padding(horizontal = 8.dp, vertical = 6.dp)) {
-            if (state.answerInCard) {
-                Text(
-                    stringResource(R.string.kernel_nodeSessions_steer_composer_answerInCard),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp).testTag(SessionTags.ANSWER_IN_CARD),
-                )
+    sh.liaison.mobile.designsystem.ComposerDock(Modifier.testTag(SessionTags.COMPOSER)) {
+        if (state.answerInCard) {
+            Text(
+                stringResource(R.string.kernel_nodeSessions_steer_composer_answerInCard),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp).testTag(SessionTags.ANSWER_IN_CARD),
+            )
+        }
+        state.sendError?.let { e ->
+            val unreachable = stringResource(R.string.kernel_nodeSessions_confirm_unreachable)
+            val text = when (e) {
+                SendError.Offline -> stringResource(R.string.kernel_nodeSessions_steer_composer_sendFailed, unreachable)
+                SendError.Lost -> stringResource(R.string.native_sessions_sendMaybe)
+                SendError.DrivenElsewhere -> stringResource(R.string.kernel_nodeSessions_steer_composer_drivenAsk_elsewhere)
+                is SendError.Refused -> stringResource(R.string.kernel_nodeSessions_steer_composer_sendFailed, e.message.ifBlank { unreachable })
             }
-            state.sendError?.let { e ->
-                val unreachable = stringResource(R.string.kernel_nodeSessions_confirm_unreachable)
-                val text = when (e) {
-                    SendError.Offline -> stringResource(R.string.kernel_nodeSessions_steer_composer_sendFailed, unreachable)
-                    SendError.Lost -> stringResource(R.string.native_sessions_sendMaybe)
-                    SendError.DrivenElsewhere -> stringResource(R.string.kernel_nodeSessions_steer_composer_drivenAsk_elsewhere)
-                    is SendError.Refused -> stringResource(R.string.kernel_nodeSessions_steer_composer_sendFailed, e.message.ifBlank { unreachable })
-                }
-                Text(
-                    text,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (e == SendError.DrivenElsewhere) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp).testTag(SessionTags.COMPOSER_ERROR).semantics { liveRegion = LiveRegionMode.Polite },
-                )
-            }
-            actions.assist?.invoke(field, onValue)
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextField(
-                    value = field,
-                    onValueChange = onValue,
-                    placeholder = { Text(placeholder) },
-                    maxLines = 6,
-                    shape = MaterialTheme.shapes.large,
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                    ),
-                    modifier = Modifier.weight(1f).testTag(SessionTags.COMPOSER_FIELD).semantics { contentDescription = placeholder },
-                )
-                FilledIconButton(
-                    onClick = actions.onSend,
-                    enabled = field.text.isNotBlank() && !state.sending,
-                    modifier = Modifier.testTag(SessionTags.COMPOSER_SEND),
-                ) {
-                    Icon(LiaisonIcons.Send, contentDescription = stringResource(R.string.kernel_nodeSessions_steer_composer_send))
-                }
-            }
+            Text(
+                text,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (e == SendError.DrivenElsewhere) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp).testTag(SessionTags.COMPOSER_ERROR).semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+        val assist = actions.assist?.invoke(field, onValue)
+        assist?.note?.invoke()
+        sh.liaison.mobile.designsystem.ComposerBox(
+            canSend = field.text.isNotBlank() && !state.sending,
+            onSend = actions.onSend,
+            sendDescription = stringResource(R.string.kernel_nodeSessions_steer_composer_send),
+            sendTag = SessionTags.COMPOSER_SEND,
+            modifier = Modifier.testTag(SessionTags.COMPOSER + sh.liaison.mobile.designsystem.COMPOSER_BOX_SUFFIX),
+            trailing = if (assist != null) ({ assist.buttons() }) else null,
+            replacement = assist?.takeIf { it.replacesBox }?.line,
+        ) { m ->
+            sh.liaison.mobile.designsystem.ComposerTextField(field, onValue, placeholder, m, testTag = SessionTags.COMPOSER_FIELD)
         }
     }
 }

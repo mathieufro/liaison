@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import SwiftUI
 
-/// The mic, immediately left of Send (shown only when the server offers dictation).
+/// The mic, inside the composer box immediately left of Send (shown only when the server offers dictation).
 struct MicButton: View {
     let assist: ComposerAssist
     let size: CGFloat
@@ -10,12 +10,9 @@ struct MicButton: View {
         Button {
             Task { await assist.startDictation() }
         } label: {
-            Image(systemName: "mic")
-                .font(.body.weight(.semibold))
-                .frame(width: size, height: size)
+            ComposerIconLabel(systemImage: "mic")
         }
-        .buttonStyle(.glass)
-        .buttonBorderShape(.circle)
+        .buttonStyle(.plain)
         .accessibilityLabel(Text("kernel.dictation.start"))
         .accessibilityIdentifier("dictation.mic")
     }
@@ -107,9 +104,10 @@ struct RecorderLine: View {
                 EmptyView()
             }
         }
-        .padding(.horizontal, 8)
+        .padding(4)
+        .padding(.leading, 4)
         .frame(minHeight: size)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: min(size / 2, 28), style: .continuous))
+        .composerBoxChrome()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("dictation.recorder")
     }

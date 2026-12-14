@@ -57,13 +57,27 @@ object DictationTags {
 }
 
 /**
+ * What a composer's assist draws, split for the one composer box (D34 addendum): [buttons]
+ * (the wand while there is text, the mic) sit inside the box at its trailing edge, beside
+ * Send; while a take runs ([replacesBox]) [line] (the recorder, transcribing, the error)
+ * takes the box's place in the same box chrome; [note] (the wand failed) sits above the box.
+ */
+class AssistUi(
+    val replacesBox: Boolean,
+    val buttons: @Composable () -> Unit,
+    val line: @Composable () -> Unit,
+    val note: (@Composable () -> Unit)?,
+)
+
+/**
  * The composer's assist controls (charter ui:dictation-magic-wand): the magic wand and,
  * when the server offers dictation, the mic. The first mic tap asks for RECORD_AUDIO at
  * that moment; the take is dropped when the screen leaves or the app goes to the
  * background. [onInsert] gets the text for the caret held when the take began.
+ * [showWand] false hides the wand (a composer shows it only while there is text).
  */
 @Composable
-fun AssistControls(
+fun rememberAssistUi(
     dictation: DictationController?,
     dictationAvailable: Boolean,
     onInsert: (String) -> Unit,
@@ -71,10 +85,10 @@ fun AssistControls(
     wandBusy: Boolean = false,
     wandFailed: Boolean = false,
     onOpenSettings: () -> Unit,
-    modifier: Modifier = Modifier,
     /** The take is about to start: the caller holds the caret the text goes to. */
     onStart: () -> Unit = {},
-) {
+    showWand: Boolean = true,
+): AssistUi {
     val context = LocalContext.current
     val state = dictation?.state?.collectAsStateWithLifecycle()?.value ?: DictationState.Idle
     val capped = dictation?.capped?.collectAsStateWithLifecycle()?.value ?: false
@@ -95,10 +109,31 @@ fun AssistControls(
             dictation?.discard()
         }
     }
-    Column(modifier) {
+    val buttons: @Composable () -> Unit = {
+        if (onWand != null && showWand) {
+            IconButton(onClick = onWand, enabled = !wandBusy, modifier = Modifier.testTag(DictationTags.WAND)) {
+                Icon(P3Icons.Wand, contentDescription = stringResource(R.string.kernel_magicWand), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (dictation != null && dictationAvailable) {
+            IconButton(
+                onClick = {
+                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                        onStart()
+                        dictation.start(onInsert)
+                    } else {
+                        dictation.requesting()
+                        permission.launch(Manifest.permission.RECORD_AUDIO)
+                    }
+                },
+                modifier = Modifier.testTag(DictationTags.MIC),
+            ) { Icon(P3Icons.Mic, contentDescription = stringResource(R.string.kernel_dictation_start), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+    }
+    val line: @Composable () -> Unit = {
         when (state) {
             is DictationState.Recording -> RecorderLine(state.elapsedMs, state.levels, onDiscard = { dictation?.discard() }, onStop = { dictation?.stop() })
-            is DictationState.Transcribing -> Row(Modifier.padding(vertical = 8.dp).testTag(DictationTags.TRANSCRIBING), verticalAlignment = Alignment.CenterVertically) {
+            is DictationState.Transcribing -> Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp).testTag(DictationTags.TRANSCRIBING), verticalAlignment = Alignment.CenterVertically) {
                 Waveform(state.levels, Modifier.weight(1f).height(28.dp))
                 Text(
                     if (capped) stringResource(R.string.kernel_dictation_autoStopped) else stringResource(R.string.kernel_dictation_transcribing),
@@ -106,35 +141,47 @@ fun AssistControls(
                 )
             }
             is DictationState.Failed -> ErrorLine(state.error, onDismiss = { dictation?.dismiss() }, onOpenSettings = onOpenSettings)
-            DictationState.Requesting -> Text(stringResource(R.string.kernel_dictation_requesting), modifier = Modifier.padding(vertical = 8.dp))
-            DictationState.Idle -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (onWand != null) {
-                    IconButton(onClick = onWand, enabled = !wandBusy, modifier = Modifier.testTag(DictationTags.WAND)) {
-                        Icon(P3Icons.Wand, contentDescription = stringResource(R.string.kernel_magicWand))
-                    }
-                }
-                if (dictation != null && dictationAvailable) {
-                    IconButton(
-                        onClick = {
-                            if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                                onStart()
-                                dictation.start(onInsert)
-                            } else {
-                                dictation.requesting()
-                                permission.launch(Manifest.permission.RECORD_AUDIO)
-                            }
-                        },
-                        modifier = Modifier.testTag(DictationTags.MIC),
-                    ) { Icon(P3Icons.Mic, contentDescription = stringResource(R.string.kernel_dictation_start)) }
-                }
-                if (wandFailed) {
-                    Text(
-                        stringResource(R.string.kernel_magicWandFailed),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.testTag(DictationTags.WAND_FAILED),
-                    )
-                }
+            DictationState.Requesting -> Text(stringResource(R.string.kernel_dictation_requesting), modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp))
+            DictationState.Idle -> Unit
+        }
+    }
+    val note: (@Composable () -> Unit)? = if (wandFailed) {
+        {
+            Text(
+                stringResource(R.string.kernel_magicWandFailed),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag(DictationTags.WAND_FAILED),
+            )
+        }
+    } else {
+        null
+    }
+    return AssistUi(replacesBox = state != DictationState.Idle, buttons = buttons, line = line, note = note)
+}
+
+/** The assist controls as one block (a form field, not the composer box: the bug report). */
+@Composable
+fun AssistControls(
+    dictation: DictationController?,
+    dictationAvailable: Boolean,
+    onInsert: (String) -> Unit,
+    onWand: (() -> Unit)?,
+    wandBusy: Boolean = false,
+    wandFailed: Boolean = false,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** The take is about to start: the caller holds the caret the text goes to. */
+    onStart: () -> Unit = {},
+) {
+    val ui = rememberAssistUi(dictation, dictationAvailable, onInsert, onWand, wandBusy, wandFailed, onOpenSettings, onStart)
+    Column(modifier) {
+        if (ui.replacesBox) {
+            ui.line()
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                ui.buttons()
+                ui.note?.invoke()
             }
         }
     }
@@ -203,7 +250,7 @@ fun ComposerAssist(
     workspace: sh.liaison.mobile.app.WorkspaceModel,
     value: androidx.compose.ui.text.input.TextFieldValue,
     onValue: (androidx.compose.ui.text.input.TextFieldValue) -> Unit,
-) {
+): AssistUi {
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val available = workspace.dictationAvailable.collectAsStateWithLifecycle().value
@@ -217,7 +264,7 @@ fun ComposerAssist(
     var failed by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val caret = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val heldText = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
-    AssistControls(
+    return rememberAssistUi(
         dictation = dictation,
         dictationAvailable = available,
         onInsert = { text -> onValue(DictationInsert.into(current.value, caret.intValue, heldText.value, text)) },
@@ -254,5 +301,6 @@ fun ComposerAssist(
             caret.intValue = current.value.selection.start
             heldText.value = current.value.text
         },
+        showWand = value.text.isNotBlank(),
     )
 }

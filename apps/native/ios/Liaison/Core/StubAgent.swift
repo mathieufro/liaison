@@ -187,6 +187,10 @@ final class StubAgentClient: AgentClient {
         frame(p, "turn-p", "tool_result", ["toolCallId": "c-read-1", "result": ["handle": "TCK-42", "status": "open"]])
         frame(p, "turn-p", "tool_call", ["toolCallId": "c-read-2", "toolName": "tickets__search", "readOnly": true, "appLabel": "Tickets", "args": ["query": "cable"], "itemId": "c-read-2"])
         frame(p, "turn-p", "tool_result", ["toolCallId": "c-read-2", "result": ["items": []]])
+        // Support thinks, then reads the stock; that read's result frame never arrives (F125:
+        // the turn's end settles it, so nothing still spins once the answer is done).
+        frame(r, "turn-r", "reasoning", ["delta": "Checking the stock.", "itemId": "r-think"])
+        frame(r, "turn-r", "tool_call", ["toolCallId": "c-stock", "toolName": "shopify__stock_by_code", "readOnly": true, "appLabel": "Shopify", "args": ["code": "CBL"], "itemId": "c-stock"])
         for word in ["Amina's ", "cable ", "is ", "**in stock**. "] {
             frame(r, "turn-r", "delta", ["delta": word, "itemId": "r-text"])
             await pause(40)

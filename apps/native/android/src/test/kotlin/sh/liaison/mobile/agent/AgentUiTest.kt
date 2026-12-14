@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -95,7 +96,9 @@ class AgentUiTest {
         }
         compose.onNodeWithText("Thinking").assertIsDisplayed()
         compose.onNodeWithText("Ada's agent").assertIsDisplayed()
-        compose.onNodeWithTag(AgentTags.TURN_WORKING).assertIsDisplayed()
+        // F125: the live thinking block is the turn's one spinner (no working line beside it).
+        compose.onAllNodesWithTag(AgentTags.STAGE_SPINNER, useUnmergedTree = true).assertCountEquals(1)
+        compose.onAllNodesWithTag(AgentTags.TURN_WORKING).assertCountEquals(0)
         compose.runOnIdle {
             r.handle("tool_call", frame("ag1", "tu1", 3, "toolCallId" to "c1", "toolName" to "shopify__orders_get", "args" to mapOf("id" to "1042")))
             r.handle("delta", frame("ag1", "tu1", 4, "delta" to "The order **1042** "))

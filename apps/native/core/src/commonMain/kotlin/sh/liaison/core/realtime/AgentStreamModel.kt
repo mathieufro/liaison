@@ -128,6 +128,19 @@ internal fun JsonObject.num(key: String): Double? =
 internal fun JsonObject.bool(key: String): Boolean? =
     (this[key] as? JsonPrimitive)?.takeIf { !it.isString && it !is JsonNull }?.booleanOrNull
 
+/**
+ * A persisted turn has ended: a call it recorded without a final status (an older row, a turn
+ * cut short) is settled, completed when it holds a result and failed otherwise, so a reloaded
+ * answer never shows a stage still in progress.
+ */
+internal fun List<ToolCallState>.settled(): List<ToolCallState> = map { call ->
+    if (call.status != ToolCallStatus.RUNNING && call.status != ToolCallStatus.PENDING) {
+        call
+    } else {
+        call.copy(status = if (call.result != null && call.result !is JsonNull) ToolCallStatus.COMPLETED else ToolCallStatus.ERROR)
+    }
+}
+
 internal fun parseToolCalls(element: JsonElement?): List<ToolCallState>? {
     val array = element as? JsonArray ?: return null
     return array.mapNotNull { item ->
