@@ -242,7 +242,9 @@ final class ThreadModel {
                 content: taken.text, quote: quoted.map { ($0.id, Self.excerpt($0)) }, sessionId: taken.sessionId,
                 correlationId: correlation)
             replace(localId: correlation, with: sent)
+            Haptics.play(.sent)
         } catch {
+            Haptics.play(.error)
             messages.removeAll { $0.id == correlation }
             composer.restore(taken.snapshot, correlationId: correlation)
             if pendingQuote == nil { pendingQuote = quoted }

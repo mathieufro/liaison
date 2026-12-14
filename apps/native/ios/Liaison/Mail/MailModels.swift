@@ -742,12 +742,14 @@ final class MailComposeModel {
             switch outcome {
             case .sent(let conversationId):
                 sent = true
+                Haptics.play(.sent)
                 onSent(conversationId)
             case .maybeSent: maybeSent = true
             case .inProgress: error = .inProgress
             }
         } catch {
             // The draft id is kept: Send again sends this same draft, never a second one.
+            Haptics.play(.error)
             self.error = error == .offline ? .offline : .failed
         }
     }

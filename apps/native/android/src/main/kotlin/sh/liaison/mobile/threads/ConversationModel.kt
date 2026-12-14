@@ -52,6 +52,7 @@ import sh.liaison.core.realtime.LandedMessage
 import sh.liaison.core.realtime.RealtimeEvent
 import sh.liaison.core.realtime.RealtimeStatus
 import sh.liaison.mobile.app.WorkspaceModel
+import sh.liaison.mobile.designsystem.LiaisonHaptics
 
 /** The conversation's head: its name, kind, the user's own settings in it, and who is in it. */
 data class ThreadHeader(
@@ -570,9 +571,11 @@ class ConversationModel(
                     st.copy(messages = merge(rest, listOf(ChatMessage(server, SendState.SENT, localKey))))
                 }
                 workspace.patchThread(threadId) { it.copy(updatedAt = server.createdAt) }
+                LiaisonHaptics.play(LiaisonHaptics.Kind.SENT)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiError) {
+                LiaisonHaptics.play(LiaisonHaptics.Kind.ERROR)
                 _state.update { st -> st.copy(messages = st.messages.orEmpty().filterNot { it.localKey == localKey }, attachments = files + st.attachments, quote = quote) }
                 if (sessionId != null) {
                     session = CompletableDeferred(sessionId)

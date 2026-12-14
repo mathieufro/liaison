@@ -56,6 +56,7 @@ import sh.liaison.mobile.shell.appDisplayName
 import sh.liaison.mobile.shell.displayRelativeTime
 import sh.liaison.mobile.shell.displayTime
 import sh.liaison.mobile.ui.P3Icons
+import sh.liaison.mobile.designsystem.LiaisonHaptics
 
 /** Test tags of Home. */
 object HomeTags {
@@ -173,7 +174,10 @@ fun HomeFeedScreen(
                             if (!sections.has(slice) && ui.slice != slice) continue
                             FilterChip(
                                 selected = ui.slice == slice,
-                                onClick = { actions.onSelect(slice) },
+                                onClick = {
+                                    if (ui.slice != slice) LiaisonHaptics.play(LiaisonHaptics.Kind.SELECTION)
+                                    actions.onSelect(slice)
+                                },
                                 label = { Text(sliceLabel(slice)) },
                                 modifier = Modifier.testTag(HomeTags.chip(slice)),
                             )

@@ -223,6 +223,7 @@ private struct HomeFeed: View {
                 }
             }
         }
+        .sensoryFeedback(.selection, trigger: home.slice)
         .scrollClipDisabled()
     }
 
