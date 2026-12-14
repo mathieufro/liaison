@@ -95,6 +95,27 @@ internal fun shortTime(iso: String, zone: ZoneId = ZoneId.systemDefault(), today
     return absoluteTime(instant, zone, today, Locale.getDefault(), withTime = iso.trim().length > 10)
 }
 
+/**
+ * A list row's time, as Messages, Mail and Gmail say it: the time today, "Yesterday", the
+ * weekday within the week, then the day ("28 Nov", with the year when it is not this one).
+ * One formatter for the chats, mail and ticket rows, so the three lists read alike.
+ */
+fun rowTime(instant: Instant, zone: ZoneId, today: LocalDate, locale: Locale = Locale.getDefault()): String {
+    val at = instant.atZone(zone)
+    val day = at.toLocalDate()
+    return when {
+        day == today || day.isAfter(today) -> DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, "jm"), locale).format(at)
+        day == today.minusDays(1) -> RelativeDateTimeFormatter.getInstance(
+            ULocale.forLocale(locale),
+            null,
+            RelativeDateTimeFormatter.Style.LONG,
+            android.icu.text.DisplayContext.CAPITALIZATION_FOR_STANDALONE,
+        ).format(RelativeDateTimeFormatter.Direction.LAST, RelativeDateTimeFormatter.AbsoluteUnit.DAY)
+        day.isAfter(today.minusDays(7)) -> at.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, locale)
+        else -> absoluteTime(instant, zone, today, locale, withTime = false)
+    }
+}
+
 private fun absoluteTime(instant: Instant, zone: ZoneId, today: LocalDate, locale: Locale, withTime: Boolean): String {
     val at = instant.atZone(zone)
     val pattern = if (withTime && at.toLocalDate() == today) "jm" else if (at.year == today.year) "dMMM" else "dMMMy"

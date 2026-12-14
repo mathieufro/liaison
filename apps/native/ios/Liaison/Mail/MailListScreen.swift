@@ -251,7 +251,7 @@ struct MailRowView: View {
                             .accessibilityLabel(Text("mail.starred"))
                     }
                     if let at = row.lastMessageAt {
-                        Text(at, format: .relative(presentation: .named)).font(.caption).foregroundStyle(.secondary)
+                        Text(verbatim: ShortTime.string(at)).font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
                     }
                 }
                 if row.isSealed && subject == nil {
@@ -271,10 +271,7 @@ struct MailRowView: View {
                 if !labels.isEmpty {
                     HStack(spacing: 6) {
                         ForEach(labels, id: \.self) { label in
-                            Text(verbatim: label)
-                                .font(.caption2.weight(.medium))
-                                .padding(.horizontal, 6).padding(.vertical, 2)
-                                .background(.quaternary, in: Capsule())
+                            Pill(text: label)
                         }
                     }
                     .accessibilityIdentifier("mail.conversation.labels")
