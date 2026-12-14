@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -46,6 +47,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import sh.liaison.core.contract.ListApprovalsDataItem
@@ -93,11 +98,12 @@ class TicketActions(
 )
 
 /**
- * One ticket (charter app-tab:tickets:ticket): back to Tickets, the handle and Ticket
- * actions; the meta strip; the summary card; read receipts; the conversation oldest
- * first with Load more, each message with its kind, author ("{User}'s agent" for an
- * agent), To / Cc, body and files; a pending agent draft as the approval card; the
- * pinned bar Note / Reply / More, each only with its scope.
+ * One ticket (charter app-tab:tickets:ticket): back to Tickets, the subject over its key and
+ * Ticket actions; the header (subject, one chips row, requester and assignee as avatar chips,
+ * the summary as one row); the conversation oldest first with Load more, each message with its
+ * kind, author ("{User}'s agent" for an agent), To / Cc, body and files; a pending agent draft
+ * as the approval card; read receipts; the apps' panels folded into one row; the pinned bar
+ * Note / Reply / More, each only with its scope, which the stream sits above (never under).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -112,12 +118,33 @@ fun TicketScreen(
     val list = rememberLazyListState()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var mapOpen by rememberSaveable { mutableStateOf(false) }
+    val headerGone by remember { androidx.compose.runtime.derivedStateOf { list.firstVisibleItemIndex > 0 } }
     Scaffold(
         modifier = Modifier.testTag(TicketTags.TICKET),
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0.dp),
         topBar = {
             TopAppBar(
-                title = { Text(t?.handle?.let { "#$it" } ?: stringResource(R.string.tickets_ticket)) },
+                // While the header (the key over the subject in large type) is in view the bar
+                // stays bare; once it scrolls away the bar names the subject, the key under it (D35 #14).
+                title = {
+                    if (t == null) {
+                        Text(stringResource(R.string.tickets_ticket))
+                    } else if (headerGone) {
+                        Column {
+                            Text(
+                                t.subject.ifBlank { stringResource(R.string.tickets_noSubject) },
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                "#${t.handle}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                },
                 navigationIcon = {
                     actions.onBack?.let { back ->
                         IconButton(onClick = back, modifier = Modifier.testTag(AppTags.BACK)) {
@@ -139,6 +166,8 @@ fun TicketScreen(
                 },
             )
         },
+        // The Scaffold pads the stream by the bar's height: scrolled to the end, the last card's
+        // buttons (an agent draft's Approve / Edit / Deny) sit above the bar, never under it.
         bottomBar = { if (t != null) ActionBar(state, actions) },
     ) { insets ->
         Column(Modifier.fillMaxSize().padding(insets)) {
@@ -170,11 +199,11 @@ fun TicketScreen(
     }
 }
 
-/** Where message [id] sits in the stream: after the meta, summary, read-by and "Load more" rows. */
+/** Where message [id] sits in the stream: after the header and the "Load more" row. */
 internal fun streamIndexOf(state: TicketScreenState, id: String): Int {
     val i = state.messages.indexOfFirst { it.id == id }
     if (i < 0) return -1
-    val head = 3 + (if (state.olderCursor != null) 1 else 0) + (if (state.failed && state.messages.isEmpty()) 1 else 0)
+    val head = 1 + (if (state.olderCursor != null) 1 else 0) + (if (state.failed && state.messages.isEmpty()) 1 else 0)
     return head + i
 }
 
@@ -238,13 +267,17 @@ private fun ThreadMapSheet(messages: List<TicketMessage>, onClose: () -> Unit, o
 
 @Composable
 private fun Stream(t: Ticket, state: TicketScreenState, actions: TicketActions, myUserId: String?, draft: ListApprovalsDataItem?, list: androidx.compose.foundation.lazy.LazyListState) {
-    // Opening with a pending agent draft lands on its card (the last item).
+    // Opening with a pending agent draft lands on the end of the stream: its card, its buttons above the bar.
     LaunchedEffect(draft?.id) { if (draft != null) list.scrollToItem(Int.MAX_VALUE.coerceAtMost(list.layoutInfo.totalItemsCount.coerceAtLeast(1) - 1)) }
+    // The header, then the conversation first; read receipts and the apps' panels (one
+    // "3 apps" row) after it (D35 #7).
     LazyColumn(Modifier.fillMaxSize().testTag(TicketTags.STREAM), state = list) {
-        item(key = "meta") { Meta(t) }
-        item(key = "summary") { Summary(t, state.summary, actions.onSummary) }
-        item(key = "readBy") { ReadBy(t) }
-        item(key = "addonSlots") { sh.liaison.mobile.apphost.AddOnSlotCards("ticket:detail:panel", t.id, hostKey = "ticketId") }
+        item(key = "meta") {
+            Column {
+                Meta(t)
+                Summary(t, state.summary, state.permissions.write || state.permissions.reply, actions.onSummary)
+            }
+        }
         if (state.olderCursor != null) {
             item(key = "older") {
                 TextButton(onClick = actions.onOlder, enabled = !state.loadingOlder, modifier = Modifier.padding(horizontal = 16.dp).testTag(TicketTags.OLDER)) {
@@ -261,6 +294,8 @@ private fun Stream(t: Ticket, state: TicketScreenState, actions: TicketActions, 
         if (draft != null && actions.draftCard != null) {
             item(key = "draft") { Box(Modifier.padding(16.dp).testTag(TicketTags.DRAFT)) { actions.draftCard.invoke(draft) } }
         }
+        item(key = "readBy") { ReadBy(t) }
+        item(key = "addonSlots") { sh.liaison.mobile.apphost.AddOnSlotCards("ticket:detail:panel", t.id, hostKey = "ticketId", collapsed = true) }
     }
 }
 
@@ -268,64 +303,100 @@ private fun Stream(t: Ticket, state: TicketScreenState, actions: TicketActions, 
 @Composable
 private fun Meta(t: Ticket) {
     val now = (LocalNow.current ?: java.time.Instant.now()).toEpochMilli()
-    Column(Modifier.fillMaxWidth().padding(16.dp).testTag(TicketTags.META), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(t.subject.ifBlank { stringResource(R.string.tickets_noSubject) }, style = MaterialTheme.typography.titleLarge)
-        val chips = buildList {
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp).testTag(TicketTags.META), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("#${t.handle}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                t.subject.ifBlank { stringResource(R.string.tickets_noSubject) },
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+                modifier = Modifier.semantics { heading() },
+            )
+        }
+        // One row of chips: the SLA when it runs late, the status with the web's dot, the
+        // priority with its glyph (high and urgent in their colour), the category.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val style = MaterialTheme.typography.labelMedium
             when (slaPill(t, now)) {
-                SlaPill.BREACHED -> add(stringResource(R.string.kernel_ticketsSlaBreached))
-                SlaPill.RISK -> add(stringResource(R.string.kernel_ticketPillSla))
+                SlaPill.BREACHED -> TicketChip(stringResource(R.string.kernel_ticketsSlaBreached), style, tone = sh.liaison.mobile.designsystem.ticketPriorityColor("urgent"))
+                SlaPill.RISK -> TicketChip(stringResource(R.string.kernel_ticketPillSla), style, tone = sh.liaison.mobile.designsystem.ticketPriorityColor("high"))
                 null -> Unit
             }
-            t.categoryLabel?.let { add(it) }
-            t.team?.let { add(it) }
-            add(t.assigneeLabel ?: stringResource(R.string.kernel_ticketsUnassigned))
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            val style = MaterialTheme.typography.labelMedium
-            val sla = if (slaPill(t, now) != null) 1 else 0
-            for (c in chips.take(sla)) TicketChip(c, style, tone = MaterialTheme.colorScheme.onSurface)
-            // The status with the web's dot; the priority with its glyph, high and urgent in their colour.
             TicketChip(statusLabel(t.status), style, dot = sh.liaison.mobile.designsystem.ticketStatusColor(t.status), tone = MaterialTheme.colorScheme.onSurface)
             TicketChip(
                 priorityLabel(t.priority), style,
                 tone = sh.liaison.mobile.designsystem.ticketPriorityColor(t.priority) ?: MaterialTheme.colorScheme.onSurface,
                 glyph = sh.liaison.core.theme.BrandColours.TICKET_PRIORITY_GLYPH[t.priority],
             )
-            for (c in chips.drop(sla)) TicketChip(c, style, tone = MaterialTheme.colorScheme.onSurface)
+            t.categoryLabel?.let { TicketChip(it, style, tone = MaterialTheme.colorScheme.onSurface) }
+            t.team?.let { TicketChip(it, style) }
         }
-        t.party?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        // The people: who wrote in and who has it, as small avatar chips.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            t.party?.let { party ->
+                PersonChip(party, seed = t.contact?.id, label = stringResource(R.string.native_tickets_requesterLabel, party), testTag = TicketTags.REQUESTER)
+            }
+            val assignee = t.assigneeLabel
+            if (assignee != null) {
+                PersonChip(assignee, seed = t.assignee?.id ?: t.assignedTo, label = stringResource(R.string.native_tickets_assigneeLabel, assignee), testTag = TicketTags.ASSIGNEE)
+            } else {
+                Box(Modifier.testTag(TicketTags.ASSIGNEE)) { TicketChip(stringResource(R.string.kernel_ticketsUnassigned), MaterialTheme.typography.labelMedium) }
+            }
+        }
     }
 }
 
-/** The summary card: Generate / Regenerate, its states; never a credit upsell. */
+/** A person on the ticket as a small chip: their avatar and name; TalkBack reads [label] ("Assignee: Lin Park"). */
 @Composable
-private fun Summary(t: Ticket, summary: SummaryState, onRun: (Boolean) -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag(TicketTags.SUMMARY),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+private fun PersonChip(name: String, seed: String?, label: String, testTag: String) {
+    androidx.compose.material3.Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shape = MaterialTheme.shapes.small,
+        modifier = Modifier.testTag(testTag).clearAndSetSemantics { contentDescription = label },
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.tickets_summary), style = MaterialTheme.typography.titleSmall)
-            val text = t.summaryText?.takeIf { it.isNotBlank() }
-            when {
-                summary.running -> Text(stringResource(R.string.tickets_generating), style = MaterialTheme.typography.bodyMedium)
-                summary.failed || t.summaryStatus == "failed" -> Text(stringResource(R.string.tickets_failedToGenerateSummary), style = MaterialTheme.typography.bodyMedium)
-                text != null -> Text(text, style = MaterialTheme.typography.bodyMedium)
-                else -> Text(stringResource(R.string.tickets_summaryNotYetGenerated), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.padding(start = 3.dp, end = 8.dp, top = 3.dp, bottom = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            sh.liaison.mobile.designsystem.Avatar(name, size = 20.dp, seed = seed, testTag = "$testTag.avatar")
+            Text(name, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/**
+ * The summary inside the header: one "Summarise" row until there is one (no card saying there
+ * is none), then its text with Regenerate; a failure says so with Retry. Never a credit upsell.
+ */
+@Composable
+private fun Summary(t: Ticket, summary: SummaryState, canRun: Boolean, onRun: (Boolean) -> Unit) {
+    val text = t.summaryText?.takeIf { it.isNotBlank() }
+    val failed = summary.failed || t.summaryStatus == "failed"
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp).testTag(TicketTags.SUMMARY)) {
+        when {
+            summary.running -> Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(sh.liaison.mobile.ui.P3Icons.Sparkles, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Text(stringResource(R.string.tickets_generating), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (!summary.running) {
-                val again = text != null
-                TextButton(onClick = { onRun(again) }, modifier = Modifier.testTag(TicketTags.SUMMARY_RUN)) {
-                    Text(
-                        stringResource(
-                            when {
-                                summary.failed -> R.string.native_kit_retry
-                                again -> R.string.native_tickets_regenerate
-                                else -> R.string.native_tickets_generate
-                            },
-                        ),
-                    )
+            failed -> Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.tickets_failedToGenerateSummary), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                if (canRun) {
+                    TextButton(onClick = { onRun(text != null) }, modifier = Modifier.testTag(TicketTags.SUMMARY_RUN)) { Text(stringResource(R.string.native_kit_retry)) }
                 }
+            }
+            text != null -> Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(sh.liaison.mobile.ui.P3Icons.Sparkles, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                        Text(stringResource(R.string.tickets_summary), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                        if (canRun) {
+                            TextButton(onClick = { onRun(true) }, modifier = Modifier.testTag(TicketTags.SUMMARY_RUN)) { Text(stringResource(R.string.native_tickets_regenerate)) }
+                        }
+                    }
+                    Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = 8.dp))
+                }
+            }
+            canRun -> androidx.compose.material3.OutlinedButton(onClick = { onRun(false) }, modifier = Modifier.testTag(TicketTags.SUMMARY_RUN)) {
+                Icon(sh.liaison.mobile.ui.P3Icons.Sparkles, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.native_tickets_summarise))
             }
         }
     }
@@ -441,7 +512,7 @@ private fun Attachment(a: TicketAttachment, files: TicketFileActions) {
 /** The pinned bar: Note (write), Reply (reply), More; a gated two-approver reply says so here. */
 @Composable
 private fun ActionBar(state: TicketScreenState, actions: TicketActions) {
-    Column {
+    Column(Modifier.testTag(TicketTags.ACTION_BAR)) {
         if (state.composer.awaitingSecond) {
             Text(
                 stringResource(R.string.tickets_awaitingSecondApprover),

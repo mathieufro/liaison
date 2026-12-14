@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
@@ -261,6 +262,18 @@ class AddOnSurfacesUiTest {
         val panel = sh.liaison.core.contract.ListSlotPanelsDataPanelsItem(app = "parity-fixture", component = "FixtureTicketPanel", id = "FixtureTicketPanel", label = "Fixture")
         val opened = mutableListOf<String>()
         compose.setContent { LiaisonTheme(dynamicColor = false) { SlotCardList(dir.slotCards(listOf(panel))) { opened += it.component } } }
+        compose.onNodeWithTag(AddOnTags.slot("parity-fixture", "FixtureTicketPanel")).performClick()
+        assertEquals(listOf("FixtureTicketPanel"), opened)
+    }
+
+    @Test
+    fun collapsedSlotCardsAreOneRowThatUnfolds() {
+        val panel = sh.liaison.core.contract.ListSlotPanelsDataPanelsItem(app = "parity-fixture", component = "FixtureTicketPanel", id = "FixtureTicketPanel", label = "Fixture")
+        val opened = mutableListOf<String>()
+        compose.setContent { LiaisonTheme(dynamicColor = false) { SlotCardList(dir.slotCards(listOf(panel)), collapsed = true) { opened += it.component } } }
+        compose.onNodeWithText("1 app").assertExists()
+        compose.onNodeWithTag(AddOnTags.slot("parity-fixture", "FixtureTicketPanel")).assertDoesNotExist()
+        compose.onNodeWithTag(AddOnTags.SLOTS_DISCLOSURE).performClick()
         compose.onNodeWithTag(AddOnTags.slot("parity-fixture", "FixtureTicketPanel")).performClick()
         assertEquals(listOf("FixtureTicketPanel"), opened)
     }

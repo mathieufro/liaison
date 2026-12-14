@@ -473,6 +473,9 @@
     "readByCount": "Lu par {{number}}",
     "readByNames": "Lu par {{names}}",
     "regenerate": "Régénérer",
+    "summarise": "Résumer",
+    "requesterLabel": "Demandeur : {{name}}",
+    "assigneeLabel": "Responsable : {{name}}",
     "removeAttachment": "Retirer {{name}}",
     "reopenTicket": "Rouvrir le ticket",
     "reopened": "Ticket rouvert",
@@ -1031,6 +1034,8 @@
     "updateSettings": "Mettez l'app à jour pour voir tous les réglages",
     "updateView": "Mettez l'app à jour pour tout utiliser dans cette vue",
     "slotsHeader": "De vos apps",
+    "slotsCount_one": "{{count}} app",
+    "slotsCount_other": "{{count}} apps",
     "slotOpen": "Ouvrir {{label}} de {{app}}",
     "store": {
       "row": "Boutique d'applications",
