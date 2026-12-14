@@ -110,6 +110,8 @@ struct ChatsScreen: View {
         NavigationLink(value: AppDestination.thread(id: row.id, replyRootId: nil, focusMessageId: nil)) {
             ChatRowView(row: row, me: me, mentioned: mentioned.contains(row.id), mine: mine)
         }
+        // Messages and Mail rows carry no chevron: the whole row is the way in.
+        .navigationLinkIndicatorVisibility(.hidden)
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
             if row.unreadCount > 0 {
                 Button { Task { await model.markThreadRead(row.id) } } label: {
@@ -168,7 +170,7 @@ struct ChatRowView: View {
         let stacked = typeSize.isAccessibilitySize
         let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
         layout {
-            leading(kind: kind, name: name).accessibilityHidden(true)
+            leading(kind: kind, name: name, seed: Conversation.others(row.participants, me: me).first?.avatarSeed).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(verbatim: name)
@@ -191,7 +193,7 @@ struct ChatRowView: View {
                     }
                     Spacer(minLength: 4)
                     if let date = row.lastActivity, !stacked {
-                        Text(date, format: .relative(presentation: .numeric, unitsStyle: .narrow))
+                        Text(verbatim: ShortTime.string(date))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -207,7 +209,7 @@ struct ChatRowView: View {
                     if row.unreadCount > 0 { unreadBadge }
                 }
                 if let date = row.lastActivity, stacked {
-                    Text(date, format: .relative(presentation: .numeric, unitsStyle: .narrow))
+                    Text(verbatim: ShortTime.string(date))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -221,14 +223,14 @@ struct ChatRowView: View {
     }
 
     @ViewBuilder
-    private func leading(kind: ConversationKind, name: String) -> some View {
+    private func leading(kind: ConversationKind, name: String, seed: String?) -> some View {
         switch kind {
         case .channel:
             ChannelGlyph()
         case .agentDM:
-            Avatar(name: name, isAgent: true, baseSize: 40)
+            Avatar(name: name, isAgent: true, seed: seed, baseSize: 40)
         case .peopleDM:
-            Avatar(name: name, baseSize: 40)
+            Avatar(name: name, seed: seed, baseSize: 40)
         }
     }
 

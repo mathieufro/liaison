@@ -597,7 +597,7 @@ fun MessageRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Box(Modifier.width(40.dp)) {
-            if (!grouped) Avatar(name.ifBlank { "?" }, kind = if (agent) AvatarKind.Agent else AvatarKind.Person, testTag = "${ThreadTags.message(message.key)}.avatar")
+            if (!grouped) Avatar(name.ifBlank { "?" }, kind = if (agent) AvatarKind.Agent else AvatarKind.Person, seed = if (agent) m.authorAgentId ?: m.authorId else m.authorId, testTag = "${ThreadTags.message(message.key)}.avatar")
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (!grouped) {
@@ -881,7 +881,7 @@ private fun MentionSuggestions(candidates: List<MentionCandidate>, onPick: (Ment
             ListItem(
                 headlineContent = { Text(name) },
                 supportingContent = c.secondary?.let { s -> { Text(s) } },
-                leadingContent = { Avatar(name, kind = if (c.kind == "agent") AvatarKind.Agent else AvatarKind.Person, size = 32.dp, testTag = "${ThreadTags.mention(c.id)}.avatar") },
+                leadingContent = { Avatar(name, kind = if (c.kind == "agent") AvatarKind.Agent else AvatarKind.Person, size = 32.dp, seed = c.id, testTag = "${ThreadTags.mention(c.id)}.avatar") },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 modifier = Modifier.fillMaxWidth().combinedClickableCompat { onPick(c) }.testTag(ThreadTags.mention(c.id)),
             )

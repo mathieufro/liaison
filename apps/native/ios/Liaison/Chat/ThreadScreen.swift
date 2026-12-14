@@ -543,7 +543,7 @@ struct ThreadScreen: View {
                 Section("kernel.members") {
                     ForEach(model.detail?.participants ?? []) { person in
                         Label { Text(verbatim: DisplayName.of(person.name)) } icon: {
-                            Avatar(name: DisplayName.of(person.name), isAgent: person.isAgent, baseSize: 28)
+                            Avatar(name: DisplayName.of(person.name), isAgent: person.isAgent, seed: person.avatarSeed, baseSize: 28)
                         }
                     }
                 }

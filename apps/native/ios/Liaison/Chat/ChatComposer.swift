@@ -190,7 +190,7 @@ struct ChatComposer: View {
             ForEach(composer.mentionCandidates) { candidate in
                 Button { composer.pickMention(candidate) } label: {
                     HStack(spacing: 10) {
-                        Avatar(name: DisplayName.of(candidate.label), isAgent: candidate.kind == .agent, baseSize: 28)
+                        Avatar(name: DisplayName.of(candidate.label), isAgent: candidate.kind == .agent, seed: candidate.id, baseSize: 28)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(verbatim: DisplayName.of(candidate.label)).font(.subheadline.weight(.medium)).foregroundStyle(.primary)
                             if let secondary = candidate.secondaryLabel {

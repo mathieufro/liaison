@@ -127,6 +127,33 @@ class BrandColoursWebParityTest {
         }
     }
 
+    /** Every app square keeps its white glyph at 3:1, and stays close to the web's colour. */
+    @Test
+    fun everyAppSquareReachesThreeToOneWithItsWhiteGlyph() {
+        for (hue in 0 until 360) {
+            val square = BrandColours.appSquareForHue(hue)
+            assertTrue(contrast(BrandColours.AVATAR_TEXT, square) >= 3.0, "white on hue $hue ($square)")
+            // Darkened only as far as needed: at most 10 lightness points below the web's 45%.
+            assertTrue(contrast(BrandColours.AVATAR_TEXT, BrandColours.hsl(hue, BrandColours.APP_SQUARE_S, BrandColours.APP_SQUARE_L - 10)) >= 3.0, "hue $hue")
+            if (contrast(BrandColours.AVATAR_TEXT, BrandColours.hsl(hue, BrandColours.APP_SQUARE_S, BrandColours.APP_SQUARE_L)) >= 3.0) {
+                assertEquals(BrandColours.hsl(hue, BrandColours.APP_SQUARE_S, BrandColours.APP_SQUARE_L), square, "hue $hue keeps the web's square")
+            }
+        }
+    }
+
+    /** The web's own vectors (avatar-palette.test.ts checks them against avatarPaletteIndex). */
+    @Test
+    fun avatarSlotsMatchTheWebVectors() {
+        val vectors = kotlinx.serialization.json.Json.parseToJsonElement(File(web, "ui/avatar-palette.vectors.json").readText())
+        val rows = (vectors as kotlinx.serialization.json.JsonArray).map { it as kotlinx.serialization.json.JsonObject }
+        assertTrue(rows.size >= 10)
+        for (row in rows) {
+            val seed = (row["seed"] as kotlinx.serialization.json.JsonPrimitive).content
+            val slot = (row["slot"] as kotlinx.serialization.json.JsonPrimitive).content.toInt()
+            assertEquals(slot, BrandColours.avatarSlot(seed), seed)
+        }
+    }
+
     @Test
     fun slotsAreStableAndInRange() {
         assertEquals(0, BrandColours.avatarSlot(null))

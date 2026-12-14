@@ -109,6 +109,10 @@ object ChatLogic {
         return others.singleOrNull()?.takeIf { it.isAgent }
     }
 
+    /** What picks a DM row's avatar colour, as the web does: the one other person's user id, an agent's agent id. */
+    fun avatarSeed(thread: ListThreadsDataItem, me: String): String? =
+        identitySeats(seats(thread)).filter { it.id != me }.singleOrNull()?.let { if (it.isAgent) it.agentId ?: it.id else it.id }
+
     /** A channel (a titled, non agent-chat conversation) or a DM (shared `classifyConversation`). */
     fun isChannel(thread: ListThreadsDataItem): Boolean = thread.type != "agent_chat" && !thread.title.isNullOrBlank()
 

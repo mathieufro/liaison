@@ -1,0 +1,2 @@
+# The tsgo budget guard's parsing and verdicts (the measuring runs only in the nightly). Pure functions.
+scripts/tsgo-budget.test.ts

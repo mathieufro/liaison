@@ -70,7 +70,7 @@ private struct HomeFeed: View {
                         .accessibilityIdentifier("home-greeting")
                 }
                 Text(verbatim: statusLine(sections))
-                    .font(.subheadline)
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .listRowBackground(Color.clear)
@@ -79,7 +79,7 @@ private struct HomeFeed: View {
                 if HomeSlice.allCases.contains(where: sections.has) {
                     chips(sections)
                         .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
+                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 8, trailing: 16))
                 }
             }
             if model.push.offerVisible, home.slice == nil {
@@ -201,25 +201,34 @@ private struct HomeFeed: View {
 
     // ---- chips -------------------------------------------------------------------------
 
+    /// A filter, not a row of buttons: quiet capsules (Linear's inbox tabs, Things' areas), the
+    /// chosen one filled with the accent, each with its count so the status needs no extra line.
     private func chips(_ s: HomeSections) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            GlassEffectContainer(spacing: 8) {
-                HStack(spacing: 8) {
-                    ForEach(HomeSlice.allCases.filter { s.has($0) || home.slice == $0 }, id: \.self) { slice in
-                        let on = home.slice == slice
-                        Button {
-                            home.select(slice)
-                        } label: {
-                            Text(chipTitle(slice))
-                                .font(.subheadline.weight(on ? .semibold : .regular))
-                                .padding(.horizontal, 14)
-                                .frame(minHeight: 36)
+            HStack(spacing: 6) {
+                ForEach(HomeSlice.allCases.filter { s.has($0) || home.slice == $0 }, id: \.self) { slice in
+                    let on = home.slice == slice
+                    let count = slice == .needsYou ? s.needsCount : s.rows(slice).count
+                    Button {
+                        home.select(slice)
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text(chipTitle(slice)).font(.subheadline.weight(on ? .semibold : .medium))
+                            if count > 0 {
+                                Text(verbatim: "\(count)")
+                                    .font(.subheadline.monospacedDigit())
+                                    .foregroundStyle(on ? AnyShapeStyle(LiaisonColor.onAccent.opacity(0.8)) : AnyShapeStyle(.secondary))
+                            }
                         }
-                        .buttonStyle(.glass)
-                        .tint(on ? LiaisonColor.accent : nil)
-                        .accessibilityAddTraits(on ? .isSelected : [])
-                        .accessibilityIdentifier("home-chip-\(slice.rawValue)")
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 36)
+                        .foregroundStyle(on ? AnyShapeStyle(LiaisonColor.onAccent) : AnyShapeStyle(.primary))
+                        .background(on ? AnyShapeStyle(LiaisonColor.accent) : AnyShapeStyle(LiaisonColor.wellBackground), in: Capsule())
+                        .contentShape(Capsule())
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                    .accessibilityIdentifier("home-chip-\(slice.rawValue)")
                 }
             }
         }
@@ -244,20 +253,26 @@ private struct HomeFeed: View {
         case .unknown:
             EmptyView()
         case .none:
+            // No brief yet: one action row, not an empty card (Claude's and Things' calm home).
             Section {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("kernel.homeDecisions.briefNone")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Button("kernel.homeDecisions.briefSetUp") { model.push(.appView(path: "/routines"), on: .home) }
-                        .accessibilityIdentifier("home-brief-setup")
+                Button { model.push(.appView(path: "/routines"), on: .home) } label: {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("kernel.homeDecisions.briefSetUp").font(.body.weight(.medium))
+                            Text("kernel.homeDecisions.briefNone")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    } icon: {
+                        Image(systemName: "sparkles").foregroundStyle(LiaisonColor.accent)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                 }
-                .padding(.vertical, 4)
-                .accessibilityElement(children: .contain)
+                .buttonStyle(.plain)
+                // The row is the brief's place and its set-up action at once.
                 .accessibilityIdentifier("home-brief")
-            } header: {
-                Text("kernel.homeDecisions.briefTitle")
             }
         case .ready(let text, let at, let threadId):
             Section {
@@ -378,10 +393,7 @@ private struct HomeFeed: View {
                 id: "attention-\(row.id)", title: row.summary,
                 subtitle: subtitle(row)
             ) {
-                Image(systemName: Self.symbol(for: row))
-                    .font(.title3)
-                    .foregroundStyle(LiaisonColor.accent)
-                    .frame(width: 32)
+                AppGlyph(appId: row.app, systemImage: Self.symbol(for: row))
             }
         }
         .buttonStyle(.plain)

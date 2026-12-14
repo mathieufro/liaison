@@ -26,7 +26,7 @@ struct TicketAssignSheet: View {
                             pick(member.id)
                         } label: {
                             HStack(spacing: 10) {
-                                Avatar(name: member.name, baseSize: 28)
+                                Avatar(name: member.name, seed: member.id, baseSize: 28)
                                 Text(member.name).foregroundStyle(.primary)
                             }
                         }

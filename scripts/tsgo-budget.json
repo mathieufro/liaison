@@ -1,0 +1,85 @@
+{
+  "platform": "linux-x64",
+  "projects": {
+    "apps/api": {
+      "instantiations": 7784647,
+      "rssMb": 6037
+    },
+    "apps/db-gate": {
+      "instantiations": 8445,
+      "rssMb": 95
+    },
+    "apps/desktop": {
+      "instantiations": 367801,
+      "rssMb": 588
+    },
+    "apps/desktop/sidecar": {
+      "instantiations": 75789,
+      "rssMb": 247
+    },
+    "apps/mobile": {
+      "instantiations": 16982,
+      "rssMb": 167
+    },
+    "apps/web": {
+      "instantiations": 1462188,
+      "rssMb": 2090
+    },
+    "packages/api-connector-core": {
+      "instantiations": 90500,
+      "rssMb": 139
+    },
+    "packages/app-loader": {
+      "instantiations": 5653,
+      "rssMb": 84
+    },
+    "packages/app-sdk": {
+      "instantiations": 281888,
+      "rssMb": 281
+    },
+    "packages/app-ui": {
+      "instantiations": 35586,
+      "rssMb": 149
+    },
+    "packages/cli": {
+      "instantiations": 9715,
+      "rssMb": 88
+    },
+    "packages/control-plane-contract": {
+      "instantiations": 186753,
+      "rssMb": 170
+    },
+    "packages/db-core": {
+      "instantiations": 3959,
+      "rssMb": 88
+    },
+    "packages/evidence-check": {
+      "instantiations": 2393,
+      "rssMb": 100
+    },
+    "packages/host-sdk": {
+      "instantiations": 1788,
+      "rssMb": 79
+    },
+    "packages/mailbox-crypto": {
+      "instantiations": 7501,
+      "rssMb": 90
+    },
+    "packages/sandbox-supervisor": {
+      "instantiations": 15148,
+      "rssMb": 93
+    },
+    "packages/shared": {
+      "instantiations": 290834,
+      "rssMb": 308
+    },
+    "packages/test-helpers": {
+      "instantiations": 21314,
+      "rssMb": 122
+    },
+    "scripts": {
+      "instantiations": 5898784,
+      "rssMb": 2600
+    }
+  }
+}
