@@ -85,8 +85,26 @@ object BrandColours {
     const val APP_ICON_S: Int = 48
     const val APP_ICON_L: Int = 52
 
-    /** `appSquareColor`: the app's filled square (a white glyph sits on it). */
-    fun appSquare(appId: String): String = hsl(appHue(appId), APP_SQUARE_S, APP_SQUARE_L)
+    /** Non-text contrast (WCAG 1.4.11) the white glyph keeps on its square. */
+    const val APP_SQUARE_MIN_CONTRAST: Double = 3.0
+
+    /**
+     * `appSquareColor`: the app's filled square, a white glyph on it. The web's hue and
+     * saturation, at the web's lightness when white reaches 3:1 on it; for the light hues
+     * (yellows, greens, cyans) where it does not, the same hue one lightness step darker at a
+     * time until it does, so the square stays recognisably the web's colour and the glyph reads.
+     */
+    fun appSquare(appId: String): String = appSquareForHue(appHue(appId))
+
+    fun appSquareForHue(hue: Int): String {
+        var lightness = APP_SQUARE_L
+        var colour = hsl(hue, APP_SQUARE_S, lightness)
+        while (lightness > 0 && (sh.liaison.core.dashboards.DashboardColours.contrastRatio(AVATAR_TEXT, colour) ?: 0.0) < APP_SQUARE_MIN_CONTRAST) {
+            lightness -= 1
+            colour = hsl(hue, APP_SQUARE_S, lightness)
+        }
+        return colour
+    }
 
     /** `appIconColor`: a bare glyph in the app's hue. */
     fun appIcon(appId: String): String = hsl(appHue(appId), APP_ICON_S, APP_ICON_L)

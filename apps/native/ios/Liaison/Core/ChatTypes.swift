@@ -20,6 +20,8 @@ struct ChatParticipant: Hashable, Sendable, Identifiable {
 
     /// The seat's identity across seat rows (an agent's seats share it).
     var identityKey: String { isAgent ? "agent:\(agentId ?? id)" : "user:\(id)" }
+    /// What picks the avatar colour, as the web does: the user id, an agent's agent id.
+    var avatarSeed: String { isAgent ? (agentId ?? id) : id }
 }
 
 /// One conversation in the Chats list.
