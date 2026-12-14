@@ -10,6 +10,7 @@
 //  * Read only the stream's head for calls: "assembles streamed calls" and the switch tests fail.
 import { afterEach, describe, expect, it, spyOn } from "bun:test"
 import type { HostRankingSource } from "~/modules/agent/providers/openrouter-host-ranking"
+import type { HostSpeedSource } from "~/modules/agent/providers/openrouter-host-speed"
 import {
   type ProviderPinStore,
   providerPinFetch,
@@ -30,6 +31,7 @@ import {
 const MODEL = "deepseek/deepseek-v4.1-flash"
 const THREAD_A = "00000000-0000-4000-8000-00000000000a"
 const THREAD_B = "00000000-0000-4000-8000-00000000000b"
+const NO_SPEEDS: HostSpeedSource = { record: () => {}, get: async () => new Map() }
 const RANKED: HostRankingSource = { get: async () => ({ order: ["HostA", "HostB"], ignore: [] }) }
 
 const TOOLS = [
@@ -234,7 +236,7 @@ describe("a pinned host that loses tool arguments", () => {
     const f = providerPinFetch(broken.fetch, THREAD_A, pins, RANKED, {
       deniedHosts: [],
       toolArgsFaults: faults,
-      speeds: { get: async () => new Map() },
+      speeds: NO_SPEEDS,
     })
     await call(f)
     // Two empty calls: not proof yet.
@@ -248,7 +250,7 @@ describe("a pinned host that loses tool arguments", () => {
     const g = providerPinFetch(healthy.fetch, THREAD_A, pins, RANKED, {
       deniedHosts: [],
       toolArgsFaults: faults,
-      speeds: { get: async () => new Map() },
+      speeds: NO_SPEEDS,
     })
     await call(g)
     expect(providerOf(healthy.bodies[0]).ignore).toContain("HostA")
@@ -269,7 +271,7 @@ describe("a pinned host that loses tool arguments", () => {
     const f = providerPinFetch(up.fetch, THREAD_B, pins, RANKED, {
       deniedHosts: [],
       toolArgsFaults: faults,
-      speeds: { get: async () => new Map() },
+      speeds: NO_SPEEDS,
     })
     await call(f)
     expect(providerOf(up.bodies[0]).ignore).toContain("HostA")
@@ -287,7 +289,7 @@ describe("a pinned host that loses tool arguments", () => {
     const f = providerPinFetch(up.fetch, THREAD_A, pins, RANKED, {
       deniedHosts: [],
       toolArgsFaults: faults,
-      speeds: { get: async () => new Map() },
+      speeds: NO_SPEEDS,
     })
     for (let i = 0; i < 4; i++) await call(f)
     expect(faults.cooled.size).toBe(0)
