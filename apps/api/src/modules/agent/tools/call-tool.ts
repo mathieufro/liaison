@@ -21,6 +21,7 @@
 //     repeat the same empty call to run it without (fixed-tool-list.ts).
 
 import { ToolError } from "@liaison/app-sdk"
+import { isRecord } from "~/lib/guards"
 import { CALL_TOOL_SDK_NAME } from "~/modules/agent/providers/fixed-tool-list"
 import { currentRunContext } from "~/modules/agent/runtime/run-context"
 import {
@@ -79,8 +80,8 @@ export function invalidArgumentsMessage(
  */
 export function lostArgumentsNote(name: string, args: unknown, parameters: unknown): string | null {
   if (args && typeof args === "object" && Object.keys(args).length > 0) return null
-  const props = (parameters as { properties?: Record<string, unknown> } | null)?.properties
-  if (!props || Object.keys(props).length === 0) return null
+  const props = isRecord(parameters) ? parameters.properties : undefined
+  if (!isRecord(props) || Object.keys(props).length === 0) return null
   return (
     `${name} did not run: the call arrived with no arguments, and ${name} takes ${Object.keys(props).join(", ")}. ` +
     `If you wrote arguments, they were lost on the way: call ${callForm(name)} again with them. ` +

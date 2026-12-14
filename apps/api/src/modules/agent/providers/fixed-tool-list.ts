@@ -29,8 +29,9 @@
 //     some is left to `kernel__call_tool` the first time in a turn, which
 //     answers that its arguments were lost and must be sent again (a host can
 //     drop them, openrouter-tool-args-fault.ts); run as it came, a search
-//     would run unfiltered and look like an answer. The same empty call made
-//     again in the turn is meant: it runs.
+//     would run unfiltered and look like an answer. Every such call of that
+//     step is answered so; the same empty call made in a LATER step of the
+//     turn, after that answer, is meant: it runs.
 // A direct call to a loaded off-list tool needs nothing: the SDK holds it.
 import { asSchema, type LanguageModelMiddleware, wrapLanguageModel } from "ai"
 import { isRecord } from "~/lib/guards"
@@ -325,11 +326,13 @@ export function callToolInputHasNoArguments(input: string): boolean {
 }
 
 function createFixedToolListMiddleware(list: ReadonlySet<string>): LanguageModelMiddleware {
-  // The tools an empty call was already answered for in this turn (one model wrap per turn).
+  // The tools an empty call was answered for in an earlier step of this turn
+  // (one model wrap per turn); a step's own answers join it once the step ends.
   const bounced = new Set<string>()
   const unwrap = (
     part: { toolName: string; input: string },
     held: { names: readonly string[]; takesArgs: ReadonlySet<string> },
+    stepBounced: Set<string>,
   ) => {
     if (part.toolName !== CALL_TOOL_SDK_NAME) return null
     const direct = unwrapCallTool(part.input, held.names)
@@ -339,7 +342,7 @@ function createFixedToolListMiddleware(list: ReadonlySet<string>): LanguageModel
       callToolInputHasNoArguments(part.input) &&
       !bounced.has(direct.toolName)
     ) {
-      bounced.add(direct.toolName)
+      stepBounced.add(direct.toolName)
       log.info(
         { toolName: direct.toolName },
         "kernel__call_tool arrived with no arguments for a tool that takes some; answered, not run",
@@ -367,11 +370,13 @@ function createFixedToolListMiddleware(list: ReadonlySet<string>): LanguageModel
       const result = await doGenerate()
       const held = heldByParams.get(params)
       if (!held) return result
+      const stepBounced = new Set<string>()
       const content = result.content.map((part) => {
         if (part.type !== "tool-call") return part
-        const direct = unwrap(part, held)
+        const direct = unwrap(part, held, stepBounced)
         return direct ? { ...part, ...direct } : part
       })
+      for (const name of stepBounced) bounced.add(name)
       return { ...result, content }
     },
     wrapStream: async ({ doStream, params }) => {
@@ -382,6 +387,7 @@ function createFixedToolListMiddleware(list: ReadonlySet<string>): LanguageModel
       // its live parts are dropped and the complete call is sent as the tool
       // it names.
       const callToolInputs = new Set<string>()
+      const stepBounced = new Set<string>()
       const stream = result.stream.pipeThrough(
         new TransformStream<ModelStreamPart, ModelStreamPart>({
           transform(part, controller) {
@@ -396,11 +402,14 @@ function createFixedToolListMiddleware(list: ReadonlySet<string>): LanguageModel
               return
             }
             if (part.type === "tool-call") {
-              const direct = unwrap(part, held)
+              const direct = unwrap(part, held, stepBounced)
               controller.enqueue(direct ? { ...part, ...direct } : part)
               return
             }
             controller.enqueue(part)
+          },
+          flush() {
+            for (const name of stepBounced) bounced.add(name)
           },
         }),
       )
