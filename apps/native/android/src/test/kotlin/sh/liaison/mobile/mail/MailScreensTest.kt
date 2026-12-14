@@ -249,7 +249,7 @@ class MailUiTest {
             },
         )
         set { MailConversationScreen(many, MailSamples.UNLOCKED, MailSamples.ALL, offline = false, actions = MailConversationActions(), resources = null) }
-        compose.onNodeWithTag(MailTags.SUBJECT).assertIsDisplayed()
+        compose.onNodeWithTag(MailTags.CONVERSATION_SUBJECT).assertIsDisplayed()
         // At the top the bar stays bare: the subject is said once, as the heading.
         compose.onAllNodesWithText("Quarterly figures").assertCountEquals(1)
         compose.onAllNodesWithText("To: Ada, 2 more")[0].assertIsDisplayed()

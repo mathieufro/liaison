@@ -261,7 +261,7 @@ object MailTags {
     const val COMPOSE = "mail.compose"
     const val SEARCH = "mail.search"
     const val LABELS = "mail.conversation.labels"
-    const val SUBJECT = "mail.conversation.subject"
+    const val CONVERSATION_SUBJECT = "mail.conversation.subject"
     const val SENDER = "mail.message.sender"
     const val RECIPIENTS = "mail.message.recipients"
     const val ROWS = "mail.rows"

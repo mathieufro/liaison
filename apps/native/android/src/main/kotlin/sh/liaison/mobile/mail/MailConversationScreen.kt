@@ -183,7 +183,7 @@ fun MailConversationScreen(
                             Text(
                                 state.subject()?.takeIf { it.isNotBlank() } ?: stringResource(if (sealed && mailbox.status != MailboxStatus.UNLOCKED) R.string.native_mail_lockedRow else R.string.mail_noSubject),
                                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                                modifier = Modifier.semantics { heading() }.testTag(MailTags.SUBJECT),
+                                modifier = Modifier.semantics { heading() }.testTag(MailTags.CONVERSATION_SUBJECT),
                             )
                             if (labels.isNotEmpty()) {
                                 FlowRow(
