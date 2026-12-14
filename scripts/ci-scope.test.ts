@@ -6,6 +6,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { suitesFor } from "../.claude/test-map"
 import {
+  checkerArgs,
   bundledApps,
   classify,
   docsRelevant,
@@ -339,5 +340,15 @@ describe("ci-scope localChangedFiles", () => {
     const s = classify(localChangedFiles("main", dir).changed, "main + working tree")
     expect(s.full).toBe(true)
     expect(s.reason).toBe("package.json changed")
+  })
+})
+
+describe("ci-scope checkerArgs", () => {
+  it("passes LIAISON_TSGO_CHECKERS to tsgo only, and refuses anything but a count", () => {
+    expect(checkerArgs("tsgo", {})).toEqual([])
+    expect(checkerArgs("tsgo", { LIAISON_TSGO_CHECKERS: "2" })).toEqual(["--checkers", "2"])
+    expect(checkerArgs("tsc", { LIAISON_TSGO_CHECKERS: "2" })).toEqual([])
+    expect(() => checkerArgs("tsgo", { LIAISON_TSGO_CHECKERS: "0" })).toThrow("count from 1 to 99")
+    expect(() => checkerArgs("tsgo", { LIAISON_TSGO_CHECKERS: "2; rm" })).toThrow("count from 1 to 99")
   })
 })
