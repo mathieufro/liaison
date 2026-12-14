@@ -158,7 +158,7 @@ fun SlotCardList(cards: List<AddOnSlotCard>, collapsed: Boolean = false, onOpen:
     var expanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().testTag(AddOnTags.SLOTS)) {
         if (collapsed) {
-            val turn by androidx.compose.animation.core.animateFloatAsState(if (expanded) 90f else 0f, label = "slotsChevron")
+            val turn by androidx.compose.animation.core.animateFloatAsState(if (expanded) 90f else 0f)
             ListItem(
                 headlineContent = { Text(androidx.compose.ui.res.pluralStringResource(R.plurals.native_addons_slotsCount, cards.size, cards.size)) },
                 leadingContent = { Icon(AppIcons.Apps, contentDescription = null) },
