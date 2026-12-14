@@ -10,7 +10,7 @@
  */
 import { and, desc, eq, isNull, sql } from "drizzle-orm"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { messages, routines } from "~/db/schema/kernel"
 import { withRequestRls } from "~/lib/request-rls"
 import { success } from "~/lib/response"

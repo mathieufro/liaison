@@ -9,7 +9,7 @@
 //       own runs cell-wide, per app and lane (no pools, no other org's apps)
 
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { success } from "~/lib/response"
 import { isInstanceOperatorOrg } from "~/modules/apps/operator-org"
 import { cellRunHealth } from "~/modules/apps/usage/run-health"

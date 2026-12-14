@@ -5,7 +5,7 @@
 // scenario can prove an in-flight request finishes (S9).
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { qaSeedRoutesEnabled } from "~/lib/env"
 import { success } from "~/lib/response"
 

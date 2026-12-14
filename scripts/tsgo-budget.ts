@@ -18,6 +18,9 @@
 // generic type that multiplies instantiations (a validator schema inferred through a router chain, a
 // query builder type spread over every table) shows here the day it lands.
 //
+// apps/api is checked as several programs (scripts/typecheck-api.ts): each has a budget of its own,
+// `apps/api:<program>`, so one that grows past ~1.5 GB shows by name.
+//
 // Heavy: it checks every project. It runs in the nightly static lane, not on every change.
 
 import { spawnSync } from "node:child_process"
@@ -99,6 +102,39 @@ function measure(tsconfig: string): Measure {
   }
 }
 
+/**
+ * A chunked project's costs: scripts/typecheck-api.ts --measure runs its programs cold with one
+ * checker and prints each one's counts and peak RSS on a `MEASURE {...}` line.
+ */
+function measureChunked(): Record<string, Measure> {
+  const t0 = Date.now()
+  const r = spawnSync(
+    "bun",
+    [join(ROOT, "scripts/typecheck-api.ts"), "--measure", "--checkers", "1"],
+    {
+      cwd: ROOT,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+    },
+  )
+  const line = (r.stdout ?? "").split("\n").find((l) => l.startsWith("MEASURE "))
+  if (!line || r.status !== 0)
+    throw new Error(
+      `measuring the API's chunks failed: ${(r.stdout ?? "").slice(-3000)}${(r.stderr ?? "").slice(-2000)}`,
+    )
+  const steps = JSON.parse(line.slice("MEASURE ".length)) as Record<
+    string,
+    { rssMb: number; files?: number; instantiations?: number }
+  >
+  const seconds = Math.round((Date.now() - t0) / 100) / 10
+  return Object.fromEntries(
+    Object.entries(steps).map(([k, v]) => [
+      k,
+      { files: v.files ?? 0, instantiations: v.instantiations ?? 0, rssMb: v.rssMb, seconds },
+    ]),
+  )
+}
+
 /** tsgo's native binary: run directly, so the child's peak RSS is the checker's own (no launcher). */
 export function tsgoBinary(root = ROOT, plat = process.platform, arch = process.arch): string {
   // The platform package is a dependency of @typescript/native-preview (bun's isolated installs keep
@@ -164,14 +200,20 @@ if (import.meta.main && process.argv[2] === "--one") {
   const notes: string[] = []
   const next: BudgetFile = { platform: platform(), projects: { ...budget.projects } }
   for (const p of all) {
-    const m = measure(p.tsconfig)
-    console.log(
-      `tsgo-budget: ${p.dir}: ${m.files} files, ${m.instantiations} instantiations, peak ${m.rssMb} MB, ${m.seconds} s`,
-    )
-    const j = judge(p.dir, m, budget.projects[p.dir], samePlatform)
-    red.push(...j.red)
-    notes.push(...j.notes)
-    next.projects[p.dir] = { instantiations: m.instantiations, rssMb: m.rssMb }
+    // A chunked project (apps/api) is several programs: each one has its own budget, `<dir>:<step>`.
+    const measured: [string, Measure][] = p.chunked
+      ? Object.entries(measureChunked()).map(([step, m]) => [`${p.dir}:${step}`, m])
+      : [[p.dir, measure(p.tsconfig)]]
+    if (p.chunked) delete next.projects[p.dir]
+    for (const [name, m] of measured) {
+      console.log(
+        `tsgo-budget: ${name}: ${m.files} files, ${m.instantiations} instantiations, peak ${m.rssMb} MB, ${m.seconds} s`,
+      )
+      const j = judge(name, m, budget.projects[name], samePlatform)
+      red.push(...j.red)
+      notes.push(...j.notes)
+      next.projects[name] = { instantiations: m.instantiations, rssMb: m.rssMb }
+    }
   }
   for (const n of notes) console.log(`note: ${n}`)
   if (update) {

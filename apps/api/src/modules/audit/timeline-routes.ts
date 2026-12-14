@@ -2,7 +2,7 @@
 import { and, desc, sql as drizzleSql, eq } from "drizzle-orm"
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { extractRows } from "~/db"
 import { agents, threadParticipants, timelineEntries, users } from "~/db/schema/kernel"
 import { schemaRef } from "~/db/schema-ref"

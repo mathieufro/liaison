@@ -131,6 +131,18 @@ final class ChatPlumbingTests: XCTestCase {
         XCTAssertTrue(MessageRow.innerActions(deleted, showsReplies: true).isEmpty)
     }
 
+    func testAReactionStoredAsAShortcodeShowsItsEmojiNeverABox() {
+        func shown(_ stored: String) -> String { ChatReaction(emoji: stored, count: 1, reacted: false, users: []).shown }
+        XCTAssertEqual(shown("👍"), "👍")
+        XCTAssertEqual(shown("thumbsup"), "👍")
+        XCTAssertEqual(shown("+1"), "👍")
+        XCTAssertEqual(shown(":tada:"), "🎉")
+        XCTAssertEqual(shown("thumbsup::skin-tone-3"), "👍")
+        XCTAssertEqual(shown("party_parrot"), ":party_parrot:", "an unknown name shows as text")
+        let reaction = ChatReaction(emoji: "tada", count: 2, reacted: true, users: [])
+        XCTAssertEqual(reaction.id, "tada", "the stored name stays the key the server toggles")
+    }
+
     // ---- a chat with an agent (D35) -----------------------------------------------------
 
     func testOnlyAChatWithAnAgentDrawsBubblesAndAnswers() {

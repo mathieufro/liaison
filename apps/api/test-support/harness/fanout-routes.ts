@@ -18,7 +18,7 @@
 
 import { Hono } from "hono"
 import { z } from "zod"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { APP_CRON_FANOUT_JOB, fanoutSchedulerId } from "~/infra/jobs/fanout"
 import { fanoutTestState, readJobMetrics } from "~/infra/jobs/fanout-keys"
 import {

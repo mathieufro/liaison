@@ -9,7 +9,13 @@
 import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test"
 import { sql as drizzleSql } from "drizzle-orm"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
+import {
+  type DealWorld,
+  makeDealWorld,
+  makePipeline,
+  makeTask,
+} from "~/apps/projects/service/__tests__/deal-world"
 import { sql } from "~/db"
 import { __privileged_db__ as db } from "~/db/connection"
 import { type UserContext, withRlsContext } from "~/db/rls"
@@ -27,12 +33,6 @@ import { insertSql } from "~/seed/factories/org/test-rows"
 import { turnOnOrgFeatures } from "~/tests/helpers/org-features"
 import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
 import invoicingManifest from "../../../../../bundled-apps/invoicing/app.manifest.json"
-import {
-  type DealWorld,
-  makeDealWorld,
-  makePipeline,
-  makeTask,
-} from "../../apps/projects/service/__tests__/deal-world"
 
 const DEALS_READ = [
   "projects:projects:read",

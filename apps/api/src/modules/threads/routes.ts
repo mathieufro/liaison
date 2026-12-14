@@ -14,7 +14,7 @@ import { and, asc, eq, isNull } from "drizzle-orm"
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
 import { z } from "zod"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import type { RlsClient } from "~/db"
 import { withPrivilegedDb } from "~/db/privileged"
 import {

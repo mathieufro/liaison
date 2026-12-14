@@ -2,7 +2,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test"
 import { Hono } from "hono"
 import pino from "pino"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { sql } from "~/db"
 import { CryptoContext, encryptSecret } from "~/lib/crypto"
 import { byokEncryptionKey } from "~/lib/env"

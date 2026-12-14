@@ -23,7 +23,7 @@
 import { asc } from "drizzle-orm"
 import { createMiddleware } from "hono/factory"
 import { HTTPException } from "hono/http-exception"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { withSystemDb } from "~/db/privileged"
 import { organizations } from "~/db/schema/kernel"
 import { isManagedEdition } from "~/lib/edition"

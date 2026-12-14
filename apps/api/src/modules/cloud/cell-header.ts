@@ -7,7 +7,7 @@
 // instance never sends it. The id is read at most every 30 s.
 
 import { createMiddleware } from "hono/factory"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { withSystemDb } from "~/db/privileged"
 import { isManagedEdition } from "~/lib/edition"
 import { rootLogger } from "~/lib/logger"

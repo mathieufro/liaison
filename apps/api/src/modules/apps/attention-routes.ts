@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { extractRows } from "~/db"
 import { schemaRef } from "~/db/schema-ref"
 import { extractRlsContext, withRequestRls } from "~/lib/request-rls"

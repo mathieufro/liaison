@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { createMiddleware } from "hono/factory"
 import { HTTPException } from "hono/http-exception"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { rootLogger } from "~/lib/logger"
 import { hostAllowsOrg } from "~/lib/org-host"
 import { requestPublicBaseUrl } from "~/lib/org-public-url"

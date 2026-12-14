@@ -4,7 +4,7 @@
 
 import type { Context } from "hono"
 import { createMiddleware } from "hono/factory"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { isManagedEdition } from "~/lib/edition"
 import { loadDemoOrg } from "~/modules/demo/demo-org"
 import { demoSpendMessage, isVisitorDemoOrg } from "~/modules/demo/demo-spend"

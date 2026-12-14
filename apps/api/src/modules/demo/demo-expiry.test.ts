@@ -9,7 +9,7 @@
 // touches a normal org or a normal deployment.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { sql } from "~/db"
 import { errorHandler } from "~/middleware/error-handler"
 import { demoExpiryMiddleware, listExpiredDemoOrgs } from "~/modules/demo/demo-expiry"

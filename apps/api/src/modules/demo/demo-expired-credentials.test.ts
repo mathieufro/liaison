@@ -8,7 +8,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test"
 import { DEMO_WORKSPACE_EXPIRED_CODE } from "@liaison/shared"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { withSystemDb } from "~/db/privileged"
 import { users } from "~/db/schema/kernel"
 import { env } from "~/lib/env"

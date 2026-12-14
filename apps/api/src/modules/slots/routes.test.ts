@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { slotRegistry } from "~/modules/apps/app-registries"
 import type { Scope } from "~/modules/permissions/types"
 import { slotsRoutes } from "./routes"

@@ -4,7 +4,7 @@ import { sql as drizzleSql } from "drizzle-orm"
 import { Hono } from "hono"
 import { createMiddleware } from "hono/factory"
 import { z } from "zod"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import {
   addChecklistItemsBodySchema,
   addStatusBodySchema,

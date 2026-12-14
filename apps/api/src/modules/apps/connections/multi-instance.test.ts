@@ -6,7 +6,7 @@
 // replace semantics.
 import { afterAll, beforeAll, describe, expect, it } from "bun:test"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { sql } from "~/db/connection"
 import { withPrivilegedDb } from "~/db/privileged"
 import { connectionConfigRegistry } from "~/modules/apps/app-registries"

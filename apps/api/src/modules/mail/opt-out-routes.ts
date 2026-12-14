@@ -11,7 +11,7 @@
  * refusal of either renders this page's Too many or Unavailable state.
  */
 import { Hono, type MiddlewareHandler } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { cspHash, localeFromAcceptLanguage } from "~/lib/html-page"
 import { rootLogger } from "~/lib/logger"
 import { readCommercialIdentity, resolveOptOutToken } from "~/modules/mail/commercial-footer"

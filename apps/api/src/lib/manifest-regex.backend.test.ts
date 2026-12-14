@@ -4,8 +4,8 @@
 // wait has no deadline, and a Worker that deadlocks holds the whole event loop.
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test"
 import type { SchemaObject } from "ajv"
+import { defaultFillerCompileError } from "~/modules/apps/param-validator"
 import mcpManager from "../apps/mcp-manager/app.manifest.json"
-import { defaultFillerCompileError } from "../modules/apps/param-validator"
 import { manifestRegExp } from "./manifest-regex"
 
 describe("the manifest pattern check", () => {

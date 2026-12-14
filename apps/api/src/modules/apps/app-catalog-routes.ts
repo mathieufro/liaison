@@ -25,7 +25,7 @@
 // app's routes) has no mirror.
 import { Hono } from "hono"
 import { createMiddleware } from "hono/factory"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import "~/modules/apps/app-catalog-native-contract"
 import { requireScope } from "~/middleware/require-scope"
 import { listAppRegistryHandler } from "~/modules/apps/install-routes"

@@ -14,7 +14,7 @@
     "test:e2e:parallel": "bun run ../../scripts/test-run.ts e2e-parallel",
     "test:playwright": "bun run ../../scripts/test-run.ts playwright",
     "test:full": "bun run ../../scripts/test-run.ts full",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun run ../../scripts/typecheck-api.ts",
     "db:generate": "bunx drizzle-kit generate",
     "db:migrate": "bun src/db/migrate.ts",
     "bench:mail-sync": "bun src/tests/bench/mail-sync-throughput.ts",

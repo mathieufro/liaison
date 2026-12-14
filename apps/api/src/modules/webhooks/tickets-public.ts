@@ -5,7 +5,7 @@ import { APP_DISABLED_CODE, APP_DISABLED_MESSAGE, htmlToText } from "@liaison/sh
 import { sql as drizzleSql } from "drizzle-orm"
 import { type Context, Hono } from "hono"
 import { z } from "zod"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import {
   TICKET_STORED_FILE_MAX_BYTES,
   TICKET_STORED_FILES_TOTAL_MAX_BYTES,

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { createMiddleware } from "hono/factory"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { PermissionDeniedError } from "~/modules/permissions/errors"
 import { hasScope } from "~/modules/permissions/permissions"
 

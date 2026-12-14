@@ -291,7 +291,13 @@ export function computeScope(argv: string[]): Scope {
 
 // ── TypeScript projects ───────────────────────────────────────────────────
 
-export type Project = { dir: string; tsconfig: string }
+/**
+ * A TypeScript project. `chunked`: its `typecheck` script is scripts/typecheck-api.ts, which checks
+ * it as several small programs (one tsgo over the whole API held 5.7 GB); run that, not tsgo -p.
+ */
+export type Project = { dir: string; tsconfig: string; chunked?: boolean }
+
+const CHUNKED_RUNNER = "scripts/typecheck-api.ts"
 
 /** Every workspace package with a `typecheck` script, plus scripts/. */
 export function projects(root: string = ROOT): Project[] {
@@ -326,7 +332,12 @@ function typecheckedDirs(root: string, dirs: string[]): Project[] {
       string,
       string
     >
-    if (scripts.typecheck) out.push({ dir, tsconfig: `${dir}/tsconfig.json` })
+    if (scripts.typecheck)
+      out.push({
+        dir,
+        tsconfig: `${dir}/tsconfig.json`,
+        ...(scripts.typecheck.includes(CHUNKED_RUNNER) ? { chunked: true } : {}),
+      })
   }
   return out
 }
@@ -361,6 +372,16 @@ function buildInfoArgs(p: Project, tool: "tsc" | "tsgo"): string[] {
   return ["--incremental", "--tsBuildInfoFile", resolve(ROOT, p.dir, `${m[1]}.tsgo.tsbuildinfo`)]
 }
 
+/**
+ * The files whose change can affect a chunked project, without listing its program (which would
+ * resolve all of it): its own tree, the workspace packages and the shared script helpers it imports.
+ */
+export function chunkedAffects(p: Project, file: string): boolean {
+  return [`${p.dir}/`, "packages/", "scripts/lib/", CHUNKED_RUNNER].some((pre) =>
+    file.startsWith(pre),
+  )
+}
+
 export function programFiles(p: Project): Set<string> {
   const r = spawnSync(bin("tsgo"), ["-p", join(ROOT, p.tsconfig), "--listFilesOnly"], {
     cwd: join(ROOT, p.dir),
@@ -381,6 +402,7 @@ export function selectProjects(scope: Scope, all: Project[] = projects()): Proje
   if (!scope.typescript) return []
   const touched = scope.changed.filter((c) => c.status !== "D").map((c) => c.path)
   return all.filter((p) => {
+    if (p.chunked) return touched.some((f) => chunkedAffects(p, f))
     const files = programFiles(p)
     return touched.some((f) => files.has(f))
   })
@@ -455,6 +477,10 @@ async function main(argv: string[]): Promise<number> {
     )
     let failed = 0
     for (const p of selected) {
+      if (p.chunked) {
+        if (run(["bun", join(ROOT, CHUNKED_RUNNER), "--tool", tool]) !== 0) failed++
+        continue
+      }
       const cmd = [
         bin(tool),
         "--noEmit",

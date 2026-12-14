@@ -10,7 +10,7 @@
 // secret, carries the sha256 of the exact body). webhook.ts applies the event.
 import { Hono } from "hono"
 import { WebhookReceiver } from "livekit-server-sdk"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { rootLogger } from "~/lib/logger"
 import { callsDeps } from "~/modules/calls/service"
 import { handleLiveKitEvent, type LiveKitWebhookEvent } from "~/modules/calls/webhook"

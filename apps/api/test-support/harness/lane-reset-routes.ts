@@ -16,7 +16,7 @@
 // Gated on `qaSeedRoutesEnabled` like every other `_test` route.
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { withSystemDb } from "~/db/privileged"
 import { organizations } from "~/db/schema/kernel"
 import { qaSeedRoutesEnabled } from "~/lib/env"

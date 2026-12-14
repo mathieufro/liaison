@@ -28,7 +28,7 @@ import type { AuthorizationServerMetadata } from "@modelcontextprotocol/sdk/shar
 import { eq } from "drizzle-orm"
 import type { Context } from "hono"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { advisoryXactLock } from "~/db/advisory-lock"
 import { withPrivilegedDb, withSystemDb } from "~/db/privileged"
 import type { UserContext } from "~/db/rls"

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
+@preconcurrency import LiaisonCore
 import SwiftUI
 
 /// One message in a conversation: author and time (unless it continues its author's
@@ -23,7 +24,7 @@ struct MessageRow: View {
     var desk: AgentDesk?
     /// How the conversation draws its turns (a chat with one agent: bubbles and answers).
     var style: ChatStyle = .log
-    @ScaledMetric(relativeTo: .body) private var avatarSize: CGFloat = 34
+    @ScaledMetric(relativeTo: .body) private var avatarSize: CGFloat = MessageRow.logAvatarSize
     @Environment(\.colorSchemeContrast) private var contrast
 
     /// How a conversation draws its turns: a team log, or a chat with one agent.
@@ -46,6 +47,12 @@ struct MessageRow: View {
         guard style == .agentChat, !message.isSystem else { return .log }
         return message.isAgent ? .agentAnswer : .userBubble
     }
+
+    /// A team log's author picture (a rounded square, as Slack draws it), and the gaps: lines of
+    /// one author's group sit `groupedGap` apart, groups `groupGap`.
+    static let logAvatarSize: CGFloat = 36
+    static let groupedGap: CGFloat = 2
+    static let groupGap: CGFloat = 12
 
     /// The widest a person's bubble grows, of the conversation's width.
     static let bubbleWidthFraction: CGFloat = 0.8
@@ -185,7 +192,9 @@ struct MessageRow: View {
             if !showsHeader {
                 Color.clear.frame(width: avatarSize, height: 1)
             } else {
-                Avatar(name: DisplayName.of(message.authorName), isAgent: message.isAgent, seed: message.authorId, baseSize: 34)
+                Avatar(
+                    name: DisplayName.of(message.authorName), isAgent: message.isAgent, seed: message.authorId,
+                    baseSize: Self.logAvatarSize, outline: .roundedSquare)
                     .frame(width: avatarSize)
             }
             VStack(alignment: .leading, spacing: 4) {
@@ -209,8 +218,7 @@ struct MessageRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, 16)
-        .padding(.top, showsHeader ? 10 : 2)
-        .padding(.bottom, 2)
+        .padding(.top, showsHeader ? Self.groupGap : Self.groupedGap)
     }
 
     /// The author line; on a turn it is the row's VoiceOver element with the message actions.
@@ -308,7 +316,7 @@ struct MessageRow: View {
             }
             Text(message.createdAt, format: .dateTime.hour().minute())
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(contrast == .increased ? HierarchicalShapeStyle.secondary : .tertiary)
                 .accessibilityIdentifier("message-\(message.id)-time")
         }
     }
@@ -341,7 +349,7 @@ struct MessageRow: View {
             ForEach(message.reactions) { reaction in
                 Button(action: onReactions) {
                     HStack(spacing: 4) {
-                        Text(verbatim: reaction.emoji)
+                        Text(verbatim: reaction.shown)
                         Text(reaction.count, format: .number)
                             .font(.caption.weight(.semibold))
                             .monospacedDigit()
@@ -352,7 +360,7 @@ struct MessageRow: View {
                     .overlay(Capsule().stroke(reaction.reacted ? LiaisonColor.accent.opacity(0.5) : .clear, lineWidth: 1))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(LiaisonStrings.reactionLabel(reaction.emoji, reaction.count))
+                .accessibilityLabel(LiaisonStrings.reactionLabel(reaction.shown, reaction.count))
                 .accessibilityIdentifier("message-\(message.id)-reaction-\(reaction.emoji)")
             }
         }
@@ -561,4 +569,10 @@ struct FlowLayout: Layout {
             rowHeight = max(rowHeight, size.height)
         }
     }
+}
+
+extension ChatReaction {
+    /// What the chip draws: the emoji, a shortcode's emoji (`thumbsup`, `:tada:`), or an unknown
+    /// shortcode as `:name:` text, never an empty box. `emoji` stays the key sent to the server.
+    var shown: String { EmojiShortcodes.shared.display(reaction: emoji) }
 }

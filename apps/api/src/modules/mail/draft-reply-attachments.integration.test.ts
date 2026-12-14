@@ -8,7 +8,7 @@
 
 import { afterAll, beforeAll, describe, expect, it } from "bun:test"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { sql } from "~/db"
 import { type UserContext, withRlsContext } from "~/db/rls"
 import { putObject } from "~/infra/storage/object-storage"
