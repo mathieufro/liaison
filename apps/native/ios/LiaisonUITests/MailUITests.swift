@@ -67,6 +67,9 @@ final class MailUITests: XCTestCase {
         row(app, "Jonas Weber").tap()
         XCTAssertTrue(element(app, "mail.conversation").waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Hello, the figures are attached."].waitForExistence(timeout: 5) || element(app, "mail.message.html").exists)
+        // Mail's header: the subject is the page's heading, the sender row carries the avatar.
+        XCTAssertTrue(element(app, "mail.conversation.subject").exists)
+        XCTAssertTrue(element(app, "mail.message.sender").exists)
         app.backToList()
         XCTAssertTrue(element(app, "mail.list").waitForExistence(timeout: 5))
         element(app, "mail.mailbox.lock").tap()

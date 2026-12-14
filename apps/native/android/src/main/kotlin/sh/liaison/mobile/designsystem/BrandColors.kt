@@ -73,3 +73,31 @@ fun AppGlyph(
         androidx.compose.material3.Icon(icon, contentDescription = null, tint = Color.White, modifier = androidx.compose.ui.Modifier.size(18.dp))
     }
 }
+
+/**
+ * A settings row's tint (the coloured squares of a settings list): each hue goes through the
+ * app-square rule, so the white glyph keeps at least 3:1 on it; [Grey] is a neutral slate.
+ */
+enum class SettingsTint(private val hue: Int?) {
+    Red(2), Orange(28), Green(140), Teal(185), Blue(212), Indigo(238), Purple(275), Grey(null);
+
+    val color: Color
+        get() = BrandColors.hex(hue?.let(BrandColours::appSquareForHue) ?: BrandColours.hsl(220, 9, 46))
+}
+
+/** A settings row's leading symbol: a white glyph on a tinted rounded square (ListItem leadingContent). */
+@Composable
+fun SettingsGlyph(
+    tint: SettingsTint,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier,
+) {
+    androidx.compose.foundation.layout.Box(
+        modifier = modifier
+            .size(30.dp)
+            .background(tint.color, androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
+        contentAlignment = androidx.compose.ui.Alignment.Center,
+    ) {
+        androidx.compose.material3.Icon(icon, contentDescription = null, tint = Color.White, modifier = androidx.compose.ui.Modifier.size(18.dp))
+    }
+}

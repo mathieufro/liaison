@@ -59,7 +59,7 @@ struct ConnectionsYouRow: View {
             LabeledContent {
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
             } label: {
-                Label("native.connections.title", systemImage: "point.3.connected.trianglepath.dotted")
+                SettingsLabel("native.connections.title", systemImage: "point.3.connected.trianglepath.dotted", tint: .purple)
             }
         }
         .foregroundStyle(.primary)
