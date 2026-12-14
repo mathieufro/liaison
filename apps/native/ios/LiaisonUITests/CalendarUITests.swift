@@ -56,6 +56,12 @@ final class CalendarUITests: XCTestCase {
         let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-occurrence-'"))
         let cut = rows.allElementsBoundByIndex.filter { $0.exists && $0.frame.minY < edge - 1 && $0.frame.maxY > edge + 1 }
         XCTAssertTrue(cut.isEmpty, "rows cut by the strip's edge: \(cut.map(\.identifier))")
+        // With `LIAISON_SCREENSHOT_DIR` (xcodebuild: `TEST_RUNNER_LIAISON_SCREENSHOT_DIR`): the agenda as landed.
+        if let dir = ProcessInfo.processInfo.environment["LIAISON_SCREENSHOT_DIR"], !dir.isEmpty {
+            let url = URL(fileURLWithPath: dir)
+            try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+            try? XCUIScreen.main.screenshot().pngRepresentation.write(to: url.appendingPathComponent("iphone-calendar-agenda.png"))
+        }
     }
 
     func testAgendaOrMonthThenAnEventAndBack() {
