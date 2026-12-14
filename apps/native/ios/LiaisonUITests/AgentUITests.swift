@@ -257,6 +257,19 @@ final class AgentUITests: XCTestCase {
         XCTAssertTrue(waitFor(app, "replies-screen").exists, "the replies link opens the replies")
     }
 
+    /// D35: a chat with one agent names it once at the top; its answers draw no name line but
+    /// VoiceOver still hears who wrote each turn.
+    func testAChatWithAnAgentNamesItOnceAndKeepsWhoWroteEachTurn() {
+        firstDirectionUp = false
+        let app = launch(["-LiaisonStubOpen", "liaison://thread/t1"])
+        let answer = reveal(app, "message-m1-3-header")
+        XCTAssertTrue(answer.label.contains("Elodie's agent"), answer.label)
+        let mine = reveal(app, "message-m1-1")
+        XCTAssertTrue(mine.label.contains("Elodie Vasseur"), mine.label)
+        XCTAssertTrue(reveal(app, "agent-chat-header").label.contains("Elodie's agent"))
+        XCTAssertFalse(el(app, "message-m1-3-author").exists, "no author line on an answer")
+    }
+
     /// P3I-2: a request this user may see but not decide shows no decide row.
     func testARequestThisUserCannotDecideShowsNoDecideRow() {
         let app = openAgentThread()
