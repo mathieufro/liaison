@@ -47,7 +47,7 @@ struct AdminYouRow: View {
             LabeledContent {
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
             } label: {
-                Label("native.admin.title", systemImage: "building.columns")
+                SettingsLabel("native.admin.title", systemImage: "building.columns.fill", tint: .grey)
             }
         }
         .foregroundStyle(.primary)

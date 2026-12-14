@@ -30,18 +30,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import sh.liaison.mobile.R
 import sh.liaison.mobile.app.ProfileSummary
 import sh.liaison.mobile.designsystem.Avatar
 import sh.liaison.mobile.designsystem.LiaisonAlertDialog
+import sh.liaison.mobile.designsystem.LiaisonIcons
+import sh.liaison.mobile.designsystem.SettingsGlyph
+import sh.liaison.mobile.designsystem.SettingsTint
 import sh.liaison.mobile.designsystem.SecondaryButton
 import sh.liaison.mobile.shell.TabPage
 import sh.liaison.mobile.shell.YouSectionRoute
 import sh.liaison.mobile.ui.AppIcons
 import sh.liaison.mobile.ui.AppTags
 import sh.liaison.mobile.ui.BodyText
+import sh.liaison.mobile.ui.P3Icons
 
 /** What the You screens show. */
 data class YouState(
@@ -82,21 +89,31 @@ fun YouScreen(
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
             ProfileHeader(state)
             HorizontalDivider()
-            YouRow(stringResource(R.string.kernel_youGroupNotifications), AppTags.YOU_NOTIFICATIONS) { onSection(YouSectionRoute.NOTIFICATIONS) }
-            YouRow(stringResource(R.string.kernel_security), AppTags.YOU_SECURITY) { onSection(YouSectionRoute.SECURITY) }
-            if (state.extras.api != null) YouRow(stringResource(R.string.kernel_sidebarSettings_title), YouSettingsTags.SIDEBAR_ROW) { onSection(YouSections.SIDEBAR) }
-            if (state.appLockAvailable) AppLockRow(state.appLockEnabled, onAppLock)
-            YouRow(stringResource(R.string.kernel_youRowLanguage), AppTags.YOU_LANGUAGE) { onSection(YouSectionRoute.LANGUAGE) }
-            if (onApps != null) YouRow(stringResource(R.string.native_addons_appsRow), YouTags.APPS_ROW) { onApps() }
-            if (onAppSettings != null) YouRow(stringResource(R.string.native_appSettings_title), YouTags.APP_SETTINGS_ROW) { onAppSettings() }
-            if (onAdmin != null && state.extras.adminSections) YouRow(stringResource(R.string.native_admin_title), sh.liaison.mobile.admin.AdminTags.YOU_ROW) { onAdmin() }
-            if (state.extras.callsSettings) {
-                YouRow(stringResource(R.string.calls_settings_title), sh.liaison.mobile.calls.CallTags.SETTINGS_ROW) { onSection(YouSectionRoute.CALLS) }
+            ServerRow(state.host)
+            HorizontalDivider()
+            YouRow(stringResource(R.string.kernel_youGroupNotifications), AppTags.YOU_NOTIFICATIONS, AppIcons.Notifications, SettingsTint.Red) { onSection(YouSectionRoute.NOTIFICATIONS) }
+            YouRow(stringResource(R.string.kernel_security), AppTags.YOU_SECURITY, AppIcons.Shield, SettingsTint.Grey) { onSection(YouSectionRoute.SECURITY) }
+            if (state.extras.api != null) {
+                YouRow(stringResource(R.string.kernel_sidebarSettings_title), YouSettingsTags.SIDEBAR_ROW, AppIcons.Menu, SettingsTint.Teal) { onSection(YouSections.SIDEBAR) }
             }
-            if (onConnections != null) YouRow(stringResource(R.string.native_connections_title), sh.liaison.mobile.connections.ConnectionsTags.YOU_ROW) { onConnections() }
-            YouRow(stringResource(R.string.native_servers_row), YouTags.SERVERS_ROW) { onSection(YouSections.SERVERS) }
-            YouRow(stringResource(R.string.native_you_about), AppTags.YOU_ABOUT) { onSection(YouSectionRoute.ABOUT) }
-            if (onReportBug != null) YouRow(stringResource(R.string.kernel_bugReport_title), YOU_REPORT_BUG) { onReportBug() }
+            if (state.appLockAvailable) AppLockRow(state.appLockEnabled, onAppLock)
+            YouRow(stringResource(R.string.kernel_youRowLanguage), AppTags.YOU_LANGUAGE, AppIcons.Translate, SettingsTint.Blue) { onSection(YouSectionRoute.LANGUAGE) }
+            if (onApps != null) YouRow(stringResource(R.string.native_addons_appsRow), YouTags.APPS_ROW, AppIcons.Apps, SettingsTint.Indigo) { onApps() }
+            if (onAppSettings != null) {
+                YouRow(stringResource(R.string.native_appSettings_title), YouTags.APP_SETTINGS_ROW, LiaisonIcons.Build, SettingsTint.Orange) { onAppSettings() }
+            }
+            if (onAdmin != null && state.extras.adminSections) {
+                YouRow(stringResource(R.string.native_admin_title), sh.liaison.mobile.admin.AdminTags.YOU_ROW, AppIcons.Work, SettingsTint.Grey) { onAdmin() }
+            }
+            if (state.extras.callsSettings) {
+                YouRow(stringResource(R.string.calls_settings_title), sh.liaison.mobile.calls.CallTags.SETTINGS_ROW, AppIcons.Phone, SettingsTint.Green) { onSection(YouSectionRoute.CALLS) }
+            }
+            if (onConnections != null) {
+                YouRow(stringResource(R.string.native_connections_title), sh.liaison.mobile.connections.ConnectionsTags.YOU_ROW, LiaisonIcons.Cloud, SettingsTint.Purple) { onConnections() }
+            }
+            YouRow(stringResource(R.string.native_servers_row), YouTags.SERVERS_ROW, AppIcons.Server, SettingsTint.Grey) { onSection(YouSections.SERVERS) }
+            YouRow(stringResource(R.string.native_you_about), AppTags.YOU_ABOUT, AppIcons.Info, SettingsTint.Grey) { onSection(YouSectionRoute.ABOUT) }
+            if (onReportBug != null) YouRow(stringResource(R.string.kernel_bugReport_title), YOU_REPORT_BUG, P3Icons.Bug, SettingsTint.Green) { onReportBug() }
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 SecondaryButton(stringResource(R.string.kernel_servers_signOut), { confirming = true }, testTag = AppTags.YOU_SIGN_OUT)
@@ -134,19 +151,43 @@ private fun ProfileHeader(state: YouState) {
         Avatar(name.ifEmpty { state.host }, size = 56.dp, seed = state.profile?.userId)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (name.isNotEmpty()) Text(name, style = MaterialTheme.typography.titleLarge)
-            state.profile?.email?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Text(
-                stringResource(R.string.kernel_youServerHost, state.host),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            // One line when it fits; otherwise it wraps between characters (an address has no
+            // words to break at), never with a hyphen and never cut.
+            state.profile?.email?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodyMedium.copy(hyphens = Hyphens.None, lineBreak = LineBreak.Simple),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
 
+/** The server this account lives on, as its own row under the account (Settings' account details). */
 @Composable
-private fun YouRow(title: String, testTag: String, supporting: String? = null, onClick: () -> Unit) {
+private fun ServerRow(host: String) {
     ListItem(
+        headlineContent = { Text(stringResource(R.string.native_settings_server)) },
+        supportingContent = {
+            Text(host, style = MaterialTheme.typography.bodyMedium.copy(hyphens = Hyphens.None, lineBreak = LineBreak.Simple))
+        },
+        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = Modifier.fillMaxWidth().testTag(YouTags.PROFILE_SERVER),
+    )
+}
+
+@Composable
+private fun YouRow(
+    title: String,
+    testTag: String,
+    icon: ImageVector,
+    tint: SettingsTint,
+    supporting: String? = null,
+    onClick: () -> Unit,
+) {
+    ListItem(
+        leadingContent = { SettingsGlyph(tint, icon) },
         headlineContent = { Text(title) },
         supportingContent = supporting?.let { { Text(it) } },
         trailingContent = { Icon(AppIcons.ChevronRight, contentDescription = null) },
@@ -159,6 +200,7 @@ private fun YouRow(title: String, testTag: String, supporting: String? = null, o
 @Composable
 fun AppLockRow(enabled: Boolean, onChange: (Boolean) -> Unit) {
     ListItem(
+        leadingContent = { SettingsGlyph(SettingsTint.Blue, AppIcons.Lock) },
         headlineContent = { Text(stringResource(R.string.native_you_appLock)) },
         supportingContent = { Text(stringResource(R.string.native_you_appLockHint)) },
         trailingContent = { Switch(checked = enabled, onCheckedChange = null) },

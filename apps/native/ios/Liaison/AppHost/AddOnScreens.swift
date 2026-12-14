@@ -132,13 +132,23 @@ struct AddOnSlotCards: View {
     var panelProps: String? = nil
     /// One "3 apps" row that unfolds the cards (a screen whose own content comes first).
     var collapsed = false
+    /// Drawn on its own rounded card, for a screen that is a scroll view rather than a list.
+    var boxed = false
     @Environment(\.addOns) private var addOns
 
     var body: some View {
         let cards = addOns?.cards[AddOnsModel.slotKey(slot, forTool)] ?? []
         if let addOns, !cards.isEmpty {
-            AddOnSlotCardList(cards: cards, collapsed: collapsed) { c in
+            let list = AddOnSlotCardList(cards: cards, collapsed: collapsed) { c in
                 addOns.open(.addOnSlot(app: c.app.name, component: c.component, label: c.label, entityId: entityId, hostKey: hostKey, panelProps: panelProps))
+            }
+            if boxed {
+                VStack(alignment: .leading, spacing: 12) { list }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 12)
+                    .background(.background.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            } else {
+                list
             }
         }
     }
