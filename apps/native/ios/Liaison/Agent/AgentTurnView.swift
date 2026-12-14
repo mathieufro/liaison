@@ -18,7 +18,8 @@ struct AgentTurnView: View {
     private var testId: String { "agent-turn-\(turn.id)" }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) { parts }
+        // 8 between the stages (thinking, tools, cards) and the answer.
+        VStack(alignment: .leading, spacing: 8) { parts }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(testId)
@@ -222,7 +223,8 @@ struct AgentMarkdown: View {
     let id: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        // 12 between paragraphs (the lines of a list stay at the text's own spacing).
+        VStack(alignment: .leading, spacing: 12) {
             ForEach(Array(Self.blocks(text).enumerated()), id: \.offset) { _, block in
                 Text(block)
                     .font(.body)

@@ -179,6 +179,16 @@ final class ThreadModel {
         return Conversation.name(type: detail.type, title: detail.title, participants: detail.participants, me: me)
     }
 
+    /// The agent this conversation is a chat with (one agent, no other person), else nil: such a
+    /// chat draws the person's turns as bubbles and the agent's as answers.
+    var chatAgent: ChatParticipant? {
+        guard let detail else { return nil }
+        if case .agentDM(let agent) = Conversation.kind(type: detail.type, title: detail.title, participants: detail.participants, me: me) {
+            return agent
+        }
+        return nil
+    }
+
     var isChannel: Bool {
         guard let detail else { return false }
         return Conversation.kind(type: detail.type, title: detail.title, participants: detail.participants, me: me) == .channel

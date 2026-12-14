@@ -86,6 +86,20 @@ object ThreadSamples {
         ),
     )
 
+    /** A chat with one agent: the person's turns as bubbles, the agent's as full-width answers. */
+    val AGENT_HEADER = ThreadHeader(ConversationName.Agent("Ada Lovelace's agent"), isChannel = false, isMuted = false, isPinned = false, topic = null, description = null, userIds = listOf(ME), isAdmin = false, type = "agent_chat")
+
+    val AGENT_CHAT = ConversationState(
+        header = AGENT_HEADER,
+        messages = listOf(
+            Fx.messageJson("g1", "Which orders from last week are still waiting for a label?", author = ME, authorName = "Ada Lovelace", at = "2026-11-27T16:10:00Z"),
+            Fx.messageJson("g2", "Two orders are waiting: 1042 and 1047. Both are paid and packed.\n\nI can print the labels now if you want.", author = "u9", authorName = "Ada Lovelace's agent", authorType = "agent", at = "2026-11-27T16:11:00Z"),
+            Fx.messageJson("g3", "Yes please, print both.", author = ME, authorName = "Ada Lovelace", at = "2026-11-28T09:02:00Z"),
+            Fx.messageJson("g4", "Done. The labels for 1042 and 1047 are in the print queue.", author = "u9", authorName = "Ada Lovelace's agent", authorType = "agent", at = "2026-11-28T09:03:00Z"),
+        ).map { ChatMessage(Fx.message(it)) },
+        loading = false,
+    )
+
     val REPLIES = ConversationState(
         header = HEADER,
         root = MESSAGES[2],
@@ -171,6 +185,11 @@ class ThreadsScreenshotTest(private val variant: KitVariant) {
     @Test
     fun conversationEmpty() = shot("conversationEmpty", ThreadTags.EMPTY) {
         ConversationScreen(ConversationState(header = ThreadSamples.HEADER, messages = emptyList(), loading = false, reconnecting = true), ME, true, TextFieldValue(""), {}, ConversationActions(onBack = {}, onSend = { true }))
+    }
+
+    @Test
+    fun agentChat() = shot("agentChat", ThreadTags.THREAD) {
+        ConversationScreen(ThreadSamples.AGENT_CHAT, ME, false, TextFieldValue(""), {}, ConversationActions(onBack = {}, onSend = { true }), zone = ZoneOffset.UTC)
     }
 
     @Test
