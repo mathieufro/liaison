@@ -41,6 +41,29 @@ final class CalendarUITests: XCTestCase {
         }
     }
 
+    /// The agenda lands on a day with its header right under the week strip: no row of the
+    /// day before shows cut off at the top (iPhone agenda).
+    func testTheAgendaLandsOnTheDayHeaderWithNoCutRowUnderTheStrip() throws {
+        try XCTSkipIf(isPad, "the agenda is the phone's calendar")
+        let app = launch()
+        openCalendar(app)
+        let strip = element(app, "calendar-strip")
+        XCTAssertTrue(strip.waitForExistence(timeout: 5))
+        let days = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-strip-'"))
+        days.element(boundBy: days.count - 1).tap()
+        days.element(boundBy: 0).tap()
+        let edge = strip.frame.maxY
+        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-occurrence-'"))
+        let cut = rows.allElementsBoundByIndex.filter { $0.exists && $0.frame.minY < edge - 1 && $0.frame.maxY > edge + 1 }
+        XCTAssertTrue(cut.isEmpty, "rows cut by the strip's edge: \(cut.map(\.identifier))")
+        // With `LIAISON_SCREENSHOT_DIR` (xcodebuild: `TEST_RUNNER_LIAISON_SCREENSHOT_DIR`): the agenda as landed.
+        if let dir = ProcessInfo.processInfo.environment["LIAISON_SCREENSHOT_DIR"], !dir.isEmpty {
+            let url = URL(fileURLWithPath: dir)
+            try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+            try? XCUIScreen.main.screenshot().pngRepresentation.write(to: url.appendingPathComponent("iphone-calendar-agenda.png"))
+        }
+    }
+
     func testAgendaOrMonthThenAnEventAndBack() {
         let app = launch()
         openCalendar(app)
