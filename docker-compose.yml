@@ -27,8 +27,9 @@ services:
     # integration, security and relations suites, about 60 backends, each with
     # the app schemas' catalog cache) took a 1.5g container past its limit, so
     # the kernel killed Postgres mid-run and every lane failed on a refused
-    # connection.
-    mem_limit: 3g
+    # connection. A larger test machine raises it (LIAISON_PG_MEM_LIMIT): eight
+    # suites at once on a 64 GB box took 3g past its limit the same way.
+    mem_limit: ${LIAISON_PG_MEM_LIMIT:-3g}
     environment:
       POSTGRES_USER: liaison
       POSTGRES_PASSWORD: liaison
@@ -41,7 +42,8 @@ services:
     # shared_buffers 512MB sized for it. (~9MB/conn worst case → ~3.5GB ceiling.)
     command:
       - "-c"
-      - "max_connections=400"
+      # LIAISON_PG_MAX_CONNECTIONS: a test machine running more suites at once (the nightly's box).
+      - "max_connections=${LIAISON_PG_MAX_CONNECTIONS:-400}"
       - "-c"
       - "shared_buffers=512MB"
   redis:
