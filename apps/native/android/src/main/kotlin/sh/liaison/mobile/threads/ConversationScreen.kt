@@ -10,6 +10,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -64,6 +66,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -84,6 +87,7 @@ import androidx.compose.ui.unit.dp
 import java.time.ZoneId
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import sh.liaison.core.chat.EmojiShortcodes
 import sh.liaison.core.contract.ListThreadMessagesDataItemAttachmentsItem
 import sh.liaison.mobile.R
 import sh.liaison.mobile.designsystem.Avatar
@@ -592,18 +596,37 @@ fun MessageRow(
             .fillMaxWidth()
             .then(clickable)
             .alpha(if (message.state == SendState.SENDING) 0.6f else 1f)
-            .padding(start = 12.dp, end = 16.dp, top = if (grouped) 2.dp else 10.dp, bottom = 2.dp)
+            .padding(start = 12.dp, end = 16.dp, top = if (grouped) LOG_GROUPED_GAP else LOG_GROUP_GAP)
             .testTag(ThreadTags.message(message.key)),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(Modifier.width(40.dp)) {
-            if (!grouped) Avatar(name.ifBlank { "?" }, kind = if (agent) AvatarKind.Agent else AvatarKind.Person, seed = if (agent) m.authorAgentId ?: m.authorId else m.authorId, testTag = "${ThreadTags.message(message.key)}.avatar")
+        Box(Modifier.width(LOG_AVATAR)) {
+            if (!grouped) {
+                Avatar(
+                    name.ifBlank { "?" },
+                    kind = if (agent) AvatarKind.Agent else AvatarKind.Person,
+                    size = LOG_AVATAR,
+                    seed = if (agent) m.authorAgentId ?: m.authorId else m.authorId,
+                    testTag = "${ThreadTags.message(message.key)}.avatar",
+                    roundedSquare = true,
+                )
+            }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (!grouped) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f, fill = false))
-                    Text(clockTime(m.createdAt, LocalChatZone.current), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // Name and time on one line (they wrap, never clip, at large font scales).
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        name,
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
+                    )
+                    Text(
+                        clockTime(m.createdAt, LocalChatZone.current),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = LOG_TIME_ALPHA),
+                        modifier = Modifier.alignByBaseline(),
+                    )
                 }
             }
             MessageBody(message, name, editing, actions)
@@ -611,6 +634,16 @@ fun MessageRow(
         }
     }
 }
+
+/** A team log's author picture (a rounded square, as Slack draws it). */
+private val LOG_AVATAR = 36.dp
+
+/** Lines of one author's group sit this far apart; groups, [LOG_GROUP_GAP]. */
+private val LOG_GROUPED_GAP = 2.dp
+private val LOG_GROUP_GAP = 12.dp
+
+/** The time beside the author: a quieter, tertiary tone of the secondary text (it keeps 4.5:1 on the brand surfaces). */
+private const val LOG_TIME_ALPHA = 0.85f
 
 /** Widest a person's bubble grows in a chat with an agent (of the row's width). */
 private const val BUBBLE_WIDTH = 0.8f
@@ -709,14 +742,30 @@ private fun MessageExtras(message: ChatMessage, showReplies: Boolean, actions: C
     if (!deleted && m.reactions.isNotEmpty()) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (r in m.reactions) {
-                val label = stringResource(R.string.kernel_threadsUi_reactWith, r.emoji) + ", " + r.count
+                // A shortcode (`thumbsup`, `:tada:`) shows its emoji, an unknown one its name: never a box.
+                val shown = EmojiShortcodes.display(r.emoji)
+                val label = stringResource(R.string.kernel_threadsUi_reactWith, shown) + ", " + r.count
+                val accent = MaterialTheme.colorScheme.primary
+                // A capsule: emoji and count; the user's own reaction wears the accent's tint and edge.
                 Surface(
                     onClick = { onReactions(message) },
-                    shape = RoundedCornerShape(14.dp),
-                    color = if (r.reacted) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    shape = CircleShape,
+                    color = if (r.reacted) accent.copy(alpha = 0.14f).compositeOver(MaterialTheme.colorScheme.surface) else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    border = if (r.reacted) BorderStroke(1.dp, accent.copy(alpha = 0.6f)) else null,
                     modifier = Modifier.testTag(ThreadTags.reaction(message.key, r.emoji)).semantics { contentDescription = label },
                 ) {
-                    Text(r.emoji + " " + r.count, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelLarge)
+                    Row(
+                        Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(shown, style = MaterialTheme.typography.labelLarge)
+                        Text(
+                            r.count.toString(),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            color = if (r.reacted) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
@@ -1018,7 +1067,7 @@ private fun ReactionsSheet(message: ChatMessage, me: String, actions: Conversati
             val who = (if (r.reacted) listOf(you) else emptyList()) + others
             ListItem(
                 headlineContent = { Text(who.distinct().joinToString(", ").ifBlank { r.count.toString() }) },
-                leadingContent = { Text(r.emoji, style = MaterialTheme.typography.titleLarge) },
+                leadingContent = { Text(EmojiShortcodes.display(r.emoji), style = MaterialTheme.typography.titleLarge) },
                 trailingContent = if (r.reacted) {
                     {
                         TextButton(onClick = { actions.onReact(message.item.id, r.emoji) }, modifier = Modifier.testTag(ThreadTags.removeReaction(r.emoji))) {
