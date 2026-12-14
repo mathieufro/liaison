@@ -67,7 +67,9 @@ private struct TicketContent: View {
 
     var body: some View {
         content
-            .navigationTitle(model.info.map { "#\($0.row.handle)" } ?? "")
+            // The subject names the screen; the ticket's key sits under it (#14).
+            .navigationTitle(model.info.map { TicketMetaStrip.subject($0) } ?? "")
+            .navigationSubtitle(model.info.map { "#\($0.row.handle)" } ?? "")
             .toolbar {
                 if model.info != nil, ThreadMap.shared.available(messages: Int32(model.messages.count)) {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -86,7 +88,6 @@ private struct TicketContent: View {
                     }
                 }
             }
-            .safeAreaInset(edge: .bottom) { actionBar }
             .toast($model.toast)
             .sheet(item: $sheet) { sheetView($0) }
             .quickLookPreview($previewURL)
@@ -123,12 +124,15 @@ private struct TicketContent: View {
 
     private var stream: some View {
         ScrollViewReader { proxy in
+            // The header (subject, chips, people, the summary as one row), then the conversation;
+            // the apps' panels fold into one row after it (D35 #7).
             List {
                 if let info = model.info {
-                    Section { TicketMetaStrip(info: info) }
-                    Section { summaryCard(info) }
+                    Section {
+                        TicketMetaStrip(info: info)
+                        summaryRow(info)
+                    }
                 }
-                AddOnSlotCards(slot: "ticket:detail:panel", entityId: model.ticketId, hostKey: "ticketId")
                 Section {
                     if model.detail?.olderCursor != nil {
                         Button {
@@ -159,6 +163,7 @@ private struct TicketContent: View {
                 } footer: {
                     if let info = model.info { readReceipts(info) }
                 }
+                AddOnSlotCards(slot: "ticket:detail:panel", entityId: model.ticketId, hostKey: "ticketId", collapsed: true)
             }
             .listStyle(.insetGrouped)
             .refreshable { await model.reload() }
@@ -168,18 +173,23 @@ private struct TicketContent: View {
                 jumpTo = nil
             }
             .onChange(of: model.detail?.pendingDrafts.first?.approvalId, initial: true) { _, first in
-                // A pending agent draft is scrolled to on open. The list places rows it has
-                // not drawn at estimated heights, far off with large text: the first scroll
-                // lands short, so it is repeated once the rows above the draft are laid out.
+                // A pending agent draft is scrolled to on open, its foot (the Approve / Edit /
+                // Deny row) just above the action bar: a draft taller than the screen centred
+                // would leave its buttons under the bar (F127). The list places rows it has not
+                // drawn at estimated heights, far off with large text: the first scroll lands
+                // short, so it is repeated once the rows above the draft are laid out.
                 guard let first else { return }
-                proxy.scrollTo("draft-\(first)", anchor: .center)
+                proxy.scrollTo("draft-\(first)", anchor: .bottom)
                 Task { @MainActor in
                     try? await Task.sleep(for: .milliseconds(300))
-                    withAnimation { proxy.scrollTo("draft-\(first)", anchor: .center) }
+                    withAnimation { proxy.scrollTo("draft-\(first)", anchor: .bottom) }
                 }
             }
             .addOnSlot("ticket:detail:panel")
             .accessibilityIdentifier("ticket-stream")
+            // The bar insets the list itself, so scrolled to the end the last card's buttons
+            // (an agent draft's Approve / Edit / Deny) always clear it, iPhone and iPad (F127).
+            .safeAreaInset(edge: .bottom, spacing: 0) { actionBar }
         }
     }
 
@@ -197,36 +207,60 @@ private struct TicketContent: View {
             .listRowBackground(Color.clear)
     }
 
+    /// The summary inside the header: one "Summarise" row until there is one (no card saying
+    /// there is none), then its text with Regenerate; a failure says so with Retry.
     @ViewBuilder
-    private func summaryCard(_ info: TicketInfo) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Label("tickets.summary", systemImage: "text.alignleft").font(.headline)
-                Spacer()
+    private func summaryRow(_ info: TicketInfo) -> some View {
+        let canRun = model.abilities.canWrite || model.abilities.canReply
+        if model.summaryFailed || info.summaryStatus == "failed" {
+            HStack(spacing: 8) {
+                Label("tickets.failedToGenerateSummary", systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 8)
                 if model.summaryBusy {
                     ProgressView()
-                } else if model.abilities.canWrite || model.abilities.canReply {
-                    Button(info.summaryText == nil ? "native.tickets.generate" : "native.tickets.regenerate") {
-                        Task { await model.generateSummary() }
-                    }
-                    .font(.subheadline)
-                    .accessibilityIdentifier("ticket-summary-generate")
-                }
-            }
-            if model.summaryFailed || info.summaryStatus == "failed" {
-                HStack {
-                    Text("tickets.failedToGenerateSummary").foregroundStyle(.secondary)
+                } else if canRun {
                     Button("native.kit.retry") { Task { await model.generateSummary() } }
+                        .buttonStyle(.borderless)
                         .accessibilityIdentifier("ticket-summary-retry")
                 }
-            } else if let text = info.summaryText, !text.isEmpty {
-                Text(text).fixedSize(horizontal: false, vertical: true)
-            } else {
-                Text("tickets.summaryNotYetGenerated").foregroundStyle(.secondary)
             }
+            .font(.subheadline)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("ticket-summary")
+        } else if let text = info.summaryText, !text.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Label("tickets.summary", systemImage: "sparkles")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    if model.summaryBusy {
+                        ProgressView()
+                    } else if canRun {
+                        Button("native.tickets.regenerate") { Task { await model.generateSummary() } }
+                            .font(.subheadline)
+                            .buttonStyle(.borderless)
+                            .accessibilityIdentifier("ticket-summary-generate")
+                    }
+                }
+                Text(text).fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("ticket-summary")
+        } else if canRun {
+            Button {
+                Task { await model.generateSummary() }
+            } label: {
+                HStack {
+                    Label("native.tickets.summarise", systemImage: "sparkles")
+                    Spacer()
+                    if model.summaryBusy { ProgressView() }
+                }
+            }
+            .disabled(model.summaryBusy)
+            .accessibilityIdentifier("ticket-summary-generate")
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("ticket-summary")
     }
 
     @ViewBuilder
@@ -425,34 +459,32 @@ enum SystemSheets {
     }
 }
 
-/// Subject, SLA pill, status, priority, category and assignee.
+/// The ticket's header: the subject, one row of chips (SLA, status dot, priority glyph,
+/// category), the requester and assignee as small avatar chips, the follow-up.
 struct TicketMetaStrip: View {
     let info: TicketInfo
 
+    static func subject(_ info: TicketInfo) -> String {
+        info.row.subject.isEmpty ? String(localized: "native.tickets.noSubject") : info.row.subject
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(info.row.subject.isEmpty ? String(localized: "native.tickets.noSubject") : info.row.subject)
-                .font(.title3.weight(.semibold))
+        VStack(alignment: .leading, spacing: 10) {
+            Text(Self.subject(info))
+                .font(.title2.weight(.semibold))
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("ticket-subject")
-            WrapLayout(spacing: 6, lineSpacing: 4) { pills }
-            Label(info.row.assigneeName ?? String(localized: "tickets.unassigned"), systemImage: "person.crop.circle")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("ticket-assignee")
+            WrapLayout(spacing: 6, lineSpacing: 6) { pills }
+            WrapLayout(spacing: 6, lineSpacing: 6) { people }
             if let followup = info.followupAt {
                 Label(followup.formatted(date: .abbreviated, time: .shortened), systemImage: "alarm")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("ticket-followup")
             }
-            if let party = info.row.party {
-                Label(party, systemImage: "person")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
         }
+        .padding(.vertical, 4)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("ticket-meta")
     }
@@ -460,8 +492,8 @@ struct TicketMetaStrip: View {
     @ViewBuilder
     private var pills: some View {
         switch info.row.sla {
-        case .breached: TicketPill(text: String(localized: "native.tickets.slaBreached"))
-        case .atRisk: TicketPill(text: String(localized: "native.tickets.slaRisk"))
+        case .breached: TicketPill(text: String(localized: "native.tickets.slaBreached"), tone: LiaisonColor.ticketPriority("urgent"))
+        case .atRisk: TicketPill(text: String(localized: "native.tickets.slaRisk"), tone: LiaisonColor.ticketPriority("high"))
         case .none: EmptyView()
         }
         TicketPill(text: TicketLabels.status(info.row.status), dot: LiaisonColor.ticketStatus(info.row.status))
@@ -470,6 +502,48 @@ struct TicketMetaStrip: View {
             glyph: BrandColours.shared.TICKET_PRIORITY_GLYPH[info.row.priority]
         )
         if let category = info.row.categoryName { TicketPill(text: category) }
+    }
+
+    @ViewBuilder
+    private var people: some View {
+        if let party = info.row.party {
+            TicketPersonChip(
+                name: party, seed: info.contactId,
+                label: String(format: String(localized: "native.tickets.requesterLabel"), party), id: "ticket-requester")
+        }
+        if let assignee = info.row.assigneeName {
+            TicketPersonChip(
+                name: assignee, seed: info.row.assignedTo,
+                label: String(format: String(localized: "native.tickets.assigneeLabel"), assignee), id: "ticket-assignee")
+        } else {
+            TicketPill(text: String(localized: "tickets.unassigned"))
+                .accessibilityIdentifier("ticket-assignee")
+        }
+    }
+}
+
+/// A person on the ticket as a small chip: their avatar and name (the requester, the assignee).
+struct TicketPersonChip: View {
+    let name: String
+    var seed: String?
+    /// What VoiceOver reads: the role and the name ("Assignee: Lin Park").
+    let label: String
+    let id: String
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Avatar(name: name, seed: seed, baseSize: 18)
+            Text(verbatim: name).lineLimit(1)
+        }
+        .font(.caption.weight(.medium))
+        .padding(.leading, 3)
+        .padding(.trailing, 8)
+        .padding(.vertical, 3)
+        .background(LiaisonColor.wellBackground, in: Capsule())
+        .foregroundStyle(.primary)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: label))
+        .accessibilityIdentifier(id)
     }
 }
 

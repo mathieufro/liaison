@@ -1,0 +1,9 @@
+{
+  "key": {
+    "native.tickets.summarise": "Résumer",
+    "native.addons.slotsCount_one": "{{count}} app",
+    "native.addons.slotsCount_other": "{{count}} apps",
+    "native.tickets.requesterLabel": "Demandeur : {{name}}",
+    "native.tickets.assigneeLabel": "Responsable : {{name}}"
+  }
+}

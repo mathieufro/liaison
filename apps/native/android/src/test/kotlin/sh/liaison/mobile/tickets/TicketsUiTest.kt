@@ -13,6 +13,9 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.getBoundsInRoot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -158,10 +161,34 @@ class TicketsUiTest {
         compose.onNodeWithTag(TicketTags.THREAD_MAP).assertDoesNotExist()
     }
 
+    /** F127: the bar insets the stream; scrolled to the end, the agent draft's Approve sits above it. */
+    @Test
+    fun scrolledToTheEndTheDraftsApproveSitsAboveTheActionBar() {
+        val draft = sh.liaison.mobile.agent.AgentFixtures.approval("d1")
+        val actions = TicketActions(
+            draftCard = { item ->
+                sh.liaison.mobile.agent.ApprovalItemCard(item = item, onApprove = {}, onDeny = {}, onEdit = {}, now = sh.liaison.mobile.agent.AgentFixtures.NOW)
+            },
+        )
+        compose.setContent {
+            LiaisonTheme(dynamicColor = false) {
+                CompositionLocalProvider(LocalNow provides TicketSamples.NOW, LocalZone provides java.time.ZoneOffset.UTC) {
+                    TicketScreen(TicketSamples.DETAIL, offline = false, actions = actions, myUserId = "u2", draft = draft)
+                }
+            }
+        }
+        repeat(8) { compose.onNodeWithTag(TicketTags.STREAM).performTouchInput { swipeUp() } }
+        compose.waitForIdle()
+        val approve = compose.onNodeWithTag(sh.liaison.mobile.agent.AgentTags.approve(draft.id)).assertIsDisplayed().getBoundsInRoot()
+        val bar = compose.onNodeWithTag(TicketTags.ACTION_BAR).assertIsDisplayed().getBoundsInRoot()
+        assertTrue("Approve (bottom ${approve.bottom}) sits above the action bar (top ${bar.top})", approve.bottom <= bar.top)
+    }
+
     @Test
     fun theStreamIndexCountsTheRowsAboveTheMessages() {
-        assertEquals(3, streamIndexOf(TicketSamples.DETAIL, "m1"))
-        assertEquals(6, streamIndexOf(TicketSamples.DETAIL.copy(olderCursor = "c"), "m2"))
+        // The header comes first, then (with older messages) "Load more", then the conversation.
+        assertEquals(1, streamIndexOf(TicketSamples.DETAIL, "m1"))
+        assertEquals(4, streamIndexOf(TicketSamples.DETAIL.copy(olderCursor = "c"), "m2"))
         assertEquals(-1, streamIndexOf(TicketSamples.DETAIL, "nope"))
     }
 

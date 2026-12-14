@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -72,6 +73,7 @@ object AddOnTags {
     const val VIEW_LOADING = "addons-view-loading"
     const val NOT_HERE = "addons-view-elsewhere"
     const val SLOTS = "addons-slots"
+    const val SLOTS_DISCLOSURE = "addons-slots-disclosure"
     const val UPDATE_ROW = "addons-update-row"
 
     fun app(name: String) = "addons-index-app-$name"
@@ -128,7 +130,15 @@ val LocalAddOnSlots = staticCompositionLocalOf<AddOnSlotHost?> { null }
  * contributing app's view in a pushed screen (D30). Nothing at all when there are none.
  */
 @Composable
-fun AddOnSlotCards(slot: String, entityId: String, hostKey: String? = null, forTool: String? = null, panelProps: String? = null) {
+fun AddOnSlotCards(
+    slot: String,
+    entityId: String,
+    hostKey: String? = null,
+    forTool: String? = null,
+    panelProps: String? = null,
+    /** One "3 apps" row that unfolds the cards (a screen whose own content comes first). */
+    collapsed: Boolean = false,
+) {
     val host = LocalAddOnSlots.current ?: return
     val state by host.model.directory.collectAsStateWithLifecycle()
     var cards by remember(slot, entityId, forTool) { mutableStateOf<List<AddOnSlotCard>>(emptyList()) }
@@ -138,16 +148,28 @@ fun AddOnSlotCards(slot: String, entityId: String, hostKey: String? = null, forT
     LaunchedEffect(slot, forTool, state.items, locale) {
         cards = host.model.slotCards(slot, forTool) { key -> catalogString(context, key) }
     }
-    SlotCardList(cards) { c -> host.open(AddOnSlotRoute(c.app.name, c.component, c.label, entityId, hostKey, panelProps)) }
+    SlotCardList(cards, collapsed = collapsed) { c -> host.open(AddOnSlotRoute(c.app.name, c.component, c.label, entityId, hostKey, panelProps)) }
 }
 
 /** The cards themselves (screenshot tests draw this). */
 @Composable
-fun SlotCardList(cards: List<AddOnSlotCard>, onOpen: (AddOnSlotCard) -> Unit) {
+fun SlotCardList(cards: List<AddOnSlotCard>, collapsed: Boolean = false, onOpen: (AddOnSlotCard) -> Unit) {
     if (cards.isEmpty()) return
+    var expanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().testTag(AddOnTags.SLOTS)) {
-        SectionHeader(stringResource(R.string.native_addons_slotsHeader))
-        for (c in cards) {
+        if (collapsed) {
+            val turn by androidx.compose.animation.core.animateFloatAsState(if (expanded) 90f else 0f, label = "slotsChevron")
+            ListItem(
+                headlineContent = { Text(androidx.compose.ui.res.pluralStringResource(R.plurals.native_addons_slotsCount, cards.size, cards.size)) },
+                leadingContent = { Icon(AppIcons.Apps, contentDescription = null) },
+                trailingContent = { Icon(AppIcons.ChevronRight, contentDescription = null, modifier = Modifier.graphicsLayer { rotationZ = turn }) },
+                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+                modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded }.testTag(AddOnTags.SLOTS_DISCLOSURE),
+            )
+        } else {
+            SectionHeader(stringResource(R.string.native_addons_slotsHeader))
+        }
+        if (!collapsed || expanded) for (c in cards) {
             val description = stringResource(R.string.native_addons_slotOpen, c.label, addOnName(c.app))
             ListItem(
                 headlineContent = { Text(c.label) },
