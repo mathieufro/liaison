@@ -52,7 +52,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import sh.liaison.core.tickets.Ticket
@@ -302,11 +301,11 @@ fun TicketRow(t: Ticket, state: TicketsInboxState, actions: TicketsInboxActions)
                 }
                 Text(
                     t.subject.ifBlank { stringResource(R.string.tickets_noSubject) },
-                    fontWeight = if (t.unread) FontWeight.SemiBold else FontWeight.Normal,
+                    style = sh.liaison.mobile.designsystem.rowTitleStyle(t.unread),
                     modifier = Modifier.weight(1f),
                 )
                 // Gmail's place for the time: trailing, on the subject's line.
-                if (time != null) Text(time, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (time != null) Text(time, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
         supportingContent = {
