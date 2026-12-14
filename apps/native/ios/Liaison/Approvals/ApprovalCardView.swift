@@ -28,7 +28,8 @@ struct ApprovalCardView: View {
                     .font(.headline)
                     .fixedSize(horizontal: false, vertical: true)
             } icon: {
-                Image(systemName: "checkmark.seal").foregroundStyle(LiaisonColor.accent)
+                // The acting app's square (tickets, mail, shop...): the card reads by its app first.
+                AppGlyph(appId: ApprovalCardView.appId(of: item.toolName), systemImage: "checkmark.seal")
             }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
@@ -59,6 +60,12 @@ struct ApprovalCardView: View {
                 desk.deny(item, reason: reason)
             }
         }
+    }
+
+    /// The app a tool belongs to: "tickets__reply" -> "tickets"; a bare kernel tool -> "kernel".
+    static func appId(of toolName: String) -> String {
+        guard let range = toolName.range(of: "__") else { return "kernel" }
+        return String(toolName[..<range.lowerBound])
     }
 
     @ViewBuilder private var preview: some View {

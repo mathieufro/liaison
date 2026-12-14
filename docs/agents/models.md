@@ -86,6 +86,8 @@ OpenRouter serves a model from several providers (hosts). **Blocked hosts**, on 
 
 Until you change it, the list is the server's default (`OpenInference`, set by the operator with `LIAISON_OPENROUTER_IGNORE_HOSTS`, see [Docker](../self-hosting/docker.md)). Once you change it, your list replaces the default; an empty list blocks no host. You can block up to 20 hosts. Only an administrator can change the list.
 
+Liaison also leaves a host by itself when the host returns the agent's tool calls with their arguments missing. Once a conversation has made at least 3 such calls on a host, and they are at least half of its calls there, the host is left for that model for one hour, across the whole server: every conversation on it moves at its next request, and no new conversation starts there. A tool call that arrives with no arguments for a tool that takes some does not run: the agent is told its arguments were lost and sends them again. If it makes the same call with no arguments again later in its answer, the call runs.
+
 ## Use your own model server
 
 You can point Liaison at any server with an OpenAI-compatible address, such as Ollama, vLLM, LM Studio or llama.cpp.

@@ -25,6 +25,13 @@
 //     loaded becomes a call to that tool, with its arguments as the input. A
 //     call naming anything else is left as it is: the tool itself answers
 //     (loads the named tool, or says what is wrong).
+//     One exception: a call that carries NO arguments for a tool that takes
+//     some is left to `kernel__call_tool` the first time in a turn, which
+//     answers that its arguments were lost and must be sent again (a host can
+//     drop them, openrouter-tool-args-fault.ts); run as it came, a search
+//     would run unfiltered and look like an answer. Every such call of that
+//     step is answered so; the same empty call made in a LATER step of the
+//     turn, after that answer, is meant: it runs.
 // A direct call to a loaded off-list tool needs nothing: the SDK holds it.
 import { asSchema, type LanguageModelMiddleware, wrapLanguageModel } from "ai"
 import { isRecord } from "~/lib/guards"
@@ -289,17 +296,59 @@ export async function validateLoadedToolInput(
   return result.success ? { ok: true } : { ok: false, error: validationProblems(result.error) }
 }
 
-/** The names of the function tools a call holds, by the params object the inner model receives. */
-const heldByParams = new WeakMap<object, string[]>()
+/** The function tools a call holds, by the params object the inner model receives. */
+const heldByParams = new WeakMap<object, { names: string[]; takesArgs: ReadonlySet<string> }>()
 
 function functionToolNames(tools: CallParams["tools"]): string[] {
   return (tools ?? []).flatMap((t) => (t.type === "function" ? [t.name] : []))
 }
 
+/** The function tools whose input schema declares at least one parameter. */
+function toolsTakingArguments(tools: CallParams["tools"]): Set<string> {
+  const out = new Set<string>()
+  for (const t of tools ?? []) {
+    if (t.type !== "function") continue
+    const schema: unknown = t.inputSchema
+    const props = isRecord(schema) ? schema.properties : undefined
+    if (isRecord(props) && Object.keys(props).length > 0) out.add(t.name)
+  }
+  return out
+}
+
+/** Does a `kernel__call_tool` input carry no arguments at all? */
+export function callToolInputHasNoArguments(input: string): boolean {
+  try {
+    const parsed: unknown = JSON.parse(input)
+    return isRecord(parsed) && Object.keys(callToolArguments(parsed)).length === 0
+  } catch {
+    return false
+  }
+}
+
 function createFixedToolListMiddleware(list: ReadonlySet<string>): LanguageModelMiddleware {
-  const unwrap = (part: { toolName: string; input: string }, held: readonly string[]) => {
+  // The tools an empty call was answered for in an earlier step of this turn
+  // (one model wrap per turn); a step's own answers join it once the step ends.
+  const bounced = new Set<string>()
+  const unwrap = (
+    part: { toolName: string; input: string },
+    held: { names: readonly string[]; takesArgs: ReadonlySet<string> },
+    stepBounced: Set<string>,
+  ) => {
     if (part.toolName !== CALL_TOOL_SDK_NAME) return null
-    const direct = unwrapCallTool(part.input, held)
+    const direct = unwrapCallTool(part.input, held.names)
+    if (
+      direct &&
+      held.takesArgs.has(direct.toolName) &&
+      callToolInputHasNoArguments(part.input) &&
+      !bounced.has(direct.toolName)
+    ) {
+      stepBounced.add(direct.toolName)
+      log.info(
+        { toolName: direct.toolName },
+        "kernel__call_tool arrived with no arguments for a tool that takes some; answered, not run",
+      )
+      return null
+    }
     if (direct) {
       log.debug({ toolName: direct.toolName }, "Loaded tool called through kernel__call_tool")
     }
@@ -314,18 +363,20 @@ function createFixedToolListMiddleware(list: ReadonlySet<string>): LanguageModel
       if (!held.includes(CALL_TOOL_SDK_NAME)) return params
       const tools = (params.tools ?? []).filter((t) => t.type !== "function" || list.has(t.name))
       const next = { ...params, tools, prompt: wrapOffListToolCalls(params.prompt, list) }
-      heldByParams.set(next, held)
+      heldByParams.set(next, { names: held, takesArgs: toolsTakingArguments(params.tools) })
       return next
     },
     wrapGenerate: async ({ doGenerate, params }): Promise<GenerateResult> => {
       const result = await doGenerate()
       const held = heldByParams.get(params)
       if (!held) return result
+      const stepBounced = new Set<string>()
       const content = result.content.map((part) => {
         if (part.type !== "tool-call") return part
-        const direct = unwrap(part, held)
+        const direct = unwrap(part, held, stepBounced)
         return direct ? { ...part, ...direct } : part
       })
+      for (const name of stepBounced) bounced.add(name)
       return { ...result, content }
     },
     wrapStream: async ({ doStream, params }) => {
@@ -336,6 +387,7 @@ function createFixedToolListMiddleware(list: ReadonlySet<string>): LanguageModel
       // its live parts are dropped and the complete call is sent as the tool
       // it names.
       const callToolInputs = new Set<string>()
+      const stepBounced = new Set<string>()
       const stream = result.stream.pipeThrough(
         new TransformStream<ModelStreamPart, ModelStreamPart>({
           transform(part, controller) {
@@ -350,11 +402,14 @@ function createFixedToolListMiddleware(list: ReadonlySet<string>): LanguageModel
               return
             }
             if (part.type === "tool-call") {
-              const direct = unwrap(part, held)
+              const direct = unwrap(part, held, stepBounced)
               controller.enqueue(direct ? { ...part, ...direct } : part)
               return
             }
             controller.enqueue(part)
+          },
+          flush() {
+            for (const name of stepBounced) bounced.add(name)
           },
         }),
       )

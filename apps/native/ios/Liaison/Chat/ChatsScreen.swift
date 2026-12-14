@@ -110,6 +110,8 @@ struct ChatsScreen: View {
         NavigationLink(value: AppDestination.thread(id: row.id, replyRootId: nil, focusMessageId: nil)) {
             ChatRowView(row: row, me: me, mentioned: mentioned.contains(row.id), mine: mine)
         }
+        // Messages and Mail rows carry no chevron: the whole row is the way in.
+        .navigationLinkIndicatorVisibility(.hidden)
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
             if row.unreadCount > 0 {
                 Button { Task { await model.markThreadRead(row.id) } } label: {
@@ -191,7 +193,7 @@ struct ChatRowView: View {
                     }
                     Spacer(minLength: 4)
                     if let date = row.lastActivity, !stacked {
-                        Text(date, format: .relative(presentation: .numeric, unitsStyle: .narrow))
+                        Text(verbatim: ShortTime.string(date))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -207,7 +209,7 @@ struct ChatRowView: View {
                     if row.unreadCount > 0 { unreadBadge }
                 }
                 if let date = row.lastActivity, stacked {
-                    Text(date, format: .relative(presentation: .numeric, unitsStyle: .narrow))
+                    Text(verbatim: ShortTime.string(date))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

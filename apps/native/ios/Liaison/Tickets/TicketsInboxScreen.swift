@@ -149,6 +149,7 @@ private struct TicketsInboxList: View {
                     .buttonStyle(.plain)
             } else {
                 NavigationLink(value: AppDestination.ticket(id: row.id)) { content }
+                    .navigationLinkIndicatorVisibility(.hidden)
             }
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
@@ -344,15 +345,24 @@ struct TicketRowView: View {
                         .font(.body.weight(row.unread ? .semibold : .regular))
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    // Mail's place for the time: trailing, on the subject's first line.
+                    if let at = row.lastActivity, !typeSize.isAccessibilitySize {
+                        Text(verbatim: ShortTime.string(at))
+                            .font(.subheadline)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel(Text(at, format: .relative(presentation: .named)))
+                    }
                 }
                 Text(metaLine)
-                    .font(.footnote)
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 pills
             }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 6)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("ticket-\(row.id)")
     }
@@ -360,7 +370,8 @@ struct TicketRowView: View {
     private var metaLine: String {
         var parts = ["#\(row.handle)", row.party ?? String(localized: "native.tickets.noContact")]
         if let inboxName { parts.append(inboxName) }
-        if let at = row.lastActivity { parts.append(at.formatted(.relative(presentation: .named))) }
+        // At the largest text sizes the time joins this line (the subject keeps the width).
+        if let at = row.lastActivity, typeSize.isAccessibilitySize { parts.append(ShortTime.string(at)) }
         return parts.joined(separator: " · ")
     }
 
@@ -401,7 +412,7 @@ private struct FlowPills: View {
     @ViewBuilder
     private var content: some View {
         ForEach(Array(items.enumerated()), id: \.offset) { i, item in
-            TicketPill(text: item, dot: i == items.count - 1 ? LiaisonColor.ticketStatus(status) : nil)
+            Pill(text: item, dot: i == items.count - 1 ? LiaisonColor.ticketStatus(status) : nil)
         }
         if let assignee {
             Label(assignee, systemImage: "person.crop.circle")
@@ -413,28 +424,6 @@ private struct FlowPills: View {
 
 /// A ticket chip: its word on a quiet well, with the web's status dot or priority colour and
 /// glyph when it has one (the word always stays, so colour is never the only cue).
-struct TicketPill: View {
-    let text: String
-    var dot: Color?
-    var tone: Color?
-    var glyph: String?
-
-    var body: some View {
-        HStack(spacing: 5) {
-            if let dot { Circle().fill(dot).frame(width: 7, height: 7).accessibilityHidden(true) }
-            // The glyph is its own text, hidden from VoiceOver: the word is what is read and found.
-            if let glyph { Text(verbatim: glyph).accessibilityHidden(true) }
-            Text(verbatim: text)
-        }
-        .font(.caption.weight(.medium))
-        .padding(.horizontal, 8)
-        .padding(.vertical, 3)
-        .background(LiaisonColor.wellBackground, in: Capsule())
-        .foregroundStyle(tone ?? Color.secondary)
-        .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
 /// "Choose a view": All, each inbox with its unread count, categories.
 private struct TicketsNavigatorSheet: View {
     let model: TicketsInboxModel

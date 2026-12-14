@@ -5,6 +5,8 @@ import {
   cpuTotals,
   entryCost,
   failedBunTestFiles,
+  failedFilesFor,
+  failedPlaywrightFiles,
   headroomMb,
   NIGHTLY_EXCLUDED,
   nightlyBudgetMb,
@@ -217,5 +219,29 @@ describe("the machine's CPU", () => {
     const b = cpuTotals([core(900, 100, 0), core(400, 100, 500)])
     expect(cpuBusyPercent(a, b)).toBe(75)
     expect(cpuBusyPercent(b, b)).toBe(0)
+  })
+})
+
+describe("failing files of a Playwright run", () => {
+  it("names each failing spec once, from the numbered failure list", () => {
+    const out = [
+      "[58/272] [chromium] › src/tests/e2e/chat.scenario.test.ts:26:1 › passes",
+      "  1) [chromium] › src/tests/e2e/api-connector.scenario.test.ts:38:1 › [API connector] settings, scope gate ",
+      "    Error: expect(locator).toBeVisible() failed",
+      "\x1b[31m  2) [iphone] › src/tests/e2e/monitoring-phone.phone.scenario.test.ts:49:3 › board\x1b[39m",
+      "  3) [chromium] › src/tests/e2e/api-connector.scenario.test.ts:90:1 › another test in the same file",
+      "  2 failed",
+    ].join("\n")
+    expect(failedPlaywrightFiles(out)).toEqual([
+      "src/tests/e2e/api-connector.scenario.test.ts",
+      "src/tests/e2e/monitoring-phone.phone.scenario.test.ts",
+    ])
+    expect(failedFilesFor("playwright", out)).toEqual(failedPlaywrightFiles(out))
+    expect(failedPlaywrightFiles("  250 passed (16.7m)")).toEqual([])
+  })
+
+  it("reads a bun test suite's failures from its file headers", () => {
+    const out = ["src/a.test.ts:", "✓ fine", "src/b.test.ts:", "✗ (unnamed) [376.84ms]"].join("\n")
+    expect(failedFilesFor("demo-seed", out)).toEqual(["src/b.test.ts"])
   })
 })

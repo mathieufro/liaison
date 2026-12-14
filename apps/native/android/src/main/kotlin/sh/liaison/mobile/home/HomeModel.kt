@@ -26,6 +26,7 @@ import sh.liaison.core.realtime.RealtimeEvent
 import sh.liaison.core.api.ApprovalsQuery
 import sh.liaison.mobile.app.AttentionRow
 import sh.liaison.mobile.app.WorkspaceModel
+import sh.liaison.mobile.designsystem.LiaisonHaptics
 
 /** The chips under the greeting: each a slice of the feed (null = the overview). */
 enum class HomeSlice { NEEDS_YOU, MENTIONS, QUEUES, AGENTS }
@@ -356,6 +357,7 @@ class HomeModel(
             // Through the queue: 8 s Undo in the decision toast, then sent; the card leaves Home meanwhile.
             val label = DecisionLabel(_ui.value.details[decision.approvalId]?.title ?: row.title)
             val outcome = q.queue(DecisionKind.APPROVAL, decision.approvalId, body, label) ?: return
+            LiaisonHaptics.play(if (approve) LiaisonHaptics.Kind.SUCCESS else LiaisonHaptics.Kind.WARNING)
             _ui.update { it.copy(hidden = it.hidden + row.id, deciding = it.deciding + decision.approvalId) }
             scope.launch {
                 try {

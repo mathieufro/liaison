@@ -82,6 +82,20 @@ final class AgentUITests: XCTestCase {
         XCTAssertFalse(el(app, "agent-turn-a1.thinking.text").exists)
     }
 
+    /// F125: once the answers are done, no stage of either turn still spins (a finished thinking
+    /// block, a finished read, and a read whose result frame was lost all show a done state).
+    func testNothingSpinsOnceTheAnswersAreDone() {
+        let app = openAgentThread()
+        let supportText = reveal(app, "agent-turn-a2.text")
+        let done = NSPredicate(format: "label CONTAINS 'It ships today.'")
+        XCTAssertEqual(XCTWaiter().wait(for: [expectation(for: done, evaluatedWith: supportText)], timeout: 15), .completed)
+        let spinners = app.descendants(matching: .any).matching(identifier: "agent-stage-spinner")
+        let none = NSPredicate(format: "count == 0")
+        XCTAssertEqual(XCTWaiter().wait(for: [expectation(for: none, evaluatedWith: spinners)], timeout: 5), .completed,
+                       "\(spinners.count) stage(s) still spinning after the answers ended")
+        XCTAssertEqual(app.activityIndicators.count, 0, "no progress indicator remains in the conversation")
+    }
+
     func testAGapOnTheWireResumesFromTheSnapshotWithoutDuplicates() {
         let app = openAgentThread(["-LiaisonStubAgentGap"])
         let text = reveal(app, "agent-turn-a1.text")

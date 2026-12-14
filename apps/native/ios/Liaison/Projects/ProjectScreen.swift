@@ -532,7 +532,7 @@ struct TaskTreeList: View {
                         if let key = task.key { Text(key).font(.caption.monospaced()).foregroundStyle(.secondary) }
                         Text(task.title).fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 4)
-                        if let label = model.statusLabel(task.statusId) { StatusPill(label: label) }
+                        if let label = model.statusLabel(task.statusId) { Pill(text: ProjectStatusText.display(label)) }
                     }
                     .padding(.leading, CGFloat(min(task.depth, 4)) * 16)
                     .accessibilityElement(children: .combine)

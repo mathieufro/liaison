@@ -181,6 +181,7 @@ final class TicketModel {
                 case .note: try await client.addNote(ticketId: ticketId, text: body, attachmentSessionId: sessionId, key: key)
                 }
             keys.answered(action: action)
+            Haptics.play(.sent)
             switch outcome {
             case .done:
                 awaitingSecondApprover = false
@@ -197,6 +198,7 @@ final class TicketModel {
             // A refusal that freed the key is an answer: the next send is a new request. No
             // answer, a 5xx or 409 "still running" keep it: the first may have been sent.
             keys.failed(action, error)
+            Haptics.play(.error)
             toast = ToastMessage(
                 text: error == .rejected(status: 403, code: nil) && mode == .reply
                     ? String(localized: "tickets.replyForbidden")
@@ -319,7 +321,7 @@ final class TicketModel {
     /// colleague or the agent edited it in place), nothing is approved, the person is told
     /// and the card reloads with the new text.
     func approve(_ draft: TicketPendingDraft) async {
-        await decide(draft) { [client] in
+        await decide(draft, feedback: .success) { [client] in
             switch try await client.approveDraft(approvalId: draft.approvalId, seenText: draft.text) {
             case .approved: break
             case .awaitingSecond:
@@ -333,17 +335,19 @@ final class TicketModel {
     }
 
     func deny(_ draft: TicketPendingDraft) async {
-        await decide(draft) { [client] in try await client.denyDraft(approvalId: draft.approvalId) }
+        await decide(draft, feedback: .warning) { [client] in try await client.denyDraft(approvalId: draft.approvalId) }
     }
 
-    private func decide(_ draft: TicketPendingDraft, _ run: () async throws -> Void) async {
+    private func decide(_ draft: TicketPendingDraft, feedback: Haptics.Kind, _ run: () async throws -> Void) async {
         guard deciding == nil else { return }
         deciding = draft.approvalId
         defer { deciding = nil }
         do {
             try await run()
+            Haptics.play(feedback)
             await reload()
         } catch {
+            Haptics.play(.error)
             toast = ToastMessage(
                 text: TicketsInboxModel.message(error as? CoreFailure ?? .server, fallback: "native.tickets.actionFailed"),
                 systemImage: "exclamationmark.triangle")

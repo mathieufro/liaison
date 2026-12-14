@@ -47,6 +47,8 @@ object AgentTags {
 
     fun turn(key: String) = "agentTurn.$key"
     const val TURN_WORKING = "agentTurn.working"
+    /** Every spinner of a turn (a live stage or the working line): F125, only the live one spins. */
+    const val STAGE_SPINNER = "agentTurn.spinner"
     const val TURN_ERROR = "agentTurn.error"
     fun thinking(key: String) = "agentTurn.thinking.$key"
     fun tool(id: String) = "agentTurn.tool.$id"

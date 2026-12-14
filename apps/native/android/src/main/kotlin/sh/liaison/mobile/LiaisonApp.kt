@@ -29,6 +29,7 @@ import sh.liaison.mobile.app.AppPhase
 import sh.liaison.mobile.app.AppUiState
 import sh.liaison.mobile.app.WorkspaceModel
 import sh.liaison.mobile.designsystem.LocalAppLocked
+import sh.liaison.mobile.designsystem.LiaisonHaptics
 import sh.liaison.mobile.designsystem.LiaisonTheme
 import sh.liaison.mobile.onboarding.OnboardingHost
 import sh.liaison.mobile.push.PushPermissionGate
@@ -109,6 +110,7 @@ fun LiaisonApp(app: AppModel, platform: AppPlatform) {
         // Due only after a sign-in, with Home calm on screen (PushPermissionGate).
         if (pushPrompt == PushPermissionGate.State.DUE) platform.requestNotificationPermission(app::pushPermissionAnswered)
     }
+    LiaisonHaptics.Install()
     LiaisonTheme {
         Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.semantics { testTagsAsResourceId = true }) {
             val focus = LocalFocusManager.current

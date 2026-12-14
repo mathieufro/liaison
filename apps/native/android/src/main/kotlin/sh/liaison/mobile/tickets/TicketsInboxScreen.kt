@@ -278,8 +278,8 @@ fun TicketRow(t: Ticket, state: TicketsInboxState, actions: TicketsInboxActions)
         "#" + t.handle,
         t.party ?: stringResource(R.string.tickets_noContact),
         inbox,
-        shortTime(t.lastMessageAt ?: t.updatedAt ?: t.createdAt, now, zone).takeIf { it.isNotEmpty() },
     ).joinToString(" · ")
+    val time = shortTime(t.lastMessageAt ?: t.updatedAt ?: t.createdAt, now, zone).takeIf { it.isNotEmpty() }
     ListItem(
         modifier = Modifier
             .fillMaxWidth()
@@ -300,12 +300,18 @@ fun TicketRow(t: Ticket, state: TicketsInboxState, actions: TicketsInboxActions)
                         modifier = Modifier.padding(end = 2.dp).size(8.dp),
                     )
                 }
-                Text(t.subject.ifBlank { stringResource(R.string.tickets_noSubject) }, fontWeight = if (t.unread) FontWeight.SemiBold else FontWeight.Normal)
+                Text(
+                    t.subject.ifBlank { stringResource(R.string.tickets_noSubject) },
+                    fontWeight = if (t.unread) FontWeight.SemiBold else FontWeight.Normal,
+                    modifier = Modifier.weight(1f),
+                )
+                // Gmail's place for the time: trailing, on the subject's line.
+                if (time != null) Text(time, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
         supportingContent = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Pills(t, state.drafts.contains(t.id), now.toEpochMilli())
             }
         },
@@ -335,8 +341,8 @@ fun Pills(t: Ticket, draft: Boolean, now: Long) {
 }
 
 /**
- * One ticket chip: a word on a quiet container, with the web's status dot or priority colour
- * and glyph when it has one (the word always stays, so colour is never the only cue).
+ * One ticket chip: the kit's [sh.liaison.mobile.designsystem.Pill], with the web's status dot or
+ * priority colour and glyph when it has one.
  */
 @Composable
 fun TicketChip(
@@ -346,28 +352,7 @@ fun TicketChip(
     tone: androidx.compose.ui.graphics.Color? = null,
     glyph: String? = null,
 ) {
-    androidx.compose.material3.Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = tone ?: MaterialTheme.colorScheme.onSurfaceVariant,
-        shape = MaterialTheme.shapes.small,
-    ) {
-        androidx.compose.foundation.layout.Row(
-            Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            if (dot != null) {
-                androidx.compose.foundation.layout.Box(
-                    Modifier.size(7.dp).background(dot, androidx.compose.foundation.shape.CircleShape),
-                )
-            }
-            // The glyph is its own text, hidden from TalkBack: the word is what is read and found.
-            if (glyph != null) {
-                Text(glyph, style = style, modifier = Modifier.clearAndSetSemantics {})
-            }
-            Text(label, style = style)
-        }
-    }
+    sh.liaison.mobile.designsystem.Pill(label, style = style, dot = dot, tone = tone, glyph = glyph)
 }
 
 @Composable

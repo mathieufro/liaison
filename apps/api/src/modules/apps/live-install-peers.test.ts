@@ -43,6 +43,7 @@ import {
 import { bumpCatalogGeneration } from "~/modules/apps/catalog-generation"
 import { ensureAppsForOrg } from "~/modules/apps/init"
 import { applyUpgrade, installAppFromTarball, uninstallApp } from "~/modules/apps/install-service"
+import { packageKey } from "~/modules/apps/package-store"
 
 const TEST_ORG = "00000000-0000-0000-0000-0000000a7f01"
 const TEST_USER = "00000000-0000-0000-0000-0000000a7f02"
@@ -106,7 +107,7 @@ const upgrade = (version: string) =>
 
 const tool = () => toolRegistry.get([TEST_ORG, APP, "list_items"])
 const running = () => registeredAppVersions.get(`${TEST_ORG}:${APP}`)
-const storedKey = (version: string) => `instance/apps/${APP}/${version}.liaisonapp`
+const storedKey = (version: string) => packageKey(APP, version)
 
 async function stored(version: string): Promise<Buffer | null> {
   try {
