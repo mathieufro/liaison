@@ -230,13 +230,17 @@ fun CloudEmailScreen(
             enabled = !busy,
         )
         WidePrimary(stringResource(R.string.native_onboarding_cloudAction), { onContinue(email) }, enabled = !busy, testTag = AppTags.CLOUD_CONTINUE)
-        // The password alternate, one tap away (S12).
-        QuietAction(stringResource(R.string.kernel_auth_signInWithPassword), { onPassword(email) }, AppTags.CLOUD_USE_PASSWORD)
-        HorizontalDivider()
-        // Kept visible (and first) when Cloud does not answer: the self-hosted path still works.
-        QuietAction(stringResource(R.string.native_onboarding_cloudSelfHosted), onSelfHosted, AppTags.USE_SELF_HOSTED)
-        if (offersCreate && !cloudUnreachable) {
-            QuietAction(stringResource(R.string.native_signIn_createWorkspace), onCreate, AppTags.CREATE_WORKSPACE, enabled = !busy)
+        // The other ways in sit together under the primary, each a full touch target with no
+        // gap between them (the secondary links of Claude's sign-in).
+        Column {
+            // The password alternate, one tap away (S12).
+            QuietAction(stringResource(R.string.kernel_auth_signInWithPassword), { onPassword(email) }, AppTags.CLOUD_USE_PASSWORD)
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            // Kept visible (and first) when Cloud does not answer: the self-hosted path still works.
+            QuietAction(stringResource(R.string.native_onboarding_cloudSelfHosted), onSelfHosted, AppTags.USE_SELF_HOSTED)
+            if (offersCreate && !cloudUnreachable) {
+                QuietAction(stringResource(R.string.native_signIn_createWorkspace), onCreate, AppTags.CREATE_WORKSPACE, enabled = !busy)
+            }
         }
     }
 }

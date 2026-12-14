@@ -9,6 +9,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import java.io.File
 import org.junit.After
@@ -243,7 +244,7 @@ class CreateWorkspaceTest {
             seen += compose.screenText()
         }
         capture(AppTags.CLOUD_EMAIL)
-        compose.onNodeWithTag(AppTags.CREATE_WORKSPACE).performClick()
+        compose.onNodeWithTag(AppTags.CREATE_WORKSPACE).performScrollTo().performClick()
         capture(AppTags.SIGNUP)
         compose.onNodeWithTag(AppTags.SIGNUP_COMPANY).performTextInput("Acme")
         compose.onNodeWithTag(AppTags.SIGNUP_NAME).performTextInput("Ada")

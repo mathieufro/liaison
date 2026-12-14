@@ -33,8 +33,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import sh.liaison.mobile.designsystem.LiaisonDropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -193,7 +193,7 @@ private fun Header(state: CalendarState, tablet: Boolean, actions: CalendarActio
             IconButton(onClick = { menu = true }, modifier = Modifier.testTag(CalendarTags.ACTIONS)) {
                 Icon(CalendarIcons.MoreVert, contentDescription = stringResource(R.string.native_calendar_actions))
             }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            LiaisonDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 if (!tablet) {
                     DropdownMenuItem(
                         text = { Text(previousLabel) },
