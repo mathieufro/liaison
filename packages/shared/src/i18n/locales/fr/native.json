@@ -583,6 +583,7 @@
       "SU": "dim."
     },
     "viewPicker": "Affichage",
+    "actions": "Options du calendrier",
     "offline": "Vous êtes hors ligne. Rien n'a été modifié : réessayez une fois connecté.",
     "eventLoadFailed": "L'événement n'a pas pu être chargé.",
     "openCalendar": "Ouvrir le calendrier",

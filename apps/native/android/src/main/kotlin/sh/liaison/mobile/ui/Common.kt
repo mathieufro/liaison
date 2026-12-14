@@ -179,6 +179,7 @@ fun retryDelayText(seconds: Long?): String {
 object AppTags {
     const val BACK = "app.back"
 
+    const val BRAND_MARK = "signin.brandMark"
     const val CLOUD_EMAIL = "signin.cloudEmail"
     const val CLOUD_EMAIL_FIELD = "signin.cloudEmail.field"
     const val CLOUD_CONTINUE = "signin.cloudEmail.continue"

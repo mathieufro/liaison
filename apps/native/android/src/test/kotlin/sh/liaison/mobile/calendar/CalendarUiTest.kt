@@ -7,6 +7,9 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -108,6 +111,49 @@ class CalendarUiTest {
         compose.onNodeWithTag(CalendarTags.EMPTY).assertDoesNotExistCompat()
         compose.onNodeWithTag(CalendarTags.RETRY).performClick()
         assertEquals(1, retried)
+    }
+
+    /** d35 #11: no floating previous / settings / next bar; they sit in the top bar's menu. */
+    @Test
+    fun previousNextAndSettingsAreInTheTopBarMenu() {
+        val steps = mutableListOf<Boolean>()
+        var settings = 0
+        compose.setContent {
+            LiaisonTheme(dynamicColor = false) {
+                CalendarScreen(CalendarSamples.state(), CalendarSamples.ZONE, tablet = false, offline = false, nowMs = CalendarSamples.NOW, actions = CalendarActions(
+                    onBack = {}, onOpen = {}, onNew = { _, _ -> }, onFocus = {}, onStep = { steps += it }, onToday = {}, onView = {},
+                    onRetry = {}, onRetryImport = {}, onConnect = {}, onSettings = { settings++ }, onMove = { _, _, _, _, _ -> }, canMove = { true }, moveScopes = { emptyList() },
+                    onDismissNotice = {},
+                ))
+            }
+        }
+        compose.onNodeWithTag(CalendarTags.PREV).assertDoesNotExistCompat()
+        compose.onNodeWithTag(CalendarTags.ACTIONS).performClick()
+        compose.onNodeWithTag(CalendarTags.PREV).performClick()
+        compose.onNodeWithTag(CalendarTags.ACTIONS).performClick()
+        compose.onNodeWithTag(CalendarTags.NEXT).performClick()
+        compose.onNodeWithTag(CalendarTags.ACTIONS).performClick()
+        compose.onNodeWithTag(CalendarTags.SETTINGS).performClick()
+        assertEquals(listOf(false, true), steps)
+        assertEquals(1, settings)
+    }
+
+    /** Swiping the week strip moves the focus a week, as Apple Calendar's strip does. */
+    @Test
+    fun swipingTheStripMovesAWeek() {
+        val focused = mutableListOf<CivilDate>()
+        compose.setContent {
+            LiaisonTheme(dynamicColor = false) {
+                CalendarScreen(CalendarSamples.state(), CalendarSamples.ZONE, tablet = false, offline = false, nowMs = CalendarSamples.NOW, actions = CalendarActions(
+                    onBack = {}, onOpen = {}, onNew = { _, _ -> }, onFocus = { focused += it }, onStep = {}, onToday = {}, onView = {},
+                    onRetry = {}, onRetryImport = {}, onConnect = {}, onSettings = {}, onMove = { _, _, _, _, _ -> }, canMove = { true }, moveScopes = { emptyList() },
+                    onDismissNotice = {},
+                ))
+            }
+        }
+        compose.onNodeWithTag(CalendarTags.STRIP).performTouchInput { swipeLeft() }
+        compose.onNodeWithTag(CalendarTags.STRIP).performTouchInput { swipeRight() }
+        assertEquals(listOf(CivilDate(2026, 4, 3), CivilDate(2026, 3, 20)), focused)
     }
 
     private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertDoesNotExistCompat() = assertDoesNotExist()

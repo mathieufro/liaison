@@ -3034,6 +3034,7 @@
     "native.bugReport.serverErrorLine",
     "native.bugReport.showAttached",
     "native.calendar.accountsFailedTitle",
+    "native.calendar.actions",
     "native.calendar.calendars",
     "native.calendar.connectInBrowser",
     "native.calendar.created",
