@@ -197,6 +197,15 @@ interface WorkerFixtures {
 /** Login as a specific user. Use instead of authenticatedPage when the actor is not Elodie. */
 export async function loginAs(page: Page, env: WorkerEnv, email: string, password: string) {
   const vitePort = env.ports[1]
+  // Chromium fails every request in flight with net::ERR_NETWORK_CHANGED when a network interface
+  // on the host comes or goes (another lane's container network on a shared test box): the login
+  // page's module imports fail and it never boots, a blank page (nightly 2026-12-14). That is the
+  // host, not the app, so the page is loaded once more, and only after that error.
+  let networkChanged = false
+  const onRequestFailed = (req: Request) => {
+    if (req.failure()?.errorText.includes("ERR_NETWORK_CHANGED")) networkChanged = true
+  }
+  page.on("requestfailed", onRequestFailed)
   // Keep browser navigation on localhost because the suite's direct page.goto()
   // calls use localhost too; auth cookies are host-scoped.
   await page.goto(`http://localhost:${vitePort}/login`)
@@ -207,7 +216,16 @@ export async function loginAs(page: Page, env: WorkerEnv, email: string, passwor
   // Test ids, not labels: a persisted non-English locale renders this page in
   // that language (i18n-locale-switch re-logs in after switching to French).
   const passwordToggle = page.getByTestId("password-login-toggle")
-  await passwordToggle.waitFor({ state: "visible", timeout: 30000 })
+  try {
+    await passwordToggle.waitFor({ state: "visible", timeout: 30000 })
+  } catch (error) {
+    if (!networkChanged) throw error
+    process.stderr.write("[loginAs] the login page lost its assets to net::ERR_NETWORK_CHANGED: loading it again\n")
+    await page.goto(`http://localhost:${vitePort}/login`)
+    await passwordToggle.waitFor({ state: "visible", timeout: 30000 })
+  } finally {
+    page.off("requestfailed", onRequestFailed)
+  }
   await page.waitForFunction(
     () => {
       const btn = document.querySelector('button[type="submit"]')
