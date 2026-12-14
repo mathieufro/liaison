@@ -307,6 +307,7 @@ private fun TicketHost(deps: TicketsDeps, ticketId: String, offline: () -> Boole
                     }
                 },
                 onClose = { composing = false },
+                assist = { v, o -> sh.liaison.mobile.assist.ComposerAssist(deps.workspace, v, o) },
             ),
         )
     }

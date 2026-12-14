@@ -281,24 +281,11 @@ struct InvolvedTaskRow: View {
     @ViewBuilder
     private var meta: some View {
         Text(task.projectName)
-        if let status = task.statusLabel { StatusPill(label: status) }
+        if let status = task.statusLabel { Pill(text: ProjectStatusText.display(status)) }
         if let planned = task.plannedMinutes {
             Text(String(format: String(localized: "projects.time.rowPlanned"), ProjectsText.minutes(planned)))
         }
         if let due = ProjectDates.day(task.dueDate) { Label(due, systemImage: "calendar") }
-    }
-}
-
-/// A status as a quiet pill (urgency never paints colour).
-struct StatusPill: View {
-    let label: String
-    var body: some View {
-        Text(verbatim: ProjectStatusText.display(label))
-            .font(.caption.weight(.medium))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 2)
-            .background(LiaisonColor.wellBackground, in: Capsule())
-            .foregroundStyle(.primary)
     }
 }
 

@@ -52,15 +52,28 @@ function assertSafe(name: string, version: string): void {
   }
 }
 
+/**
+ * The instance folder of the app packages: `instance/apps/`, or a test run namespace's own
+ * `instance/test-<ns>/apps/` (LIAISON_TEST_PACKAGE_PREFIX, only under NODE_ENV=test) so parallel
+ * namespaces on one bucket never prune or uninstall each other's packages.
+ */
+export function packagesRoot(
+  e: { NODE_ENV?: string; LIAISON_TEST_PACKAGE_PREFIX?: string } = env,
+): string {
+  return e.NODE_ENV === "test" && e.LIAISON_TEST_PACKAGE_PREFIX
+    ? `instance/test-${e.LIAISON_TEST_PACKAGE_PREFIX}/apps/`
+    : "instance/apps/"
+}
+
 /** Where an app version's package lives in object storage. */
 export function packageKey(name: string, version: string): string {
   assertSafe(name, version)
-  return `instance/apps/${name}/${version}.liaisonapp`
+  return `${packagesRoot()}${name}/${version}.liaisonapp`
 }
 
 function appPrefix(name: string): string {
   assertSafe(name, "0")
-  return `instance/apps/${name}/`
+  return `${packagesRoot()}${name}/`
 }
 
 /** Test seam: makes every package upload fail (object storage down). */

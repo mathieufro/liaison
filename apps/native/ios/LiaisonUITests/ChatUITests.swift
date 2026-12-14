@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
+import UIKit
 import XCTest
 
 /// The conversations on the stand-in core (`-LiaisonStub`): the Chats list and its
@@ -47,6 +48,79 @@ final class ChatUITests: XCTestCase {
         XCTAssertTrue(element(app, "message-m3-2-deleted").waitForExistence(timeout: 5), "a deleted message reads as deleted")
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(element(app, "threads-list").waitForExistence(timeout: 5))
+    }
+
+    // ---- D34: a conversation replaces the tab bar ----------------------------------------
+
+    /// Whether the tab bar is on screen: present and hittable (a hidden bar can stay in the
+    /// tree off screen, so presence alone says nothing).
+    private func tabBarShown(_ app: XCUIApplication) -> Bool {
+        let bar = app.tabBars.firstMatch
+        return bar.exists && bar.isHittable && bar.frame.minY < app.windows.firstMatch.frame.maxY - 1
+    }
+
+    private func waitTabBar(_ app: XCUIApplication, shown: Bool, _ why: String, file: StaticString = #filePath, line: UInt = #line) {
+        let deadline = Date().addingTimeInterval(5)
+        while tabBarShown(app) != shown, Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.2)) }
+        XCTAssertEqual(tabBarShown(app), shown, why, file: file, line: line)
+    }
+
+    /// On iPhone a conversation opened from Chats takes the tab bar's place, its composer at the
+    /// foot of the screen; Back (the button and the edge swipe) returns to Chats with the tabs.
+    func testAConversationReplacesTheTabBarAndBackBringsItBack() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "a regular width keeps its sidebar and tabs")
+        let app = launch(["-LiaisonStubTab", "threads"])
+        XCTAssertTrue(element(app, "threads-list").waitForExistence(timeout: 10))
+        waitTabBar(app, shown: true, "Chats shows the tab bar")
+        element(app, "thread-t2").tap()
+        XCTAssertTrue(element(app, "thread-screen").waitForExistence(timeout: 5))
+        waitTabBar(app, shown: false, "the conversation replaces the tab bar")
+        let send = element(app, "composer.send")
+        XCTAssertTrue(send.waitForExistence(timeout: 5))
+        let window = app.windows.firstMatch.frame
+        XCTAssertGreaterThan(send.frame.maxY, window.maxY - 90, "the composer sits on the bottom safe area, where the tab bar was")
+        XCTAssertTrue(element(app, "composer.attach").isHittable && element(app, "composer.send").isHittable)
+        app.tapBack()
+        XCTAssertTrue(element(app, "threads-list").waitForExistence(timeout: 5))
+        waitTabBar(app, shown: true, "back brings the tab bar back")
+
+        // The edge swipe is a way back too.
+        element(app, "thread-t2").tap()
+        XCTAssertTrue(element(app, "thread-screen").waitForExistence(timeout: 5))
+        waitTabBar(app, shown: false, "hidden again in the conversation")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.0, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)))
+        XCTAssertTrue(element(app, "threads-list").waitForExistence(timeout: 5), "the edge swipe goes back")
+        waitTabBar(app, shown: true, "the tab bar is back after the swipe")
+    }
+
+    /// A link (or a notification) opening a conversation lands in the same state: no tab bar,
+    /// and Back to Chats with the tabs.
+    func testALinkedConversationHasNoTabBarAndAWorkingBack() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "a regular width keeps its sidebar and tabs")
+        let app = openThread("t2")
+        waitTabBar(app, shown: false, "a linked conversation replaces the tab bar")
+        app.tapBack()
+        XCTAssertTrue(element(app, "threads-list").waitForExistence(timeout: 5))
+        waitTabBar(app, shown: true, "back from a linked conversation brings the tabs")
+    }
+
+    /// The composer is one box: attach, the field and Send on its one row (the enclosure itself
+    /// is checked in pixels); Send fills only with something to send.
+    func testTheComposerIsOneBoxWithSendEnabledOnlyWithText() {
+        let app = openThread("t2")
+        let attach = element(app, "composer.attach"), field = element(app, "composer.field"), send = element(app, "composer.send")
+        XCTAssertTrue(send.waitForExistence(timeout: 5))
+        XCTAssertTrue(attach.exists && field.exists)
+        XCTAssertLessThan(attach.frame.maxX, field.frame.minX, "attach leads the field")
+        XCTAssertLessThan(field.frame.maxX, send.frame.minX, "Send trails the field")
+        for e in [attach, send] {
+            XCTAssertLessThan(abs(e.frame.midY - field.frame.midY), 12, "\(e.identifier) sits on the field's row")
+        }
+        XCTAssertFalse(send.isEnabled, "nothing to send yet")
+        element(app, "composer.field").takeFocus()
+        element(app, "composer.field").typeText("Hello")
+        XCTAssertTrue(send.isEnabled, "something to send")
     }
 
     func testSearchFiltersAndSaysWhenNothingMatches() {

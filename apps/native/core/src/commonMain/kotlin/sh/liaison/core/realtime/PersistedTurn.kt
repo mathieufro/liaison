@@ -13,7 +13,7 @@ import kotlinx.serialization.json.JsonObject
  */
 fun persistedAgentTurn(content: String?, metadata: JsonObject?, turnId: String? = null): AgentStreamState {
     val text = content.orEmpty()
-    val toolCalls = parseToolCalls(metadata?.get("toolCalls")).orEmpty()
+    val toolCalls = parseToolCalls(metadata?.get("toolCalls")).orEmpty().settled()
     val reasoning = metadata?.str("reasoning").orEmpty()
     val timeline = parseTimeline(metadata?.get("timeline"))?.takeIf { it.isNotEmpty() }
         ?: buildList {

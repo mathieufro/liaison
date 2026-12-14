@@ -166,6 +166,28 @@ export function externalEntitySnippet(params: {
 }
 
 /**
+ * The snippet of a referenced mail row whose content is encrypted (Invariant K:
+ * no subject or label). It says how the content IS read, not only that it is
+ * hidden: "readable only by the mailbox owner" alone read to the owner's own
+ * agent as a dead end, and it answered "I cannot read this" without ever asking
+ * for it, while its owner was signed in and the read would have worked. A
+ * reader who is not the owner is refused by mail__read itself.
+ */
+export function encryptedMailSnippet(
+  shownAs: string,
+  entityType: string,
+  entityId: string,
+): string {
+  const how =
+    entityType === "conversation" || entityType === "conversations"
+      ? `call mail__read with conversationId "${entityId}"`
+      : entityType === "message" || entityType === "messages"
+        ? "call mail__read on its conversation"
+        : "open it through the mail tools"
+  return `[Entity: ${shownAs}, id: ${entityId}] { content encrypted, so it is not shown here. To read it, ${how}: the mailbox owner and their own agent can read it, nobody else }`
+}
+
+/**
  * Resolve an app entity's label (and snippet) generically from its registry
  * declaration, with no per-app SQL. The label comes from the declared
  * `labelField`; an optional `indexFields.handle` column lets us render a
@@ -231,7 +253,7 @@ async function loadAppEntityLabelAndSnippet(
     return {
       label: `${entityType} ${shortId(entityId)}`,
       handle: row.handle ?? null,
-      snippet: `[Entity: ${shownAs}, id: ${entityId}] { content encrypted, readable only by the mailbox owner }`,
+      snippet: encryptedMailSnippet(shownAs, entityType, entityId),
     }
   }
 

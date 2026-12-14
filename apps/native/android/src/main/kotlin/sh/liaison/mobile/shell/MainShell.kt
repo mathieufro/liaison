@@ -44,6 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
+import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import sh.liaison.mobile.apphost.addOnsGraph
 import sh.liaison.mobile.contacts.contactsGraph
@@ -185,6 +186,16 @@ private fun AppTab.label(): String =
     )
 
 /**
+ * D34: a screen whose job is a conversation or a composer replaces the phone's tab bar (the
+ * composer sits on the keyboard, back is the top bar's up arrow and the predictive back
+ * gesture; the bar returns on pop). The rail and drawer of wider windows stay.
+ */
+internal fun replacesTabBar(d: NavDestination): Boolean =
+    d.hasRoute(ThreadRoute::class) || d.hasRoute(RepliesRoute::class) || d.hasRoute(NewConversationRoute::class) ||
+        d.hasRoute(CallRoute::class) || d.hasRoute(SessionRoute::class) || d.hasRoute(TicketRoute::class) ||
+        d.hasRoute(sh.liaison.mobile.mail.MailConversationRoute::class) || d.hasRoute(sh.liaison.mobile.mail.MailComposeRoute::class)
+
+/**
  * The tabs in the adaptive navigation suite: a bottom bar on phones, a rail on medium
  * windows, a drawer on expanded ones (Material 3 adaptive).
  */
@@ -259,9 +270,7 @@ fun MainShell(
         }
     }
     val onCallScreen = entry?.destination?.hasRoute(CallRoute::class) == true
-    val fullScreen = entry?.destination?.let { d ->
-        d.hasRoute(ThreadRoute::class) || d.hasRoute(RepliesRoute::class) || d.hasRoute(NewConversationRoute::class) || d.hasRoute(CallRoute::class)
-    } == true
+    val fullScreen = entry?.destination?.let(::replacesTabBar) == true
     val desk = LocalAgentDesk.current
     val calls = workspace.calls
     val none = remember { kotlinx.coroutines.flow.MutableStateFlow(null) }

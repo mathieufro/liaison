@@ -55,7 +55,9 @@ final class CalendarUITests: XCTestCase {
         let edge = strip.frame.maxY
         let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-occurrence-'"))
         let cut = rows.allElementsBoundByIndex.filter { $0.exists && $0.frame.minY < edge - 1 && $0.frame.maxY > edge + 1 }
-        XCTAssertTrue(cut.isEmpty, "rows cut by the strip's edge: \(cut.map(\.identifier))")
+        // A closure, not a key path: `identifier` is main-actor isolated (Swift 6).
+        let cutIds = cut.map { $0.identifier }
+        XCTAssertTrue(cut.isEmpty, "rows cut by the strip's edge: \(cutIds)")
         // With `LIAISON_SCREENSHOT_DIR` (xcodebuild: `TEST_RUNNER_LIAISON_SCREENSHOT_DIR`): the agenda as landed.
         if let dir = ProcessInfo.processInfo.environment["LIAISON_SCREENSHOT_DIR"], !dir.isEmpty {
             let url = URL(fileURLWithPath: dir)

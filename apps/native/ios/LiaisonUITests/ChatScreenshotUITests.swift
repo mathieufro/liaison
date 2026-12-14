@@ -69,6 +69,53 @@ final class ChatScreenshotUITests: XCTestCase {
         }
     }
 
+    /// D34: the conversation without the tab bar and its one composer box: empty with the
+    /// keyboard down, typed and long with the keyboard up; back in Chats the tabs return; an
+    /// agent's finished answer with nothing spinning (F125); a session and a ticket conversation.
+    func testComposerBoxAndConversationsWithoutTheTabBar() {
+        let long = (1...9).map { "Line \($0) of a longer reply that wraps." }.joined(separator: "\n")
+        for v in variants {
+            var app = launch(["-LiaisonStubOpen", "liaison://thread/t2"] + v.args)
+            wait(app, "thread-screen")
+            sleep(1)
+            shoot(app, "d34-thread-empty-\(v.name)")
+            let field = app.descendants(matching: .any)["composer.field"].firstMatch
+            field.tap()
+            _ = app.keyboards.firstMatch.waitForExistence(timeout: 5)
+            field.typeText("Hello Amina")
+            sleep(1)
+            shoot(app, "d34-thread-typed-keyboard-\(v.name)")
+            field.typeText("\n" + long)
+            sleep(1)
+            shoot(app, "d34-thread-long-keyboard-\(v.name)")
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            wait(app, "threads-list")
+            sleep(1)
+            shoot(app, "d34-chats-after-back-\(v.name)")
+            app.terminate()
+
+            app = launch(["-LiaisonStubOpen", "liaison://thread/t-agent"] + v.args)
+            wait(app, "thread-screen")
+            let answer = app.descendants(matching: .any)["agent-turn-a2.text"].firstMatch
+            let done = NSPredicate(format: "label CONTAINS 'It ships today.'")
+            _ = XCTWaiter().wait(for: [expectation(for: done, evaluatedWith: answer)], timeout: 20)
+            sleep(2)
+            shoot(app, "d34-agent-done-\(v.name)")
+            app.terminate()
+
+            app = launch(["-LiaisonStubOpen", "liaison://session/ns1"] + v.args)
+            wait(app, "session-screen")
+            sleep(2)
+            shoot(app, "d34-session-\(v.name)")
+            app.terminate()
+
+            app = launch(["-LiaisonStubOpen", "liaison://attention/tickets/ticket/t-1"] + v.args)
+            sleep(4)
+            shoot(app, "d34-ticket-\(v.name)")
+            app.terminate()
+        }
+    }
+
     func testRepliesActionsAndNewMessage() {
         for v in variants {
             let app = launch(["-LiaisonStubOpen", "liaison://thread/t2"] + v.args)

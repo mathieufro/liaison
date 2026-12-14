@@ -121,9 +121,12 @@ OpenRouter step timed: first token and tokens per second -> apps/api/src/modules
 OpenRouter speed limits 2.5 s, 50 tokens per second, 5 samples, env overrides -> apps/api/src/modules/agent/providers/openrouter-host-speed.ts:66
 OpenRouter slow provider tried last for new conversations -> apps/api/src/modules/agent/providers/openrouter-host-speed.ts:123
 OpenRouter provider with too few samples not judged -> apps/api/src/modules/agent/providers/openrouter-host-speed.ts:109
-OpenRouter live conversation moves only when twice as slow -> apps/api/src/modules/agent/providers/openrouter-provider-pin.ts:183
-OpenRouter blocked hosts never in order, always ignored -> apps/api/src/modules/agent/providers/openrouter-provider-pin.ts:141
-Conversation on a blocked host moves at its next request -> apps/api/src/modules/agent/providers/openrouter-provider-pin.ts:233
+OpenRouter live conversation moves only when twice as slow -> apps/api/src/modules/agent/providers/openrouter-provider-pin.ts:315
+OpenRouter blocked hosts never in order, always ignored -> apps/api/src/modules/agent/providers/openrouter-provider-pin.ts:156
+Conversation on a blocked host moves at its next request -> apps/api/src/modules/agent/providers/openrouter-provider-pin.ts:299
+Host that loses tool call arguments left for one hour, server-wide, for that model -> apps/api/src/modules/agent/providers/openrouter-tool-args-fault.ts:47 ; apps/api/src/modules/agent/providers/openrouter-provider-pin.ts:296
+At least 3 empty-argument calls, at least half of the conversation's calls on that host -> apps/api/src/modules/agent/providers/openrouter-tool-args-fault.ts:175
+A call with no arguments for a tool that takes some does not run; the agent is told to resend; repeated in a later step it runs -> apps/api/src/modules/agent/tools/call-tool.ts:148 ; apps/api/src/modules/agent/providers/fixed-tool-list.ts:342
 Blocked hosts label -> packages/shared/src/i18n/locales/en/kernel.json:5509
 Blocked hosts help line -> packages/shared/src/i18n/locales/en/kernel.json:5510
 Host name input and Block button -> packages/shared/src/i18n/locales/en/kernel.json:5513
@@ -135,7 +138,7 @@ Reset sends null -> apps/web/src/modules/settings/BlockedHostsSection.tsx:149
 Org list replaces the default, empty blocks nothing -> apps/api/src/modules/agent/providers/openrouter-blocked-hosts.ts:36
 Instance default from LIAISON_OPENROUTER_IGNORE_HOSTS -> apps/api/src/modules/agent/providers/openrouter-blocked-hosts.ts:25
 Default OpenInference -> apps/api/src/lib/env.ts:561
-Case-insensitive match -> apps/api/src/modules/agent/providers/openrouter-provider-pin.ts:131
+Case-insensitive match -> apps/api/src/modules/agent/providers/openrouter-provider-pin.ts:146
 At most 20 hosts -> packages/shared/src/validation/org-kernel-settings.ts:174
 Admin only: AI models API behind kernel:org:admin -> apps/api/src/modules/settings/ai-models-routes.ts:3
 Blocked hosts saved through PATCH /settings/ai/models -> apps/api/src/modules/settings/ai-models-routes.ts:354

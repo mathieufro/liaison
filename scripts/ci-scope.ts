@@ -23,6 +23,7 @@
 //              --tool tsgo (default) or tsc. Both are incremental: tsc keeps its
 //              build info at the path in the project's tsconfig, tsgo beside it in
 //              <name>.tsgo.tsbuildinfo (the formats differ, they must not share a file).
+//              LIAISON_TSGO_CHECKERS=<n> sets tsgo's checker count (fewer: less memory, slower).
 //   typecheck-apps  the same for the bundled apps, which are not workspaces: each
 //              installs its own dependencies, then runs its own `typecheck` script,
 //              the check a default `build-bundled-app.sh` stops on.
@@ -334,6 +335,22 @@ function bin(name: string): string {
   return join(ROOT, "node_modules/.bin", name)
 }
 
+/**
+ * tsgo's type-checker count from LIAISON_TSGO_CHECKERS (unset: tsgo's default, 4). Each checker holds
+ * its own copy of the types it creates, so fewer checkers trade time for memory: on apps/api, 4 peak
+ * at 7.7 GB in 21 s, 2 at 6.4 GB in 28 s, 1 at 5.7 GB in 46 s (an 8-vCPU Linux box).
+ */
+export function checkerArgs(
+  tool: "tsc" | "tsgo",
+  env: Record<string, string | undefined> = process.env,
+): string[] {
+  const n = env.LIAISON_TSGO_CHECKERS
+  if (tool !== "tsgo" || !n) return []
+  if (!/^[1-9]\d?$/.test(n))
+    throw new Error(`LIAISON_TSGO_CHECKERS must be a count from 1 to 99, not ${n}`)
+  return ["--checkers", n]
+}
+
 /** The project's buildinfo for `tool`: tsc's from its tsconfig, tsgo's beside it. */
 function buildInfoArgs(p: Project, tool: "tsc" | "tsgo"): string[] {
   if (tool === "tsc") return []
@@ -438,7 +455,14 @@ async function main(argv: string[]): Promise<number> {
     )
     let failed = 0
     for (const p of selected) {
-      const cmd = [bin(tool), "--noEmit", "-p", join(ROOT, p.tsconfig), ...buildInfoArgs(p, tool)]
+      const cmd = [
+        bin(tool),
+        "--noEmit",
+        "-p",
+        join(ROOT, p.tsconfig),
+        ...buildInfoArgs(p, tool),
+        ...checkerArgs(tool),
+      ]
       if (run(cmd, join(ROOT, p.dir)) !== 0) failed++
     }
     return failed === 0 ? 0 : 1

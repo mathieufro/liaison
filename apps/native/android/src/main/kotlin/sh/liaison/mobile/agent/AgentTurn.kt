@@ -89,8 +89,7 @@ sealed interface ToolCardRef {
 
 /** How a tool row reads: what it does while it runs, what it did once done. */
 @Composable
-internal fun toolLabel(tc: ToolCallState): String {
-    val running = tc.status == ToolCallStatus.RUNNING || tc.status == ToolCallStatus.PENDING
+internal fun toolLabel(tc: ToolCallState, running: Boolean = tc.status.isRunning()): String {
     return when {
         running && tc.runningLabel != null -> tc.runningLabel!!
         running && tc.readOnly == true && tc.appLabel != null -> stringResource(R.string.kernel_toolCard_reading, tc.appLabel!!)
@@ -140,12 +139,16 @@ fun AgentTurnBlock(
                 if (stream.content.isNotEmpty()) add(TimelineEntry.Text(stream.content))
             }
         }
-        val lastReasoning = timeline.indexOfLast { it is TimelineEntry.Reasoning }
+        // F125: only the live stage spins. A thinking block spins while its reasoning still
+        // streams and nothing came after it; a tool spins while it runs in a live turn. An
+        // ended turn (or a persisted one) never spins, whatever a stale status says.
+        val thinkingLive = streaming && stream.reasoningStreaming && timeline.lastOrNull() is TimelineEntry.Reasoning
+        val toolLive = streaming && stream.toolCalls.any { it.status.isRunning() }
         var i = 0
         while (i < timeline.size) {
             when (val e = timeline[i]) {
                 is TimelineEntry.Reasoning -> {
-                    val active = streaming && stream.reasoningStreaming && i == lastReasoning
+                    val active = thinkingLive && i == timeline.lastIndex
                     ThinkingRow(e.text, active, "$turnKey.$i")
                     i++
                 }
@@ -164,12 +167,12 @@ fun AgentTurnBlock(
                         j++
                     }
                     if (run.size >= 2) {
-                        ToolGroup(run, "$turnKey.$i")
+                        ToolGroup(run, "$turnKey.$i", live = streaming)
                         i = j
                     } else {
                         val tc = tools[e.toolCallId]
                         if (tc != null) {
-                            ToolRow(tc)
+                            ToolRow(tc, live = streaming)
                             ToolCardRef.of(tc)?.let { ref -> cards(ref, tc) }
                         }
                         i++
@@ -177,13 +180,16 @@ fun AgentTurnBlock(
                 }
             }
         }
-        if (streaming) {
+        // The working line (web isGenerating) only while nothing else visibly progresses: no
+        // live thinking, no running tool, no answer text arriving.
+        val answering = timeline.lastOrNull().let { it is TimelineEntry.Text && it.text.isNotBlank() }
+        if (streaming && !thinkingLive && !toolLive && !answering) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.testTag(AgentTags.TURN_WORKING),
             ) {
-                LoadingIndicator(Modifier.size(20.dp))
+                LoadingIndicator(Modifier.size(20.dp).testTag(AgentTags.STAGE_SPINNER))
                 Text(stringResource(R.string.kernel_generating), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -236,13 +242,18 @@ private fun ThinkingRow(text: String, active: Boolean, key: String) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun LoadingIndicatorSmall() = LoadingIndicator(Modifier.size(20.dp))
+private fun LoadingIndicatorSmall() = LoadingIndicator(Modifier.size(20.dp).testTag(AgentTags.STAGE_SPINNER))
 
-/** One tool call: its label and status; expands to its arguments and result. */
+private fun ToolCallStatus.isRunning() = this == ToolCallStatus.RUNNING || this == ToolCallStatus.PENDING
+
+/**
+ * One tool call: its label and status; expands to its arguments and result. It spins only
+ * while it runs in a [live] turn; a call an ended turn left unsettled reads as done.
+ */
 @Composable
-fun ToolRow(tc: ToolCallState) {
+fun ToolRow(tc: ToolCallState, live: Boolean = true) {
     var open by rememberSaveable(tc.toolCallId) { mutableStateOf(false) }
-    val running = tc.status == ToolCallStatus.RUNNING || tc.status == ToolCallStatus.PENDING
+    val running = live && tc.status.isRunning()
     val details = tc.args != null || tc.result != null
     OutlinedCard(Modifier.fillMaxWidth().testTag(AgentTags.tool(tc.toolCallId)), shape = MaterialTheme.shapes.medium) {
         Header(
@@ -258,13 +269,13 @@ fun ToolRow(tc: ToolCallState) {
                 }
             },
         ) {
-            Text(toolLabel(tc), style = MaterialTheme.typography.bodyMedium)
+            Text(toolLabel(tc, running), style = MaterialTheme.typography.bodyMedium)
             Text(
                 stringResource(
-                    when (tc.status) {
-                        ToolCallStatus.RUNNING, ToolCallStatus.PENDING -> R.string.native_kit_toolRunning
-                        ToolCallStatus.COMPLETED -> R.string.native_kit_toolSucceeded
-                        ToolCallStatus.ERROR -> R.string.native_kit_toolFailed
+                    when {
+                        running -> R.string.native_kit_toolRunning
+                        tc.status == ToolCallStatus.ERROR -> R.string.native_kit_toolFailed
+                        else -> R.string.native_kit_toolSucceeded
                     },
                 ),
                 style = MaterialTheme.typography.labelSmall,
@@ -287,9 +298,9 @@ fun ToolRow(tc: ToolCallState) {
 }
 
 @Composable
-private fun ToolGroup(run: List<ToolCallState>, key: String) {
+private fun ToolGroup(run: List<ToolCallState>, key: String, live: Boolean) {
     var open by rememberSaveable(key) { mutableStateOf(false) }
-    val running = run.any { it.status == ToolCallStatus.RUNNING || it.status == ToolCallStatus.PENDING }
+    val running = live && run.any { it.status.isRunning() }
     Column(Modifier.fillMaxWidth().testTag(AgentTags.toolGroup(key)), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Header(
             open = open,
@@ -303,7 +314,7 @@ private fun ToolGroup(run: List<ToolCallState>, key: String) {
             Text(stringResource(R.string.kernel_agentUi_usedTools, run.size.toString()), style = MaterialTheme.typography.bodyMedium)
         }
         AnimatedVisibility(open) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { run.forEach { ToolRow(it) } }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { run.forEach { ToolRow(it, live) } }
         }
     }
 }
