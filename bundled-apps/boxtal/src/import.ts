@@ -18,11 +18,9 @@
 // format} only), same discipline as the webhook/link store; signed URLs are
 // always re-minted on read via get_documents.
 
-import { isOrderNotFound } from "./backends/boxtal/errors"
+import { backendById, backendsFor } from "./backends/index"
+import type { NormalizedOrder, NormalizedTracking, ShippingDocument } from "./backends/types"
 import type { BoxtalToolCtx } from "./ctx"
-import type { NormalizedTracking, ShippingDocument } from "./lib/boxtal-v3-client"
-import { getClientOrError } from "./lib/get-client"
-import { isBoxtalNotReady } from "./reads"
 
 /** Max ids per call — each id costs up to 3 live Boxtal reads. */
 const MAX_IDS = 20
@@ -69,17 +67,20 @@ export async function importShipments(
   input: ImportShipmentsInput,
 ): Promise<ImportShipmentsResult> {
   const ids = [...new Set((input.ids ?? []).map((s) => s.trim()).filter(Boolean))].slice(0, MAX_IDS)
-  const client = await getClientOrError(ctx)
-  if ("error" in client) {
+  const ready = await backendsFor(ctx)
+  if (!ready.ok) {
     return {
       rows: [],
       imported: 0,
       updated: 0,
       failed: 0,
       notice: API_LIMIT_NOTICE,
-      error: client.error,
+      error: ready.error,
     }
   }
+  // The ids are Boxtal shipping-order ids: Boxtal's backend reads them.
+  const backend = backendById("boxtal")
+  const importByRef = backend.importByRef ?? backend.getShipment
 
   const rows: ImportRowResult[] = []
   let imported = 0
@@ -87,12 +88,12 @@ export async function importShipments(
   let failed = 0
 
   for (const id of ids) {
-    let order: Awaited<ReturnType<typeof client.v3.getShippingOrder>>
+    let order: NormalizedOrder
     try {
-      order = await client.v3.getShippingOrder(id)
+      order = await importByRef(ctx, { id })
     } catch (err) {
       failed++
-      if (isOrderNotFound(err)) {
+      if (backend.classifyError(err, "import_order")?.kind === "not_found") {
         rows.push({
           id,
           outcome: "not_found",
@@ -111,10 +112,11 @@ export async function importShipments(
 
     let tracking: NormalizedTracking = { ...EMPTY_TRACKING, events: [] }
     try {
-      tracking = await client.v3.getTracking(id)
+      const [read] = await backend.trackMany(ctx, [{ id }])
+      if (read) tracking = read
     } catch (err) {
       // Tracking not generated yet is a normal state for a fresh order.
-      if (!isBoxtalNotReady(err, "tracking")) {
+      if (backend.classifyError(err, "track")?.kind !== "not_ready") {
         rows.push({
           id,
           outcome: "error",
@@ -127,9 +129,9 @@ export async function importShipments(
 
     let documents: ShippingDocument[] = []
     try {
-      documents = await client.v3.getDocuments(id)
+      documents = await backend.listDocuments(ctx, { id })
     } catch (err) {
-      if (!isBoxtalNotReady(err, "shipping-document")) {
+      if (backend.classifyError(err, "documents")?.kind !== "not_ready") {
         rows.push({
           id,
           outcome: "error",

@@ -12,3 +12,5 @@ src/backends/quote-fanout.test.ts
 src/backends/create-decisions.test.ts
 # Synchronous-label backends attach the label at create and skip the async label path; Boxtal still parks (pure).
 src/backends/sync-label.test.ts
+# Read tools, cancel and import route to the row's backend; only not_ready is softened (pure).
+src/backends/reads-routing.test.ts

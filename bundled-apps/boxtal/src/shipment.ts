@@ -34,7 +34,8 @@ import {
   type VerifiedAddress,
 } from "./address-check"
 import { cotationErrorCode, summarizeBoxtalError } from "./backends/boxtal/errors"
-import { backendOfOffer, backendsFor } from "./backends/index"
+import { backendById, backendOf, backendOfOffer, backendsFor } from "./backends/index"
+import { carrierOrderIdOf } from "./backends/rows"
 import type {
   CarrierBackend,
   CreatedLabel,
@@ -43,6 +44,7 @@ import type {
   NeutralOffer,
   QuoteParty,
   QuoteRequest,
+  ShippingDocument,
 } from "./backends/types"
 import { filterOffersByAllowlist, filterOffersByPickupPoint } from "./carriers"
 import { countryIsoFromName, namesCountry } from "./country-names"
@@ -65,8 +67,6 @@ import { generateOrderDocuments } from "./customs-documents"
 import { summarizeProducts } from "./draft-cache"
 import { clearDraftOverride, loadDraftOverride, saveDraftOverride } from "./draft-store"
 import { DECLARED_CURRENCY, deriveShopifyOrderRate, type FxConversion } from "./fx"
-import { BoxtalApiError } from "./lib/boxtal-v3-client"
-import { type BoxtalFacade, getClientOrError } from "./lib/get-client"
 import { finalizeCreated, isLiveShipment, markUncertain, reserveCreate } from "./link-store"
 import { grossOfExcludedTax } from "./money"
 import {
@@ -2151,8 +2151,8 @@ export async function importLabelDocument(
   label_file_ids?: string[]
   error?: { code: string; message: string }
 }> {
-  const client = await getClientOrError(ctx)
-  if ("error" in client) return { error: client.error }
+  const ready = await backendsFor(ctx)
+  if (!ready.ok) return { error: ready.error }
   const ref = String(input.id ?? "").trim()
   if (!ref)
     return {
@@ -2164,7 +2164,7 @@ export async function importLabelDocument(
   // Resolve the local shipment row — the kernel.files parent. Accept either the
   // Boxtal order id (what get_documents/track take) or the local row id.
   const row = await findShipmentByRef(ctx, ref, { orderIdFirst: true })
-  const boxtalOrderId = (row?.boxtal_order_id as string | null) ?? (row ? null : ref)
+  const boxtalOrderId = row ? carrierOrderIdOf(row) : ref
   if (!row || !boxtalOrderId) {
     return {
       error: {
@@ -2181,8 +2181,15 @@ export async function importLabelDocument(
       },
     }
   }
+  const backend = backendOf(row)
+  if (!backend.ok) return { error: backend.error }
   // One read: a label not generated yet is "retry in a minute", never a wait inside this run.
-  const fileIds = await importLabelFiles(ctx, client, boxtalOrderId, String(row.id))
+  const fileIds = await importLabelFiles(
+    ctx,
+    documentsOf(ctx, backend.value),
+    boxtalOrderId,
+    String(row.id),
+  )
   if (fileIds.length === 0) {
     return {
       error: {
@@ -2999,12 +3006,7 @@ export async function createShipment(
   const labelFileId = order.label
     ? await importCreatedLabels(ctx, order.label, order.carrier_order_id, reserve.id)
     : backend.capabilities.asyncLabel
-      ? await importLabelFile(
-          ctx,
-          { v3: { getDocuments: (id) => backend.listDocuments(ctx, { id }) } },
-          order.carrier_order_id,
-          reserve.id,
-        )
+      ? await importLabelFile(ctx, documentsOf(ctx, backend), order.carrier_order_id, reserve.id)
       : null
 
   const result = {
@@ -3071,8 +3073,8 @@ export async function pollCreateShipmentOutput(
   const rowId = ref?.shipment_row_id
   const orderId = ref?.boxtal_order_id
   if (!rowId || !orderId) return { ready: false }
-  const client = await getClientOrError(ctx)
-  if ("error" in client) return { ready: false }
+  const ready = await backendsFor(ctx)
+  if (!ready.ok) return { ready: false }
 
   // Already imported (e.g. by a manual import_label_document)? Use it.
   const [row] = (await ctx.db.findMany("shipment", {
@@ -3080,14 +3082,18 @@ export async function pollCreateShipmentOutput(
     limit: 1,
   })) as Array<Record<string, unknown>>
   if (!row) return { ready: false }
+  const resolved = backendOf(row)
+  if (!resolved.ok) return { ready: false }
+  const backend = resolved.value
 
-  const labelFileId = await importLabelFile(ctx, client, orderId, rowId)
+  const labelFileId = await importLabelFile(ctx, documentsOf(ctx, backend), orderId, rowId)
   if (!labelFileId) return { ready: false }
 
   let trackingNumber = (row.tracking_number as string | null) ?? null
   if (!trackingNumber) {
     try {
-      trackingNumber = (await client.v3.getTracking(orderId)).tracking_number
+      const [tracking] = await backend.trackMany(ctx, [{ id: orderId }])
+      trackingNumber = tracking ? tracking.tracking_number : null
     } catch {
       // tracking still pending — the label is what dependents need
     }
@@ -3210,6 +3216,14 @@ export async function importLabelFile(
     reason: merged.error,
   })
   return null
+}
+
+/** A backend's document read in the client shape `importLabelFile(s)` takes. */
+function documentsOf(
+  ctx: ShipmentCtx,
+  backend: CarrierBackend,
+): { v3: { getDocuments(id: string): Promise<ShippingDocument[]> } } {
+  return { v3: { getDocuments: (id) => backend.listDocuments(ctx, { id }) } }
 }
 
 /** The labels a backend returned with the order, imported under the shipment row and merged
@@ -3565,7 +3579,7 @@ export interface CancelResult {
 }
 
 /**
- * Read-only load of a cancel target: the Boxtal client plus the live order
+ * Read-only load of a cancel target: the backend plus the live order
  * status. ONE copy, called by BOTH the stage-time preflight and the handler, so
  * the connection and order-status reads can never drift apart. A Boxtal API
  * failure still throws here exactly as before; only the preflight classifies a
@@ -3576,14 +3590,16 @@ async function loadCancelTarget(
   id: string,
 ): Promise<
   | { error: { code: string; message: string } }
-  | { client: BoxtalFacade; orderStatus: string | null }
+  | { backend: CarrierBackend; orderStatus: string | null }
 > {
-  const client = await getClientOrError(ctx)
-  if ("error" in client) {
-    return { error: client.error }
+  const ready = await backendsFor(ctx)
+  if (!ready.ok) {
+    return { error: ready.error }
   }
-  const order = await client.v3.getShippingOrder(id)
-  return { client, orderStatus: order.order_status ?? null }
+  // A cancel names a Boxtal order id (no row is read here: the id is what the tool takes).
+  const backend = backendById("boxtal")
+  const order = await backend.getShipment(ctx, { id })
+  return { backend, orderStatus: order.order_status ?? null }
 }
 
 /**
@@ -3608,7 +3624,7 @@ export async function cancelShipmentPreflight(
   try {
     target = await loadCancelTarget(ctx, input.id)
   } catch (err) {
-    if (err instanceof BoxtalApiError && (err.status === 404 || err.status === 410)) {
+    if (backendById("boxtal").classifyError(err, "cancel")?.kind === "not_found") {
       return {
         error: {
           code: "shipment_not_found",
@@ -3637,12 +3653,12 @@ export async function cancelShipment(
   if ("error" in target) {
     return { error: target.error }
   }
-  const { client } = target
+  const { backend } = target
   if (target.orderStatus === "CANCELLED") {
     return { order_status: "CANCELLED" }
   }
-  const tracking = await client.v3.getTracking(input.id)
-  if (tracking.tracking_status && NON_CANCELLABLE_TRACKING.has(tracking.tracking_status)) {
+  const [tracking] = await backend.trackMany(ctx, [{ id: input.id }])
+  if (tracking?.tracking_status && NON_CANCELLABLE_TRACKING.has(tracking.tracking_status)) {
     return {
       error: {
         code: "already_dispatched",
@@ -3650,7 +3666,7 @@ export async function cancelShipment(
       },
     }
   }
-  await client.v3.cancel(input.id)
+  await backend.cancel(ctx, { id: input.id })
   const rows = (await ctx.db.findMany("shipment", {
     where: { boxtal_order_id: input.id },
     limit: 1,

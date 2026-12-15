@@ -13,13 +13,10 @@ import { join, relative } from "node:path"
 const KNOWN_VIOLATIONS = [
   "src/connection.ts",
   "src/handlers.ts",
-  "src/import.ts",
   "src/label-missing.ts",
   "src/label-tracking.ts",
   "src/probe-webhook-upstream.ts",
-  "src/reads.ts",
   "src/reconcile-tracking.ts",
-  "src/shipment.ts",
   "src/webhooks.ts",
 ]
 
