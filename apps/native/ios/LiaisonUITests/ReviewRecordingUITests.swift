@@ -426,6 +426,12 @@ final class ReviewRecordingUITests: XCTestCase {
         guard element("call.controls").waitForExistence(timeout: 30) || element("call.leave").waitForExistence(timeout: 5)
         else { throw Skip("no call screen") }
         pause(10)
+        // The controls fade after a few seconds on a live call; a tap on the stage brings them back.
+        let leave = element("call.leave")
+        if !(leave.exists && leave.isHittable) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).tap()
+            pause(1)
+        }
         try tap("call.leave")
         pause(4)
         back()
