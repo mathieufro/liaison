@@ -233,7 +233,7 @@ final class ReviewRecordingUITests: XCTestCase {
         let pushText = env["REVIEW_PUSH_TEXT"] ?? "Kestrel"
         let pushFrom = env["REVIEW_PUSH_FROM"] ?? "Lea Martin"
         let banner = springboard.descendants(matching: .any).matching(NSPredicate(
-            format: "identifier == 'NotificationShortLookView' OR label CONTAINS[c] %@ OR label CONTAINS[c] %@",
+            format: "identifier == 'NotificationShortLookView' OR label CONTAINS[c] %@ OR label CONTAINS[c] %@ OR label CONTAINS[c] 'new message'",
             pushText, pushFrom)).firstMatch
         if banner.waitForExistence(timeout: 30) {
             pause(3)
@@ -245,7 +245,7 @@ final class ReviewRecordingUITests: XCTestCase {
             screen.withOffset(CGVector(dx: 0, dy: 2)).press(
                 forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.6)))
             let listed = springboard.descendants(matching: .any).matching(NSPredicate(
-                format: "label CONTAINS[c] %@ OR label CONTAINS[c] %@", pushText, pushFrom)).firstMatch
+                format: "label CONTAINS[c] %@ OR label CONTAINS[c] %@ OR label CONTAINS[c] 'new message'", pushText, pushFrom)).firstMatch
             guard listed.waitForExistence(timeout: 15) else {
                 XCUIDevice.shared.press(.home)
                 _ = app.wait(for: .runningForeground, timeout: 1)
@@ -308,10 +308,24 @@ final class ReviewRecordingUITests: XCTestCase {
             NSPredicate(format: "identifier BEGINSWITH 'approval-' AND identifier ENDSWITH '.payload'")).firstMatch
         if payload.exists { pause(2) }
         pause(5)
-        // The agent's answer lands below its card, so the card sits above the fold: scroll back up to it.
-        for _ in 0..<8 where card.exists && !card.isHittable { app.swipeDown(velocity: .slow); pause(0.6) }
-        guard card.waitForExistence(timeout: 10), card.isHittable else { back(); throw Skip("the approval card moved away") }
-        card.tap()
+        // The agent's answer lands below its card and the keyboard covers the bottom: scroll the card into
+        // the band between the title bar and the keyboard (one slow swipe at a time, either way), then tap it there.
+        guard card.waitForExistence(timeout: 10) else { back(); throw Skip("the approval card moved away") }
+        func band() -> (top: CGFloat, bottom: CGFloat) {
+            let window = app.windows.firstMatch.frame
+            let keyboard = app.keyboards.firstMatch
+            let bottom = keyboard.exists ? keyboard.frame.minY - 70 : window.maxY - 110
+            return (window.minY + 120, bottom)
+        }
+        for _ in 0..<10 {
+            let f = card.frame, b = band()
+            if f.midY > b.bottom { app.swipeUp(velocity: .slow) } else if f.midY < b.top { app.swipeDown(velocity: .slow) } else { break }
+            pause(0.8)
+        }
+        let f = card.frame, b = band()
+        guard card.exists, f.midY >= b.top, f.midY <= b.bottom else { back(); throw Skip("the approval card moved away") }
+        pause(1.5)
+        card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         pause(1.5)
         let confirm = app.descendants(matching: .any).matching(
             NSPredicate(format: "identifier BEGINSWITH 'approval-' AND identifier ENDSWITH '.denyConfirm'")).firstMatch
@@ -439,8 +453,13 @@ final class ReviewRecordingUITests: XCTestCase {
             let button = springboard.alerts.buttons.matching(identifier: label).firstMatch
             if button.waitForExistence(timeout: 6) { pause(2); button.tap(); break }
         }
-        guard element("call.controls").waitForExistence(timeout: 30) || element("call.leave").waitForExistence(timeout: 5)
-        else { throw Skip("no call screen") }
+        // The controls fade a few seconds after the call starts: a tap on the stage brings them back.
+        var onCall = false
+        for _ in 0..<10 where !onCall {
+            onCall = element("call.controls").waitForExistence(timeout: 3) || element("call.leave").exists
+            if !onCall { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)).tap() }
+        }
+        guard onCall else { throw Skip("no call screen") }
         pause(10)
         // The controls fade after a few seconds on a live call; a tap on the stage brings them back.
         let leave = element("call.leave")
