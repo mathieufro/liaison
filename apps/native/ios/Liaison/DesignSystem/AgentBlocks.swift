@@ -75,7 +75,7 @@ struct ToolCallCard: View {
             }
         }
         .padding(14)
-        .background(LiaisonColor.cardBackground, in: RoundedRectangle(cornerRadius: LiaisonRadius.card, style: .continuous))
+        .liaisonCard()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(id)
     }

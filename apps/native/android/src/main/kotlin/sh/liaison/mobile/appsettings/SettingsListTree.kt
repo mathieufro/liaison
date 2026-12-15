@@ -17,7 +17,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,6 +56,7 @@ import sh.liaison.mobile.designsystem.LiaisonAlertDialog
 import sh.liaison.mobile.designsystem.LiaisonBottomSheet
 import sh.liaison.mobile.designsystem.LiaisonDropdownMenu
 import sh.liaison.mobile.designsystem.PrimaryButton
+import sh.liaison.mobile.designsystem.LiaisonOutlinedCard
 
 /** What a list or tree action said last: done, waiting for approval, or refused with why. */
 private sealed interface Notice {
@@ -211,7 +211,7 @@ fun ListBlockView(sectionId: String, block: SettingsBlock.ListBlock, backend: Se
                 val id = SettingsValues.rowId(row) ?: continue
                 val removed = id in removals
                 val edit = edits[id]
-                OutlinedCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag(SettingsTags.listRow(id))) {
+                LiaisonOutlinedCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag(SettingsTags.listRow(id))) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         when {
                             removed -> StagedBadge(stringResource(R.string.kernel_settingsPage_stagedRemoval), "settings-list-staged-removal-$id")
@@ -283,7 +283,7 @@ fun ListBlockView(sectionId: String, block: SettingsBlock.ListBlock, backend: Se
             }
         }
         for (staged in creates) {
-            OutlinedCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("settings-list-staged-${staged.key}")) {
+            LiaisonOutlinedCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("settings-list-staged-${staged.key}")) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     StagedBadge(stringResource(R.string.kernel_settingsPage_stagedNew), "settings-list-staged-new-${staged.key}")
                     Text(staged.params.values.firstOrNull()?.let { ListCells.plain(it) }.orEmpty())

@@ -17,7 +17,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,6 +45,7 @@ import sh.liaison.mobile.R
 import sh.liaison.mobile.designsystem.Avatar
 import sh.liaison.mobile.designsystem.AvatarKind
 import sh.liaison.mobile.designsystem.LiaisonIcons
+import sh.liaison.mobile.designsystem.LiaisonOutlinedCard
 
 /** The card a tool call draws under its row (web ToolCallRow's extractors). */
 sealed interface ToolCardRef {
@@ -259,7 +259,7 @@ fun ToolRow(tc: ToolCallState, live: Boolean = true) {
     var open by rememberSaveable(tc.toolCallId) { mutableStateOf(false) }
     val running = live && tc.status.isRunning()
     val details = tc.args != null || tc.result != null
-    OutlinedCard(Modifier.fillMaxWidth().testTag(AgentTags.tool(tc.toolCallId)), shape = MaterialTheme.shapes.medium) {
+    LiaisonOutlinedCard(Modifier.fillMaxWidth().testTag(AgentTags.tool(tc.toolCallId)), shape = MaterialTheme.shapes.medium) {
         Header(
             open = open,
             onToggle = { open = it },

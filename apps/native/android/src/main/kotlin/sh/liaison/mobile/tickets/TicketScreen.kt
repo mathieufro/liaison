@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.BottomAppBar
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -70,6 +69,7 @@ import java.time.Instant
 import sh.liaison.mobile.threads.fileSize
 import sh.liaison.mobile.ui.AppIcons
 import sh.liaison.mobile.ui.AppTags
+import sh.liaison.mobile.designsystem.LiaisonCard
 
 /** A file of a message: open in a viewer, share out, save to the device (the system's save dialog), print. */
 class TicketFileActions(
@@ -381,7 +381,7 @@ private fun Summary(t: Ticket, summary: SummaryState, canRun: Boolean, onRun: (B
                     TextButton(onClick = { onRun(text != null) }, modifier = Modifier.testTag(TicketTags.SUMMARY_RUN)) { Text(stringResource(R.string.native_kit_retry)) }
                 }
             }
-            text != null -> Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+            text != null -> LiaisonCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                 Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(sh.liaison.mobile.ui.P3Icons.Sparkles, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
@@ -425,7 +425,7 @@ private fun MessageCard(m: TicketMessage, actions: TicketActions, mine: Boolean)
     var editing by rememberSaveable(m.id) { mutableStateOf(false) }
     var confirmDelete by rememberSaveable(m.id) { mutableStateOf(false) }
     val container = if (m.isNote) MaterialTheme.colorScheme.tertiaryContainer else if (m.isInbound) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.secondaryContainer
-    Card(
+    LiaisonCard(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).testTag(TicketTags.message(m.id)),
         colors = CardDefaults.cardColors(containerColor = container),
     ) {

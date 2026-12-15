@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -38,6 +37,7 @@ import sh.liaison.core.contract.SendBugReportDraftRequest
 import sh.liaison.mobile.R
 import sh.liaison.mobile.designsystem.LiaisonBottomSheet
 import sh.liaison.mobile.designsystem.PrimaryButton
+import sh.liaison.mobile.designsystem.LiaisonCard
 
 /** Where a prepared report stands on this device. */
 sealed interface DraftPhase {
@@ -128,7 +128,7 @@ fun BugDraftCardView(
             after(error == null)
         }
     }
-    Card(
+    LiaisonCard(
         modifier = Modifier.fillMaxWidth().testTag(AgentTags.draft(draftId)),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),

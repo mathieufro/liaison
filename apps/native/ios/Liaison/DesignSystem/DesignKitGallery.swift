@@ -73,7 +73,7 @@ struct DesignKitGallery: View {
             }
         }
         .padding(.horizontal, 14)
-        .background(LiaisonColor.cardBackground, in: RoundedRectangle(cornerRadius: LiaisonRadius.card, style: .continuous))
+        .liaisonCard()
 
         HStack(spacing: 14) {
             Avatar(name: "Amina Cherif", id: "gallery.avatar.person")

@@ -370,8 +370,11 @@ struct ToolCallRowView: View {
                 if let args = call.args { detail("native.kit.toolInput", args.pretty, probe: "input") }
                 if let result = call.result { detail("native.kit.toolResult", result.pretty, probe: "result") }
             }
-            if let card = call.card, call.approvalId == nil { ResultCardView(card: card, id: "\(testId).card") }
-            cards
+            // Each raised card is a container of its own: stacked with a clear gap, never flush.
+            VStack(alignment: .leading, spacing: 12) {
+                if let card = call.card, call.approvalId == nil { ResultCardView(card: card, id: "\(testId).card") }
+                cards
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(testId)
@@ -453,7 +456,7 @@ struct ResultCardView: View {
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(LiaisonColor.cardBackground, in: RoundedRectangle(cornerRadius: LiaisonRadius.card, style: .continuous))
+            .liaisonCard()
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier(id)
         }

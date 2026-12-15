@@ -27,7 +27,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -89,6 +88,7 @@ import sh.liaison.mobile.designsystem.SectionHeader
 import sh.liaison.mobile.ui.AppIcons
 import sh.liaison.mobile.ui.AppTags
 import sh.liaison.mobile.ui.P3Icons
+import sh.liaison.mobile.designsystem.LiaisonCard
 
 // ---- shared chrome ------------------------------------------------------------------------
 
@@ -566,7 +566,7 @@ private fun Lane(project: Project, lane: BoardLane, canWrite: Boolean, actions: 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TaskCard(project: Project, lane: BoardLane, task: ProjectTask, canWrite: Boolean, overdue: Boolean, actions: ProjectActions) {
-    Card(
+    LiaisonCard(
         onClick = { actions.onOpenTask(task.id) },
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag(ProjectTags.card(task.id)),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -694,7 +694,7 @@ private fun DealBoardView(board: DealBoard, canWrite: Boolean, actions: ProjectA
 @Composable
 private fun DealCard(board: DealBoard, column: DealColumn, deal: sh.liaison.core.projects.Deal, canWrite: Boolean, actions: ProjectActions) {
     var open by remember { mutableStateOf(false) }
-    Card(
+    LiaisonCard(
         onClick = { actions.onOpenTask(deal.taskId) },
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag(ProjectTags.deal(deal.taskId)),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),

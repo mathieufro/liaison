@@ -13,7 +13,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -51,6 +50,7 @@ import sh.liaison.core.appsettings.ToolOutcome
 import sh.liaison.mobile.R
 import sh.liaison.mobile.designsystem.LiaisonBottomSheet
 import sh.liaison.mobile.designsystem.PrimaryButton
+import sh.liaison.mobile.designsystem.LiaisonOutlinedCard
 
 /**
  * Tickets: the field whose value prefixes ticket ids, a code per value and a preview
@@ -225,7 +225,7 @@ fun InboxRoutingView(backend: SettingsBackend, enabled: Boolean, onOpenWeb: (Str
             list == null -> Unit
             list.isEmpty() -> Text(stringResource(R.string.tickets_connectAnEmailAccountFromThe), color = MaterialTheme.colorScheme.onSurfaceVariant)
             else -> for (inbox in list) {
-                OutlinedCard(Modifier.fillMaxWidth().testTag(SettingsTags.inboxRow(inbox.id))) {
+                LiaisonOutlinedCard(Modifier.fillMaxWidth().testTag(SettingsTags.inboxRow(inbox.id))) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(inbox.name, style = MaterialTheme.typography.titleSmall)
                         val subtitle = if (inbox.isApi) inbox.emailAddress else inbox.emailAddress ?: stringResource(R.string.tickets_mailbox)
