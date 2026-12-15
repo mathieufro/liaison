@@ -42,7 +42,8 @@ const MODEL_ID = `openrouter/${UPSTREAM}`
 const TOOL_CALLS = [
   { name: "kernel__tool_search", input: { query: "select:kernel__list_skills" } },
   { name: "kernel__tool_search", input: { query: "select:kernel__audit_search" } },
-  { name: "kernel__call_tool", input: { name: "kernel__list_skills", arguments: {} } },
+  // With an argument: an empty call to a tool that takes some is answered, not run, the first time (fixed-tool-list.ts).
+  { name: "kernel__call_tool", input: { name: "kernel__list_skills", arguments: { limit: 20 } } },
 ]
 const TOOL_STEPS = TOOL_CALLS.length
 

@@ -46,7 +46,8 @@ const PAYLOAD = { draft: "d", confidence: 1 }
 const SCOPES = ["kernel:threads:read", "kernel:skills:read"]
 const CALLS: Array<{ name: string; input: unknown }> = [
   { name: "kernel__tool_search", input: { query: "select:kernel__list_skills" } },
-  { name: "kernel__call_tool", input: { name: "kernel__list_skills", arguments: {} } },
+  // With an argument: an empty call to a tool that takes some is answered, not run, the first time (fixed-tool-list.ts).
+  { name: "kernel__call_tool", input: { name: "kernel__list_skills", arguments: { limit: 20 } } },
   { name: "finalize", input: PAYLOAD },
 ]
 const ORIG_KEY = process.env.LIAISON_ANTHROPIC_API_KEY

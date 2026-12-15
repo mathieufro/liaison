@@ -42,11 +42,14 @@ type ToolCall = { name: string; input: unknown }
 type ChatMessage = { role: string; content?: unknown }
 type Body = { messages: ChatMessage[]; tools?: Array<{ function: { name: string } }> }
 
-/** A turn that loads `tool`, calls it through the stable entry, then answers. */
+/**
+ * A turn that loads `tool`, calls it through the stable entry with an argument (an empty call to a
+ * tool that takes some is answered, not run, the first time: fixed-tool-list.ts), then answers.
+ */
 function loadAndCall(tool: string): ToolCall[] {
   return [
     { name: "kernel__tool_search", input: { query: `select:${tool}` } },
-    { name: "kernel__call_tool", input: { name: tool, arguments: {} } },
+    { name: "kernel__call_tool", input: { name: tool, arguments: { limit: 20 } } },
   ]
 }
 
