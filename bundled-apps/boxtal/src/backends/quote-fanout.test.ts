@@ -1,0 +1,179 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+//
+// `quote` fans out over every ready backend: offers are concatenated in registry order, the org
+// offer policies (carrier allowlist, pickup-point exclusion) run once over the merged list, a
+// backend failure the backend classifies is dropped when another backend answered, and when
+// every backend failed the first classified error is returned. An unclassified throw propagates.
+import { afterEach, describe, expect, it } from "bun:test"
+import type { BoxtalToolCtx } from "../ctx"
+import { quote } from "../shipment"
+import { createMockDb } from "../test-db"
+import { resetBackendsForTest, setBackendsForTest } from "./index"
+import type {
+  BackendId,
+  CarrierBackend,
+  CarrierOp,
+  NeutralCarrierError,
+  NeutralOffer,
+  QuoteRequest,
+} from "./types"
+
+afterEach(() => resetBackendsForTest())
+
+function offer(code: string, carrier: string, carrierCode: string, price: number): NeutralOffer {
+  return {
+    offer_code: code,
+    carrier,
+    carrier_code: carrierCode,
+    service: "Standard",
+    service_code: "Standard",
+    price_ht: price,
+    price_ttc: price * 1.2,
+    currency: "EUR",
+    collection_date: "2026-12-16",
+    delivery_date: "2026-12-18",
+    insurance_ht: null,
+    needs_relay_point: false,
+    collection_type: "COMPANY",
+    pickup_at_sender: true,
+  }
+}
+
+class FakeCarrierFailure extends Error {}
+
+function unused(name: string): never {
+  throw new Error(`fake backend: ${name} not expected`)
+}
+
+/** A backend whose quote answers `answer` (offers, or a throw), classifying FakeCarrierFailure. */
+function fakeBackend(
+  id: BackendId,
+  answer: NeutralOffer[] | Error,
+  calls: QuoteRequest[] = [],
+): CarrierBackend {
+  return {
+    id,
+    sellerLabel: id,
+    connection: id,
+    capabilities: {
+      asyncLabel: false,
+      pushTracking: false,
+      cancel: false,
+      pickup: false,
+      paperlessTrade: false,
+      ddp: false,
+      insurance: false,
+      returns: false,
+    },
+    ready: async () => ({ ok: true, value: undefined }),
+    quote: async (_ctx, req) => {
+      calls.push(req)
+      if (answer instanceof Error) throw answer
+      return answer
+    },
+    create: async () => unused("create"),
+    getShipment: async () => unused("getShipment"),
+    trackMany: async () => unused("trackMany"),
+    listDocuments: async () => unused("listDocuments"),
+    fetchDocument: async () => unused("fetchDocument"),
+    cancel: async () => unused("cancel"),
+    classifyError(err: unknown, op: CarrierOp): NeutralCarrierError | null {
+      if (op !== "quote" || !(err instanceof FakeCarrierFailure)) return null
+      return { kind: "validation", code: `${id}_refused`, message: err.message }
+    },
+    carrierFamilyOf: () => null,
+    labelFormats: () => ["A4"],
+  }
+}
+
+const INPUT: QuoteRequest = {
+  from: { country: "FR", postalCode: "75001", city: "Paris", type: "entreprise" },
+  to: { country: "DE", postalCode: "10117", city: "Berlin", type: "particulier" },
+  parcels: [{ weight: 1, length: 20, width: 20, height: 10 }],
+  content_code: "50110",
+}
+
+function makeCtx(allowlist?: string[]) {
+  const reads: string[] = []
+  const db = createMockDb({
+    seed: allowlist
+      ? { app_config: [{ id: "cfg-a", key: "carrier_allowlist", value: allowlist }] }
+      : {},
+  })
+  const findMany = db.findMany.bind(db)
+  db.findMany = async (entity, opts) => {
+    const where = opts?.where as { key?: unknown } | undefined
+    reads.push(`${entity}:${String(where?.key ?? "")}`)
+    return findMany(entity, opts)
+  }
+  const ctx: BoxtalToolCtx = {
+    orgId: "org-1",
+    db,
+    fetch: async () => {
+      throw new Error("no upstream call expected")
+    },
+    connections: {},
+    config: { get: async () => null, has: async () => false },
+    executeTool: async () => ({ status: "completed", result: null }),
+  }
+  return { ctx, reads }
+}
+
+describe("quote fans out over the ready backends", () => {
+  it("two fake backends: offers concatenated, filters applied once", async () => {
+    const aCalls: QuoteRequest[] = []
+    const bCalls: QuoteRequest[] = []
+    setBackendsForTest([
+      fakeBackend(
+        "boxtal",
+        [offer("UPSE-Standard", "UPS", "UPSE", 10), offer("MONR-Relay", "Mondial", "MONR", 4)],
+        aCalls,
+      ),
+      fakeBackend("dhl_express", [offer("DHLE-Express", "DHL Express", "DHLE", 30)], bCalls),
+    ])
+    const { ctx, reads } = makeCtx(["ups", "dhl"])
+    const res = await quote(ctx, INPUT)
+    expect(res.error).toBeUndefined()
+    // Registry order, no re-sort, the non-allowlisted offer dropped by the one filter pass.
+    expect(res.offers.map((o) => o.offer_code)).toEqual(["UPSE-Standard", "DHLE-Express"])
+    // Each backend saw the same routed request; the policies were read once for the merged list.
+    expect(aCalls).toHaveLength(1)
+    expect(bCalls).toEqual(aCalls)
+    expect(reads.filter((r) => r === "app_config:carrier_allowlist")).toHaveLength(1)
+    // No backend key is added to an offer (A6).
+    expect(res.offers.every((o) => !("backend" in o))).toBe(true)
+  })
+
+  it("one fake fails with a classified error, the other's offers returned without error", async () => {
+    setBackendsForTest([
+      fakeBackend("boxtal", new FakeCarrierFailure("route refused")),
+      fakeBackend("dhl_express", [offer("DHLE-Express", "DHL Express", "DHLE", 30)]),
+    ])
+    const { ctx } = makeCtx()
+    const res = await quote(ctx, INPUT)
+    expect(res.error).toBeUndefined()
+    expect(res.offers.map((o) => o.offer_code)).toEqual(["DHLE-Express"])
+  })
+
+  it("both fail: the first error is returned", async () => {
+    setBackendsForTest([
+      fakeBackend("boxtal", new FakeCarrierFailure("first refusal")),
+      fakeBackend("dhl_express", new FakeCarrierFailure("second refusal")),
+    ])
+    const { ctx } = makeCtx()
+    const res = await quote(ctx, INPUT)
+    expect(res).toEqual({
+      offers: [],
+      error: { code: "boxtal_refused", message: "first refusal" },
+    })
+  })
+
+  it("an unclassified throw propagates", async () => {
+    setBackendsForTest([
+      fakeBackend("boxtal", [offer("UPSE-Standard", "UPS", "UPSE", 10)]),
+      fakeBackend("dhl_express", new TypeError("socket hang up")),
+    ])
+    const { ctx } = makeCtx()
+    await expect(quote(ctx, INPUT)).rejects.toThrow("socket hang up")
+  })
+})

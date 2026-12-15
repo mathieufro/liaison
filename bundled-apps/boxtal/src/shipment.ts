@@ -34,6 +34,8 @@ import {
   type VerifiedAddress,
 } from "./address-check"
 import { cotationErrorCode, summarizeBoxtalError } from "./backends/boxtal/errors"
+import { backendsFor } from "./backends/index"
+import type { CarrierBackend, NeutralOffer, QuoteParty, QuoteRequest } from "./backends/types"
 import { filterOffersByAllowlist, filterOffersByPickupPoint } from "./carriers"
 import { countryIsoFromName, namesCountry } from "./country-names"
 import type { BoxtalToolCtx, CrossAppEnvelope } from "./ctx"
@@ -60,7 +62,6 @@ import {
   saveDraftOverride,
 } from "./draft-store"
 import { DECLARED_CURRENCY, deriveShopifyOrderRate, type FxConversion } from "./fx"
-import type { CotationInput, CotationParty, Offer } from "./lib/boxtal-v1-client"
 import {
   type BoxtalAddress,
   BoxtalApiError,
@@ -279,7 +280,7 @@ export function deriveShortCode(description: string): string {
 // — quote (free read) —
 
 export interface QuoteResult {
-  offers: Offer[]
+  offers: NeutralOffer[]
   /** Present when the v1 cotation API returned a typed `<error>` (e.g. an
    *  invalid postal code) — carries the verbatim Boxtal message so the UI/agent
    *  can surface the real reason rather than a generic tool failure. */
@@ -287,7 +288,7 @@ export interface QuoteResult {
 }
 
 /** An offer enriched with a normalized, opt-in insurance cost. */
-export interface OfferWithInsurance extends Offer {
+export interface OfferWithInsurance extends NeutralOffer {
   /** Insurance cost (excl. tax) when `insurance_value` was requested; `null`
    *  otherwise. Insurance is OPT-IN — we never silently insure by default. */
   insurancePriceExclTax: number | null
@@ -302,7 +303,7 @@ export interface OfferWithInsurance extends Offer {
  * never applied by default (a money boundary).
  */
 export function buildOfferWithInsurance(
-  offer: Offer,
+  offer: NeutralOffer,
   opts: { insurance_value?: number | null },
 ): OfferWithInsurance {
   const wantsInsurance =
@@ -337,8 +338,8 @@ function cotationPartyType(
  * enrich `from` from the persisted sender address. The recipient (`to`) is per-shipment
  * and stays the caller's; a missing `to.type` defaults to a consumer ("particulier").
  */
-async function enrichCotation(ctx: ShipmentCtx, input: CotationInput): Promise<CotationInput> {
-  let from = input.from as Partial<CotationParty> | undefined
+async function enrichCotation(ctx: ShipmentCtx, input: QuoteRequest): Promise<QuoteRequest> {
+  let from = input.from as Partial<QuoteParty> | undefined
   if (!from || !String(from.country ?? "").trim()) {
     const sender = await loadSenderParty(ctx)
     if (sender) {
@@ -350,7 +351,7 @@ async function enrichCotation(ctx: ShipmentCtx, input: CotationInput): Promise<C
       }
     }
   }
-  const to = (input.to ?? {}) as Partial<CotationParty>
+  const to = (input.to ?? {}) as Partial<QuoteParty>
   return {
     ...input,
     from: {
@@ -379,7 +380,7 @@ async function enrichCotation(ctx: ShipmentCtx, input: CotationInput): Promise<C
  * quote back to a domestic route (a wrong, often non-shippable carrier set for an
  * export). The caller's explicit fields always win; only ABSENT fields are filled.
  */
-async function enrichFromDraft(ctx: ShipmentCtx, input: CotationInput): Promise<CotationInput> {
+async function enrichFromDraft(ctx: ShipmentCtx, input: QuoteRequest): Promise<QuoteRequest> {
   if (!input.draft_id) return input
   // A quote prices the route (country, postal code, city), which the invoice's address gives;
   // the order's ship-to (the phone a label buy needs) is not read for it.
@@ -392,8 +393,8 @@ async function enrichFromDraft(ctx: ShipmentCtx, input: CotationInput): Promise<
     ...(batch ? { lines: batch } : {}),
   })
   const addr = draft.recipient_address
-  const to = (input.to ?? {}) as Partial<CotationParty>
-  const filledTo: CotationParty = {
+  const to = (input.to ?? {}) as Partial<QuoteParty>
+  const filledTo: QuoteParty = {
     country:
       String(to.country ?? "").trim() || addr?.countryIsoCode || draft.recipient_country || "",
     postalCode: String(to.postalCode ?? "").trim() || addr?.postalCode || "",
@@ -426,12 +427,10 @@ async function enrichFromDraft(ctx: ShipmentCtx, input: CotationInput): Promise<
 /** Expand `{quantity: N, ...dims}` parcel entries into N identical parcels (cap
  *  20 total) — the natural way a model expresses "5 cartons of 19 kg". Without
  *  this the quantity field was silently ignored and the quote priced ONE parcel. */
-export function expandParcelQuantities(
-  parcels: CotationInput["parcels"],
-): CotationInput["parcels"] {
+export function expandParcelQuantities(parcels: QuoteRequest["parcels"]): QuoteRequest["parcels"] {
   if (!parcels) return parcels
   const MAX_PARCELS = 20
-  const out: NonNullable<CotationInput["parcels"]> = []
+  const out: NonNullable<QuoteRequest["parcels"]> = []
   for (const p of parcels) {
     const { quantity, ...dims } = p as { quantity?: unknown } & (typeof parcels)[number]
     const n =
@@ -461,10 +460,10 @@ async function defaultContentCode(ctx: ShipmentCtx): Promise<string | null> {
   return best ? contentCategoryNumeric(best) : null
 }
 
-export async function quote(ctx: ShipmentCtx, input: CotationInput): Promise<QuoteResult> {
-  const client = await getClientOrError(ctx)
-  if ("error" in client) {
-    return { offers: [], error: client.error }
+export async function quote(ctx: ShipmentCtx, input: QuoteRequest): Promise<QuoteResult> {
+  const ready = await backendsFor(ctx)
+  if (!ready.ok) {
+    return { offers: [], error: ready.error }
   }
   const fromDraft = await enrichFromDraft(ctx, input)
   fromDraft.parcels = expandParcelQuantities(fromDraft.parcels)
@@ -488,39 +487,61 @@ export async function quote(ctx: ShipmentCtx, input: CotationInput): Promise<Quo
   // "particulier", the org "entreprise"). Parcels/content/value are the same
   // goods travelling back and stay untouched.
   const routed = input.is_return ? { ...enriched, from: enriched.to, to: enriched.from } : enriched
-  try {
-    const offers = await client.v1.quote(routed)
-    // Two org offer policies applied at THIS single chokepoint so they cover the
-    // quote tool, quote_batch, the prep-dashboard cheapest, AND create_shipment's
-    // execution/stage-time offer_code re-validation — a policy-excluded offer can be
-    // neither surfaced nor shipped:
-    //   1. Carrier allowlist: when set, only allowed carriers survive (empty =
-    //      pass-through). See filterOffersByAllowlist. `ignore_allowlist:true`
-    //      bypasses it for THIS quote only (ad-hoc "what else is out there" market
-    //      look) by treating the allowlist as empty. The allowlist is an advisory
-    //      GUIDELINE, not a hard gate: create_shipment's pre-buy re-quotes set
-    //      ignore_allowlist so a gated, human-approved buy is never refused merely
-    //      for shipping a non-allowlisted carrier (the approval is the guardrail).
-    //   2. Pickup-point exclusion (default ON): relay / access-point delivery
-    //      services are dropped so a door-to-door order is never quoted at a relay
-    //      cheapest. `include_pickup_point:true` bypasses it for this call (the
-    //      "customer wants a relay" case); the policy off is also pass-through.
-    const allow = input.ignore_allowlist === true ? [] : await loadCarrierAllowlist(ctx)
-    const excludePickup =
-      (await loadExcludePickupPointServices(ctx)) && input.include_pickup_point !== true
-    const allowed = filterOffersByAllowlist(offers, allow)
-    return { offers: filterOffersByPickupPoint(allowed, excludePickup) }
-  } catch (err) {
-    // The v1 cotation `<error>` path throws a BoxtalApiError carrying the
-    // verbatim French `<message>`. Surface it as a typed failure (empty offers
-    // + the message) instead of letting it bubble into the kernel's generic
-    // `tool_error` wrapper, which drops the message (spec §C.2 failure modes).
-    if (err instanceof BoxtalApiError) {
-      return { offers: [], error: { code: cotationErrorCode(err), message: err.message } }
+  // Every ready backend prices the same routed request; the answers are concatenated in registry
+  // order (no re-sort). A failure the backend recognises as its own answer (`classifyError`) is
+  // dropped when another backend priced the route, and returned when every backend failed. The v1
+  // cotation `<error>` path throws a BoxtalApiError carrying the verbatim French `<message>`:
+  // surfaced as a typed failure (empty offers + the message) instead of bubbling into the kernel's
+  // generic `tool_error` wrapper, which drops the message (spec §C.2 failure modes). Anything a
+  // backend does not recognise propagates unchanged.
+  const answers = await Promise.all(
+    ready.value.map((backend) =>
+      backend.quote(ctx, routed).then(
+        (offers): QuoteAnswer => ({ ok: true, offers }),
+        (err: unknown): QuoteAnswer => ({ ok: false, err, backend }),
+      ),
+    ),
+  )
+  const offers: NeutralOffer[] = []
+  let firstError: { code: string; message: string } | null = null
+  let priced = false
+  for (const answer of answers) {
+    if (answer.ok) {
+      priced = true
+      offers.push(...answer.offers)
+      continue
     }
-    throw err
+    const classified = answer.backend.classifyError(answer.err, "quote")
+    if (!classified) throw answer.err
+    firstError ??= { code: classified.code, message: classified.message }
   }
+  if (!priced && firstError) return { offers: [], error: firstError }
+  // Two org offer policies applied at THIS single chokepoint so they cover the
+  // quote tool, quote_batch, the prep-dashboard cheapest, AND create_shipment's
+  // execution/stage-time offer_code re-validation — a policy-excluded offer can be
+  // neither surfaced nor shipped:
+  //   1. Carrier allowlist: when set, only allowed carriers survive (empty =
+  //      pass-through). See filterOffersByAllowlist. `ignore_allowlist:true`
+  //      bypasses it for THIS quote only (ad-hoc "what else is out there" market
+  //      look) by treating the allowlist as empty. The allowlist is an advisory
+  //      GUIDELINE, not a hard gate: create_shipment's pre-buy re-quotes set
+  //      ignore_allowlist so a gated, human-approved buy is never refused merely
+  //      for shipping a non-allowlisted carrier (the approval is the guardrail).
+  //   2. Pickup-point exclusion (default ON): relay / access-point delivery
+  //      services are dropped so a door-to-door order is never quoted at a relay
+  //      cheapest. `include_pickup_point:true` bypasses it for this call (the
+  //      "customer wants a relay" case); the policy off is also pass-through.
+  const allow = input.ignore_allowlist === true ? [] : await loadCarrierAllowlist(ctx)
+  const excludePickup =
+    (await loadExcludePickupPointServices(ctx)) && input.include_pickup_point !== true
+  const allowed = filterOffersByAllowlist(offers, allow)
+  return { offers: filterOffersByPickupPoint(allowed, excludePickup) }
 }
+
+/** One backend's quote answer: its offers, or the error it threw (classified by the caller). */
+type QuoteAnswer =
+  | { ok: true; offers: NeutralOffer[] }
+  | { ok: false; err: unknown; backend: CarrierBackend }
 
 // — draft —
 
