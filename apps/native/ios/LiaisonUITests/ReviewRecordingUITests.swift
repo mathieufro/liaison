@@ -428,9 +428,10 @@ final class ReviewRecordingUITests: XCTestCase {
         pause(10)
         // The controls fade after a few seconds on a live call; a tap on the stage brings them back.
         let leave = element("call.leave")
-        if !(leave.exists && leave.isHittable) {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).tap()
-            pause(1)
+        // The middle of the screen can be a card that takes the tap: try the tile, then the empty stage.
+        for dy in [0.6, 0.85, 0.3] where !(leave.exists && leave.isHittable) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: dy)).tap()
+            pause(1.2)
         }
         try tap("call.leave")
         pause(4)
