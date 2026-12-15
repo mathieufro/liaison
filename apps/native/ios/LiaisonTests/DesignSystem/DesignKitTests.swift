@@ -101,6 +101,22 @@ final class DesignKitTests: XCTestCase {
         }
     }
 
+    /// Typed text takes the box's full width above the actions, not a strip between them; an
+    /// empty composer stays one row.
+    func testTypedTextGetsTheFullWidthAndAnEmptyComposerStaysOneRow() throws {
+        let config = RenderConfig(typeSize: .large, scheme: .light)
+        let typed = try XCTUnwrap(RenderHarness.render(
+            ComposerBar(text: .constant("Thanks Jonas, the replacement ships Monday"), id: "t.composer",
+                        canSend: true, onAttach: {}, onSend: {}), config: config))
+        let field = try XCTUnwrap(typed.frames["t.composer.field"])
+        XCTAssertGreaterThan(field.width, RenderHarness.width - 60, "typed text is squeezed between the buttons: \(field)")
+        let empty = try XCTUnwrap(RenderHarness.render(
+            ComposerBar(text: .constant(""), id: "t.composer", canSend: false, onAttach: {}, onSend: {}), config: config))
+        let emptyField = try XCTUnwrap(empty.frames["t.composer.field"])
+        XCTAssertLessThan(emptyField.width, RenderHarness.width - 60, "an empty composer keeps its buttons beside the field")
+        XCTAssertLessThan(empty.size.height, typed.size.height, "an empty composer is one row")
+    }
+
     func testEveryComponentRendersWithoutClippingAtDefaultAndAX5InLightAndDark() throws {
         for sample in Self.samples {
             for config in RenderConfig.all {

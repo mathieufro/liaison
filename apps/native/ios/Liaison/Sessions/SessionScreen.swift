@@ -600,7 +600,7 @@ private struct SessionComposerBar: View {
             if let assist, assist.dictation.state != .idle {
                 RecorderLine(assist: assist, size: control)
             } else {
-                ComposerBox(id: "session-composer-box") {
+                ComposerBox(id: "session-composer-box", stacked: !model.draft.isEmpty) {
                     Color.clear.frame(width: 8, height: 1)
                 } field: {
                     field
