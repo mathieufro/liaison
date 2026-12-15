@@ -2,8 +2,22 @@
 package sh.liaison.mobile.onboarding
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -12,9 +26,18 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.ImeAction
 import kotlinx.coroutines.delay
 import sh.liaison.mobile.R
@@ -30,7 +53,6 @@ import sh.liaison.mobile.ui.Field
 import sh.liaison.mobile.ui.FieldKind
 import sh.liaison.mobile.ui.PageScaffold
 import sh.liaison.mobile.ui.PageTitle
-import sh.liaison.mobile.ui.QuietAction
 import sh.liaison.mobile.ui.signInErrorText
 
 /**
@@ -119,6 +141,67 @@ fun OnboardingHost(flow: SignInFlow, onExit: (() -> Unit)? = null) {
     }
 }
 
+/**
+ * The app's icon over the screen's centred title: the first thing App Review sees
+ * (d35 #22). The tile is the launcher icon's own layers (background colour, the mark),
+ * so it stays the icon whatever the launcher's mask; decorative, the title says it.
+ */
+@Composable
+private fun BrandHeader(title: String) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(BRAND_TILE)
+                .clip(RoundedCornerShape(BRAND_TILE * 0.225f))
+                .background(colorResource(R.color.ic_launcher_background))
+                .testTag(AppTags.BRAND_MARK),
+            contentAlignment = Alignment.Center,
+        ) {
+            // The adaptive foreground is drawn on 108 units of which the middle 72 show.
+            Image(
+                painter = painterResource(R.drawable.ic_launcher_foreground),
+                contentDescription = null,
+                modifier = Modifier.requiredSize(BRAND_TILE * 1.5f),
+            )
+        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().semantics { heading() },
+        )
+    }
+}
+
+private val BRAND_TILE = 64.dp
+
+/** The screen's one filled action, across the column's width. */
+@Composable
+private fun WidePrimary(text: String, onClick: () -> Unit, enabled: Boolean = true, testTag: String) {
+    PrimaryButton(text, onClick, modifier = Modifier.fillMaxWidth(), enabled = enabled, testTag = testTag)
+}
+
+/**
+ * The other ways in, under the primary: centred, small and in the secondary colour so the
+ * primary leads; still a full 48 dp touch target, and the text wraps at any font size.
+ */
+@Composable
+private fun QuietAction(text: String, onClick: () -> Unit, testTag: String, enabled: Boolean = true) {
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(testTag),
+    ) {
+        Text(text, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+    }
+}
+
 /** The first screen (S12): Liaison Cloud, email first. */
 @Composable
 fun CloudEmailScreen(
@@ -134,7 +217,7 @@ fun CloudEmailScreen(
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     PageScaffold(onBack = onBack, testTag = AppTags.CLOUD_EMAIL) {
-        PageTitle(stringResource(R.string.native_onboarding_cloudPrompt))
+        BrandHeader(stringResource(R.string.native_onboarding_cloudPrompt))
         Field(
             value = email,
             onValueChange = { email = it },
@@ -146,14 +229,18 @@ fun CloudEmailScreen(
             onImeAction = { onContinue(email) },
             enabled = !busy,
         )
-        PrimaryButton(stringResource(R.string.native_onboarding_cloudAction), { onContinue(email) }, enabled = !busy, testTag = AppTags.CLOUD_CONTINUE)
-        // The password alternate, one tap away (S12).
-        QuietAction(stringResource(R.string.kernel_auth_signInWithPassword), { onPassword(email) }, AppTags.CLOUD_USE_PASSWORD)
-        HorizontalDivider()
-        // Kept visible (and first) when Cloud does not answer: the self-hosted path still works.
-        QuietAction(stringResource(R.string.native_onboarding_cloudSelfHosted), onSelfHosted, AppTags.USE_SELF_HOSTED)
-        if (offersCreate && !cloudUnreachable) {
-            QuietAction(stringResource(R.string.native_signIn_createWorkspace), onCreate, AppTags.CREATE_WORKSPACE, enabled = !busy)
+        WidePrimary(stringResource(R.string.native_onboarding_cloudAction), { onContinue(email) }, enabled = !busy, testTag = AppTags.CLOUD_CONTINUE)
+        // The other ways in sit together under the primary, each a full touch target with no
+        // gap between them (the secondary links of Claude's sign-in).
+        Column {
+            // The password alternate, one tap away (S12).
+            QuietAction(stringResource(R.string.kernel_auth_signInWithPassword), { onPassword(email) }, AppTags.CLOUD_USE_PASSWORD)
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            // Kept visible (and first) when Cloud does not answer: the self-hosted path still works.
+            QuietAction(stringResource(R.string.native_onboarding_cloudSelfHosted), onSelfHosted, AppTags.USE_SELF_HOSTED)
+            if (offersCreate && !cloudUnreachable) {
+                QuietAction(stringResource(R.string.native_signIn_createWorkspace), onCreate, AppTags.CREATE_WORKSPACE, enabled = !busy)
+            }
         }
     }
 }
@@ -193,7 +280,7 @@ fun CodeScreen(
             onImeAction = { onVerify(code) },
             enabled = !busy,
         )
-        PrimaryButton(stringResource(R.string.kernel_auth_verifyCode), { onVerify(code) }, enabled = !busy && code.isNotBlank(), testTag = AppTags.VERIFY_CODE)
+        WidePrimary(stringResource(R.string.kernel_auth_verifyCode), { onVerify(code) }, enabled = !busy && code.isNotBlank(), testTag = AppTags.VERIFY_CODE)
         if (onResend != null) {
             val label = if (wait > 0) stringResource(R.string.kernel_auth_resendCodeIn, wait.toString()) else stringResource(R.string.kernel_auth_resendCode)
             QuietAction(label, {
@@ -244,7 +331,7 @@ fun SelfHostedScreen(
 ) {
     var address by rememberSaveable { mutableStateOf("") }
     PageScaffold(onBack = onBack, testTag = AppTags.SELF_HOSTED) {
-        PageTitle(stringResource(R.string.native_onboarding_addressPrompt))
+        BrandHeader(stringResource(R.string.native_onboarding_addressPrompt))
         Field(
             value = address,
             onValueChange = { address = it },
@@ -257,7 +344,7 @@ fun SelfHostedScreen(
             enabled = !busy,
         )
         BodyText(stringResource(R.string.native_onboarding_addressHelper))
-        PrimaryButton(stringResource(R.string.native_onboarding_connectAction), { onConnect(address) }, enabled = !busy, testTag = AppTags.CONNECT)
+        WidePrimary(stringResource(R.string.native_onboarding_connectAction), { onConnect(address) }, enabled = !busy, testTag = AppTags.CONNECT)
         QuietAction(stringResource(R.string.native_onboarding_useCloud), onUseCloud, AppTags.USE_CLOUD)
     }
 }
@@ -286,7 +373,7 @@ fun ServerEmailScreen(
             onImeAction = { onContinue(email) },
             enabled = !busy,
         )
-        PrimaryButton(stringResource(R.string.kernel_auth_continueWithEmail), { onContinue(email) }, enabled = !busy, testTag = AppTags.CONTINUE_WITH_EMAIL)
+        WidePrimary(stringResource(R.string.kernel_auth_continueWithEmail), { onContinue(email) }, enabled = !busy, testTag = AppTags.CONTINUE_WITH_EMAIL)
         QuietAction(stringResource(R.string.kernel_auth_signInWithPassword), { onPassword(email) }, AppTags.USE_PASSWORD)
     }
 }
@@ -325,7 +412,7 @@ fun PasswordScreen(
             onImeAction = { onSignIn(email, password) },
             enabled = !busy,
         )
-        PrimaryButton(stringResource(R.string.kernel_auth_signIn), { onSignIn(email, password) }, enabled = !busy && password.isNotEmpty(), testTag = AppTags.SIGN_IN)
+        WidePrimary(stringResource(R.string.kernel_auth_signIn), { onSignIn(email, password) }, enabled = !busy && password.isNotEmpty(), testTag = AppTags.SIGN_IN)
         QuietAction(stringResource(R.string.kernel_auth_signInWithEmailCode), onUseCode, AppTags.USE_CODE)
         if (onForgot != null) QuietAction(stringResource(R.string.kernel_auth_forgotPassword), { onForgot(email) }, AppTags.FORGOT_PASSWORD)
     }
@@ -351,7 +438,7 @@ fun JoinScreen(host: String, valid: Boolean?, error: String?, busy: Boolean, onB
                     onImeAction = { onJoin(name) },
                     enabled = !busy && valid == true,
                 )
-                PrimaryButton(stringResource(R.string.kernel_auth_createAccount), { onJoin(name) }, enabled = !busy && valid == true && name.isNotBlank(), testTag = AppTags.JOIN_SUBMIT)
+                WidePrimary(stringResource(R.string.kernel_auth_createAccount), { onJoin(name) }, enabled = !busy && valid == true && name.isNotBlank(), testTag = AppTags.JOIN_SUBMIT)
             }
         }
     }
@@ -373,7 +460,7 @@ fun ResetRequestScreen(initialEmail: String, error: String?, busy: Boolean, onBa
             onImeAction = { onSend(email) },
             enabled = !busy,
         )
-        PrimaryButton(stringResource(R.string.kernel_auth_sendResetLink), { onSend(email) }, enabled = !busy && email.isNotBlank(), testTag = AppTags.RESET_SEND)
+        WidePrimary(stringResource(R.string.kernel_auth_sendResetLink), { onSend(email) }, enabled = !busy && email.isNotBlank(), testTag = AppTags.RESET_SEND)
     }
 }
 
@@ -394,7 +481,7 @@ fun ResetLinkScreen(error: String?, busy: Boolean, onBack: (() -> Unit)?, onCont
             onImeAction = { onContinue(link) },
             enabled = !busy,
         )
-        PrimaryButton(stringResource(R.string.kernel_common_continue), { onContinue(link) }, enabled = !busy && link.isNotBlank(), testTag = AppTags.RESET_LINK_CONTINUE)
+        WidePrimary(stringResource(R.string.kernel_common_continue), { onContinue(link) }, enabled = !busy && link.isNotBlank(), testTag = AppTags.RESET_LINK_CONTINUE)
     }
 }
 
@@ -416,7 +503,7 @@ fun ResetConfirmScreen(error: String?, busy: Boolean, onBack: (() -> Unit)?, onS
             onImeAction = { onSave(password, again) },
             enabled = !busy,
         )
-        PrimaryButton(stringResource(R.string.kernel_resetPassword), { onSave(password, again) }, enabled = !busy && password.isNotEmpty() && again.isNotEmpty(), testTag = AppTags.RESET_SAVE)
+        WidePrimary(stringResource(R.string.kernel_resetPassword), { onSave(password, again) }, enabled = !busy && password.isNotEmpty() && again.isNotEmpty(), testTag = AppTags.RESET_SAVE)
     }
 }
 
@@ -426,7 +513,7 @@ fun ResetDoneScreen(onBack: (() -> Unit)?, onSignIn: () -> Unit) {
     PageScaffold(onBack = onBack, testTag = AppTags.RESET_DONE) {
         PageTitle(stringResource(R.string.kernel_resetPassword))
         BodyText(stringResource(R.string.kernel_passwordResetDone))
-        PrimaryButton(stringResource(R.string.kernel_auth_signIn), onSignIn, testTag = AppTags.RESET_SIGN_IN)
+        WidePrimary(stringResource(R.string.kernel_auth_signIn), onSignIn, testTag = AppTags.RESET_SIGN_IN)
     }
 }
 
@@ -473,7 +560,7 @@ fun CloudPasswordScreen(
             onImeAction = { onSignIn(workspace, email, password) },
             enabled = !busy,
         )
-        PrimaryButton(
+        WidePrimary(
             stringResource(R.string.kernel_auth_signIn),
             { onSignIn(workspace, email, password) },
             enabled = !busy && password.isNotEmpty() && workspace.isNotBlank(),
@@ -505,7 +592,7 @@ fun TotpScreen(
             onImeAction = { onVerify(code) },
             enabled = !busy,
         )
-        PrimaryButton(stringResource(R.string.kernel_auth_verify), { onVerify(code) }, enabled = !busy && code.isNotBlank(), testTag = AppTags.TOTP_VERIFY)
+        WidePrimary(stringResource(R.string.kernel_auth_verify), { onVerify(code) }, enabled = !busy && code.isNotBlank(), testTag = AppTags.TOTP_VERIFY)
         val toggle = if (recovery) R.string.kernel_auth_useAuthenticatorCode else R.string.kernel_auth_useRecoveryCode
         QuietAction(stringResource(toggle), onToggle, AppTags.TOTP_TOGGLE)
     }
@@ -526,7 +613,7 @@ fun ConfirmSignInScreen(
         BodyText(stringResource(R.string.kernel_auth_magicLinkConfirmAccount, accountEmail))
         BodyText(stringResource(R.string.kernel_auth_magicLinkConfirmHint))
         if (error != null) BodyText(error)
-        PrimaryButton(stringResource(R.string.kernel_auth_magicLinkContinue), onContinue, enabled = !busy, testTag = AppTags.CONFIRM_CONTINUE)
+        WidePrimary(stringResource(R.string.kernel_auth_magicLinkContinue), onContinue, enabled = !busy, testTag = AppTags.CONFIRM_CONTINUE)
     }
 }
 
@@ -557,7 +644,7 @@ fun SignupScreen(
             onImeAction = { onContinue(company, name, email) },
             enabled = !busy,
         )
-        PrimaryButton(stringResource(R.string.native_onboarding_cloudAction), { onContinue(company, name, email) }, enabled = !busy, testTag = AppTags.SIGNUP_CONTINUE)
+        WidePrimary(stringResource(R.string.native_onboarding_cloudAction), { onContinue(company, name, email) }, enabled = !busy, testTag = AppTags.SIGNUP_CONTINUE)
     }
 }
 
@@ -584,13 +671,13 @@ fun SignupWaitingScreen(
             expired -> {
                 PageTitle(stringResource(R.string.native_signup_expiredTitle))
                 BodyText(stringResource(R.string.native_signup_expiredBody))
-                PrimaryButton(stringResource(R.string.native_signup_startAgain), onStartAgain, testTag = AppTags.SIGNUP_AGAIN)
+                WidePrimary(stringResource(R.string.native_signup_startAgain), onStartAgain, testTag = AppTags.SIGNUP_AGAIN)
             }
             activated -> {
                 PageTitle(stringResource(R.string.native_signup_activatedTitle))
                 BodyText(stringResource(R.string.native_signup_activatedBody, email))
                 if (error != null) BodyText(error)
-                PrimaryButton(stringResource(R.string.kernel_auth_signIn), onSignIn, enabled = !busy, testTag = AppTags.SIGNUP_SIGN_IN)
+                WidePrimary(stringResource(R.string.kernel_auth_signIn), onSignIn, enabled = !busy, testTag = AppTags.SIGNUP_SIGN_IN)
             }
             else -> {
                 PageTitle(stringResource(R.string.native_signup_waitingTitle))

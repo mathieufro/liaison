@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -43,9 +44,9 @@ class OnboardingUiTest {
 
         compose.onNodeWithTag(AppTags.CLOUD_EMAIL).assertIsDisplayed()
         compose.onNodeWithText("Sign in to your Liaison Cloud workspace.").assertIsDisplayed()
-        compose.onNodeWithTag(AppTags.CREATE_WORKSPACE).assertIsDisplayed()
+        compose.onNodeWithTag(AppTags.CREATE_WORKSPACE).performScrollTo().assertIsDisplayed()
 
-        compose.onNodeWithTag(AppTags.USE_SELF_HOSTED).performClick()
+        compose.onNodeWithTag(AppTags.USE_SELF_HOSTED).performScrollTo().performClick()
         compose.onNodeWithTag(AppTags.SELF_HOSTED).assertIsDisplayed()
         compose.onNodeWithTag(AppTags.ADDRESS_FIELD).performTextInput("liaison.example.com")
         compose.onNodeWithTag(AppTags.CONNECT).performClick()
@@ -67,7 +68,7 @@ class OnboardingUiTest {
     fun aBadAddressShowsTheCapacitorWording() {
         val flow = world.app.signIn.value!!
         compose.setContent { LiaisonTheme(dynamicColor = false) { OnboardingHost(flow) } }
-        compose.onNodeWithTag(AppTags.USE_SELF_HOSTED).performClick()
+        compose.onNodeWithTag(AppTags.USE_SELF_HOSTED).performScrollTo().performClick()
         compose.onNodeWithTag(AppTags.ADDRESS_FIELD).performTextInput("http://plain.example.com")
         compose.onNodeWithTag(AppTags.CONNECT).performClick()
         compose.onNodeWithText("That is not a valid Liaison URL.").assertIsDisplayed()
@@ -77,7 +78,7 @@ class OnboardingUiTest {
     fun systemBackStepsBackThroughTheFlow() {
         val flow = world.app.signIn.value!!
         compose.setContent { LiaisonTheme(dynamicColor = false) { OnboardingHost(flow) } }
-        compose.onNodeWithTag(AppTags.USE_SELF_HOSTED).performClick()
+        compose.onNodeWithTag(AppTags.USE_SELF_HOSTED).performScrollTo().performClick()
         compose.onNodeWithTag(AppTags.BACK).performClick()
         compose.onNodeWithTag(AppTags.CLOUD_EMAIL).assertIsDisplayed()
     }
