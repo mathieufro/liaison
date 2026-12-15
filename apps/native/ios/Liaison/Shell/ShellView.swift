@@ -50,6 +50,9 @@ struct ShellView: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        // iPad opens on the sidebar, as the system apps do: the floating top bar had no room
+        // for six tabs and folded them behind a chevron. A compact width keeps the bottom bar.
+        .defaultAdaptableTabBarPlacement(.sidebar)
         .environment(\.addOns, model.addOns)
         .sheet(isPresented: $model.bugReportShown) { BugReportSheet(app: model) }
         .modifier(PayloadEditorSheet(desk: model.desk))

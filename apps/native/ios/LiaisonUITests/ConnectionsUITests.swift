@@ -51,7 +51,7 @@ final class ConnectionsUITests: XCTestCase {
     }
 
     private func openYou(_ app: XCUIApplication) {
-        let you = app.tabBars.buttons["You"].exists ? app.tabBars.buttons["You"].firstMatch : app.buttons["You"].firstMatch
+        let you = app.tabItem(.you)
         wait(you)
         you.tap()
         wait(element(app, "you-screen"))

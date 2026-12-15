@@ -20,7 +20,7 @@ final class AccountSettingsUITests: XCTestCase {
     private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
 
     private func tapYou(_ app: XCUIApplication) {
-        (app.tabBars.buttons["You"].exists ? app.tabBars.buttons["You"] : app.buttons["tab-you"].firstMatch).tap()
+        app.openTab(.you)
     }
 
     /// Back to You's menu from one of its screens. On the iPad the menu stays beside the screen
@@ -67,7 +67,7 @@ final class AccountSettingsUITests: XCTestCase {
         XCTAssertTrue(tickets.waitForExistence(timeout: 5))
         tickets.switches.firstMatch.exists ? tickets.switches.firstMatch.tap() : tickets.tap()
         backToYou(app)
-        (app.tabBars.buttons["Work"].exists ? app.tabBars.buttons["Work"] : app.buttons["tab-work"].firstMatch).tap()
+        app.openTab(.work)
         XCTAssertTrue(element(app, "work-contacts").waitForExistence(timeout: 5))
         XCTAssertFalse(element(app, "work-tickets").exists, "a hidden row leaves the Work list")
 

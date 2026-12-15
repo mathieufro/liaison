@@ -23,7 +23,7 @@ final class YouUITests: XCTestCase {
 
     /// Tap 1: the You tab. Tap 2: Security. Tap 3: Delete my account.
     private func openDeletion(_ app: XCUIApplication) {
-        (app.tabBars.buttons["You"].exists ? app.tabBars.buttons["You"] : app.buttons["tab-you"].firstMatch).tap()
+        app.openTab(.you)
         element(app, "settings-security").firstMatch.tap()
         let row = element(app, "security-delete-account").firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
@@ -100,7 +100,7 @@ final class YouUITests: XCTestCase {
 
     func testYouRowsServersAndAbout() {
         let app = launch()
-        (app.tabBars.buttons["You"].exists ? app.tabBars.buttons["You"] : app.buttons["tab-you"].firstMatch).tap()
+        app.openTab(.you)
         XCTAssertTrue(element(app, "you-screen").firstMatch.waitForExistence(timeout: 5))
         attach(app, "you-root")
         element(app, "settings-security").firstMatch.tap()

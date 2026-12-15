@@ -160,6 +160,14 @@ final class NativePerfUITests: XCTestCase {
         }
         if step.hasPrefix("tab:") {
             let tab = String(step.dropFirst(4))
+            // iPad: the tabs are the sidebar's rows.
+            if app.sidebarMaxX != nil, let main = MainTab(rawValue: tab) {
+                let row = app.tabItem(main, timeout: 3)
+                guard row.exists else { return false }
+                tapWhenSettled(row)
+                if main == .search { return element(app, "search-screen").waitForExistence(timeout: 3) }
+                return selected(row)
+            }
             // On Search (iOS 26) the tab bar folds into one button, the tab Search was opened
             // from, beside the field, under the keyboard while the field is focused: a person
             // closes the keyboard (Close), then taps that button to get the tabs back.

@@ -51,7 +51,7 @@ final class AddOnsUITests: XCTestCase {
     }
 
     private func tab(_ app: XCUIApplication, _ id: String) {
-        let button = app.tabBars.buttons[id].exists ? app.tabBars.buttons[id] : element(app, id)
+        let button = MainTab.allCases.first { $0.id == id }.map { app.tabItem($0) } ?? element(app, id)
         wait(button, 15)
         button.tap()
     }

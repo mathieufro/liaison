@@ -36,7 +36,7 @@ final class ProjectsUITests: XCTestCase {
     }
 
     private func openProject(_ app: XCUIApplication) {
-        let work = app.tabBars.buttons["Work"].exists ? app.tabBars.buttons["Work"].firstMatch : app.buttons["Work"].firstMatch
+        let work = app.tabItem(.work)
         XCTAssertTrue(work.waitForExistence(timeout: 10))
         work.tap()
         XCTAssertTrue(element(app, "work-projects").waitForExistence(timeout: 5))

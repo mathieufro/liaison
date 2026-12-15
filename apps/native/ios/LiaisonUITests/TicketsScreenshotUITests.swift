@@ -45,7 +45,7 @@ final class TicketsScreenshotUITests: XCTestCase {
     }
 
     private func openInbox(_ app: XCUIApplication) {
-        let work = app.tabBars.buttons["tab-work"].exists ? app.tabBars.buttons["tab-work"] : element(app, "tab-work")
+        let work = app.tabItem(.work)
         XCTAssertTrue(work.waitForExistence(timeout: 15))
         work.tap()
         let entry = element(app, "work-tickets")

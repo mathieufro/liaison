@@ -22,7 +22,7 @@ final class MailUITests: XCTestCase {
     private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
 
     private func openMail(_ app: XCUIApplication) {
-        let work = app.tabBars.buttons["Work"].exists ? app.tabBars.buttons["Work"].firstMatch : app.buttons["Work"].firstMatch
+        let work = app.tabItem(.work)
         XCTAssertTrue(work.waitForExistence(timeout: 10))
         work.tap()
         XCTAssertTrue(element(app, "work-mail").waitForExistence(timeout: 5))

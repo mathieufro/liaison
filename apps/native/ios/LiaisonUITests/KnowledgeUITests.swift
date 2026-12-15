@@ -47,7 +47,7 @@ final class KnowledgeUITests: XCTestCase {
     }
 
     private func openKnowledge(_ app: XCUIApplication) {
-        let work = app.tabBars.buttons["Work"].exists ? app.tabBars.buttons["Work"].firstMatch : app.buttons["Work"].firstMatch
+        let work = app.tabItem(.work)
         wait(work)
         work.tap()
         reveal(app, "work.row.knowledge")
