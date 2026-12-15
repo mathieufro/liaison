@@ -74,6 +74,7 @@ final class ReviewRecordingUITests: XCTestCase {
         let scenes: [(String, () throws -> Void)] = [
             ("sign-in", { try self.signIn(workspace: workspace, email: email, password: password) }),
             ("home", { try self.homeScene() }),
+            ("notification", { try self.notificationScene() }),
             ("threads", { try self.threadsScene() }),
             ("agent", { try self.agentScene() }),
             ("tickets", { try self.workScene("work-tickets", open: "ticket-") }),
@@ -182,7 +183,8 @@ final class ReviewRecordingUITests: XCTestCase {
         } else {
             usePassword.tap()
             pause(1.5)
-            try type("onboarding-workspace", workspace)
+            // After a sign-out the app remembers the workspace and asks only for email and password.
+            if element("onboarding-workspace").waitForExistence(timeout: 4) { try type("onboarding-workspace", workspace) }
         }
         try type("onboarding-email", email)
         try type("onboarding-password-input", password, secret: true)
@@ -198,6 +200,14 @@ final class ReviewRecordingUITests: XCTestCase {
         try tab("tab-home", "Home")
         _ = element("home-list").waitForExistence(timeout: 20)
         pause(3)
+        // A fresh install offers notifications on Home: accept them, so the next scene can show one.
+        let offer = element("push-offer-allow")
+        if offer.waitForExistence(timeout: 5) {
+            offer.tap()
+            let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons.matching(identifier: "Allow").firstMatch
+            if allow.waitForExistence(timeout: 10) { pause(1.5); allow.tap() }
+            pause(2)
+        }
         scrollSlowly(times: 2)
         // The decision queue: every approval waiting for this person.
         let all = element("home-decisions-all")
@@ -208,6 +218,32 @@ final class ReviewRecordingUITests: XCTestCase {
         }
         scrollSlowly(times: 1, up: false)
         pause(2)
+    }
+
+    /// A real push on the home screen: the app goes to the background, the recorder (run.ts) sends a
+    /// direct message from the second reviewer account when it sees `send push`, and the banner opens it.
+    private func notificationScene() throws {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        XCUIDevice.shared.press(.home)
+        pause(2)
+        mark("push", "send")
+        // The banner is SpringBoard's short-look view; its text is the app's own copy (the extension
+        // may rewrite it), so it is found by the view, with the message text as a fallback.
+        let banner = springboard.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier == 'NotificationShortLookView' OR label CONTAINS[c] %@",
+            env["REVIEW_PUSH_TEXT"] ?? "Kestrel")).firstMatch
+        guard banner.waitForExistence(timeout: 45) else {
+            _ = app.wait(for: .runningForeground, timeout: 1)
+            app.activate()
+            throw Skip("no notification banner within 45 s")
+        }
+        pause(3)
+        banner.tap()
+        guard app.wait(for: .runningForeground, timeout: 15) else { app.activate(); throw Skip("the banner did not open the app") }
+        _ = element("composer.field").waitForExistence(timeout: 15)
+        pause(4)
+        back()
+        pause(1)
     }
 
     private func threadsScene() throws {
@@ -238,13 +274,17 @@ final class ReviewRecordingUITests: XCTestCase {
         guard field.waitForExistence(timeout: 15) else { throw Skip("no composer") }
         pause(2)
         let prompt = env["REVIEW_AGENT_PROMPT"] ?? "Draft a reply to the first urgent ticket"
-        field.tap()
+        focus(field)
         typeLikeAPerson(field, prompt)
         pause(1)
+        // Cards already in the conversation (earlier requests) are not the one this prompt asks for.
+        let denyQuery = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier BEGINSWITH 'approval-' AND identifier ENDSWITH '.deny'"))
+        let earlier = Set(denyQuery.allElementsBoundByIndex.map { $0.identifier })
         try tap("composer.send")
         // The agent works, then asks before it sends anything: its approval card in the conversation.
         let card = app.descendants(matching: .any).matching(
-            NSPredicate(format: "identifier BEGINSWITH 'approval-' AND identifier ENDSWITH '.deny'")).firstMatch
+            NSPredicate(format: "identifier BEGINSWITH 'approval-' AND identifier ENDSWITH '.deny' AND NOT (identifier IN %@)", Array(earlier))).firstMatch
         guard card.waitForExistence(timeout: 150) else { pause(3); back(); throw Skip("no approval card within 150 s") }
         pause(2)
         // Show the whole card, then decline it: the reply is never sent.
@@ -252,7 +292,9 @@ final class ReviewRecordingUITests: XCTestCase {
             NSPredicate(format: "identifier BEGINSWITH 'approval-' AND identifier ENDSWITH '.payload'")).firstMatch
         if payload.exists { pause(2) }
         pause(5)
-        if !card.isHittable { app.swipeUp(velocity: .slow) }
+        // The agent's answer lands below its card, so the card sits above the fold: scroll back up to it.
+        for _ in 0..<8 where card.exists && !card.isHittable { app.swipeDown(velocity: .slow); pause(0.6) }
+        guard card.waitForExistence(timeout: 10), card.isHittable else { back(); throw Skip("the approval card moved away") }
         card.tap()
         pause(1.5)
         let confirm = app.descendants(matching: .any).matching(
@@ -352,15 +394,18 @@ final class ReviewRecordingUITests: XCTestCase {
         to.tap()
         typeLikeAPerson(to, env["REVIEW_DM_TO"] ?? "Elodie")
         pause(2)
-        let candidate = firstElement(prefix: "new-conversation-candidate-", excluding: [], labelNot: nil)
+        // A teammate you already talk to is offered as that conversation; anyone else as a new one.
+        let candidate = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier BEGINSWITH 'new-conversation-candidate-' OR identifier BEGINSWITH 'new-conversation-existing-'")).firstMatch
         guard candidate.waitForExistence(timeout: 10) else { throw Skip("no teammate found") }
+        let existing = candidate.identifier.hasPrefix("new-conversation-existing-")
         candidate.tap()
         pause(1.5)
-        try tap("new-conversation-start")
+        if !existing { try tap("new-conversation-start") }
         let field = element("composer.field")
         guard field.waitForExistence(timeout: 15) else { throw Skip("no composer") }
         pause(1.5)
-        field.tap()
+        focus(field)
         typeLikeAPerson(field, env["REVIEW_DM_TEXT"] ?? "Hi! Could you look at the urgent tickets this morning?")
         pause(1)
         try tap("composer.send")
@@ -375,7 +420,7 @@ final class ReviewRecordingUITests: XCTestCase {
         // The microphone prompt (first call): allowed.
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         for label in ["Allow", "OK"] {
-            let button = springboard.alerts.buttons[label]
+            let button = springboard.alerts.buttons.matching(identifier: label).firstMatch
             if button.waitForExistence(timeout: 6) { pause(2); button.tap(); break }
         }
         guard element("call.controls").waitForExistence(timeout: 30) || element("call.leave").waitForExistence(timeout: 5)
@@ -455,10 +500,36 @@ final class ReviewRecordingUITests: XCTestCase {
     private func type(_ id: String, _ text: String, secret: Bool = false) throws {
         let e = element(id)
         guard e.waitForExistence(timeout: 15) else { throw Skip("no \(id)") }
-        e.tap()
-        pause(0.6)
+        focus(e)
+        // A field the app pre-fills (the last email after a sign-out) is cleared first.
+        if !secret, let v = e.value as? String, !v.isEmpty, v != e.placeholderValue {
+            // A tap leaves the caret where it lands, so deleting from there leaves text behind:
+            // select everything through the edit menu, then delete the selection.
+            e.press(forDuration: 1.1)
+            let selectAll = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Select All'")).firstMatch
+            if selectAll.waitForExistence(timeout: 3) {
+                selectAll.tap()
+                pause(0.3)
+                e.typeText(XCUIKeyboardKey.delete.rawValue)
+            } else {
+                e.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: v.count + 2))
+            }
+            pause(0.4)
+        }
         if secret { e.typeText(text) } else { typeLikeAPerson(e, text) }
         pause(0.8)
+    }
+
+    /// Taps a field until it holds the keyboard: a screen still animating in (the onboarding card scales
+    /// up) moves the field under the first tap, and typing then fails with "no keyboard focus".
+    private func focus(_ e: XCUIElement) {
+        var last = CGRect.null
+        for _ in 0..<10 where e.frame != last { last = e.frame; pause(0.3) }
+        for _ in 0..<4 {
+            e.tap()
+            pause(0.6)
+            if (e.value(forKey: "hasKeyboardFocus") as? Bool) == true { return }
+        }
     }
 
     /// Typed in short bursts, so a viewer sees the words arrive.
@@ -476,6 +547,10 @@ final class ReviewRecordingUITests: XCTestCase {
     }
 
     private func tab(_ id: String, _ label: String) throws {
+        // A conversation replaces the tab bar with its own back: go back until the bar shows.
+        for _ in 0..<4 where !(app.tabBars.firstMatch.exists && app.tabBars.firstMatch.isHittable) {
+            back()
+        }
         let bar = app.tabBars.firstMatch
         let button = bar.buttons[label].exists ? bar.buttons[label] : app.buttons[id].firstMatch
         guard button.waitForExistence(timeout: 15) else { throw Skip("no tab \(label)") }
