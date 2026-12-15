@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import io.ktor.http.HttpStatusCode
 import org.junit.After
@@ -51,7 +52,7 @@ class AccountRecoveryUiTest {
         world.server.ok("/api/auth/register", tokensJson())
         val flow = world.app.signIn.value!!
         compose.setContent { LiaisonTheme(dynamicColor = false) { OnboardingHost(flow) } }
-        compose.onNodeWithTag(AppTags.USE_SELF_HOSTED).performClick()
+        compose.onNodeWithTag(AppTags.USE_SELF_HOSTED).performScrollTo().performClick()
         compose.onNodeWithTag(AppTags.ADDRESS_FIELD).performTextInput("https://liaison.example.com/register?token=$token")
         compose.onNodeWithTag(AppTags.CONNECT).performClick()
         waitFor(AppTags.JOIN_NAME)

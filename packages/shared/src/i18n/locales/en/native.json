@@ -583,6 +583,7 @@
       "SU": "Sun"
     },
     "viewPicker": "View",
+    "actions": "Calendar options",
     "offline": "You are offline. Nothing was changed: try again once you are connected.",
     "eventLoadFailed": "The event could not be loaded.",
     "openCalendar": "Open calendar",
