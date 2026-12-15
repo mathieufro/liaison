@@ -29,6 +29,7 @@ final class AddOnsUITests: XCTestCase {
     /// Scrolls until [id] can take a tap: hittable, and clear of the bars over the content. On
     /// the iPad a row scrolled under the floating tab bar still reports hittable, and a tap on it
     /// lands on the tab bar (a ticket's stream opens at its foot, its slot cards at its head).
+    /// The iPad scrolls both columns (You's rows are in the list, a ticket's in the item).
     private func reveal(_ app: XCUIApplication, _ id: String) {
         let e = element(app, id)
         _ = e.waitForExistence(timeout: 3)
@@ -37,15 +38,20 @@ final class AddOnsUITests: XCTestCase {
             let bars = [app.descendants(matching: .any)["tab-home"].firstMatch, app.navigationBars.firstMatch]
             // Only bars across the top (the iPhone's tab bar sits at the foot).
             let top = bars.filter { $0.exists && $0.frame.minY < app.frame.midY }.map { $0.frame.maxY }.max() ?? 0
-            return e.frame.midY > top && e.frame.midY < app.frame.maxY * 0.85
+            // The bars across the foot: the phone's tab bar, a ticket's action bar (the stream
+            // ends above it). Without one, keep off the screen's last strip.
+            let footBars = [app.tabBars.firstMatch, element(app, "ticket-reply"), element(app, "ticket-note")]
+            let foot = footBars.filter { $0.exists && $0.frame.minY > app.frame.midY }.map { $0.frame.minY }.min()
+                ?? app.frame.maxY * 0.85
+            return e.frame.midY > top && e.frame.midY < foot
         }
         var tries = 0
         while !clear() && tries < 8 {
-            app.swipeUp()
+            app.swipeUpColumns()
             tries += 1
         }
         while !clear() && tries < 18 {
-            app.swipeDown()
+            app.swipeDownColumns()
             tries += 1
         }
     }

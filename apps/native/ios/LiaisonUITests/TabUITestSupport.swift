@@ -56,6 +56,19 @@ extension XCUIApplication {
         item.tap()
     }
 
+    /// Shows the iPad's sidebar from the top tab bar's sidebar button (portrait opens without it).
+    func showSidebar(file: StaticString = #filePath, line: UInt = #line) {
+        guard sidebarMaxX == nil else { return }
+        // The bar's leading button; a split view's own "Hide Sidebar" (its list) is not it.
+        let toggle = descendants(matching: .button)
+            .matching(NSPredicate(format: "identifier == 'ToggleSidebar' OR (label CONTAINS[c] 'sidebar' AND NOT (label BEGINSWITH[c] 'hide'))"))
+            .allElementsBoundByIndex.filter { $0.exists && $0.isHittable }.min { $0.frame.minY < $1.frame.minY }
+        XCTAssertNotNil(toggle, "the tab bar shows the sidebar's button", file: file, line: line)
+        toggle?.tap()
+        let deadline = Date().addingTimeInterval(5)
+        while sidebarMaxX == nil && Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.25)) }
+    }
+
     /// The sidebar's trailing edge when the iPad shows it (Home's and Threads' rows stacked in
     /// one column at the leading side), else nil.
     var sidebarMaxX: CGFloat? {

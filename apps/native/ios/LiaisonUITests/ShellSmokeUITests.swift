@@ -84,36 +84,80 @@ final class ShellSmokeUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["onboarding-notice"].waitForExistence(timeout: 5))
     }
 
-    /// D35 #25: the iPad opens on the sidebar, so every tab (Approvals included) is on screen
-    /// and tappable in both orientations, none folded behind an overflow chevron, and each
-    /// opens its own screen.
-    func testEveryTabIsReachableFromTheIPadSidebarWithoutOverflow() throws {
+    /// D35 #25: every tab (Approvals included) is reachable on the iPad in both orientations,
+    /// none folded behind an overflow chevron, and each opens its own screen. Landscape opens
+    /// on the sidebar beside the content; portrait opens on the top bar, never on a sidebar
+    /// floating over a dimmed screen, with Approvals in the sidebar its button shows.
+    func testEveryTabIsReachableOnTheIPadWithoutOverflow() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "the sidebar is the iPad's")
-        let app = launch(["-LiaisonStubSignedIn"])
-        XCTAssertTrue(app.descendants(matching: .any)["home-list"].waitForExistence(timeout: 10))
         let screens: [MainTab: String] = [
             .home: "home-list", .threads: "threads-list", .work: "work-list",
             .search: "search-screen", .you: "profile-header", .approvals: "approvals-list",
         ]
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
             XCUIDevice.shared.orientation = orientation
+            let app = launch(["-LiaisonStubSignedIn"])
+            let list = app.descendants(matching: .any)["home-list"]
+            XCTAssertTrue(list.waitForExistence(timeout: 10))
+            // A control of Home's (the list view itself reports no hit point of its own).
+            let home = list.buttons.firstMatch
             _ = app.tabItem(.home)
-            XCTAssertNotNil(app.sidebarMaxX, "the iPad shows the tabs as a sidebar (\(orientation.rawValue))")
             let window = app.windows.firstMatch.frame
-            for tab in MainTab.allCases {
+            if orientation.isLandscape {
+                XCTAssertNotNil(app.sidebarMaxX, "landscape shows the tabs as a sidebar beside the content")
+            } else {
+                XCTAssertNil(app.sidebarMaxX, "portrait opens on the content, no sidebar over it")
+                XCTAssertTrue(hittable(home), "Home takes a tap at once in portrait")
+            }
+            let barTabs = orientation.isLandscape ? MainTab.allCases : MainTab.allCases.filter { $0 != .approvals }
+            for tab in barTabs {
                 let item = app.tabItem(tab)
                 XCTAssertTrue(item.exists && item.isHittable, "\(tab.label) is reachable (\(orientation.rawValue))")
                 XCTAssertTrue(window.contains(item.frame), "\(tab.label) lies on screen, not in an overflow (\(orientation.rawValue))")
             }
-            for tab in MainTab.allCases {
+            // Search last: the checks after the loop are its own.
+            for tab in MainTab.allCases.filter({ $0 != .search }) + [.search] {
+                if !barTabs.contains(tab) { app.showSidebar() }
                 app.openTab(tab)
                 let screen = app.descendants(matching: .any)[screens[tab] ?? ""].firstMatch
                 XCTAssertTrue(screen.waitForExistence(timeout: 10), "\(tab.label) opens its screen (\(orientation.rawValue))")
             }
-            app.openTab(.home)
+            // Search leaves the tabs in reach, also while its field is active.
+            XCTAssertTrue(app.tabItem(.home, timeout: 5).isHittable, "the tabs stay in reach on Search (\(orientation.rawValue))")
+            let field = app.searchFields.firstMatch
+            if field.exists {
+                field.tap()
+                XCTAssertTrue(app.tabItem(.home, timeout: 5).isHittable, "the tabs stay in reach while searching (\(orientation.rawValue))")
+            }
+            app.terminate()
         }
         XCUIDevice.shared.orientation = .portrait
-        app.terminate()
+    }
+
+    /// A turn of the iPad never leaves the content under a sidebar floating over it, from
+    /// either orientation the app opened in.
+    func testTurningTheIPadKeepsTheContentTappable() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "the sidebar is the iPad's")
+        for (start, turn) in [(UIDeviceOrientation.portrait, UIDeviceOrientation.landscapeLeft), (.landscapeLeft, .portrait)] {
+            XCUIDevice.shared.orientation = start
+            let app = launch(["-LiaisonStubSignedIn"])
+            let list = app.descendants(matching: .any)["home-list"]
+            XCTAssertTrue(list.waitForExistence(timeout: 10))
+            // A control of Home's (the list view itself reports no hit point of its own).
+            let home = list.buttons.firstMatch
+            XCTAssertTrue(hittable(home), "Home takes a tap after opening (\(start.rawValue))")
+            XCUIDevice.shared.orientation = turn
+            sleep(2)
+            XCTAssertTrue(hittable(home), "Home takes a tap after the turn (\(start.rawValue) to \(turn.rawValue))")
+            app.terminate()
+        }
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    private func hittable(_ e: XCUIElement, timeout: TimeInterval = 5) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !(e.exists && e.isHittable) && Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.25)) }
+        return e.exists && e.isHittable
     }
 
     func testTheOfflineLineSitsBelowTheIPadsTabBar() throws {
