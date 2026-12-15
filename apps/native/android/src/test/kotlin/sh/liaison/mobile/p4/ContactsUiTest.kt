@@ -5,7 +5,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -44,6 +49,7 @@ import sh.liaison.mobile.contacts.ContactListActions
 import sh.liaison.mobile.contacts.ContactListScreen
 import sh.liaison.mobile.contacts.ContactListState
 import sh.liaison.mobile.contacts.ContactsTags
+import sh.liaison.mobile.contacts.companyLine
 import sh.liaison.mobile.contacts.PortalState
 import sh.liaison.mobile.designsystem.LiaisonTheme
 import sh.liaison.mobile.shell.LocalZone
@@ -99,6 +105,30 @@ class ContactsUiTest {
         compose.onNodeWithText("No contacts match “zed”.").assertExists()
         compose.onNodeWithText("Search all senders instead").performClick()
         assertEquals(true, all)
+    }
+
+    @Test
+    fun oneNotificationSendersChipTogglesThemOnAndOff() {
+        val calls = mutableListOf<Boolean>()
+        var state by androidx.compose.runtime.mutableStateOf(ContactListState(items = rows.take(1), total = 1, loading = false))
+        set {
+            ContactListScreen(
+                state,
+                ContactsFixtures.groups,
+                showCompanies = true,
+                offline = false,
+                actions = ContactListActions(onAll = { calls += it; state = state.copy(filter = state.filter.copy(all = it)) }),
+            )
+        }
+        // The People / Companies scope says People once; the chip under it is the senders toggle.
+        compose.onAllNodesWithText("People").assertCountEquals(1)
+        compose.onNodeWithTag(ContactsTags.FILTER_ALL).assertTextEquals("Notification senders").assertIsNotSelected()
+        compose.onNodeWithTag(ContactsTags.FILTER_ALL).performClick()
+        compose.onNodeWithTag(ContactsTags.FILTER_ALL).assertIsSelected()
+        compose.onNodeWithTag(ContactsTags.FILTER_ALL).performClick()
+        compose.onNodeWithTag(ContactsTags.FILTER_ALL).assertIsNotSelected()
+        assertEquals(listOf(true, false), calls)
+        compose.onNodeWithTag(ContactsTags.GROUP_FILTER).assertExists()
     }
 
     @Test
@@ -189,7 +219,75 @@ class ContactsUiTest {
         val state = CompanyListState(items = listOf(ContactsFixtures.company("co1", "Halden Studio")), total = 1, loading = false)
         set { CompanyListScreen(state, canCreate = false, offline = false, actions = CompanyListActions()) }
         compose.onNodeWithTag(ContactsTags.COMPANIES_NEW).assertDoesNotExist()
-        compose.onNodeWithText("1 company, latest activity first").assertExists()
+        // A name per row (Apple Contacts): no count line, no "people · deal" line.
+        compose.onNodeWithTag(ContactsTags.companyRow("co1")).assertExists()
+        compose.onNodeWithText("3 people · Deal in Proposal").assertDoesNotExist()
+        compose.onNodeWithTag(ContactsTags.COMPANIES_COUNT).assertDoesNotExist()
+        compose.onNodeWithText("1 company, latest activity first").assertDoesNotExist()
+        // Standalone (a link to the companies), it has no People / Companies scope.
+        compose.onNodeWithTag(ContactsTags.SCOPE_PEOPLE).assertDoesNotExist()
+    }
+
+    @Test
+    fun thePeopleCompaniesScopeSwapsTheListInPlace() {
+        var opened: String? = null
+        set {
+            var companies by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+            if (companies) {
+                CompanyListScreen(
+                    CompanyListState(items = listOf(ContactsFixtures.company("co1", "Halden Studio")), total = 1, loading = false),
+                    canCreate = false,
+                    offline = false,
+                    actions = CompanyListActions(onOpen = { opened = it }),
+                    onPeople = { companies = false },
+                )
+            } else {
+                ContactListScreen(
+                    ContactListState(items = rows, total = 2, loading = false),
+                    null,
+                    showCompanies = true,
+                    offline = false,
+                    actions = ContactListActions(onCompanies = { companies = true }),
+                )
+            }
+        }
+        compose.onNodeWithTag(ContactsTags.LIST).assertExists()
+        compose.onNodeWithTag(ContactsTags.COMPANIES_ENTRY).performClick()
+        compose.onNodeWithTag(ContactsTags.COMPANIES).assertExists()
+        compose.onNodeWithTag(ContactsTags.LIST).assertDoesNotExist()
+        compose.onNodeWithText("Contacts").assertExists()
+        compose.onNodeWithTag(ContactsTags.companyRow("co1")).performClick()
+        assertEquals("co1", opened)
+        compose.onNodeWithTag(ContactsTags.SCOPE_PEOPLE).performClick()
+        compose.onNodeWithTag(ContactsTags.LIST).assertExists()
+        compose.onNodeWithTag(ContactsTags.row("c1")).assertExists()
+    }
+
+    @Test
+    fun theCompanyIsAPersonsOnlySecondLine() {
+        set { ContactListScreen(ContactListState(items = rows, total = 2, loading = false), null, showCompanies = false, offline = false, actions = ContactListActions()) }
+        compose.onNodeWithText("Halden Studio").assertExists()
+        compose.onNodeWithText("mia@halden.example").assertDoesNotExist()
+        compose.onNodeWithText("mia@halden.example · Halden Studio").assertDoesNotExist()
+        compose.onNodeWithTag(ContactsTags.COUNT).assertDoesNotExist()
+    }
+
+    @Test
+    fun theCountLineShowsOnlyForASearchOrAFilter() {
+        var state by androidx.compose.runtime.mutableStateOf(ContactListState(items = rows, total = 2, loading = false))
+        set { ContactListScreen(state, null, showCompanies = false, offline = false, actions = ContactListActions()) }
+        compose.onNodeWithTag(ContactsTags.COUNT).assertDoesNotExist()
+        state = state.copy(filter = ContactFilter(query = "mia"), items = rows.take(1), total = 1)
+        compose.onNodeWithTag(ContactsTags.COUNT).assertExists()
+        state = state.copy(filter = ContactFilter(all = true), items = rows, total = 9)
+        compose.onNodeWithText("2 of 9").assertExists()
+    }
+
+    @Test
+    fun theCompanyLineNeverRepeatsTheName() {
+        assertEquals("Northwind Audio", companyLine("Amina Cherif", "Northwind Audio"))
+        assertEquals(null, companyLine("Northwind Audio", "northwind audio"))
+        assertEquals(null, companyLine("Eva", "  "))
     }
 
     @Test

@@ -642,7 +642,8 @@
     "portalInvited": "Invitée",
     "portalLog": "Journal d'accès",
     "saveFailed": "Enregistrement impossible. Rien n'a changé.",
-    "select": "Sélectionner"
+    "select": "Sélectionner",
+    "notificationSenders": "Expéditeurs automatiques"
   },
   "sign": {
     "unsure": "Impossible de savoir si votre réponse est arrivée. Réessayez : elle n’est jamais enregistrée deux fois.",

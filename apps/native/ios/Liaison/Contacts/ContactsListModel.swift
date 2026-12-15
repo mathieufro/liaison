@@ -34,6 +34,8 @@ final class ContactsListModel {
 
     var hasMore: Bool { rows.count < total }
     var searching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
+    /// A search, a group or All senders narrows the list: only then does "N of M" mean something.
+    var narrowed: Bool { searching || group != nil || mode == .all }
 
     /// Cached first page at once (S17), then the fresh one; starts listening to events.
     func start() async {
@@ -207,5 +209,21 @@ final class ContactsListModel {
         rows = fresh.filter { seen.insert($0.id).inserted }
         total = newTotal
         fromCache = false
+    }
+}
+
+/// What the Contacts screen lists: people, or companies (a segmented scope, as Apple's
+/// scope bars).
+enum ContactsScope: Hashable {
+    case people
+    case companies
+}
+
+extension ContactRow {
+    /// The row's one secondary line: the company, unless the contact is that company.
+    var companyLine: String? {
+        guard let company = company?.trimmingCharacters(in: .whitespacesAndNewlines), !company.isEmpty else { return nil }
+        let title = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return company.compare(title, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame ? nil : company
     }
 }

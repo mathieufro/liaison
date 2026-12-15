@@ -3203,6 +3203,7 @@
     "native.contacts.loading",
     "native.contacts.members",
     "native.contacts.mergeFailed",
+    "native.contacts.notificationSenders",
     "native.contacts.offlineMessage",
     "native.contacts.offlineRefused",
     "native.contacts.offlineTitle",

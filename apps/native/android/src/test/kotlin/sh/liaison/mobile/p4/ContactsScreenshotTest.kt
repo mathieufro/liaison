@@ -130,6 +130,8 @@ class ContactsScreenshotTest(private val variant: KitVariant) {
             canCreate = true,
             offline = false,
             actions = CompanyListActions(),
+            // As it shows in the app: the Companies side of the Contacts scope.
+            onPeople = {},
         )
     }
 
