@@ -31,14 +31,43 @@ final class CalendarUITests: XCTestCase {
         XCTAssertTrue(element(app, "calendar-home").waitForExistence(timeout: 5))
     }
 
-    /// Previous / settings / next sit in the bottom bar: the floating tab bar must not cover them.
-    func testTheBottomBarIsNotUnderTheTabBar() {
+    /// Previous / settings / next stay reachable without a floating bottom bar (d35 #11): on iPad
+    /// previous and next are top-bar buttons; settings (and on iPhone previous / next month) are
+    /// in the top bar's menu.
+    func testPreviousSettingsAndNextAreReachableFromTheTopBar() {
         let app = launch()
         openCalendar(app)
-        for id in ["calendar-previous", "calendar-settings", "calendar-next"] {
+        if isPad {
+            for id in ["calendar-previous", "calendar-next"] {
+                XCTAssertTrue(element(app, id).waitForExistence(timeout: 5), id)
+                XCTAssertTrue(element(app, id).isHittable, "\(id) is reachable")
+            }
+        }
+        let menu = element(app, "calendar-actions")
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        XCTAssertTrue(menu.isHittable, "the calendar's menu is reachable")
+        menu.tap()
+        for id in isPad ? ["calendar-settings"] : ["calendar-previous", "calendar-settings", "calendar-next"] {
             XCTAssertTrue(element(app, id).waitForExistence(timeout: 5), id)
             XCTAssertTrue(element(app, id).isHittable, "\(id) is reachable")
         }
+    }
+
+    /// Swiping the week strip moves it a week (Apple Calendar), the way a phone reaches the
+    /// weeks around without a previous / next bar.
+    func testSwipingTheStripMovesAWeek() throws {
+        try XCTSkipIf(isPad, "the strip is the phone's calendar")
+        let app = launch()
+        openCalendar(app)
+        let strip = element(app, "calendar-strip")
+        XCTAssertTrue(strip.waitForExistence(timeout: 5))
+        let days = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-strip-'"))
+        XCTAssertTrue(days.firstMatch.waitForExistence(timeout: 5))
+        let first = element(app, days.element(boundBy: 0).identifier)
+        strip.swipeLeft()
+        XCTAssertTrue(first.waitForNonExistence(timeout: 5), "a swipe to the left shows the next week")
+        strip.swipeRight()
+        XCTAssertTrue(first.waitForExistence(timeout: 5), "a swipe to the right comes back")
     }
 
     /// The agenda lands on a day with its header right under the week strip: no row of the
