@@ -88,3 +88,13 @@ export function backendOfOffer(offer: {
 }): Result<CarrierBackend, RegistryError> {
   return lookup(backendIdOfOffer(offer))
 }
+
+/**
+ * Whether a stored row's label arrives after the create (and is polled, alerted on when missing,
+ * and read for a tracking number). An unknown backend reads as asynchronous: the path every row
+ * took before the seam.
+ */
+export function labelArrivesLater(row: { carrier_backend?: unknown }): boolean {
+  const backend = backendOf(row)
+  return !backend.ok || backend.value.capabilities.asyncLabel
+}

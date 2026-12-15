@@ -20,6 +20,7 @@
 //
 // Runs inside the app sandbox, so it carries its own small inflate (no zlib, no npm dependency).
 
+import { labelArrivesLater } from "./backends/index"
 import type { BoxtalToolCtx } from "./ctx"
 import { getClientOrError } from "./lib/get-client"
 
@@ -521,6 +522,8 @@ export function parseLabelAnalysis(
 interface LabelSourceRow {
   id: string | number
   boxtal_order_id?: string | null
+  /** The backend the row belongs to (absent = boxtal). */
+  carrier_backend?: string | null
   tracking_number?: string | null
   /** The Boxtal offer code (FEDX-..., UPSE-...). */
   offer_code?: string | null
@@ -715,6 +718,8 @@ export async function sourceTrackingFromLabel(
   opts: { labelUrl?: string | null; labelFileId?: string | null } = {},
 ): Promise<string | null> {
   if (row.tracking_number) return row.tracking_number
+  // A backend whose label comes with the order returns its tracking number with it: no label read.
+  if (!labelArrivesLater(row)) return null
   const orderId = row.boxtal_order_id
   if (!orderId) return null
   if (!labelCarriesReadableTracking(row.offer_code)) return null

@@ -37,6 +37,7 @@ import { cotationErrorCode, summarizeBoxtalError } from "./backends/boxtal/error
 import { backendOfOffer, backendsFor } from "./backends/index"
 import type {
   CarrierBackend,
+  CreatedLabel,
   CreateOutcome,
   CreateRequest,
   NeutralOffer,
@@ -2993,12 +2994,18 @@ export async function createShipment(
   // generates documents asynchronously, so try a few reads (each is a network
   // round-trip, natural spacing) and return null when the label is not ready
   // yet — never fail an already-created order over its paperwork.
-  const labelFileId = await importLabelFile(
-    ctx,
-    { v3: { getDocuments: (id) => backend.listDocuments(ctx, { id }) } },
-    order.carrier_order_id,
-    reserve.id,
-  )
+  // A backend that returns the label with the order (no asynchronous label) attaches it now;
+  // only an asynchronous-label backend reads its documents for it.
+  const labelFileId = order.label
+    ? await importCreatedLabels(ctx, order.label, order.carrier_order_id, reserve.id)
+    : backend.capabilities.asyncLabel
+      ? await importLabelFile(
+          ctx,
+          { v3: { getDocuments: (id) => backend.listDocuments(ctx, { id }) } },
+          order.carrier_order_id,
+          reserve.id,
+        )
+      : null
 
   const result = {
     // The agent-visible key keeps its name for every backend (renamed with the tool surface).
@@ -3029,7 +3036,12 @@ export async function createShipment(
   // sequence cascade resumes with a real `label_file_id` — instead of a
   // dependent reply failing on a null @ref (the prod failure this closes).
   // Best-effort: outside an approval the record calls are no-ops.
-  if (labelFileId === null && ctx.approval_recordStarted && ctx.approval_recordAwaitingOutput) {
+  if (
+    backend.capabilities.asyncLabel &&
+    labelFileId === null &&
+    ctx.approval_recordStarted &&
+    ctx.approval_recordAwaitingOutput
+  ) {
     try {
       await ctx.approval_recordStarted("boxtal:create_shipment")
       await ctx.approval_recordAwaitingOutput(
@@ -3194,6 +3206,51 @@ export async function importLabelFile(
   if ("file_id" in merged) return merged.file_id
   ctx.logger?.warn?.("parcel labels not merged", {
     boxtal_order_id: boxtalOrderId,
+    parcels: ids.length,
+    reason: merged.error,
+  })
+  return null
+}
+
+/** The labels a backend returned with the order, imported under the shipment row and merged
+ *  into ONE file id like `importLabelFile`; null when the host cannot import or any import
+ *  failed (a partial set would print the shipment a parcel short). Never throws. */
+async function importCreatedLabels(
+  ctx: ShipmentCtx,
+  labels: CreatedLabel[],
+  orderId: string,
+  shipmentRowId: string,
+): Promise<string | null> {
+  if (!ctx.files_importAttachment || labels.length === 0) return null
+  const ids: string[] = []
+  for (const label of labels) {
+    try {
+      const res = JSON.parse(
+        await ctx.files_importAttachment(
+          JSON.stringify({
+            targetApp: "boxtal",
+            targetEntityType: "shipment",
+            targetEntityId: shipmentRowId,
+            filename: label.filename,
+            mimeType: label.mimeType,
+            bytesBase64: label.bytesBase64,
+          }),
+        ),
+      ) as { id?: string }
+      if (typeof res.id !== "string" || !res.id) return null
+      ids.push(res.id)
+    } catch (err) {
+      ctx.logger?.warn?.("label import failed", {
+        carrier_order_id: orderId,
+        reason: err instanceof Error ? err.message : String(err),
+      })
+      return null
+    }
+  }
+  const merged = await mergeParcelLabels(ctx, ids, orderId)
+  if ("file_id" in merged) return merged.file_id
+  ctx.logger?.warn?.("parcel labels not merged", {
+    carrier_order_id: orderId,
     parcels: ids.length,
     reason: merged.error,
   })

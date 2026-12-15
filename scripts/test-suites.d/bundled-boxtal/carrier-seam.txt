@@ -10,3 +10,5 @@ src/backends/registry.test.ts
 src/backends/quote-fanout.test.ts
 # create_shipment decides keep/release from the neutral error kind; real Boxtal create branches and the frozen POST body (pure).
 src/backends/create-decisions.test.ts
+# Synchronous-label backends attach the label at create and skip the async label path; Boxtal still parks (pure).
+src/backends/sync-label.test.ts

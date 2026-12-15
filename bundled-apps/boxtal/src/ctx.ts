@@ -49,6 +49,11 @@ export interface BoxtalToolCtx {
    *  in the real sandbox runtime; tests exercising the label-import path stub
    *  it. Args/result are JSON strings (bridge convention). */
   files_importFromUrl?: (argsJson: string) => Promise<string>
+  /** Host bridge: import a file the app already holds as bytes (a label a carrier returned with
+   *  the order) under one of THIS app's fileParents. `{ targetApp, targetEntityType,
+   *  targetEntityId, filename, mimeType, bytesBase64 }` -> `{ id }`. Optional, JSON strings
+   *  (bridge convention, as `files_importFromUrl`). */
+  files_importAttachment?: (argsJson: string) => Promise<string>
   /** Host bridge: list this app's files on one parent (`{ app, entityType, entityId }`). */
   files_listAttachments?: (parentJson: string) => Promise<string>
   /** Host bridge (capability `files.analyzeDocument`): read one of this app's own files with the

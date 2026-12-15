@@ -15,6 +15,7 @@
 // LABEL_MISSING_RECHECK_MS, so neither the item nor the Boxtal reads repeat every 15 minutes. When
 // part of the set arrives the item is updated to what remains; once every missing label has
 // arrived (or its order was cancelled), the item is cleared.
+import { labelArrivesLater } from "./backends/index"
 import type { BoxtalToolCtx } from "./ctx"
 import { getClientOrError } from "./lib/get-client"
 import { applyDocumentCreated } from "./link-store"
@@ -44,6 +45,8 @@ const LIVE_ORDER_STATES = ["PENDING", "REQUESTED", "CONFIRMED"]
 interface LabelRow {
   id: string | number
   boxtal_order_id?: string | null
+  /** The backend the row belongs to (absent = boxtal). */
+  carrier_backend?: string | null
   order_status?: string | null
   tracking_status?: string | null
   external_id?: string | null
@@ -108,6 +111,8 @@ export async function checkMissingLabels(
   const missing: LabelRow[] = []
   for (const r of live) {
     if (r.link_state && r.link_state !== "created") continue
+    // A backend whose label comes with the order has no label to wait for.
+    if (!labelArrivesLater(r)) continue
     if (!r.boxtal_order_id || shipmentHasLabel(r)) continue
     const bought = r.created_at ? Date.parse(r.created_at) : Number.NaN
     if (!Number.isFinite(bought) || now - bought < LABEL_MISSING_AFTER_MS) continue
