@@ -106,7 +106,7 @@ private struct FieldWell: ViewModifier {
             .font(.body)
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
-            .background(LiaisonColor.cardBackground, in: RoundedRectangle(cornerRadius: LiaisonRadius.well, style: .continuous))
+            .liaisonCard(radius: LiaisonRadius.well)
     }
 }
 

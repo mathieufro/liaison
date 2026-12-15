@@ -59,7 +59,7 @@ struct ApprovalCard: View {
             actions
         }
         .padding(16)
-        .background(LiaisonColor.cardBackground, in: RoundedRectangle(cornerRadius: LiaisonRadius.card, style: .continuous))
+        .liaisonCard()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(id)
         .confirmationDialog("native.kit.denyConfirmTitle", isPresented: $confirmingDeny, titleVisibility: .visible) {

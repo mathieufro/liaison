@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,10 +47,10 @@ fun ApprovalCard(
     testTag: String = KitTags.APPROVAL_CARD,
 ) {
     var confirmingDeny by rememberSaveable { mutableStateOf(false) }
-    Card(
+    LiaisonCard(
         modifier = modifier.fillMaxWidth().testTag(testTag),
-        // M3 Expressive: a light container with a 24 dp corner, not a heavy slab.
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+        // M3 Expressive: a light container, not a heavy slab; one corner for every approval card.
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

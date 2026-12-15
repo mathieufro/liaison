@@ -16,14 +16,11 @@ struct ApprovalsScreen: View {
             .listRowBackground(Color.clear)
             ForEach(desk.visibleScopeRequests) { request in
                 ScopeRequestRow(request: request, desk: desk)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                    .cardRow(horizontal: 16)
             }
             ForEach(desk.visibleApprovals) { item in
                 ApprovalCardView(item: item, desk: desk)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
-                    .listRowBackground(Color.clear)
+                    .cardRow(horizontal: 16)
             }
         }
         .listStyle(.plain)
@@ -111,15 +108,13 @@ struct HomeDecisionQueue: View {
         if desk.waitingCount > 0 {
             Section {
                 ForEach(desk.visibleScopeRequests.prefix(2)) { request in
-                    // A card of its own, never inside the row's rounded background.
+                    // Card rows only: a Section holding cards holds nothing else.
                     ScopeRequestRow(request: request, desk: desk)
-                        .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
-                        .listRowBackground(Color.clear)
+                        .cardRow()
                 }
                 ForEach(desk.visibleApprovals.prefix(3)) { item in
                     ApprovalCardView(item: item, desk: desk)
-                        .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
-                        .listRowBackground(Color.clear)
+                        .cardRow()
                 }
             } header: {
                 // The count is the header's trailing link, never a row of its own: a rounded row

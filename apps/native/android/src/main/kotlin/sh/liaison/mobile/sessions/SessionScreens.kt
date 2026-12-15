@@ -25,7 +25,6 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
-import androidx.compose.material3.Card
 import androidx.compose.material3.Surface
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -76,6 +75,7 @@ import sh.liaison.mobile.shell.displayTime
 import sh.liaison.mobile.ui.AppIcons
 import sh.liaison.mobile.ui.AppTags
 import sh.liaison.mobile.ui.P3Icons
+import sh.liaison.mobile.designsystem.LiaisonCard
 
 object SessionTags {
     const val LIST = "sessions.screen"
@@ -581,7 +581,7 @@ private fun TranscriptList(state: SessionState, actions: SessionActions, focusRe
 private fun TranscriptRow(item: TranscriptItem, state: SessionState, actions: SessionActions, expanded: MutableMap<Long, Boolean>) {
     val pad = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
     when (item) {
-        is TranscriptItem.User -> Card(pad, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+        is TranscriptItem.User -> LiaisonCard(pad, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
             Text(item.text, modifier = Modifier.padding(12.dp))
         }
         is TranscriptItem.Text -> Text(
@@ -606,7 +606,7 @@ private fun TranscriptRow(item: TranscriptItem, state: SessionState, actions: Se
         }
         is TranscriptItem.Request -> RequestCard(item, state, actions)
         is TranscriptItem.Status -> Text(statusLabel(item.status) + item.reason.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(), modifier = pad, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        is TranscriptItem.Result -> Card(pad) {
+        is TranscriptItem.Result -> LiaisonCard(pad) {
             Text(item.text, modifier = Modifier.padding(12.dp), color = if (item.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
         }
     }
@@ -616,7 +616,7 @@ private fun TranscriptRow(item: TranscriptItem, state: SessionState, actions: Se
 @Composable
 private fun RequestCard(item: TranscriptItem.Request, state: SessionState, actions: SessionActions) {
     val busy = item.requestId in state.answering
-    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag(SessionTags.request(item.requestId))) {
+    LiaisonCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag(SessionTags.request(item.requestId))) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 stringResource(

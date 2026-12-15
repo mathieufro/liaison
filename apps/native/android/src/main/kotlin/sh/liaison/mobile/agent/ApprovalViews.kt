@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -70,6 +69,8 @@ import sh.liaison.mobile.designsystem.LiaisonIcons
 import sh.liaison.mobile.designsystem.PrimaryButton
 import sh.liaison.mobile.designsystem.SecondaryButton
 import sh.liaison.mobile.designsystem.SectionHeader
+import sh.liaison.mobile.designsystem.LiaisonCard
+import sh.liaison.mobile.designsystem.LocalInsideCard
 
 /** A [Say] in the reader's language. */
 @Composable
@@ -152,7 +153,7 @@ fun ApprovalItemCard(
     var denying by rememberSaveable(item.id) { mutableStateOf(false) }
     var detailsOpen by rememberSaveable(item.id) { mutableStateOf(false) }
     val agentAsks = item.requester.kind == ListApprovalsDataItemRequesterKind.AGENT
-    Card(
+    LiaisonCard(
         modifier = modifier.fillMaxWidth().testTag(AgentTags.approval(item.id)),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -333,12 +334,17 @@ private fun Fact(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
+/**
+ * Code on a quiet well. Inside a card the well is not a second rounded container: its corner is
+ * concentric with the card's (the card's corner minus its padding), the card stays the container.
+ */
 @Composable
 internal fun Mono(text: String) {
+    val shape = if (LocalInsideCard.current) MaterialTheme.shapes.extraSmall else MaterialTheme.shapes.small
     Text(
         text,
         style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.small).padding(12.dp),
+        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, shape).padding(12.dp),
     )
 }
 
@@ -400,7 +406,7 @@ fun AccessRequestCard(
 ) {
     val who = accessRequester(request)
     val app = request.summary?.title?.takeIf { it.isNotBlank() }
-    Card(
+    LiaisonCard(
         modifier = modifier.fillMaxWidth().testTag(AgentTags.access(request.id)),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),

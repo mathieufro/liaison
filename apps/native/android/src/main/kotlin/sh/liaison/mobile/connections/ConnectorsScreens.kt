@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,6 +43,7 @@ import sh.liaison.mobile.designsystem.ListRow
 import sh.liaison.mobile.designsystem.PrimaryButton
 import sh.liaison.mobile.designsystem.SecondaryButton
 import sh.liaison.mobile.shell.TabPage
+import sh.liaison.mobile.designsystem.LiaisonOutlinedCard
 
 object ConnectorTags {
     const val LIST = "conn.connectors"
@@ -195,7 +195,7 @@ fun ConnectorScreen(name: String, off: Boolean, state: Load<List<ConnectionAccou
 
 @Composable
 private fun ConnectionCard(c: ConnectionAccounts, off: Boolean, offline: Boolean, actions: ConnectorActions, onDisconnect: (ListConnectionAccountsDataItem) -> Unit) {
-    OutlinedCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag(ConnectorTags.connection(c.connection.name))) {
+    LiaisonOutlinedCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag(ConnectorTags.connection(c.connection.name))) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(c.connection.purpose ?: c.connection.description ?: c.connection.name, style = MaterialTheme.typography.titleSmall)
             val accounts = c.accounts.value

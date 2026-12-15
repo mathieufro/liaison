@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -76,6 +75,7 @@ import sh.liaison.mobile.designsystem.LiaisonDropdownMenu
 import sh.liaison.mobile.shared.MarkdownLinks
 import sh.liaison.mobile.shared.MarkdownView
 import sh.liaison.mobile.ui.AppIcons
+import sh.liaison.mobile.designsystem.LiaisonCard
 
 /** The clock blocks read "Updated {ago}" against (tests pin it). */
 val LocalDashClock = compositionLocalOf { { System.currentTimeMillis() } }
@@ -128,7 +128,7 @@ fun BlockCard(
 ) {
     var menu by remember { mutableStateOf(false) }
     val loc = locale()
-    Card(
+    LiaisonCard(
         modifier = Modifier.fillMaxWidth().padding(margin).testTag(DashTags.block(blockId)),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {

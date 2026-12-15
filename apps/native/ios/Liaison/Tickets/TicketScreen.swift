@@ -209,8 +209,7 @@ private struct TicketContent: View {
             onApprove: { Task { await model.approve(draft) } },
             onDeny: { Task { await model.deny(draft) } },
             onEdit: { app.push(.approval(id: draft.approvalId), on: app.selectedTab) })
-            .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
-            .listRowBackground(Color.clear)
+            .cardRow()
     }
 
     /// The summary inside the header: one "Summarise" row until there is one (no card saying

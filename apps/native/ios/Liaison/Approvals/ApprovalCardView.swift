@@ -59,7 +59,7 @@ struct ApprovalCardView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(LiaisonColor.cardBackground, in: RoundedRectangle(cornerRadius: LiaisonRadius.card, style: .continuous))
+        .liaisonCard()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(testId)
         .onAppear { desk.noteShown(item) }

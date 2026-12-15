@@ -172,7 +172,7 @@ struct ProjectScreen: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(LiaisonColor.cardBackground)
+        .liaisonCard(radius: 0)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("project-archived")
     }
@@ -603,7 +603,7 @@ struct TaskCard: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(LiaisonColor.cardBackground, in: RoundedRectangle(cornerRadius: LiaisonRadius.well, style: .continuous))
+        .liaisonCard(radius: LiaisonRadius.well)
         .accessibilityElement(children: .combine)
     }
 
@@ -830,7 +830,7 @@ struct DealCardView: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(LiaisonColor.cardBackground, in: RoundedRectangle(cornerRadius: LiaisonRadius.well, style: .continuous))
+        .liaisonCard(radius: LiaisonRadius.well)
         .accessibilityElement(children: .combine)
     }
 

@@ -225,7 +225,7 @@ private struct FileListPage: View {
                 actions: actions.actions(delete: { item in items.removeAll { $0.id == item.id } }),
                 onRetry: {}
             )
-            .background(LiaisonColor.cardBackground, in: RoundedRectangle(cornerRadius: LiaisonRadius.card, style: .continuous))
+            .liaisonCard()
             .padding(16)
         }
         .background(LiaisonColor.screenBackground)

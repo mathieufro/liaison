@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -59,6 +58,7 @@ import sh.liaison.core.contract.SubmitSecretRequestRequest
 import sh.liaison.core.realtime.ToolCallState
 import sh.liaison.mobile.R
 import sh.liaison.mobile.platform.BrowserPages
+import sh.liaison.mobile.designsystem.LiaisonCard
 
 /** The card a tool row raised, drawn from the signed-in workspace's desk (none in previews). */
 @Composable
@@ -339,7 +339,7 @@ fun SecretRequestCard(desk: AgentDesk, id: String) {
         }
     }
     val r = row ?: return
-    Card(
+    LiaisonCard(
         modifier = Modifier.fillMaxWidth().testTag(AgentTags.secret(id)),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),

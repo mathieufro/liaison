@@ -72,7 +72,7 @@ struct ScopeRequestRow: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(LiaisonColor.cardBackground, in: RoundedRectangle(cornerRadius: LiaisonRadius.card, style: .continuous))
+        .liaisonCard()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(testId)
     }
@@ -166,7 +166,7 @@ struct SecretRequestCard: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(LiaisonColor.cardBackground, in: RoundedRectangle(cornerRadius: LiaisonRadius.card, style: .continuous))
+        .liaisonCard()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(testId)
     }
@@ -560,7 +560,7 @@ struct BugDraftCard: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(LiaisonColor.cardBackground, in: RoundedRectangle(cornerRadius: LiaisonRadius.card, style: .continuous))
+        .liaisonCard()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(testId)
         .task(id: draftId) { if desk.bugDrafts[draftId] == nil { await load() } }
