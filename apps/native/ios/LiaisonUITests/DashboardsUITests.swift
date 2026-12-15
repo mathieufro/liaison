@@ -27,7 +27,7 @@ final class DashboardsUITests: XCTestCase {
     }
 
     private func openIndex(_ app: XCUIApplication) {
-        let work = app.tabBars.buttons["Work"].exists ? app.tabBars.buttons["Work"].firstMatch : app.buttons["Work"].firstMatch
+        let work = app.tabItem(.work)
         XCTAssertTrue(work.waitForExistence(timeout: 10))
         work.tap()
         let row = element(app, "work.dashboards")
