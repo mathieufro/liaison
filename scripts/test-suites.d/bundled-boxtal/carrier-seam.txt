@@ -18,3 +18,5 @@ src/backends/reads-routing.test.ts
 src/backends/jobs-routing.test.ts
 # Boxtal webhook lifecycle through the backend: today's callback URLs; the health probe only for pushing backends (pure).
 src/backends/boxtal/webhooks.test.ts
+# The carrier family of a row is read by its backend; legacy rows read Boxtal's operator codes (pure).
+src/backends/family-routing.test.ts

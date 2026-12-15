@@ -2960,6 +2960,7 @@ export async function createShipment(
       print: buildPrintSnapshot(draft, {
         offerCode,
         carrierName: quotedCarrierName,
+        backend: backend.id,
         customer: counterpartyAddress,
       }),
       // The address the LABEL is printed for (the recipient, or our own address on a return):

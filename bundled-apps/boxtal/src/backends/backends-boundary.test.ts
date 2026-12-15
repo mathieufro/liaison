@@ -2,15 +2,10 @@
 //
 // The carrier boundary: only the Boxtal backend (`src/backends/boxtal/**`) and the Boxtal
 // client modules themselves may import a Boxtal client module or name `BoxtalApiError`.
-// Every other app file talks to a `CarrierBackend`. The files still crossing the line are
-// pinned EXACTLY below: a new violator fails, and so does a stale entry once a file is clean,
-// so the list can only shrink.
+// Every other app file talks to a `CarrierBackend`: the tree has no violator at all.
 import { describe, expect, it } from "bun:test"
 import { readdirSync, readFileSync } from "node:fs"
 import { join, relative } from "node:path"
-
-/** Files still importing a Boxtal client module outside the backend (shrinks task by task). */
-const KNOWN_VIOLATIONS: string[] = []
 
 const CLIENT_MODULE_SUFFIXES = ["boxtal-v1-client", "boxtal-v3-client", "/hmac", "get-client"]
 
@@ -152,7 +147,7 @@ describe("carrier boundary guard", () => {
     expect(boundaryViolations(files)).toEqual([])
   })
 
-  it("the tree's violations are exactly KNOWN_VIOLATIONS", () => {
-    expect(boundaryViolations(readTree())).toEqual(KNOWN_VIOLATIONS)
+  it("no file outside backends/boxtal imports a Boxtal client module", () => {
+    expect(boundaryViolations(readTree())).toEqual([])
   })
 })
