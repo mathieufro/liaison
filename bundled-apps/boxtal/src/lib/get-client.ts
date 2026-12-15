@@ -31,7 +31,7 @@ interface BoxtalCtx {
   connections: unknown
 }
 
-class BoxtalConnectionError extends Error {
+export class BoxtalConnectionError extends Error {
   // Deliberate typed error (mirrors ads' GoogleConfigError): carries a stable
   // `code` so `getClientOrError` can classify "not connected" without string
   // matching, and callers that need the raw throw (getClient, connection

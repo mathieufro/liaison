@@ -2,3 +2,5 @@
 src/backends/backends-boundary.test.ts
 # The Boxtal error classifier: every create/quote/read/cancel/import decision per operation (pure).
 src/backends/boxtal/errors.test.ts
+# The Boxtal backend over the client facade: frozen create bodies, quote URL, cancel, one facade read per run (pure).
+src/backends/boxtal/boxtal-backend.test.ts
