@@ -128,6 +128,26 @@ final class CalendarUITests: XCTestCase {
         XCTAssertTrue(element(app, "calendar-home").waitForExistence(timeout: 5))
     }
 
+    /// A 12-hour time stays on one line in the agenda: "10:00 AM" once wrapped to "10:00 A / M"
+    /// in a fixed column, so its row stood taller than a "5:00 PM" one with an equally short title.
+    func testTwelveHourTimesKeepOneLineInTheAgenda() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "the phone's agenda list")
+        let app = launch()
+        openCalendar(app)
+        func row(_ event: String) -> XCUIElement {
+            app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "calendar-occurrence-\(event)-")).firstMatch
+        }
+        let late = row("ev-untitled")   // 10:00 AM - 10:30 AM, "Untitled event"
+        let short = row("ev-declined")  // 5:00 PM - 6:00 PM, "Quarterly numbers"
+        XCTAssertTrue(short.waitForExistence(timeout: 5))
+        for _ in 0..<8 where !(late.exists && late.isHittable) { app.swipeUp() }
+        XCTAssertTrue(late.exists, "the 10:00 AM event is in the agenda")
+        for _ in 0..<8 where !(short.exists && short.isHittable) { app.swipeDown() }
+        let shortHeight = short.frame.height
+        for _ in 0..<8 where !(late.exists && late.isHittable) { app.swipeUp() }
+        XCTAssertEqual(late.frame.height, shortHeight, accuracy: 1, "10:00 AM sits on one line, as 5:00 PM does")
+    }
+
     func testALinkOpensTheEventWithTheCalendarUnderneathColdAndWarm() {
         // The stand-in server's host is not one the core accepts for https links; an attention link routes the same way.
         let app = launch(["-LiaisonStubOpen", "liaison://attention/calendar/event/ev-invite"])
