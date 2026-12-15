@@ -275,7 +275,7 @@ final class ReviewRecordingUITests: XCTestCase {
         pause(2)
         let prompt = env["REVIEW_AGENT_PROMPT"] ?? "Draft a reply to the first urgent ticket"
         focus(field)
-        typeLikeAPerson(field, prompt)
+        field.typeText(prompt)
         pause(1)
         // Cards already in the conversation (earlier requests) are not the one this prompt asks for.
         let denyQuery = app.descendants(matching: .any).matching(
@@ -392,7 +392,7 @@ final class ReviewRecordingUITests: XCTestCase {
         let to = element("new-conversation-to")
         guard to.waitForExistence(timeout: 10) else { throw Skip("no New message") }
         to.tap()
-        typeLikeAPerson(to, env["REVIEW_DM_TO"] ?? "Elodie")
+        to.typeText(env["REVIEW_DM_TO"] ?? "Elodie")
         pause(2)
         // A teammate you already talk to is offered as that conversation; anyone else as a new one.
         let candidate = app.descendants(matching: .any).matching(NSPredicate(
@@ -406,7 +406,7 @@ final class ReviewRecordingUITests: XCTestCase {
         guard field.waitForExistence(timeout: 15) else { throw Skip("no composer") }
         pause(1.5)
         focus(field)
-        typeLikeAPerson(field, env["REVIEW_DM_TEXT"] ?? "Hi! Could you look at the urgent tickets this morning?")
+        field.typeText(env["REVIEW_DM_TEXT"] ?? "Hi! Could you look at the urgent tickets this morning?")
         pause(1)
         try tap("composer.send")
         pause(4)
@@ -523,7 +523,7 @@ final class ReviewRecordingUITests: XCTestCase {
             }
             pause(0.4)
         }
-        typeLikeAPerson(e, text)
+        e.typeText(text)
         pause(0.8)
     }
 
@@ -536,33 +536,6 @@ final class ReviewRecordingUITests: XCTestCase {
             e.tap()
             pause(0.6)
             if (e.value(forKey: "hasKeyboardFocus") as? Bool) == true { return }
-        }
-    }
-
-    /// A quick typist on a phone: short bursts of a few letters (each burst one driver call, which
-    /// already takes a beat on a device), no added gap inside words, and now and then a brief stop
-    /// before the next word or mid-word. Random on every take.
-    private func typeLikeAPerson(_ e: XCUIElement, _ text: String) {
-        var rng = SeededRandom(seed: UInt64(Date().timeIntervalSince1970 * 1000))
-        let chars = Array(text)
-        var i = 0
-        while i < chars.count {
-            let n = min(chars.count - i, 2 + Int(rng.next() * 4))
-            let burst = String(chars[i..<(i + n)])
-            e.typeText(burst)
-            i += n
-            if burst.hasSuffix(" ") && rng.next() < 0.25 { Thread.sleep(forTimeInterval: 0.15 + rng.next() * 0.3) }
-            else if rng.next() < 0.06 { Thread.sleep(forTimeInterval: 0.1 + rng.next() * 0.25) }
-        }
-    }
-
-    private struct SeededRandom {
-        var state: UInt64
-        init(seed: UInt64) { state = seed | 1 }
-        /// A value in 0..<1 (xorshift64*).
-        mutating func next() -> Double {
-            state ^= state >> 12; state ^= state << 25; state ^= state >> 27
-            return Double((state &* 2_685_821_657_736_338_717) >> 11) / Double(1 << 53)
         }
     }
 
