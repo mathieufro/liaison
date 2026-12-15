@@ -23,6 +23,7 @@ import { toShopifyOrderGid } from "./shopify-ref"
 export interface FulfillmentShipmentRow {
   id: string | number
   boxtal_order_id?: string | null
+  carrier_backend?: string | null
   document_ref?: string | null
   tracking_number?: string | null
   fulfillment_synced?: boolean | null
@@ -57,7 +58,7 @@ export function shopifyTrackingInfo(
   row: FulfillmentShipmentRow,
   number: string,
 ): { number: string; company?: string } {
-  const family = carrierFamilyOf(row.offer_code)
+  const family = carrierFamilyOf(row.offer_code, null, row.carrier_backend)
   const company = family ? SHOPIFY_TRACKING_COMPANY[family] : undefined
   return company ? { number, company } : { number }
 }

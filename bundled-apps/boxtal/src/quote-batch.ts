@@ -23,15 +23,15 @@
 // silently truncated). When `covered_count < total_count` the caller MUST disclose
 // the bound (more orders remain to price in another pass).
 
+import type { NeutralOffer, QuoteParty } from "./backends/types"
 import type { BoxtalToolCtx } from "./ctx"
-import type { CotationParty, Offer } from "./lib/boxtal-v1-client"
 import { type ToPrepareRow, toPrepareList } from "./queues"
 import { quote } from "./shipment"
 
 /** A placeholder party for a draft-driven quote: `quote` overwrites `from` (org
  *  ship-from) and `to` (draft recipient) entirely, so these blanks never reach
  *  the carrier — they only satisfy the CotationInput shape. */
-const EMPTY_PARTY: CotationParty = { country: "", postalCode: "", city: "", type: "particulier" }
+const EMPTY_PARTY: QuoteParty = { country: "", postalCode: "", city: "", type: "particulier" }
 
 /**
  * Default hard cap on how many orders one batch call prices. Sized so a NORMAL
@@ -173,10 +173,10 @@ function toMinor(major: number): number {
  * quote tool itself ranks on); ties broken by the faster ETA.
  */
 export function pickCheapestWithinEta(
-  offers: Offer[],
+  offers: NeutralOffer[],
   maxEtaBusinessDays: number,
 ): QuoteBatchSelection | null {
-  let best: { offer: Offer; eta: number } | null = null
+  let best: { offer: NeutralOffer; eta: number } | null = null
   for (const offer of offers) {
     const eta = businessDaysBetween(offer.collection_date, offer.delivery_date)
     // Reject an offer with no computable ETA OR one that exceeds the deadline —
@@ -275,7 +275,7 @@ export async function quoteBatch(
   let noOfferCount = 0
 
   for (const cand of toPrice) {
-    let offers: Offer[] = []
+    let offers: NeutralOffer[] = []
     let quoteError: string | undefined
     try {
       // Quote the draft directly: `quote` defaults the route (`to`), parcels and

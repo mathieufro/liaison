@@ -11,6 +11,9 @@
 // `failed` so the next Boxtal retry re-applies.
 
 import type { WebhookResult } from "@liaison/app-sdk"
+import { boxtalBackend } from "./backends/boxtal/index"
+import { normalizeTrackingEvent } from "./backends/boxtal/webhooks"
+import type { TrackingWebhookBody } from "./backends/types"
 import type { BoxtalToolCtx } from "./ctx"
 import {
   type FulfillmentShipmentRow,
@@ -19,7 +22,6 @@ import {
 } from "./fulfillment"
 import { checkMissingLabels } from "./label-missing"
 import { sourceTrackingFromLabel } from "./label-tracking"
-import { getClient } from "./lib/get-client"
 import { applyDocumentCreated, applyTrackingChanged } from "./link-store"
 
 type WebhookCtx = BoxtalToolCtx
@@ -201,52 +203,10 @@ async function runDelivery(
   }
 }
 
-interface TrackingPayload {
-  eventType?: string
-  orderId?: string
-  status?: string
-  trackingNumber?: string | null
-  trackingDateTime?: string
-  // — real Boxtal v3.1 delivery shape (WebhookEventTrackingChanged) —
-  id?: string
-  type?: string
-  shippingOrderId?: string
-  payload?: {
-    trackings?: Array<{
-      status?: string
-      trackingNumber?: string | null
-      trackingDateTime?: string
-    }>
-    documents?: unknown[]
-  }
-}
+type TrackingPayload = TrackingWebhookBody
 
-/**
- * Normalize a delivery body to the flat fields the handlers consume. Boxtal's
- * REAL v3.1 body is `{id, type, shippingOrderId, payload: {trackings: [...]}}`
- * (api-v3.json WebhookEventTrackingChanged) — NOT the flat shape this module
- * historically expected. No genuine delivery was ever parsed before 2026-08-04
- * (they were all rejected at the signature layer first), so the flat path only
- * ever saw synthetic tests; keep accepting it for those and for any older
- * proxy shape. `trackings[0]` is the current status (history-first ordering is
- * inside each tracking's own `history`, not across the array).
- */
-export function normalizeTrackingEvent(body: TrackingPayload): {
-  eventType: string
-  orderId: string
-  status?: string
-  trackingNumber?: string | null
-  trackingDateTime?: string
-} {
-  const t = body.payload?.trackings?.[0]
-  return {
-    eventType: String(body.type ?? body.eventType ?? "TRACKING_CHANGED"),
-    orderId: String(body.shippingOrderId ?? body.orderId ?? ""),
-    status: t?.status ?? body.status,
-    trackingNumber: t?.trackingNumber ?? body.trackingNumber ?? null,
-    trackingDateTime: t?.trackingDateTime ?? body.trackingDateTime,
-  }
-}
+// Moved to the Boxtal backend; re-exported under its historical home.
+export { normalizeTrackingEvent }
 
 /**
  * Idempotent auto-fulfillment: once a shipment carries a tracking number (the carrier's, from a
@@ -335,8 +295,7 @@ export async function documentCreatedHandler(
     const orderId = String(payload.shippingOrderId ?? payload.orderId ?? "")
     if (!orderId) return
     // Fetch the live documents and persist url-stripped descriptors.
-    const client = await getClient(ctx)
-    const descriptors = await client.v3.getDocuments(orderId)
+    const descriptors = await boxtalBackend.listDocuments(ctx, { id: orderId })
     const res = await applyDocumentCreated(ctx, orderId, descriptors)
     if (!res.applied) {
       ctx.logger?.warn?.("document-created for unknown order", { orderId })

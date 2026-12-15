@@ -226,7 +226,7 @@
       }
     ]
   },
-  "version": "0.25.5",
+  "version": "0.26.0",
   "iconName": "box",
   "description": "Boxtal shipping integration: carrier quotes, tracking, shipments, customs documents",
   "listing": {
@@ -1142,7 +1142,10 @@
         "fulfilled_at": "date?",
         "orphan_reported_at": "date?",
         "orphan_settled_at": "date?",
-        "orphan_settle_note": "string?"
+        "orphan_settle_note": "string?",
+        "carrier_backend": "string?",
+        "carrier_order_id": "string?",
+        "carrier_shipment_ref": "string?"
       },
       "constraints": {
         "unique": [
@@ -1344,7 +1347,8 @@
           "required": false,
           "default": false
         },
-        "validated_at": "date?"
+        "validated_at": "date?",
+        "selected_backend": "string?"
       },
       "constraints": {
         "unique": [

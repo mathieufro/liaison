@@ -21,7 +21,7 @@
 // `validateParty` returns the list of missing-but-required fields so the create
 // path can HARD-FAIL with a precise error instead of POSTing empties.
 
-import type { BoxtalAddress } from "./lib/boxtal-v3-client"
+import type { CarrierAddress } from "./backends/types"
 
 /** Structured postal party — the minimum a Boxtal address needs. */
 export interface PostalParty {
@@ -341,7 +341,7 @@ function splitName(
  * `validateParty` first and hard-fail on a non-empty result — this builder does
  * not invent values; it maps what is present.
  */
-export function assembleAddress(party: PostalParty): BoxtalAddress {
+export function assembleAddress(party: PostalParty): CarrierAddress {
   // Names and the address go out in Boxtal's character set (boxtalText); email and phone are
   // left as they are (their own formats are validated elsewhere).
   const company = boxtalText(party.company)

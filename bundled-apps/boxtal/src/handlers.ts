@@ -25,6 +25,7 @@ import {
   attentionRulesList,
   attentionRuleUpsert,
 } from "./attention-store"
+import type { QuoteRequest } from "./backends/types"
 import {
   localProductUpsert,
   type PackUpsertInput,
@@ -39,7 +40,6 @@ import type { BoxtalToolCtx } from "./ctx"
 import type { CustomsPatch } from "./customs"
 import { orderPrintRecordGet } from "./customs-documents"
 import { type ImportShipmentsInput, importShipments } from "./import"
-import type { CotationInput } from "./lib/boxtal-v1-client"
 import { type ReadySetPackedInput, readySetPacked } from "./packed"
 import {
   type PrepAddShipmentInput,
@@ -177,7 +177,7 @@ import {
 export { migrateShippingProfilesJobHandler } from "./profiles"
 
 // — quote + draft tools —
-export const quoteHandler = (params: CotationInput, ctx: Ctx) => quote(ctx, params)
+export const quoteHandler = (params: QuoteRequest, ctx: Ctx) => quote(ctx, params)
 // WHOLE-WALL pricing: server-side fan-out that quotes every order, picks the
 // cheapest within-ETA offer per order, and sums one authoritative projected
 // spend in ONE call (BL-270 — replaces the one-by-one hand-totalled bounded
@@ -375,10 +375,10 @@ export const prepDocumentPdfHandler = (params: PrepDocumentPdfInput, ctx: Ctx) =
 export const prepExcludeHandler = (params: PrepExcludeInput, ctx: Ctx) => prepExclude(ctx, params)
 export const prepRestoreHandler = (params: PrepExcludeInput, ctx: Ctx) => prepRestore(ctx, params)
 
+// — webhooks —
+export { boxtalWebhookVerifier } from "./backends/boxtal/webhooks"
 // — connection events —
 export { onConnectionDisconnected, onConnectionEstablished } from "./connection"
-// — webhooks —
-export { boxtalWebhookVerifier } from "./lib/hmac"
 export { documentCreatedHandler, trackingChangedHandler } from "./webhooks"
 
 // — webhook repair (re-point subscriptions at the current kernel secret) —

@@ -15,8 +15,9 @@
 // LABEL_MISSING_RECHECK_MS, so neither the item nor the Boxtal reads repeat every 15 minutes. When
 // part of the set arrives the item is updated to what remains; once every missing label has
 // arrived (or its order was cancelled), the item is cleared.
+import { backendOf, backendsFor, labelArrivesLater } from "./backends/index"
+import type { CarrierBackend } from "./backends/types"
 import type { BoxtalToolCtx } from "./ctx"
-import { getClientOrError } from "./lib/get-client"
 import { applyDocumentCreated } from "./link-store"
 import { findAllShipments, findShipmentsInAny, shipmentHasLabel } from "./queues"
 
@@ -44,6 +45,8 @@ const LIVE_ORDER_STATES = ["PENDING", "REQUESTED", "CONFIRMED"]
 interface LabelRow {
   id: string | number
   boxtal_order_id?: string | null
+  /** The backend the row belongs to (absent = boxtal). */
+  carrier_backend?: string | null
   order_status?: string | null
   tracking_status?: string | null
   external_id?: string | null
@@ -70,14 +73,15 @@ function orderLabel(r: LabelRow): string {
  *  label is there now (and stored on the row). */
 async function healFromBoxtal(
   ctx: BoxtalToolCtx,
-  client: {
-    v3: { getDocuments(id: string): Promise<Array<{ url?: string; type: string; format: string }>> }
-  } | null,
+  /** The backends that run for this org; null = no heal this pass. */
+  ready: CarrierBackend[] | null,
   row: LabelRow,
 ): Promise<boolean> {
-  if (!client || !row.boxtal_order_id) return false
+  if (!ready || !row.boxtal_order_id) return false
+  const backend = backendOf(row)
+  if (!backend.ok || !ready.includes(backend.value)) return false
   try {
-    const docs = await client.v3.getDocuments(row.boxtal_order_id)
+    const docs = await backend.value.listDocuments(ctx, { id: row.boxtal_order_id })
     if (!docs.some((d) => d.type === "LABEL")) return false
     await applyDocumentCreated(ctx, row.boxtal_order_id, docs)
     return true
@@ -99,15 +103,17 @@ export async function checkMissingLabels(
     findAllShipments(ctx, { label_missing_alerted: true }) as Promise<LabelRow[]>,
   ])
 
-  let client: Parameters<typeof healFromBoxtal>[1] = null
+  let healers: CarrierBackend[] | null = null
   if (opts.heal !== false) {
-    const c = await getClientOrError(ctx)
-    client = "error" in c ? null : c
+    const r = await backendsFor(ctx)
+    healers = r.ok ? r.value : null
   }
 
   const missing: LabelRow[] = []
   for (const r of live) {
     if (r.link_state && r.link_state !== "created") continue
+    // A backend whose label comes with the order has no label to wait for.
+    if (!labelArrivesLater(r)) continue
     if (!r.boxtal_order_id || shipmentHasLabel(r)) continue
     const bought = r.created_at ? Date.parse(r.created_at) : Number.NaN
     if (!Number.isFinite(bought) || now - bought < LABEL_MISSING_AFTER_MS) continue
@@ -118,8 +124,8 @@ export async function checkMissingLabels(
       !r.label_missing_alerted ||
       !Number.isFinite(checked) ||
       now - checked >= LABEL_MISSING_RECHECK_MS
-    if (client && due) {
-      if (await healFromBoxtal(ctx, client, r)) continue
+    if (healers && due) {
+      if (await healFromBoxtal(ctx, healers, r)) continue
       r.label_missing_checked_at = new Date(now).toISOString()
       if (r.label_missing_alerted) {
         await ctx.db.update("shipment", String(r.id), {

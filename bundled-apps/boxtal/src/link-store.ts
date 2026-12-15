@@ -25,6 +25,8 @@
 // has no order list to find it again, so the committed reservation is the only
 // trace: the orphan sweep (reconcile-tracking.ts) and stuck_list read it.
 
+import { shipmentRefFromLabelUrl } from "./backends/boxtal/refs"
+import { shipmentRefOfDocuments } from "./backends/index"
 import { isUniqueViolation } from "./db-errors"
 
 export interface LinkStoreDb {
@@ -164,7 +166,12 @@ export async function finalizeCreated(
   ctx: LinkStoreCtx,
   rowId: string,
   data: {
-    boxtal_order_id: string
+    /** A Boxtal row's order id (A6: Boxtal rows keep exactly the columns they had). */
+    boxtal_order_id?: string
+    /** Another backend's row: its backend, its order id and its shipment reference. */
+    carrier_backend?: string
+    carrier_order_id?: string
+    carrier_shipment_ref?: string | null
     tracking_number?: string | null
     label_cost_ttc?: number | null
     /** Boxtal's own shipment reference — see shipmentRefFromLabelUrl. */
@@ -178,7 +185,14 @@ export async function finalizeCreated(
   await committedNow(ctx, "updateNow")("shipment", rowId, {
     link_state: "created",
     order_status: "PENDING",
-    boxtal_order_id: data.boxtal_order_id,
+    ...(data.boxtal_order_id !== undefined ? { boxtal_order_id: data.boxtal_order_id } : {}),
+    ...(data.carrier_backend !== undefined
+      ? {
+          carrier_backend: data.carrier_backend,
+          carrier_order_id: data.carrier_order_id ?? null,
+          carrier_shipment_ref: data.carrier_shipment_ref ?? null,
+        }
+      : {}),
     ...(data.boxtal_shipment_ref ? { boxtal_shipment_ref: data.boxtal_shipment_ref } : {}),
     ...(data.queue_facts !== undefined ? { queue_facts: data.queue_facts } : {}),
     ...(data.tracking_number !== undefined ? { tracking_number: data.tracking_number } : {}),
@@ -299,23 +313,8 @@ export async function applyTrackingChanged(
   return { applied: true }
 }
 
-/**
- * Boxtal's OPERATOR-VISIBLE shipment reference, read out of a label document URL.
- *
- * Their label files are named `<REFERENCE>_bordereau_<n>.pdf` (e.g.
- * `2609141542FEDX1CS3FR_bordereau_1.pdf`), and that reference is exactly the code their own
- * shipment list shows — the one an operator reads off the Boxtal screen and expects to find on
- * ours. It is NOT the order payload's `shipmentId`, which is an internal numeric id (24315896)
- * that appears nowhere in their UI, and NOT the carrier tracking number.
- *
- * Returns null for any URL that does not match, so a Boxtal naming change degrades to "no
- * reference shown" rather than to a fabricated one.
- */
-export function shipmentRefFromLabelUrl(url: string | null | undefined): string | null {
-  if (!url) return null
-  const m = /\/shipping-label\/([A-Za-z0-9-]+)_/.exec(url)
-  return m?.[1] ?? null
-}
+// Moved to the Boxtal backend; re-exported under its historical home.
+export { shipmentRefFromLabelUrl }
 
 /**
  * Whether a STORED reference is the one an operator can actually find in Boxtal.
@@ -344,7 +343,7 @@ export async function applyDocumentCreated(
   // name carries Boxtal's shipment reference — capture it on the way past, once.
   const ref = isOperatorVisibleRef(row.boxtal_shipment_ref)
     ? null
-    : (descriptors.map((d) => shipmentRefFromLabelUrl(d.url)).find((r) => r != null) ?? null)
+    : shipmentRefOfDocuments(row, descriptors)
   await ctx.db.update("shipment", String(row.id), {
     documents,
     order_status: next,

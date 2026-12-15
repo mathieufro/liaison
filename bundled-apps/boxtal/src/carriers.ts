@@ -20,7 +20,7 @@
 // as a defensive fallback, so a variant under an operator code we do not yet
 // enumerate (e.g. a secondary DHL network) is still classified by its label.
 
-import type { Offer } from "./lib/boxtal-v1-client"
+import type { NeutralOffer } from "./backends/types"
 
 export interface CarrierBrand {
   /** Stable allowlist key (lowercase, no spaces). */
@@ -79,7 +79,9 @@ export function resolveCarrierBrand(input: string): string | null {
 
 /** The brand an offer belongs to — by operator code first, then by label. Null
  *  when the offer cannot be classified into any known brand. */
-export function carrierBrandOf(offer: Pick<Offer, "carrier" | "carrier_code">): string | null {
+export function carrierBrandOf(
+  offer: Pick<NeutralOffer, "carrier" | "carrier_code">,
+): string | null {
   const byCode = offer.carrier_code
     ? CODE_TO_BRAND.get(offer.carrier_code.toUpperCase())
     : undefined
@@ -95,7 +97,7 @@ export function carrierBrandOf(offer: Pick<Offer, "carrier" | "carrier_code">): 
  * non-empty allowlist, an offer whose brand cannot be classified is DROPPED — an
  * allowlist is a closed set: only explicitly-allowed carriers ship.
  */
-export function filterOffersByAllowlist<T extends Pick<Offer, "carrier" | "carrier_code">>(
+export function filterOffersByAllowlist<T extends Pick<NeutralOffer, "carrier" | "carrier_code">>(
   offers: T[],
   allow: readonly string[] | null | undefined,
 ): T[] {
@@ -139,7 +141,7 @@ export const PICKUP_POINT_SERVICE_PATTERN =
  * detection chokepoint (see PICKUP_POINT_SERVICE_PATTERN); every filter/badge reads it.
  */
 export function isPickupPointOffer(
-  offer: Pick<Offer, "needs_relay_point" | "service" | "service_code" | "offer_code">,
+  offer: Pick<NeutralOffer, "needs_relay_point" | "service" | "service_code" | "offer_code">,
 ): boolean {
   if (offer.needs_relay_point) return true
   const hay = `${offer.service ?? ""} ${offer.service_code ?? ""} ${offer.offer_code ?? ""}`
@@ -154,7 +156,7 @@ export function isPickupPointOffer(
  * policy is on.
  */
 export function filterOffersByPickupPoint<
-  T extends Pick<Offer, "needs_relay_point" | "service" | "service_code" | "offer_code">,
+  T extends Pick<NeutralOffer, "needs_relay_point" | "service" | "service_code" | "offer_code">,
 >(offers: T[], exclude: boolean): T[] {
   if (!exclude) return offers
   return offers.filter((o) => !isPickupPointOffer(o))

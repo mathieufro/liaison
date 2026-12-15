@@ -33,6 +33,19 @@ import {
   resolveRecipient,
   type VerifiedAddress,
 } from "./address-check"
+import { cotationErrorCode, summarizeBoxtalError } from "./backends/boxtal/errors"
+import { backendById, backendOf, backendOfOffer, backendsFor } from "./backends/index"
+import { carrierOrderIdOf } from "./backends/rows"
+import type {
+  CarrierBackend,
+  CreatedLabel,
+  CreateOutcome,
+  CreateRequest,
+  NeutralOffer,
+  QuoteParty,
+  QuoteRequest,
+  ShippingDocument,
+} from "./backends/types"
 import { filterOffersByAllowlist, filterOffersByPickupPoint } from "./carriers"
 import { countryIsoFromName, namesCountry } from "./country-names"
 import type { BoxtalToolCtx, CrossAppEnvelope } from "./ctx"
@@ -52,21 +65,8 @@ import {
 } from "./customs"
 import { generateOrderDocuments } from "./customs-documents"
 import { summarizeProducts } from "./draft-cache"
-import {
-  clearDraftOverride,
-  type DraftOverride,
-  loadDraftOverride,
-  saveDraftOverride,
-} from "./draft-store"
+import { clearDraftOverride, loadDraftOverride, saveDraftOverride } from "./draft-store"
 import { DECLARED_CURRENCY, deriveShopifyOrderRate, type FxConversion } from "./fx"
-import type { CotationInput, CotationParty, Offer } from "./lib/boxtal-v1-client"
-import {
-  type BoxtalAddress,
-  BoxtalApiError,
-  type BoxtalCreateDraft,
-  type NormalizedOrder,
-} from "./lib/boxtal-v3-client"
-import { type BoxtalFacade, getClientOrError } from "./lib/get-client"
 import { finalizeCreated, isLiveShipment, markUncertain, reserveCreate } from "./link-store"
 import { grossOfExcludedTax } from "./money"
 import {
@@ -86,7 +86,7 @@ import {
   warmPrepMetaForDocument,
 } from "./prep-meta"
 import { type ResolvedStageOffer, resolveStageOffer } from "./prep-selection"
-import { buildPrintSnapshot, carrierFamilyOf } from "./print-record"
+import { buildPrintSnapshot } from "./print-record"
 import { withAttributeShortCodes } from "./product-attributes"
 import { loadVariantProfiles } from "./profiles"
 import { buildQueueFacts } from "./queue-facts"
@@ -109,49 +109,8 @@ import { findShipmentByRef } from "./shipment-lookup"
 import { isParcelLine, unresolvedLinesBlockLabel } from "./shippable-lines"
 import { toShopifyOrderGid } from "./shopify-ref"
 
-/**
- * Extract Boxtal's human-readable validation detail from an error response body
- * so a 422 surfaces WHY the shipment was rejected (the v3 API returns
- * `{ messages: [{ severity, text }] }`; some errors use `{ message }`). Falls
- * back to a truncated raw body. Without this, agents/users get an opaque
- * "rejected (422)" with no actionable field — surfaced by the M0.3 live run.
- */
-export function summarizeBoxtalError(body: string): string {
-  if (!body) return ""
-  try {
-    const parsed = JSON.parse(body) as {
-      messages?: Array<{ text?: string }>
-      errors?: Array<{ code?: string; message?: string; parameters?: unknown }>
-      message?: string
-    }
-    const texts = (parsed.messages ?? []).map((m) => m.text).filter((t): t is string => !!t)
-    if (texts.length > 0) return texts.join("; ")
-    // The v3 `errors[]` envelope: each error's own field + message when it names them (its
-    // `parameters`), else its code.
-    const errs: string[] = []
-    for (const e of parsed.errors ?? []) {
-      const params = Array.isArray(e?.parameters)
-        ? (e.parameters as Array<Record<string, unknown>>)
-        : []
-      const named = params
-        .map((p) => {
-          const field = [p?.propertyPath, p?.field, p?.path].find((v) => typeof v === "string" && v)
-          const msg = [p?.message, p?.text, p?.detail].find((v) => typeof v === "string" && v)
-          if (msg) return field ? `${field}: ${msg}` : String(msg)
-          return null
-        })
-        .filter((t): t is string => !!t)
-      if (named.length > 0) errs.push(...named)
-      else if (typeof e?.message === "string" && e.message) errs.push(e.message)
-      else if (typeof e?.code === "string" && e.code) errs.push(e.code)
-    }
-    if (errs.length > 0) return errs.join("; ")
-    if (parsed.message) return parsed.message
-  } catch {
-    // non-JSON body — fall through to the raw slice
-  }
-  return body.slice(0, 300)
-}
+// Moved to the Boxtal backend; re-exported under their historical home.
+export { cotationErrorCode, summarizeBoxtalError }
 
 type ShipmentCtx = BoxtalToolCtx
 
@@ -319,7 +278,7 @@ export function deriveShortCode(description: string): string {
 // — quote (free read) —
 
 export interface QuoteResult {
-  offers: Offer[]
+  offers: NeutralOffer[]
   /** Present when the v1 cotation API returned a typed `<error>` (e.g. an
    *  invalid postal code) — carries the verbatim Boxtal message so the UI/agent
    *  can surface the real reason rather than a generic tool failure. */
@@ -327,7 +286,7 @@ export interface QuoteResult {
 }
 
 /** An offer enriched with a normalized, opt-in insurance cost. */
-export interface OfferWithInsurance extends Offer {
+export interface OfferWithInsurance extends NeutralOffer {
   /** Insurance cost (excl. tax) when `insurance_value` was requested; `null`
    *  otherwise. Insurance is OPT-IN — we never silently insure by default. */
   insurancePriceExclTax: number | null
@@ -342,7 +301,7 @@ export interface OfferWithInsurance extends Offer {
  * never applied by default (a money boundary).
  */
 export function buildOfferWithInsurance(
-  offer: Offer,
+  offer: NeutralOffer,
   opts: { insurance_value?: number | null },
 ): OfferWithInsurance {
   const wantsInsurance =
@@ -377,8 +336,8 @@ function cotationPartyType(
  * enrich `from` from the persisted sender address. The recipient (`to`) is per-shipment
  * and stays the caller's; a missing `to.type` defaults to a consumer ("particulier").
  */
-async function enrichCotation(ctx: ShipmentCtx, input: CotationInput): Promise<CotationInput> {
-  let from = input.from as Partial<CotationParty> | undefined
+async function enrichCotation(ctx: ShipmentCtx, input: QuoteRequest): Promise<QuoteRequest> {
+  let from = input.from as Partial<QuoteParty> | undefined
   if (!from || !String(from.country ?? "").trim()) {
     const sender = await loadSenderParty(ctx)
     if (sender) {
@@ -390,7 +349,7 @@ async function enrichCotation(ctx: ShipmentCtx, input: CotationInput): Promise<C
       }
     }
   }
-  const to = (input.to ?? {}) as Partial<CotationParty>
+  const to = (input.to ?? {}) as Partial<QuoteParty>
   return {
     ...input,
     from: {
@@ -419,7 +378,7 @@ async function enrichCotation(ctx: ShipmentCtx, input: CotationInput): Promise<C
  * quote back to a domestic route (a wrong, often non-shippable carrier set for an
  * export). The caller's explicit fields always win; only ABSENT fields are filled.
  */
-async function enrichFromDraft(ctx: ShipmentCtx, input: CotationInput): Promise<CotationInput> {
+async function enrichFromDraft(ctx: ShipmentCtx, input: QuoteRequest): Promise<QuoteRequest> {
   if (!input.draft_id) return input
   // A quote prices the route (country, postal code, city), which the invoice's address gives;
   // the order's ship-to (the phone a label buy needs) is not read for it.
@@ -432,8 +391,8 @@ async function enrichFromDraft(ctx: ShipmentCtx, input: CotationInput): Promise<
     ...(batch ? { lines: batch } : {}),
   })
   const addr = draft.recipient_address
-  const to = (input.to ?? {}) as Partial<CotationParty>
-  const filledTo: CotationParty = {
+  const to = (input.to ?? {}) as Partial<QuoteParty>
+  const filledTo: QuoteParty = {
     country:
       String(to.country ?? "").trim() || addr?.countryIsoCode || draft.recipient_country || "",
     postalCode: String(to.postalCode ?? "").trim() || addr?.postalCode || "",
@@ -466,12 +425,10 @@ async function enrichFromDraft(ctx: ShipmentCtx, input: CotationInput): Promise<
 /** Expand `{quantity: N, ...dims}` parcel entries into N identical parcels (cap
  *  20 total) — the natural way a model expresses "5 cartons of 19 kg". Without
  *  this the quantity field was silently ignored and the quote priced ONE parcel. */
-export function expandParcelQuantities(
-  parcels: CotationInput["parcels"],
-): CotationInput["parcels"] {
+export function expandParcelQuantities(parcels: QuoteRequest["parcels"]): QuoteRequest["parcels"] {
   if (!parcels) return parcels
   const MAX_PARCELS = 20
-  const out: NonNullable<CotationInput["parcels"]> = []
+  const out: NonNullable<QuoteRequest["parcels"]> = []
   for (const p of parcels) {
     const { quantity, ...dims } = p as { quantity?: unknown } & (typeof parcels)[number]
     const n =
@@ -501,10 +458,10 @@ async function defaultContentCode(ctx: ShipmentCtx): Promise<string | null> {
   return best ? contentCategoryNumeric(best) : null
 }
 
-export async function quote(ctx: ShipmentCtx, input: CotationInput): Promise<QuoteResult> {
-  const client = await getClientOrError(ctx)
-  if ("error" in client) {
-    return { offers: [], error: client.error }
+export async function quote(ctx: ShipmentCtx, input: QuoteRequest): Promise<QuoteResult> {
+  const ready = await backendsFor(ctx)
+  if (!ready.ok) {
+    return { offers: [], error: ready.error }
   }
   const fromDraft = await enrichFromDraft(ctx, input)
   fromDraft.parcels = expandParcelQuantities(fromDraft.parcels)
@@ -528,49 +485,61 @@ export async function quote(ctx: ShipmentCtx, input: CotationInput): Promise<Quo
   // "particulier", the org "entreprise"). Parcels/content/value are the same
   // goods travelling back and stay untouched.
   const routed = input.is_return ? { ...enriched, from: enriched.to, to: enriched.from } : enriched
-  try {
-    const offers = await client.v1.quote(routed)
-    // Two org offer policies applied at THIS single chokepoint so they cover the
-    // quote tool, quote_batch, the prep-dashboard cheapest, AND create_shipment's
-    // execution/stage-time offer_code re-validation — a policy-excluded offer can be
-    // neither surfaced nor shipped:
-    //   1. Carrier allowlist: when set, only allowed carriers survive (empty =
-    //      pass-through). See filterOffersByAllowlist. `ignore_allowlist:true`
-    //      bypasses it for THIS quote only (ad-hoc "what else is out there" market
-    //      look) by treating the allowlist as empty. The allowlist is an advisory
-    //      GUIDELINE, not a hard gate: create_shipment's pre-buy re-quotes set
-    //      ignore_allowlist so a gated, human-approved buy is never refused merely
-    //      for shipping a non-allowlisted carrier (the approval is the guardrail).
-    //   2. Pickup-point exclusion (default ON): relay / access-point delivery
-    //      services are dropped so a door-to-door order is never quoted at a relay
-    //      cheapest. `include_pickup_point:true` bypasses it for this call (the
-    //      "customer wants a relay" case); the policy off is also pass-through.
-    const allow = input.ignore_allowlist === true ? [] : await loadCarrierAllowlist(ctx)
-    const excludePickup =
-      (await loadExcludePickupPointServices(ctx)) && input.include_pickup_point !== true
-    const allowed = filterOffersByAllowlist(offers, allow)
-    return { offers: filterOffersByPickupPoint(allowed, excludePickup) }
-  } catch (err) {
-    // The v1 cotation `<error>` path throws a BoxtalApiError carrying the
-    // verbatim French `<message>`. Surface it as a typed failure (empty offers
-    // + the message) instead of letting it bubble into the kernel's generic
-    // `tool_error` wrapper, which drops the message (spec §C.2 failure modes).
-    if (err instanceof BoxtalApiError) {
-      return { offers: [], error: { code: cotationErrorCode(err), message: err.message } }
+  // Every ready backend prices the same routed request; the answers are concatenated in registry
+  // order (no re-sort). A failure the backend recognises as its own answer (`classifyError`) is
+  // dropped when another backend priced the route, and returned when every backend failed. The v1
+  // cotation `<error>` path throws a BoxtalApiError carrying the verbatim French `<message>`:
+  // surfaced as a typed failure (empty offers + the message) instead of bubbling into the kernel's
+  // generic `tool_error` wrapper, which drops the message (spec §C.2 failure modes). Anything a
+  // backend does not recognise propagates unchanged.
+  const answers = await Promise.all(
+    ready.value.map((backend) =>
+      backend.quote(ctx, routed).then(
+        (offers): QuoteAnswer => ({ ok: true, offers }),
+        (err: unknown): QuoteAnswer => ({ ok: false, err, backend }),
+      ),
+    ),
+  )
+  const offers: NeutralOffer[] = []
+  let firstError: { code: string; message: string } | null = null
+  let priced = false
+  for (const answer of answers) {
+    if (answer.ok) {
+      priced = true
+      offers.push(...answer.offers)
+      continue
     }
-    throw err
+    const classified = answer.backend.classifyError(answer.err, "quote")
+    if (!classified) throw answer.err
+    firstError ??= { code: classified.code, message: classified.message }
   }
+  if (!priced && firstError) return { offers: [], error: firstError }
+  // Two org offer policies applied at THIS single chokepoint so they cover the
+  // quote tool, quote_batch, the prep-dashboard cheapest, AND create_shipment's
+  // execution/stage-time offer_code re-validation — a policy-excluded offer can be
+  // neither surfaced nor shipped:
+  //   1. Carrier allowlist: when set, only allowed carriers survive (empty =
+  //      pass-through). See filterOffersByAllowlist. `ignore_allowlist:true`
+  //      bypasses it for THIS quote only (ad-hoc "what else is out there" market
+  //      look) by treating the allowlist as empty. The allowlist is an advisory
+  //      GUIDELINE, not a hard gate: create_shipment's pre-buy re-quotes set
+  //      ignore_allowlist so a gated, human-approved buy is never refused merely
+  //      for shipping a non-allowlisted carrier (the approval is the guardrail).
+  //   2. Pickup-point exclusion (default ON): relay / access-point delivery
+  //      services are dropped so a door-to-door order is never quoted at a relay
+  //      cheapest. `include_pickup_point:true` bypasses it for this call (the
+  //      "customer wants a relay" case); the policy off is also pass-through.
+  const allow = input.ignore_allowlist === true ? [] : await loadCarrierAllowlist(ctx)
+  const excludePickup =
+    (await loadExcludePickupPointServices(ctx)) && input.include_pickup_point !== true
+  const allowed = filterOffersByAllowlist(offers, allow)
+  return { offers: filterOffersByPickupPoint(allowed, excludePickup) }
 }
 
-/** Boxtal refusing the route itself (an XML `<error>` on a 200, or a 400/404/422
- *  such as "code postal 250 invalide pour le code pays US") is a validation answer
- *  about the input: `cotation_invalid`, a 4xx the caller fixes. An auth refusal,
- *  a throttle, a 5xx or a transport failure stays `cotation_error`, an upstream
- *  fault. */
-export function cotationErrorCode(err: BoxtalApiError): "cotation_invalid" | "cotation_error" {
-  const s = err.status
-  return s === 200 || s === 400 || s === 404 || s === 422 ? "cotation_invalid" : "cotation_error"
-}
+/** One backend's quote answer: its offers, or the error it threw (classified by the caller). */
+type QuoteAnswer =
+  | { ok: true; offers: NeutralOffer[] }
+  | { ok: false; err: unknown; backend: CarrierBackend }
 
 // — draft —
 
@@ -2182,8 +2151,8 @@ export async function importLabelDocument(
   label_file_ids?: string[]
   error?: { code: string; message: string }
 }> {
-  const client = await getClientOrError(ctx)
-  if ("error" in client) return { error: client.error }
+  const ready = await backendsFor(ctx)
+  if (!ready.ok) return { error: ready.error }
   const ref = String(input.id ?? "").trim()
   if (!ref)
     return {
@@ -2195,7 +2164,7 @@ export async function importLabelDocument(
   // Resolve the local shipment row — the kernel.files parent. Accept either the
   // Boxtal order id (what get_documents/track take) or the local row id.
   const row = await findShipmentByRef(ctx, ref, { orderIdFirst: true })
-  const boxtalOrderId = (row?.boxtal_order_id as string | null) ?? (row ? null : ref)
+  const boxtalOrderId = row ? carrierOrderIdOf(row) : ref
   if (!row || !boxtalOrderId) {
     return {
       error: {
@@ -2212,8 +2181,15 @@ export async function importLabelDocument(
       },
     }
   }
+  const backend = backendOf(row)
+  if (!backend.ok) return { error: backend.error }
   // One read: a label not generated yet is "retry in a minute", never a wait inside this run.
-  const fileIds = await importLabelFiles(ctx, client, boxtalOrderId, String(row.id))
+  const fileIds = await importLabelFiles(
+    ctx,
+    documentsOf(ctx, backend.value),
+    boxtalOrderId,
+    String(row.id),
+  )
   if (fileIds.length === 0) {
     return {
       error: {
@@ -2542,9 +2518,9 @@ export async function createShipment(
   }
   // Check connectivity FIRST, before reserveCreate reserves a row below — a
   // not-connected org must not consume the document_ref reservation slot.
-  const client = await getClientOrError(ctx)
-  if ("error" in client) {
-    return { error: client.error }
+  const ready = await backendsFor(ctx)
+  if (!ready.ok) {
+    return { error: ready.error }
   }
   // Re-derive the draft from the invoice snapshot (the source of truth) — this
   // also folds in any persisted operator overrides (carton, customs edits).
@@ -2622,6 +2598,8 @@ export async function createShipment(
   // carrier pickup is actually booked (label-only orders never scheduled one).
   let quotedCollectionDate: string | undefined
   let quotedCarrierName: string | null = null
+  // The re-quoted offer being bought: its backend buys it (absent = boxtal).
+  let selectedOffer: NeutralOffer | undefined
   // Skip validation for an explicit empty offer_code (the back-compat "no offer" pass-through);
   // every resolved or explicit non-empty code is validated against the live route.
   // The LIVE label cost (the price the label is actually bought at) — captured
@@ -2685,6 +2663,7 @@ export async function createShipment(
       }
       // Boxtal's own proposed collection date for the chosen offer; forwarded as
       // the order's pickup date unless the caller passed an explicit override.
+      selectedOffer = offer
       quotedCollectionDate = offer.collection_date ?? undefined
       quotedCarrierName = offer.carrier || null
       if (offer.price_ttc > 0) liveLabelCost = offer.price_ttc
@@ -2825,6 +2804,11 @@ export async function createShipment(
   ])
   const resolvedExternalId = input.external_id?.trim() || orderName
 
+  // The backend that priced the offer buys it (an offer with no backend is Boxtal's).
+  const offerBackend = backendOfOffer(selectedOffer ?? { offer_code: offerCode })
+  if (!offerBackend.ok) return { error: offerBackend.error }
+  const backend = offerBackend.value
+
   // 1. Reserve the document_ref slot BEFORE any outbound POST.
   const reserve = await reserveCreate(ctx, {
     document_ref: draft.document_ref,
@@ -2864,91 +2848,71 @@ export async function createShipment(
       : "SALE"
   // Explicit override wins; otherwise use Boxtal's proposed date for the offer.
   const expectedTakingOverDate = explicitCollectionDate ?? quotedCollectionDate
-  const createDraft = buildCreateDraft(
-    draft,
-    offerCode,
-    {
-      fromAddress: input.is_return ? counterpartyAddress : orgAddress,
-      toAddress: input.is_return ? orgAddress : counterpartyAddress,
-      reason,
+  const declaredCurrency = draft.customsArticles[0]?.unitValue.currency ?? "EUR"
+  const createRequest: CreateRequest = {
+    offer_code: offerCode,
+    from: input.is_return ? counterpartyAddress : orgAddress,
+    to: input.is_return ? orgAddress : counterpartyAddress,
+    parcels: draft.parcels.map((p) => ({
+      weight: p.weight,
+      length: p.length,
+      width: p.width,
+      height: p.height,
+    })),
+    declared: {
+      total: draft.customsArticles.reduce((s, a) => s + a.quantity * a.unitValue.value, 0),
+      currency: declaredCurrency,
     },
-    expectedTakingOverDate,
-    { externalId: resolvedExternalId, labelFormat },
-  )
+    // Only attach customs when the route requires it AND there are articles.
+    customs: {
+      attach: draft.customs_required && draft.customsArticles.length > 0,
+      reason,
+      articles: draft.customsArticles.map((a) => ({
+        description: a.description,
+        quantity: a.quantity,
+        unitWeight: a.unitWeight ?? 0,
+        unitValue: a.unitValue,
+        originCountry: a.originCountry ?? "",
+        tariffNumber: a.tariffNumber ?? undefined,
+      })),
+    },
+    content_code: draft.content_code ?? null,
+    // The ORDER reference, not the invoice UUID. Boxtal echoes `externalId` back
+    // as `external_id` on search/track, and every read tool documents it as "the
+    // order this shipment is for" -- so pointing it at the invoicing document id
+    // meant the one field built to carry the order number carried something no
+    // operator, carrier dispute or support ticket ever quotes (ticket-10202).
+    // Falls back to the document_ref when the invoice has no linked order, which
+    // keeps a stable, resolvable reference rather than an empty field.
+    external_id: resolvedExternalId ?? draft.document_ref,
+    label_format: labelFormat ?? "PDF_A4",
+    ...(expectedTakingOverDate ? { collection_date: expectedTakingOverDate } : {}),
+  }
 
-  let order: NormalizedOrder
+  let order: CreateOutcome
   try {
-    order = await client.v3.createShippingOrder(createDraft)
+    order = await backend.create(ctx, createRequest)
   } catch (err) {
-    if (err instanceof BoxtalApiError) {
-      if (err.status >= 500) {
-        // Indeterminate — keep the row so a blind retry is blocked.
-        await markUncertain(ctx, reserve.id)
-        return {
-          error: {
-            code: "create_uncertain",
-            message:
-              "Boxtal returned a server error; verify the order in the Boxtal dashboard before retrying.",
-          },
-        }
-      }
-      if (err.status === 422 && err.body.includes("Phone")) {
-        // Deterministic validation reject — release the reservation so a
-        // corrected retry can proceed cleanly (spec §C.5 reserves
-        // create_uncertain for INDETERMINATE 5xx only).
-        await releaseReservation(ctx, reserve.id)
-        const detail = summarizeBoxtalError(err.body)
-        return {
-          error: {
-            code: "validation",
-            message: detail ? `recipient phone invalid: ${detail}` : "recipient phone invalid",
-          },
-        }
-      }
-      if (err.status === 422 && err.body.includes("InvalidPaymentException")) {
-        // NOT a problem with this shipment. Boxtal refuses the ORDER when the
-        // account cannot pay for it: the deferred-payment ceiling (`encours`) is
-        // reached, or the payment method / SEPA mandate is invalid. Its
-        // `parameters` are null precisely because no field is at fault, which is
-        // how it differs from RequestValidationException.
-        //
-        // Prod, 2026-08-04: five creates across four carriers and four
-        // destinations failed identically here and the operator saw only a raw
-        // 422 body, so the cause took two investigations to find. Boxtal had
-        // already raised the ceiling once on 2026-07-22 (their ticket #2176069)
-        // and ~23 shipments consumed it again.
-        await releaseReservation(ctx, reserve.id)
-        return {
-          error: {
-            code: "boxtal_account_payment_blocked",
-            message:
-              "Boxtal refused the order because the Boxtal ACCOUNT cannot pay for it, not because of anything in this shipment. " +
-              "Its deferred-payment ceiling (encours) is reached, or the payment method / SEPA mandate is invalid. " +
-              "Nothing was bought and nothing was charged. " +
-              "Fix: pay the pending Boxtal invoices (card, instant transfer or PayPal) to free the encours, or ask Boxtal support to raise it, then retry.",
-          },
-        }
-      }
+    // The backend names the outcome (Boxtal: backends/boxtal/errors.ts, which keeps every
+    // branch's code and message). Only an indeterminate answer keeps the row, so a blind
+    // retry is blocked (a 5xx, or no answer at all: the label may have been bought); every
+    // deterministic refusal releases it so a corrected retry can proceed cleanly (spec §C.5
+    // reserves create_uncertain for INDETERMINATE outcomes only). A refused address is also
+    // recorded on the draft's cached quote, where the prep dashboard shows it.
+    const refusal = backend.classifyError(err, "create") ?? {
+      kind: "uncertain",
+      code: "unknown",
+      message: err instanceof Error ? err.message : String(err),
+    }
+    if (refusal.kind === "uncertain") {
+      await markUncertain(ctx, reserve.id)
+    } else {
       await releaseReservation(ctx, reserve.id)
-      const detail = summarizeBoxtalError(err.body)
-      return {
-        error: {
-          code: "validation",
-          message: detail
-            ? `Boxtal rejected the shipment (${err.status}): ${detail}`
-            : `Boxtal rejected the shipment (${err.status})`,
-        },
+      if (refusal.kind === "address") {
+        await recordAddressRefusal(ctx, draft.document_ref, refusal.message)
       }
     }
-    await markUncertain(ctx, reserve.id)
-    return {
-      error: {
-        code: "unknown",
-        message:
-          `Boxtal did not confirm the shipment (${err instanceof Error ? err.message : String(err)}). ` +
-          "Check the order in the Boxtal dashboard before retrying, so a second label is not bought.",
-      },
-    }
+    return { error: { code: refusal.code, message: refusal.message } }
   }
 
   // 2. Finalize + backfill the tracking number: Boxtal's own answer first (the order response,
@@ -2957,14 +2921,22 @@ export async function createShipment(
   let trackingNumber: string | null = order.tracking_number ?? null
   if (!trackingNumber) {
     try {
-      const tracking = await client.v3.getTracking(order.id)
-      trackingNumber = tracking.tracking_number
+      const [tracking] = await backend.trackMany(ctx, [{ id: order.carrier_order_id }])
+      trackingNumber = tracking ? tracking.tracking_number : null
     } catch {
       // tracking not ready yet — backfilled later by the webhook
     }
   }
   await finalizeCreated(ctx, reserve.id, {
-    boxtal_order_id: order.id,
+    // A6: a Boxtal row keeps exactly the columns it had before the seam (its order id in
+    // boxtal_order_id, no neutral column); another backend's row names its backend instead.
+    ...(backend.id === "boxtal"
+      ? { boxtal_order_id: order.carrier_order_id }
+      : {
+          carrier_backend: backend.id,
+          carrier_order_id: order.carrier_order_id,
+          carrier_shipment_ref: order.carrier_shipment_ref,
+        }),
     tracking_number: trackingNumber,
     label_cost_ttc: liveLabelCost,
     // What is ACTUALLY in this box, frozen at the moment it was bought: cartons and their sizes,
@@ -2977,7 +2949,10 @@ export async function createShipment(
         await loadOrderFacts(ctx, draft.document_ref),
         {
           kind: input.is_return ? "return" : "outbound",
-          carrierFamily: carrierFamilyOf(offerCode, quotedCarrierName),
+          carrierFamily: backend.carrierFamilyOf({
+            offer_code: offerCode,
+            carrier_name: quotedCarrierName,
+          }),
         },
       ),
       // The print record's buy-time half (print-record.ts): invoice, the customer and the address
@@ -2985,12 +2960,13 @@ export async function createShipment(
       print: buildPrintSnapshot(draft, {
         offerCode,
         carrierName: quotedCarrierName,
+        backend: backend.id,
         customer: counterpartyAddress,
       }),
       // The address the LABEL is printed for (the recipient, or our own address on a return):
       // a tracking number read off the label is accepted only when the label shows this postcode.
-      to_postcode: createDraft.toAddress.location.postalCode || null,
-      to_country: createDraft.toAddress.location.countryIsoCode || null,
+      to_postcode: createRequest.to.location.postalCode || null,
+      to_country: createRequest.to.location.countryIsoCode || null,
     },
   })
   // Overrides have been baked into the created order — drop them.
@@ -3026,10 +3002,17 @@ export async function createShipment(
   // generates documents asynchronously, so try a few reads (each is a network
   // round-trip, natural spacing) and return null when the label is not ready
   // yet — never fail an already-created order over its paperwork.
-  const labelFileId = await importLabelFile(ctx, client, order.id, reserve.id)
+  // A backend that returns the label with the order (no asynchronous label) attaches it now;
+  // only an asynchronous-label backend reads its documents for it.
+  const labelFileId = order.label
+    ? await importCreatedLabels(ctx, order.label, order.carrier_order_id, reserve.id)
+    : backend.capabilities.asyncLabel
+      ? await importLabelFile(ctx, documentsOf(ctx, backend), order.carrier_order_id, reserve.id)
+      : null
 
   const result = {
-    boxtal_order_id: order.id,
+    // The agent-visible key keeps its name for every backend (renamed with the tool surface).
+    boxtal_order_id: order.carrier_order_id,
     order_status: order.order_status,
     tracking_number: trackingNumber,
     label_file_id: labelFileId,
@@ -3056,12 +3039,17 @@ export async function createShipment(
   // sequence cascade resumes with a real `label_file_id` — instead of a
   // dependent reply failing on a null @ref (the prod failure this closes).
   // Best-effort: outside an approval the record calls are no-ops.
-  if (labelFileId === null && ctx.approval_recordStarted && ctx.approval_recordAwaitingOutput) {
+  if (
+    backend.capabilities.asyncLabel &&
+    labelFileId === null &&
+    ctx.approval_recordStarted &&
+    ctx.approval_recordAwaitingOutput
+  ) {
     try {
       await ctx.approval_recordStarted("boxtal:create_shipment")
       await ctx.approval_recordAwaitingOutput(
         "boxtal:create_shipment",
-        JSON.stringify({ shipment_row_id: reserve.id, boxtal_order_id: order.id }),
+        JSON.stringify({ shipment_row_id: reserve.id, boxtal_order_id: order.carrier_order_id }),
       )
     } catch {
       // Never fail a created order over approval bookkeeping.
@@ -3086,8 +3074,8 @@ export async function pollCreateShipmentOutput(
   const rowId = ref?.shipment_row_id
   const orderId = ref?.boxtal_order_id
   if (!rowId || !orderId) return { ready: false }
-  const client = await getClientOrError(ctx)
-  if ("error" in client) return { ready: false }
+  const ready = await backendsFor(ctx)
+  if (!ready.ok) return { ready: false }
 
   // Already imported (e.g. by a manual import_label_document)? Use it.
   const [row] = (await ctx.db.findMany("shipment", {
@@ -3095,14 +3083,18 @@ export async function pollCreateShipmentOutput(
     limit: 1,
   })) as Array<Record<string, unknown>>
   if (!row) return { ready: false }
+  const resolved = backendOf(row)
+  if (!resolved.ok) return { ready: false }
+  const backend = resolved.value
 
-  const labelFileId = await importLabelFile(ctx, client, orderId, rowId)
+  const labelFileId = await importLabelFile(ctx, documentsOf(ctx, backend), orderId, rowId)
   if (!labelFileId) return { ready: false }
 
   let trackingNumber = (row.tracking_number as string | null) ?? null
   if (!trackingNumber) {
     try {
-      trackingNumber = (await client.v3.getTracking(orderId)).tracking_number
+      const [tracking] = await backend.trackMany(ctx, [{ id: orderId }])
+      trackingNumber = tracking ? tracking.tracking_number : null
     } catch {
       // tracking still pending — the label is what dependents need
     }
@@ -3221,6 +3213,59 @@ export async function importLabelFile(
   if ("file_id" in merged) return merged.file_id
   ctx.logger?.warn?.("parcel labels not merged", {
     boxtal_order_id: boxtalOrderId,
+    parcels: ids.length,
+    reason: merged.error,
+  })
+  return null
+}
+
+/** A backend's document read in the client shape `importLabelFile(s)` takes. */
+function documentsOf(
+  ctx: ShipmentCtx,
+  backend: CarrierBackend,
+): { v3: { getDocuments(id: string): Promise<ShippingDocument[]> } } {
+  return { v3: { getDocuments: (id) => backend.listDocuments(ctx, { id }) } }
+}
+
+/** The labels a backend returned with the order, imported under the shipment row and merged
+ *  into ONE file id like `importLabelFile`; null when the host cannot import or any import
+ *  failed (a partial set would print the shipment a parcel short). Never throws. */
+async function importCreatedLabels(
+  ctx: ShipmentCtx,
+  labels: CreatedLabel[],
+  orderId: string,
+  shipmentRowId: string,
+): Promise<string | null> {
+  if (!ctx.files_importAttachment || labels.length === 0) return null
+  const ids: string[] = []
+  for (const label of labels) {
+    try {
+      const res = JSON.parse(
+        await ctx.files_importAttachment(
+          JSON.stringify({
+            targetApp: "boxtal",
+            targetEntityType: "shipment",
+            targetEntityId: shipmentRowId,
+            filename: label.filename,
+            mimeType: label.mimeType,
+            bytesBase64: label.bytesBase64,
+          }),
+        ),
+      ) as { id?: string }
+      if (typeof res.id !== "string" || !res.id) return null
+      ids.push(res.id)
+    } catch (err) {
+      ctx.logger?.warn?.("label import failed", {
+        carrier_order_id: orderId,
+        reason: err instanceof Error ? err.message : String(err),
+      })
+      return null
+    }
+  }
+  const merged = await mergeParcelLabels(ctx, ids, orderId)
+  if ("file_id" in merged) return merged.file_id
+  ctx.logger?.warn?.("parcel labels not merged", {
+    carrier_order_id: orderId,
     parcels: ids.length,
     reason: merged.error,
   })
@@ -3505,6 +3550,20 @@ async function releaseReservation(ctx: ShipmentCtx, rowId: string): Promise<void
   await ctx.db.delete("shipment", rowId)
 }
 
+/** A carrier refused the recipient address at create: say why on the draft's cached quote (the
+ *  prep dashboard shows it), when the draft has one. Never a new row. */
+async function recordAddressRefusal(
+  ctx: ShipmentCtx,
+  documentRef: string,
+  message: string,
+): Promise<void> {
+  const rows = (await ctx.db.findMany("prep_quote", {
+    where: { document_ref: documentRef },
+    limit: 1,
+  })) as Array<{ id: string }>
+  if (rows[0]) await ctx.db.update("prep_quote", rows[0].id, { quote_error: message })
+}
+
 // — gated cancel_shipment —
 
 const NON_CANCELLABLE_TRACKING = new Set([
@@ -3521,7 +3580,7 @@ export interface CancelResult {
 }
 
 /**
- * Read-only load of a cancel target: the Boxtal client plus the live order
+ * Read-only load of a cancel target: the backend plus the live order
  * status. ONE copy, called by BOTH the stage-time preflight and the handler, so
  * the connection and order-status reads can never drift apart. A Boxtal API
  * failure still throws here exactly as before; only the preflight classifies a
@@ -3532,14 +3591,16 @@ async function loadCancelTarget(
   id: string,
 ): Promise<
   | { error: { code: string; message: string } }
-  | { client: BoxtalFacade; orderStatus: string | null }
+  | { backend: CarrierBackend; orderStatus: string | null }
 > {
-  const client = await getClientOrError(ctx)
-  if ("error" in client) {
-    return { error: client.error }
+  const ready = await backendsFor(ctx)
+  if (!ready.ok) {
+    return { error: ready.error }
   }
-  const order = await client.v3.getShippingOrder(id)
-  return { client, orderStatus: order.order_status ?? null }
+  // A cancel names a Boxtal order id (no row is read here: the id is what the tool takes).
+  const backend = backendById("boxtal")
+  const order = await backend.getShipment(ctx, { id })
+  return { backend, orderStatus: order.order_status ?? null }
 }
 
 /**
@@ -3564,7 +3625,7 @@ export async function cancelShipmentPreflight(
   try {
     target = await loadCancelTarget(ctx, input.id)
   } catch (err) {
-    if (err instanceof BoxtalApiError && (err.status === 404 || err.status === 410)) {
+    if (backendById("boxtal").classifyError(err, "cancel")?.kind === "not_found") {
       return {
         error: {
           code: "shipment_not_found",
@@ -3593,12 +3654,12 @@ export async function cancelShipment(
   if ("error" in target) {
     return { error: target.error }
   }
-  const { client } = target
+  const { backend } = target
   if (target.orderStatus === "CANCELLED") {
     return { order_status: "CANCELLED" }
   }
-  const tracking = await client.v3.getTracking(input.id)
-  if (tracking.tracking_status && NON_CANCELLABLE_TRACKING.has(tracking.tracking_status)) {
+  const [tracking] = await backend.trackMany(ctx, [{ id: input.id }])
+  if (tracking?.tracking_status && NON_CANCELLABLE_TRACKING.has(tracking.tracking_status)) {
     return {
       error: {
         code: "already_dispatched",
@@ -3606,7 +3667,7 @@ export async function cancelShipment(
       },
     }
   }
-  await client.v3.cancel(input.id)
+  await backend.cancel(ctx, { id: input.id })
   const rows = (await ctx.db.findMany("shipment", {
     where: { boxtal_order_id: input.id },
     limit: 1,
@@ -3615,68 +3676,4 @@ export async function cancelShipment(
     await ctx.db.update("shipment", rows[0].id, { order_status: "CANCELLED" })
   }
   return { order_status: "CANCELLED" }
-}
-
-/**
- * Map a resolved draft + selected offer into the v3 create draft. Addresses are
- * the REAL assembled sender/recipient (validated by the caller). The customs
- * declaration is attached only when the route requires it (`customs_required`);
- * an intra-EU route omits the block entirely (spec §C.3 / "Domestic (EU)").
- */
-function buildCreateDraft(
-  draft: ShipmentDraft,
-  offerCode: string,
-  addresses: { fromAddress: BoxtalAddress; toAddress: BoxtalAddress; reason: CustomsBasis },
-  expectedTakingOverDate?: string,
-  opts?: { externalId?: string | null; labelFormat?: LabelFormat },
-): BoxtalCreateDraft {
-  const currency = draft.customsArticles[0]?.unitValue.currency ?? "EUR"
-  const declaredTotal = draft.customsArticles.reduce(
-    (s, a) => s + a.quantity * a.unitValue.value,
-    0,
-  )
-  // Distribute the declared value across parcels so each carries a non-zero
-  // insurable/customs value (Boxtal rejects a 0-value international parcel).
-  const perParcel = draft.parcels.length > 0 ? declaredTotal / draft.parcels.length : declaredTotal
-  // Only attach customs when the route requires it AND there are articles.
-  const attachCustoms = draft.customs_required && draft.customsArticles.length > 0
-  return {
-    shippingOfferCode: offerCode,
-    fromAddress: addresses.fromAddress,
-    toAddress: addresses.toAddress,
-    packages: draft.parcels.map((p) => ({
-      weight: p.weight,
-      length: p.length,
-      width: p.width,
-      height: p.height,
-      value: { value: perParcel, currency },
-    })),
-    content: draft.content_code
-      ? { id: `content:v1:${draft.content_code}`, description: "" }
-      : undefined,
-    customsDeclaration: attachCustoms
-      ? {
-          reason: addresses.reason,
-          articles: draft.customsArticles.map((a) => ({
-            description: a.description,
-            quantity: a.quantity,
-            unitWeight: a.unitWeight ?? 0,
-            unitValue: a.unitValue,
-            originCountry: a.originCountry ?? "",
-            tariffNumber: a.tariffNumber ?? undefined,
-          })),
-        }
-      : undefined,
-    insured: false,
-    labelType: opts?.labelFormat ?? "PDF_A4",
-    // The ORDER reference, not the invoice UUID. Boxtal echoes `externalId` back
-    // as `external_id` on search/track, and every read tool documents it as "the
-    // order this shipment is for" -- so pointing it at the invoicing document id
-    // meant the one field built to carry the order number carried something no
-    // operator, carrier dispute or support ticket ever quotes (ticket-10202).
-    // Falls back to the document_ref when the invoice has no linked order, which
-    // keeps a stable, resolvable reference rather than an empty field.
-    externalId: opts?.externalId ?? draft.document_ref,
-    ...(expectedTakingOverDate ? { expectedTakingOverDate } : {}),
-  }
 }
