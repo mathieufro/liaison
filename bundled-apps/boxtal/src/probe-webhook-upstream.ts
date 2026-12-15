@@ -27,12 +27,11 @@
 // reads an unreachable Boxtal as a quiet one.
 
 import type { UpstreamProbeResult } from "@liaison/app-sdk"
-import { isAuthRefused } from "./backends/boxtal/errors"
+import { boxtalBackend } from "./backends/boxtal/index"
+import type { NormalizedTracking } from "./backends/types"
 import type { BoxtalToolCtx } from "./ctx"
-import type { NormalizedTracking } from "./lib/boxtal-v3-client"
-import { getClientOrError, hasBoxtalConnection } from "./lib/get-client"
+import { hasBoxtalConnection } from "./lib/get-client"
 import { findShipmentsInAny } from "./queues"
-import { isBoxtalNotReady } from "./reads"
 
 export type { UpstreamProbeResult }
 
@@ -125,13 +124,14 @@ export async function probeWebhookUpstream(
   const limit = opts.limit ?? PROBE_LIMIT
   const nowMs = (opts.now ?? (() => Date.now()))()
 
-  let client: Awaited<ReturnType<typeof getClientOrError>>
+  const backend = boxtalBackend
+  let client: Awaited<ReturnType<typeof backend.ready>>
   try {
-    client = await getClientOrError(ctx)
+    client = await backend.ready(ctx)
   } catch (err) {
     return { probed: false, reason: `no client: ${String(err)}` }
   }
-  if ("error" in client) {
+  if (!client.ok) {
     // Null only when Boxtal is genuinely not connected. A connection row whose
     // credentials cannot be read is a sender we could not look at.
     let present: boolean | null
@@ -182,14 +182,16 @@ export async function probeWebhookUpstream(
   let lastError = ""
   for (const row of batch) {
     try {
-      const tracking = await client.v3.getTracking(String(row.boxtal_order_id))
+      const [tracking] = await backend.trackMany(ctx, [{ id: String(row.boxtal_order_id) }])
+      if (!tracking) throw new Error(`no tracking read for ${String(row.boxtal_order_id)}`)
       const ms = newestStatusChangeMs(tracking, nowMs)
       if (ms !== null && (newest === null || ms > newest)) newest = ms
     } catch (err) {
       // No carrier tracking yet is a parcel with nothing to report, not a failed read.
-      if (isBoxtalNotReady(err, "tracking")) continue
+      const kind = backend.classifyError(err, "track")?.kind
+      if (kind === "not_ready") continue
       // Refused credentials fail every read the same way: stop and say we could not look.
-      if (isAuthRefused(err))
+      if (kind === "auth")
         return { probed: false, reason: `Boxtal refused the credentials: ${String(err)}` }
       failures++
       lastError = String(err)

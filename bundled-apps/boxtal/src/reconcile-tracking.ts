@@ -34,11 +34,14 @@
 //     no writes and no events.
 
 import { ToolError } from "@liaison/app-sdk"
+import { createBoxtalBackend } from "./backends/boxtal/index"
+import { boxtalOrderProbe, type SettleClient } from "./backends/boxtal/orphan-probe"
+import { backendOf, backendsFor } from "./backends/index"
+import { carrierOrderIdOf } from "./backends/rows"
+import type { CarrierBackend, CarrierCtx, NormalizedOrder } from "./backends/types"
 import type { BoxtalToolCtx } from "./ctx"
 import { checkMissingLabels, type LabelMissingResult } from "./label-missing"
 import { sourceTrackingFromLabel } from "./label-tracking"
-import { BoxtalApiError, type NormalizedOrder } from "./lib/boxtal-v3-client"
-import { getClientOrError } from "./lib/get-client"
 import {
   ABANDONED_LINK_STATE,
   isStaleReservation,
@@ -46,7 +49,11 @@ import {
   UNFINISHED_LINK_STATES,
 } from "./link-store"
 import { findShipmentsInAny, shipmentHasLabel } from "./queues"
-import { isBoxtalNotReady, latestEventTimestamp } from "./reads"
+import { latestEventTimestamp } from "./reads"
+
+export type { OrphanProbeClient } from "./backends/boxtal/orphan-probe"
+// Moved to the Boxtal backend; re-exported under their historical home.
+export { boxtalOrderProbe }
 
 /**
  * Terminal tracking states: the parcel's journey is over and Boxtal will not
@@ -73,6 +80,9 @@ export const DEFAULT_RECONCILE_BATCH = 40
 export interface ReconcileRow {
   id: string | number
   boxtal_order_id?: string | null
+  /** The neutral upstream order id and backend (absent on Boxtal rows). */
+  carrier_order_id?: string | null
+  carrier_backend?: string | null
   order_status?: string | null
   tracking_status?: string | null
   tracking_number?: string | null
@@ -124,8 +134,8 @@ export function isReconcilable(row: ReconcileRow): boolean {
   if (row.order_status === "CANCELLED") return false
   const t = row.tracking_status
   if (t != null && t !== "" && TERMINAL_TRACKING.has(t)) return false
-  // No boxtal order id => nothing to ask Boxtal about (a local-only draft row).
-  return typeof row.boxtal_order_id === "string" && row.boxtal_order_id.length > 0
+  // No upstream order id => nothing to ask the carrier about (a local-only draft row).
+  return carrierOrderIdOf(row) !== null
 }
 
 /**
@@ -187,6 +197,8 @@ export interface OrphanRow {
   link_state?: string | null
   order_status?: string | null
   boxtal_order_id?: string | null
+  carrier_order_id?: string | null
+  carrier_backend?: string | null
   external_id?: string | null
   document_ref?: string | null
   created_at?: string | null
@@ -209,27 +221,24 @@ export function orphanReportDue(row: OrphanRow, nowMs: number): boolean {
  *  assume). It must never mutate anything at Boxtal. */
 export type OrphanOrderProbe = (row: OrphanRow) => Promise<NormalizedOrder | null>
 
-/** Client shape the default probe needs. `findShippingOrderByExternalId` is
- *  optional because the live Boxtal API has no such read yet; when one exists,
- *  exposing it on the client is all this sweep needs to use it. */
-export interface OrphanProbeClient {
-  v3: {
-    getShippingOrder(id: string): Promise<NormalizedOrder>
-    findShippingOrderByExternalId?(externalId: string): Promise<NormalizedOrder | null>
+/** The read-only probe through a backend: the row's upstream order id first, then the backend's
+ *  external-id lookup when it has one. Null = nothing to ask with: report, never guess. */
+export function probeVia(backend: CarrierBackend, ctx: CarrierCtx): OrphanOrderProbe {
+  return async (row: OrphanRow) => {
+    const orderId = carrierOrderIdOf(row)
+    if (orderId) return backend.getShipment(ctx, { id: orderId })
+    const externalId = typeof row.external_id === "string" ? row.external_id : ""
+    if (externalId && backend.findByExternalRef) return backend.findByExternalRef(ctx, externalId)
+    return null
   }
 }
 
-/** The default read-only probe: order id first, external id second. */
-export function boxtalOrderProbe(client: OrphanProbeClient): OrphanOrderProbe {
+/** The sweep's probe: each row through its own backend, when that backend runs for the org. */
+function probeByRow(ctx: CarrierCtx, ready: CarrierBackend[]): OrphanOrderProbe {
   return async (row: OrphanRow) => {
-    const orderId = typeof row.boxtal_order_id === "string" ? row.boxtal_order_id : ""
-    if (orderId) return client.v3.getShippingOrder(orderId)
-    const externalId = typeof row.external_id === "string" ? row.external_id : ""
-    if (externalId && typeof client.v3.findShippingOrderByExternalId === "function") {
-      return client.v3.findShippingOrderByExternalId(externalId)
-    }
-    // Nothing to ask Boxtal with: report it (stuck_list) rather than guess.
-    return null
+    const backend = backendOf(row)
+    if (!backend.ok || !ready.includes(backend.value)) return null
+    return probeVia(backend.value, ctx)(row)
   }
 }
 
@@ -322,8 +331,6 @@ export interface SettleOrphanResult {
   document_ref: string | null
 }
 
-type SettleClient = { v3: { getShippingOrder(id: string): Promise<NormalizedOrder> } }
-
 interface SettlePlan {
   row: OrphanRow
   patch: Record<string, unknown>
@@ -335,7 +342,8 @@ async function planSettle(
   ctx: BoxtalToolCtx,
   input: SettleOrphanInput,
   nowMs: number,
-  clientFor: () => Promise<SettleClient | { error: { code: string; message: string } }>,
+  /** The backend that reads the named order back; null = the row's own. */
+  injected: CarrierBackend | null,
 ): Promise<SettlePlan> {
   const id = typeof input.id === "string" ? input.id.trim() : ""
   if (!id)
@@ -413,13 +421,14 @@ async function planSettle(
       { code: "already_linked" },
     )
   }
-  const client = await clientFor()
-  if ("error" in client) throw new ToolError(client.error.message, { code: client.error.code })
+  const backend = injected ?? settleBackendOf(row)
+  const ready = await backend.ready(ctx)
+  if (!ready.ok) throw new ToolError(ready.error.message, { code: ready.error.code })
   let order: NormalizedOrder
   try {
-    order = await client.v3.getShippingOrder(orderId)
+    order = await backend.getShipment(ctx, { id: orderId })
   } catch (err) {
-    if (err instanceof BoxtalApiError && (err.status === 404 || err.status === 410)) {
+    if (backend.classifyError(err, "settle_order")?.kind === "not_found") {
       throw new ToolError(
         `Boxtal has no shipping order ${orderId}. Re-check the id in the Boxtal dashboard.`,
         {
@@ -449,9 +458,18 @@ async function planSettle(
   }
 }
 
-const defaultSettleClient = (ctx: BoxtalToolCtx) => async () => {
-  const c = await getClientOrError(ctx)
-  return "error" in c ? { error: c.error } : c
+/** The row's backend; an unknown backend is a tool error, as a missing connection is. */
+function settleBackendOf(row: OrphanRow): CarrierBackend {
+  const found = backendOf(row)
+  if (!found.ok) throw new ToolError(found.error.message, { code: found.error.code })
+  return found.value
+}
+
+/** An injected client (tests, seams) read through the Boxtal backend. */
+function injectedBackend(
+  client: (() => Promise<SettleClient | { error: { code: string; message: string } }>) | undefined,
+): CarrierBackend | null {
+  return client ? createBoxtalBackend(() => client()) : null
 }
 
 /**
@@ -468,7 +486,7 @@ export async function settleOrphanedCreate(
   } = {},
 ): Promise<SettleOrphanResult> {
   const nowMs = (opts.now ?? (() => Date.now()))()
-  const plan = await planSettle(ctx, input, nowMs, opts.client ?? defaultSettleClient(ctx))
+  const plan = await planSettle(ctx, input, nowMs, injectedBackend(opts.client))
   await ctx.db.update("shipment", String(plan.row.id), plan.patch)
   ctx.logger?.info?.("boxtal: orphaned create reservation settled", {
     shipmentId: String(plan.row.id),
@@ -484,7 +502,7 @@ export async function settleOrphanedCreatePreflight(
   input: SettleOrphanInput,
 ): Promise<{ ok: true } | { error: { code: string; message: string } }> {
   try {
-    await planSettle(ctx, input, Date.now(), defaultSettleClient(ctx))
+    await planSettle(ctx, input, Date.now(), null)
     return { ok: true }
   } catch (err) {
     if (err instanceof ToolError) return { error: { code: err.code, message: err.message } }
@@ -510,8 +528,8 @@ export async function reconcileTracking(
   opts: { limit?: number; orphanLimit?: number; orphanStaleMs?: number } = {},
 ): Promise<ReconcileResult> {
   const limit = opts.limit ?? DEFAULT_RECONCILE_BATCH
-  const client = await getClientOrError(ctx)
-  if ("error" in client) {
+  const ready = await backendsFor(ctx)
+  if (!ready.ok) {
     // Not connected is a normal state (app installed, credentials not yet
     // entered) — report an empty run rather than failing the scheduled job.
     ctx.logger?.info?.("boxtal reconcile-tracking: not connected, skipping run")
@@ -529,15 +547,23 @@ export async function reconcileTracking(
     },
     { link_state: { in: [...UNFINISHED_LINK_STATES] } },
   ])) as unknown as Array<ReconcileRow & OrphanRow>
-  const candidates = rows.filter(isReconcilable).sort(byStalestFirst)
+  // Only rows whose backend runs for this org (every pre-seam row: Boxtal, which is ready here).
+  const runs = (row: ReconcileRow) => {
+    const backend = backendOf(row)
+    return backend.ok && ready.value.includes(backend.value)
+  }
+  const candidates = rows.filter((r) => isReconcilable(r) && runs(r)).sort(byStalestFirst)
   const batch = candidates.slice(0, limit)
 
   let updated = 0
   let failed = 0
   for (const row of batch) {
-    const orderId = String(row.boxtal_order_id)
+    const orderId = String(carrierOrderIdOf(row))
     try {
-      const order = await client.v3.getShippingOrder(orderId)
+      const found = backendOf(row)
+      if (!found.ok) throw new Error(found.error.message)
+      const backend = found.value
+      const order = await backend.getShipment(ctx, { id: orderId })
       let tracking_status: string | null = null
       let tracking_number: string | null = null
       // The number the CARRIER reported on this poll, as opposed to one we already held (possibly
@@ -545,7 +571,8 @@ export async function reconcileTracking(
       let carrierNumber: string | null = null
       let eventAt: string | null = null
       try {
-        const tracking = await client.v3.getTracking(orderId)
+        const [tracking] = await backend.trackMany(ctx, [{ id: orderId }])
+        if (!tracking) throw new Error(`no tracking read for ${orderId}`)
         tracking_status = tracking.tracking_status
         carrierNumber = tracking.tracking_number || null
         // A read without a number never wipes the one the row holds (a label-read AWB included).
@@ -555,7 +582,7 @@ export async function reconcileTracking(
         // A parcel whose label exists but whose carrier tracking has not been
         // generated yet is NORMAL, not a failure — keep the order status we just
         // read and leave tracking untouched for the next run.
-        if (!isBoxtalNotReady(err, "tracking")) throw err
+        if (backend.classifyError(err, "track")?.kind !== "not_ready") throw err
         tracking_status = row.tracking_status ?? null
         tracking_number = row.tracking_number ?? null
       }
@@ -618,9 +645,9 @@ export async function reconcileTracking(
     }
   }
 
-  // Same rows, same client, same cron: sweep the orphaned create reservations
+  // Same rows, same backends, same cron: sweep the orphaned create reservations
   // the tracking pass structurally cannot see (they have no tracking_status).
-  const orphans = await reconcileOrphanedCreates(ctx, rows, boxtalOrderProbe(client), {
+  const orphans = await reconcileOrphanedCreates(ctx, rows, probeByRow(ctx, ready.value), {
     limit: opts.orphanLimit,
     staleMs: opts.orphanStaleMs,
   })

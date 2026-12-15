@@ -14,3 +14,5 @@ src/backends/create-decisions.test.ts
 src/backends/sync-label.test.ts
 # Read tools, cancel and import route to the row's backend; only not_ready is softened (pure).
 src/backends/reads-routing.test.ts
+# Background jobs (reconcile, settle) read through the row's backend; only not_found settles as order_not_found (pure).
+src/backends/jobs-routing.test.ts

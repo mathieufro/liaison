@@ -20,9 +20,8 @@
 //
 // Runs inside the app sandbox, so it carries its own small inflate (no zlib, no npm dependency).
 
-import { labelArrivesLater } from "./backends/index"
+import { backendOf, labelArrivesLater } from "./backends/index"
 import type { BoxtalToolCtx } from "./ctx"
-import { getClientOrError } from "./lib/get-client"
 
 // ── DEFLATE (RFC 1951) ─────────────────────────────────────────────────────────
 //
@@ -730,9 +729,11 @@ export async function sourceTrackingFromLabel(
   try {
     let url = opts.labelUrl ?? null
     if (!url) {
-      const client = await getClientOrError(ctx)
-      if ("error" in client) return null
-      const docs = await client.v3.getDocuments(orderId)
+      const backend = backendOf(row)
+      if (!backend.ok) return null
+      const ready = await backend.value.ready(ctx)
+      if (!ready.ok) return null
+      const docs = await backend.value.listDocuments(ctx, { id: orderId })
       url = docs.find((d) => d.type === "LABEL" && typeof d.url === "string" && d.url)?.url ?? null
     }
     if (!url) return null
