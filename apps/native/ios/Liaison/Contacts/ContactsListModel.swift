@@ -34,6 +34,8 @@ final class ContactsListModel {
 
     var hasMore: Bool { rows.count < total }
     var searching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
+    /// A search, a group or All senders narrows the list: only then does "N of M" mean something.
+    var narrowed: Bool { searching || group != nil || mode == .all }
 
     /// Cached first page at once (S17), then the fresh one; starts listening to events.
     func start() async {
@@ -207,5 +209,59 @@ final class ContactsListModel {
         rows = fresh.filter { seen.insert($0.id).inserted }
         total = newTotal
         fromCache = false
+    }
+}
+
+/// What the Contacts screen lists: people, or companies (a segmented scope, as Apple's
+/// scope bars).
+enum ContactsScope: Hashable {
+    case people
+    case companies
+}
+
+/// One A-Z section of a list (Apple Contacts): its letter and its rows.
+struct ContactsSection<Row: Identifiable>: Identifiable {
+    let key: String
+    var rows: [Row]
+    var id: String { key }
+}
+
+/// A-Z sections: rows sorted by name, one section per first letter, "#" last for names that
+/// start with no letter. Accents fold onto their letter ("Émile" is under E).
+enum ContactsIndex {
+    static let other = "#"
+
+    static func key(_ name: String) -> String {
+        guard let first = name.trimmingCharacters(in: .whitespacesAndNewlines).first, first.isLetter else { return other }
+        return String(first).folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current).uppercased()
+    }
+
+    static func sections<Row: Identifiable>(_ rows: [Row], name: (Row) -> String) -> [ContactsSection<Row>] {
+        let sorted = rows.sorted { name($0).localizedStandardCompare(name($1)) == .orderedAscending }
+        var out: [ContactsSection<Row>] = []
+        var at: [String: Int] = [:]
+        var rest: [Row] = []
+        for row in sorted {
+            let key = key(name(row))
+            if key == other {
+                rest.append(row)
+            } else if let index = at[key] {
+                out[index].rows.append(row)
+            } else {
+                at[key] = out.count
+                out.append(ContactsSection(key: key, rows: [row]))
+            }
+        }
+        if !rest.isEmpty { out.append(ContactsSection(key: other, rows: rest)) }
+        return out
+    }
+}
+
+extension ContactRow {
+    /// The row's one secondary line: the company, unless the contact is that company.
+    var companyLine: String? {
+        guard let company = company?.trimmingCharacters(in: .whitespacesAndNewlines), !company.isEmpty else { return nil }
+        let title = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return company.compare(title, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame ? nil : company
     }
 }

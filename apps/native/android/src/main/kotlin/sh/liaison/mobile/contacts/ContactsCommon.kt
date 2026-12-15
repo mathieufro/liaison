@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.contacts
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +14,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,6 +37,9 @@ import sh.liaison.mobile.designsystem.ToastHost
 import sh.liaison.mobile.shell.displayTime
 import sh.liaison.mobile.ui.AppIcons
 import sh.liaison.mobile.ui.AppTags
+import java.text.Collator
+import java.text.Normalizer
+import java.util.Locale
 
 /** Test ids of the contacts, companies, Read and sign and detail screens (parity `testId`s). */
 object ContactsTags {
@@ -43,7 +50,10 @@ object ContactsTags {
     const val GROUP_FILTER = "contacts.filter.group"
     const val GROUP_CLEAR = "contacts.filter.group.clear"
     const val GROUPS = "contacts.groups"
+    /** The Companies segment of the People / Companies scope. */
     const val COMPANIES_ENTRY = "contacts.companies"
+    const val SCOPE_PEOPLE = "contacts.scope.people"
+    fun section(key: String) = "contacts.section.$key"
     const val COUNT = "contacts.count"
     const val EMPTY = "contacts.empty"
     const val FAILED = "contacts.failed"
@@ -187,6 +197,84 @@ fun ContactsPage(
             content()
         }
     }
+}
+
+/** What the Contacts screen lists: people, or companies (a segmented scope at its top). */
+enum class ContactsScope { People, Companies }
+
+/** People / Companies, under the search field (Apple's scope bar). */
+@Composable
+fun ContactsScopeBar(scope: ContactsScope, onScope: (ContactsScope) -> Unit, modifier: Modifier = Modifier) {
+    val options = ContactsScope.entries
+    SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        options.forEachIndexed { i, option ->
+            val people = option == ContactsScope.People
+            SegmentedButton(
+                selected = scope == option,
+                onClick = { if (scope != option) onScope(option) },
+                shape = SegmentedButtonDefaults.itemShape(i, options.size),
+                // No check mark: the two words need the room at large font sizes.
+                icon = {},
+                modifier = Modifier.testTag(if (people) ContactsTags.SCOPE_PEOPLE else ContactsTags.COMPANIES_ENTRY),
+            ) {
+                Text(stringResource(if (people) R.string.contacts_modePeople else R.string.contacts_companies_title))
+            }
+        }
+    }
+}
+
+/** One A-Z section of a list (Apple Contacts): its letter and its rows. */
+data class ContactsSection<T>(val key: String, val rows: List<T>)
+
+/**
+ * A-Z sections: rows sorted by name, one section per first letter, "#" last for names that
+ * start with no letter. Accents fold onto their letter ("Émile" is under E).
+ */
+object ContactsIndex {
+    const val OTHER = "#"
+    private val marks = Regex("\\p{Mn}+")
+
+    fun key(name: String): String {
+        val first = name.trim().firstOrNull()?.takeIf { it.isLetter() } ?: return OTHER
+        val folded = Normalizer.normalize(first.toString(), Normalizer.Form.NFD).replace(marks, "")
+        return folded.uppercase(Locale.ROOT).ifEmpty { OTHER }
+    }
+
+    fun <T> sections(rows: List<T>, name: (T) -> String): List<ContactsSection<T>> {
+        val collator = Collator.getInstance().apply { strength = Collator.SECONDARY }
+        val sorted = rows.sortedWith { a, b -> collator.compare(name(a), name(b)) }
+        val letters = LinkedHashMap<String, MutableList<T>>()
+        val rest = mutableListOf<T>()
+        for (row in sorted) {
+            val key = key(name(row))
+            if (key == OTHER) rest += row else letters.getOrPut(key) { mutableListOf() } += row
+        }
+        val out = letters.map { (key, list) -> ContactsSection(key, list.toList()) }
+        return if (rest.isEmpty()) out else out + ContactsSection(OTHER, rest.toList())
+    }
+}
+
+/** The row's one secondary line: the company, unless the contact is that company. */
+fun companyLine(name: String, company: String?): String? {
+    val c = company?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val collator = Collator.getInstance().apply { strength = Collator.PRIMARY }
+    return if (collator.compare(c, name.trim()) == 0) null else c
+}
+
+/** A letter heading over its section, pinned while the section scrolls. */
+@Composable
+fun SectionLetter(key: String) {
+    Text(
+        key,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .semantics { heading() }
+            .testTag(ContactsTags.section(key)),
+    )
 }
 
 /** A section title inside a detail screen (a heading for TalkBack). */

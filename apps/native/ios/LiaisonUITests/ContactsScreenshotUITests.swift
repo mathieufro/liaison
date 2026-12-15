@@ -52,12 +52,39 @@ final class ContactsScreenshotUITests: XCTestCase {
         XCTAssertTrue(element(app, "contact-c-1").waitForExistence(timeout: 10))
     }
 
+    /// Companies is a segmented scope at the top of Contacts (People / Companies).
+    private func scope(_ app: XCUIApplication, _ index: Int) -> XCUIElement {
+        app.segmentedControls["contacts-scope"].buttons.element(boundBy: index)
+    }
+
+    /// The People / Companies scope swaps the list in place: companies A-Z, a name per row,
+    /// and back to the people with their company as the only secondary line.
+    func testThePeopleCompaniesScope() {
+        let app = launch(variants[0].1)
+        openContacts(app)
+        XCTAssertFalse(element(app, "contacts-count").exists, "no N of N line without a search or a filter")
+        let amina = element(app, "contact-c-1").label
+        XCTAssertTrue(amina.contains("Northwind Audio"), "the company is the secondary line: \(amina)")
+        XCTAssertFalse(amina.contains("amina@northwind.example"), "no email line: \(amina)")
+        let companies = scope(app, 1)
+        XCTAssertTrue(companies.waitForExistence(timeout: 10))
+        companies.tap()
+        XCTAssertTrue(element(app, "company-co-1").waitForExistence(timeout: 10))
+        XCTAssertFalse(element(app, "contact-c-1").exists, "the people list is swapped out")
+        XCTAssertTrue(app.navigationBars["Contacts"].exists, "the scope stays on Contacts")
+        scope(app, 0).tap()
+        XCTAssertTrue(element(app, "contact-c-1").waitForExistence(timeout: 10))
+        XCTAssertFalse(element(app, "company-co-1").exists)
+        element(app, "contact-c-1").tap()
+        XCTAssertTrue(element(app, "contact-header").waitForExistence(timeout: 10), "a row still opens its detail")
+    }
+
     /// A company's Client portal controls (web CompanyPortalSection): invite on a screen of its own,
     /// the sign-in rule, and each act said as the web says it.
     func testTheClientPortalControls() {
         let app = launch(variants[0].1)
         openContacts(app)
-        let companies = element(app, "contacts-companies")
+        let companies = scope(app, 1)
         XCTAssertTrue(companies.waitForExistence(timeout: 10))
         companies.tap()
         XCTAssertTrue(element(app, "company-co-1").waitForExistence(timeout: 10))
@@ -89,7 +116,7 @@ final class ContactsScreenshotUITests: XCTestCase {
             XCTAssertTrue(element(app, "contact-header").waitForExistence(timeout: 10))
             shoot(app, "contact-detail-\(name)")
             app.backToList()
-            let companies = element(app, "contacts-companies")
+            let companies = scope(app, 1)
             XCTAssertTrue(companies.waitForExistence(timeout: 10))
             companies.tap()
             XCTAssertTrue(element(app, "company-co-1").waitForExistence(timeout: 10))

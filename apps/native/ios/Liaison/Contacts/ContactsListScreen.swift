@@ -1,15 +1,17 @@
-// SPDX-License-Identifier: FSL-1.1-ALv2
-import SwiftUI
-
-/// The people list (charter `app-tab:contacts:contact-list`).
+/// The people list (charter `app-tab:contacts:contact-list`), with Companies as a segmented
+/// scope at its top (People / Companies), as Apple's scope bars.
 struct ContactsListScreen: View {
     let app: AppModel
     @State private var model: ContactsListModel?
+    @State private var companies: CompaniesListModel?
+    @State private var scope: ContactsScope = .people
 
     var body: some View {
         Group {
-            if let model {
-                ContactsList(app: app, model: model)
+            if scope == .companies, let companies {
+                CompaniesList(model: companies, scope: $scope)
+            } else if let model {
+                ContactsList(app: app, model: model, scope: $scope)
             } else {
                 ProgressView().accessibilityIdentifier("contacts-loading")
             }
@@ -21,13 +23,40 @@ struct ContactsListScreen: View {
             model = made
             await made.start()
         }
-        .onDisappear { model?.stop() }
+        .task(id: scope) {
+            guard scope == .companies, companies == nil, let client = app.client else { return }
+            let made = CompaniesListModel(client: client.contacts)
+            companies = made
+            await made.start()
+        }
+        .onDisappear {
+            model?.stop()
+            companies?.stop()
+        }
+    }
+}
+
+/// People / Companies, under the search field.
+struct ContactsScopePicker: View {
+    @Binding var scope: ContactsScope
+
+    var body: some View {
+        Picker("contacts.contacts", selection: $scope) {
+            Text("contacts.modePeople").tag(ContactsScope.people)
+            Text("contacts.companies.title").tag(ContactsScope.companies)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .accessibilityIdentifier("contacts-scope")
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
     }
 }
 
 private struct ContactsList: View {
     let app: AppModel
     @Bindable var model: ContactsListModel
+    @Binding var scope: ContactsScope
     @Environment(\.openURL) private var openURL
     @Environment(\.inListColumn) private var inListColumn
     @State private var newGroupName = ""
@@ -35,49 +64,57 @@ private struct ContactsList: View {
 
     var body: some View {
         List {
-            if !model.selecting, !model.searching {
-                Section {
-                    NavigationLink(value: AppDestination.companiesList) {
-                        Label("contacts.companies.title", systemImage: "building.2")
-                    }
-                    .accessibilityIdentifier("contacts-companies")
-                }
+            if !model.selecting {
+                ContactsScopePicker(scope: $scope)
             }
-            if let group = model.group {
+            if model.group != nil || (model.narrowed && model.loaded && !model.rows.isEmpty) {
                 Section {
-                    HStack {
-                        Text(String(format: String(localized: "contacts.groups.filteredBy"), group.name))
-                            .fixedSize(horizontal: false, vertical: true)
-                        Spacer()
-                        Button("contacts.groups.clearFilter") { Task { await model.setGroup(nil) } }
-                            .accessibilityIdentifier("contacts-group-clear")
-                    }
-                    .accessibilityIdentifier("contacts-group-filter")
-                }
-            }
-            Section {
-                ForEach(model.rows) { row in
-                    rowView(row)
-                        .onAppear {
-                            if row.id == model.rows.last?.id { Task { await model.loadMore() } }
+                    if let group = model.group {
+                        HStack {
+                            Text(String(format: String(localized: "contacts.groups.filteredBy"), group.name))
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer()
+                            Button("contacts.groups.clearFilter") { Task { await model.setGroup(nil) } }
+                                .accessibilityIdentifier("contacts-group-clear")
                         }
+                        .accessibilityIdentifier("contacts-group-filter")
+                    }
+                    if model.narrowed, model.loaded, !model.rows.isEmpty {
+                        // Only a search or a filter makes "N of M" worth a line.
+                        Text(String(format: String(localized: "contacts.countOf"), "\(model.rows.count)", "\(model.total)"))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("contacts-count")
+                    }
                 }
-                if model.loadingMore {
-                    ProgressView().frame(maxWidth: .infinity).accessibilityIdentifier("contacts-more")
+            }
+            if model.searching {
+                // A search keeps the server's best matches first, in one block.
+                Section {
+                    ForEach(model.rows) { row in pagedRow(row, last: model.rows.last?.id) }
+                    more
+                } footer: {
+                    if model.mode == .people {
+                        Button("contacts.searchAllSendersInstead") { Task { await model.setMode(.all) } }
+                            .accessibilityIdentifier("contacts-search-all")
+                    }
                 }
-            } header: {
-                if model.loaded, !model.rows.isEmpty {
-                    Text(String(format: String(localized: "contacts.countOf"), "\(model.rows.count)", "\(model.total)"))
-                        .accessibilityIdentifier("contacts-count")
+            } else {
+                let sections = ContactsIndex.sections(model.rows) { $0.displayName }
+                let last = sections.last?.rows.last?.id
+                ForEach(sections) { section in
+                    Section {
+                        ForEach(section.rows) { row in pagedRow(row, last: last) }
+                    } header: {
+                        Text(verbatim: section.key).accessibilityAddTraits(.isHeader)
+                    }
+                    .sectionIndexLabel(Text(verbatim: section.key))
                 }
-            } footer: {
-                if model.searching, model.mode == .people {
-                    Button("contacts.searchAllSendersInstead") { Task { await model.setMode(.all) } }
-                        .accessibilityIdentifier("contacts-search-all")
-                }
+                more
             }
         }
-        .listStyle(.insetGrouped)
+        .listStyle(.plain)
+        .listSectionIndexVisibility(model.searching ? .hidden : .visible)
         .overlay { placeholder }
         .searchable(text: $model.query, prompt: Text(model.mode == .people ? "contacts.searchPeople" : "contacts.searchAllSenders"))
         .onSubmit(of: .search) { Task { await model.reload() } }
@@ -101,11 +138,26 @@ private struct ContactsList: View {
         .accessibilityIdentifier("contacts-list")
     }
 
+    /// A row; the last one shown asks for the next page (paging to the end).
+    private func pagedRow(_ row: ContactRow, last: String?) -> some View {
+        rowView(row)
+            .onAppear {
+                if row.id == last { Task { await model.loadMore() } }
+            }
+    }
+
+    @ViewBuilder
+    private var more: some View {
+        if model.loadingMore {
+            ProgressView().frame(maxWidth: .infinity).accessibilityIdentifier("contacts-more")
+        }
+    }
+
     @ViewBuilder
     private func rowView(_ row: ContactRow) -> some View {
-        let subtitle = [row.email, row.company].compactMap { $0 }.joined(separator: " · ")
-        let content = ListRow(id: "contact-\(row.id)", title: row.displayName, subtitle: subtitle.isEmpty ? nil : subtitle) {
-            Avatar(name: row.displayName, id: nil, seed: row.id, baseSize: 36)
+        // Apple Contacts: the name, and the company as the only secondary line.
+        let content = ListRow(id: "contact-\(row.id)", title: row.displayName, subtitle: row.companyLine) {
+            Avatar(name: row.displayName, id: nil, seed: row.id, baseSize: 40)
         } accessory: {
             if model.selecting {
                 Image(systemName: model.selection.contains(row.id) ? "checkmark.circle.fill" : "circle")

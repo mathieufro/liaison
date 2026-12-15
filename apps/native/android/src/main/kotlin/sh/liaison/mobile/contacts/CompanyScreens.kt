@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.contacts
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -72,18 +73,27 @@ data class CompanyListActions(
 )
 
 /**
- * Companies (charter app-tab:contacts:company-list): "{count} companies, latest activity
- * first", search, New company for people who may write companies, rows with people and
- * deal, paging to the end; a failed load is never the empty state.
+ * Companies (charter app-tab:contacts:company-list): search, New company for people who may
+ * write companies, A-Z sections with a name per row (Apple Contacts), paging to the end; a
+ * failed load is never the empty state. Inside Contacts ([onPeople] set) it is the Companies
+ * side of the People / Companies scope, under the Contacts title.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun CompanyListScreen(state: CompanyListState, canCreate: Boolean, offline: Boolean, actions: CompanyListActions, toasts: SnackbarHostState? = null) {
+fun CompanyListScreen(
+    state: CompanyListState,
+    canCreate: Boolean,
+    offline: Boolean,
+    actions: CompanyListActions,
+    toasts: SnackbarHostState? = null,
+    onPeople: (() -> Unit)? = null,
+) {
     var query by rememberSaveable { mutableStateOf(state.query) }
     val listState = rememberLazyListState()
     val atEnd by remember { derivedStateOf { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.let { it >= listState.layoutInfo.totalItemsCount - 5 } == true } }
     LaunchedEffect(atEnd, state.items?.size, state.hasMore) { if (atEnd && state.hasMore) actions.onLoadMore() }
     ContactsPage(
-        stringResource(R.string.contacts_companies_title),
+        stringResource(if (onPeople != null) R.string.kernel_nav_contacts else R.string.contacts_companies_title),
         offline,
         ContactsTags.COMPANIES,
         actions.onBack,
@@ -105,6 +115,9 @@ fun CompanyListScreen(state: CompanyListState, canCreate: Boolean, offline: Bool
             placeholder = stringResource(R.string.contacts_companies_search),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag(ContactsTags.COMPANIES_SEARCH),
         )
+        if (onPeople != null) {
+            ContactsScopeBar(ContactsScope.Companies, onScope = { if (it == ContactsScope.People) onPeople() })
+        }
         val items = state.items
         Box(Modifier.fillMaxSize()) {
             when {
@@ -113,8 +126,14 @@ fun CompanyListScreen(state: CompanyListState, canCreate: Boolean, offline: Bool
                 items == null -> QuietLine(stringResource(R.string.contacts_companies_loading))
                 else -> PullToRefreshBox(isRefreshing = state.loading, onRefresh = actions.onRefresh) {
                     LazyColumn(Modifier.fillMaxSize(), state = listState) {
-                        if (items.isNotEmpty()) item(key = "count") { QuietLine(pluralStringResource(R.plurals.native_contacts_companiesCount, state.total.toInt(), state.total.toInt()), Modifier.testTag(ContactsTags.COMPANIES_COUNT)) }
-                        items(items, key = { it.id }) { c -> CompanyRow(c) { actions.onOpen(c.id) } }
+                        if (state.query.isNotBlank()) {
+                            items(items, key = { it.id }) { c -> CompanyRow(c) { actions.onOpen(c.id) } }
+                        } else {
+                            ContactsIndex.sections(items) { it.name }.forEach { section ->
+                                stickyHeader(key = "section-${section.key}") { SectionLetter(section.key) }
+                                items(section.rows, key = { it.id }) { c -> CompanyRow(c) { actions.onOpen(c.id) } }
+                            }
+                        }
                         if (items.isEmpty()) {
                             item(key = "empty") {
                                 if (state.query.isNotBlank()) {
@@ -138,15 +157,12 @@ fun CompanyListScreen(state: CompanyListState, canCreate: Boolean, offline: Bool
     }
 }
 
+/** One company: its name, no secondary line (Apple Contacts). */
 @Composable
 private fun CompanyRow(c: ListCompaniesDataItem, onOpen: () -> Unit) {
-    val people = pluralStringResource(R.plurals.native_contacts_people, c.peopleCount.toInt(), c.peopleCount.toInt())
-    val deal = c.openDeal?.let { d -> d.stage?.let { stringResource(R.string.contacts_companies_dealIn, it) } ?: stringResource(R.string.contacts_companies_openDeal) }
     ListRow(
         title = c.name,
-        supporting = listOfNotNull(people, deal).joinToString(" · "),
-        overline = if (c.closedAt != null) stringResource(R.string.contacts_companies_relationshipEnded) else null,
-        leading = { Avatar(c.name) },
+        leading = { Avatar(c.name, size = 40.dp, seed = c.id) },
         onClick = onOpen,
         testTag = ContactsTags.companyRow(c.id),
     )

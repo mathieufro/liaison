@@ -98,28 +98,36 @@ struct CompaniesListScreen: View {
     }
 }
 
-private struct CompaniesList: View {
+/// The companies, A-Z (Apple Contacts): a name per row, no secondary line. Inside Contacts it
+/// carries the People / Companies scope at its top.
+struct CompaniesList: View {
     @Bindable var model: CompaniesListModel
+    var scope: Binding<ContactsScope>?
 
     var body: some View {
         List {
-            Section {
-                ForEach(model.rows) { row in
-                    NavigationLink(value: AppDestination.company(id: row.id)) {
-                        ListRow(id: "company-\(row.id)", title: row.name, subtitle: Self.subtitle(row)) {
-                            Image(systemName: "building.2").font(.title3).foregroundStyle(LiaisonColor.accent).frame(width: 32)
-                        }
-                    }
-                    .onAppear { if row.id == model.rows.last?.id { Task { await model.loadMore() } } }
+            if let scope {
+                ContactsScopePicker(scope: scope)
+            }
+            if model.searching {
+                Section {
+                    ForEach(model.rows) { row in pagedRow(row, last: model.rows.last?.id) }
                 }
-            } header: {
-                if model.loaded, !model.rows.isEmpty, !model.searching {
-                    Text(String(format: String(localized: "contacts.companies.countLine"), "\(model.total)"))
-                        .accessibilityIdentifier("companies-count")
+            } else {
+                let sections = ContactsIndex.sections(model.rows) { $0.name }
+                let last = sections.last?.rows.last?.id
+                ForEach(sections) { section in
+                    Section {
+                        ForEach(section.rows) { row in pagedRow(row, last: last) }
+                    } header: {
+                        Text(verbatim: section.key).accessibilityAddTraits(.isHeader)
+                    }
+                    .sectionIndexLabel(Text(verbatim: section.key))
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .listStyle(.plain)
+        .listSectionIndexVisibility(model.searching ? .hidden : .visible)
         .overlay { placeholder }
         .searchable(text: $model.query, prompt: Text("contacts.companies.search"))
         .onSubmit(of: .search) { Task { await model.reload() } }
@@ -128,16 +136,13 @@ private struct CompaniesList: View {
         .accessibilityIdentifier("companies-list")
     }
 
-    static func subtitle(_ row: CompanyRow) -> String {
-        var parts: [String] = [
-            row.peopleCount == 1
-                ? String(localized: "contacts.companies.personOne")
-                : String(format: String(localized: "contacts.companies.personMany"), "\(row.peopleCount)")
-        ]
-        if let stage = row.dealStage { parts.append(String(format: String(localized: "contacts.companies.dealIn"), stage)) }
-        if row.possibleDuplicate { parts.append(String(localized: "contacts.companies.possibleDuplicate")) }
-        if row.closed { parts.append(String(localized: "contacts.companies.relationshipEnded")) }
-        return parts.joined(separator: " · ")
+    private func pagedRow(_ row: CompanyRow, last: String?) -> some View {
+        NavigationLink(value: AppDestination.company(id: row.id)) {
+            ListRow(id: "company-\(row.id)", title: row.name) {
+                Avatar(name: row.name, id: nil, seed: row.id, baseSize: 40)
+            }
+        }
+        .onAppear { if row.id == last { Task { await model.loadMore() } } }
     }
 
     @ViewBuilder

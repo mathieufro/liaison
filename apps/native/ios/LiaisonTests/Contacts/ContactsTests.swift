@@ -95,6 +95,44 @@ final class ContactsListModelTests: XCTestCase {
         XCTAssertNil(rows[1].phoneURL, "no phone: no Call action")
         XCTAssertNil(ContactRow(id: "x", email: "a b@c").mailURL)
     }
+
+    func testRowsFallIntoAToZSectionsWithHashLast() {
+        let rows = [
+            ContactRow(id: "1", name: "tobias Braun"),
+            ContactRow(id: "2", name: "Émile Roux"),
+            ContactRow(id: "3", name: "Amina Cherif"),
+            ContactRow(id: "4", name: "42 Studio"),
+            ContactRow(id: "5", name: "Eva Lind"),
+            ContactRow(id: "6", name: "Adam Weiss"),
+        ]
+        let sections = ContactsIndex.sections(rows) { $0.displayName }
+        XCTAssertEqual(sections.map(\.key), ["A", "E", "T", "#"], "accents fold onto their letter, no letter is #, last")
+        XCTAssertEqual(sections[0].rows.map(\.id), ["6", "3"], "sorted by name inside a letter")
+        XCTAssertEqual(Set(sections[1].rows.map(\.id)), ["2", "5"])
+        XCTAssertEqual(sections.flatMap(\.rows).count, rows.count, "every row once")
+    }
+
+    func testTheCompanyIsTheOnlySecondaryLineAndNeverRepeatsTheName() {
+        XCTAssertEqual(ContactRow(id: "1", name: "Amina Cherif", email: "a@n.example", company: "Northwind Audio").companyLine, "Northwind Audio")
+        XCTAssertNil(ContactRow(id: "2", name: "Northwind Audio", company: "northwind audio").companyLine, "a company row says its name once")
+        XCTAssertNil(ContactRow(id: "3", name: "Margot Dufour", email: "m@d.example").companyLine, "no company: no line, never the email")
+        XCTAssertNil(ContactRow(id: "4", name: "Eva", company: "  ").companyLine)
+    }
+
+    func testTheCountLineShowsOnlyForASearchOrAFilter() async {
+        let model = ContactsListModel(client: StubContactsClient())
+        await model.start()
+        XCTAssertFalse(model.narrowed, "the plain people list has no N of N line")
+        model.query = "amina"
+        XCTAssertTrue(model.narrowed)
+        model.query = ""
+        await model.setMode(.all)
+        XCTAssertTrue(model.narrowed, "All senders is a filter")
+        await model.setMode(.people)
+        await model.setGroup(ContactGroup(id: "g-1", name: "Dealers", memberCount: 3))
+        XCTAssertTrue(model.narrowed)
+        model.stop()
+    }
 }
 
 @MainActor

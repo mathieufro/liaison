@@ -59,7 +59,6 @@ import sh.liaison.mobile.designsystem.ErrorState
 import sh.liaison.mobile.designsystem.LiaisonBottomSheet
 import sh.liaison.mobile.designsystem.ListRow
 import sh.liaison.mobile.designsystem.PrimaryButton
-import sh.liaison.mobile.ui.AppIcons
 
 /** What the contacts list can do (one bag, so a screenshot test passes no lambdas it does not need). */
 data class ContactListActions(
@@ -74,6 +73,10 @@ data class ContactListActions(
     val onAddToGroup: (List<String>, ListContactGroupsDataItem?, String?, () -> Unit) -> Unit = { _, _, _, _ -> },
 )
 
+/** The name a contact sorts by: its name, else its email (no name and no email sorts under #). */
+internal fun sortName(c: ListContactsDataItem): String =
+    c.name?.takeIf { it.isNotBlank() } ?: c.email?.takeIf { it.isNotBlank() }.orEmpty()
+
 /** The contact's display name: its name, else its email, else "Unnamed contact"; never an id. */
 @Composable
 fun contactName(name: String?, email: String?): String =
@@ -81,11 +84,11 @@ fun contactName(name: String?, email: String?): String =
 
 /**
  * Contacts (charter app-tab:contacts:contact-list): search with the "all senders" escape,
- * People / All, a group filter, the Companies entry, rows with Email and Call swipes built
+ * People / All, a group filter, the People / Companies scope, A-Z sections, rows with Email and Call swipes built
  * only from the contact's own fields, select mode to add to a group, paging to the end,
  * pull to refresh; cached rows offline. Never reads or writes the device's address book.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun ContactListScreen(
     state: ContactListState,
@@ -112,6 +115,9 @@ fun ContactListScreen(
             placeholder = stringResource(if (state.filter.all) R.string.contacts_searchAllSenders else R.string.contacts_searchPeople),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag(ContactsTags.SEARCH),
         )
+        if (showCompanies) {
+            ContactsScopeBar(ContactsScope.People, onScope = { if (it == ContactsScope.Companies) actions.onCompanies() })
+        }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             FilterChip(selected = !state.filter.all, onClick = { actions.onAll(false) }, label = { Text(stringResource(R.string.contacts_modePeople)) }, modifier = Modifier.testTag(ContactsTags.FILTER_PEOPLE))
             FilterChip(selected = state.filter.all, onClick = { actions.onAll(true) }, label = { Text(stringResource(R.string.contacts_modeAll)) }, modifier = Modifier.testTag(ContactsTags.FILTER_ALL))
@@ -143,20 +149,11 @@ fun ContactListScreen(
                 items == null -> QuietLine(stringResource(R.string.native_contacts_loading), Modifier.testTag(ContactsTags.LOADING))
                 else -> PullToRefreshBox(isRefreshing = state.loading && !state.fromCache, onRefresh = actions.onRefresh) {
                     LazyColumn(Modifier.fillMaxSize(), state = listState) {
-                        if (showCompanies) {
-                            item(key = "companies") {
-                                ListRow(
-                                    title = stringResource(R.string.contacts_companies_title),
-                                    leading = { Icon(AppIcons.Work, contentDescription = null) },
-                                    onClick = actions.onCompanies,
-                                    testTag = ContactsTags.COMPANIES_ENTRY,
-                                )
-                            }
-                        }
-                        if (items.isNotEmpty()) {
+                        // Only a search or a filter makes "N of M" worth a line.
+                        if (items.isNotEmpty() && state.filter.narrowed) {
                             item(key = "count") { QuietLine(stringResource(R.string.contacts_countOf, items.size.toString(), state.total.toString()), Modifier.testTag(ContactsTags.COUNT)) }
                         }
-                        items(items, key = { it.id }) { c ->
+                        val row: @Composable (ListContactsDataItem) -> Unit = { c ->
                             ContactRow(
                                 c,
                                 selecting = selected.isNotEmpty(),
@@ -164,6 +161,15 @@ fun ContactListScreen(
                                 onOpen = { actions.onOpen(c.id) },
                                 onToggle = { selected = if (c.id in selected) selected - c.id else selected + c.id },
                             )
+                        }
+                        if (state.filter.query.isNotBlank()) {
+                            // A search keeps the server's best matches first, in one block.
+                            items(items, key = { it.id }) { c -> row(c) }
+                        } else {
+                            ContactsIndex.sections(items) { sortName(it) }.forEach { section ->
+                                stickyHeader(key = "section-${section.key}") { SectionLetter(section.key) }
+                                items(section.rows, key = { it.id }) { c -> row(c) }
+                            }
                         }
                         if (items.isEmpty()) {
                             item(key = "empty") { EmptyList(state, onSearchAll = { actions.onAll(true) }) }
@@ -272,7 +278,8 @@ private fun ContactRow(c: ListContactsDataItem, selecting: Boolean, selected: Bo
             )
         },
     ) {
-        val supporting = listOfNotNull(email, c.company?.takeIf { it.isNotBlank() }).joinToString(" · ").ifEmpty { null }
+        // Apple Contacts: the name, and the company as the only secondary line.
+        val supporting = companyLine(name, c.company)
         Column(Modifier.fillMaxWidth()) {
             ListItem(
                 modifier = Modifier.fillMaxWidth()
@@ -289,7 +296,7 @@ private fun ContactRow(c: ListContactsDataItem, selecting: Boolean, selected: Bo
                     if (selecting) {
                         Checkbox(checked = selected, onCheckedChange = { onToggle() })
                     } else {
-                        Avatar(name, seed = c.id)
+                        Avatar(name, size = 40.dp, seed = c.id)
                     }
                 },
             )

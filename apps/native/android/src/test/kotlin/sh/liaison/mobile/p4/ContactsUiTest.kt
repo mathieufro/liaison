@@ -43,7 +43,9 @@ import sh.liaison.mobile.contacts.ContactFilter
 import sh.liaison.mobile.contacts.ContactListActions
 import sh.liaison.mobile.contacts.ContactListScreen
 import sh.liaison.mobile.contacts.ContactListState
+import sh.liaison.mobile.contacts.ContactsIndex
 import sh.liaison.mobile.contacts.ContactsTags
+import sh.liaison.mobile.contacts.companyLine
 import sh.liaison.mobile.contacts.PortalState
 import sh.liaison.mobile.designsystem.LiaisonTheme
 import sh.liaison.mobile.shell.LocalZone
@@ -189,7 +191,83 @@ class ContactsUiTest {
         val state = CompanyListState(items = listOf(ContactsFixtures.company("co1", "Halden Studio")), total = 1, loading = false)
         set { CompanyListScreen(state, canCreate = false, offline = false, actions = CompanyListActions()) }
         compose.onNodeWithTag(ContactsTags.COMPANIES_NEW).assertDoesNotExist()
-        compose.onNodeWithText("1 company, latest activity first").assertExists()
+        // A-Z, a name per row (Apple Contacts): no count line, no "people · deal" line.
+        compose.onNodeWithTag(ContactsTags.companyRow("co1")).assertExists()
+        compose.onNodeWithTag(ContactsTags.section("H")).assertExists()
+        compose.onNodeWithTag(ContactsTags.COMPANIES_COUNT).assertDoesNotExist()
+        compose.onNodeWithText("1 company, latest activity first").assertDoesNotExist()
+        // Standalone (a link to the companies), it has no People / Companies scope.
+        compose.onNodeWithTag(ContactsTags.SCOPE_PEOPLE).assertDoesNotExist()
+    }
+
+    @Test
+    fun thePeopleCompaniesScopeSwapsTheListInPlace() {
+        var opened: String? = null
+        set {
+            var companies by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+            if (companies) {
+                CompanyListScreen(
+                    CompanyListState(items = listOf(ContactsFixtures.company("co1", "Halden Studio")), total = 1, loading = false),
+                    canCreate = false,
+                    offline = false,
+                    actions = CompanyListActions(onOpen = { opened = it }),
+                    onPeople = { companies = false },
+                )
+            } else {
+                ContactListScreen(
+                    ContactListState(items = rows, total = 2, loading = false),
+                    null,
+                    showCompanies = true,
+                    offline = false,
+                    actions = ContactListActions(onCompanies = { companies = true }),
+                )
+            }
+        }
+        compose.onNodeWithTag(ContactsTags.LIST).assertExists()
+        compose.onNodeWithTag(ContactsTags.COMPANIES_ENTRY).performClick()
+        compose.onNodeWithTag(ContactsTags.COMPANIES).assertExists()
+        compose.onNodeWithTag(ContactsTags.LIST).assertDoesNotExist()
+        compose.onNodeWithText("Contacts").assertExists()
+        compose.onNodeWithTag(ContactsTags.companyRow("co1")).performClick()
+        assertEquals("co1", opened)
+        compose.onNodeWithTag(ContactsTags.SCOPE_PEOPLE).performClick()
+        compose.onNodeWithTag(ContactsTags.LIST).assertExists()
+        compose.onNodeWithTag(ContactsTags.row("c1")).assertExists()
+    }
+
+    @Test
+    fun peopleFallIntoAToZSectionsWithTheCompanyAsTheOnlySecondLine() {
+        set { ContactListScreen(ContactListState(items = rows, total = 2, loading = false), null, showCompanies = false, offline = false, actions = ContactListActions()) }
+        compose.onNodeWithTag(ContactsTags.section("M")).assertExists()
+        compose.onNodeWithText("Halden Studio").assertExists()
+        compose.onNodeWithText("mia@halden.example").assertDoesNotExist()
+        compose.onNodeWithText("mia@halden.example · Halden Studio").assertDoesNotExist()
+        compose.onNodeWithTag(ContactsTags.COUNT).assertDoesNotExist()
+    }
+
+    @Test
+    fun theCountLineShowsOnlyForASearchOrAFilter() {
+        var state by androidx.compose.runtime.mutableStateOf(ContactListState(items = rows, total = 2, loading = false))
+        set { ContactListScreen(state, null, showCompanies = false, offline = false, actions = ContactListActions()) }
+        compose.onNodeWithTag(ContactsTags.COUNT).assertDoesNotExist()
+        state = state.copy(filter = ContactFilter(query = "mia"), items = rows.take(1), total = 1)
+        compose.onNodeWithTag(ContactsTags.COUNT).assertExists()
+        compose.onNodeWithTag(ContactsTags.section("M")).assertDoesNotExist()
+        state = state.copy(filter = ContactFilter(all = true), items = rows, total = 9)
+        compose.onNodeWithText("2 of 9").assertExists()
+    }
+
+    @Test
+    fun theIndexSortsFoldsAccentsAndPutsHashLast() {
+        val names = listOf("tobias Braun", "Émile Roux", "Amina Cherif", "42 Studio", "Eva Lind", "Adam Weiss")
+        val sections = ContactsIndex.sections(names) { it }
+        assertEquals(listOf("A", "E", "T", "#"), sections.map { it.key })
+        assertEquals(listOf("Adam Weiss", "Amina Cherif"), sections[0].rows)
+        assertEquals(setOf("Émile Roux", "Eva Lind"), sections[1].rows.toSet())
+        assertEquals(names.size, sections.sumOf { it.rows.size })
+        assertEquals("Northwind Audio", companyLine("Amina Cherif", "Northwind Audio"))
+        assertEquals(null, companyLine("Northwind Audio", "northwind audio"))
+        assertEquals(null, companyLine("Eva", "  "))
     }
 
     @Test
