@@ -64,9 +64,14 @@ final class CalendarUITests: XCTestCase {
         let days = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-strip-'"))
         XCTAssertTrue(days.firstMatch.waitForExistence(timeout: 5))
         let first = element(app, days.element(boundBy: 0).identifier)
-        strip.swipeLeft()
+        // Drag along the row of days, where a finger swipes: the strip's own frame runs up
+        // under the navigation bar (its bar material), so its centre is not on the days.
+        let mid = days.element(boundBy: 3)
+        let right = mid.coordinate(withNormalizedOffset: CGVector(dx: 2.5, dy: 0.5))
+        let left = mid.coordinate(withNormalizedOffset: CGVector(dx: -1.5, dy: 0.5))
+        right.press(forDuration: 0.05, thenDragTo: left)
         XCTAssertTrue(first.waitForNonExistence(timeout: 5), "a swipe to the left shows the next week")
-        strip.swipeRight()
+        left.press(forDuration: 0.05, thenDragTo: right)
         XCTAssertTrue(first.waitForExistence(timeout: 5), "a swipe to the right comes back")
     }
 
