@@ -13,6 +13,19 @@
 // imports `node:*` — the bundle runs in the QuickJS sandbox.
 
 import type { FetchAuth } from "@liaison/app-sdk"
+import type {
+  CarrierAddress,
+  ContentCategory,
+  HostFetch,
+  Money,
+  NormalizedOrder,
+  NormalizedTracking,
+  PackageTrackingStatus,
+  ShippingDocument,
+  ShippingDocumentFormat,
+  ShippingDocumentType,
+  ShippingOrderStatus,
+} from "../backends/types"
 import {
   BOXTAL_CALL_BUDGET_MS,
   BOXTAL_HTTP_TIMEOUT_MS,
@@ -25,24 +38,7 @@ import {
 
 export type BoxtalEnvironment = "sandbox" | "production"
 
-export type BoxtalFetch = (
-  url: string,
-  opts?: {
-    method?: string
-    headers?: Record<string, string>
-    body?: string
-    /** Per-request abort hints added by the client's own time budget
-     *  (http-budget.ts). A fetch implementation that ignores them is still
-     *  correct: the client also refuses to start a request past its deadline. */
-    signal?: unknown
-    timeoutMs?: number
-    /** The credential the host adds (`@liaison/app-sdk` FetchAuth). */
-    auth?: FetchAuth
-    /** `{ placeholder: configKey }`: a config secret the host writes into the body. */
-    configSecrets?: Record<string, string>
-  },
-) => Promise<{ status: number; headers: Record<string, string>; body: string }>
-
+export type BoxtalFetch = HostFetch
 /** ": <Boxtal's reason>" from a v3 error body (its `messages[].text`, `errors[]` or `message`),
  *  or "" when it names none. */
 export function describeV3Error(body: string): string {
@@ -366,45 +362,11 @@ export interface V3Envelope<T> {
   content: T
 }
 
-export type ShippingOrderStatus = "PENDING" | "REQUESTED" | "CONFIRMED" | "CANCELLED"
-export type PackageTrackingStatus =
-  | "ANNOUNCED"
-  | "SHIPPED"
-  | "IN_TRANSIT"
-  | "OUT_FOR_DELIVERY"
-  | "FAILED_ATTEMPT"
-  | "REACHED_DELIVERY_PICKUP_POINT"
-  | "DELIVERED"
-  | "RETURNED"
-  | "EXCEPTION"
+export type { PackageTrackingStatus, ShippingOrderStatus }
 export type SubscriptionEventType = "DOCUMENT_CREATED" | "TRACKING_CHANGED"
-export type ShippingDocumentType = "LABEL" | "PROFORMA" | "CN23" | "VOUCHER"
-export type ShippingDocumentFormat = "PDF_A4" | "PDF_10x15"
+export type { Money, ShippingDocumentFormat, ShippingDocumentType }
 
-export interface Money {
-  value: number
-  currency: string
-}
-
-export interface BoxtalAddress {
-  type: "RESIDENTIAL" | "BUSINESS"
-  contact: {
-    email: string
-    phone: string
-    company?: string
-    lastName: string
-    firstName: string
-  }
-  location: {
-    city: string
-    state?: string
-    number?: string
-    street: string
-    postalCode: string
-    countryIsoCode: string
-  }
-  additionalInformation?: string
-}
+export type BoxtalAddress = CarrierAddress
 
 export interface BoxtalPackageInput {
   weight: number
@@ -482,16 +444,7 @@ interface RawOrderContent {
   packages?: Array<{ trackingNumber?: string | null }>
 }
 
-export interface NormalizedOrder {
-  id: string
-  order_status: ShippingOrderStatus
-  deliveryPriceExclTax: number | null
-  insurancePriceExclTax: number | null
-  expectedTakingOverDate: string | null
-  estimatedDeliveryDate: string | null
-  /** The first parcel's carrier tracking number when the order response carries one, else null. */
-  tracking_number: string | null
-}
+export type { NormalizedOrder }
 
 interface RawTrackingEvent {
   status: PackageTrackingStatus
@@ -514,28 +467,7 @@ interface RawTrackingPackage {
   pickupDeadline?: string
 }
 
-export interface NormalizedTracking {
-  tracking_number: string | null
-  tracking_status: PackageTrackingStatus | null
-  events: Array<{ status: PackageTrackingStatus; at: string | null; label: string | null }>
-  // ISO date the parcel must be collected by before it returns to sender — present
-  // ONLY for a parcel awaiting collection at a pickup point (else null). This is the
-  // authoritative, carrier-reported collection deadline; an agent must use THIS to
-  // decide which pickup-point parcels are "about to expire" rather than guessing a
-  // deadline from the arrival date.
-  pickup_deadline: string | null
-}
-
-export interface ShippingDocument {
-  url: string
-  type: ShippingDocumentType
-  format: ShippingDocumentFormat
-}
-
-export interface ContentCategory {
-  id: string
-  label: string
-}
+export type { ContentCategory, NormalizedTracking, ShippingDocument }
 
 /** Boxtal caps free-text descriptions at 64 chars. */
 const DESCRIPTION_MAX = 64

@@ -8,7 +8,7 @@
 // through `getClient(ctx)`, `reserveCreate(ctx, …)`, etc. with no casts.
 
 import type { CrossAppEnvelope, DbClient } from "@liaison/app-sdk"
-import type { BoxtalFetch } from "./lib/boxtal-v3-client"
+import type { HostFetch } from "./backends/types"
 
 export type { CrossAppEnvelope }
 
@@ -21,7 +21,7 @@ export interface BoxtalLogger {
 
 /**
  * The context every Boxtal tool handler receives. `db` is the generic CRUD
- * bridge (`DbClient`); `fetch` is the host fetch shaped like `BoxtalFetch`;
+ * bridge (`DbClient`); `fetch` is the host fetch (`HostFetch`);
  * `connections` is the dual-shape credentials accessor (resolved in
  * `get-client.ts`); `config.get` / `config.has` read the kernel-minted app config;
  * `executeTool` is the cross-app K4 envelope.
@@ -29,7 +29,7 @@ export interface BoxtalLogger {
 export interface BoxtalToolCtx {
   orgId: string
   db: DbClient
-  fetch: BoxtalFetch
+  fetch: HostFetch
   connections: unknown
   config: { get(key: string): Promise<unknown>; has(key: string): Promise<boolean> }
   executeTool: (target: string, args: string | Record<string, unknown>) => Promise<CrossAppEnvelope>
