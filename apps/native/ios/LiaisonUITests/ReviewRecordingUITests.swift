@@ -539,19 +539,20 @@ final class ReviewRecordingUITests: XCTestCase {
         }
     }
 
-    /// One key at a time with an uneven rhythm, like a thumb on a phone keyboard: a short gap
-    /// between letters, a longer one after a space or punctuation, now and then a hesitation.
+    /// A quick typist on a phone: short bursts of a few letters (each burst one driver call, which
+    /// already takes a beat on a device), no added gap inside words, and now and then a brief stop
+    /// before the next word or mid-word. Random on every take.
     private func typeLikeAPerson(_ e: XCUIElement, _ text: String) {
         var rng = SeededRandom(seed: UInt64(Date().timeIntervalSince1970 * 1000))
-        for ch in text {
-            e.typeText(String(ch))
-            var gap = 0.07 + rng.next() * 0.11
-            if ch == " " { gap += 0.08 + rng.next() * 0.12 }
-            if ".,@?!".contains(ch) { gap += 0.15 + rng.next() * 0.2 }
-            // Now and then a person stops: mostly before the next word, sometimes mid-word.
-            if ch == " " && rng.next() < 0.3 { gap += 0.3 + rng.next() * 0.6 }
-            else if rng.next() < 0.07 { gap += 0.25 + rng.next() * 0.45 }
-            Thread.sleep(forTimeInterval: gap * pace)
+        let chars = Array(text)
+        var i = 0
+        while i < chars.count {
+            let n = min(chars.count - i, 2 + Int(rng.next() * 4))
+            let burst = String(chars[i..<(i + n)])
+            e.typeText(burst)
+            i += n
+            if burst.hasSuffix(" ") && rng.next() < 0.25 { Thread.sleep(forTimeInterval: 0.15 + rng.next() * 0.3) }
+            else if rng.next() < 0.06 { Thread.sleep(forTimeInterval: 0.1 + rng.next() * 0.25) }
         }
     }
 
