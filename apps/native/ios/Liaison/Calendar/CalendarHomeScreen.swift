@@ -456,7 +456,8 @@ struct AgendaRow: View {
     let model: CalendarModel
     let occurrence: CalendarOccurrence
     @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric(relativeTo: .subheadline) private var timeColumn: CGFloat = 64
+    /// The widest time's width in this locale and text size (`CalendarText.widestTime`).
+    @State private var timeColumn: CGFloat = 0
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -471,7 +472,19 @@ struct AgendaRow: View {
                     title
                 }
             } else {
-                times.frame(width: timeColumn, alignment: .leading)
+                // The column is as wide as the widest time in this locale and text size
+                // ("10:58 PM", "22:58"), so a 12-hour time never wraps and the titles line up.
+                times
+                    .frame(width: timeColumn > 0 ? timeColumn : nil, alignment: .leading)
+                    .background(alignment: .topLeading) {
+                        Text(verbatim: CalendarText.widestTime(calendar: model.calendar))
+                            .font(.subheadline.monospacedDigit())
+                            .lineLimit(1)
+                            .fixedSize()
+                            .hidden()
+                            .accessibilityHidden(true)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { timeColumn = ceil($0) }
+                    }
                 title
             }
             Spacer(minLength: 0)
@@ -504,6 +517,8 @@ struct AgendaRow: View {
                 Text(verbatim: end).foregroundStyle(.secondary)
             }
         }
+        // A time stays on one line; "All day" may wrap inside the column.
+        .lineLimit(occurrence.allDay ? nil : 1)
         .font(.subheadline.monospacedDigit())
         .fixedSize(horizontal: false, vertical: true)
         // VoiceOver reads the range as one ("14:00 – 15:00"), not two numbers.
@@ -616,6 +631,14 @@ extension CalendarText {
         var style = Date.FormatStyle(timeZone: calendar.timeZone).hour().minute()
         style.calendar = calendar
         return (o.start.formatted(style), o.end.formatted(style))
+    }
+
+    /// The widest time the agenda shows in this locale ("10:58 PM", "22:58"): its column's width.
+    static func widestTime(calendar: Calendar) -> String {
+        var style = Date.FormatStyle(timeZone: calendar.timeZone).hour().minute()
+        style.calendar = calendar
+        let late = calendar.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: 22, minute: 58)) ?? Date()
+        return late.formatted(style)
     }
 
     /// "All day", or "14:00 – 15:00" in the device's zone.
