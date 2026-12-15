@@ -57,7 +57,7 @@ final class ContactsScreenshotUITests: XCTestCase {
         app.segmentedControls["contacts-scope"].buttons.element(boundBy: index)
     }
 
-    /// The People / Companies scope swaps the list in place: companies A-Z, a name per row,
+    /// The People / Companies scope swaps the list in place: companies with a name per row,
     /// and back to the people with their company as the only secondary line.
     func testThePeopleCompaniesScope() {
         let app = launch(variants[0].1)

@@ -98,7 +98,7 @@ struct CompaniesListScreen: View {
     }
 }
 
-/// The companies, A-Z (Apple Contacts): a name per row, no secondary line. Inside Contacts it
+/// The companies in the server's order (latest activity first): a name per row, no secondary line. Inside Contacts it
 /// carries the People / Companies scope at its top.
 struct CompaniesList: View {
     @Bindable var model: CompaniesListModel
@@ -109,25 +109,11 @@ struct CompaniesList: View {
             if let scope {
                 ContactsScopePicker(scope: scope)
             }
-            if model.searching {
-                Section {
-                    ForEach(model.rows) { row in pagedRow(row, last: model.rows.last?.id) }
-                }
-            } else {
-                let sections = ContactsIndex.sections(model.rows) { $0.name }
-                let last = sections.last?.rows.last?.id
-                ForEach(sections) { section in
-                    Section {
-                        ForEach(section.rows) { row in pagedRow(row, last: last) }
-                    } header: {
-                        Text(verbatim: section.key).accessibilityAddTraits(.isHeader)
-                    }
-                    .sectionIndexLabel(Text(verbatim: section.key))
-                }
+            Section {
+                ForEach(model.rows) { row in pagedRow(row, last: model.rows.last?.id) }
             }
         }
         .listStyle(.plain)
-        .listSectionIndexVisibility(model.searching ? .hidden : .visible)
         .overlay { placeholder }
         .searchable(text: $model.query, prompt: Text("contacts.companies.search"))
         .onSubmit(of: .search) { Task { await model.reload() } }

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.contacts
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -74,11 +73,10 @@ data class CompanyListActions(
 
 /**
  * Companies (charter app-tab:contacts:company-list): search, New company for people who may
- * write companies, A-Z sections with a name per row (Apple Contacts), paging to the end; a
+ * write companies, a name per row (Apple Contacts), latest activity first, paging to the end; a
  * failed load is never the empty state. Inside Contacts ([onPeople] set) it is the Companies
  * side of the People / Companies scope, under the Contacts title.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CompanyListScreen(
     state: CompanyListState,
@@ -126,14 +124,7 @@ fun CompanyListScreen(
                 items == null -> QuietLine(stringResource(R.string.contacts_companies_loading))
                 else -> PullToRefreshBox(isRefreshing = state.loading, onRefresh = actions.onRefresh) {
                     LazyColumn(Modifier.fillMaxSize(), state = listState) {
-                        if (state.query.isNotBlank()) {
-                            items(items, key = { it.id }) { c -> CompanyRow(c) { actions.onOpen(c.id) } }
-                        } else {
-                            ContactsIndex.sections(items) { it.name }.forEach { section ->
-                                stickyHeader(key = "section-${section.key}") { SectionLetter(section.key) }
-                                items(section.rows, key = { it.id }) { c -> CompanyRow(c) { actions.onOpen(c.id) } }
-                            }
-                        }
+                        items(items, key = { it.id }) { c -> CompanyRow(c) { actions.onOpen(c.id) } }
                         if (items.isEmpty()) {
                             item(key = "empty") {
                                 if (state.query.isNotBlank()) {

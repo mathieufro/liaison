@@ -73,10 +73,6 @@ data class ContactListActions(
     val onAddToGroup: (List<String>, ListContactGroupsDataItem?, String?, () -> Unit) -> Unit = { _, _, _, _ -> },
 )
 
-/** The name a contact sorts by: its name, else its email (no name and no email sorts under #). */
-internal fun sortName(c: ListContactsDataItem): String =
-    c.name?.takeIf { it.isNotBlank() } ?: c.email?.takeIf { it.isNotBlank() }.orEmpty()
-
 /** The contact's display name: its name, else its email, else "Unnamed contact"; never an id. */
 @Composable
 fun contactName(name: String?, email: String?): String =
@@ -84,11 +80,11 @@ fun contactName(name: String?, email: String?): String =
 
 /**
  * Contacts (charter app-tab:contacts:contact-list): search with the "all senders" escape,
- * People / All, a group filter, the People / Companies scope, A-Z sections, rows with Email and Call swipes built
+ * People / All, a group filter, the People / Companies scope, rows with Email and Call swipes built
  * only from the contact's own fields, select mode to add to a group, paging to the end,
  * pull to refresh; cached rows offline. Never reads or writes the device's address book.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ContactListScreen(
     state: ContactListState,
@@ -153,7 +149,7 @@ fun ContactListScreen(
                         if (items.isNotEmpty() && state.filter.narrowed) {
                             item(key = "count") { QuietLine(stringResource(R.string.contacts_countOf, items.size.toString(), state.total.toString()), Modifier.testTag(ContactsTags.COUNT)) }
                         }
-                        val row: @Composable (ListContactsDataItem) -> Unit = { c ->
+                        items(items, key = { it.id }) { c ->
                             ContactRow(
                                 c,
                                 selecting = selected.isNotEmpty(),
@@ -161,15 +157,6 @@ fun ContactListScreen(
                                 onOpen = { actions.onOpen(c.id) },
                                 onToggle = { selected = if (c.id in selected) selected - c.id else selected + c.id },
                             )
-                        }
-                        if (state.filter.query.isNotBlank()) {
-                            // A search keeps the server's best matches first, in one block.
-                            items(items, key = { it.id }) { c -> row(c) }
-                        } else {
-                            ContactsIndex.sections(items) { sortName(it) }.forEach { section ->
-                                stickyHeader(key = "section-${section.key}") { SectionLetter(section.key) }
-                                items(section.rows, key = { it.id }) { c -> row(c) }
-                            }
                         }
                         if (items.isEmpty()) {
                             item(key = "empty") { EmptyList(state, onSearchAll = { actions.onAll(true) }) }

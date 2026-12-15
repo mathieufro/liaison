@@ -43,7 +43,6 @@ import sh.liaison.mobile.contacts.ContactFilter
 import sh.liaison.mobile.contacts.ContactListActions
 import sh.liaison.mobile.contacts.ContactListScreen
 import sh.liaison.mobile.contacts.ContactListState
-import sh.liaison.mobile.contacts.ContactsIndex
 import sh.liaison.mobile.contacts.ContactsTags
 import sh.liaison.mobile.contacts.companyLine
 import sh.liaison.mobile.contacts.PortalState
@@ -191,9 +190,9 @@ class ContactsUiTest {
         val state = CompanyListState(items = listOf(ContactsFixtures.company("co1", "Halden Studio")), total = 1, loading = false)
         set { CompanyListScreen(state, canCreate = false, offline = false, actions = CompanyListActions()) }
         compose.onNodeWithTag(ContactsTags.COMPANIES_NEW).assertDoesNotExist()
-        // A-Z, a name per row (Apple Contacts): no count line, no "people · deal" line.
+        // A name per row (Apple Contacts): no count line, no "people · deal" line.
         compose.onNodeWithTag(ContactsTags.companyRow("co1")).assertExists()
-        compose.onNodeWithTag(ContactsTags.section("H")).assertExists()
+        compose.onNodeWithText("3 people · Deal in Proposal").assertDoesNotExist()
         compose.onNodeWithTag(ContactsTags.COMPANIES_COUNT).assertDoesNotExist()
         compose.onNodeWithText("1 company, latest activity first").assertDoesNotExist()
         // Standalone (a link to the companies), it has no People / Companies scope.
@@ -236,9 +235,8 @@ class ContactsUiTest {
     }
 
     @Test
-    fun peopleFallIntoAToZSectionsWithTheCompanyAsTheOnlySecondLine() {
+    fun theCompanyIsAPersonsOnlySecondLine() {
         set { ContactListScreen(ContactListState(items = rows, total = 2, loading = false), null, showCompanies = false, offline = false, actions = ContactListActions()) }
-        compose.onNodeWithTag(ContactsTags.section("M")).assertExists()
         compose.onNodeWithText("Halden Studio").assertExists()
         compose.onNodeWithText("mia@halden.example").assertDoesNotExist()
         compose.onNodeWithText("mia@halden.example · Halden Studio").assertDoesNotExist()
@@ -252,19 +250,12 @@ class ContactsUiTest {
         compose.onNodeWithTag(ContactsTags.COUNT).assertDoesNotExist()
         state = state.copy(filter = ContactFilter(query = "mia"), items = rows.take(1), total = 1)
         compose.onNodeWithTag(ContactsTags.COUNT).assertExists()
-        compose.onNodeWithTag(ContactsTags.section("M")).assertDoesNotExist()
         state = state.copy(filter = ContactFilter(all = true), items = rows, total = 9)
         compose.onNodeWithText("2 of 9").assertExists()
     }
 
     @Test
-    fun theIndexSortsFoldsAccentsAndPutsHashLast() {
-        val names = listOf("tobias Braun", "Émile Roux", "Amina Cherif", "42 Studio", "Eva Lind", "Adam Weiss")
-        val sections = ContactsIndex.sections(names) { it }
-        assertEquals(listOf("A", "E", "T", "#"), sections.map { it.key })
-        assertEquals(listOf("Adam Weiss", "Amina Cherif"), sections[0].rows)
-        assertEquals(setOf("Émile Roux", "Eva Lind"), sections[1].rows.toSet())
-        assertEquals(names.size, sections.sumOf { it.rows.size })
+    fun theCompanyLineNeverRepeatsTheName() {
         assertEquals("Northwind Audio", companyLine("Amina Cherif", "Northwind Audio"))
         assertEquals(null, companyLine("Northwind Audio", "northwind audio"))
         assertEquals(null, companyLine("Eva", "  "))

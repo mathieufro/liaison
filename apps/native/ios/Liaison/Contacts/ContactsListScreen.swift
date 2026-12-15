@@ -88,33 +88,17 @@ private struct ContactsList: View {
                     }
                 }
             }
-            if model.searching {
-                // A search keeps the server's best matches first, in one block.
-                Section {
-                    ForEach(model.rows) { row in pagedRow(row, last: model.rows.last?.id) }
-                    more
-                } footer: {
-                    if model.mode == .people {
-                        Button("contacts.searchAllSendersInstead") { Task { await model.setMode(.all) } }
-                            .accessibilityIdentifier("contacts-search-all")
-                    }
-                }
-            } else {
-                let sections = ContactsIndex.sections(model.rows) { $0.displayName }
-                let last = sections.last?.rows.last?.id
-                ForEach(sections) { section in
-                    Section {
-                        ForEach(section.rows) { row in pagedRow(row, last: last) }
-                    } header: {
-                        Text(verbatim: section.key).accessibilityAddTraits(.isHeader)
-                    }
-                    .sectionIndexLabel(Text(verbatim: section.key))
-                }
+            Section {
+                ForEach(model.rows) { row in pagedRow(row, last: model.rows.last?.id) }
                 more
+            } footer: {
+                if model.searching, model.mode == .people {
+                    Button("contacts.searchAllSendersInstead") { Task { await model.setMode(.all) } }
+                        .accessibilityIdentifier("contacts-search-all")
+                }
             }
         }
         .listStyle(.plain)
-        .listSectionIndexVisibility(model.searching ? .hidden : .visible)
         .overlay { placeholder }
         .searchable(text: $model.query, prompt: Text(model.mode == .people ? "contacts.searchPeople" : "contacts.searchAllSenders"))
         .onSubmit(of: .search) { Task { await model.reload() } }
