@@ -26,18 +26,33 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {}
 
+    // The completion-handler forms, not the async ones: iOS calls an async delegate method's
+    // completion from the cooperative pool, and UIKit then aborts on a notification tap
+    // (`_performBlockAfterCATransactionCommitSynchronizes`, main thread only). Each answer goes
+    // back on the main actor through `answerOnMain`.
     nonisolated func userNotificationCenter(
-        _ center: UNUserNotificationCenter, willPresent notification: UNNotification
-    ) async -> UNNotificationPresentationOptions {
+        _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping @Sendable (UNNotificationPresentationOptions) -> Void
+    ) {
         let payload = PushPayload(userInfo: notification.request.content.userInfo)
-        return await hub.present(payload)
+        let hub = self.hub
+        Self.answerOnMain({ await hub.present(payload) }, completionHandler)
     }
 
     nonisolated func userNotificationCenter(
-        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
-    ) async {
+        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping @Sendable () -> Void
+    ) {
         let payload = PushPayload(userInfo: response.notification.request.content.userInfo)
-        await hub.tap(payload)
+        let hub = self.hub
+        Self.answerOnMain({ await hub.tap(payload) }, { _ in completionHandler() })
+    }
+
+    /// Runs `work` on the main actor and hands its result to `completion` there, on the main thread.
+    nonisolated static func answerOnMain<T: Sendable>(
+        _ work: @escaping @MainActor @Sendable () async -> T, _ completion: @escaping @Sendable (T) -> Void
+    ) {
+        Task { @MainActor in completion(await work()) }
     }
 }
 
