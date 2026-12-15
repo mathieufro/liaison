@@ -42,7 +42,6 @@ import java.text.Collator
 object ContactsTags {
     const val LIST = "contacts.screen"
     const val SEARCH = "contacts.search"
-    const val FILTER_PEOPLE = "contacts.filter.people"
     const val FILTER_ALL = "contacts.filter.all"
     const val GROUP_FILTER = "contacts.filter.group"
     const val GROUP_CLEAR = "contacts.filter.group.clear"

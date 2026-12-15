@@ -183,12 +183,9 @@ private struct ContactsList: View {
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
-                Picker("contacts.contactFilter", selection: Binding(get: { model.mode }, set: { mode in Task { await model.setMode(mode) } })) {
-                    Text("contacts.modePeople").tag(ContactsMode.people)
-                    Text("contacts.modeAll").tag(ContactsMode.all)
-                }
-                .accessibilityIdentifier("contacts-mode")
-                Text(model.mode == .people ? "contacts.modePeopleHint" : "contacts.modeAllHint")
+                // One toggle, not a People / All pair: the scope above already says People.
+                Toggle("native.contacts.notificationSenders", isOn: Binding(get: { model.mode == .all }, set: { on in Task { await model.setMode(on ? .all : .people) } }))
+                    .accessibilityIdentifier("contacts-mode")
                 if !model.groups.isEmpty {
                     Section("contacts.groups.title") {
                         Button("contacts.groups.allContacts") { Task { await model.setGroup(nil) } }

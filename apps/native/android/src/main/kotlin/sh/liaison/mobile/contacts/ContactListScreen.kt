@@ -7,6 +7,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -80,11 +82,11 @@ fun contactName(name: String?, email: String?): String =
 
 /**
  * Contacts (charter app-tab:contacts:contact-list): search with the "all senders" escape,
- * People / All, a group filter, the People / Companies scope, rows with Email and Call swipes built
+ * a notification-senders toggle, a group filter, the People / Companies scope, rows with Email and Call swipes built
  * only from the contact's own fields, select mode to add to a group, paging to the end,
  * pull to refresh; cached rows offline. Never reads or writes the device's address book.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ContactListScreen(
     state: ContactListState,
@@ -114,9 +116,19 @@ fun ContactListScreen(
         if (showCompanies) {
             ContactsScopeBar(ContactsScope.People, onScope = { if (it == ContactsScope.Companies) actions.onCompanies() })
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            FilterChip(selected = !state.filter.all, onClick = { actions.onAll(false) }, label = { Text(stringResource(R.string.contacts_modePeople)) }, modifier = Modifier.testTag(ContactsTags.FILTER_PEOPLE))
-            FilterChip(selected = state.filter.all, onClick = { actions.onAll(true) }, label = { Text(stringResource(R.string.contacts_modeAll)) }, modifier = Modifier.testTag(ContactsTags.FILTER_ALL))
+        // One toggle, not a People / All pair: the scope above already says People. On, the list takes in
+        // the notification and no-reply senders too; it wraps beside the group filter at large text.
+        FlowRow(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            FilterChip(
+                selected = state.filter.all,
+                onClick = { actions.onAll(!state.filter.all) },
+                label = { Text(stringResource(R.string.native_contacts_notificationSenders)) },
+                modifier = Modifier.testTag(ContactsTags.FILTER_ALL),
+            )
             val name = state.filter.groupName
             if (name != null) {
                 InputChip(
@@ -130,7 +142,6 @@ fun ContactListScreen(
                 TextButton(onClick = { groupSheet = GroupSheetPurpose.Filter }, modifier = Modifier.testTag(ContactsTags.GROUP_FILTER)) { Text(stringResource(R.string.contacts_groups_title)) }
             }
         }
-        QuietLine(stringResource(if (state.filter.all) R.string.contacts_modeAllHint else R.string.contacts_modePeopleHint))
         if (selected.isNotEmpty()) {
             SelectionBar(selected.size, onAdd = { groupSheet = GroupSheetPurpose.Add }, onClear = { selected = emptySet() })
         }

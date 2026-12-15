@@ -642,7 +642,8 @@
     "portalInvited": "Invited",
     "portalLog": "Access log",
     "saveFailed": "Could not save. Nothing changed.",
-    "select": "Select"
+    "select": "Select",
+    "notificationSenders": "Notification senders"
   },
   "sign": {
     "unsure": "We could not tell whether your answer arrived. Try again: it is never recorded twice.",

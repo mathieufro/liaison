@@ -5,7 +5,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -100,6 +105,30 @@ class ContactsUiTest {
         compose.onNodeWithText("No contacts match “zed”.").assertExists()
         compose.onNodeWithText("Search all senders instead").performClick()
         assertEquals(true, all)
+    }
+
+    @Test
+    fun oneNotificationSendersChipTogglesThemOnAndOff() {
+        val calls = mutableListOf<Boolean>()
+        var state by androidx.compose.runtime.mutableStateOf(ContactListState(items = rows.take(1), total = 1, loading = false))
+        set {
+            ContactListScreen(
+                state,
+                ContactsFixtures.groups,
+                showCompanies = true,
+                offline = false,
+                actions = ContactListActions(onAll = { calls += it; state = state.copy(filter = state.filter.copy(all = it)) }),
+            )
+        }
+        // The People / Companies scope says People once; the chip under it is the senders toggle.
+        compose.onAllNodesWithText("People").assertCountEquals(1)
+        compose.onNodeWithTag(ContactsTags.FILTER_ALL).assertTextEquals("Notification senders").assertIsNotSelected()
+        compose.onNodeWithTag(ContactsTags.FILTER_ALL).performClick()
+        compose.onNodeWithTag(ContactsTags.FILTER_ALL).assertIsSelected()
+        compose.onNodeWithTag(ContactsTags.FILTER_ALL).performClick()
+        compose.onNodeWithTag(ContactsTags.FILTER_ALL).assertIsNotSelected()
+        assertEquals(listOf(true, false), calls)
+        compose.onNodeWithTag(ContactsTags.GROUP_FILTER).assertExists()
     }
 
     @Test
