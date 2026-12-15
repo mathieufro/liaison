@@ -12,6 +12,19 @@ struct ShellView: View {
     @State private var splitVisibility: [AppTab: NavigationSplitViewVisibility] = [:]
 
     var body: some View {
+        // The window's shape picks where the tabs go: see `tabs(sidebar:)`.
+        GeometryReader { window in
+            tabs(sidebar: window.size.width > window.size.height)
+        }
+    }
+
+    /// iPad in landscape opens on the sidebar beside the content, as the system apps do (the
+    /// floating top bar had no room for six tabs and folded them behind a chevron). In portrait
+    /// the sidebar could only float over the content, dimmed, on every launch and every opened
+    /// link, so the tabs sit in the top bar there and Approvals waits in the sidebar (its
+    /// button in the bar) and in Home's decision queue, as on a phone. A compact width keeps
+    /// the bottom bar.
+    private func tabs(sidebar: Bool) -> some View {
         TabView(selection: $model.selectedTab) {
             Tab("kernel.nav.home", systemImage: "house", value: AppTab.home) {
                 listDetail(.home, placeholder: "native.shell.splitHomeTitle", systemImage: "house") { selection in
@@ -46,13 +59,12 @@ struct ShellView: View {
                     }
                 }
                 .badge(model.desk?.waitingCount ?? 0)
+                .defaultVisibility(.hidden, for: .tabBar)
                 .accessibilityIdentifier("tab-approvals")
             }
         }
         .tabViewStyle(.sidebarAdaptable)
-        // iPad opens on the sidebar, as the system apps do: the floating top bar had no room
-        // for six tabs and folded them behind a chevron. A compact width keeps the bottom bar.
-        .defaultAdaptableTabBarPlacement(.sidebar)
+        .defaultAdaptableTabBarPlacement(sidebar ? .sidebar : .tabBar)
         .environment(\.addOns, model.addOns)
         .sheet(isPresented: $model.bugReportShown) { BugReportSheet(app: model) }
         .modifier(PayloadEditorSheet(desk: model.desk))
