@@ -39,7 +39,7 @@ struct MessageRow: View {
         case log
         /// The person's turn in a chat with an agent: a tinted bubble at the trailing edge.
         case userBubble
-        /// The agent's answer in a chat with it: full-width body text, no author line.
+        /// The agent's turn in a chat with it: avatar, name and time, then the answer on a surface.
         case agentAnswer
     }
 
@@ -57,6 +57,12 @@ struct MessageRow: View {
     /// The widest a person's bubble grows, of the conversation's width.
     static let bubbleWidthFraction: CGFloat = 0.8
     static let bubbleRadius: CGFloat = 18
+    /// The person's bubble: a blue wash (the avatar palette's first hue), so it never reads as
+    /// the agent's grey surface beside it; the text keeps the primary colour (AA in both themes).
+    static let bubbleFill = Color(uiColor: UIColor { traits in
+        UIColor(hex: BrandColours.shared.PERSON_AVATARS[0])
+            .withAlphaComponent(traits.userInterfaceStyle == .dark ? 0.38 : 0.14)
+    })
 
     private var layoutKind: RowLayout { Self.rowLayout(message, style: style) }
 
@@ -129,7 +135,7 @@ struct MessageRow: View {
                 content
                     .padding(.horizontal, 14)
                     .padding(.vertical, 9)
-                    .background(LiaisonColor.accentWash, in: RoundedRectangle(cornerRadius: Self.bubbleRadius, style: .continuous))
+                    .background(Self.bubbleFill, in: RoundedRectangle(cornerRadius: Self.bubbleRadius, style: .continuous))
                     .overlay {
                         // Increased contrast: the bubble's edge is drawn, not only its wash.
                         if contrast == .increased {
@@ -143,34 +149,46 @@ struct MessageRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
         .padding(.horizontal, 16)
-        .padding(.top, grouped ? 2 : 12)
+        .padding(.top, grouped ? 4 : AgentTurnMetrics.turnGap)
         .padding(.bottom, 2)
     }
 
-    /// The agent's answer in a chat with it: full width, no avatar or name (the conversation names
-    /// the agent once, at its top). VoiceOver still hears who wrote it, on an element of its own
-    /// that carries the row's actions.
+    /// The agent's turn in a chat with it: at the start of a turn its avatar, name and time, then
+    /// the answer on a surface of its own that starts under the avatar and leaves a gutter on the
+    /// trailing side, so the two voices read apart at a glance. The author line is the row's
+    /// VoiceOver element and carries its actions.
     private var answerLayout: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Color.clear
-                .frame(maxWidth: .infinity, minHeight: 1, maxHeight: 1)
-                .accessibilityElement()
-                .accessibilityLabel(Text(verbatim: LiaisonStrings.agentAvatarLabel(DisplayName.of(message.authorName))))
-                .accessibilityValue(Text(message.createdAt, format: .dateTime.hour().minute()))
-                .accessibilityAction(named: Text("native.chat.messageActions"), onActions)
-                .accessibilityActions { innerActionButtons }
-                .accessibilityIdentifier("message-\(message.id)-header")
+        VStack(alignment: .leading, spacing: 6) {
+            if !grouped {
+                AgentTurnAuthor(
+                    name: DisplayName.of(message.authorName), seed: message.authorId, time: message.createdAt)
+                    .accessibilityAction(named: Text("native.chat.messageActions"), onActions)
+                    .accessibilityActions { innerActionButtons }
+                    .accessibilityIdentifier("message-\(message.id)-header")
+            } else {
+                Color.clear
+                    .frame(maxWidth: .infinity, minHeight: 1, maxHeight: 1)
+                    .accessibilityElement()
+                    .accessibilityLabel(Text(verbatim: LiaisonStrings.agentAvatarLabel(DisplayName.of(message.authorName))))
+                    .accessibilityValue(Text(message.createdAt, format: .dateTime.hour().minute()))
+                    .accessibilityAction(named: Text("native.chat.messageActions"), onActions)
+                    .accessibilityActions { innerActionButtons }
+                    .accessibilityIdentifier("message-\(message.id)-header")
+            }
             if let quote = message.quote, !message.isDeleted { quoteBlock(quote) }
             if let turn, !message.isDeleted {
+                // The turn's words sit on the answer surface; its tool rows and cards stay apart,
+                // so a card is never drawn inside another.
                 AgentTurnView(turn: turn, agentName: message.authorName, desk: desk, showsHeader: false)
+                    .environment(\.agentAnswerSurface, true)
             } else {
-                content
+                AgentAnswerSurface { content }
             }
             extras
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
-        .padding(.top, grouped ? 2 : 8)
+        .padding(.top, grouped ? 4 : AgentTurnMetrics.turnGap)
         .padding(.bottom, 2)
     }
 
@@ -383,7 +401,7 @@ struct AgentChatHeader: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            Avatar(name: DisplayName.of(agent.name), isAgent: true, baseSize: 56)
+            Avatar(name: DisplayName.of(agent.name), isAgent: true, seed: agent.id, baseSize: 56)
                 .accessibilityHidden(true)
             Text(verbatim: DisplayName.of(agent.name))
                 .font(.title3.weight(.semibold))
@@ -399,6 +417,97 @@ struct AgentChatHeader: View {
         .accessibilityLabel(Text(verbatim: LiaisonStrings.agentAvatarLabel(DisplayName.of(agent.name))))
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("agent-chat-header")
+    }
+}
+
+/// The start of an agent's turn in a chat with it: its identity avatar, name and time on one
+/// line (Claude, Messages with an assistant). One VoiceOver element: "{name}'s agent", time.
+struct AgentTurnAuthor: View {
+    let name: String
+    var seed: String?
+    var time: Date?
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        // At the accessibility sizes the name and the time take their own lines under the
+        // avatar: side by side they broke mid-word ("Elodie' / s", "10:58 A / M").
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
+        layout {
+            Avatar(name: name, isAgent: true, seed: seed, baseSize: 28)
+            Text(verbatim: name)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+            if let time {
+                Text(time, format: .dateTime.hour().minute())
+                    .font(.caption)
+                    .foregroundStyle(contrast == .increased ? HierarchicalShapeStyle.secondary : .tertiary)
+                    .fixedSize()
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: LiaisonStrings.agentAvatarLabel(name)))
+        .accessibilityValue(time.map { Text($0, format: .dateTime.hour().minute()) } ?? Text(verbatim: ""))
+    }
+}
+
+/// The measures of a chat with an agent's turns.
+enum AgentTurnMetrics {
+    /// Air above a new turn (either voice), against 4 within one.
+    static let turnGap: CGFloat = 18
+    static let radius: CGFloat = 18
+    static let tailRadius: CGFloat = 6
+    /// The gutter left on the trailing side, and the widest the surface grows (iPad).
+    static let trailingGutter: CGFloat = 28
+    static let maxWidth: CGFloat = 720
+}
+
+extension EnvironmentValues {
+    /// A chat with one agent: a turn's words sit on the answer surface (its tool rows and cards
+    /// stay beside it, never inside).
+    @Entry var agentAnswerSurface = false
+}
+
+/// The surface an agent's words sit on in a chat with it: a soft bubble a step off the
+/// conversation's background (a tail-side corner tighter, under the avatar), leaving a gutter on
+/// the trailing side where the person's bubbles sit. Only words go on it: a card (an approval,
+/// a result) is never drawn inside it.
+struct AgentAnswerSurface<Content: View>: View {
+    @ViewBuilder let content: Content
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    private typealias M = AgentTurnMetrics
+
+    /// One step off the background: grouped grey in light, the raised grey in dark.
+    static var fill: Color {
+        Color(uiColor: UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor.tertiarySystemBackground.resolvedColor(with: traits)
+                : UIColor.secondarySystemBackground.resolvedColor(with: traits)
+        })
+    }
+
+    private var shape: UnevenRoundedRectangle {
+        UnevenRoundedRectangle(
+            topLeadingRadius: M.tailRadius, bottomLeadingRadius: M.radius,
+            bottomTrailingRadius: M.radius, topTrailingRadius: M.radius, style: .continuous)
+    }
+
+    var body: some View {
+        content
+            .padding(.horizontal, 14)
+            .padding(.vertical, 11)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Self.fill, in: shape)
+            .overlay {
+                if contrast == .increased { shape.stroke(Color(uiColor: .separator), lineWidth: 1) }
+            }
+            .frame(maxWidth: M.maxWidth, alignment: .leading)
+            .padding(.trailing, M.trailingGutter)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

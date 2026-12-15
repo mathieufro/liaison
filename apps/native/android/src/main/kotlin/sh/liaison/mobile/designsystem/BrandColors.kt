@@ -29,6 +29,9 @@ object BrandColors {
     /** A person's disc, by a stable seed (a user id, else the name). */
     fun person(seed: String): Color = hex(BrandColours.personAvatar(seed))
 
+    /** A channel's "#" tile, by its thread id (the avatar palette, white glyph on it). */
+    fun channel(threadId: String): Color = hex(BrandColours.channelTint(threadId))
+
     /** An agent's gradient disc, by its stored slot or the hash of its id. */
     fun agent(seed: String, stored: Long?): Brush {
         val a = BrandColours.agentAvatar(seed, stored)

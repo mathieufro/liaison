@@ -157,11 +157,17 @@ private struct TicketContent: View {
                             onDelete: { confirmDelete = message })
                             .id(message.id)
                     }
-                    ForEach(model.detail?.pendingDrafts ?? []) { draft in
-                        draftCard(draft).id("draft-\(draft.approvalId)")
-                    }
                 } footer: {
                     if let info = model.info { readReceipts(info) }
+                }
+                // A draft is a card of its own: its own Section, never a card stacked under the
+                // conversation's rounded group (two corners one over the other).
+                if let drafts = model.detail?.pendingDrafts, !drafts.isEmpty {
+                    Section {
+                        ForEach(drafts) { draft in
+                            draftCard(draft).id("draft-\(draft.approvalId)")
+                        }
+                    }
                 }
                 AddOnSlotCards(slot: "ticket:detail:panel", entityId: model.ticketId, hostKey: "ticketId", collapsed: true)
             }

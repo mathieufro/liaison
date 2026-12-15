@@ -226,7 +226,7 @@ struct ChatRowView: View {
     private func leading(kind: ConversationKind, name: String, seed: String?) -> some View {
         switch kind {
         case .channel:
-            ChannelGlyph()
+            ChannelGlyph(threadId: row.id)
         case .agentDM:
             Avatar(name: name, isAgent: true, seed: seed, baseSize: 40)
         case .peopleDM:
@@ -262,18 +262,26 @@ struct ChatRowView: View {
     }
 }
 
-/// A channel's "#" tile. On the selected row (iPad split, accent fill) it turns light: in the
-/// accent on the accent wash it vanished into the selection.
-private struct ChannelGlyph: View {
+/// A channel's "#" tile: a white glyph on the channel's own tint (the avatar palette seeded by
+/// its id, `BrandColours.channelTint`), a rounded square beside the people's discs. On the
+/// selected row (iPad split, accent fill) a light ring keeps it apart from the selection.
+struct ChannelGlyph: View {
+    let threadId: String
+    var baseSize: CGFloat = 40
     @Environment(\.backgroundProminence) private var prominence
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+
+    private var size: CGFloat { min(baseSize * scale, baseSize * 2) }
 
     var body: some View {
         let selected = prominence == .increased
+        let shape = RoundedRectangle(cornerRadius: size * Avatar.squareCornerFraction, style: .continuous)
         Image(systemName: "number")
-            .font(.title3.weight(.semibold))
-            .foregroundStyle(selected ? AnyShapeStyle(.white) : AnyShapeStyle(LiaisonColor.accent))
-            .frame(width: 40, height: 40)
-            .background(selected ? AnyShapeStyle(.white.opacity(0.18)) : AnyShapeStyle(LiaisonColor.accentWash),
-                        in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .font(.system(size: size * 0.46, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(LiaisonColor.channel(threadId), in: shape)
+            .overlay { if selected { shape.stroke(.white.opacity(0.7), lineWidth: 1.5) } }
+            .accessibilityHidden(true)
     }
 }

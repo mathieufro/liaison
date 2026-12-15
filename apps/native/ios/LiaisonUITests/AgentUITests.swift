@@ -257,8 +257,8 @@ final class AgentUITests: XCTestCase {
         XCTAssertTrue(waitFor(app, "replies-screen").exists, "the replies link opens the replies")
     }
 
-    /// D35: a chat with one agent names it once at the top; its answers draw no name line but
-    /// VoiceOver still hears who wrote each turn.
+    /// D35: a chat with one agent names it at the top, and each of its turns starts with its
+    /// avatar and name, so the two voices read apart; VoiceOver hears who wrote each turn.
     func testAChatWithAnAgentNamesItOnceAndKeepsWhoWroteEachTurn() {
         firstDirectionUp = false
         let app = launch(["-LiaisonStubOpen", "liaison://thread/t1"])
@@ -267,7 +267,7 @@ final class AgentUITests: XCTestCase {
         let mine = reveal(app, "message-m1-1")
         XCTAssertTrue(mine.label.contains("Elodie Vasseur"), mine.label)
         XCTAssertTrue(reveal(app, "agent-chat-header").label.contains("Elodie's agent"))
-        XCTAssertFalse(el(app, "message-m1-3-author").exists, "no author line on an answer")
+        XCTAssertFalse(el(app, "message-m1-3-author").exists, "the turn's author line is the agent's, not a log header")
     }
 
     /// P3I-2: a request this user may see but not decide shows no decide row.

@@ -4,6 +4,7 @@ package sh.liaison.mobile.agent
 /** Test tags (UI Automator resource ids) of the agent and approval surfaces; the iOS ids match. */
 object AgentTags {
     const val APPROVALS = "approvals.screen"
+    const val ANSWER_SURFACE = "agent.answerSurface"
     const val APPROVALS_COUNT = "approvals.count"
     const val APPROVALS_SUMMARY = "approvals.summary"
     const val APPROVALS_EMPTY = "approvals.empty"

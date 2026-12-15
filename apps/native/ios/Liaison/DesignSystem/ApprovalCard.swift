@@ -92,20 +92,26 @@ struct ApprovalCard: View {
     }
 
     private var actions: some View {
-        let stacked = typeSize.isAccessibilitySize
+        // Side by side each action keeps its one-line width (Approve first and filled, never
+        // "Ap-/prove"); the larger text sizes stack them full width.
+        let stacked = ApprovalCardView.stacksDecideRow(typeSize: typeSize, width: .infinity)
         let layout = stacked
             ? AnyLayout(VStackLayout(spacing: 10))
-            : AnyLayout(HStackLayout(spacing: 10))
-        return GlassEffectContainer(spacing: 10) {
+            : AnyLayout(HStackLayout(spacing: 8))
+        return GlassEffectContainer(spacing: 8) {
             layout {
                 PrimaryButton(
                     title: "native.kit.approve", systemImage: "checkmark", id: "\(id).approve",
-                    fullWidth: true, action: onApprove)
-                SecondaryButton(title: "native.kit.edit", id: "\(id).edit", fullWidth: stacked, action: onEdit)
-                SecondaryButton(title: "native.kit.deny", id: "\(id).deny", fullWidth: stacked) {
+                    fullWidth: stacked, singleLine: !stacked, action: onApprove)
+                    .fixedSize(horizontal: !stacked, vertical: false)
+                SecondaryButton(title: "native.kit.edit", id: "\(id).edit", fullWidth: stacked, singleLine: !stacked, action: onEdit)
+                    .fixedSize(horizontal: !stacked, vertical: false)
+                SecondaryButton(title: "native.kit.deny", id: "\(id).deny", fullWidth: stacked, singleLine: !stacked) {
                     confirmingDeny = true
                 }
+                .fixedSize(horizontal: !stacked, vertical: false)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .disabled(isBusy)
     }

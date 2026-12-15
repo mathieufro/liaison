@@ -3,6 +3,8 @@ package sh.liaison.mobile.threads
 
 import kotlinx.serialization.json.JsonObject
 import sh.liaison.mobile.agent.AgentReply
+import sh.liaison.mobile.agent.AgentAnswerSurface
+import sh.liaison.mobile.agent.LocalAnswerSurface
 import sh.liaison.mobile.agent.LiveTurn
 import sh.liaison.mobile.agent.liveTurnKey
 import sh.liaison.mobile.agent.rememberLiveTurns
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -177,10 +180,14 @@ fun ConversationScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Column(Modifier.testTag(ThreadTags.THREAD_TITLE)) {
-                        Text(title, style = MaterialTheme.typography.titleMedium)
-                        val sub = subtitle(state, replies)
-                        if (sub != null) Text(sub, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        // A channel wears its tint here as in the list.
+                        if (!replies && header?.isChannel == true && threadId != null) ChannelGlyph(threadId, size = 28.dp, testTag = ThreadTags.THREAD_CHANNEL_GLYPH)
+                        Column(Modifier.testTag(ThreadTags.THREAD_TITLE)) {
+                            Text(title, style = MaterialTheme.typography.titleMedium)
+                            val sub = subtitle(state, replies)
+                            if (sub != null) Text(sub, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 },
                 navigationIcon = {
@@ -435,13 +442,13 @@ private fun MessageList(
                     val raw = live.agentId?.let { state.agentNames[it] }?.takeIf { it.isNotBlank() }
                     val name = raw?.let { agentDisplayName(it) }
                     if (agentChat) {
-                        // A chat with one agent: its answer streams with no name line; TalkBack still says who writes.
+                        // A chat with one agent: the turn as it lands (avatar, name, the answer on its surface).
                         val spoken = name ?: stringResource(R.string.kernel_agent)
-                        LiveTurn(
-                            threadId.orEmpty(), live, name,
-                            Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).semantics { text = AnnotatedString(spoken) },
-                            showHeader = false,
-                        )
+                        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = TURN_GAP).semantics { text = AnnotatedString(spoken) }) {
+                            AgentTurnAuthor(spoken, seed = live.agentId, time = null)
+                            Spacer(Modifier.height(6.dp))
+                            CompositionLocalProvider(LocalAnswerSurface provides true) { LiveTurn(threadId.orEmpty(), live, name, Modifier, showHeader = false) }
+                        }
                     } else {
                         LiveTurn(threadId.orEmpty(), live, name, Modifier.padding(start = 12.dp, end = 16.dp, top = 10.dp))
                     }
@@ -649,8 +656,9 @@ private const val LOG_TIME_ALPHA = 0.85f
 private const val BUBBLE_WIDTH = 0.8f
 
 /**
- * A turn of a chat with one agent: the person's message as a tinted bubble at the end edge, the
- * agent's answer as full-width text. Neither draws a name; TalkBack still says who wrote it.
+ * A turn of a chat with one agent: the person's message as a tinted bubble at the end edge; the
+ * agent's turn opens with its avatar, name and time, then the answer on its own surface.
+ * TalkBack says who wrote each.
  */
 @Composable
 private fun ChatTurnRow(
@@ -671,7 +679,7 @@ private fun ChatTurnRow(
             .fillMaxWidth()
             .then(clickable)
             .alpha(if (message.state == SendState.SENDING) 0.6f else 1f)
-            .padding(start = 16.dp, end = 16.dp, top = if (grouped) 2.dp else 12.dp, bottom = 2.dp)
+            .padding(start = 16.dp, end = 16.dp, top = if (grouped) 4.dp else TURN_GAP, bottom = 2.dp)
             .semantics { text = AnnotatedString(name) }
             .testTag(ThreadTags.message(message.key)),
         horizontalAlignment = if (bubble) Alignment.End else Alignment.Start,
@@ -686,24 +694,74 @@ private fun ChatTurnRow(
                         Modifier
                             .testTag(ThreadTags.bubble(message.key))
                             .clip(BubbleShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer)
+                            .background(userBubbleFill())
                             .padding(horizontal = 14.dp, vertical = 9.dp),
                     ) {
-                        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onPrimaryContainer) {
+                        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
                             MessageBody(message, name, editing = false, actions = actions, files = false)
                         }
                     }
                 }
             }
             for (a in m.attachments.sortedBy { it.ordinal }) AttachmentView(a, actions)
-        } else {
+        } else if (editing) {
             MessageBody(message, name, editing, actions)
+        } else {
+            if (!grouped) AgentTurnAuthor(name, seed = m.authorAgentId ?: m.authorId, time = clockTime(m.createdAt, LocalChatZone.current))
+            if (!ChatLogic.isDeleted(m) && m.metadata.carriesTurn()) {
+                // The turn's words sit on the answer surface; its tool rows and cards stay apart,
+                // so a card is never drawn inside another.
+                CompositionLocalProvider(LocalAnswerSurface provides true) { MessageBody(message, name, editing = false, actions = actions) }
+            } else {
+                AgentAnswerSurface { MessageBody(message, name, editing = false, actions = actions) }
+            }
         }
         MessageExtras(message, showReplies, actions, onReactions)
     }
 }
 
 private val BubbleShape = RoundedCornerShape(18.dp)
+
+/**
+ * The person's bubble: a blue wash (the avatar palette's first hue, as on iOS), so it never
+ * reads as the agent's grey surface beside it; the text keeps the surface's colour (AA).
+ */
+@Composable
+private fun userBubbleFill(): androidx.compose.ui.graphics.Color =
+    sh.liaison.mobile.designsystem.BrandColors.hex(sh.liaison.core.theme.BrandColours.PERSON_AVATARS[0])
+        .copy(alpha = if (sh.liaison.mobile.designsystem.isDarkScheme()) 0.38f else 0.14f)
+
+/** Air above a new turn (either voice) in a chat with an agent, against 4 dp within one. */
+internal val TURN_GAP = 18.dp
+
+/**
+ * The start of an agent's turn in a chat with it: its identity avatar, name and time on one
+ * line (Claude, Messages with an assistant).
+ */
+@Composable
+internal fun AgentTurnAuthor(name: String, seed: String?, time: String?) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(bottom = 2.dp).testTag(ThreadTags.AGENT_TURN_AUTHOR),
+    ) {
+        Avatar(name.ifBlank { "?" }, kind = AvatarKind.Agent, size = 28.dp, seed = seed)
+        Text(
+            name,
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+            modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
+        )
+        if (time != null) {
+            Text(
+                time,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = LOG_TIME_ALPHA),
+                modifier = Modifier.alignByBaseline(),
+            )
+        }
+    }
+}
+
 
 /** A message's content: a call card, "deleted", the edit field, an agent's turn, or its text and files. */
 @Composable

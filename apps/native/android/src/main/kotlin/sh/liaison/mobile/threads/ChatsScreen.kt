@@ -360,9 +360,7 @@ fun ChatRow(entry: ChatEntry, me: String, mentioned: Boolean, selected: Boolean,
             .testTag(ThreadTags.row(t.id)),
         leadingContent = {
             if (ChatLogic.isChannel(t)) {
-                Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                    Icon(ThreadIcons.Channel, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                ChannelGlyph(t.id, testTag = "${ThreadTags.row(t.id)}.channel")
             } else {
                 Avatar(name, kind = if (agent) AvatarKind.Agent else AvatarKind.Person, seed = ChatLogic.avatarSeed(t, me), testTag = "${ThreadTags.row(t.id)}.avatar")
             }
@@ -518,4 +516,23 @@ fun PickConversation() {
 @Composable
 fun Dot(color: Color) {
     Box(Modifier.size(6.dp).background(color, CircleShape))
+}
+
+
+/**
+ * A channel's "#" tile: a white glyph on the channel's own tint (the avatar palette seeded by
+ * its id, `BrandColours.channelTint`), a rounded square beside the people's discs; the same
+ * colour in the list and the conversation's top bar.
+ */
+@Composable
+internal fun ChannelGlyph(threadId: String, size: androidx.compose.ui.unit.Dp = 40.dp, testTag: String = "") {
+    Box(
+        Modifier
+            .size(size)
+            .background(sh.liaison.mobile.designsystem.BrandColors.channel(threadId), RoundedCornerShape(size * 0.3f))
+            .then(if (testTag.isEmpty()) Modifier else Modifier.testTag(testTag)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(ThreadIcons.Channel, contentDescription = null, tint = sh.liaison.mobile.designsystem.BrandColors.onAvatar, modifier = Modifier.size(size * 0.55f))
+    }
 }

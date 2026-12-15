@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -26,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -153,7 +155,9 @@ fun AgentTurnBlock(
                     i++
                 }
                 is TimelineEntry.Text -> {
-                    if (e.text.isNotBlank()) MarkdownText(e.text)
+                    if (e.text.isNotBlank()) {
+                        if (LocalAnswerSurface.current) AgentAnswerSurface { MarkdownText(e.text) } else MarkdownText(e.text)
+                    }
                     i++
                 }
                 is TimelineEntry.Tool -> {
@@ -346,3 +350,30 @@ private fun Header(
 }
 
 private const val MAX_DETAIL_CHARS = 4_000
+
+
+/** A chat with one agent: a turn's words sit on the answer surface (tool rows and cards stay beside it). */
+val LocalAnswerSurface = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/**
+ * The surface an agent's words sit on in a chat with it: a soft bubble a step off the
+ * background (the corner under the avatar tighter), leaving a gutter on the end side where the
+ * person's bubbles sit. Only words go on it: a card is never drawn inside it.
+ */
+@Composable
+fun AgentAnswerSurface(content: @Composable () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(end = 28.dp)
+            .widthIn(max = 720.dp)
+            .clip(AnswerShape)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(horizontal = 14.dp, vertical = 11.dp)
+            .testTag(AgentTags.ANSWER_SURFACE),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { content() }
+    }
+}
+
+private val AnswerShape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 6.dp, topEnd = 18.dp, bottomEnd = 18.dp, bottomStart = 18.dp)
