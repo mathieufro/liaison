@@ -33,7 +33,9 @@ extension XCUIApplication {
 
     private func swipeColumns(from: CGFloat, to: CGFloat) {
         guard UIDevice.current.userInterfaceIdiom == .pad else { return from > to ? swipeUp() : swipeDown() }
-        for x in [0.2, 0.75] as [CGFloat] {
+        // The list column starts past the sidebar when it shows.
+        let leading = sidebarMaxX.map { min(0.45, $0 / max(frame.width, 1) + 0.12) } ?? 0.2
+        for x in [leading, 0.75] as [CGFloat] {
             coordinate(withNormalizedOffset: CGVector(dx: x, dy: from))
                 .press(forDuration: 0.05, thenDragTo: coordinate(withNormalizedOffset: CGVector(dx: x, dy: to)))
         }

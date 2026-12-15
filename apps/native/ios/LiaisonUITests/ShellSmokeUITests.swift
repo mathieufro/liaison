@@ -46,7 +46,7 @@ final class ShellSmokeUITests: XCTestCase {
         password.typeText("QaPass1!")
         app.buttons["onboarding-sign-in-password"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["home-list"].waitForExistence(timeout: 10))
-        app.tabBars.buttons["You"].tap()
+        app.openTab(.you)
         XCTAssertTrue(app.descendants(matching: .any)["profile-header"].waitForExistence(timeout: 5))
     }
 
@@ -84,19 +84,61 @@ final class ShellSmokeUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["onboarding-notice"].waitForExistence(timeout: 5))
     }
 
+    /// D35 #25: the iPad opens on the sidebar, so every tab (Approvals included) is on screen
+    /// and tappable in both orientations, none folded behind an overflow chevron, and each
+    /// opens its own screen.
+    func testEveryTabIsReachableFromTheIPadSidebarWithoutOverflow() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "the sidebar is the iPad's")
+        let app = launch(["-LiaisonStubSignedIn"])
+        XCTAssertTrue(app.descendants(matching: .any)["home-list"].waitForExistence(timeout: 10))
+        let screens: [MainTab: String] = [
+            .home: "home-list", .threads: "threads-list", .work: "work-list",
+            .search: "search-screen", .you: "profile-header", .approvals: "approvals-list",
+        ]
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            _ = app.tabItem(.home)
+            XCTAssertNotNil(app.sidebarMaxX, "the iPad shows the tabs as a sidebar (\(orientation.rawValue))")
+            let window = app.windows.firstMatch.frame
+            for tab in MainTab.allCases {
+                let item = app.tabItem(tab)
+                XCTAssertTrue(item.exists && item.isHittable, "\(tab.label) is reachable (\(orientation.rawValue))")
+                XCTAssertTrue(window.contains(item.frame), "\(tab.label) lies on screen, not in an overflow (\(orientation.rawValue))")
+            }
+            for tab in MainTab.allCases {
+                app.openTab(tab)
+                let screen = app.descendants(matching: .any)[screens[tab] ?? ""].firstMatch
+                XCTAssertTrue(screen.waitForExistence(timeout: 10), "\(tab.label) opens its screen (\(orientation.rawValue))")
+            }
+            app.openTab(.home)
+        }
+        XCUIDevice.shared.orientation = .portrait
+        app.terminate()
+    }
+
     func testTheOfflineLineSitsBelowTheIPadsTabBar() throws {
         // The floating tab bar is the iPad's; a phone keeps its bar at the bottom.
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "the floating tab bar is the iPad's")
         let app = launch(["-LiaisonStubSignedIn", "-LiaisonStubOffline"])
         let banner = app.descendants(matching: .any)["offline-banner"]
         XCTAssertTrue(banner.waitForExistence(timeout: 10))
-        // The tab bar nests two elements with this identifier: the first is the tab.
-        let home = app.descendants(matching: .any)["tab-home"].firstMatch
+        // The tab's item: the floating bar's button, or the sidebar's row.
+        let home = app.tabItem(.home)
         XCTAssertTrue(home.exists)
-        XCTAssertGreaterThanOrEqual(banner.frame.minY, home.frame.maxY, "Home's offline line is not under the tab bar")
-        app.descendants(matching: .any)["tab-threads"].firstMatch.tap()
+        // With the sidebar shown the tabs sit beside the content: the line starts past them.
+        let besideSidebar = app.sidebarMaxX
+        func assertClear(_ screen: String) {
+            if let edge = besideSidebar {
+                XCTAssertGreaterThanOrEqual(banner.frame.minX, edge - 1, "\(screen)'s offline line is not under the sidebar")
+            } else {
+                XCTAssertGreaterThanOrEqual(banner.frame.minY, home.frame.maxY, "\(screen)'s offline line is not under the tab bar")
+            }
+            XCTAssertTrue(banner.isHittable, "\(screen)'s offline line is on screen")
+        }
+        assertClear("Home")
+        app.openTab(.threads)
         XCTAssertTrue(banner.waitForExistence(timeout: 5))
-        XCTAssertGreaterThanOrEqual(banner.frame.minY, home.frame.maxY, "Threads' offline line is not under the tab bar")
+        assertClear("Threads")
         app.terminate()
     }
 }
@@ -159,10 +201,10 @@ final class ShellScreenshotUITests: XCTestCase {
             let app = launch(["-LiaisonStubSignedIn"], dark: dark)
             XCTAssertTrue(app.descendants(matching: .any)["attention-a1"].waitForExistence(timeout: 10))
             save("home-\(suffix)")
-            app.tabBars.buttons["Threads"].tap()
+            app.openTab(.threads)
             XCTAssertTrue(app.descendants(matching: .any)["thread-t1"].waitForExistence(timeout: 5))
             save("threads-\(suffix)")
-            app.tabBars.buttons["You"].tap()
+            app.openTab(.you)
             XCTAssertTrue(app.descendants(matching: .any)["profile-header"].waitForExistence(timeout: 5))
             save("you-\(suffix)")
             app.terminate()
