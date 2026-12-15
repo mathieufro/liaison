@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+import SwiftUI
+
 /// The people list (charter `app-tab:contacts:contact-list`), with Companies as a segmented
 /// scope at its top (People / Companies), as Apple's scope bars.
 struct ContactsListScreen: View {
