@@ -229,9 +229,12 @@ final class ReviewRecordingUITests: XCTestCase {
         mark("push", "send")
         // The banner is SpringBoard's short-look view; its text is the app's own copy (the extension
         // may rewrite it), so it is found by the view, with the message text as a fallback.
+        // A message that opens a new conversation is announced by its sender, so the sender's name counts too.
+        let pushText = env["REVIEW_PUSH_TEXT"] ?? "Kestrel"
+        let pushFrom = env["REVIEW_PUSH_FROM"] ?? "Lea Martin"
         let banner = springboard.descendants(matching: .any).matching(NSPredicate(
-            format: "identifier == 'NotificationShortLookView' OR label CONTAINS[c] %@",
-            env["REVIEW_PUSH_TEXT"] ?? "Kestrel")).firstMatch
+            format: "identifier == 'NotificationShortLookView' OR label CONTAINS[c] %@ OR label CONTAINS[c] %@",
+            pushText, pushFrom)).firstMatch
         if banner.waitForExistence(timeout: 30) {
             pause(3)
             banner.tap()
@@ -242,7 +245,7 @@ final class ReviewRecordingUITests: XCTestCase {
             screen.withOffset(CGVector(dx: 0, dy: 2)).press(
                 forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.6)))
             let listed = springboard.descendants(matching: .any).matching(NSPredicate(
-                format: "label CONTAINS[c] %@", env["REVIEW_PUSH_TEXT"] ?? "Kestrel")).firstMatch
+                format: "label CONTAINS[c] %@ OR label CONTAINS[c] %@", pushText, pushFrom)).firstMatch
             guard listed.waitForExistence(timeout: 15) else {
                 XCUIDevice.shared.press(.home)
                 _ = app.wait(for: .runningForeground, timeout: 1)
