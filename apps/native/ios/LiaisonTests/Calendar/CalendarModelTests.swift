@@ -327,4 +327,18 @@ final class CalendarModelTests: XCTestCase {
         XCTAssertEqual(tab, .work)
         XCTAssertEqual(path, [.calendar, .calendarEvent(id: "ev-standup~20261020T073000Z")])
     }
+
+    /// A phone's calendar title fits its bar: the month alone this year, a short month and the
+    /// year otherwise; iPad keeps the full month and year.
+    func testThePhoneTitleIsCompactSoALongFrenchMonthIsNotCut() {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Europe/Paris")!
+        let fr = Locale(identifier: "fr_FR")
+        let now = cal.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 12))!
+        let december = cal.date(from: DateComponents(year: 2026, month: 12, day: 1))!
+        let september = cal.date(from: DateComponents(year: 2027, month: 9, day: 1))!
+        XCTAssertEqual(CalendarHomeScreen.monthTitle(december, calendar: cal, compact: true, now: now, locale: fr), "décembre")
+        XCTAssertEqual(CalendarHomeScreen.monthTitle(september, calendar: cal, compact: true, now: now, locale: fr), "sept. 2027")
+        XCTAssertEqual(CalendarHomeScreen.monthTitle(december, calendar: cal, compact: false, now: now, locale: fr), "décembre 2026")
+    }
 }
