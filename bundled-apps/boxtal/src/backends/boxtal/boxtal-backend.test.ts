@@ -293,4 +293,21 @@ describe("Boxtal backend", () => {
     expect(await b.ready(ctx)).toEqual({ ok: true, value: undefined })
     expect(state.reads).toBe(2)
   })
+
+  // Review B1-2: the memo lives as long as the bundle module. Every executor builds a new ctx
+  // (new `connections` and `fetch` objects) per run (sandbox ctx-shim `createCtx`; QuickJS also
+  // re-evaluates the bundle per run), so a later run never reuses an earlier run's facade: a
+  // disconnect or an environment switch between runs is read afresh.
+  it("a new run's connections are read afresh: a disconnect after a connected run is seen", async () => {
+    const { fetch } = recordingFetch()
+    const b = createBoxtalBackend()
+    const first = { connected: true, reads: 0 }
+    expect((await b.ready({ fetch, connections: connections(first) })).ok).toBe(true)
+    const second = { connected: false, reads: 0 }
+    expect(await b.ready({ fetch, connections: connections(second) })).toEqual({
+      ok: false,
+      error: { code: "boxtal_not_connected", message: "Boxtal not connected" },
+    })
+    expect([first.reads, second.reads]).toEqual([1, 1])
+  })
 })

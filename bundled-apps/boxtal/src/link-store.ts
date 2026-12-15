@@ -165,7 +165,12 @@ export async function finalizeCreated(
   ctx: LinkStoreCtx,
   rowId: string,
   data: {
-    boxtal_order_id: string
+    /** A Boxtal row's order id (A6: Boxtal rows keep exactly the columns they had). */
+    boxtal_order_id?: string
+    /** Another backend's row: its backend, its order id and its shipment reference. */
+    carrier_backend?: string
+    carrier_order_id?: string
+    carrier_shipment_ref?: string | null
     tracking_number?: string | null
     label_cost_ttc?: number | null
     /** Boxtal's own shipment reference — see shipmentRefFromLabelUrl. */
@@ -179,7 +184,14 @@ export async function finalizeCreated(
   await committedNow(ctx, "updateNow")("shipment", rowId, {
     link_state: "created",
     order_status: "PENDING",
-    boxtal_order_id: data.boxtal_order_id,
+    ...(data.boxtal_order_id !== undefined ? { boxtal_order_id: data.boxtal_order_id } : {}),
+    ...(data.carrier_backend !== undefined
+      ? {
+          carrier_backend: data.carrier_backend,
+          carrier_order_id: data.carrier_order_id ?? null,
+          carrier_shipment_ref: data.carrier_shipment_ref ?? null,
+        }
+      : {}),
     ...(data.boxtal_shipment_ref ? { boxtal_shipment_ref: data.boxtal_shipment_ref } : {}),
     ...(data.queue_facts !== undefined ? { queue_facts: data.queue_facts } : {}),
     ...(data.tracking_number !== undefined ? { tracking_number: data.tracking_number } : {}),

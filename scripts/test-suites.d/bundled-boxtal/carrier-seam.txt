@@ -8,3 +8,5 @@ src/backends/boxtal/boxtal-backend.test.ts
 src/backends/registry.test.ts
 # Quote fans out over the ready backends: concatenated offers, one policy pass, first error when all fail (pure).
 src/backends/quote-fanout.test.ts
+# create_shipment decides keep/release from the neutral error kind; real Boxtal create branches and the frozen POST body (pure).
+src/backends/create-decisions.test.ts

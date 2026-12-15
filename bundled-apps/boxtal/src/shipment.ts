@@ -34,8 +34,15 @@ import {
   type VerifiedAddress,
 } from "./address-check"
 import { cotationErrorCode, summarizeBoxtalError } from "./backends/boxtal/errors"
-import { backendsFor } from "./backends/index"
-import type { CarrierBackend, NeutralOffer, QuoteParty, QuoteRequest } from "./backends/types"
+import { backendOfOffer, backendsFor } from "./backends/index"
+import type {
+  CarrierBackend,
+  CreateOutcome,
+  CreateRequest,
+  NeutralOffer,
+  QuoteParty,
+  QuoteRequest,
+} from "./backends/types"
 import { filterOffersByAllowlist, filterOffersByPickupPoint } from "./carriers"
 import { countryIsoFromName, namesCountry } from "./country-names"
 import type { BoxtalToolCtx, CrossAppEnvelope } from "./ctx"
@@ -55,19 +62,9 @@ import {
 } from "./customs"
 import { generateOrderDocuments } from "./customs-documents"
 import { summarizeProducts } from "./draft-cache"
-import {
-  clearDraftOverride,
-  type DraftOverride,
-  loadDraftOverride,
-  saveDraftOverride,
-} from "./draft-store"
+import { clearDraftOverride, loadDraftOverride, saveDraftOverride } from "./draft-store"
 import { DECLARED_CURRENCY, deriveShopifyOrderRate, type FxConversion } from "./fx"
-import {
-  type BoxtalAddress,
-  BoxtalApiError,
-  type BoxtalCreateDraft,
-  type NormalizedOrder,
-} from "./lib/boxtal-v3-client"
+import { BoxtalApiError } from "./lib/boxtal-v3-client"
 import { type BoxtalFacade, getClientOrError } from "./lib/get-client"
 import { finalizeCreated, isLiveShipment, markUncertain, reserveCreate } from "./link-store"
 import { grossOfExcludedTax } from "./money"
@@ -88,7 +85,7 @@ import {
   warmPrepMetaForDocument,
 } from "./prep-meta"
 import { type ResolvedStageOffer, resolveStageOffer } from "./prep-selection"
-import { buildPrintSnapshot, carrierFamilyOf } from "./print-record"
+import { buildPrintSnapshot } from "./print-record"
 import { withAttributeShortCodes } from "./product-attributes"
 import { loadVariantProfiles } from "./profiles"
 import { buildQueueFacts } from "./queue-facts"
@@ -2513,9 +2510,9 @@ export async function createShipment(
   }
   // Check connectivity FIRST, before reserveCreate reserves a row below — a
   // not-connected org must not consume the document_ref reservation slot.
-  const client = await getClientOrError(ctx)
-  if ("error" in client) {
-    return { error: client.error }
+  const ready = await backendsFor(ctx)
+  if (!ready.ok) {
+    return { error: ready.error }
   }
   // Re-derive the draft from the invoice snapshot (the source of truth) — this
   // also folds in any persisted operator overrides (carton, customs edits).
@@ -2593,6 +2590,8 @@ export async function createShipment(
   // carrier pickup is actually booked (label-only orders never scheduled one).
   let quotedCollectionDate: string | undefined
   let quotedCarrierName: string | null = null
+  // The re-quoted offer being bought: its backend buys it (absent = boxtal).
+  let selectedOffer: NeutralOffer | undefined
   // Skip validation for an explicit empty offer_code (the back-compat "no offer" pass-through);
   // every resolved or explicit non-empty code is validated against the live route.
   // The LIVE label cost (the price the label is actually bought at) — captured
@@ -2656,6 +2655,7 @@ export async function createShipment(
       }
       // Boxtal's own proposed collection date for the chosen offer; forwarded as
       // the order's pickup date unless the caller passed an explicit override.
+      selectedOffer = offer
       quotedCollectionDate = offer.collection_date ?? undefined
       quotedCarrierName = offer.carrier || null
       if (offer.price_ttc > 0) liveLabelCost = offer.price_ttc
@@ -2796,6 +2796,11 @@ export async function createShipment(
   ])
   const resolvedExternalId = input.external_id?.trim() || orderName
 
+  // The backend that priced the offer buys it (an offer with no backend is Boxtal's).
+  const offerBackend = backendOfOffer(selectedOffer ?? { offer_code: offerCode })
+  if (!offerBackend.ok) return { error: offerBackend.error }
+  const backend = offerBackend.value
+
   // 1. Reserve the document_ref slot BEFORE any outbound POST.
   const reserve = await reserveCreate(ctx, {
     document_ref: draft.document_ref,
@@ -2835,91 +2840,71 @@ export async function createShipment(
       : "SALE"
   // Explicit override wins; otherwise use Boxtal's proposed date for the offer.
   const expectedTakingOverDate = explicitCollectionDate ?? quotedCollectionDate
-  const createDraft = buildCreateDraft(
-    draft,
-    offerCode,
-    {
-      fromAddress: input.is_return ? counterpartyAddress : orgAddress,
-      toAddress: input.is_return ? orgAddress : counterpartyAddress,
-      reason,
+  const declaredCurrency = draft.customsArticles[0]?.unitValue.currency ?? "EUR"
+  const createRequest: CreateRequest = {
+    offer_code: offerCode,
+    from: input.is_return ? counterpartyAddress : orgAddress,
+    to: input.is_return ? orgAddress : counterpartyAddress,
+    parcels: draft.parcels.map((p) => ({
+      weight: p.weight,
+      length: p.length,
+      width: p.width,
+      height: p.height,
+    })),
+    declared: {
+      total: draft.customsArticles.reduce((s, a) => s + a.quantity * a.unitValue.value, 0),
+      currency: declaredCurrency,
     },
-    expectedTakingOverDate,
-    { externalId: resolvedExternalId, labelFormat },
-  )
+    // Only attach customs when the route requires it AND there are articles.
+    customs: {
+      attach: draft.customs_required && draft.customsArticles.length > 0,
+      reason,
+      articles: draft.customsArticles.map((a) => ({
+        description: a.description,
+        quantity: a.quantity,
+        unitWeight: a.unitWeight ?? 0,
+        unitValue: a.unitValue,
+        originCountry: a.originCountry ?? "",
+        tariffNumber: a.tariffNumber ?? undefined,
+      })),
+    },
+    content_code: draft.content_code ?? null,
+    // The ORDER reference, not the invoice UUID. Boxtal echoes `externalId` back
+    // as `external_id` on search/track, and every read tool documents it as "the
+    // order this shipment is for" -- so pointing it at the invoicing document id
+    // meant the one field built to carry the order number carried something no
+    // operator, carrier dispute or support ticket ever quotes (ticket-10202).
+    // Falls back to the document_ref when the invoice has no linked order, which
+    // keeps a stable, resolvable reference rather than an empty field.
+    external_id: resolvedExternalId ?? draft.document_ref,
+    label_format: labelFormat ?? "PDF_A4",
+    ...(expectedTakingOverDate ? { collection_date: expectedTakingOverDate } : {}),
+  }
 
-  let order: NormalizedOrder
+  let order: CreateOutcome
   try {
-    order = await client.v3.createShippingOrder(createDraft)
+    order = await backend.create(ctx, createRequest)
   } catch (err) {
-    if (err instanceof BoxtalApiError) {
-      if (err.status >= 500) {
-        // Indeterminate — keep the row so a blind retry is blocked.
-        await markUncertain(ctx, reserve.id)
-        return {
-          error: {
-            code: "create_uncertain",
-            message:
-              "Boxtal returned a server error; verify the order in the Boxtal dashboard before retrying.",
-          },
-        }
-      }
-      if (err.status === 422 && err.body.includes("Phone")) {
-        // Deterministic validation reject — release the reservation so a
-        // corrected retry can proceed cleanly (spec §C.5 reserves
-        // create_uncertain for INDETERMINATE 5xx only).
-        await releaseReservation(ctx, reserve.id)
-        const detail = summarizeBoxtalError(err.body)
-        return {
-          error: {
-            code: "validation",
-            message: detail ? `recipient phone invalid: ${detail}` : "recipient phone invalid",
-          },
-        }
-      }
-      if (err.status === 422 && err.body.includes("InvalidPaymentException")) {
-        // NOT a problem with this shipment. Boxtal refuses the ORDER when the
-        // account cannot pay for it: the deferred-payment ceiling (`encours`) is
-        // reached, or the payment method / SEPA mandate is invalid. Its
-        // `parameters` are null precisely because no field is at fault, which is
-        // how it differs from RequestValidationException.
-        //
-        // Prod, 2026-08-04: five creates across four carriers and four
-        // destinations failed identically here and the operator saw only a raw
-        // 422 body, so the cause took two investigations to find. Boxtal had
-        // already raised the ceiling once on 2026-07-22 (their ticket #2176069)
-        // and ~23 shipments consumed it again.
-        await releaseReservation(ctx, reserve.id)
-        return {
-          error: {
-            code: "boxtal_account_payment_blocked",
-            message:
-              "Boxtal refused the order because the Boxtal ACCOUNT cannot pay for it, not because of anything in this shipment. " +
-              "Its deferred-payment ceiling (encours) is reached, or the payment method / SEPA mandate is invalid. " +
-              "Nothing was bought and nothing was charged. " +
-              "Fix: pay the pending Boxtal invoices (card, instant transfer or PayPal) to free the encours, or ask Boxtal support to raise it, then retry.",
-          },
-        }
-      }
+    // The backend names the outcome (Boxtal: backends/boxtal/errors.ts, which keeps every
+    // branch's code and message). Only an indeterminate answer keeps the row, so a blind
+    // retry is blocked (a 5xx, or no answer at all: the label may have been bought); every
+    // deterministic refusal releases it so a corrected retry can proceed cleanly (spec §C.5
+    // reserves create_uncertain for INDETERMINATE outcomes only). A refused address is also
+    // recorded on the draft's cached quote, where the prep dashboard shows it.
+    const refusal = backend.classifyError(err, "create") ?? {
+      kind: "uncertain",
+      code: "unknown",
+      message: err instanceof Error ? err.message : String(err),
+    }
+    if (refusal.kind === "uncertain") {
+      await markUncertain(ctx, reserve.id)
+    } else {
       await releaseReservation(ctx, reserve.id)
-      const detail = summarizeBoxtalError(err.body)
-      return {
-        error: {
-          code: "validation",
-          message: detail
-            ? `Boxtal rejected the shipment (${err.status}): ${detail}`
-            : `Boxtal rejected the shipment (${err.status})`,
-        },
+      if (refusal.kind === "address") {
+        await recordAddressRefusal(ctx, draft.document_ref, refusal.message)
       }
     }
-    await markUncertain(ctx, reserve.id)
-    return {
-      error: {
-        code: "unknown",
-        message:
-          `Boxtal did not confirm the shipment (${err instanceof Error ? err.message : String(err)}). ` +
-          "Check the order in the Boxtal dashboard before retrying, so a second label is not bought.",
-      },
-    }
+    return { error: { code: refusal.code, message: refusal.message } }
   }
 
   // 2. Finalize + backfill the tracking number: Boxtal's own answer first (the order response,
@@ -2928,14 +2913,22 @@ export async function createShipment(
   let trackingNumber: string | null = order.tracking_number ?? null
   if (!trackingNumber) {
     try {
-      const tracking = await client.v3.getTracking(order.id)
-      trackingNumber = tracking.tracking_number
+      const [tracking] = await backend.trackMany(ctx, [{ id: order.carrier_order_id }])
+      trackingNumber = tracking ? tracking.tracking_number : null
     } catch {
       // tracking not ready yet — backfilled later by the webhook
     }
   }
   await finalizeCreated(ctx, reserve.id, {
-    boxtal_order_id: order.id,
+    // A6: a Boxtal row keeps exactly the columns it had before the seam (its order id in
+    // boxtal_order_id, no neutral column); another backend's row names its backend instead.
+    ...(backend.id === "boxtal"
+      ? { boxtal_order_id: order.carrier_order_id }
+      : {
+          carrier_backend: backend.id,
+          carrier_order_id: order.carrier_order_id,
+          carrier_shipment_ref: order.carrier_shipment_ref,
+        }),
     tracking_number: trackingNumber,
     label_cost_ttc: liveLabelCost,
     // What is ACTUALLY in this box, frozen at the moment it was bought: cartons and their sizes,
@@ -2948,7 +2941,10 @@ export async function createShipment(
         await loadOrderFacts(ctx, draft.document_ref),
         {
           kind: input.is_return ? "return" : "outbound",
-          carrierFamily: carrierFamilyOf(offerCode, quotedCarrierName),
+          carrierFamily: backend.carrierFamilyOf({
+            offer_code: offerCode,
+            carrier_name: quotedCarrierName,
+          }),
         },
       ),
       // The print record's buy-time half (print-record.ts): invoice, the customer and the address
@@ -2960,8 +2956,8 @@ export async function createShipment(
       }),
       // The address the LABEL is printed for (the recipient, or our own address on a return):
       // a tracking number read off the label is accepted only when the label shows this postcode.
-      to_postcode: createDraft.toAddress.location.postalCode || null,
-      to_country: createDraft.toAddress.location.countryIsoCode || null,
+      to_postcode: createRequest.to.location.postalCode || null,
+      to_country: createRequest.to.location.countryIsoCode || null,
     },
   })
   // Overrides have been baked into the created order — drop them.
@@ -2997,10 +2993,16 @@ export async function createShipment(
   // generates documents asynchronously, so try a few reads (each is a network
   // round-trip, natural spacing) and return null when the label is not ready
   // yet — never fail an already-created order over its paperwork.
-  const labelFileId = await importLabelFile(ctx, client, order.id, reserve.id)
+  const labelFileId = await importLabelFile(
+    ctx,
+    { v3: { getDocuments: (id) => backend.listDocuments(ctx, { id }) } },
+    order.carrier_order_id,
+    reserve.id,
+  )
 
   const result = {
-    boxtal_order_id: order.id,
+    // The agent-visible key keeps its name for every backend (renamed with the tool surface).
+    boxtal_order_id: order.carrier_order_id,
     order_status: order.order_status,
     tracking_number: trackingNumber,
     label_file_id: labelFileId,
@@ -3032,7 +3034,7 @@ export async function createShipment(
       await ctx.approval_recordStarted("boxtal:create_shipment")
       await ctx.approval_recordAwaitingOutput(
         "boxtal:create_shipment",
-        JSON.stringify({ shipment_row_id: reserve.id, boxtal_order_id: order.id }),
+        JSON.stringify({ shipment_row_id: reserve.id, boxtal_order_id: order.carrier_order_id }),
       )
     } catch {
       // Never fail a created order over approval bookkeeping.
@@ -3476,6 +3478,20 @@ async function releaseReservation(ctx: ShipmentCtx, rowId: string): Promise<void
   await ctx.db.delete("shipment", rowId)
 }
 
+/** A carrier refused the recipient address at create: say why on the draft's cached quote (the
+ *  prep dashboard shows it), when the draft has one. Never a new row. */
+async function recordAddressRefusal(
+  ctx: ShipmentCtx,
+  documentRef: string,
+  message: string,
+): Promise<void> {
+  const rows = (await ctx.db.findMany("prep_quote", {
+    where: { document_ref: documentRef },
+    limit: 1,
+  })) as Array<{ id: string }>
+  if (rows[0]) await ctx.db.update("prep_quote", rows[0].id, { quote_error: message })
+}
+
 // — gated cancel_shipment —
 
 const NON_CANCELLABLE_TRACKING = new Set([
@@ -3586,68 +3602,4 @@ export async function cancelShipment(
     await ctx.db.update("shipment", rows[0].id, { order_status: "CANCELLED" })
   }
   return { order_status: "CANCELLED" }
-}
-
-/**
- * Map a resolved draft + selected offer into the v3 create draft. Addresses are
- * the REAL assembled sender/recipient (validated by the caller). The customs
- * declaration is attached only when the route requires it (`customs_required`);
- * an intra-EU route omits the block entirely (spec §C.3 / "Domestic (EU)").
- */
-function buildCreateDraft(
-  draft: ShipmentDraft,
-  offerCode: string,
-  addresses: { fromAddress: BoxtalAddress; toAddress: BoxtalAddress; reason: CustomsBasis },
-  expectedTakingOverDate?: string,
-  opts?: { externalId?: string | null; labelFormat?: LabelFormat },
-): BoxtalCreateDraft {
-  const currency = draft.customsArticles[0]?.unitValue.currency ?? "EUR"
-  const declaredTotal = draft.customsArticles.reduce(
-    (s, a) => s + a.quantity * a.unitValue.value,
-    0,
-  )
-  // Distribute the declared value across parcels so each carries a non-zero
-  // insurable/customs value (Boxtal rejects a 0-value international parcel).
-  const perParcel = draft.parcels.length > 0 ? declaredTotal / draft.parcels.length : declaredTotal
-  // Only attach customs when the route requires it AND there are articles.
-  const attachCustoms = draft.customs_required && draft.customsArticles.length > 0
-  return {
-    shippingOfferCode: offerCode,
-    fromAddress: addresses.fromAddress,
-    toAddress: addresses.toAddress,
-    packages: draft.parcels.map((p) => ({
-      weight: p.weight,
-      length: p.length,
-      width: p.width,
-      height: p.height,
-      value: { value: perParcel, currency },
-    })),
-    content: draft.content_code
-      ? { id: `content:v1:${draft.content_code}`, description: "" }
-      : undefined,
-    customsDeclaration: attachCustoms
-      ? {
-          reason: addresses.reason,
-          articles: draft.customsArticles.map((a) => ({
-            description: a.description,
-            quantity: a.quantity,
-            unitWeight: a.unitWeight ?? 0,
-            unitValue: a.unitValue,
-            originCountry: a.originCountry ?? "",
-            tariffNumber: a.tariffNumber ?? undefined,
-          })),
-        }
-      : undefined,
-    insured: false,
-    labelType: opts?.labelFormat ?? "PDF_A4",
-    // The ORDER reference, not the invoice UUID. Boxtal echoes `externalId` back
-    // as `external_id` on search/track, and every read tool documents it as "the
-    // order this shipment is for" -- so pointing it at the invoicing document id
-    // meant the one field built to carry the order number carried something no
-    // operator, carrier dispute or support ticket ever quotes (ticket-10202).
-    // Falls back to the document_ref when the invoice has no linked order, which
-    // keeps a stable, resolvable reference rather than an empty field.
-    externalId: opts?.externalId ?? draft.document_ref,
-    ...(expectedTakingOverDate ? { expectedTakingOverDate } : {}),
-  }
 }
