@@ -95,10 +95,11 @@ fun InlineApprovalCard(desk: AgentDesk, id: String) {
     if (current.status != ListApprovalsDataItemStatus.PENDING && current.status != ListApprovalsDataItemStatus.APPROVING) return
     if (DecisionQueue.keyOf(DecisionKind.APPROVAL, id) in inFlight) return
     val edit = LocalEditApproval.current
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(R.string.kernel_toolCard_waitingApproval), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        ApprovalDecideCard(desk, state, current, onEdit = edit?.let { e -> { e(id) } }, decidable = listed != null)
-    }
+    // One card: the waiting line is its top row, not a label over a second shape.
+    ApprovalDecideCard(
+        desk, state, current, onEdit = edit?.let { e -> { e(id) } }, decidable = listed != null,
+        status = stringResource(R.string.kernel_toolCard_waitingApproval),
+    )
 }
 
 /** An access request the agent filed, for a person who may grant it, while it is pending. */

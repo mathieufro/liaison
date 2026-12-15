@@ -7,13 +7,15 @@ import SwiftUI
 struct AgentConversationSection: View {
     let model: AgentTurnsModel
     let desk: AgentDesk?
-    /// A chat with one agent draws its turns with no name line (the conversation names it once).
+    /// A chat with one agent draws its turns as the chat's answers (author line, answer surface).
     var style: MessageRow.ChatStyle = .log
     let agentName: (String?) -> String
+    /// What seeds the agent's avatar colour: its seat's id, as on its landed messages.
+    var agentSeed: (String?) -> String? = { $0 }
 
     var body: some View {
         ForEach(model.live) { turn in
-            LiveAgentRow(turn: turn, agentName: agentName(turn.agentId), desk: desk, style: style)
+            LiveAgentRow(turn: turn, agentName: agentName(turn.agentId), seed: agentSeed(turn.agentId), desk: desk, style: style)
         }
     }
 }
@@ -23,6 +25,7 @@ struct AgentConversationSection: View {
 struct LiveAgentRow: View {
     let turn: AgentTurn
     let agentName: String
+    var seed: String?
     let desk: AgentDesk?
     var style: MessageRow.ChatStyle = .log
     @ScaledMetric(relativeTo: .body) private var avatarSize: CGFloat = 34
@@ -32,20 +35,18 @@ struct LiveAgentRow: View {
         if style == .agentChat { answer } else { logRow }
     }
 
-    /// In a chat with one agent: the answer full width, laid out as the landed answer row is.
-    /// VoiceOver still hears who writes it.
+    /// In a chat with one agent: the agent's avatar, name and the answer on its surface, laid
+    /// out as the landed answer row is, so the reply takes its place without moving.
     private var answer: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Color.clear
-                .frame(maxWidth: .infinity, minHeight: 1, maxHeight: 1)
-                .accessibilityElement()
-                .accessibilityLabel(Text(verbatim: LiaisonStrings.agentAvatarLabel(agentName)))
+        VStack(alignment: .leading, spacing: 6) {
+            AgentTurnAuthor(name: agentName, seed: seed)
                 .accessibilityIdentifier("agent-turn-\(turn.id).author")
             AgentTurnView(turn: turn, agentName: agentName, desk: desk, showsHeader: false)
+                .environment(\.agentAnswerSurface, true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
-        .padding(.top, 8)
+        .padding(.top, AgentTurnMetrics.turnGap)
         .padding(.bottom, 2)
     }
 

@@ -110,19 +110,11 @@ struct HomeDecisionQueue: View {
         }
         if desk.waitingCount > 0 {
             Section {
-                Button(action: openAll) {
-                    HStack {
-                        Text(verbatim: L10n.t("kernel.approvalsPending", "\(desk.waitingCount)"))
-                        Spacer()
-                        Image(systemName: "chevron.forward").foregroundStyle(.tertiary)
-                    }
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("home-decisions-all")
                 ForEach(desk.visibleScopeRequests.prefix(2)) { request in
+                    // A card of its own, never inside the row's rounded background.
                     ScopeRequestRow(request: request, desk: desk)
+                        .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
+                        .listRowBackground(Color.clear)
                 }
                 ForEach(desk.visibleApprovals.prefix(3)) { item in
                     ApprovalCardView(item: item, desk: desk)
@@ -130,7 +122,25 @@ struct HomeDecisionQueue: View {
                         .listRowBackground(Color.clear)
                 }
             } header: {
-                Text("kernel.approvalsTitle").accessibilityIdentifier("home-decisions")
+                // The count is the header's trailing link, never a row of its own: a rounded row
+                // stacked on the first card drew two corners one over the other.
+                HStack(alignment: .firstTextBaseline) {
+                    Text("kernel.approvalsTitle").accessibilityIdentifier("home-decisions")
+                    Spacer(minLength: 8)
+                    Button(action: openAll) {
+                        HStack(spacing: 2) {
+                            Text(verbatim: L10n.t("kernel.approvalsPending", "\(desk.waitingCount)"))
+                            Image(systemName: "chevron.forward").imageScale(.small)
+                        }
+                        .font(.subheadline)
+                        .foregroundStyle(LiaisonColor.accent)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .textCase(nil)
+                    .accessibilityIdentifier("home-decisions-all")
+                }
             }
         }
     }

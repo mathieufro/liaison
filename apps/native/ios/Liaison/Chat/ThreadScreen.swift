@@ -135,7 +135,7 @@ struct ThreadScreen: View {
     private var messageList: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                // The agent a chat is with, once at the top (its answers carry no name).
+                // The agent a chat is with, once at the top of the conversation.
                 if let agent = model.chatAgent, !isReplies, !model.hasOlder {
                     AgentChatHeader(agent: agent)
                 }
@@ -169,7 +169,9 @@ struct ThreadScreen: View {
             // outside the lazy stack, so their changing heights never re-estimate its rows.
             if let turns = model.agentTurns {
                 VStack(alignment: .leading, spacing: 0) {
-                    AgentConversationSection(model: turns, desk: app.desk, style: chatStyle) { agentName($0) }
+                    AgentConversationSection(
+                        model: turns, desk: app.desk, style: chatStyle, agentName: { agentName($0) },
+                        agentSeed: { id in model.detail?.participants.first { $0.isAgent && $0.agentId == id }?.id ?? id })
                 }
             }
             Color.clear.frame(height: 4).id("bottom")
@@ -438,17 +440,23 @@ struct ThreadScreen: View {
     private var toolbar: some ToolbarContent {
         if !isReplies {
             ToolbarItem(placement: .principal) {
-                VStack(spacing: 0) {
-                    Text(verbatim: model.title)
-                        .font(.headline)
-                        .lineLimit(1)
-                        .accessibilityIdentifier("thread-title")
-                    if let subtitle = subtitle {
-                        Text(verbatim: subtitle)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    if model.isChannel {
+                        ChannelGlyph(threadId: model.threadId, baseSize: 24)
+                            .accessibilityIdentifier("thread-channel-glyph")
+                    }
+                    VStack(spacing: 0) {
+                        Text(verbatim: model.title)
+                            .font(.headline)
                             .lineLimit(1)
-                            .accessibilityIdentifier("thread-subtitle")
+                            .accessibilityIdentifier("thread-title")
+                        if let subtitle = subtitle {
+                            Text(verbatim: subtitle)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .accessibilityIdentifier("thread-subtitle")
+                        }
                     }
                 }
                 .accessibilityElement(children: .combine)

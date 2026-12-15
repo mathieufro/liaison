@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
+@preconcurrency import LiaisonCore
 import SwiftUI
 
 /// One approval request, with the same rules wherever it shows (Approvals, Home's queue, a
@@ -12,6 +13,8 @@ struct ApprovalCardView: View {
     let desk: AgentDesk
     /// The server lets this user decide it (their decidable list): only then the decide row.
     var decidable = true
+    /// A status line at the card's top, inside it (a conversation's "Waiting for approval").
+    var status: LocalizedStringKey?
 
     @State private var denying = false
     @State private var showPayload = false
@@ -23,6 +26,13 @@ struct ApprovalCardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            if let status {
+                Label { Text(status) } icon: { Image(systemName: "clock") }
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("\(testId).waiting")
+            }
             Label {
                 Text(verbatim: item.title)
                     .font(.headline)
@@ -39,6 +49,7 @@ struct ApprovalCardView: View {
                 Text(verbatim: subtitle).font(.subheadline).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            caution
             preview
             steps
             facts
@@ -68,10 +79,33 @@ struct ApprovalCardView: View {
         return String(toolName[..<range.lowerBound])
     }
 
+    /// The summary split from the outside-text caution the server puts first.
+    private var split: OutsideTextCaution.Split { OutsideTextCaution.shared.split(lines: item.lines) }
+
+    /// "Asked for after this conversation read outside text": its own caution row with a mark,
+    /// above what the request does, never one more line of the summary.
+    @ViewBuilder private var caution: some View {
+        if let text = split.caution {
+            Label {
+                Text(verbatim: text)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.footnote)
+                    .foregroundStyle(LiaisonColor.warning)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("\(testId).caution")
+        }
+    }
+
     @ViewBuilder private var preview: some View {
-        if !item.lines.isEmpty {
+        let lines = split.lines
+        if !lines.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
-                ForEach(Array(item.lines.enumerated()), id: \.offset) { index, line in
+                ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
                     Text(verbatim: line)
                         .font(.subheadline)
                         .fixedSize(horizontal: false, vertical: true)
@@ -204,20 +238,25 @@ struct ApprovalCardView: View {
         // three buttons (side by side there, Approve was squeezed into a tall pill with no word).
         // One layout per size (no ViewThatFits): a size that depends on the measuring pass loops
         // a lazy list's layout. The row's width is set by its parent, so stacking leaves it as is.
-        let stacked = Self.stacksDecideRow(typeSize: typeSize, width: rowWidth)
-        let layout = stacked ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+        let stacked = Self.stacksDecideRow(typeSize: typeSize, width: rowWidth, isSequence: isSequence)
+        // Side by side, each action keeps its one-line width (never "Ap-/prove"), Approve first
+        // and filled, the row starting at the card's leading edge.
+        let layout = stacked ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 8))
         // No GlassEffectContainer here: inside a scrolling conversation it re-resolves on
         // every scroll geometry change and kept the layout from settling.
         return layout { decideButtons(isSequence: isSequence, stacked: stacked) }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
     }
 
-    /// Below this width Approve, Edit and Reject do not fit side by side with their words.
+    /// Below this width Approve, Edit and Reject do not fit side by side with their words
+    /// (each at its own one-line width); "Approve all steps" needs more.
     static let decideRowMinWidth: CGFloat = 320
+    static let sequenceRowMinWidth: CGFloat = 380
 
-    static func stacksDecideRow(typeSize: DynamicTypeSize, width: CGFloat) -> Bool {
-        typeSize.isAccessibilitySize || width < decideRowMinWidth
+    static func stacksDecideRow(typeSize: DynamicTypeSize, width: CGFloat, isSequence: Bool = false) -> Bool {
+        typeSize.isAccessibilitySize || typeSize >= .xxxLarge
+            || width < (isSequence ? sequenceRowMinWidth : decideRowMinWidth)
     }
 
     @ViewBuilder
@@ -225,17 +264,18 @@ struct ApprovalCardView: View {
         Group {
                 PrimaryButton(
                     title: isSequence ? "kernel.approvalsUi.approveSequence" : "kernel.approvalApprove",
-                    systemImage: "checkmark", id: "\(testId).approve", fullWidth: true
+                    systemImage: "checkmark", id: "\(testId).approve", fullWidth: stacked, singleLine: !stacked
                 ) { desk.approve(item) }
+                .fixedSize(horizontal: !stacked, vertical: false)
                 // A sequence's steps load first: Approve sends every step's seen hash.
                 .disabled(!desk.stepsReady(item))
                 if !item.editableFields.isEmpty {
-                    SecondaryButton(title: "kernel.approvalEdit", id: "\(testId).edit", fullWidth: stacked) {
+                    SecondaryButton(title: "kernel.approvalEdit", id: "\(testId).edit", fullWidth: stacked, singleLine: !stacked) {
                         desk.editing = item
                     }
                     .fixedSize(horizontal: !stacked, vertical: false)
                 }
-                SecondaryButton(title: "kernel.approvalDeny", id: "\(testId).deny", fullWidth: stacked) {
+                SecondaryButton(title: "kernel.approvalDeny", id: "\(testId).deny", fullWidth: stacked, singleLine: !stacked) {
                     denying = true
                 }
                 .fixedSize(horizontal: !stacked, vertical: false)
@@ -294,12 +334,10 @@ struct InlineApprovalCard: View {
             if let item = desk.item(approvalId) {
                 if item.isAwaitingDecision {
                     if !desk.isHidden(approval: approvalId) {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("native.agent.waitingForApprovalLong")
-                                .font(.footnote).foregroundStyle(.secondary)
-                                .accessibilityIdentifier("approval-\(approvalId).waiting")
-                            ApprovalCardView(item: item, desk: desk, decidable: desk.isDecidable(approvalId))
-                        }
+                        // One card: the waiting line is its top row, not a second shape over it.
+                        ApprovalCardView(
+                            item: item, desk: desk, decidable: desk.isDecidable(approvalId),
+                            status: "native.agent.waitingForApprovalLong")
                     }
                 } else {
                     Label {

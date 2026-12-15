@@ -52,6 +52,8 @@ object ThreadTags {
 
     const val THREAD = "thread.screen"
     const val THREAD_TITLE = "thread.title"
+    const val THREAD_CHANNEL_GLYPH = "thread.channelGlyph"
+    const val AGENT_TURN_AUTHOR = "thread.agentTurnAuthor"
     const val THREAD_MENU = "thread.menu"
     const val THREAD_MENU_PIN = "thread.menu.pin"
     const val THREAD_MENU_MUTE = "thread.menu.mute"

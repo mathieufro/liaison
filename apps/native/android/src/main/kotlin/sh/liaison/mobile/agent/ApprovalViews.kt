@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -54,6 +55,10 @@ import sh.liaison.core.approvals.DecisionKind
 import sh.liaison.core.approvals.DecisionLabel
 import sh.liaison.core.approvals.DecisionQueue
 import sh.liaison.core.approvals.SummaryLines
+import sh.liaison.core.approvals.OutsideTextCaution
+import sh.liaison.core.theme.BrandColours
+import sh.liaison.mobile.designsystem.BrandColors
+import sh.liaison.mobile.designsystem.isDarkScheme
 import sh.liaison.core.contract.ListApprovalsDataItem
 import sh.liaison.core.contract.ListApprovalsDataItemRequesterKind
 import sh.liaison.core.contract.ListScopeRequestsDataItem
@@ -141,6 +146,8 @@ fun ApprovalItemCard(
     /** The server lets this person decide it: only then the decide row shows. */
     decidable: Boolean = true,
     now: Long = System.currentTimeMillis(),
+    /** A status line at the card's top, inside it (a conversation's "Waiting for approval"). */
+    status: String? = null,
 ) {
     var denying by rememberSaveable(item.id) { mutableStateOf(false) }
     var detailsOpen by rememberSaveable(item.id) { mutableStateOf(false) }
@@ -151,6 +158,14 @@ fun ApprovalItemCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (status != null) {
+                Text(
+                    status,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag(AgentTags.approval(item.id) + ".waiting"),
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Avatar(item.requester.name, kind = if (agentAsks) AvatarKind.Agent else AvatarKind.Person, size = 32.dp)
                 Text(
@@ -172,6 +187,7 @@ fun ApprovalItemCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            OutsideTextCaution.split(item.summary?.lines.orEmpty()).caution?.let { CautionRow(it, AgentTags.approval(item.id) + ".caution") }
             PayloadPreview(item)
             minutesLeftSoon(item.expiresAt, now)?.let { m ->
                 Text(
@@ -218,6 +234,8 @@ fun ApprovalItemCard(
                 Mono(JsonObject(item.currentPayload).pretty())
                 Mono(item.toolName)
             }
+            // One row of actions at their one-line widths (Approve filled, Edit and Reject tonal);
+            // a row too narrow for them flows to a second line whole, never breaking a word.
             if (decidable) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PrimaryButton(
                     stringResource(if (steps.size > 1) R.string.kernel_approvalsUi_approveSequence else R.string.kernel_approvalApprove),
@@ -228,11 +246,7 @@ fun ApprovalItemCard(
                 if (onEdit != null && item.editableFields.isNotEmpty()) {
                     SecondaryButton(stringResource(R.string.kernel_approvalEdit), onEdit, enabled = enabled, testTag = AgentTags.edit(item.id))
                 }
-                TextButton(
-                    onClick = { denying = true },
-                    enabled = enabled,
-                    modifier = Modifier.heightIn(min = 48.dp).testTag(AgentTags.deny(item.id)),
-                ) { Text(stringResource(R.string.kernel_approvalDeny)) }
+                SecondaryButton(stringResource(R.string.kernel_approvalDeny), { denying = true }, enabled = enabled, testTag = AgentTags.deny(item.id))
             }
         }
     }
@@ -247,10 +261,30 @@ fun ApprovalItemCard(
     }
 }
 
+/**
+ * "Asked for after this conversation read outside text": its own caution row with a mark,
+ * above what the request does, never one more line of the summary.
+ */
+@Composable
+private fun CautionRow(text: String, testTag: String) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().testTag(testTag).semantics(mergeDescendants = true) {},
+    ) {
+        Icon(
+            LiaisonIcons.ErrorOutline,
+            contentDescription = null,
+            tint = BrandColors.hex(BrandColours.WARNING.of(isDarkScheme())),
+            modifier = Modifier.size(18.dp),
+        )
+        Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
 @Composable
 private fun PayloadPreview(item: ListApprovalsDataItem) {
     val times = rememberSummaryTimes()
-    val lines = SummaryLines.displayLines(item.summary?.lines.orEmpty()).filter { it.isNotBlank() }.map { SummaryLines.localTimes(it, times) }
+    val lines = SummaryLines.displayLines(OutsideTextCaution.split(item.summary?.lines.orEmpty()).lines).filter { it.isNotBlank() }.map { SummaryLines.localTimes(it, times) }
     if (lines.isNotEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             for (line in lines) Text(line, style = MaterialTheme.typography.bodyMedium)
@@ -457,6 +491,7 @@ internal fun ApprovalDecideCard(
     modifier: Modifier = Modifier,
     decidable: Boolean = true,
     now: Long = System.currentTimeMillis(),
+    status: String? = null,
 ) {
     val notSent by desk.queue.notSent.collectAsStateWithLifecycle()
     val seen by desk.seen.seen.collectAsStateWithLifecycle()
@@ -480,6 +515,7 @@ internal fun ApprovalDecideCard(
         decidable = decidable,
         now = now,
         modifier = modifier,
+        status = status,
     )
 }
 
@@ -513,9 +549,12 @@ internal fun HomeDecisionQueue(desk: AgentDesk, onOpenAll: () -> Unit, onEdit: (
     val cards = DecidableList(desk, state, onEdit)
     val access = state.access.count { DecisionQueue.keyOf(DecisionKind.SCOPE_REQUEST, it.id) !in inFlight }
     Column(Modifier.fillMaxWidth().testTag(AgentTags.HOME_QUEUE)) {
-        SectionHeader(stringResource(R.string.kernel_approvalsTitle))
-        TextButton(onClick = onOpenAll, modifier = Modifier.padding(horizontal = 8.dp).testTag(AgentTags.HOME_QUEUE_ALL)) {
-            Text(stringResource(R.string.kernel_approvalsPending, count.toString()))
+        // The count is the header's trailing link, never a block of its own above the first card.
+        Row(verticalAlignment = Alignment.Bottom) {
+            SectionHeader(stringResource(R.string.kernel_approvalsTitle), modifier = Modifier.weight(1f))
+            TextButton(onClick = onOpenAll, modifier = Modifier.padding(end = 4.dp).testTag(AgentTags.HOME_QUEUE_ALL)) {
+                Text(stringResource(R.string.kernel_approvalsPending, count.toString()))
+            }
         }
         for (card in cards.take(access).take(2) + cards.drop(access).take(3)) {
             Box(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) { card() }

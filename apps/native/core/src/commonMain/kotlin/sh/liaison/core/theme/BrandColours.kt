@@ -62,6 +62,12 @@ object BrandColours {
 
     fun personAvatar(seed: String?): String = PERSON_AVATARS[avatarSlot(seed)]
 
+    /**
+     * A channel's "#" tile: the avatar palette seeded by the thread id, so a channel keeps one
+     * colour everywhere (list, header) and across devices, white glyph on it as on an avatar.
+     */
+    fun channelTint(threadId: String?): String = PERSON_AVATARS[avatarSlot(threadId)]
+
     /** An agent's slot: the stored one (`avatarColor`) when valid, else the hash of its id. */
     fun agentSlot(agentId: String?, stored: Long?): Int =
         if (stored != null && stored in 0 until AVATAR_SLOTS) stored.toInt() else avatarSlot(agentId)

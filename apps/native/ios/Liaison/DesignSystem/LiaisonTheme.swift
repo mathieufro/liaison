@@ -61,6 +61,9 @@ enum LiaisonColor {
     /// A person's disc (web `--avatar-N-bg`), by a stable seed.
     static func person(_ seed: String) -> Color { Color(uiColor: UIColor(hex: BrandColours.shared.personAvatar(seed: seed))) }
 
+    /// A channel's "#" tile, by its thread id (the avatar palette, white glyph on it).
+    static func channel(_ threadId: String) -> Color { Color(uiColor: UIColor(hex: BrandColours.shared.channelTint(threadId: threadId))) }
+
     /// An agent's disc (web `--agent-avatar-N`): its stored slot, else the hash of its id.
     static func agent(_ seed: String, stored: Int64?) -> (from: Color, to: Color) {
         let a = BrandColours.shared.agentAvatar(agentId: seed, stored: stored.map { KotlinLong(value: $0) })

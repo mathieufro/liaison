@@ -15,6 +15,8 @@ struct AgentTurnView: View {
     /// The agent's name line (off where the row draws its own: a persisted reply, the live row).
     var showsHeader = true
 
+    @Environment(\.agentAnswerSurface) private var answerSurface
+
     private var testId: String { "agent-turn-\(turn.id)" }
 
     var body: some View {
@@ -37,7 +39,11 @@ struct AgentTurnView: View {
                         id: "\(testId).thinking", text: text,
                         isStreaming: turn.reasoningStreaming && turn.isLive && segment.id == all.last?.id, isSummary: false)
                 case .text(let text):
-                    AgentMarkdown(text: text, id: "\(testId).text")
+                    if answerSurface {
+                        AgentAnswerSurface { AgentMarkdown(text: text, id: "\(testId).text") }
+                    } else {
+                        AgentMarkdown(text: text, id: "\(testId).text")
+                    }
                 case .rollup(let calls):
                     ToolRollupRow(calls: calls, id: "\(testId).rollup-\(segment.id)")
                 case .tool(let call):
