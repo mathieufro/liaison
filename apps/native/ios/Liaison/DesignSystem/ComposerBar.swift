@@ -8,10 +8,13 @@ import SwiftUI
 /// scrolls. Every composer screen (a thread, a DM, an agent chat, an agent session, a ticket
 /// reply) draws this box, so they all look and behave the same.
 ///
-/// At accessibility text sizes the field takes the box's first row and the actions a row
-/// beneath it, still inside the box, so what is typed stays readable.
+/// Empty, the box is one row. Once something is typed (`stacked`), and always at accessibility
+/// text sizes, the field takes the box's whole first row and the actions a row beneath it, still
+/// inside the box, so what is typed gets the full width instead of a strip between the buttons.
 struct ComposerBox<Leading: View, Field: View, Trailing: View>: View {
     var id = "composer.box"
+    /// Something is typed: the field goes full width above the actions.
+    var stacked = false
     @ViewBuilder var leading: Leading
     @ViewBuilder var field: Field
     @ViewBuilder var trailing: Trailing
@@ -30,35 +33,35 @@ struct ComposerBox<Leading: View, Field: View, Trailing: View>: View {
     }
 
     var body: some View {
-        Group {
-            if typeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 4) {
-                    field
-                    // The actions wrap to a second line when they do not fit beside each other.
-                    ViewThatFits(in: .horizontal) {
+        // One structure for both layouts, the field always in the same place: switching between
+        // two separate stacks would rebuild the field and drop the keyboard on the first letter.
+        let below = stacked || typeSize.isAccessibilitySize
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .bottom, spacing: 2) {
+                if !below { actionsLeading }
+                field.frame(maxWidth: .infinity, alignment: .leading)
+                if !below { actionsTrailing }
+            }
+            if below {
+                // The actions wrap to a second line when they do not fit beside each other.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 4) {
+                        actionsLeading
+                        Spacer(minLength: 4)
+                        actionsTrailing
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        actionsLeading
                         HStack(spacing: 4) {
-                            actionsLeading
-                            Spacer(minLength: 4)
+                            Spacer(minLength: 0)
                             actionsTrailing
                         }
-                        VStack(alignment: .leading, spacing: 4) {
-                            actionsLeading
-                            HStack(spacing: 4) {
-                                Spacer(minLength: 0)
-                                actionsTrailing
-                            }
-                        }
                     }
-                }
-            } else {
-                HStack(alignment: .bottom, spacing: 2) {
-                    actionsLeading
-                    field.frame(maxWidth: .infinity, alignment: .leading)
-                    actionsTrailing
                 }
             }
         }
         .padding(4)
+        .animation(.snappy(duration: 0.2), value: stacked)
         .composerBoxChrome()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(id)
@@ -156,7 +159,7 @@ struct ComposerBar: View {
     let onSend: () -> Void
 
     var body: some View {
-        ComposerBox(id: "\(id).box") {
+        ComposerBox(id: "\(id).box", stacked: !text.isEmpty) {
             Button(action: onAttach) { ComposerIconLabel(systemImage: "plus", weight: .semibold) }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("native.kit.attach"))

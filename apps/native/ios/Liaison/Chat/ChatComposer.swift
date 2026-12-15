@@ -42,7 +42,7 @@ struct ChatComposer: View {
             if let assist, assist.dictation.state != .idle {
                 RecorderLine(assist: assist, size: control)
             } else {
-                ComposerBox(id: "composer.box") {
+                ComposerBox(id: "composer.box", stacked: !composer.text.isEmpty) {
                     if editing == nil { attachMenu } else { Color.clear.frame(width: 8, height: 1) }
                 } field: {
                     field

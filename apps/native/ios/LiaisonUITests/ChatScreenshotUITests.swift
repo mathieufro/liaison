@@ -84,6 +84,9 @@ final class ChatScreenshotUITests: XCTestCase {
             _ = app.keyboards.firstMatch.waitForExistence(timeout: 5)
             field.typeText("Hello Amina")
             sleep(1)
+            // The box stacks on the first letter; the field keeps the keyboard and every letter.
+            XCTAssertEqual(field.value as? String, "Hello Amina")
+            XCTAssertTrue(app.keyboards.firstMatch.exists, "the keyboard stays up when the box stacks")
             shoot(app, "d34-thread-typed-keyboard-\(v.name)")
             field.typeText("\n" + long)
             sleep(1)
