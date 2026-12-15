@@ -4,3 +4,5 @@ src/backends/backends-boundary.test.ts
 src/backends/boxtal/errors.test.ts
 # The Boxtal backend over the client facade: frozen create bodies, quote URL, cancel, one facade read per run (pure).
 src/backends/boxtal/boxtal-backend.test.ts
+# The backend registry and neutral row readers: legacy rows/offers read as boxtal, one connection read (pure).
+src/backends/registry.test.ts
