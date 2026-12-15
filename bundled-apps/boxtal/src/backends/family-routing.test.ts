@@ -6,9 +6,9 @@ import { afterEach, describe, expect, it } from "bun:test"
 import { shopifyTrackingInfo } from "../fulfillment"
 import { carrierFamilyOf } from "../print-record"
 import { fakeBackend } from "./create-test-kit"
-import { resetBackendsForTest, setBackendsForTest } from "./index"
+import { BackendsTestAccess } from "./index"
 
-afterEach(() => resetBackendsForTest())
+afterEach(() => BackendsTestAccess.reset())
 
 describe("carrier family through the backend", () => {
   it("a row with no backend reads Boxtal's operator-code prefix", () => {
@@ -18,7 +18,7 @@ describe("carrier family through the backend", () => {
   })
 
   it("a dhl_express row asks its own backend, not Boxtal's parser", () => {
-    setBackendsForTest([
+    BackendsTestAccess.set([
       fakeBackend("boxtal", [], [], { carrierFamilyOf: () => "boxtal-family" }),
       fakeBackend("dhl_express", [], [], { carrierFamilyOf: () => "dhl" }),
     ])
@@ -32,7 +32,7 @@ describe("carrier family through the backend", () => {
   })
 
   it("a backend that is not registered has no family", () => {
-    setBackendsForTest([fakeBackend("boxtal", [], [])])
+    BackendsTestAccess.set([fakeBackend("boxtal", [], [])])
     expect(carrierFamilyOf("FEDX-InternationalEconomy", null, "dhl_express")).toBeNull()
   })
 })

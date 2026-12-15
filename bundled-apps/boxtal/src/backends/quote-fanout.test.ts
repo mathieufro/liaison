@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "bun:test"
 import type { BoxtalToolCtx } from "../ctx"
 import { quote } from "../shipment"
 import { createMockDb } from "../test-db"
-import { resetBackendsForTest, setBackendsForTest } from "./index"
+import { BackendsTestAccess } from "./index"
 import type {
   BackendId,
   CarrierBackend,
@@ -18,7 +18,7 @@ import type {
   QuoteRequest,
 } from "./types"
 
-afterEach(() => resetBackendsForTest())
+afterEach(() => BackendsTestAccess.reset())
 
 function offer(code: string, carrier: string, carrierCode: string, price: number): NeutralOffer {
   return {
@@ -123,7 +123,7 @@ describe("quote fans out over the ready backends", () => {
   it("two fake backends: offers concatenated, filters applied once", async () => {
     const aCalls: QuoteRequest[] = []
     const bCalls: QuoteRequest[] = []
-    setBackendsForTest([
+    BackendsTestAccess.set([
       fakeBackend(
         "boxtal",
         [offer("UPSE-Standard", "UPS", "UPSE", 10), offer("MONR-Relay", "Mondial", "MONR", 4)],
@@ -145,7 +145,7 @@ describe("quote fans out over the ready backends", () => {
   })
 
   it("one fake fails with a classified error, the other's offers returned without error", async () => {
-    setBackendsForTest([
+    BackendsTestAccess.set([
       fakeBackend("boxtal", new FakeCarrierFailure("route refused")),
       fakeBackend("dhl_express", [offer("DHLE-Express", "DHL Express", "DHLE", 30)]),
     ])
@@ -156,7 +156,7 @@ describe("quote fans out over the ready backends", () => {
   })
 
   it("both fail: the first error is returned", async () => {
-    setBackendsForTest([
+    BackendsTestAccess.set([
       fakeBackend("boxtal", new FakeCarrierFailure("first refusal")),
       fakeBackend("dhl_express", new FakeCarrierFailure("second refusal")),
     ])
@@ -169,7 +169,7 @@ describe("quote fans out over the ready backends", () => {
   })
 
   it("an unclassified throw propagates", async () => {
-    setBackendsForTest([
+    BackendsTestAccess.set([
       fakeBackend("boxtal", [offer("UPSE-Standard", "UPS", "UPSE", 10)]),
       fakeBackend("dhl_express", new TypeError("socket hang up")),
     ])

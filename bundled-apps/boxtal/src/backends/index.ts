@@ -26,13 +26,14 @@ export function registeredBackends(): CarrierBackend[] {
   return registered()
 }
 
-/** Tests only: replace the registered backends (`resetBackendsForTest` restores them). */
-export function setBackendsForTest(list: CarrierBackend[]): void {
-  testBackends = list
-}
-
-export function resetBackendsForTest(): void {
-  testBackends = null
+/** Tests only: replace the registered backends (`reset` restores them). */
+export const BackendsTestAccess = {
+  set(list: CarrierBackend[]): void {
+    testBackends = list
+  },
+  reset(): void {
+    testBackends = null
+  },
 }
 
 /**

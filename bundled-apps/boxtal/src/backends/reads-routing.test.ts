@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "bun:test"
 import { getDocuments, getShipment, track } from "../reads"
 import { cancelShipmentPreflight } from "../shipment"
 import { fakeBackend, makeCtx } from "./create-test-kit"
-import { resetBackendsForTest, setBackendsForTest } from "./index"
+import { BackendsTestAccess } from "./index"
 import type {
   CarrierBackend,
   CarrierErrorKind,
@@ -18,7 +18,7 @@ import type {
   NormalizedTracking,
 } from "./types"
 
-afterEach(() => resetBackendsForTest())
+afterEach(() => BackendsTestAccess.reset())
 
 const TRACKING: NormalizedTracking = {
   tracking_number: "1234567890",
@@ -85,7 +85,7 @@ describe("read tools route to the row's backend", () => {
   it("track on a dhl_express row calls that backend, not Boxtal, with the row's carrier_order_id", async () => {
     const boxtalSeen: CarrierRef[] = []
     const dhlSeen: CarrierRef[] = []
-    setBackendsForTest([readBackend("boxtal", boxtalSeen), readBackend("dhl_express", dhlSeen)])
+    BackendsTestAccess.set([readBackend("boxtal", boxtalSeen), readBackend("dhl_express", dhlSeen)])
     const { ctx, db } = makeCtx()
     await db.insert("shipment", DHL_ROW)
     const res = await track(ctx, { id: "s-dhl" })
@@ -101,7 +101,7 @@ describe("read tools route to the row's backend", () => {
   it("get_shipment and get_documents on that row read the same backend and id", async () => {
     const boxtalSeen: CarrierRef[] = []
     const dhlSeen: CarrierRef[] = []
-    setBackendsForTest([readBackend("boxtal", boxtalSeen), readBackend("dhl_express", dhlSeen)])
+    BackendsTestAccess.set([readBackend("boxtal", boxtalSeen), readBackend("dhl_express", dhlSeen)])
     const { ctx, db } = makeCtx()
     await db.insert("shipment", DHL_ROW)
     await getShipment(ctx, { id: "s-dhl" })
@@ -112,36 +112,36 @@ describe("read tools route to the row's backend", () => {
 
   it("an id with no local row goes to Boxtal with the id as given", async () => {
     const boxtalSeen: CarrierRef[] = []
-    setBackendsForTest([readBackend("boxtal", boxtalSeen), readBackend("dhl_express", [])])
+    BackendsTestAccess.set([readBackend("boxtal", boxtalSeen), readBackend("dhl_express", [])])
     const { ctx } = makeCtx()
     await track(ctx, { id: "ord-77" })
     expect(boxtalSeen).toEqual([{ id: "ord-77" }])
   })
 
   it("not_ready softens track to an empty read; any other refusal (auth) is rethrown", async () => {
-    setBackendsForTest([readBackend("boxtal", [], "not_ready")])
+    BackendsTestAccess.set([readBackend("boxtal", [], "not_ready")])
     const { ctx } = makeCtx()
     expect(await track(ctx, { id: "ord-1" })).toMatchObject({
       tracking_number: null,
       tracking_status: null,
     })
-    setBackendsForTest([readBackend("boxtal", [], "auth")])
+    BackendsTestAccess.set([readBackend("boxtal", [], "auth")])
     await expect(track(ctx, { id: "ord-1" })).rejects.toThrow("read auth")
   })
 
   it("get_documents: not_ready reads as generating; an auth refusal is rethrown", async () => {
-    setBackendsForTest([readBackend("boxtal", [], "not_ready")])
+    BackendsTestAccess.set([readBackend("boxtal", [], "not_ready")])
     const { ctx, db } = makeCtx()
     await db.insert("shipment", { ...DHL_ROW, carrier_backend: null, boxtal_order_id: "ord-9" })
     expect(await getDocuments(ctx, { id: "s-dhl" })).toEqual({ documents: [], generating: true })
-    setBackendsForTest([readBackend("boxtal", [], "auth")])
+    BackendsTestAccess.set([readBackend("boxtal", [], "auth")])
     await expect(getDocuments(ctx, { id: "s-dhl" })).rejects.toThrow("read auth")
   })
 })
 
 describe("cancel through the backend", () => {
   it("the preflight refuses with shipment_not_found when the backend says not_found", async () => {
-    setBackendsForTest([readBackend("boxtal", [], "not_found")])
+    BackendsTestAccess.set([readBackend("boxtal", [], "not_found")])
     const { ctx } = makeCtx()
     const res = await cancelShipmentPreflight(ctx, { id: "ord-404" })
     expect(res).toEqual({

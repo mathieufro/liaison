@@ -19,14 +19,14 @@ import {
   type PostAnswer,
   rowsOf,
 } from "./create-test-kit"
-import { resetBackendsForTest, setBackendsForTest } from "./index"
+import { BackendsTestAccess } from "./index"
 import type { CreateRequest } from "./types"
 
-afterEach(() => resetBackendsForTest())
+afterEach(() => BackendsTestAccess.reset())
 
 describe("create decisions from the neutral error kind (fake backend)", () => {
   it("uncertain: the row is kept create_uncertain and a second create is refused duplicate", async () => {
-    setBackendsForTest([fakeBackend("boxtal", [new FakeRefusal("uncertain")])])
+    BackendsTestAccess.set([fakeBackend("boxtal", [new FakeRefusal("uncertain")])])
     const { ctx, db } = makeCtx()
     const res = await createShipment(ctx, CREATE_INPUT)
     expect(res.error).toEqual({ code: "uncertain_code", message: "fake uncertain refusal" })
@@ -36,7 +36,7 @@ describe("create decisions from the neutral error kind (fake backend)", () => {
   })
 
   it("an error the backend cannot classify keeps the reservation: the label may be bought", async () => {
-    setBackendsForTest([
+    BackendsTestAccess.set([
       fakeBackend("boxtal", [], [], {
         create: async () => {
           throw new Error("socket hang up")
@@ -53,7 +53,9 @@ describe("create decisions from the neutral error kind (fake backend)", () => {
 
   it("validation: the reservation is released and a retry goes through", async () => {
     const creates: CreateRequest[] = []
-    setBackendsForTest([fakeBackend("boxtal", [new FakeRefusal("validation"), OUTCOME], creates)])
+    BackendsTestAccess.set([
+      fakeBackend("boxtal", [new FakeRefusal("validation"), OUTCOME], creates),
+    ])
     const { ctx, db } = makeCtx()
     const res = await createShipment(ctx, CREATE_INPUT)
     expect(res.error).toEqual({ code: "validation_code", message: "fake validation refusal" })
@@ -64,7 +66,7 @@ describe("create decisions from the neutral error kind (fake backend)", () => {
   })
 
   it("address: released, and the draft's cached quote carries the refusal text", async () => {
-    setBackendsForTest([fakeBackend("boxtal", [new FakeRefusal("address")])])
+    BackendsTestAccess.set([fakeBackend("boxtal", [new FakeRefusal("address")])])
     const { ctx, db } = makeCtx({ seedPrepQuote: true })
     const res = await createShipment(ctx, CREATE_INPUT)
     expect(res.error).toEqual({ code: "address_code", message: "fake address refusal" })
@@ -74,7 +76,7 @@ describe("create decisions from the neutral error kind (fake backend)", () => {
 
   for (const kind of ["auth", "quota"] as const) {
     it(`${kind}: released, nothing recorded on the draft's cached quote`, async () => {
-      setBackendsForTest([fakeBackend("boxtal", [new FakeRefusal(kind)])])
+      BackendsTestAccess.set([fakeBackend("boxtal", [new FakeRefusal(kind)])])
       const { ctx, db } = makeCtx({ seedPrepQuote: true })
       const res = await createShipment(ctx, CREATE_INPUT)
       expect(res.error).toEqual({ code: `${kind}_code`, message: `fake ${kind} refusal` })
@@ -85,7 +87,7 @@ describe("create decisions from the neutral error kind (fake backend)", () => {
 
   it("a non-Boxtal success writes the neutral columns and leaves boxtal_order_id empty", async () => {
     const creates: CreateRequest[] = []
-    setBackendsForTest([fakeBackend("dhl_express", [OUTCOME], creates)])
+    BackendsTestAccess.set([fakeBackend("dhl_express", [OUTCOME], creates)])
     const { ctx, db } = makeCtx()
     const res = await createShipment(ctx, CREATE_INPUT)
     expect(res.error).toBeUndefined()

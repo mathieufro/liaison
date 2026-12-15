@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it } from "bun:test"
 import { reconcileTracking, settleOrphanedCreate } from "../reconcile-tracking"
 import { fakeBackend, makeCtx } from "./create-test-kit"
-import { resetBackendsForTest, setBackendsForTest } from "./index"
+import { BackendsTestAccess } from "./index"
 import type {
   CarrierBackend,
   CarrierErrorKind,
@@ -15,7 +15,7 @@ import type {
   NormalizedTracking,
 } from "./types"
 
-afterEach(() => resetBackendsForTest())
+afterEach(() => BackendsTestAccess.reset())
 
 const TRACKING: NormalizedTracking = {
   tracking_number: "1234567890",
@@ -61,7 +61,7 @@ describe("reconcile through the row's backend", () => {
   it("reconcile reads a fake-backend row through the fake", async () => {
     const boxtalSeen: string[] = []
     const dhlSeen: string[] = []
-    setBackendsForTest([jobBackend("boxtal", boxtalSeen), jobBackend("dhl_express", dhlSeen)])
+    BackendsTestAccess.set([jobBackend("boxtal", boxtalSeen), jobBackend("dhl_express", dhlSeen)])
     const { ctx, db } = makeCtx()
     await db.insert("shipment", {
       id: "s-dhl",
@@ -98,7 +98,7 @@ describe("settle through the backend", () => {
 
   it("settle with a fake not_found error yields order_not_found", async () => {
     const seen: string[] = []
-    setBackendsForTest([jobBackend("boxtal", seen, "not_found")])
+    BackendsTestAccess.set([jobBackend("boxtal", seen, "not_found")])
     const { ctx, db } = makeCtx()
     await db.insert("shipment", ORPHAN)
     await expect(
@@ -116,7 +116,7 @@ describe("settle through the backend", () => {
   })
 
   it("any other refusal from the backend is rethrown unchanged", async () => {
-    setBackendsForTest([jobBackend("boxtal", [], "auth")])
+    BackendsTestAccess.set([jobBackend("boxtal", [], "auth")])
     const { ctx, db } = makeCtx()
     await db.insert("shipment", ORPHAN)
     await expect(

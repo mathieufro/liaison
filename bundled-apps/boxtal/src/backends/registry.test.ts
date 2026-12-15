@@ -6,18 +6,11 @@
 import { afterEach, describe, expect, it } from "bun:test"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import {
-  backendById,
-  backendOf,
-  backendOfOffer,
-  backendsFor,
-  resetBackendsForTest,
-  setBackendsForTest,
-} from "./index"
+import { BackendsTestAccess, backendById, backendOf, backendOfOffer, backendsFor } from "./index"
 import { backendIdOfOffer, backendIdOfRow, carrierOrderIdOf } from "./rows"
 import type { CarrierBackend, HostFetch } from "./types"
 
-afterEach(() => resetBackendsForTest())
+afterEach(() => BackendsTestAccess.reset())
 
 const noFetch: HostFetch = async () => {
   throw new Error("no upstream call expected")
@@ -105,7 +98,7 @@ describe("backendsFor", () => {
       ready: async () =>
         ready ? { ok: true, value: undefined } : { ok: false, error: { code: "x", message: "x" } },
     })
-    setBackendsForTest([fake("dhl_express", true), fake("boxtal", false)])
+    BackendsTestAccess.set([fake("dhl_express", true), fake("boxtal", false)])
     const { ctx } = countingCtx(true)
     const r = await backendsFor(ctx)
     expect(r.ok && r.value.map((b) => b.id)).toEqual(["dhl_express"])

@@ -9,10 +9,10 @@ import { checkMissingLabels, LABEL_MISSING_AFTER_MS } from "../label-missing"
 import { sourceTrackingFromLabel } from "../label-tracking"
 import { createShipment } from "../shipment"
 import { boxtalFetch, CREATE_INPUT, fakeBackend, makeCtx, OUTCOME, rowsOf } from "./create-test-kit"
-import { resetBackendsForTest, setBackendsForTest } from "./index"
+import { BackendsTestAccess } from "./index"
 import type { BackendCapabilities, HostFetch } from "./types"
 
-afterEach(() => resetBackendsForTest())
+afterEach(() => BackendsTestAccess.reset())
 
 const SYNC_LABEL: BackendCapabilities = {
   asyncLabel: false,
@@ -63,7 +63,7 @@ function bridges() {
 describe("a synchronous-label backend", () => {
   it("attaches the label returned by create in the same call, and parks nothing", async () => {
     const listDocuments: string[] = []
-    setBackendsForTest([
+    BackendsTestAccess.set([
       fakeBackend("dhl_express", [{ ...OUTCOME, label: [LABEL] }], [], {
         capabilities: SYNC_LABEL,
         listDocuments: async (_ctx, ref) => {
@@ -96,7 +96,7 @@ describe("a synchronous-label backend", () => {
 
   it("several labels are merged into one file, like the asynchronous path", async () => {
     const merges: unknown[] = []
-    setBackendsForTest([
+    BackendsTestAccess.set([
       fakeBackend(
         "dhl_express",
         [{ ...OUTCOME, label: [LABEL, { ...LABEL, filename: "label-2.pdf" }] }],
@@ -118,7 +118,7 @@ describe("a synchronous-label backend", () => {
   })
 
   it("its rows raise no missing-label alert and are never read for a tracking number", async () => {
-    setBackendsForTest([fakeBackend("dhl_express", [], [], { capabilities: SYNC_LABEL })])
+    BackendsTestAccess.set([fakeBackend("dhl_express", [], [], { capabilities: SYNC_LABEL })])
     const now = Date.parse("2026-12-15T12:00:00Z")
     const { ctx, db } = makeCtx()
     const fetches: string[] = []
@@ -156,7 +156,7 @@ describe("a synchronous-label backend", () => {
 describe("a synchronous-label backend, gates on rows that carry an order id", () => {
   it("a label the host cannot attach is not parked on awaiting_output", async () => {
     const listDocuments: string[] = []
-    setBackendsForTest([
+    BackendsTestAccess.set([
       fakeBackend("dhl_express", [{ ...OUTCOME, label: [LABEL] }], [], {
         capabilities: SYNC_LABEL,
         listDocuments: async (_ctx, ref) => {
@@ -177,7 +177,7 @@ describe("a synchronous-label backend, gates on rows that carry an order id", ()
 
   it("a row read with its order id (as get_shipment builds it) raises no alert and reads no label", async () => {
     const listDocuments: string[] = []
-    setBackendsForTest([
+    BackendsTestAccess.set([
       fakeBackend("dhl_express", [], [], {
         capabilities: SYNC_LABEL,
         listDocuments: async (_ctx, ref) => {

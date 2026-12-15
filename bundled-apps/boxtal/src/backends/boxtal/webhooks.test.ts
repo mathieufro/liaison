@@ -6,11 +6,11 @@
 import { afterEach, describe, expect, it } from "bun:test"
 import { probeWebhookUpstream } from "../../probe-webhook-upstream"
 import { fakeBackend, makeCtx } from "../create-test-kit"
-import { resetBackendsForTest, setBackendsForTest } from "../index"
+import { BackendsTestAccess } from "../index"
 import type { CarrierWebhooks, HostFetch } from "../types"
 import { boxtalBackend } from "./index"
 
-afterEach(() => resetBackendsForTest())
+afterEach(() => BackendsTestAccess.reset())
 
 interface Call {
   url: string
@@ -87,7 +87,7 @@ describe("upstream health probe", () => {
     const quiet = fakeBackend("dhl_express", [], [], {
       webhooks: healthSpy(seen, "dhl_express", "2026-12-14T00:00:00.000Z"),
     })
-    setBackendsForTest([pushing, quiet])
+    BackendsTestAccess.set([pushing, quiet])
     const { ctx } = makeCtx()
     expect(await probeWebhookUpstream(ctx)).toEqual({
       upstreamActivityAt: "2026-12-01T00:00:00.000Z",
@@ -97,7 +97,7 @@ describe("upstream health probe", () => {
 
   it("no pushing backend reports no live sender", async () => {
     const seen: string[] = []
-    setBackendsForTest([
+    BackendsTestAccess.set([
       fakeBackend("dhl_express", [], [], {
         webhooks: healthSpy(seen, "dhl_express", "2026-12-14T00:00:00.000Z"),
       }),
