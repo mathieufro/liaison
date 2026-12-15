@@ -21,6 +21,11 @@ function registered(): CarrierBackend[] {
   return testBackends ?? [boxtalBackend]
 }
 
+/** Every registered backend, ready or not (the webhook health probe asks each pushing one). */
+export function registeredBackends(): CarrierBackend[] {
+  return registered()
+}
+
 /** Tests only: replace the registered backends (`resetBackendsForTest` restores them). */
 export function setBackendsForTest(list: CarrierBackend[]): void {
   testBackends = list
@@ -97,4 +102,18 @@ export function backendOfOffer(offer: {
 export function labelArrivesLater(row: { carrier_backend?: unknown }): boolean {
   const backend = backendOf(row)
   return !backend.ok || backend.value.capabilities.asyncLabel
+}
+
+/**
+ * The operator-visible shipment reference a stored row's documents carry, read by the row's
+ * backend (Boxtal: the label file name); null when the backend has none.
+ */
+export function shipmentRefOfDocuments(
+  row: { carrier_backend?: unknown },
+  documents: Array<{ url?: string | null }>,
+): string | null {
+  const backend = backendOf(row)
+  const parse = backend.ok ? backend.value.shipmentRefOfDocument : undefined
+  if (!parse) return null
+  return documents.map((d) => parse(d.url)).find((r) => r != null) ?? null
 }

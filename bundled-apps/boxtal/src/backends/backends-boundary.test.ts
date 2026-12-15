@@ -10,12 +10,7 @@ import { readdirSync, readFileSync } from "node:fs"
 import { join, relative } from "node:path"
 
 /** Files still importing a Boxtal client module outside the backend (shrinks task by task). */
-const KNOWN_VIOLATIONS = [
-  "src/connection.ts",
-  "src/handlers.ts",
-  "src/probe-webhook-upstream.ts",
-  "src/webhooks.ts",
-]
+const KNOWN_VIOLATIONS: string[] = []
 
 const CLIENT_MODULE_SUFFIXES = ["boxtal-v1-client", "boxtal-v3-client", "/hmac", "get-client"]
 

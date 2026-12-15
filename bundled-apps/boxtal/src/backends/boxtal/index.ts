@@ -16,6 +16,7 @@ import type {
   BackendCapabilities,
   CarrierBackend,
   CarrierCtx,
+  CarrierWebhooks,
   NeutralOffer,
   NormalizedOrder,
   NormalizedTracking,
@@ -24,6 +25,8 @@ import type {
 import { buildBoxtalCreateDraft } from "./create-body"
 import { classifyBoxtalError } from "./errors"
 import { boxtalCarrierFamilyOf } from "./family"
+import { shipmentRefFromLabelUrl } from "./refs"
+import { createBoxtalWebhooks } from "./webhooks"
 
 /** The client surface the backend uses; tests and injected seams pass a partial one. */
 export interface FacadeLike {
@@ -91,7 +94,13 @@ function missing(method: string): Error {
   return new Error(`Boxtal client has no ${method}`)
 }
 
-export function createBoxtalBackend(source: FacadeSource = defaultSource): CarrierBackend {
+/** The Boxtal backend: always pushes tracking, so its webhooks and connection check are present. */
+export type BoxtalBackend = CarrierBackend & {
+  webhooks: CarrierWebhooks
+  validateConnection: NonNullable<CarrierBackend["validateConnection"]>
+}
+
+export function createBoxtalBackend(source: FacadeSource = defaultSource): BoxtalBackend {
   /** The run's facade; throws the same error `getClient` throws when Boxtal is not usable. */
   async function facade(ctx: CarrierCtx): Promise<FacadeLike> {
     const f = await source(ctx)
@@ -104,6 +113,8 @@ export function createBoxtalBackend(source: FacadeSource = defaultSource): Carri
     if (!f.v3.getShippingOrder) throw missing("getShippingOrder")
     return f.v3.getShippingOrder(ref.id)
   }
+
+  const { validateConnection, webhooks } = createBoxtalWebhooks(source)
 
   return {
     id: "boxtal",
@@ -191,8 +202,12 @@ export function createBoxtalBackend(source: FacadeSource = defaultSource): Carri
     },
 
     importByRef: getShipment,
+
+    validateConnection,
+    webhooks,
+    shipmentRefOfDocument: shipmentRefFromLabelUrl,
   }
 }
 
 /** The app's Boxtal backend over the org's Boxtal connection. */
-export const boxtalBackend: CarrierBackend = createBoxtalBackend()
+export const boxtalBackend: BoxtalBackend = createBoxtalBackend()

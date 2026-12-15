@@ -7,12 +7,12 @@
 // persisted by the webhook/link store).
 
 import { isBoxtalNotReady } from "./backends/boxtal/errors"
-import { backendOf, backendsFor } from "./backends/index"
+import { backendOf, backendsFor, shipmentRefOfDocuments } from "./backends/index"
 import { carrierOrderIdOf } from "./backends/rows"
 import type { CarrierBackend, NormalizedTracking, ShippingDocument } from "./backends/types"
 import type { BoxtalToolCtx } from "./ctx"
 import { sourceTrackingFromLabel } from "./label-tracking"
-import { applyTrackingChanged, isOperatorVisibleRef, shipmentRefFromLabelUrl } from "./link-store"
+import { applyTrackingChanged, isOperatorVisibleRef } from "./link-store"
 
 // Moved to the Boxtal backend; re-exported under its historical home.
 export { isBoxtalNotReady }
@@ -345,7 +345,7 @@ export async function getDocuments(ctx: ReadsCtx, input: { id: string }): Promis
   // signed URLs (they are never stored). Best effort and write-once: a read must not fail over
   // a cosmetic backfill, and the reference never changes.
   if (!isOperatorVisibleRef(row.boxtal_shipment_ref)) {
-    const ref = documents.map((d) => shipmentRefFromLabelUrl(d.url)).find((r) => r != null) ?? null
+    const ref = shipmentRefOfDocuments(row, documents)
     if (ref) {
       try {
         await ctx.db.update("shipment", String(row.id), { boxtal_shipment_ref: ref })

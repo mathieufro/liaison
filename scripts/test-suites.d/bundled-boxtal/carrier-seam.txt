@@ -16,3 +16,5 @@ src/backends/sync-label.test.ts
 src/backends/reads-routing.test.ts
 # Background jobs (reconcile, settle) read through the row's backend; only not_found settles as order_not_found (pure).
 src/backends/jobs-routing.test.ts
+# Boxtal webhook lifecycle through the backend: today's callback URLs; the health probe only for pushing backends (pure).
+src/backends/boxtal/webhooks.test.ts

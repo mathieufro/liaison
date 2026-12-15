@@ -5,7 +5,7 @@
 // backends both import from here, never the other way round. The Boxtal client modules alias
 // these under their historical names, so their importers compile unchanged.
 
-import type { FetchAuth } from "@liaison/app-sdk"
+import type { FetchAuth, UpstreamProbeResult } from "@liaison/app-sdk"
 import type { CustomsBasis } from "../customs"
 
 export type BackendId = "boxtal" | "dhl_express"
@@ -359,6 +359,119 @@ export interface CarrierCtx {
   connections: unknown
 }
 
+export interface CarrierLogger {
+  info?(m: string, d?: unknown): void
+  warn?(m: string, d?: unknown): void
+  error?(m: string, d?: unknown): void
+  debug?(m: string, d?: unknown): void
+}
+
+/**
+ * The context of connection lifecycle and webhook administration: the tool context's app rows,
+ * config and logger besides the carrier slice. Declared structurally, like `CarrierCtx`.
+ */
+export interface CarrierAdminCtx extends CarrierCtx {
+  orgId: string
+  db: {
+    findMany(
+      entity: string,
+      opts?: { where?: Record<string, unknown>; limit?: number },
+    ): Promise<unknown[]>
+    insert(entity: string, data: Record<string, unknown>): Promise<{ id: string }>
+    update(entity: string, id: string, data: Record<string, unknown>): Promise<void>
+    delete(entity: string, id: string): Promise<void>
+  }
+  config: { get(key: string): Promise<unknown>; has(key: string): Promise<boolean> }
+  // Methods OPTIONAL to match the tool context's logger (methods `... | undefined`).
+  logger?: CarrierLogger
+}
+
+/** The kernel's serialized webhook request, as a manifest verifier receives it. */
+export interface WebhookRequest {
+  headers: Record<string, string>
+  body: string
+  method: string
+  query: Record<string, string>
+}
+
+/** The host bridge a webhook verifier signs and checks with (the secret never leaves the host). */
+export interface WebhookVerifyBridge {
+  config_has: (key: string) => Promise<boolean>
+  crypto_verifyHmacForConfig: (
+    key: string,
+    data: string,
+    signature: string,
+    encoding: "base64" | "hex",
+  ) => Promise<boolean>
+  crypto_hmacSha256Base64: (secret: string, body: string) => Promise<string>
+}
+
+export interface WebhookVerdict {
+  ok: boolean
+  replayKey?: string
+  replayTtlSeconds?: number
+  reason?: string
+  sigShape?: string
+}
+
+/** A tracking webhook delivery body: the flat shape and the nested `payload.trackings` one. */
+export interface TrackingWebhookBody {
+  eventType?: string
+  orderId?: string
+  status?: string
+  trackingNumber?: string | null
+  trackingDateTime?: string
+  id?: string
+  type?: string
+  shippingOrderId?: string
+  payload?: {
+    trackings?: Array<{
+      status?: string
+      trackingNumber?: string | null
+      trackingDateTime?: string
+    }>
+    documents?: unknown[]
+  }
+}
+
+/** A tracking delivery in the flat fields the handlers consume. */
+export interface TrackingWebhookEvent {
+  eventType: string
+  orderId: string
+  status?: string
+  trackingNumber?: string | null
+  trackingDateTime?: string
+}
+
+export interface WebhookRepairResult {
+  repaired: Array<{ event_type: string; subscription_id: string }>
+  failed: Array<{ event_type: string; reason: string }>
+  webhook_status: "active" | "degraded"
+}
+
+/** Push-tracking backends: their subscriptions, the delivery check and parse, the upstream health. */
+export interface CarrierWebhooks {
+  /** Subscribe the org's callback URLs (degrades without a base URL or secret). */
+  register(
+    ctx: CarrierAdminCtx,
+    opts: { orgId: string; baseUrl: string | undefined },
+  ): Promise<void>
+  /** Delete the subscriptions upstream (best effort) and locally. */
+  unregister(ctx: CarrierAdminCtx): Promise<void>
+  /** Re-point the stored subscriptions at the current signing secret. */
+  repair(ctx: CarrierAdminCtx): Promise<WebhookRepairResult>
+  verify(params: WebhookRequest, bridge: WebhookVerifyBridge): Promise<WebhookVerdict>
+  parse(body: TrackingWebhookBody): TrackingWebhookEvent
+  /**
+   * When the upstream last saw a parcel move, for the kernel's silent-webhook check. `loadRows`
+   * reads the shipments to ask about; it is called only once the backend can be read.
+   */
+  health(
+    ctx: CarrierCtx & { logger?: CarrierLogger },
+    opts: { nowMs: number; limit: number; loadRows: () => Promise<unknown[]> },
+  ): Promise<UpstreamProbeResult>
+}
+
 /**
  * One carrier backend. I/O methods return the upstream answer and THROW the upstream error
  * unchanged; the call site classifies it with `classifyError(err, op)` where it catches today
@@ -395,4 +508,10 @@ export interface CarrierBackend {
     since?: string,
   ): Promise<NormalizedOrder | null>
   importByRef?(ctx: CarrierCtx, ref: CarrierRef): Promise<NormalizedOrder>
+  /** Check the credentials of a new connection (`auth` = refused); other failures pass. */
+  validateConnection?(ctx: CarrierCtx): Promise<Result<void, NeutralCarrierError>>
+  /** Present when `capabilities.pushTracking`. */
+  webhooks?: CarrierWebhooks
+  /** The operator-visible shipment reference in a document URL, when the backend has one. */
+  shipmentRefOfDocument?(url: string | null | undefined): string | null
 }

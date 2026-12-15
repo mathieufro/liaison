@@ -26,6 +26,7 @@
 // trace: the orphan sweep (reconcile-tracking.ts) and stuck_list read it.
 
 import { shipmentRefFromLabelUrl } from "./backends/boxtal/refs"
+import { shipmentRefOfDocuments } from "./backends/index"
 import { isUniqueViolation } from "./db-errors"
 
 export interface LinkStoreDb {
@@ -342,7 +343,7 @@ export async function applyDocumentCreated(
   // name carries Boxtal's shipment reference — capture it on the way past, once.
   const ref = isOperatorVisibleRef(row.boxtal_shipment_ref)
     ? null
-    : (descriptors.map((d) => shipmentRefFromLabelUrl(d.url)).find((r) => r != null) ?? null)
+    : shipmentRefOfDocuments(row, descriptors)
   await ctx.db.update("shipment", String(row.id), {
     documents,
     order_status: next,

@@ -375,10 +375,10 @@ export const prepDocumentPdfHandler = (params: PrepDocumentPdfInput, ctx: Ctx) =
 export const prepExcludeHandler = (params: PrepExcludeInput, ctx: Ctx) => prepExclude(ctx, params)
 export const prepRestoreHandler = (params: PrepExcludeInput, ctx: Ctx) => prepRestore(ctx, params)
 
+// — webhooks —
+export { boxtalWebhookVerifier } from "./backends/boxtal/webhooks"
 // — connection events —
 export { onConnectionDisconnected, onConnectionEstablished } from "./connection"
-// — webhooks —
-export { boxtalWebhookVerifier } from "./lib/hmac"
 export { documentCreatedHandler, trackingChangedHandler } from "./webhooks"
 
 // — webhook repair (re-point subscriptions at the current kernel secret) —
