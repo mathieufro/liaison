@@ -35,6 +35,22 @@ describe("create decisions from the neutral error kind (fake backend)", () => {
     expect(again.error?.code).toBe("duplicate")
   })
 
+  it("an error the backend cannot classify keeps the reservation: the label may be bought", async () => {
+    setBackendsForTest([
+      fakeBackend("boxtal", [], [], {
+        create: async () => {
+          throw new Error("socket hang up")
+        },
+      }),
+    ])
+    const { ctx, db } = makeCtx()
+    const res = await createShipment(ctx, CREATE_INPUT)
+    expect(res.error?.code).toBe("unknown")
+    expect(rowsOf(db).map((r) => r.link_state)).toEqual(["create_uncertain"])
+    const again = await createShipment(ctx, CREATE_INPUT)
+    expect(again.error?.code).toBe("duplicate")
+  })
+
   it("validation: the reservation is released and a retry goes through", async () => {
     const creates: CreateRequest[] = []
     setBackendsForTest([fakeBackend("boxtal", [new FakeRefusal("validation"), OUTCOME], creates)])

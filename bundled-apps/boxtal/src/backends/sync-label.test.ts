@@ -153,6 +153,72 @@ describe("a synchronous-label backend", () => {
   })
 })
 
+describe("a synchronous-label backend, gates on rows that carry an order id", () => {
+  it("a label the host cannot attach is not parked on awaiting_output", async () => {
+    const listDocuments: string[] = []
+    setBackendsForTest([
+      fakeBackend("dhl_express", [{ ...OUTCOME, label: [LABEL] }], [], {
+        capabilities: SYNC_LABEL,
+        listDocuments: async (_ctx, ref) => {
+          listDocuments.push(ref.id)
+          return []
+        },
+      }),
+    ])
+    const { seen, extra } = bridges()
+    const { files_importAttachment: _absent, ...withoutAttach } = extra
+    const { ctx } = makeCtx({ extra: withoutAttach })
+    const res = await createShipment(ctx, CREATE_INPUT)
+    expect(res).toMatchObject({ label_file_id: null })
+    expect(seen.started).toBe(0)
+    expect(seen.awaiting).toEqual([])
+    expect(listDocuments).toEqual([])
+  })
+
+  it("a row read with its order id (as get_shipment builds it) raises no alert and reads no label", async () => {
+    const listDocuments: string[] = []
+    setBackendsForTest([
+      fakeBackend("dhl_express", [], [], {
+        capabilities: SYNC_LABEL,
+        listDocuments: async (_ctx, ref) => {
+          listDocuments.push(ref.id)
+          return [{ url: "https://label.example/2.pdf", type: "LABEL", format: "PDF_A4" }]
+        },
+      }),
+    ])
+    const now = Date.parse("2026-12-15T12:00:00Z")
+    const { ctx, db } = makeCtx()
+    const fetches: string[] = []
+    const fetch: HostFetch = async (url) => {
+      fetches.push(url)
+      return { status: 200, headers: {}, body: "" }
+    }
+    ctx.fetch = fetch
+    const row = {
+      id: "s-dhl",
+      document_ref: "doc-9",
+      link_state: "created",
+      order_status: "PENDING",
+      tracking_status: null,
+      tracking_number: null,
+      carrier_backend: "dhl_express",
+      carrier_order_id: "CARRIER-9",
+      boxtal_order_id: "CARRIER-9",
+      offer_code: "FEDX-InternationalEconomy",
+      created_at: new Date(now - 2 * LABEL_MISSING_AFTER_MS).toISOString(),
+    }
+    await db.insert("shipment", row)
+    const result = await checkMissingLabels(ctx, { now })
+    expect(result.missing).toBe(0)
+    expect(
+      await sourceTrackingFromLabel(ctx, row, { labelUrl: "https://label.example/1.pdf" }),
+    ).toBeNull()
+    expect(await sourceTrackingFromLabel(ctx, row)).toBeNull()
+    expect(listDocuments).toEqual([])
+    expect(fetches).toEqual([])
+  })
+})
+
 describe("Boxtal (asynchronous label) control", () => {
   it("parks on awaiting_output while the label is not generated", async () => {
     const { fetch } = boxtalFetch([])
