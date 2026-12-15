@@ -130,10 +130,21 @@ struct CalendarHomeScreen: View {
     }
 
     private var monthTitle: String {
-        let date = model.focus.start(in: model.calendar)
-        var style = Date.FormatStyle(timeZone: model.calendar.timeZone).month(.wide).year()
-        style.calendar = model.calendar
-        return date.formatted(style)
+        Self.monthTitle(model.focus.start(in: model.calendar), calendar: model.calendar, compact: !isPad, now: Date())
+    }
+
+    /// The bar's title. A phone's bar also holds back, Today, + and the menu, so it says only
+    /// the month in the current year ("décembre") and a short month with the year otherwise
+    /// ("sept. 2027"), as Apple Calendar does: a long month and year ("décembre 2026") was cut.
+    static func monthTitle(_ date: Date, calendar: Calendar, compact: Bool, now: Date, locale: Locale = .autoupdatingCurrent) -> String {
+        var style = Date.FormatStyle(timeZone: calendar.timeZone)
+        style.calendar = calendar
+        style.locale = locale
+        guard compact else { return date.formatted(style.month(.wide).year()) }
+        if calendar.component(.year, from: date) == calendar.component(.year, from: now) {
+            return date.formatted(style.month(.wide))
+        }
+        return date.formatted(style.month(.abbreviated).year())
     }
 
     @ToolbarContentBuilder
