@@ -232,13 +232,26 @@ final class ReviewRecordingUITests: XCTestCase {
         let banner = springboard.descendants(matching: .any).matching(NSPredicate(
             format: "identifier == 'NotificationShortLookView' OR label CONTAINS[c] %@",
             env["REVIEW_PUSH_TEXT"] ?? "Kestrel")).firstMatch
-        guard banner.waitForExistence(timeout: 45) else {
-            _ = app.wait(for: .runningForeground, timeout: 1)
-            app.activate()
-            throw Skip("no notification banner within 45 s")
+        if banner.waitForExistence(timeout: 30) {
+            pause(3)
+            banner.tap()
+        } else {
+            // A banner shows for a few seconds and a busy machine's SpringBoard snapshots can miss it:
+            // the same notification is then opened from Notification Center, pulled down from the top.
+            let screen = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.0))
+            screen.withOffset(CGVector(dx: 0, dy: 2)).press(
+                forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.6)))
+            let listed = springboard.descendants(matching: .any).matching(NSPredicate(
+                format: "label CONTAINS[c] %@", env["REVIEW_PUSH_TEXT"] ?? "Kestrel")).firstMatch
+            guard listed.waitForExistence(timeout: 15) else {
+                XCUIDevice.shared.press(.home)
+                _ = app.wait(for: .runningForeground, timeout: 1)
+                app.activate()
+                throw Skip("no notification banner within 30 s, none in Notification Center")
+            }
+            pause(3)
+            listed.tap()
         }
-        pause(3)
-        banner.tap()
         guard app.wait(for: .runningForeground, timeout: 15) else { app.activate(); throw Skip("the banner did not open the app") }
         _ = element("composer.field").waitForExistence(timeout: 15)
         pause(4)
