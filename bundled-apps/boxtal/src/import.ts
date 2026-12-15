@@ -18,12 +18,9 @@
 // format} only), same discipline as the webhook/link store; signed URLs are
 // always re-minted on read via get_documents.
 
+import { isOrderNotFound } from "./backends/boxtal/errors"
 import type { BoxtalToolCtx } from "./ctx"
-import {
-  BoxtalApiError,
-  type NormalizedTracking,
-  type ShippingDocument,
-} from "./lib/boxtal-v3-client"
+import type { NormalizedTracking, ShippingDocument } from "./lib/boxtal-v3-client"
 import { getClientOrError } from "./lib/get-client"
 import { isBoxtalNotReady } from "./reads"
 
@@ -65,17 +62,6 @@ const EMPTY_TRACKING: NormalizedTracking = {
   tracking_status: null,
   events: [],
   pickup_deadline: null,
-}
-
-function isOrderNotFound(err: unknown): boolean {
-  const status = err instanceof BoxtalApiError ? err.status : undefined
-  const message = err instanceof Error ? err.message : String(err)
-  return (
-    status === 404 ||
-    status === 422 ||
-    /\((?:404|422)\)/.test(message) ||
-    message.includes("ShippingOrderNotFoundException")
-  )
 }
 
 export async function importShipments(

@@ -27,9 +27,9 @@
 // reads an unreachable Boxtal as a quiet one.
 
 import type { UpstreamProbeResult } from "@liaison/app-sdk"
+import { isAuthRefused } from "./backends/boxtal/errors"
 import type { BoxtalToolCtx } from "./ctx"
 import type { NormalizedTracking } from "./lib/boxtal-v3-client"
-import { BoxtalApiError } from "./lib/boxtal-v3-client"
 import { getClientOrError, hasBoxtalConnection } from "./lib/get-client"
 import { findShipmentsInAny } from "./queues"
 import { isBoxtalNotReady } from "./reads"
@@ -111,13 +111,6 @@ function isProbeable(row: ProbeRow): boolean {
     row.boxtal_order_id.length > 0 &&
     row.order_status !== "CANCELLED"
   )
-}
-
-/** A 401/403 from Boxtal, in-process or flattened to its message across the worker IPC. */
-function isAuthRefused(err: unknown): boolean {
-  const status = err instanceof BoxtalApiError ? err.status : undefined
-  const message = err instanceof Error ? err.message : String(err)
-  return status === 401 || status === 403 || /\((?:401|403)\)|\b401 after refresh\b/.test(message)
 }
 
 function createdMs(row: ProbeRow): number {

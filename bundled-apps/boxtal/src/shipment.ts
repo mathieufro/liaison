@@ -33,6 +33,7 @@ import {
   resolveRecipient,
   type VerifiedAddress,
 } from "./address-check"
+import { cotationErrorCode, summarizeBoxtalError } from "./backends/boxtal/errors"
 import { filterOffersByAllowlist, filterOffersByPickupPoint } from "./carriers"
 import { countryIsoFromName, namesCountry } from "./country-names"
 import type { BoxtalToolCtx, CrossAppEnvelope } from "./ctx"
@@ -109,49 +110,8 @@ import { findShipmentByRef } from "./shipment-lookup"
 import { isParcelLine, unresolvedLinesBlockLabel } from "./shippable-lines"
 import { toShopifyOrderGid } from "./shopify-ref"
 
-/**
- * Extract Boxtal's human-readable validation detail from an error response body
- * so a 422 surfaces WHY the shipment was rejected (the v3 API returns
- * `{ messages: [{ severity, text }] }`; some errors use `{ message }`). Falls
- * back to a truncated raw body. Without this, agents/users get an opaque
- * "rejected (422)" with no actionable field — surfaced by the M0.3 live run.
- */
-export function summarizeBoxtalError(body: string): string {
-  if (!body) return ""
-  try {
-    const parsed = JSON.parse(body) as {
-      messages?: Array<{ text?: string }>
-      errors?: Array<{ code?: string; message?: string; parameters?: unknown }>
-      message?: string
-    }
-    const texts = (parsed.messages ?? []).map((m) => m.text).filter((t): t is string => !!t)
-    if (texts.length > 0) return texts.join("; ")
-    // The v3 `errors[]` envelope: each error's own field + message when it names them (its
-    // `parameters`), else its code.
-    const errs: string[] = []
-    for (const e of parsed.errors ?? []) {
-      const params = Array.isArray(e?.parameters)
-        ? (e.parameters as Array<Record<string, unknown>>)
-        : []
-      const named = params
-        .map((p) => {
-          const field = [p?.propertyPath, p?.field, p?.path].find((v) => typeof v === "string" && v)
-          const msg = [p?.message, p?.text, p?.detail].find((v) => typeof v === "string" && v)
-          if (msg) return field ? `${field}: ${msg}` : String(msg)
-          return null
-        })
-        .filter((t): t is string => !!t)
-      if (named.length > 0) errs.push(...named)
-      else if (typeof e?.message === "string" && e.message) errs.push(e.message)
-      else if (typeof e?.code === "string" && e.code) errs.push(e.code)
-    }
-    if (errs.length > 0) return errs.join("; ")
-    if (parsed.message) return parsed.message
-  } catch {
-    // non-JSON body — fall through to the raw slice
-  }
-  return body.slice(0, 300)
-}
+// Moved to the Boxtal backend; re-exported under their historical home.
+export { cotationErrorCode, summarizeBoxtalError }
 
 type ShipmentCtx = BoxtalToolCtx
 
@@ -560,16 +520,6 @@ export async function quote(ctx: ShipmentCtx, input: CotationInput): Promise<Quo
     }
     throw err
   }
-}
-
-/** Boxtal refusing the route itself (an XML `<error>` on a 200, or a 400/404/422
- *  such as "code postal 250 invalide pour le code pays US") is a validation answer
- *  about the input: `cotation_invalid`, a 4xx the caller fixes. An auth refusal,
- *  a throttle, a 5xx or a transport failure stays `cotation_error`, an upstream
- *  fault. */
-export function cotationErrorCode(err: BoxtalApiError): "cotation_invalid" | "cotation_error" {
-  const s = err.status
-  return s === 200 || s === 400 || s === 404 || s === 422 ? "cotation_invalid" : "cotation_error"
 }
 
 // — draft —

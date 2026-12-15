@@ -6,36 +6,17 @@
 // re-fetch a fresh signed URL on every read; only url-stripped descriptors are
 // persisted by the webhook/link store).
 
+import { isBoxtalNotReady } from "./backends/boxtal/errors"
 import type { BoxtalToolCtx } from "./ctx"
 import { sourceTrackingFromLabel } from "./label-tracking"
 import type { NormalizedTracking, ShippingDocument } from "./lib/boxtal-v3-client"
-import { BoxtalApiError } from "./lib/boxtal-v3-client"
 import { getClientOrError } from "./lib/get-client"
 import { applyTrackingChanged, isOperatorVisibleRef, shipmentRefFromLabelUrl } from "./link-store"
 
-type ReadsCtx = BoxtalToolCtx
+// Moved to the Boxtal backend; re-exported under its historical home.
+export { isBoxtalNotReady }
 
-/**
- * Boxtal returns a functional 4xx (NoShippingDocumentException /
- * NoPackageTrackingFoundException) when the label or tracking is not yet
- * available for a freshly-created order. That is a normal "not ready yet"
- * state, NOT a tool failure — callers surface it as an empty/pending result so
- * an agent/operator polling right after create gets a 200, not a 500. (Live
- * Boxtal raised these where the mock always returned data — M0.3.)
- */
-export function isBoxtalNotReady(err: unknown, resource: string): boolean {
-  // BoxtalApiError carries status+body in-process, but across the sandbox-worker
-  // IPC boundary (worker-pool) the error is flattened to a plain Error that keeps
-  // only its message ("Boxtal v3 GET .../{resource} failed (422)"). Match either
-  // form: a 404/422 — from the status OR the message — on the {resource} endpoint
-  // is the "not generated yet" signal. A GET has no request body to validate, so
-  // a 4xx on a read endpoint is always "not ready," never a validation error.
-  const status = err instanceof BoxtalApiError ? err.status : undefined
-  const message = err instanceof Error ? err.message : String(err)
-  const body = err instanceof BoxtalApiError ? err.body : ""
-  const is404or422 = status === 404 || status === 422 || /\((?:404|422)\)/.test(message)
-  return is404or422 && `${message} ${body}`.includes(resource)
-}
+type ReadsCtx = BoxtalToolCtx
 
 const EMPTY_TRACKING: NormalizedTracking = {
   tracking_number: null,
