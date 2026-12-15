@@ -523,7 +523,7 @@ final class ReviewRecordingUITests: XCTestCase {
             }
             pause(0.4)
         }
-        if secret { e.typeText(text) } else { typeLikeAPerson(e, text) }
+        typeLikeAPerson(e, text)
         pause(0.8)
     }
 
@@ -539,18 +539,30 @@ final class ReviewRecordingUITests: XCTestCase {
         }
     }
 
-    /// Typed in short bursts, so a viewer sees the words arrive.
+    /// One key at a time with an uneven rhythm, like a thumb on a phone keyboard: a short gap
+    /// between letters, a longer one after a space or punctuation, now and then a hesitation.
     private func typeLikeAPerson(_ e: XCUIElement, _ text: String) {
-        var chunk = ""
+        var rng = SeededRandom(seed: UInt64(Date().timeIntervalSince1970 * 1000))
         for ch in text {
-            chunk.append(ch)
-            if chunk.count >= 3 || ch == " " {
-                e.typeText(chunk)
-                chunk = ""
-                Thread.sleep(forTimeInterval: 0.12 * pace)
-            }
+            e.typeText(String(ch))
+            var gap = 0.07 + rng.next() * 0.11
+            if ch == " " { gap += 0.08 + rng.next() * 0.12 }
+            if ".,@?!".contains(ch) { gap += 0.15 + rng.next() * 0.2 }
+            // Now and then a person stops: mostly before the next word, sometimes mid-word.
+            if ch == " " && rng.next() < 0.3 { gap += 0.3 + rng.next() * 0.6 }
+            else if rng.next() < 0.07 { gap += 0.25 + rng.next() * 0.45 }
+            Thread.sleep(forTimeInterval: gap * pace)
         }
-        if !chunk.isEmpty { e.typeText(chunk) }
+    }
+
+    private struct SeededRandom {
+        var state: UInt64
+        init(seed: UInt64) { state = seed | 1 }
+        /// A value in 0..<1 (xorshift64*).
+        mutating func next() -> Double {
+            state ^= state >> 12; state ^= state << 25; state ^= state >> 27
+            return Double((state &* 2_685_821_657_736_338_717) >> 11) / Double(1 << 53)
+        }
     }
 
     private func tab(_ id: String, _ label: String) throws {
