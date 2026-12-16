@@ -15,3 +15,5 @@ src/offers/prep-unready.test.ts
 src/dhl-connection-tools.test.ts
 # The Boxtal-resold DHL switch: whether the person may change it (pure).
 src/carrier-policy.test.ts
+# A DHL row's detail view, its search seller key and its ready-row AWB (Boxtal rows unchanged).
+src/reads-dhl-view.test.ts

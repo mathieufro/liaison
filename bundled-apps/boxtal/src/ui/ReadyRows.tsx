@@ -14,6 +14,7 @@ import { app } from "@liaison/host"
 import { type Component, createSignal, onCleanup, onMount, Show, untrack } from "solid-js"
 import { countryName } from "./country"
 import { loadFileInto, openPreparingTab } from "./file-open"
+import { tr } from "./i18n"
 import {
   Button,
   CategoryBadge,
@@ -125,6 +126,8 @@ export interface ReadyRow {
   invoice_ref: string
   /** Boxtal's shipment reference, shown while no carrier tracking number exists yet. */
   shipment_ref: string | null
+  /** The seller of a row that is not Boxtal's: `shipment_ref` is then the carrier's AWB. */
+  carrier_backend?: string
   /** ISO-2 country of the recipient (buy-time snapshot). */
   destination: string | null
   /** The label was read and gave no number we could accept: an operator confirms it. */
@@ -719,13 +722,26 @@ export const ReadyRowView: Component<{
                     when={props.row.shipment_ref}
                     fallback={<span class="text-text-tertiary">{"-"}</span>}
                   >
-                    <span
-                      class="font-mono text-text-tertiary"
-                      title="Boxtal shipment reference. The carrier tracking number appears once the carrier acknowledges the parcel."
+                    <Show
+                      when={!props.row.carrier_backend}
+                      fallback={
+                        <span
+                          class="font-mono text-text-tertiary"
+                          data-testid={`boxtal-ready-awb-${row.id}`}
+                        >
+                          {props.row.shipment_ref}
+                          <span class="ml-1 not-italic text-[10.5px]">{tr("(AWB)")}</span>
+                        </span>
+                      }
                     >
-                      {props.row.shipment_ref}
-                      <span class="ml-1 not-italic text-[10.5px]">(Boxtal ref)</span>
-                    </span>
+                      <span
+                        class="font-mono text-text-tertiary"
+                        title="Boxtal shipment reference. The carrier tracking number appears once the carrier acknowledges the parcel."
+                      >
+                        {props.row.shipment_ref}
+                        <span class="ml-1 not-italic text-[10.5px]">(Boxtal ref)</span>
+                      </span>
+                    </Show>
                   </Show>
                 </Show>
               }

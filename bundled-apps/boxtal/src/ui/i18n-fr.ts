@@ -211,4 +211,83 @@ export const FR: Record<string, string> = {
   "Changing this needs the permission to edit shipping settings.":
     "Pour modifier ce réglage, il faut la permission de modifier les réglages d'expédition.",
   "DHL Express options": "Options DHL Express",
+  "(AWB)": "(LTA)",
+  "Asking DHL…": "Demande à DHL…",
+  "Claim recorded.": "Réclamation enregistrée.",
+  "Claim sent for approval. Nothing is filed with DHL until it is approved.":
+    "Réclamation envoyée pour approbation. Rien n'est déposé chez DHL avant l'approbation.",
+  Copied: "Copié",
+  Copy: "Copier",
+  Customs: "Douane",
+  "Customs invoice (ours)": "Facture douanière (la nôtre)",
+  "DHL connection missing: tracking paused": "Connexion DHL absente : suivi en pause",
+  "DHL did not answer.": "DHL n'a pas répondu.",
+  "DHL did not take the invoice electronically on this lane":
+    "DHL n'a pas accepté la facture par voie électronique sur cette liaison",
+  "DHL has no cancel: the label is voided in Liaison and you destroy the printed copy. DHL bills per your contract for labels that were not used. A person approves the void first.":
+    "DHL n'a pas d'annulation : l'étiquette est annulée dans Liaison et vous détruisez l'exemplaire imprimé. DHL facture selon votre contrat les étiquettes non utilisées. Une personne approuve d'abord l'annulation.",
+  "DHL has no waybill for this shipment yet.":
+    "DHL n'a pas encore de lettre de transport pour cet envoi.",
+  "DHL returned no label: void and re-create":
+    "DHL n'a renvoyé aucune étiquette : annulez et recréez l'envoi",
+  "DHL warnings": "Avertissements DHL",
+  "Daily pickup": "Enlèvement quotidien",
+  Damaged: "Endommagé",
+  Documents: "Documents",
+  "Duties billed to your DHL account": "Droits facturés sur votre compte DHL",
+  "Enter the amount to claim.": "Saisissez le montant réclamé.",
+  "In the print pack": "Dans le lot d'impression",
+  Incoterm: "Incoterm",
+  "Insured for {{amount}}": "Assuré pour {{amount}}",
+  Label: "Étiquette",
+  "Last checked {{last}}": "Dernière vérification {{last}}",
+  "Last checked {{last}}, next check about {{next}}":
+    "Dernière vérification {{last}}, prochaine vers {{next}}",
+  Late: "En retard",
+  Lost: "Perdu",
+  "No DHL scan yet": "Aucun scan DHL pour l'instant",
+  "Not insured": "Non assuré",
+  "Not received from DHL": "Non reçue de DHL",
+  Open: "Ouvrir",
+  "Open ({{copies}} copies)": "Ouvrir ({{copies}} exemplaires)",
+  "Open claim": "Ouvrir une réclamation",
+  "Paper copies required: {{count}} in the print pack":
+    "Copies papier requises : {{count}} dans le lot d'impression",
+  "Paperless Trade is not used on this shipment":
+    "Paperless Trade n'est pas utilisé pour cet envoi",
+  "Pickup booked for {{date}}": "Enlèvement réservé pour le {{date}}",
+  "Pickup booked for {{date}} (ref {{dcn}})": "Enlèvement réservé pour le {{date}} (réf. {{dcn}})",
+  "Pickup booking failed: book it in MyDHL+":
+    "La réservation de l'enlèvement a échoué : réservez-le dans MyDHL+",
+  "Pickup cancelled": "Enlèvement annulé",
+  Piece: "Colis",
+  Pieces: "Colis",
+  "Print pack": "Lot d'impression",
+  "Re-fetch waybill": "Récupérer la lettre de transport",
+  "Reading the shipment…": "Lecture de l'envoi…",
+  "Send for approval": "Envoyer pour approbation",
+  "Sent electronically (Paperless Trade)": "Envoyée par voie électronique (Paperless Trade)",
+  "Sent for approval. The label is voided in Liaison once it is approved.":
+    "Envoyé pour approbation. L'étiquette est annulée dans Liaison une fois approuvée.",
+  "Size (cm)": "Dimensions (cm)",
+  "The claim was refused.": "La réclamation a été refusée.",
+  "The file could not be opened.": "Le fichier n'a pas pu être ouvert.",
+  "The label could not be opened.": "L'étiquette n'a pas pu être ouverte.",
+  "The print pack could not be opened.": "Le lot d'impression n'a pas pu être ouvert.",
+  "The shipment could not be read. Try again in a minute.":
+    "L'envoi n'a pas pu être lu. Réessayez dans une minute.",
+  "The void was refused.": "L'annulation a été refusée.",
+  "Track on dhl.com": "Suivre sur dhl.com",
+  Tracking: "Suivi",
+  "Tracking paused until 00:00 UTC (daily DHL allowance used)":
+    "Suivi en pause jusqu'à 00:00 UTC (quota DHL du jour atteint)",
+  Update: "Mise à jour",
+  "Void label": "Annuler l'étiquette",
+  "Void this DHL label?": "Annuler cette étiquette DHL ?",
+  "Voided in Liaison.": "Annulée dans Liaison.",
+  "Voided in Liaison. Destroy the printed label. DHL bills per your contract for labels that were not used.":
+    "Annulée dans Liaison. Détruisez l'étiquette imprimée. DHL facture selon votre contrat les étiquettes non utilisées.",
+  Waybill: "Lettre de transport",
+  Weight: "Poids",
+  "What happened": "Ce qui s'est passé",
 }

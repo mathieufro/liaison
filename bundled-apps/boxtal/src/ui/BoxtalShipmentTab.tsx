@@ -17,6 +17,7 @@
 import { app } from "@liaison/host"
 import { type Component, createResource, createSignal, For, type JSX, Show } from "solid-js"
 import { loadFileInto, openPreparingTab } from "./file-open"
+import { tr } from "./i18n"
 import {
   Badge,
   type BadgeTone,
@@ -87,6 +88,8 @@ interface LinkedShipment {
   declared_value: number | null
   currency: string
   documents: LinkedDocument[]
+  /** The seller of a row that is not Boxtal's ("dhl_express"): its label is a stored file. */
+  carrier_backend: string | null
 }
 
 interface TabProps {
@@ -120,6 +123,7 @@ async function fetchLinked(documentRef: string): Promise<LinkedShipment | null> 
         type: String(d.type ?? ""),
         format: String(d.format ?? ""),
       })),
+      carrier_backend: typeof a.carrier_backend === "string" ? a.carrier_backend : null,
     }
   } catch {
     return null
@@ -161,6 +165,38 @@ export const BoxtalShipmentTab: Component<TabProps> = (props) => {
     } catch (err) {
       win?.close()
       setOpenError(err instanceof Error ? err.message : "The label could not be opened.")
+    } finally {
+      setOpening(false)
+    }
+  }
+
+  // A DHL row's label is the file stored at create (A8): opened by its file id from
+  // get_documents, never through import_label_document (a Boxtal-only read).
+  const openStoredLabel = async (shipmentId: string): Promise<void> => {
+    if (!shipmentId || opening()) return
+    const win = openPreparingTab()
+    setOpening(true)
+    setOpenError(null)
+    try {
+      const res = await app.invokeTool<{
+        files?: Array<{ kind: string; file_id: string }>
+        label_missing_reason?: string
+        error?: { message?: string }
+      }>("get_documents", { id: shipmentId })
+      const label = (res.files ?? []).find((f) => f.kind === "label")
+      if (!label) {
+        win?.close()
+        setOpenError(
+          res.error?.message ??
+            res.label_missing_reason ??
+            tr("DHL returned no label: void and re-create"),
+        )
+        return
+      }
+      await loadFileInto(label.file_id, win, "label")
+    } catch (err) {
+      win?.close()
+      setOpenError(err instanceof Error ? err.message : tr("The label could not be opened."))
     } finally {
       setOpening(false)
     }
@@ -235,7 +271,35 @@ export const BoxtalShipmentTab: Component<TabProps> = (props) => {
                   </DetailRow>
                 </div>
 
-                <Show when={s().documents.length > 0}>
+                <Show when={s().carrier_backend}>
+                  <div class="border-t border-border-subtle pt-3">
+                    <div class="mb-2 text-[10.5px] font-medium uppercase tracking-wider text-text-tertiary">
+                      {tr("Documents")}
+                    </div>
+                    <div class="flex flex-col gap-1.5" data-testid="boxtal-tab-carrier-documents">
+                      <Button
+                        variant="secondary"
+                        class="w-full justify-between"
+                        testid="boxtal-tab-carrier-label"
+                        disabled={!s().boxtal_order_id || opening()}
+                        onClick={() => void openStoredLabel(s().boxtal_order_id ?? "")}
+                      >
+                        <span class="text-text">{tr("Label")}</span>
+                        <Badge tone="muted">PDF</Badge>
+                      </Button>
+                      <Show when={openError()}>
+                        <p
+                          class="text-[12px] text-danger"
+                          data-testid="boxtal-tab-carrier-document-error"
+                        >
+                          {openError()}
+                        </p>
+                      </Show>
+                    </div>
+                  </div>
+                </Show>
+
+                <Show when={!s().carrier_backend && s().documents.length > 0}>
                   <div class="border-t border-border-subtle pt-3">
                     <div class="mb-2 text-[10.5px] font-medium uppercase tracking-wider text-text-tertiary">
                       Documents

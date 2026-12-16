@@ -10,6 +10,7 @@ import { isBoxtalNotReady } from "./backends/boxtal/errors"
 import { backendOf, backendOfOffer, backendsFor, shipmentRefOfDocuments } from "./backends/index"
 import { carrierOrderIdOf } from "./backends/rows"
 import type { CarrierBackend, NormalizedTracking, ShippingDocument } from "./backends/types"
+import { buildCarrierView, type CarrierView } from "./carrier-view"
 import type { BoxtalToolCtx } from "./ctx"
 import { sourceTrackingFromLabel } from "./label-tracking"
 import {
@@ -241,6 +242,9 @@ export interface ShipmentView {
   tracking_note?: string
   /** The backend of a row that is not Boxtal's (the cancel card reads it); absent for Boxtal. */
   carrier_backend?: string
+  /** What a non-Boxtal row's detail shows (pieces, documents, customs, pickup, tracking); absent
+   *  for Boxtal (A46). */
+  carrier?: CarrierView
   /** Present when Boxtal is not connected — see getClientOrError. */
   error?: { code: string; message: string }
 }
@@ -280,11 +284,30 @@ export async function getShipment(ctx: ReadsCtx, input: { id: string }): Promise
       ? { order_status: row.order_status }
       : await backend.getShipment(ctx, { id: orderId })
   let tracking: NormalizedTracking
+  // A non-Boxtal row's detail still shows when its tracking read cannot run: the connection gone
+  // (tracking paused) or the day's carrier allowance used (paused until the next UTC day).
+  const carrierRead: { connectionMissing: boolean; pausedUntil: string | null } = {
+    connectionMissing: false,
+    pausedUntil: null,
+  }
   try {
     tracking = await trackOne(ctx, backend, orderId)
   } catch (err) {
-    // Tracking not ready yet → still return the order view with empty tracking.
-    if (backend.classifyError(err, "track")?.kind !== "not_ready") throw err
+    const c = backend.classifyError(err, "track")
+    if (
+      backend.id !== "boxtal" &&
+      row &&
+      (c?.code.endsWith("_not_connected") || c?.kind === "auth")
+    ) {
+      carrierRead.connectionMissing = true
+    } else if (backend.id !== "boxtal" && row && c?.kind === "quota") {
+      const next = new Date()
+      next.setUTCHours(24, 0, 0, 0)
+      carrierRead.pausedUntil = next.toISOString()
+    } else if (c?.kind !== "not_ready") {
+      // Tracking not ready yet → still return the order view with empty tracking.
+      throw err
+    }
     tracking = { ...EMPTY_TRACKING, events: [] }
   }
   // A tracking read with nothing in it (not scanned yet) never wipes what the row already knows:
@@ -340,6 +363,16 @@ export async function getShipment(ctx: ReadsCtx, input: { id: string }): Promise
     created_at: (row?.created_at as string | null) ?? null,
     ...(trackingNumber ? {} : { tracking_note: TRACKING_NOT_SCANNED_NOTE }),
     ...(backend.id !== "boxtal" ? { carrier_backend: backend.id } : {}),
+    ...(backend.id !== "boxtal" && row
+      ? {
+          carrier: await buildCarrierView(ctx, row, {
+            tracking,
+            connectionMissing: carrierRead.connectionMissing,
+            pausedUntil: carrierRead.pausedUntil,
+            trackingStatus,
+          }),
+        }
+      : {}),
   }
 }
 

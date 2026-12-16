@@ -1,0 +1,318 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+//
+// The DHL shipment detail (S17, S18, S21-S23, charter shipping-dhl-shipment-detail): a DHL row
+// opens the DHL pane, never the Boxtal body; one get_shipment read per open (the tracking call
+// rides in it); no Boxtal-only state; "No DHL scan yet" before the first scan; the paused and
+// connection-missing reasons; void copy honest (no refund); no 1970 or NaN; the action row is
+// the first child of the pane. Dock coverage of the actions is Playwright's (T15). Synthetic data.
+import { cleanup, fireEvent, render, screen } from "@solidjs/testing-library"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+
+const calls = vi.hoisted(() => ({
+  tools: [] as Array<{ name: string; args: unknown }>,
+  view: {} as Record<string, unknown>,
+  status: "IN_TRANSIT" as string | null,
+  documents: { files: [] as Array<{ kind: string; file_id: string }> },
+}))
+
+vi.mock("@liaison/host", () => ({
+  currentPath: () => "/boxtal/shipments",
+  hostLocale: () => "en",
+  fetchBlob: () => Promise.reject(new Error("framed: no fetch")),
+  openFile: () => Promise.resolve(false),
+  app: {
+    trackOpenRecord: () => {},
+    opensFiles: () => true,
+    openFile: () => Promise.resolve(true),
+    invokeTool: (name: string, args: unknown) => {
+      calls.tools.push({ name, args })
+      if (name === "get_shipment") {
+        return Promise.resolve({
+          id: "row-1",
+          order_status: "CONFIRMED",
+          tracking_status: calls.status,
+          carrier: calls.view,
+        })
+      }
+      if (name === "search") {
+        return Promise.resolve({ results: [{ ...DHL_HIT }], nextCursor: null, total: 1 })
+      }
+      if (name === "get_documents") return Promise.resolve({ documents: [], ...calls.documents })
+      if (name === "cancel_shipment" || name === "claim_open") {
+        return Promise.resolve({ status: "pending_approval" })
+      }
+      return Promise.reject(new Error(`no ${name}`))
+    },
+  },
+}))
+
+const DHL_HIT = {
+  id: "row-1",
+  title: "Acme Corp",
+  attributes: {
+    recipient: "Acme Corp",
+    order_status: "CONFIRMED",
+    tracking_status: "IN_TRANSIT",
+    tracking_number: "1103733901",
+    carrier: "DHL Express",
+    declared_value: 500,
+    currency: "EUR",
+    documents: [],
+    carrier_backend: "dhl_express",
+  },
+}
+
+const flush = async (n = 6) => {
+  for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 0))
+}
+
+const AWB = "1103733901"
+
+const BASE_VIEW = {
+  seller: "dhl_express",
+  service: "Express Worldwide",
+  awb: AWB,
+  tracking_url: `https://www.dhl.com/global-en/home/tracking/tracking-express.html?tracking-id=${AWB}`,
+  pieces: [
+    { id: "JD014600003828296413", dims: { length: 30, width: 20, height: 10 }, weight: 1.2 },
+  ],
+  documents: [{ kind: "label", file_id: "file-l1" }],
+  customs: { electronic: true },
+  terms: { incoterm: "DDP", insured_value: { value: 500, currency: "EUR" } },
+  pickup: { state: "booked", date: "2026-12-16", dcn: "PRG201220123456" },
+  warnings: ["Remote area surcharge"],
+  last_checked_at: "2026-12-16T08:00:00.000Z",
+  next_check_at: "2026-12-16T10:00:00.000Z",
+  label_void: false,
+  label_missing_reason: null,
+  waybill_missing: false,
+  connection_missing: false,
+  tracking_paused_until: null,
+  events: [
+    { status: "IN_TRANSIT", at: "2026-12-16T06:30:00+01:00", label: "Arrived at DHL facility" },
+    { status: "SHIPPED", at: "2026-12-15T10:00:00+01:00", label: "Shipment picked up" },
+  ],
+}
+
+const DHL_ROW = {
+  id: "row-1",
+  title: "Acme Corp",
+  attributes: {
+    order_status: "CONFIRMED",
+    tracking_status: "IN_TRANSIT",
+    carrier: "DHL Express",
+    declared_value: 500,
+    currency: "EUR",
+    document_ref: "doc-1",
+    document_number: "F-2026-0042",
+    tracking_number: AWB,
+    carrier_backend: "dhl_express",
+  },
+}
+
+async function mount() {
+  const { ShipmentDetailPanel } = await import("./Shipments")
+  render(() => <ShipmentDetailPanel shipment={DHL_ROW} />)
+  await flush()
+}
+
+const pane = () => screen.getByTestId("boxtal-dhl-detail")
+const reads = () => calls.tools.filter((c) => c.name === "get_shipment")
+
+beforeEach(() => {
+  calls.view = { ...BASE_VIEW }
+  calls.status = "IN_TRANSIT"
+  calls.documents = { files: [] }
+})
+afterEach(() => {
+  cleanup()
+  calls.tools.length = 0
+})
+
+describe("DhlShipmentDetail", () => {
+  it("a DHL row opens the DHL pane, not the Boxtal body", async () => {
+    await mount()
+    expect(pane()).toBeTruthy()
+    expect(screen.queryByTestId("boxtal-shipment-detail")).toBeNull()
+    expect(screen.getByTestId("boxtal-dhl-mark").textContent).toBe("DHL Express")
+    expect(screen.getByTestId("boxtal-dhl-seller").textContent).toBe("direct")
+    expect(screen.getByTestId("boxtal-dhl-service").textContent).toBe("Express Worldwide")
+    expect(screen.getByTestId("boxtal-dhl-awb").textContent).toBe(AWB)
+  })
+
+  it("no Boxtal-only state, no account number, no refund", async () => {
+    await mount()
+    const text = pane().textContent ?? ""
+    for (const banned of [
+      "Label on its way",
+      "Label generating",
+      "Check documents",
+      "Boxtal",
+      "Content category",
+      "Cancelled at DHL",
+    ]) {
+      expect(text).not.toContain(banned)
+    }
+    expect(text.toLowerCase()).not.toContain("refund")
+    expect(text).not.toContain("123456789")
+  })
+
+  it("one get_shipment read per open, none on re-render, no separate track call", async () => {
+    await mount()
+    expect(reads()).toEqual([{ name: "get_shipment", args: { id: "row-1" } }])
+    fireEvent.click(screen.getByTestId("boxtal-dhl-claim"))
+    fireEvent.click(screen.getByTestId("boxtal-dhl-claim"))
+    await flush()
+    expect(reads()).toHaveLength(1)
+    expect(calls.tools.some((c) => c.name === "track")).toBe(false)
+  })
+
+  it("the action row is the first child of the pane", async () => {
+    await mount()
+    expect(pane().firstElementChild?.getAttribute("data-testid")).toBe("boxtal-dhl-actions")
+    expect(screen.getByTestId("boxtal-dhl-cancel").textContent).toBe("Void label")
+  })
+
+  it("timeline newest first, last and next check stated", async () => {
+    await mount()
+    expect(screen.getByTestId("boxtal-dhl-event-0").textContent).toContain(
+      "Arrived at DHL facility",
+    )
+    expect(screen.getByTestId("boxtal-dhl-event-1").textContent).toContain("Shipment picked up")
+    expect(screen.getByTestId("boxtal-dhl-checked").textContent).toMatch(
+      /^Last checked .+, next check about .+$/,
+    )
+  })
+
+  it("no events -> No DHL scan yet", async () => {
+    calls.view = { ...BASE_VIEW, events: [] }
+    await mount()
+    expect(screen.getByTestId("boxtal-dhl-no-scan").textContent).toBe("No DHL scan yet")
+  })
+
+  it("the daily allowance used -> tracking paused until 00:00 UTC", async () => {
+    calls.view = { ...BASE_VIEW, events: [], tracking_paused_until: "2026-12-17T00:00:00.000Z" }
+    await mount()
+    expect(screen.getByTestId("boxtal-dhl-paused").textContent).toBe(
+      "Tracking paused until 00:00 UTC (daily DHL allowance used)",
+    )
+  })
+
+  it("the DHL connection gone -> tracking paused, said so", async () => {
+    calls.view = { ...BASE_VIEW, events: [], connection_missing: true }
+    await mount()
+    expect(screen.getByTestId("boxtal-dhl-connection-missing").textContent).toBe(
+      "DHL connection missing: tracking paused",
+    )
+  })
+
+  it("customs, DDP and pickup in words", async () => {
+    await mount()
+    expect(screen.getByTestId("boxtal-dhl-customs").textContent).toContain(
+      "Sent electronically (Paperless Trade)",
+    )
+    expect(screen.getByTestId("boxtal-dhl-incoterm").textContent).toContain(
+      "Duties billed to your DHL account",
+    )
+    expect(screen.getByTestId("boxtal-dhl-insurance").textContent).toContain("Insured for")
+    expect(screen.getByTestId("boxtal-dhl-pickup").textContent).toContain("(ref PRG201220123456)")
+  })
+
+  it("Paperless Trade refused -> paper copies with the reason", async () => {
+    calls.view = {
+      ...BASE_VIEW,
+      customs: {
+        electronic: false,
+        paper_copies: 3,
+        reason: "DHL did not take the invoice electronically on this lane",
+      },
+    }
+    await mount()
+    const line = screen.getByTestId("boxtal-dhl-customs").textContent ?? ""
+    expect(line).toContain("Paper copies required: 3 in the print pack")
+    expect(line).toContain("DHL did not take the invoice electronically on this lane")
+  })
+
+  it("voided -> the honest copy, no refund, no void action", async () => {
+    calls.view = { ...BASE_VIEW, label_void: true }
+    calls.status = "CANCELLED"
+    await mount()
+    const notice = screen.getByTestId("boxtal-dhl-void").textContent ?? ""
+    expect(notice).toBe(
+      "Voided in Liaison. Destroy the printed label. DHL bills per your contract for labels that were not used.",
+    )
+    expect((pane().textContent ?? "").toLowerCase()).not.toContain("refund")
+    expect(screen.queryByTestId("boxtal-dhl-cancel")).toBeNull()
+  })
+
+  it("Void label asks first, then sends cancel_shipment and says it waits for approval", async () => {
+    await mount()
+    fireEvent.click(screen.getByTestId("boxtal-dhl-cancel"))
+    await flush()
+    expect(calls.tools.some((c) => c.name === "cancel_shipment")).toBe(false)
+    fireEvent.click(screen.getByTestId("confirm-dialog-confirm-btn"))
+    await flush()
+    expect(calls.tools.find((c) => c.name === "cancel_shipment")?.args).toEqual({ id: "row-1" })
+    expect(screen.getByTestId("boxtal-dhl-note").textContent).toContain("Sent for approval")
+  })
+
+  it("no label from DHL -> void and re-create", async () => {
+    calls.view = { ...BASE_VIEW, documents: [] }
+    await mount()
+    expect(screen.getByTestId("boxtal-dhl-no-label").textContent).toBe(
+      "DHL returned no label: void and re-create",
+    )
+  })
+
+  it("Re-fetch waybill only when it is missing; it calls get_documents then reads again", async () => {
+    await mount()
+    expect(screen.queryByTestId("boxtal-dhl-refetch-waybill")).toBeNull()
+    cleanup()
+    calls.tools.length = 0
+    calls.view = { ...BASE_VIEW, waybill_missing: true }
+    calls.documents = { files: [{ kind: "waybill", file_id: "file-w1" }] }
+    await mount()
+    fireEvent.click(screen.getByTestId("boxtal-dhl-refetch-waybill"))
+    await flush()
+    expect(calls.tools.find((c) => c.name === "get_documents")?.args).toEqual({ id: "row-1" })
+    expect(reads()).toHaveLength(2)
+  })
+
+  it("Copy confirms with Copied; the tracking link opens a new tab", async () => {
+    const writeText = vi.fn(() => Promise.resolve())
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
+    await mount()
+    fireEvent.click(screen.getByTestId("boxtal-dhl-awb-copy"))
+    await flush()
+    expect(writeText).toHaveBeenCalledWith(AWB)
+    expect(screen.getByTestId("boxtal-dhl-awb-copy").textContent).toBe("Copied")
+    const link = screen.getByTestId("boxtal-dhl-tracking-link")
+    expect(link.getAttribute("target")).toBe("_blank")
+    expect(link.getAttribute("rel")).toContain("noopener")
+  })
+
+  it("no 1970, no NaN, no Invalid Date for missing or bad times", async () => {
+    calls.view = {
+      ...BASE_VIEW,
+      last_checked_at: "not a date",
+      next_check_at: null,
+      events: [{ status: "IN_TRANSIT", at: null, label: "Scan" }],
+      pickup: { state: "booked" },
+    }
+    await mount()
+    const text = pane().textContent ?? ""
+    expect(text).not.toMatch(/1970|NaN|Invalid/)
+  })
+
+  it("the invoicing tab opens a DHL label by its stored file, never import_label_document", async () => {
+    calls.documents = { files: [{ kind: "label", file_id: "file-l1" }] }
+    const { BoxtalShipmentTab } = await import("./BoxtalShipmentTab")
+    render(() => <BoxtalShipmentTab entityId="doc-1" />)
+    await flush()
+    fireEvent.click(screen.getByTestId("boxtal-tab-carrier-label"))
+    await flush()
+    expect(calls.tools.find((c) => c.name === "get_documents")?.args).toEqual({ id: "row-1" })
+    expect(calls.tools.some((c) => c.name === "import_label_document")).toBe(false)
+    expect(screen.queryByTestId("boxtal-tab-carrier-document-error")).toBeNull()
+  })
+})

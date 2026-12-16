@@ -10,6 +10,7 @@
 import { CardTable, type CardTableColumn, createMediaMatch } from "@liaison/app-ui/card-table"
 import { app, currentPath } from "@liaison/host"
 import { type Component, createMemo, createResource, createSignal, For, Show } from "solid-js"
+import { DhlShipmentDetail } from "./DhlShipmentDetail"
 import { createDebouncedSearch } from "./debounced-search"
 import { loadFileInto, openPreparingTab } from "./file-open"
 import {
@@ -47,6 +48,8 @@ interface ShipmentAttributes {
   document_number?: string | null
   tracking_number?: string | null
   tracking_events?: TrackingEvent[] | null
+  /** The seller of a row that is not Boxtal's ("dhl_express"); absent for Boxtal (A46). */
+  carrier_backend?: string
 }
 
 export interface ShipmentRow {
@@ -507,7 +510,14 @@ export const ShipmentDetailPanel: Component<{ shipment?: ShipmentRow | null; id?
         </Show>
       }
     >
-      {(shipment) => <ShipmentDetailBody shipment={shipment} />}
+      {(shipment) => (
+        <Show
+          when={shipment.attributes.carrier_backend}
+          fallback={<ShipmentDetailBody shipment={shipment} />}
+        >
+          <DhlShipmentDetail shipment={shipment} />
+        </Show>
+      )}
     </Show>
   )
 }
