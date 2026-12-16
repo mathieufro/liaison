@@ -2824,6 +2824,8 @@ export function createRequestOf(
     offer_code: extras.offerCode,
     from: input.is_return ? counterpartyAddress : orgAddress,
     to: input.is_return ? orgAddress : counterpartyAddress,
+    // Set here, not after the reservation: the backend preflight reads it (S24 Import Express).
+    is_return: input.is_return === true,
     parcels: draft.parcels.map((p) => ({
       weight: p.weight,
       length: p.length,
@@ -3290,7 +3292,6 @@ export async function createShipment(
       resolvedExternalId ?? draft.document_ref,
       reserve.id,
     )
-    createRequest.is_return = input.is_return === true
     createRequest.source_platform = sourcePlatformOf(draft)
     createRequest.insured = typeof input.insured === "boolean" ? input.insured : null
     if (selectedOffer) createRequest.offer = selectedOffer

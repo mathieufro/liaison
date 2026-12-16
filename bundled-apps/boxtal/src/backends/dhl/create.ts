@@ -114,7 +114,8 @@ export function createBody(
     : { value: round3(req.declared.total), currency: req.declared.currency }
   const terms = termsOf(req, declared, opts)
   const localProductCode = req.offer?.local_offer_code
-  const pickup = req.pickup
+  // A return is collected from the customer, never by the org's pickup (S24, T12).
+  const pickup = req.is_return === true ? undefined : req.pickup
   return {
     plannedShippingDateAndTime: planned,
     pickup: pickup?.requested

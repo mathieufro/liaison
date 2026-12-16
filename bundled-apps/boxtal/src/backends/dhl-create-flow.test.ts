@@ -171,13 +171,15 @@ describe("create_shipment on a DHL offer (S17)", () => {
     await createShipment(h.ctx, DHL_INPUT)
     const row = shipmentRow(h.db)
     expect(row?.link_state).toBe("create_uncertain")
-    // An order-named reservation from an hour ago (the probe by reference itself is T14).
+    // An order-named reservation from an hour ago, probed by its unique reference (A33, T14).
     await h.db.update("shipment", String(row?.id), {
       external_id: "doc-1",
       created_at: new Date(Date.now() - 3_600_000).toISOString(),
     })
     await reconcileTracking(h.ctx, { orphanStaleMs: 60_000 })
-    expect(probed).toEqual(["dhl:findByExternalRef:doc-1"])
+    expect(probed).toEqual([
+      `dhl:findByExternalRef:${carrierReferenceOf("doc-1", String(row?.id))}`,
+    ])
   })
 
   it("Boxtal control: its reservation and finalize write no new key (A6)", async () => {

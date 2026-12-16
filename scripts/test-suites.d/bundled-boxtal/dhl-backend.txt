@@ -44,3 +44,7 @@ src/backends/dhl-row-routing.test.ts
 src/backends/dhl/tracking.test.ts
 # DHL poll through reconcile: 1 h/3 h cadence, quota stop, orphan settled by reference or stash, ambiguity never adopted, stash drain (pure).
 src/backends/dhl-poll-flow.test.ts
+# DHL returns: Import Express refusal before any call, `return` declared, our account, no pickup, INV/PNV (pure).
+src/backends/dhl/returns.test.ts
+# A DHL return through create_shipment and its stage preflight: bought from DHL, refused without Import Express (pure).
+src/backends/dhl-returns-flow.test.ts

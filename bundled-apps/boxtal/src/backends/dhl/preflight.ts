@@ -4,11 +4,19 @@
 // before anything is reserved or sent, each refusal naming the party and the field. Also the
 // declared value 0 (edge 16), a customs line without HS code or origin (edge 15), a sender
 // country without a time-zone rule (no planned shipping time), and more parcels than one DHL
-// answer can carry under the host's 1 MB response cap (A32).
+// answer can carry under the host's 1 MB response cap (A32). A return from outside the sender
+// country needs Import Express on the account (S24, A34: read from the DHL settings).
 
-import type { CarrierAddress, CreateRequest, NeutralCarrierError, Result } from "../types"
+import type {
+  CarrierAddress,
+  CarrierCtx,
+  CreateRequest,
+  NeutralCarrierError,
+  Result,
+} from "../types"
 import { addressLinesOf, companyNameOf, DHL_ADDRESS_LINE_MAX, fullNameOf } from "./address"
 import { missingShipperEori, SHIPPER_EORI_MESSAGE } from "./customs"
+import { readDhlImportExpressEnabled } from "./settings"
 import { hasTimeZoneRule } from "./time"
 
 /**
@@ -188,4 +196,34 @@ export function dhlPreflight(req: CreateRequest): Result<void, NeutralCarrierErr
     }
   }
   return { ok: true, value: undefined }
+}
+
+/**
+ * The refusal of a return that starts outside our country (the org receives it, so `to` is the
+ * sender settings address) while the account has no Import Express (S24). Null otherwise.
+ */
+export async function importExpressRefusal(
+  ctx: CarrierCtx,
+  req: CreateRequest,
+): Promise<NeutralCarrierError | null> {
+  if (req.is_return !== true) return null
+  const origin = req.from.location.countryIsoCode.toUpperCase()
+  const ours = req.to.location.countryIsoCode.toUpperCase()
+  if (origin === ours) return null
+  if (await readDhlImportExpressEnabled(ctx)) return null
+  return {
+    kind: "validation",
+    code: "dhl_return_needs_import_express",
+    message: `DHL Express: this return starts outside ${ours}; it needs Import Express on your DHL account (ask DHL, then enable it in Shipping settings)`,
+  }
+}
+
+/** The backend preflight: the setting-driven return check, then the request checks. */
+export async function dhlCreatePreflight(
+  ctx: CarrierCtx,
+  req: CreateRequest,
+): Promise<Result<void, NeutralCarrierError>> {
+  const refusal = await importExpressRefusal(ctx, req)
+  if (refusal) return { ok: false, error: refusal }
+  return dhlPreflight(req)
 }
