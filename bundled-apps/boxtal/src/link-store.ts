@@ -260,6 +260,8 @@ export interface CarrierDetails {
   missing_documents_fetched?: boolean
   warnings?: string[]
   pickup_id?: string | null
+  /** The pickup's dispatch number when this create booked it, recorded with the AWB (B3 M1). */
+  pickup_dcn?: string | null
   plt?: { requested: boolean; accepted: boolean } | null
   label_void?: boolean
   label_missing_reason?: string | null
@@ -427,6 +429,8 @@ export function carrierDetailsOf(row: { carrier_details?: unknown }): CarrierDet
   if (warnings) out.warnings = warnings
   const pickup = optString(get("pickup_id"))
   if (pickup !== undefined) out.pickup_id = pickup
+  const dcn = optString(get("pickup_dcn"))
+  if (dcn !== undefined) out.pickup_dcn = dcn
   if (get("label_void") === true) out.label_void = true
   const reason = optString(get("label_missing_reason"))
   if (reason !== undefined) out.label_missing_reason = reason

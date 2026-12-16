@@ -181,6 +181,23 @@ describe("export declaration (S18, S27)", () => {
     ])
   })
 
+  it("B3 L3: the buyer's VAT issuer is its prefix, not the ship-to country; XI is GB", () => {
+    const de = createBody(
+      request({ to: to("US"), registration: { ...REGISTRATION, receiver_vat: "DE123456789" } }),
+      OPTS,
+    )
+    expect(de.customerDetails.receiverDetails.registrationNumbers).toEqual([
+      { typeCode: "VAT", number: "DE123456789", issuerCountryCode: "DE" },
+    ])
+    const xi = createBody(
+      request({ to: to("US"), registration: { ...REGISTRATION, receiver_vat: "XI123456789" } }),
+      OPTS,
+    )
+    expect(xi.customerDetails.receiverDetails.registrationNumbers).toEqual([
+      { typeCode: "VAT", number: "XI123456789", issuerCountryCode: "GB" },
+    ])
+  })
+
   it("a return puts the org's numbers on the org's side (the receiver)", () => {
     const req = request()
     const numbers = registrationNumbersOf({ ...req, from: req.to, to: req.from, is_return: true })

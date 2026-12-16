@@ -89,6 +89,8 @@ describe("DHL customs in the invoice currency (S18, S27, A11)", () => {
     const body = bodyOf(h)
     expect(get(body, "content", "declaredValueCurrency")).toBe("USD")
     expect(get(body, "content", "declaredValue")).toBe(100)
+    // B3 L5: the row keeps what DHL was declared, not an EUR sum.
+    expect(shipmentRow(h.db)).toMatchObject({ currency: "USD", declared_total: 100 })
     const decl = get(body, "content", "exportDeclaration")
     expect(get(decl, "invoice")).toEqual({ number: "INV-2026-0042", date: "2026-12-10" })
     const lines = get(decl, "lineItems")
@@ -161,6 +163,8 @@ describe("EORI guard (A15)", () => {
     const h = dhlHarness({ eori: null })
     const res = await createShipmentPreflight(h.ctx, DHL_INPUT)
     expect("error" in res ? res.error.code : null).toBe("shipper_eori_required")
+    // B3 L6: the prep row's line names the setting from stage too.
+    expect(h.db.__all("prep_quote")[0]?.quote_error).toBe("error" in res ? res.error.message : "")
   })
 
   const DE_INVOICE: Invoice = { ...INVOICE, counterparty_country: "DE" }

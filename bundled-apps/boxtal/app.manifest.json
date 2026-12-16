@@ -1196,9 +1196,10 @@
         "dispatch_confirmation_number": "string?",
         "status": {
           "type": "string",
-          "enum": ["requesting", "requested", "cancelled", "failed"]
+          "enum": ["requesting", "requested", "cancelling", "cancelled", "failed"]
         },
         "shipment_ids": "json?",
+        "released_ids": "json?",
         "close_time": "string?"
       },
       "constraints": {

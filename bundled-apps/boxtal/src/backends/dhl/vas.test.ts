@@ -101,6 +101,20 @@ describe("DDP per destination (S19)", () => {
     ])
   })
 
+  it("B3 L2: a listed destination on a lane without customs (FR->DE) stays DAP", () => {
+    const req = request({
+      to: {
+        ...request().to,
+        location: { city: "Berlin", street: "1 Str", postalCode: "10115", countryIsoCode: "DE" },
+      },
+      customs: { ...request().customs, attach: false },
+    })
+    const b = body(req, ["DE", "FR"])
+    expect(b.content.incoterm).toBe("DAP")
+    expect(vas(b)).not.toContain("DD")
+    expect(b.accounts).toEqual([{ typeCode: "shipper", number: "123456789" }])
+  })
+
   it("any other destination: DAP, no DD, no duties account", () => {
     const b = body(request(), ["US"])
     expect(b.content.incoterm).toBe("DAP")

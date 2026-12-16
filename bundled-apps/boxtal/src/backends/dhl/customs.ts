@@ -95,6 +95,8 @@ export function exportDeclarationOf(
 function issuerOf(num: string, fallback: string): string {
   const prefix = /^([A-Z]{2})/.exec(num.toUpperCase())?.[1]
   if (prefix === "EL") return "GR"
+  // Northern Ireland's XI numbers are issued by the UK (the issuer is a country, ISO 3166).
+  if (prefix === "XI") return "GB"
   return prefix ?? fallback.toUpperCase()
 }
 
@@ -124,7 +126,8 @@ export function registrationNumbersOf(req: CreateRequest): {
     theirs.push({
       typeCode: "VAT",
       number: buyerVat,
-      issuerCountryCode: counterparty.location.countryIsoCode.toUpperCase(),
+      // The number's own issuer (its prefix), the ship-to country only when it has none (B3 L3).
+      issuerCountryCode: issuerOf(buyerVat, counterparty.location.countryIsoCode),
     })
   }
   return isReturn ? { shipper: theirs, receiver: ours } : { shipper: ours, receiver: theirs }

@@ -3232,8 +3232,16 @@ export async function createShipment(
     offer_code: offerCode,
     recipient_summary: draft.recipient,
     route_summary: draft.route,
-    currency: draft.customsArticles[0]?.unitValue.currency ?? "EUR",
-    declared_total: draft.customsArticles.reduce((s, a) => s + a.quantity * a.unitValue.value, 0),
+    // Another backend declared in the invoice currency: the row keeps what was declared (B3 L5).
+    ...(backend.id !== "boxtal"
+      ? { currency: createRequest.declared.currency, declared_total: createRequest.declared.total }
+      : {
+          currency: draft.customsArticles[0]?.unitValue.currency ?? "EUR",
+          declared_total: draft.customsArticles.reduce(
+            (s, a) => s + a.quantity * a.unitValue.value,
+            0,
+          ),
+        }),
     kind: input.is_return ? "return" : "outbound",
     return_reason: input.is_return ? (input.return_reason ?? null) : null,
     created_by: input.is_return ? (input.created_by ?? "agent") : null,
@@ -3255,7 +3263,8 @@ export async function createShipment(
   const synchronous = !backend.capabilities.asyncLabel
   let pickupSlot: PickupSlot | null = null
   if (synchronous) {
-    const grant = syncCreateGrantMs(startedAtMs, createClock())
+    const grantedAtMs = createClock()
+    const grant = syncCreateGrantMs(startedAtMs, grantedAtMs)
     if (grant === null) {
       await releaseReservation(ctx, reserve.id)
       return {
@@ -3298,6 +3307,8 @@ export async function createShipment(
         })
       }
     }
+    // The pickup planning spent part of the grant: the POST gets only what is left (B3 L1).
+    createRequest.deadline_ms = Math.max(0, grant - (createClock() - grantedAtMs))
   }
 
   let order: CreateOutcome
@@ -3694,6 +3705,11 @@ async function completeSynchronousCreate(
     requested_documents: order.requested_documents ?? [],
     warnings: order.warnings ?? [],
     pickup_id: c.pickupSlot?.rowId ?? null,
+    // The booking's number lives on the shipment from step 1: a run killed before the pickup row
+    // is settled leaves it to the 15-minute rule, which settles from here (B3 M1).
+    ...(c.pickupSlot?.plan.requested && order.pickup?.dispatch_confirmation_number
+      ? { pickup_dcn: order.pickup.dispatch_confirmation_number }
+      : {}),
     plt: order.paperless_trade ?? null,
     reference: c.createRequest.carrier_reference ?? null,
     planned_shipping_date: new Date(createClock()).toISOString().slice(0, 10),
@@ -3723,6 +3739,18 @@ async function completeSynchronousCreate(
       carrier_details: details,
     }),
   )
+  // The pickup row settles right after the AWB, before any step that may stall (B3 M1).
+  if (c.pickupSlot) {
+    await settlePickupSafely(
+      ctx,
+      c.pickupSlot,
+      {
+        kind: "created",
+        dispatch_confirmation_number: order.pickup?.dispatch_confirmation_number ?? null,
+      },
+      rowId,
+    )
+  }
   // 2. The bytes, committed at once.
   let stashed =
     docs.length === 0
@@ -3847,17 +3875,6 @@ async function completeSynchronousCreate(
       },
     }),
   )
-  if (c.pickupSlot) {
-    await settlePickupSafely(
-      ctx,
-      c.pickupSlot,
-      {
-        kind: "created",
-        dispatch_confirmation_number: order.pickup?.dispatch_confirmation_number ?? null,
-      },
-      rowId,
-    )
-  }
   await bestEffort("draft override", () => clearDraftOverride(ctx, draft.document_ref))
   if (!input.is_return) {
     await bestEffort("order documents", () => generateOrderDocuments(ctx, [draft.document_ref]))
@@ -4517,6 +4534,16 @@ export async function createShipmentPreflight(
       }
       if (chosenBackend?.ok && chosenBackend.value.preflight) {
         const refused = await stageBackendPreflight(ctx, draft, input, chosenBackend.value)
+        if (refused?.code === "shipper_eori_required") {
+          // A15: the prep row's actionable line names the missing setting at stage too (B3 L6).
+          try {
+            await recordAddressRefusal(ctx, draft.document_ref, refused.message)
+          } catch (err) {
+            ctx.logger?.warn?.("create_shipment: refusal not recorded on the prep row", {
+              reason: err instanceof Error ? err.message : String(err),
+            })
+          }
+        }
         if (refused) return { error: refused }
       }
     }

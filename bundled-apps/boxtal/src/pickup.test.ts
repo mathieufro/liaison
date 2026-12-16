@@ -20,7 +20,7 @@ import {
 } from "./backends/dhl-create-test-kit"
 import { BackendsTestAccess } from "./backends/index"
 import type { HostFetch } from "./backends/types"
-import { PICKUP_ENTITY, releasePickupFor } from "./pickup"
+import { liveShipmentIds, PICKUP_ENTITY, planPickup, releasePickupFor } from "./pickup"
 import { CreateBudgetTestAccess, createShipment } from "./shipment"
 
 afterEach(() => {
@@ -57,6 +57,12 @@ function harness(opts: HarnessOptions = {}) {
 function pickupOf(raw: string | undefined): unknown {
   const body: unknown = JSON.parse(raw ?? "{}")
   return typeof body === "object" && body !== null && "pickup" in body ? body.pickup : undefined
+}
+
+/** The shipments still on a pickup row (linked, not released). */
+function liveOf(row: Record<string, unknown> | undefined): string[] {
+  const ids = (k: string) => (Array.isArray(row?.[k]) ? row[k].map(String) : [])
+  return liveShipmentIds({ shipment_ids: ids("shipment_ids"), released_ids: ids("released_ids") })
 }
 
 function pickups(h: ReturnType<typeof dhlHarness>): Array<Record<string, unknown>> {
@@ -192,7 +198,7 @@ describe("a booking that does not hold (A35, edge 11)", () => {
     await createShipment(h.ctx, DHL_INPUT)
     expect(pickups(h)).toHaveLength(1)
     expect(pickups(h)[0]?.status).toBe("failed")
-    expect(pickups(h)[0]?.shipment_ids).toEqual(["loser"])
+    expect(liveOf(pickups(h)[0])).toEqual(["loser"])
     expect(pickupEvents(h)).toHaveLength(1)
     await createShipment(h.ctx, SECOND)
     expect(pickupOf(h.calls.shipments[1]?.body)).toEqual({ isRequested: true, closeTime: "18:00" })
@@ -307,10 +313,8 @@ describe("voiding releases the pickup (edge 10)", () => {
     const out = await releasePickupFor(v.ctx, "p1", "s1", "Fabrikam SAS")
     expect(out).toEqual({ cancelled: false })
     expect(v.deletes).toHaveLength(0)
-    expect(v.db.__all(PICKUP_ENTITY)[0]).toMatchObject({
-      status: "requested",
-      shipment_ids: ["s2"],
-    })
+    expect(v.db.__all(PICKUP_ENTITY)[0]?.status).toBe("requested")
+    expect(liveOf(v.db.__all(PICKUP_ENTITY)[0])).toEqual(["s2"])
   })
 
   it("void both: exactly one DELETE with the requestor and reason, row cancelled", async () => {
@@ -335,5 +339,235 @@ describe("voiding releases the pickup (edge 10)", () => {
     const out = await releasePickupFor(v.ctx, "p1", "s2", "Fabrikam SAS")
     expect(out).toEqual({ cancelled: false })
     expect(v.db.__all(PICKUP_ENTITY)[0]?.status).toBe("requested")
+  })
+})
+
+/** The status a batch op writes, when it writes one. */
+function movedTo(op: unknown): unknown {
+  if (typeof op !== "object" || op === null || !("data" in op)) return undefined
+  const data = op.data
+  return typeof data === "object" && data !== null && "status" in data ? data.status : undefined
+}
+
+/** Run `hook` once, just before (or after) the first batch whose op 0 moves a pickup to `status`. */
+function onPickupMove(
+  db: ReturnType<typeof dhlHarness>["db"],
+  status: string,
+  hook: () => Promise<void>,
+  when: "before" | "after" = "before",
+) {
+  const batch = db.batch.bind(db)
+  let done = false
+  db.batch = async (spec) => {
+    const op = spec.ops[0]
+    const moves =
+      !done &&
+      op !== undefined &&
+      "updateMany" in op &&
+      op.updateMany === PICKUP_ENTITY &&
+      movedTo(op) === status
+    if (moves && when === "before") {
+      done = true
+      await hook()
+    }
+    const out = await batch(spec)
+    if (moves && when === "after") {
+      done = true
+      await hook()
+    }
+    return out
+  }
+}
+
+describe("B3 M1: the dispatch number survives a run killed before the pickup settles", () => {
+  it("settle lost, 16 minutes later: settled requested from the shipment, the next create links", async () => {
+    const h = harness({
+      shipments: [created({ dispatchConfirmationNumber: DCN }), created()],
+    })
+    // The run dies at the pickup settle: the row stays `requesting`.
+    const batch = h.db.batch.bind(h.db)
+    let killed = false
+    h.db.batch = async (spec) => {
+      const op = spec.ops[0]
+      if (
+        !killed &&
+        op !== undefined &&
+        "updateMany" in op &&
+        op.updateMany === PICKUP_ENTITY &&
+        movedTo(op) === "requested"
+      ) {
+        killed = true
+        throw new Error("run killed")
+      }
+      return batch(spec)
+    }
+    await createShipment(h.ctx, DHL_INPUT)
+    expect(killed).toBe(true)
+    const [row] = pickups(h)
+    expect(row?.status).toBe("requesting")
+    expect(detailsOf(shipmentRow(h.db)).pickup_dcn).toBe(DCN)
+    // 16 minutes later.
+    await h.db.update(PICKUP_ENTITY, String(row?.id), {
+      created_at: new Date(Date.now() - 16 * 60_000).toISOString(),
+    })
+    await createShipment(h.ctx, SECOND)
+    expect(pickupOf(h.calls.shipments[1]?.body)).toEqual({ isRequested: false })
+    expect(pickups(h)).toHaveLength(1)
+    expect(pickups(h)[0]).toMatchObject({ status: "requested", dispatch_confirmation_number: DCN })
+    expect(pickupEvents(h)).toHaveLength(0)
+  })
+})
+
+describe("B3 M2: concurrent links and voids never lose a shipment or a needed pickup", () => {
+  it("a loser links just before the refused winner leaves the day: kept failed, one event", async () => {
+    const h = harness({
+      shipments: [
+        { status: 400, body: JSON.stringify({ status: 400, detail: "998: bad weight" }) },
+      ],
+    })
+    onPickupMove(h.db, "cancelled", async () => {
+      const row = pickups(h)[0]
+      await h.db.batch({
+        ops: [{ update: PICKUP_ENTITY, id: String(row?.id), append: { shipment_ids: ["loser"] } }],
+      })
+    })
+    await createShipment(h.ctx, DHL_INPUT)
+    expect(pickups(h)).toHaveLength(1)
+    expect(pickups(h)[0]?.status).toBe("failed")
+    expect(liveOf(pickups(h)[0])).toEqual(["loser"])
+    expect(pickupEvents(h)).toHaveLength(1)
+  })
+
+  it("a loser planning after the refused winner left the day books its own pickup", async () => {
+    const h = harness({
+      shipments: [
+        { status: 400, body: JSON.stringify({ status: 400, detail: "998: bad weight" }) },
+      ],
+    })
+    const loser: { plan: boolean | null } = { plan: null }
+    onPickupMove(
+      h.db,
+      "cancelled",
+      async () => {
+        const slot = await planPickup(h.ctx, dhlBackend, {
+          senderCountry: "FR",
+          cutoff: null,
+          shipmentId: "loser",
+          portal: "MyDHL+",
+          nowMs: Date.now(),
+        })
+        loser.plan = slot.plan.requested
+      },
+      "after",
+    )
+    await createShipment(h.ctx, DHL_INPUT)
+    expect(loser.plan).toBe(true)
+    const rows = pickups(h)
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ status: "requesting", shipment_ids: ["loser"] })
+  })
+
+  function voidCtx() {
+    BackendsTestAccess.set([dhlBackend])
+    DhlBackendTestAccess.setNow(() => NOW)
+    const deletes: string[] = []
+    const fetch: HostFetch = async (url, o) => {
+      if (o?.method === "DELETE") deletes.push(url)
+      return { status: 200, headers: {}, body: "" }
+    }
+    const { ctx, db } = makeCtx({ fetch })
+    db.__seed(PICKUP_ENTITY, [
+      {
+        id: "p1",
+        backend: "dhl_express",
+        pickup_date: DAY,
+        status: "requested",
+        dispatch_confirmation_number: DCN,
+        shipment_ids: ["s1"],
+        close_time: "18:00",
+      },
+    ])
+    ctx.connections = {
+      dhl_express: {
+        getSettings: async () => ({
+          values: { environment: "test", accountNumber: "123456789" },
+          missing: [] as string[],
+        }),
+      },
+    }
+    return { ctx, db, deletes }
+  }
+
+  it("a create links just before the last void leaves `requested`: no DELETE, the booking kept", async () => {
+    const v = voidCtx()
+    onPickupMove(v.db, "cancelling", async () => {
+      await v.db.batch({
+        ops: [{ update: PICKUP_ENTITY, id: "p1", append: { shipment_ids: ["s3"] } }],
+      })
+    })
+    const out = await releasePickupFor(v.ctx, "p1", "s1", "Fabrikam SAS")
+    expect(out).toEqual({ cancelled: false })
+    expect(v.deletes).toHaveLength(0)
+    expect(v.db.__all(PICKUP_ENTITY)[0]?.status).toBe("requested")
+    expect(liveOf(v.db.__all(PICKUP_ENTITY)[0])).toEqual(["s3"])
+  })
+
+  it("a create that read the booking live links after the last void cancelled it: refused, it books its own", async () => {
+    const v = voidCtx()
+    const batch = v.db.batch.bind(v.db)
+    let voided = false
+    v.db.batch = async (spec) => {
+      const appendsS3 = spec.ops.some(
+        (op) => "append" in op && JSON.stringify(op.append).includes("s3"),
+      )
+      if (appendsS3 && !voided) {
+        voided = true
+        // The void of the last shipment runs to the end between the read and the link.
+        await releasePickupFor(v.ctx, "p1", "s1", "Fabrikam SAS")
+      }
+      return batch(spec)
+    }
+    const slot = await planPickup(v.ctx, dhlBackend, {
+      senderCountry: "FR",
+      cutoff: null,
+      shipmentId: "s3",
+      portal: "MyDHL+",
+      nowMs: Date.now(),
+    })
+    expect(voided).toBe(true)
+    expect(v.deletes).toHaveLength(1)
+    expect(slot.rowId).not.toBe("p1")
+    expect(slot.plan.requested).toBe(true)
+    expect(liveOf(v.db.__all(PICKUP_ENTITY).find((r) => r.id === "p1"))).toEqual([])
+  })
+
+  it("a create linking while the booking is cancelled plans again (its link is refused)", async () => {
+    const v = voidCtx()
+    const seen: { linkedTo: string | null; asked: boolean | null } = {
+      linkedTo: "unset",
+      asked: null,
+    }
+    onPickupMove(
+      v.db,
+      "cancelling",
+      async () => {
+        const slot = await planPickup(v.ctx, dhlBackend, {
+          senderCountry: "FR",
+          cutoff: null,
+          shipmentId: "s3",
+          portal: "MyDHL+",
+          nowMs: Date.now(),
+        })
+        seen.linkedTo = slot.rowId
+        seen.asked = slot.plan.requested
+      },
+      "after",
+    )
+    const out = await releasePickupFor(v.ctx, "p1", "s1", "Fabrikam SAS")
+    expect(out).toEqual({ cancelled: true })
+    expect(v.deletes).toHaveLength(1)
+    expect(seen.linkedTo).not.toBe("p1")
+    expect(seen.asked).toBe(true)
+    expect(liveOf(v.db.__all(PICKUP_ENTITY).find((r) => r.id === "p1"))).toEqual([])
   })
 })

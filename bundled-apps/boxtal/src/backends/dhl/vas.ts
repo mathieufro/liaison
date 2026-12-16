@@ -19,12 +19,13 @@ export interface DhlTerms {
 
 /** The terms of one create: DDP when the destination is a DDP market, cover per the rules. */
 export function termsOf(
-  req: Pick<CreateRequest, "to" | "insured">,
+  req: Pick<CreateRequest, "to" | "insured" | "customs">,
   declared: { value: number; currency: string },
   opts: { ddpMarkets?: readonly string[]; insurance?: DhlInsurance; logger?: CarrierLogger },
 ): DhlTerms {
   const destination = req.to.location.countryIsoCode.trim().toUpperCase()
-  const ddp = (opts.ddpMarkets ?? []).includes(destination)
+  // Duties exist only on a declarable lane: never DDP at home or inside the EU (B3 L2).
+  const ddp = req.customs.attach && (opts.ddpMarkets ?? []).includes(destination)
   const vas: DhlVas[] = ddp ? [{ serviceCode: "DD" }] : []
   if (insured(req.insured ?? null, declared, opts.insurance, opts.logger)) {
     vas.push({ serviceCode: "II", value: declared.value, currency: declared.currency })
