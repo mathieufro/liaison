@@ -18,3 +18,5 @@ src/backends/dhl/rates.test.ts
 src/backends/dhl/preflight.test.ts
 # The DHL preflight through create_shipment and its stage-time twin: refused before anything is written or sent (pure).
 src/backends/dhl-preflight-flow.test.ts
+# DHL create body (document set, label templates, per-reservation reference) and the 201 answer mapping (pure).
+src/backends/dhl/create.test.ts

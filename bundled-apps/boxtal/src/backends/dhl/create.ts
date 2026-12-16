@@ -1,0 +1,270 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+//
+// DHL Express create (`POST /shipments`, MyDHL 3.3.1): the body, and the synchronous answer as a
+// neutral outcome. The document set is decided here and nothing is fetched later inside the
+// create (A31): the label, and the waybill copy only for a customs-declarable shipment (account
+// number hidden); DHL's own invoice and receipt are never asked (ours is uploaded or printed).
+// The reference DHL stores (`customerReferences` CU) is unique per reservation (A33).
+
+import type {
+  CarrierLogger,
+  CreatedDocument,
+  CreatedLabel,
+  CreateOutcome,
+  CreateRequest,
+  ShippingDocumentFormat,
+} from "../types"
+import { type DhlParty, dhlParty } from "./address"
+import { type DhlClient, DhlTransportError } from "./client"
+import { DhlFieldError } from "./local-errors"
+import { contentDescriptionOf } from "./preflight"
+import { plannedShippingDateAndTime } from "./time"
+
+/** Label templates per neutral label format (A6 is close to, not exactly, 10x15: OPEN-6). */
+export const LABEL_TEMPLATES: Readonly<Record<ShippingDocumentFormat, string>> = {
+  PDF_A4: "ECOM26_84_A4_001",
+  PDF_10x15: "ECOM26_A6_002",
+}
+
+type ImageOption =
+  | { typeCode: "label"; templateName: string }
+  | { typeCode: "waybillDoc"; isRequested: boolean; hideAccountNumber: true }
+  | { typeCode: "invoice" | "shipmentReceipt"; isRequested: false }
+
+export interface DhlCreateBody {
+  plannedShippingDateAndTime: string
+  pickup: { isRequested: boolean; closeTime?: string; location?: string }
+  productCode: string
+  localProductCode?: string
+  getRateEstimates: true
+  accounts: Array<{ typeCode: "shipper"; number: string }>
+  valueAddedServices?: Array<{ serviceCode: string; value?: number; currency?: string }>
+  outputImageProperties: {
+    encodingFormat: "pdf"
+    splitTransportAndWaybillDocLabels: true
+    imageOptions: ImageOption[]
+  }
+  customerReferences?: Array<{ typeCode: "CU"; value: string }>
+  customerDetails: { shipperDetails: DhlParty; receiverDetails: DhlParty }
+  content: {
+    packages: Array<{
+      weight: number
+      dimensions: { length: number; width: number; height: number }
+    }>
+    isCustomsDeclarable: boolean
+    declaredValue: number
+    declaredValueCurrency: string
+    description: string
+    incoterm: "DAP"
+    unitOfMeasurement: "metric"
+  }
+}
+
+function round3(n: number): number {
+  return Math.round(n * 1000) / 1000
+}
+
+/** The create body for a request the preflight accepted. */
+export function createBody(
+  req: CreateRequest,
+  opts: { accountNumber: string; nowMs: number },
+): DhlCreateBody {
+  const planned = plannedShippingDateAndTime(opts.nowMs, req.from.location.countryIsoCode, {
+    cutoff: req.offer?.pickup_cutoff ?? null,
+    closeTime: req.pickup?.close_time ?? null,
+  })
+  if (planned === null) {
+    throw new DhlFieldError(
+      "shipper.countryCode",
+      `DHL Express: no planned shipping time can be computed for the sender country ${req.from.location.countryIsoCode}`,
+    )
+  }
+  const declarable = req.customs.attach
+  const localProductCode = req.offer?.local_offer_code
+  const pickup = req.pickup
+  return {
+    plannedShippingDateAndTime: planned,
+    pickup: pickup?.requested
+      ? {
+          isRequested: true,
+          closeTime: pickup.close_time,
+          ...(pickup.location ? { location: pickup.location } : {}),
+        }
+      : { isRequested: false },
+    productCode: req.offer?.offer_code ?? req.offer_code,
+    ...(localProductCode ? { localProductCode } : {}),
+    getRateEstimates: true,
+    accounts: [{ typeCode: "shipper", number: opts.accountNumber }],
+    outputImageProperties: {
+      encodingFormat: "pdf",
+      splitTransportAndWaybillDocLabels: true,
+      imageOptions: [
+        { typeCode: "label", templateName: LABEL_TEMPLATES[req.label_format] },
+        { typeCode: "waybillDoc", isRequested: declarable, hideAccountNumber: true },
+        { typeCode: "invoice", isRequested: false },
+        { typeCode: "shipmentReceipt", isRequested: false },
+      ],
+    },
+    ...(req.carrier_reference
+      ? { customerReferences: [{ typeCode: "CU", value: req.carrier_reference }] }
+      : {}),
+    customerDetails: { shipperDetails: dhlParty(req.from), receiverDetails: dhlParty(req.to) },
+    content: {
+      packages: req.parcels.map((p) => ({
+        weight: Math.max(0.001, round3(p.weight)),
+        dimensions: {
+          length: Math.max(1, round3(p.length)),
+          width: Math.max(1, round3(p.width)),
+          height: Math.max(1, round3(p.height)),
+        },
+      })),
+      isCustomsDeclarable: declarable,
+      declaredValue: round3(req.declared.total),
+      declaredValueCurrency: req.declared.currency,
+      description: contentDescriptionOf(req),
+      incoterm: "DAP",
+      unitOfMeasurement: "metric",
+    },
+  }
+}
+
+// — answer readers —
+
+function rec(v: unknown): Record<string, unknown> | null {
+  return typeof v === "object" && v !== null && !Array.isArray(v) ? { ...v } : null
+}
+
+function arr(v: unknown): unknown[] {
+  return Array.isArray(v) ? v : []
+}
+
+function str(v: unknown): string | null {
+  return typeof v === "string" && v !== "" ? v : null
+}
+
+function mimeOf(imageFormat: string | null): string {
+  switch ((imageFormat ?? "PDF").toUpperCase()) {
+    case "PDF":
+      return "application/pdf"
+    case "PNG":
+      return "image/png"
+    case "JPEG":
+    case "JPG":
+      return "image/jpeg"
+    default:
+      return "application/octet-stream"
+  }
+}
+
+function extOf(mimeType: string): string {
+  if (mimeType === "application/pdf") return "pdf"
+  if (mimeType === "image/png") return "png"
+  if (mimeType === "image/jpeg") return "jpg"
+  return "bin"
+}
+
+/**
+ * The neutral outcome of a 2xx create answer. No AWB in it = the outcome is unknown (a
+ * `DhlTransportError`, classified uncertain: the label may have been bought).
+ */
+export function createOutcomeOf(
+  json: unknown,
+  req: Pick<CreateRequest, "customs" | "pickup">,
+  opts: { accountNumber: string; url: string; logger?: CarrierLogger },
+): CreateOutcome {
+  const body = rec(json)
+  const awb = str(body?.shipmentTrackingNumber)
+  if (!body || awb === null) {
+    throw new DhlTransportError(
+      {
+        what: "POST /shipments",
+        url: opts.url,
+        cause: "answer 2xx without a shipment tracking number",
+      },
+      opts.accountNumber,
+    )
+  }
+  const labels: CreatedLabel[] = []
+  const documents: CreatedDocument[] = []
+  const dropped: string[] = []
+  for (const entry of arr(body.documents)) {
+    const d = rec(entry)
+    const content = str(d?.content)
+    const typeCode = str(d?.typeCode)
+    if (!d || content === null || typeCode === null) continue
+    const mimeType = mimeOf(str(d.imageFormat))
+    if (typeCode === "label") {
+      labels.push({
+        bytesBase64: content,
+        filename: `dhl-label-${awb}-${labels.length + 1}.${extOf(mimeType)}`,
+        mimeType,
+      })
+    } else if (typeCode === "waybillDoc") {
+      documents.push({
+        kind: "waybill",
+        bytesBase64: content,
+        filename: `dhl-waybill-${awb}-${documents.length + 1}.${extOf(mimeType)}`,
+        mimeType,
+      })
+    } else {
+      dropped.push(typeCode)
+    }
+  }
+  if (dropped.length > 0) {
+    opts.logger?.warn?.("dhl create: unrequested documents dropped", { awb, documents: dropped })
+  }
+  let charges: CreateOutcome["charges"] = null
+  for (const c of arr(body.shipmentCharges)) {
+    const r = rec(c)
+    if (r?.currencyType === "BILLC" && typeof r.price === "number" && str(r.priceCurrency)) {
+      charges = { value: r.price, currency: String(r.priceCurrency) }
+    }
+  }
+  const pieceIds = arr(body.packages)
+    .map((p) => str(rec(p)?.trackingNumber))
+    .filter((id): id is string => id !== null)
+  const warnings = arr(body.warnings).filter((w): w is string => typeof w === "string")
+  return {
+    carrier_order_id: awb,
+    order_status: "CONFIRMED",
+    tracking_number: awb,
+    carrier_shipment_ref: null,
+    tracking_status: "ANNOUNCED",
+    label: labels.length > 0 ? labels : null,
+    piece_ids: pieceIds,
+    documents,
+    requested_documents: req.customs.attach ? ["waybill"] : [],
+    warnings,
+    pickup: {
+      requested: req.pickup?.requested ?? false,
+      dispatch_confirmation_number: str(body.dispatchConfirmationNumber),
+    },
+    charges,
+  }
+}
+
+/** Buy one shipment. `dryRun` asks DHL to validate only (live test runs). */
+export async function dhlCreate(
+  client: DhlClient,
+  req: CreateRequest,
+  opts: {
+    accountNumber: string
+    nowMs: number
+    logger?: CarrierLogger
+    dryRun?: boolean
+  },
+): Promise<CreateOutcome> {
+  const body = createBody(req, opts)
+  const res = await client.request({
+    method: "POST",
+    path: "/shipments",
+    ...(opts.dryRun ? { query: { validateDataOnly: true } } : {}),
+    body,
+    ...(req.deadline_ms !== undefined ? { deadline: { atMs: opts.nowMs + req.deadline_ms } } : {}),
+  })
+  return createOutcomeOf(res.json, req, {
+    accountNumber: opts.accountNumber,
+    url: "/shipments",
+    logger: opts.logger,
+  })
+}

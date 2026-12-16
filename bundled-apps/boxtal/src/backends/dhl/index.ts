@@ -14,6 +14,7 @@ import type {
   Result,
 } from "../types"
 import { createDhlClient, type DhlClient, type DhlConnection, readDhlConnection } from "./client"
+import { dhlCreate } from "./create"
 import { classifyDhlError } from "./errors"
 import { DhlNoAccountPriceError } from "./local-errors"
 import { dhlPreflight } from "./preflight"
@@ -190,7 +191,16 @@ export const dhlBackend: CarrierBackend = {
       logger: ctx.logger,
     })
   },
-  create: async () => unsupported("create"),
+  async create(ctx, req) {
+    const { client, connection } = await dhlSession(ctx, {
+      sourcePlatform: req.source_platform ?? null,
+    })
+    return dhlCreate(client, req, {
+      accountNumber: connection.accountNumber,
+      nowMs: clock(),
+      logger: ctx.logger,
+    })
+  },
   getShipment: async () => unsupported("reading a shipment"),
   trackMany: async () => unsupported("tracking"),
   // A8: the label stored at create is the only label source.
