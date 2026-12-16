@@ -28,6 +28,7 @@ export const GLOBAL_TABLES: Record<string, string> = {
   "kernel.app_activation_events": "the instance's record of catalog app version switches",
   "kernel.app_adoptions":
     "the instance's record of the data steps it ran when an in-tree app moved to the catalog",
+  "kernel.app_rename_runs": "the instance's record of the app-id renames it ran",
 }
 
 /**

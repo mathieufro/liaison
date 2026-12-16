@@ -29,6 +29,7 @@ import {
   setDeclaredEmits,
   webhookHandlers,
 } from "~/modules/apps/app-registries"
+import { type AppRename, AppRenamesTestAccess } from "~/modules/apps/app-renames"
 import * as appsInitModule from "~/modules/apps/init"
 import type { AppDescriptor } from "~/modules/apps/runtime"
 import { registerApps } from "~/modules/apps/runtime"
@@ -1018,6 +1019,87 @@ describe("webhook routes", () => {
         const [row] = await inboxRows()
         expect([row?.status, row?.attempts]).toEqual(["done", 2])
       })
+    })
+  })
+
+  // A renamed app's providers keep posting to the old id's path: it is served exactly as the new one.
+  describe("a renamed app's old webhook path", () => {
+    const FROM = "rename-alpha-wh"
+    const TO = "rename-beta-wh"
+    const ENDPOINT = "ping"
+    const toy = (webhookAlias: boolean): AppRename[] => [
+      { from: FROM, to: TO, webhookAlias, toolAliasDays: 60 },
+    ]
+    let replayKey = ""
+
+    beforeEach(async () => {
+      replayKey = `rename-replay-${randomUUID()}`
+      await sql`
+        INSERT INTO kernel.organizations (id, name, slug)
+        VALUES (${TEST_ORG}, 'Webhook Test Org', 'webhook-test-org')
+        ON CONFLICT (id) DO NOTHING`
+      await sql`
+        INSERT INTO kernel.apps (id, org_id, name, version, status, config)
+        VALUES (gen_random_uuid(), ${TEST_ORG}, ${TO}, '1.0.0', 'active',
+          ${JSON.stringify({ webhookVerifyToken: "verify-renamed" })}::jsonb)
+        ON CONFLICT (org_id, name) DO NOTHING`
+      webhookHandlers.set([TEST_ORG, TO, ENDPOINT], {
+        appName: TO,
+        orgId: TEST_ORG,
+        verify: async () => ({ valid: true as const, replayKey }),
+        handler: async () => ({ status: 200, body: JSON.stringify({ pong: true }) }),
+      })
+      trackReplayKey(TEST_ORG, TO, ENDPOINT, replayKey)
+      trackReplayKey(TEST_ORG, FROM, ENDPOINT, replayKey)
+    })
+
+    afterEach(async () => {
+      AppRenamesTestAccess.reset()
+      webhookHandlers.delete([TEST_ORG, TO, ENDPOINT])
+      await sql`DELETE FROM kernel.apps WHERE org_id = ${TEST_ORG} AND name = ${TO}`
+      await sql`DELETE FROM kernel.webhook_inbox WHERE org_id = ${TEST_ORG} AND app_name IN (${TO}, ${FROM})`
+    })
+
+    const post = (appName: string) =>
+      app.request(`/webhooks/${TEST_ORG}/${appName}/${ENDPOINT}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ hello: "renamed" }),
+      })
+
+    it("answers the old path as the new one, and the replay claim is the new id's", async () => {
+      AppRenamesTestAccess.set(toy(true))
+      const viaOld = await post(FROM)
+      expect(viaOld.status).toBe(200)
+      expect(await viaOld.json()).toEqual({ data: { pong: true } })
+      const replayHash = createHash("sha256").update(replayKey).digest("hex")
+      expect(
+        await redis.exists(`${REPLAY_PREFIX}${TEST_ORG}:${TO}:${ENDPOINT}:${replayHash}`),
+      ).toBe(1)
+      expect(
+        await redis.exists(`${REPLAY_PREFIX}${TEST_ORG}:${FROM}:${ENDPOINT}:${replayHash}`),
+      ).toBe(0)
+      // The same delivery through the new path is the duplicate it is.
+      const viaNew = await post(TO)
+      expect(viaNew.status).toBe(200)
+      expect(await viaNew.json()).toEqual({ data: { received: true, duplicate: true } })
+    })
+
+    it("answers the hub.challenge handshake on the old path", async () => {
+      AppRenamesTestAccess.set(toy(true))
+      const res = await app.request(
+        `/webhooks/${TEST_ORG}/${FROM}/${ENDPOINT}?hub.mode=subscribe&hub.verify_token=verify-renamed&hub.challenge=4242`,
+      )
+      expect(res.status).toBe(200)
+      expect(await res.text()).toBe("4242")
+    })
+
+    it("keeps unknown apps, and entries without the webhook alias, at 404", async () => {
+      AppRenamesTestAccess.set(toy(true))
+      expect((await post("nosuchapp")).status).toBe(404)
+      AppRenamesTestAccess.set(toy(false))
+      expect((await post(FROM)).status).toBe(404)
+      expect((await post(TO)).status).toBe(200)
     })
   })
 })

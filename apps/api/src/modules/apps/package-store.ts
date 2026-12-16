@@ -29,6 +29,7 @@ import { withSystemDb } from "~/db/privileged"
 import { appsInstalled } from "~/db/schema/kernel/apps-installed"
 import {
   copyObject,
+  countInstancePrefix,
   deleteInstancePrefix,
   deleteObject,
   getObjectBuffer,
@@ -167,6 +168,11 @@ export async function deleteStoredPackage(name: string, version: string): Promis
   } catch (err) {
     log.warn({ err, app: name, version }, "Deleting a pruned app version's stored package failed")
   }
+}
+
+/** How many stored package objects an app has (an app-id rename reports them). */
+export async function countStoredPackages(name: string): Promise<number> {
+  return countInstancePrefix(appPrefix(name))
 }
 
 /** Delete every stored package of an app (an uninstall). Best effort: logged, never thrown. */

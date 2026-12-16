@@ -19,6 +19,7 @@ import { withSystemDb } from "~/db/privileged"
 import { appsActiveVersion, appsInstalled } from "~/db/schema/kernel/apps-installed"
 import { LIVE_INSTANCE_KEY } from "~/infra/instance-registry"
 import { redis } from "~/lib/redis"
+import { AppRenamesTestAccess } from "~/modules/apps/app-renames"
 import {
   applyUpgrade,
   installAppFromTarball,
@@ -629,5 +630,39 @@ describe("uninstallApp", () => {
     )
     expect(rows).toHaveLength(0)
     expect(existsSync(join(installRoot, "test-installer"))).toBe(false)
+  })
+})
+
+// An id that a registry rename moved away from stays its old app's: a custom app may not take it.
+describe("a name that belonged to a renamed app", () => {
+  const TOY = [{ from: "rename-alpha", to: "rename-beta", webhookAlias: true, toolAliasDays: 60 }]
+  beforeEach(() => AppRenamesTestAccess.set(TOY))
+  afterEach(async () => {
+    AppRenamesTestAccess.reset()
+    await cleanupRows("rename-alpha")
+    await cleanupRows("rename-gamma")
+  })
+
+  it("refuses to install a custom app under the renamed-away id", async () => {
+    await expect(
+      installAppFromTarball({
+        tarballPath: makeTarball("rename-alpha", "1.0.0"),
+        installedBy: ADMIN,
+        grantedScopes: ["rename-alpha:items:read"],
+        requireSignature: false,
+      }),
+    ).rejects.toThrow(
+      "Cannot install 'rename-alpha': that name belonged to an app that was renamed to 'rename-beta'.",
+    )
+  })
+
+  it("lets an id the registry does not name through", async () => {
+    const result = await installAppFromTarball({
+      tarballPath: makeTarball("rename-gamma", "1.0.0"),
+      installedBy: ADMIN,
+      grantedScopes: ["rename-gamma:items:read"],
+      requireSignature: false,
+    })
+    expect(result.name).toBe("rename-gamma")
   })
 })

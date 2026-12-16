@@ -11,6 +11,7 @@ import {
 import { appFrameTemplateShapeOk, env } from "~/lib/env"
 import { hostBindingOf } from "~/lib/org-host"
 import { contentSecurityPolicy } from "~/middleware/security-headers"
+import { AppRenamesTestAccess } from "~/modules/apps/app-renames"
 import { registrableDomain } from "~/modules/demo/demo-email"
 
 const TEMPLATE = "https://{app}--{org}.usercontent.test"
@@ -99,6 +100,18 @@ describe("frame hosts", () => {
     expect([...framedFirstPartyApps()].sort()).toEqual(["boxtal", "shopify"])
     env.LIAISON_APP_FRAME_ORIGIN_TEMPLATE = undefined
     expect(framedFirstPartyApps().size).toBe(0)
+  })
+
+  it("an instance list still naming a renamed app's old id frames the app under its new id", () => {
+    AppRenamesTestAccess.set([
+      { from: "rename-alpha", to: "rename-beta", webhookAlias: true, toolAliasDays: 60 },
+    ])
+    try {
+      env.LIAISON_FRAMED_APPS = "rename-alpha,shopify"
+      expect([...framedFirstPartyApps()].sort()).toEqual(["rename-beta", "shopify"])
+    } finally {
+      AppRenamesTestAccess.reset()
+    }
   })
 })
 

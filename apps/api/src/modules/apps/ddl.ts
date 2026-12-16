@@ -154,6 +154,11 @@ export function partialUniqueIndexName(
     : `uniq_${schemaName}_${tableName}_${columns.map(snake).join("_")}`.slice(0, 63)
 }
 
+/** Deterministic name of a manifest entity's plain index on (org_id, ...columns). */
+export function appIndexName(schemaName: string, tableName: string, columns: string[]): string {
+  return `idx_${schemaName}_${tableName}_${columns.map(snake).join("_")}`.slice(0, 63)
+}
+
 /** Names of every partial-unique index a manifest entity declares. The runtime
  *  treats any live `uniq_<schema>_<table>_…`-prefixed index NOT in this set as
  *  drift from a prior app version and drops it. Array-form uniques become
@@ -257,7 +262,7 @@ export function generateTableDdl(
       const cols = Array.isArray(idx) ? idx : idx.columns
       const where = Array.isArray(idx) ? null : idx.where
       const snakeCols = cols.map(snake)
-      const indexName = `idx_${schemaName}_${tableName}_${snakeCols.join("_")}`.slice(0, 63)
+      const indexName = appIndexName(schemaName, tableName, cols)
       const colList = ["org_id", ...snakeCols.map((c) => quoteIdent(c))].join(", ")
       parts.push(
         `CREATE INDEX IF NOT EXISTS ${quoteIdent(indexName)} ON ${quoteIdent(schemaName)}.${quoteIdent(tableName)} (${colList})${where ? ` WHERE ${validateWhereClause(where)}` : ""}`,
@@ -331,7 +336,7 @@ export function generateAlterTableDdl(
       const cols = Array.isArray(idx) ? idx : idx.columns
       const where = Array.isArray(idx) ? null : idx.where
       const snakeCols = cols.map(snake)
-      const indexName = `idx_${schemaName}_${tableName}_${snakeCols.join("_")}`.slice(0, 63)
+      const indexName = appIndexName(schemaName, tableName, cols)
       const colList = ["org_id", ...snakeCols.map((c) => quoteIdent(c))].join(", ")
       statements.push(
         `CREATE INDEX IF NOT EXISTS ${quoteIdent(indexName)} ON ${quoteIdent(schemaName)}.${quoteIdent(tableName)} (${colList})${where ? ` WHERE ${validateWhereClause(where)}` : ""}`,

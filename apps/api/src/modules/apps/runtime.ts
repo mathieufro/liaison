@@ -87,6 +87,8 @@ import {
   viewRegistry,
   webhookHandlers,
 } from "~/modules/apps/app-registries"
+import { AppRenamePendingError, renamePendingFor } from "~/modules/apps/app-rename-gate"
+import { activeAppRenames } from "~/modules/apps/app-renames"
 import { appSurfaceRegistry, buildAppSurface } from "~/modules/apps/app-surface"
 import {
   registerApprovalSummarizer,
@@ -467,9 +469,10 @@ export function buildJobBridge(
 /**
  * Why an app did not load for an org, persisted beside its `kernel.apps` status
  * `error` (migration 0212) so the App store says it after a restart too: its
- * manifest failed the app contract, or its registration threw.
+ * manifest failed the app contract, its registration threw, or it is the new id
+ * of an app-id rename that has not run yet (app-rename-gate.ts).
  */
-export type AppProblemCode = "manifest_invalid" | "registration_failed"
+export type AppProblemCode = "manifest_invalid" | "registration_failed" | "rename_pending"
 
 export interface AppProblem {
   code: AppProblemCode
@@ -1040,10 +1043,7 @@ export async function switchAppRegistration(
     return { ok: true }
   } catch (err) {
     log.error({ app: desc.name, version: desc.version, orgId, err }, "App registration failed")
-    const problem: AppProblem = {
-      code: "registration_failed",
-      message: describeDbError(err).message ?? String(err),
-    }
+    const problem = registrationProblem(err)
     await persistAppErrorState(orgId, desc.name, String(desc.version ?? ""), problem)
     return { ok: false, problem }
   }
@@ -1081,15 +1081,18 @@ async function registerInOrder(
       }
       log.error({ app: name, err }, "App registration failed")
       failed.push(name)
-      await persistAppErrorState(orgId, name, desc.version, {
-        code: "registration_failed",
-        message: describeDbError(err).message ?? String(err),
-      })
+      await persistAppErrorState(orgId, name, desc.version, registrationProblem(err))
     }
   }
 
   verifyCrossAppToolDependencies(verificationDescriptors, orgId)
   return failed
+}
+
+/** The errored state a failed registration records. */
+function registrationProblem(err: unknown): AppProblem {
+  if (err instanceof AppRenamePendingError) return { code: "rename_pending", message: err.message }
+  return { code: "registration_failed", message: describeDbError(err).message ?? String(err) }
 }
 
 /**
@@ -2458,6 +2461,16 @@ async function registerSingleApp(
   }
 
   const registrationPromise = (async () => {
+    // The app-id rename gate, before any reuse, schema DDL or row: the new id of
+    // a registry entry never registers while the old id's schema exists (the
+    // rename has not run, failed, or both schemas exist). No query for an app
+    // no entry renames to.
+    if (activeAppRenames().some((r) => r.to === desc.name)) {
+      const pendingFrom = await withPrivilegedDb(orgId, `app-rename-gate:${desc.name}`, (db) =>
+        renamePendingFor(desc.name, activeAppRenames(), db),
+      )
+      if (pendingFrom) throw new AppRenamePendingError(pendingFrom, desc.name)
+    }
     const schemaName = validateIdentifier(schemaRef(`app_${desc.name.replace(/-/g, "_")}`))
     let ranSchemaDdl = false
 

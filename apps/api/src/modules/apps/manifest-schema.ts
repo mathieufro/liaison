@@ -4,7 +4,7 @@
 
 // An app's name never holds `--`: an app frame host is the one label
 // `<app>--<org slug>`, split on its last `--` (lib/app-frame-host.ts).
-const APP_NAME_PATTERN = "^(?!.*--)[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
+export const APP_NAME_PATTERN = "^(?!.*--)[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
 // An image host a framed app's screens may show pictures from (`cdn.example.com`,
 // `*.example.com`), https only.
 const IMAGE_HOST_PATTERN =

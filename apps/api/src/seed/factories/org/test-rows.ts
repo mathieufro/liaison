@@ -38,3 +38,17 @@ export function insertSql(
     (options.returning ? ` RETURNING ${options.returning}` : "")
   )
 }
+
+function quoted(value: string): string {
+  return `'${value.replaceAll("'", "''")}'`
+}
+
+/** A `jsonb` value for `insertSql`: the value stringified, quoted and cast. */
+export function jsonValue(value: unknown): RawExpression {
+  return { raw: `${quoted(JSON.stringify(value))}::jsonb` }
+}
+
+/** A `text[]` value for `insertSql`: each element quoted, the array cast. */
+export function textArray(values: readonly string[]): RawExpression {
+  return { raw: `ARRAY[${values.map(quoted).join(", ")}]::text[]` }
+}

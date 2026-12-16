@@ -29,7 +29,7 @@ export type StoreSegment = "installed" | "available"
 
 /** Why the server could not load a workspace app (`GET /api/org/apps` `problem`). */
 export interface AppProblem {
-  code: "manifest_invalid" | "registration_failed"
+  code: "manifest_invalid" | "registration_failed" | "rename_pending"
   message?: string
 }
 

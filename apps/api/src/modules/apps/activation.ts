@@ -70,6 +70,7 @@ export type ActivationReasonCode =
   | "ui_missing"
   | "manifest_invalid"
   | "registration_failed"
+  | "rename_pending"
   | "tools_missing"
   | "timeout"
   | "gate_crashed"

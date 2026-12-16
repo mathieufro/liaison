@@ -159,9 +159,10 @@ object Router {
         }
         if (path.contains('#')) return null
         val match = ATTENTION_PATH.matchEntire(path) ?: return null
-        val (app, type, rawId) = match.destructured
+        val (named, type, rawId) = match.destructured
         val entityId = safeEntityId(rawId) ?: return null
-        return entityDestination(app, type, entityId, threadId, messageId)
+        // A link written before an app's id changed names its old id (AppRenames).
+        return entityDestination(AppRenames.currentAppId(named), type, entityId, threadId, messageId)
     }
 
     /**
@@ -267,7 +268,7 @@ object Router {
         }
         APP_SETTINGS_PATH.matchEntire(path)?.let { m ->
             // `/settings/apps/<app>[?section=<id>]`: one parameter at most, both identifier-safe.
-            val app = m.groupValues[1]
+            val app = AppRenames.currentAppId(m.groupValues[1])
             if (query.isEmpty()) return Destination.AppSettings(app)
             if (!query.startsWith("section=") || query.contains('&')) return null
             val section = query.substring("section=".length)
@@ -465,8 +466,9 @@ object Router {
      */
     private fun parseDetail(rest: List<String>): Destination? {
         if (rest.size != 3 || rest.any { it.isEmpty() }) return null
-        val (app, entity, raw) = rest
-        if (!DETAIL_NAME.matches(app) || !DETAIL_ENTITY.matches(entity) || raw.length > MAX_DETAIL_ID) return null
+        val (named, entity, raw) = rest
+        if (!DETAIL_NAME.matches(named) || !DETAIL_ENTITY.matches(entity) || raw.length > MAX_DETAIL_ID) return null
+        val app = AppRenames.currentAppId(named)
         val colon = raw.indexOf(':')
         val (orderId, id) =
             if (entity == "refund" && colon != -1) {

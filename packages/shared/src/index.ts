@@ -9,6 +9,7 @@ export {
 } from "./agents/personal-agent-name"
 export * from "./app-frame-document"
 export * from "./app-icon-svg"
+export * from "./app-renames"
 export * from "./app-signing/keys"
 export * from "./app-signing/revocations"
 export * from "./app-signing/shell-statement"

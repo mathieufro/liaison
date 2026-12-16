@@ -13,7 +13,8 @@
 import { pgErrorFacts } from "~/lib/transient-db-error"
 import { VersionDirConflictError } from "~/modules/apps/version-dir"
 
-export type InstallFailureKind = "version_conflict" | "database" | "other"
+/** `rename_pending`: the new id of an app-id rename that has not run (app-rename-gate.ts). */
+export type InstallFailureKind = "version_conflict" | "database" | "rename_pending" | "other"
 
 export interface InstallFailure {
   name: string

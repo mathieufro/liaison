@@ -45,6 +45,7 @@ import {
   customAppNameKey,
   invalidateAppOrgScope,
 } from "~/modules/apps/app-org-scope"
+import { renameOf } from "~/modules/apps/app-renames"
 import { isCatalogArtifact, listCatalog } from "~/modules/apps/catalog"
 import { bumpCatalogGeneration } from "~/modules/apps/catalog-generation"
 import { appIconErrors } from "~/modules/apps/contract"
@@ -521,6 +522,13 @@ async function assertNameNotReserved(
   // An app's tabs live at `/<name>`: named after a page route, it would own that page.
   if (isReservedWebRouteSegment(name)) {
     throw new Error(`Cannot install '${name}': that name is a Liaison page route.`)
+  }
+  // An id an app was renamed away from stays that app's: its old data, links and webhooks resolve to it.
+  const renamed = renameOf(name)
+  if (renamed) {
+    throw new Error(
+      `Cannot install '${name}': that name belonged to an app that was renamed to '${renamed.to}'.`,
+    )
   }
   if (isCatalogArtifact(name, version, sha256)) return
   if (listCatalog().some((e) => e.name === name)) {

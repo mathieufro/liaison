@@ -70,6 +70,7 @@ import {
   type WsMessageHandler,
   type WsMessageHandlerRegistration,
 } from "~/framework/app-registry"
+import { renamedFrom } from "~/framework/app-renames"
 import { declaresAppIcon, iconNames, isolatedAppIcon } from "~/framework/isolated-app"
 
 type RealtimeRegistration<THandler, TRegistration extends { handler: THandler }> =
@@ -269,7 +270,13 @@ function registerAppImpl(def: AppDefinition): void {
   // through the same default tab action; an app with no rail entry has no
   // default page to open, so it declares no bare route either.
   if (def.activityBar) {
-    registerAppRoutes(def.name, [...(def.routes ?? []), appRouteSlug(def.activityBar.label)])
+    // A renamed app keeps answering its old id's bare route (bookmarks, links).
+    const former = renamedFrom(def.name)
+    registerAppRoutes(def.name, [
+      ...(former ? [`/${former}`] : []),
+      ...(def.routes ?? []),
+      appRouteSlug(def.activityBar.label),
+    ])
   } else {
     unregisterAppRoutes(def.name)
   }
