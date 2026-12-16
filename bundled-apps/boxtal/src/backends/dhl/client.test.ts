@@ -532,6 +532,17 @@ describe("readDhlConnection", () => {
     expect(r).toEqual({ ok: true, value: { environment: "test", accountNumber: "12345678" } })
   })
 
+  it("reads the environment as the badge spells it (case and spaces do not matter)", async () => {
+    for (const [typed, env] of [
+      ["Test", "test"],
+      [" Production ", "production"],
+      ["PRODUCTION", "production"],
+    ] as const) {
+      const r = await readDhlConnection(conn({ environment: typed, accountNumber: "123456789" }))
+      expect(r).toEqual({ ok: true, value: { environment: env, accountNumber: "123456789" } })
+    }
+  })
+
   it("not connected", async () => {
     const r = await readDhlConnection({})
     expect(r.ok ? null : r.error.code).toBe("dhl_not_connected")
