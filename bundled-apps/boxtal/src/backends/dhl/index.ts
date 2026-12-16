@@ -69,14 +69,14 @@ export async function dhlSession(
   return { client, connection: read.value }
 }
 
-/** No daily gate: the connect check's own call (B2 M1). */
+/** No daily gate: the connect check's own call. */
 const UNMETERED: QuotaMeter = {
   before: async () => ({ allowed: true }),
   exhausted: async () => {},
 }
 
 /**
- * The connect check's rates call on a CANDIDATE key (B2 M1): outside the stored daily meter, so a
+ * The connect check's rates call on a CANDIDATE key: outside the stored daily meter, so a
  * new or replacement key is checked even when today's share of the stored key is spent (the
  * candidate may be another DHL app with its own allowance). DHL's own 429 still answers, and is
  * not recorded against the stored key.
@@ -356,6 +356,7 @@ export const dhlBackend: CarrierBackend = {
         events: tracking.events,
         pickup_deadline: tracking.pickup_deadline,
       },
+      route: { from_country: tracking.shipper_country, to_country: tracking.receiver_country },
       import_note:
         "DHL Express does not serve a shipment's label again: the label is not retrievable, print it from MyDHL+",
     }

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// A DHL row's detail view (`get_shipment` `carrier`, S17, S18, S21-S23): built from the row, its
+// A DHL row's detail view (`get_shipment` `carrier`): built from the row, its
 // carrier_details and the day's pickup row with no carrier call beyond the one tracking read; the
 // customs line agrees with the print pack's Paperless Trade decision; DDP terms, the pickup state,
 // the scheduled check times; a tracking read refused for the daily allowance or a lost connection
 // still returns the view, saying why tracking is paused. Boxtal rows never get the view and
-// `search` names the seller only for non-Boxtal rows (A46).
+// `search` names the seller only for non-Boxtal rows.
 import { afterEach, describe, expect, it } from "bun:test"
 import { boxtalBackend } from "./backends/boxtal/index"
 import { makeCtx } from "./backends/create-test-kit"
@@ -225,7 +225,7 @@ describe("get_shipment carrier view of a DHL row", () => {
   })
 })
 
-describe("Boxtal rows read as before (A46)", () => {
+describe("Boxtal rows read as before", () => {
   it("search names the seller only on the DHL row", async () => {
     const h = harness()
     const res = await searchHandler({ query: "" }, h.ctx)

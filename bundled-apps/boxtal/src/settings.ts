@@ -93,7 +93,7 @@ export async function loadCarrierAllowlist(ctx: SettingsCtx): Promise<string[]> 
 
 export const CARRIER_ALLOWLIST_ENTRIES_KEY = "carrier_allowlist_entries"
 
-/** A structured allowlist entry: one carrier family sold by one backend (A12: `{backend:
+/** A structured allowlist entry: one carrier family sold by one backend (`{backend:
  *  "boxtal", family: "dhl"}` re-enables Boxtal's resold DHL while DHL Express direct is ready). */
 export interface CarrierAllowlistEntry {
   backend: string
@@ -127,7 +127,7 @@ async function allowlistEntriesRow(
   return rows[0] ?? null
 }
 
-/** The org's structured allowlist entries (A56). Read only while DHL Express direct is enabled. */
+/** The org's structured allowlist entries. Read only while DHL Express direct is enabled. */
 export async function loadCarrierAllowlistEntries(
   ctx: SettingsCtx,
 ): Promise<CarrierAllowlistEntry[]> {
@@ -292,7 +292,7 @@ export interface CarrierAllowlistInput {
   /** Exclude relay / pickup-point delivery services from quotes and shipments.
    *  Omit to leave the policy unchanged. */
   exclude_pickup_point_services?: boolean
-  /** Show Boxtal's resold DHL offers while DHL Express direct is connected (A12). Omit to leave
+  /** Show Boxtal's resold DHL offers while DHL Express direct is connected. Omit to leave
    *  it unchanged. */
   reenable_boxtal_dhl?: boolean
 }
@@ -346,7 +346,7 @@ export async function settingsCarrierAllowlistSet(
       })
   }
   // The structured entries are read or written only when the param is present: without it the
-  // tool's calls are today's, byte for byte (A55).
+  // tool's calls are today's, byte for byte.
   const reenabled =
     typeof input.reenable_boxtal_dhl === "boolean"
       ? { reenable_boxtal_dhl: await setBoxtalDhlShown(ctx, input.reenable_boxtal_dhl) }
@@ -600,7 +600,7 @@ export async function settingsDhlGet(ctx: SettingsCtx & { executeTool?: IssuerRe
   const byKey = await configByKey(ctx)
   const values = dhlValues(byKey)
   const proposal = values.shipper_eori === null ? await eoriProposal(ctx.executeTool) : null
-  // From the same read: whether Boxtal's resold DHL shows beside DHL direct (A56).
+  // From the same read: whether Boxtal's resold DHL shows beside DHL direct.
   const shown = showsBoxtalDhl(allowlistEntriesOf(byKey.get(CARRIER_ALLOWLIST_ENTRIES_KEY)?.value))
   return { values, shipper_eori_proposal: proposal, show_boxtal_dhl: shown }
 }

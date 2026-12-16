@@ -72,7 +72,7 @@ async function connectDhl(ctx: ConnectionCtx): Promise<void> {
   // The kernel keeps a connection whose handler threw not active.
   if (!valid.ok) throw new ToolError(valid.error.message, { code: valid.error.code })
   // With a ship-from address the key was checked before it was stored (checkBeforeStore) and
-  // again here; without one it is stored unchecked (B2 L3: the card reads this, never today's
+  // again here; without one it is stored unchecked (the card reads this, never today's
   // address).
   await recordDhlChecked(ctx, from ? new Date().toISOString() : null)
 }
@@ -118,7 +118,7 @@ export async function webhooksRepair(ctx: ConnectionCtx): Promise<WebhookRepairR
   return boxtalBackend.webhooks.repair(ctx)
 }
 
-// ── DHL Express: the check before storage and the settings card (HB-P4-6, A60, T6) ──────────
+// ── DHL Express: the check before storage and the settings card ──────────
 
 /** The DHL connection's fields as the connect form names them. */
 const FIELD_MESSAGES = {
@@ -132,7 +132,7 @@ const UNAVAILABLE = "DHL Express did not answer the check; nothing was saved. Tr
 const ALLOWANCE_USED =
   "DHL says this key's daily API allowance is used; nothing was saved. Try again after 00:00 UTC."
 
-/** app_config key: when the stored DHL key was last checked against DHL (B2 L3). A stored fact,
+/** app_config key: when the stored DHL key was last checked against DHL. A stored fact,
  *  written by the connect event right after the check; null when the key was stored unchecked. */
 export const DHL_CHECKED_AT_KEY = "dhl_connection_checked_at"
 
@@ -322,7 +322,7 @@ function reconcileRowOf(raw: unknown): ReconcileRow | null {
 }
 
 /** "ending 6789" for an account of 7 digits or more, the last two for 5 or 6, nothing for 4 or
- *  fewer (B2 L2: four digits shown would be the whole number). */
+ *  fewer (four digits shown would be the whole number). */
 export function accountHint(digits: string): string {
   if (digits.length > 6) return `ending ${digits.slice(-4)}`
   if (digits.length > 4) return `ending ${digits.slice(-2)}`

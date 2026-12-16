@@ -115,8 +115,8 @@ export interface PlannedOptions {
   closeTime?: string | null
   /**
    * A return: the sender is the customer abroad. Without a time-zone rule for that country it
-   * plans the next business day at 12:00 GMT+00:00 instead of none (GAP-P3-TZ, P4 T12; the day
-   * DHL reads is the hand-over day, UNVERIFIED against the sandbox until T18).
+   * plans the next business day at 12:00 GMT+00:00 instead of none (the day
+   * DHL reads is the hand-over day, unverified against the sandbox).
    */
   isReturn?: boolean
 }

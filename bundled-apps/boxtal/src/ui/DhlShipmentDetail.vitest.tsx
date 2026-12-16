@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// The DHL shipment detail (S17, S18, S21-S23, charter shipping-dhl-shipment-detail): a DHL row
+// The DHL shipment detail: a DHL row
 // opens the DHL pane, never the Boxtal body; one get_shipment read per open (the tracking call
 // rides in it); no Boxtal-only state; "No DHL scan yet" before the first scan; the paused and
 // connection-missing reasons; void copy honest (no refund); no 1970 or NaN; the action row is
-// the first child of the pane. Dock coverage of the actions is Playwright's (T15). Synthetic data.
+// the first child of the pane. Dock coverage of the actions is Playwright's. Synthetic data.
 import { cleanup, fireEvent, render, screen } from "@solidjs/testing-library"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -14,11 +14,13 @@ const calls = vi.hoisted(() => ({
   status: "IN_TRANSIT" as string | null,
   documents: { files: [] as Array<{ kind: string; file_id: string }> },
   cancelAnswer: { status: "pending_approval" } as Record<string, unknown>,
+  claimAnswer: { status: "pending_approval" } as Record<string, unknown>,
+  locale: "en",
 }))
 
 vi.mock("@liaison/host", () => ({
   currentPath: () => "/boxtal/shipments",
-  hostLocale: () => "en",
+  hostLocale: () => calls.locale,
   fetchBlob: () => Promise.reject(new Error("framed: no fetch")),
   openFile: () => Promise.resolve(false),
   app: {
@@ -40,7 +42,7 @@ vi.mock("@liaison/host", () => ({
       }
       if (name === "get_documents") return Promise.resolve({ documents: [], ...calls.documents })
       if (name === "cancel_shipment") return Promise.resolve({ ...calls.cancelAnswer })
-      if (name === "claim_open") return Promise.resolve({ status: "pending_approval" })
+      if (name === "claim_open") return Promise.resolve({ ...calls.claimAnswer })
       return Promise.reject(new Error(`no ${name}`))
     },
   },
@@ -124,6 +126,8 @@ beforeEach(() => {
   calls.status = "IN_TRANSIT"
   calls.documents = { files: [] }
   calls.cancelAnswer = { status: "pending_approval" }
+  calls.claimAnswer = { status: "pending_approval" }
+  calls.locale = "en"
 })
 afterEach(() => {
   cleanup()
@@ -318,8 +322,8 @@ describe("DhlShipmentDetail", () => {
   })
 })
 
-describe("B2 fixes in the DHL pane", () => {
-  it("a direct void reads the row again: the void notice shows and Void label goes (L5)", async () => {
+describe("the DHL pane after review fixes", () => {
+  it("a direct void reads the row again: the void notice shows and Void label goes", async () => {
     calls.cancelAnswer = { status: "cancelled" }
     await mount()
     expect(reads()).toHaveLength(1)
@@ -334,7 +338,7 @@ describe("B2 fixes in the DHL pane", () => {
     expect(screen.queryByTestId("boxtal-dhl-cancel")).toBeNull()
   })
 
-  it("a void waiting for approval: no second void and no claim offered (L5)", async () => {
+  it("a void waiting for approval: no second void and no claim offered", async () => {
     await mount()
     fireEvent.click(screen.getByTestId("boxtal-dhl-cancel"))
     await flush()
@@ -344,7 +348,7 @@ describe("B2 fixes in the DHL pane", () => {
     expect(screen.queryByTestId("boxtal-dhl-claim")).toBeNull()
   })
 
-  it("a scan time with no offset reads as the location's local time, unconverted (L6)", async () => {
+  it("a scan time with no offset reads as the location's local time, unconverted", async () => {
     calls.view = {
       ...BASE_VIEW,
       events: [
@@ -359,7 +363,7 @@ describe("B2 fixes in the DHL pane", () => {
   })
 })
 
-describe("a DHL claim (S44)", () => {
+describe("a DHL claim", () => {
   it("sent for approval says the operator files it with DHL Express", async () => {
     await mount()
     fireEvent.click(screen.getByTestId("boxtal-dhl-claim"))
@@ -374,5 +378,24 @@ describe("a DHL claim (S44)", () => {
     expect(screen.getByTestId("boxtal-dhl-note").textContent).toBe(
       "Claim sent for approval. Once approved it is recorded in Liaison, and you file it with DHL Express.",
     )
+  })
+  it("recorded: the filing guide reads in the reader's language, with the waybill", async () => {
+    calls.locale = "fr"
+    calls.claimAnswer = {
+      status: "recorded",
+      filing_guide:
+        "File this claim with DHL Express customer service, quoting waybill 1103733901.",
+    }
+    await mount()
+    fireEvent.click(screen.getByTestId("boxtal-dhl-claim"))
+    await flush()
+    fireEvent.input(screen.getByTestId("boxtal-dhl-claim-amount"), { target: { value: "120" } })
+    fireEvent.submit(screen.getByTestId("boxtal-dhl-claim-form"))
+    await flush()
+    const note = screen.getByTestId("boxtal-dhl-note").textContent ?? ""
+    expect(note).toContain("Réclamation enregistrée dans Liaison.")
+    expect(note).toContain("service client DHL Express")
+    expect(note).toContain("1103733901")
+    expect(note).not.toContain("File this claim")
   })
 })

@@ -85,7 +85,7 @@ describe("a DHL return through create_shipment (S24)", () => {
     expect(h.db.__all("carrier_pickup")).toHaveLength(0)
   })
 
-  it("US -> FR with Import Express on: created, planned next business day 12:00 GMT+00:00 (P4 T12)", async () => {
+  it("US -> FR with Import Express on: created, planned next business day 12:00 GMT+00:00", async () => {
     BackendsTestAccess.set([dhlBackend])
     const h = dhlHarness()
     h.db.__seed("app_config", [{ id: "cfg-ie", key: "dhl_import_express_enabled", value: true }])

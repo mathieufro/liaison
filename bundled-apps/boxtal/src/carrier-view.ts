@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// What a shipment bought from a backend other than Boxtal (DHL Express) shows on its detail
-// (S17, S18, S21-S23, charter shipping-dhl-shipment-detail): `get_shipment`'s `carrier` view,
+// What a shipment bought from a backend other than Boxtal (DHL Express) shows on its detail:
+// `get_shipment`'s `carrier` view,
 // built from the row, its `carrier_details` and the day's pickup row. No carrier call here: the
 // tracking events come from the one track read `get_shipment` already makes. A Boxtal row never
-// gets this view, so Boxtal results stay byte-identical (A46).
+// gets this view, so Boxtal results stay byte-identical.
 
 import { readDhlPickupMode } from "./backends/dhl/settings"
 import type { CarrierCtx, NormalizedTracking } from "./backends/types"
@@ -49,7 +49,7 @@ export interface CarrierView {
   warnings: string[]
   /** When the tracking was last read by the scheduled check (`shipment.polled_at`). */
   last_checked_at: string | null
-  /** About when the next scheduled check reads it (every 2 hours while the parcel is live, D7). */
+  /** About when the next scheduled check reads it (every 2 hours while the parcel is live). */
   next_check_at: string | null
   /** The label was voided in Liaison (DHL has no cancel API: the label must be destroyed). */
   label_void: boolean

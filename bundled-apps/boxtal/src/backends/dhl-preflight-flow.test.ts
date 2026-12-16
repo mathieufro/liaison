@@ -103,7 +103,7 @@ describe("DHL preflight in create_shipment", () => {
       { ...dhl, quote: async () => [{ ...DHL_OFFER, offer_code: "P" }] },
     ])
     const { ctx } = await invoiceCtx(1)
-    // Two sellers quoted: the preflight pins the seller it resolved (B1 M1).
+    // Two sellers quoted: the preflight pins the seller it resolved.
     expect(await createShipmentPreflight(ctx, CREATE_INPUT)).toEqual({
       ok: true,
       pinnedParams: { backend: "boxtal" },

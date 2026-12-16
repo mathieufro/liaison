@@ -82,7 +82,7 @@ function round3(n: number): number {
   return Math.round(n * 1000) / 1000
 }
 
-/** The declared value of a create: the export declaration's total, else the request's (S27). */
+/** The declared value of a create: the export declaration's total, else the request's. */
 function declaredOf(
   req: Pick<CreateRequest, "declared">,
   declaration: { total: number; currency: string } | null,
@@ -92,7 +92,7 @@ function declaredOf(
     : { value: round3(req.declared.total), currency: req.declared.currency }
 }
 
-/** The terms a create would buy, as an approval card shows them (HB-P4-5): the same inputs and
+/** The terms a create would buy, as an approval card shows them: the same inputs and
  *  rules as the create body, no carrier call. */
 export function dhlTermsPreview(
   req: Pick<CreateRequest, "to" | "insured" | "customs" | "declared">,

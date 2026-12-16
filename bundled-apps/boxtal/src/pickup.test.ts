@@ -571,7 +571,7 @@ describe("B3 M2: concurrent links and voids never lose a shipment or a needed pi
     expect(liveOf(v.db.__all(PICKUP_ENTITY).find((r) => r.id === "p1"))).toEqual([])
   })
 
-  it("P4 L3: a link to a cancelled booking is refused when a successor is live the same day", async () => {
+  it("a link to a cancelled booking is refused when a successor is live the same day", async () => {
     // The create read p1 live; before its link, p1 was cancelled and a successor booking (another
     // dispatch number) became the day's `requested` row. The guard names p1's dispatch number, so
     // the link is refused and the create links to the successor instead of the dead booking.

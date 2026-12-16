@@ -124,7 +124,7 @@ export interface PrepOffer {
    *  org pickup-point policy ON, relay offers are filtered out before caching, so this is normally
    *  false; it can be true only when the policy is off or a relay offer was included deliberately. */
   is_pickup_point: boolean
-  /** The seller, cached only while several backends quoted (absent = boxtal, A55). */
+  /** The seller, cached only while several backends quoted (absent = boxtal). */
   backend?: string
   /** Who sells the label ("via Boxtal", "DHL Express direct"), cached with `backend`. */
   seller_label?: string
@@ -273,7 +273,7 @@ export interface PrepListResult {
   last_sync_error: string | null
   /** False when the invoicing app is not installed: no row can carry an invoice. */
   invoicing_available: boolean
-  /** Sellers named by a cached offer that cannot buy now (edge 5); present only when some. */
+  /** Sellers named by a cached offer that cannot buy now; present only when some. */
   unready_backends?: UnreadyBackend[]
 }
 
@@ -549,7 +549,7 @@ export function buildRow(args: {
     selected: pickSelectedOffer(offers, selectedCode, stale, selectedBackend),
     quoted_at: cachedQuote?.quoted_at ?? null,
     stale,
-    // Keys a Boxtal-only row never carries (A55).
+    // Keys a Boxtal-only row never carries.
     ...(selectedBackend ? { selected_backend: selectedBackend } : {}),
     ...(backendErrors.length > 0 ? { backend_errors: backendErrors } : {}),
   }
@@ -756,9 +756,9 @@ export async function prepList(
 }
 
 /**
- * The sellers named by the rows' cached offers that cannot buy now (edge 5), so the grid turns
+ * The sellers named by the rows' cached offers that cannot buy now, so the grid turns
  * Ship off with the reason before a buy is refused. Only offers cached while several backends
- * quoted name a seller (A55): a Boxtal-only worklist reads nothing here.
+ * quoted name a seller: a Boxtal-only worklist reads nothing here.
  */
 async function unreadyBackendsOf(
   ctx: BoxtalToolCtx,
@@ -855,7 +855,7 @@ async function upsertPrepQuote(
   }>
   const { backend_errors: errors, ...rest } = data
   // The disclosure is written only when there is one, and cleared only where one was stored: a
-  // Boxtal-only row's writes stay today's (A55).
+  // Boxtal-only row's writes stay today's.
   const disclosure =
     errors && errors.length > 0
       ? { backend_errors: errors }
@@ -886,8 +886,8 @@ async function recordPrepQuoteError(
     backend_errors?: unknown
   }>
   if (rows[0]) {
-    // This quote's failures replace an earlier quote's disclosure (B1 L3): an old list beside a
-    // new error would read as this quote's. Cleared only where one was stored (A55).
+    // This quote's failures replace an earlier quote's disclosure: an old list beside a
+    // new error would read as this quote's. Cleared only where one was stored.
     await ctx.db.update(
       "prep_quote",
       rows[0].id,
@@ -994,7 +994,7 @@ function offersFromQuoteResult(
         offer_code: o.offer_code,
       }),
       // Only while several backends quoted (combineOffers stamps them): a Boxtal-only row keeps
-      // today's JSON (A55).
+      // today's JSON.
       ...(o.backend ? { backend: o.backend } : {}),
       ...(o.seller_label ? { seller_label: o.seller_label } : {}),
     }))
@@ -2082,7 +2082,7 @@ export async function prepSelectOffer(
     seller = matches[0]?.backend ?? null
   }
   // The seller is stored only when the cached offers name one, and cleared only where one was
-  // stored: a Boxtal-only row writes today's patch (A55).
+  // stored: a Boxtal-only row writes today's patch.
   return upsertPrepState(
     ctx,
     input.document_ref,
@@ -2091,7 +2091,7 @@ export async function prepSelectOffer(
       ...(seller ? { selected_backend: seller } : {}),
     },
     // A seller stored by an earlier pick is overwritten, null included, so a later pick of an
-    // offer that names none (or a cleared choice) never keeps the old seller (B1 M2).
+    // offer that names none (or a cleared choice) never keeps the old seller.
     { clearIfStored: ["selected_backend"] },
   )
 }

@@ -136,8 +136,8 @@ async function readRow(ctx: PickupCtx, id: string): Promise<PickupRow | null> {
 /**
  * The guard naming the day's live row in `status` (one row: the partial unique index). A
  * `requested` row is also pinned by its dispatch number: a successor booking the same day has
- * another one, so a row cancelled meanwhile never passes on the successor's behalf (P4 L3). A
- * `requesting` row has no number yet; its window is the accepted one (A35).
+ * another one, so a row cancelled meanwhile never passes on the successor's behalf. A
+ * `requesting` row has no number yet; its window is the accepted one.
  */
 function liveGuard(
   row: Pick<PickupRow, "backend" | "pickup_date"> &

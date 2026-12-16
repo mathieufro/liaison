@@ -286,7 +286,7 @@ describe("dhlPreflight: each limit names its field", () => {
   })
 })
 
-describe("dhlPreflight: a sender country without a time-zone rule (P4 T12)", () => {
+describe("dhlPreflight: a sender country without a time-zone rule", () => {
   const brazil = {
     ...SHIPPER,
     location: { ...SHIPPER.location, countryIsoCode: "BR", state: "SP" },

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// The combined offer list as every picker draws it (S29, S30, charter shipping-offer-picker):
+// The combined offer list as every picker draws it:
 // the prep cell's popover and the draft's inline list. Pure: no DOM, no tool call, so the words,
 // order and identity rules are tested without a renderer.
 //
@@ -22,7 +22,7 @@ export interface OfferLike {
   delivery_date: string | null
   eta_business_days: number | null
   is_pickup_point: boolean
-  /** The seller; absent on a single-backend list (A55). */
+  /** The seller; absent on a single-backend list. */
   backend?: string
   seller_label?: string
 }
@@ -53,7 +53,7 @@ export interface OfferLine<T extends OfferLike = OfferLike> {
 
 const DEFAULT_BACKEND = "boxtal"
 
-/** The seller of an offer: an offer without `backend` is Boxtal's (A6, A16). */
+/** The seller of an offer: an offer without `backend` is Boxtal's. */
 export function backendOfOffer(offer: Pick<OfferLike, "backend">): string {
   return offer.backend ?? DEFAULT_BACKEND
 }
@@ -202,7 +202,7 @@ export function buildOfferLines<T extends OfferLike>(
 
 /**
  * The short seller tag the collapsed trigger shows after the mark: only when another offer of
- * the same carrier and service is sold by a different seller (charter), else null.
+ * the same carrier and service is sold by a different seller, else null.
  */
 export function triggerSellerTag(
   chosen: Pick<OfferLike, "carrier" | "service" | "backend">,
@@ -229,7 +229,7 @@ function refusedField(message: string): string | null {
 }
 
 /**
- * One disclosure line per backend that gave no offer (HB-P4-8), in plain words, mapped by code:
+ * One disclosure line per backend that gave no offer, in plain words, mapped by code:
  * "DHL Express: daily API quota reached", "DHL Express: refused the address (postal code)",
  * "Boxtal: no answer". The raw message stays out of the line (it goes on the line's title).
  */
@@ -267,7 +267,7 @@ export interface UnreadyBackend {
   reason: "not_connected" | "turned_off"
 }
 
-/** Why Ship is off for an offer whose seller cannot buy now (edge 5), else null. */
+/** Why Ship is off for an offer whose seller cannot buy now, else null. */
 export function unreadySellerReason(
   offer: Pick<OfferLike, "backend"> | null,
   unready: readonly UnreadyBackend[] | undefined,

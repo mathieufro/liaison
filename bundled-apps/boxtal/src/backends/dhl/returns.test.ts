@@ -167,8 +167,8 @@ describe("Import Express (S24, A34)", () => {
     expect((await preflightOf(ctx, returnRequest("CH"))).ok).toBe(true)
   })
 
-  // P4 T12 supersedes A38: a US sender has no time-zone rule, and a return then plans the next
-  // business day at 12:00 GMT+00:00 instead of being refused (UNVERIFIED against DHL until T18).
+  // A US sender has no time-zone rule, and a return then plans the next
+  // business day at 12:00 GMT+00:00 instead of being refused (unverified against DHL).
   it("US->FR return: Import Express off refused; on -> accepted, planned in GMT+00:00", async () => {
     const off = ctxWith(false)
     const refused = await preflightOf(off.ctx, returnRequest("US"))

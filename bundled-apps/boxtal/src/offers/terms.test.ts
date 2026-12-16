@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// The terms of a buy, from the approval card to the row (S19, S20, HB-P4-5): the card of a DHL
+// The terms of a buy, from the approval card to the row: the card of a DHL
 // Express buy names the seller, who pays duties and the insured value, built from the same
 // request and settings the create posts; the row keeps the terms the create bought; the
 // per-shipment `insured` choice beats the insurance setting either way. A Boxtal card is today's
@@ -63,7 +63,7 @@ function postedVas(h: ReturnType<typeof dhlHarness>): string[] {
 }
 
 describe("a DHL Express buy: card and row", () => {
-  it("S19: a DDP market -> the card says DDP on the DHL account, the row bought DDP", async () => {
+  it("a DDP market -> the card says DDP on the DHL account, the row bought DDP", async () => {
     const h = harness({ dhl_ddp_markets: ["US"] })
     const { context, lines } = await card(h.ctx, DHL_BUY)
     expect("terms_preview" in context && context.terms_preview).toEqual({
@@ -82,7 +82,7 @@ describe("a DHL Express buy: card and row", () => {
     expect(detailsOf(shipmentRow(h.db)).terms).toEqual({ incoterm: "DDP", insured_value: null })
   })
 
-  it("S20: insured true below the threshold -> II posted, the card's value is the row's", async () => {
+  it("insured true below the threshold -> II posted, the card's value is the row's", async () => {
     const h = harness({
       dhl_insurance: { mode: "above_threshold", threshold: 500, currency: "EUR" },
     })
@@ -163,8 +163,8 @@ describe("a Boxtal buy", () => {
   })
 })
 
-describe("B1 fixes: the card of a DHL buy staged without backend", () => {
-  it("M1: the preflight pins DHL, so the card names the seller and DDP", async () => {
+describe("the card of a DHL buy staged without backend", () => {
+  it("the preflight pins DHL, so the card names the seller and DDP", async () => {
     const h = harness({ dhl_ddp_markets: ["US"] })
     const staged = await createShipmentPreflight(h.ctx, DHL_INPUT)
     expect(staged).toEqual({ ok: true, pinnedParams: { backend: "dhl_express" } })
@@ -174,7 +174,7 @@ describe("B1 fixes: the card of a DHL buy staged without backend", () => {
     expect(lines).toContain(DDP_LINE)
   })
 
-  it("L4: a preview that fails keeps the draft and says the terms were not previewed", async () => {
+  it("a preview that fails keeps the draft and says the terms were not previewed", async () => {
     const h = harness({ dhl_ddp_markets: ["US"] })
     const findMany = h.ctx.db.findMany.bind(h.ctx.db)
     h.ctx.db.findMany = async (table, opts) => {

@@ -1230,7 +1230,7 @@ describe("no standalone Packages column", () => {
     expect(trigger).toContain("cursor-pointer")
     expect(trigger).toContain("hover:border-border")
     expect(trigger).toContain("hover:bg-surface-hover")
-    // Still keyboard-visible, and the trigger opens the offer list (a real button, P4 T5).
+    // Still keyboard-visible, and the trigger opens the offer list (a real button).
     expect(trigger).toContain("focus-within:ring-2")
     expect(trigger).toContain("<OfferPopover")
     expect(src).toContain("testid={`${props.testid}-offer`}")

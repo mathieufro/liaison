@@ -93,7 +93,7 @@ describe("shipment detail view: mounted with an id only", () => {
     expect(screen.getByTestId("boxtal-shipment-detail").textContent).toContain("Client Bordeaux")
   })
 
-  it("a Boxtal row keeps the Boxtal body and never reads get_shipment (A46)", async () => {
+  it("a Boxtal row keeps the Boxtal body and never reads get_shipment", async () => {
     calls.rows = [row]
     await mountById(row.id)
     expect(screen.getByTestId("boxtal-shipment-detail")).toBeTruthy()

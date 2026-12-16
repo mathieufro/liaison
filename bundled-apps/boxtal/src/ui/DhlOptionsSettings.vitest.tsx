@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// The DHL Express options (S18-S21, S24 operator side, charter shipping-dhl-options): nothing
+// The DHL Express options (operator side): nothing
 // while DHL is not connected; the defaults in words; each block's Save sends only its own keys;
 // local refusals (origin country, amount without currency, a time past 23:59, a place over 80
 // characters) send nothing; the EORI proposal is shown, never saved without Save; the Boxtal
 // switch only while Boxtal is connected too; the form ends in pb-dock-runway. Dock coverage of
-// each Save is Playwright's (T15). Synthetic data only.
+// each Save is Playwright's. Synthetic data only.
 import { cleanup, fireEvent, render, screen } from "@solidjs/testing-library"
 import { createResource } from "solid-js"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -77,7 +77,7 @@ beforeEach(() => {
 afterEach(() => cleanup())
 
 describe("DhlOptionsSettings", () => {
-  it("without the admin connection scope -> one line saying an admin manages them (B2 L7)", async () => {
+  it("without the admin connection scope -> one line saying an admin manages them", async () => {
     adminScope = false
     await mount()
     expect(screen.getByTestId("boxtal-dhl-options-admin").textContent).toBe(

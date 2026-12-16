@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// The combined offer picker (S29, S30, charter shipping-offer-picker), rendered in the prep grid:
+// The combined offer picker, rendered in the prep grid:
 // one list cheapest first with the seller named while two sellers quoted, the pick names its
 // seller, a Boxtal-only row reads and calls exactly as before, a seller that gave no offer is
 // disclosed, the keyboard drives the list, and Ship is off with the reason when the shown offer's
-// seller cannot buy now. Layout (dock, sticky edge) is Playwright's (T15). Synthetic data only.
+// seller cannot buy now. Layout (dock, sticky edge) is Playwright's. Synthetic data only.
 import { cleanup, fireEvent, render, screen } from "@solidjs/testing-library"
 import { createResource } from "solid-js"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -339,7 +339,7 @@ describe("keyboard", () => {
   })
 })
 
-describe("edge 5: the shown offer's seller cannot buy now", () => {
+describe("the shown offer's seller cannot buy now", () => {
   it("Ship is off and says why", async () => {
     await grid(
       [
@@ -367,7 +367,7 @@ describe("edge 5: the shown offer's seller cannot buy now", () => {
   })
 })
 
-describe("the popover stays on screen (B2 M2)", () => {
+describe("the popover stays on screen", () => {
   const rect = (top: number, bottom: number) => ({
     top,
     bottom,

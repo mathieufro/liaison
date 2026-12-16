@@ -170,7 +170,7 @@ export const BoxtalShipmentTab: Component<TabProps> = (props) => {
     }
   }
 
-  // A DHL row's label is the file stored at create (A8): opened by its file id from
+  // A DHL row's label is the file stored at create: opened by its file id from
   // get_documents, never through import_label_document (a Boxtal-only read).
   const openStoredLabel = async (shipmentId: string): Promise<void> => {
     if (!shipmentId || opening()) return

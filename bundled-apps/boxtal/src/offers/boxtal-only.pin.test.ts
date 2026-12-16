@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// Boxtal-only orgs, pinned (HB-P4-1 / A55). With only the Boxtal backend ready (the DHL backend is
+// Boxtal-only orgs, pinned. With only the Boxtal backend ready (the DHL backend is
 // registered but has no connection), the quote result, the cached prep offers, a prep_list row's
 // quote view, the staged offer and the single-backend failure shapes are the literals captured at
 // 5a7e85862a, before combined offers existed. Combined offers, the offer key and the disclosure

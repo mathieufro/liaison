@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// Claims by seller (S44, parity row 21, HB-P4-3): a claim on a DHL Express row is recorded in
+// Claims by seller: a claim on a DHL Express row is recorded in
 // Liaison and never reported as lodged with the carrier, even when the claims flag says the
 // carrier API is available; the result tells the operator how to file it with DHL (waybill
 // number, packaging, photos). A Boxtal row's result is byte-for-byte today's. The approval card
@@ -56,7 +56,7 @@ function makeCtx(claimsApiAvailable: boolean) {
 
 const INPUT = { type: "damaged", amount: 120, evidence_file_ids: [] }
 
-describe("claim_open by seller (S44)", () => {
+describe("claim_open by seller", () => {
   it("a DHL row: recorded locally, never submitted, with the filing guide naming the waybill", async () => {
     const { ctx, db, calls } = makeCtx(true)
     const res = await claimOpen(ctx, { shipment_id: "D1", ...INPUT })

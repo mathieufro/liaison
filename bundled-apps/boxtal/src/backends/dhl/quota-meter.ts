@@ -182,8 +182,8 @@ export interface QuotaUsage {
 }
 
 /**
- * The stored counter for today, never an estimate (charter: "the number shown is the stored
- * counter"). `exhausted_until` is DHL's own stop while it holds, else the next UTC midnight once
+ * The stored counter for today, never an estimate: the number shown is the stored
+ * counter. `exhausted_until` is DHL's own stop while it holds, else the next UTC midnight once
  * the day's calls reach the allowance.
  */
 export async function readQuotaUsage(

@@ -27,7 +27,7 @@ export interface PrepOffer {
   delivery_date: string | null
   eta_business_days: number | null
   is_pickup_point: boolean
-  /** The seller; present only on offers cached while several backends quoted (A55). */
+  /** The seller; present only on offers cached while several backends quoted. */
   backend?: string
   seller_label?: string
 }
@@ -189,7 +189,7 @@ export interface PrepListResult {
   truncated: boolean
   last_sync_error: string | null
   invoicing_available: boolean
-  /** Sellers named by a cached offer that cannot buy now (edge 5); present only when some. */
+  /** Sellers named by a cached offer that cannot buy now; present only when some. */
   unready_backends?: UnreadyBackend[]
 }
 

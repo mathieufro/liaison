@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// Combined offers (S29, D2, A12, C3): the answers of every ready backend become one list. With
+// Combined offers: the answers of every ready backend become one list. With
 // several backends the list is ranked cheapest first, every offer names its seller, Boxtal's
 // resold DHL services are hidden while DHL Express direct is ready (unless the org re-enabled
 // them), and a backend that failed or priced nothing is disclosed in `backend_errors`, never
 // dropped silently. With one backend (every Boxtal-only org) the rules are today's exactly:
-// the offers in the backend's order, no key added, `error` only when the backend failed (A55).
+// the offers in the backend's order, no key added, `error` only when the backend failed.
 // Pure: no ctx, no I/O.
 
 import { boxtalCarrierFamilyOf } from "../backends/boxtal/family"
@@ -26,11 +26,11 @@ export type BackendAnswer =
 export interface CombinePolicy {
   /** More than one backend priced this request. */
   multi: boolean
-  /** Drop Boxtal offers of the DHL family (DHL Express direct is ready, A12). */
+  /** Drop Boxtal offers of the DHL family (DHL Express direct is ready). */
   hideBoxtalDhl: boolean
 }
 
-/** A backend that gave no offer for the request, and why (HB-P4-8). */
+/** A backend that gave no offer for the request, and why. */
 export interface BackendError {
   backend: BackendId
   code: string
@@ -61,7 +61,7 @@ function nullsLast(a: number | string | null | undefined, b: number | string | n
   return a < b ? -1 : a > b ? 1 : 0
 }
 
-/** Cheapest first; equal prices by transit days, then by delivery date (DT-3). */
+/** Cheapest first; equal prices by transit days, then by delivery date. */
 export function compareOffers(a: NeutralOffer, b: NeutralOffer): number {
   if (a.price_ht !== b.price_ht) return a.price_ht - b.price_ht
   return (
@@ -111,7 +111,7 @@ export function combineOffers(answers: BackendAnswer[], policy: CombinePolicy): 
   }
   if (policy.multi) offers.sort(compareOffers)
   if (priced || failures.length === 0) return { offers, backend_errors: backendErrors }
-  // Nobody priced: the address refusal tells the person what to fix, else the first failure (C3).
+  // Nobody priced: the address refusal tells the person what to fix, else the first failure.
   const first = failures.find((f) => f.kind === "address") ?? failures[0]
   const error = first ? { code: first.code, message: first.message } : undefined
   return error

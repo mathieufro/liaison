@@ -2,7 +2,7 @@
 //
 // Edge 5 on the prep worklist: prep_list names the sellers a cached offer names that cannot buy
 // now, so the grid turns Ship off with the reason. A Boxtal-only worklist (no offer names a
-// seller, A55) reads nothing for it.
+// seller) reads nothing for it.
 import { afterEach, describe, expect, it } from "bun:test"
 import { fakeBackend, makeCtx, OUTCOME } from "../backends/create-test-kit"
 import { BackendsTestAccess } from "../backends/index"

@@ -3191,7 +3191,7 @@
     "C208|offres dhl boxtal": "5t",
     "C208|transporteurs autorisés": "5",
     "C209|create shipment": "15tl",
-    "C209|ship dhl express": "",
+    "C209|ship dhl express": "5t",
     "C21|close deal": "5t",
     "C21|deal won": "15tl",
     "C21|mark won": "15t",

@@ -2419,7 +2419,7 @@
     },
     "create_shipment": {
       "focusCore": true,
-      "description": "Create a shipment from a resolved draft + selected carrier offer. GATED (a human approves) → STAGE it and report it as PENDING APPROVAL, never as already shipped. Staging does NOT require the full structured address: the recipient NAME + COUNTRY come from the invoice, and the human confirms/completes the street/city/postalCode/phone on the approval card before the label is bought — so to stage, call this with just `draft_id` + `offer_code` (plus any address fields you already have).",
+      "description": "Create a shipment (Boxtal or DHL Express) from a resolved draft + selected offer. GATED (a human approves) → STAGE it and report it as PENDING APPROVAL, never as shipped. Staging does NOT require the full structured address: the recipient NAME + COUNTRY come from the invoice, and the human confirms/completes the street/city/postalCode/phone on the approval card before the label is bought — so to stage, call this with just `draft_id` + `offer_code` (plus any address fields you have).",
       "searchKeywords": ["expédier", "envoyer", "colis", "parcel", "étiquette", "label", "ship", "expédition", "envoi", "bordereau", "shipping", "créer"],
       "handler": "create_shipment",
       "summarizer": "summarizeCreateShipment",

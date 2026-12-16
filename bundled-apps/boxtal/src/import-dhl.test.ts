@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// import_shipments by waybill number (S45, parity row 32, A8): a DHL Express shipment made outside
+// import_shipments by waybill number: a DHL Express shipment made outside
 // Liaison becomes a shipment row from one all-checkpoints tracking read and the waybill copy
 // (get-image, typeCode=waybill). The label is never fetched: DHL does not serve it again, the row
 // keeps no label file and the result says so. Boxtal's import is untouched (import.test.ts).
@@ -25,9 +25,30 @@ function makeCtx(
     seedShipment?: Array<Record<string, unknown>>
     dhlConnected?: boolean
     trackingStatus?: number
+    /** The tracking answer's shipper and receiver countries. */
+    route?: { from: string; to: string }
+    /** The org's ship-from country. */
+    senderCountry?: string
   } = {},
 ) {
-  const db = createMockDb({ seed: { shipment: opts.seedShipment ?? [] } })
+  const db = createMockDb({
+    seed: {
+      shipment: opts.seedShipment ?? [],
+      app_config: opts.senderCountry
+        ? [{ id: "cfg-1", key: "sender_address", value: { countryIsoCode: opts.senderCountry } }]
+        : [],
+    },
+  })
+  const route = opts.route
+  const tracking = route
+    ? {
+        shipments: TRACKING_ALL.shipments.map((sh) => ({
+          ...sh,
+          shipperDetails: { postalAddress: { countryCode: route.from } },
+          receiverDetails: { postalAddress: { countryCode: route.to } },
+        })),
+      }
+    : TRACKING_ALL
   const urls: URL[] = []
   const fetch: HostFetch = async (url) => {
     const u = new URL(url)
@@ -37,10 +58,10 @@ function makeCtx(
       if (opts.trackingStatus === 404) {
         return reply(404, JSON.stringify({ title: "Not found", detail: "No data found" }))
       }
-      return reply(200, JSON.stringify(TRACKING_ALL))
+      return reply(200, JSON.stringify(tracking))
     }
     if (u.pathname.endsWith("/get-image")) {
-      // DHL does not serve a label again (A8): a label request is refused here, so an import
+      // DHL does not serve a label again: a label request is refused here, so an import
       // that asked for one fails this test.
       if (u.searchParams.get("typeCode") !== "waybill") {
         return reply(400, JSON.stringify({ detail: "typeCode label is not served" }))
@@ -93,7 +114,7 @@ async function shipmentRows(ctx: BoxtalToolCtx) {
   return (await ctx.db.findMany("shipment", {})) as Array<Record<string, unknown>>
 }
 
-describe("import_shipments by waybill number (S45)", () => {
+describe("import_shipments by waybill number", () => {
   it("one row from tracking and the waybill copy, no label file, the result says why", async () => {
     DhlBackendTestAccess.setNow(() => Date.UTC(2026, 11, 16, 9, 0, 0))
     const { ctx, urls, imported } = makeCtx()
@@ -186,6 +207,8 @@ describe("import_shipments by waybill number (S45)", () => {
     })
     const res = await importShipments(ctx, { ids: [AWB], backend: "dhl_express" })
     expect(res.rows[0]).toMatchObject({ outcome: "updated", order_status: "CANCELLED" })
+    // Its label is stored: nothing to print from MyDHL+.
+    expect(res.rows[0]?.message).toBeUndefined()
     const [row] = await shipmentRows(ctx)
     expect(row).toMatchObject({ order_status: "CANCELLED", tracking_status: "DELIVERED" })
     expect(row?.carrier_details).toEqual({
@@ -195,6 +218,41 @@ describe("import_shipments by waybill number (S45)", () => {
       label_missing_reason: null,
     })
     expect(imported).toHaveLength(0)
+  })
+
+  it("a parcel already in Liaison through Boxtal is not imported twice, nor asked of DHL", async () => {
+    const boxtalRow = {
+      id: "b1",
+      carrier_backend: "boxtal",
+      boxtal_order_id: "ord-1",
+      tracking_number: AWB,
+      order_status: "CONFIRMED",
+      tracking_status: "IN_TRANSIT",
+    }
+    const { ctx, urls, imported } = makeCtx({ seedShipment: [{ ...boxtalRow }] })
+    const res = await importShipments(ctx, { ids: [AWB], backend: "dhl_express" })
+    expect(res).toMatchObject({ imported: 0, updated: 0, failed: 0 })
+    expect(res.rows[0]).toMatchObject({ id: AWB, outcome: "exists" })
+    expect(res.rows[0]?.message).toContain("bought through Boxtal")
+    expect(await shipmentRows(ctx)).toEqual([boxtalRow])
+    expect(urls).toHaveLength(0)
+    expect(imported).toHaveLength(0)
+  })
+
+  it("an Import Express return (shipper abroad, receiver at the ship-from country) is a return", async () => {
+    const { ctx } = makeCtx({ route: { from: "US", to: "FR" }, senderCountry: "FR" })
+    await importShipments(ctx, { ids: [AWB], backend: "dhl_express" })
+    const [row] = await shipmentRows(ctx)
+    expect(row?.kind).toBe("return")
+  })
+
+  it("an outbound waybill, or one whose route DHL does not say, stays outbound", async () => {
+    for (const route of [{ from: "FR", to: "US" }, undefined]) {
+      const { ctx } = makeCtx({ route, senderCountry: "FR" })
+      await importShipments(ctx, { ids: [AWB], backend: "dhl_express" })
+      const [row] = await shipmentRows(ctx)
+      expect(row?.kind).toBe("outbound")
+    }
   })
 
   it("an AWB DHL does not know is not_found, nothing written", async () => {

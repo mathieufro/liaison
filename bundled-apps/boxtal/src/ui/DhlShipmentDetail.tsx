@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// The detail of a shipment bought from DHL Express direct (S17, S18, S21-S23, charter
-// shipping-dhl-shipment-detail). One `get_shipment` read per open gives the view and the
+// The detail of a shipment bought from DHL Express direct.
+// One `get_shipment` read per open gives the view and the
 // tracking checkpoints together (one DHL tracking call, never on re-render). The action row
 // comes first in the main panel. Never Boxtal-only states ("Label on its way", the documents
 // countdown, a Boxtal order id, a content category) and never a refund promise after a void:
@@ -82,7 +82,7 @@ const ZONELESS = /^(\d{4}-\d{2}-\d{2})(?:T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?)?
 
 /**
  * A DHL scan time. With an offset it is an instant, shown in the reader's zone (the host exposes
- * no org zone). Without one it is the wall clock of the scan's location (B2 L6): shown as DHL
+ * no org zone). Without one it is the wall clock of the scan's location: shown as DHL
  * gave it, never converted through the reader's zone, and marked "local time".
  */
 export function formatScanWhen(at: string | null | undefined): string {
@@ -190,6 +190,17 @@ export const DhlShipmentDetail: Component<DhlShipmentDetailProps> = (props) => {
     (read.state === "ready" ? read.latest?.tracking_status : null) ??
     props.shipment.attributes.tracking_status
   const awb = (): string | null => view()?.awb ?? props.shipment.attributes.tracking_number ?? null
+  const filingGuide = (): string => {
+    const value = awb()
+    return value
+      ? tr(
+          "File this claim with DHL Express customer service (MyDHL+ or your DHL contact), quoting waybill {{awb}}. Keep the packaging and photos of the damage.",
+          { awb: value },
+        )
+      : tr(
+          "File this claim with DHL Express customer service (MyDHL+ or your DHL contact), quoting the shipment's waybill. Keep the packaging and photos of the damage.",
+        )
+  }
 
   const [copied, setCopied] = createSignal(false)
   const copyAwb = async (): Promise<void> => {
@@ -211,7 +222,7 @@ export const DhlShipmentDetail: Component<DhlShipmentDetailProps> = (props) => {
 
   // Cancel: gated (a person approves); the label is voided in Liaison, never "cancelled at DHL".
   const [askCancel, setAskCancel] = createSignal(false)
-  // A void waiting for approval: no second void or claim is offered meanwhile (B2 L5).
+  // A void waiting for approval: no second void or claim is offered meanwhile.
   const [voidPending, setVoidPending] = createSignal(false)
   const cancel = async (): Promise<void> => {
     setAskCancel(false)
@@ -230,7 +241,7 @@ export const DhlShipmentDetail: Component<DhlShipmentDetailProps> = (props) => {
           error: false,
         })
       } else {
-        // Voided now: read the row again, so the void notice shows and Void label goes (B2 L5).
+        // Voided now: read the row again, so the void notice shows and Void label goes.
         setNote({ text: tr("Voided in Liaison."), error: false })
         void refetch()
       }
@@ -267,8 +278,9 @@ export const DhlShipmentDetail: Component<DhlShipmentDetailProps> = (props) => {
             ? tr(
                 "Claim sent for approval. Once approved it is recorded in Liaison, and you file it with DHL Express.",
               )
-            : // Recorded: the result says how to file it with DHL (waybill, packaging, photos).
-              `${tr("Claim recorded in Liaison.")} ${res?.filing_guide ?? ""}`.trim(),
+            : // Recorded: how to file it with DHL (waybill, packaging, photos), in the reader's
+              // language; the result's filing_guide says the same to the agent.
+              `${tr("Claim recorded in Liaison.")} ${filingGuide()}`,
         error: false,
       })
     } catch (err) {
@@ -535,7 +547,7 @@ export const DhlShipmentDetail: Component<DhlShipmentDetailProps> = (props) => {
                 </Show>
               </section>
 
-              {/* Documents: the label stored at create is its only copy (A8). */}
+              {/* Documents: the label stored at create is its only copy. */}
               <section class="flex flex-col gap-2" data-testid="boxtal-dhl-documents">
                 <div class="flex items-center justify-between">
                   <SectionLabel>{tr("Documents")}</SectionLabel>

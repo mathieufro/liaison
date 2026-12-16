@@ -543,7 +543,7 @@ export async function quote(
       }
     }
   }
-  // Whether Boxtal's resold DHL services are hidden (A12, A56): DHL Express direct is in the
+  // Whether Boxtal's resold DHL services are hidden: DHL Express direct is in the
   // enabled list, the org has not re-enabled them, and this is not a buy-time re-quote. Read only
   // when DHL is enabled, so a Boxtal-only org reads nothing new.
   const dhlEnabled = backends.some((b) => b.id === "dhl_express")
@@ -553,7 +553,7 @@ export async function quote(
     !(await loadCarrierAllowlistEntries(ctx)).some(
       (e) => e.backend === "boxtal" && e.family === "dhl",
     )
-  // A buy-time re-quote of a known seller asks that seller only (edge 6): a Boxtal buy spends no
+  // A buy-time re-quote of a known seller asks that seller only: a Boxtal buy spends no
   // DHL rate call. Not a tool param.
   if (opts.only_backend) {
     const only = opts.only_backend
@@ -644,7 +644,7 @@ export async function quote(
 
 /** Internal options of a quote (never tool params). */
 export interface QuoteOptions {
-  /** Price with this backend only (a buy-time re-quote of a known seller, edge 6). */
+  /** Price with this backend only (a buy-time re-quote of a known seller). */
   only_backend?: string
 }
 
@@ -2913,7 +2913,7 @@ function keyOf(
   return backend ? { offer_code: offerCode, backend } : { offer_code: offerCode }
 }
 
-/** A named seller that cannot buy now: unknown, or not connected (edge 5). */
+/** A named seller that cannot buy now: unknown, or not connected. */
 function unreadySellerError(backend: string): { code: string; message: string } {
   const known = backendOfOffer({ offer_code: "", backend })
   const name = known.ok ? known.value.sellerLabel : backend
@@ -3045,15 +3045,15 @@ export async function createShipment(
   // the org pickup-point exclusion when the offer is re-validated against the live route below.
   const includePickupPoint =
     input.include_pickup_point === true || stageSelection?.is_pickup_point === true
-  // The offer key's seller (S29 "Ship buys what the cell shows"): the caller's, else the staged
-  // selection's. Known, it narrows the re-quote to that seller (edge 6) and must still be ready
-  // (edge 5); never guessed from the code alone while several backends are ready.
+  // The offer key's seller ("Ship buys what the cell shows"): the caller's, else the staged
+  // selection's. Known, it narrows the re-quote to that seller and must still be ready;
+  // never guessed from the code alone while several backends are ready.
   const keyBackend: string | null =
     input.backend || (hasNonEmptyOffer ? null : (stageSelection?.backend ?? null))
   const severalReady = ready.value.length > 1
-  // The stage pinned the seller of the prep choice of that moment (B1 M1). The choice moved to
+  // The stage pinned the seller of the prep choice of that moment. The choice moved to
   // another seller since: the approver saw the old seller, the cell now shows the new one, so
-  // neither is bought (B2 L1; with one code quoted by both, the old seller's offer would be).
+  // neither is bought (with one code quoted by both, the old seller's offer would be).
   if (
     !offerProvided &&
     input.backend &&
@@ -3859,7 +3859,7 @@ async function completeSynchronousCreate(
     planned_shipping_date: new Date(createClock()).toISOString().slice(0, 10),
     charges: order.charges ?? null,
     label_format: c.createRequest.label_format,
-    // Merged only when the backend returns terms (HB-P4-5): no key for Boxtal.
+    // Merged only when the backend returns terms: no key for Boxtal.
     ...(order.terms ? { terms: order.terms } : {}),
     label_missing_reason: hasLabel
       ? null
@@ -4516,7 +4516,7 @@ export function addressPickBlock(
  * back to letting staging proceed (execute-tool catches the preflight via normalizeToolErrorResult,
  * not a try/catch), so we RETURN the structured error instead of throwing.
  */
-/** A stage that passed; `pinnedParams.backend` names the seller the call left out (B1 M1). */
+/** A stage that passed; `pinnedParams.backend` names the seller the call left out. */
 export type CreatePreflightResult =
   | { ok: true; pinnedParams?: { backend: string } }
   | { error: { code: string; message: string } }
@@ -4689,7 +4689,7 @@ export async function createShipmentPreflight(
       },
       keyBackend ? { only_backend: keyBackend } : {},
     )
-    // A named seller that is no longer connected refuses before an approval is parked (edge 5).
+    // A named seller that is no longer connected refuses before an approval is parked.
     if (keyBackend && quoted.error?.code === "backend_unavailable") {
       return { error: unreadySellerError(keyBackend) }
     }
@@ -4721,8 +4721,8 @@ export async function createShipmentPreflight(
       const chosen = keyed[0]
       const chosenBackend = chosen ? backendOfOffer(chosen) : null
       // The seller the quote resolved, pinned on the staged call when the caller left it out, so
-      // the approval card shows that seller's terms and the buy goes to that seller (B1 M1). An
-      // offer names a seller only on a multi-backend quote or a non-Boxtal one (A55).
+      // the approval card shows that seller's terms and the buy goes to that seller. An
+      // offer names a seller only on a multi-backend quote or a non-Boxtal one.
       if (!keyBackend && chosen?.backend) pinBackend = chosen.backend
       if (stageFxDeferred && (!chosenBackend?.ok || chosenBackend.value.id === "boxtal")) {
         return { error: { code: "unresolved_lines", message: blockedArticlesMessage(draft) } }
@@ -4764,7 +4764,7 @@ function sellersOf(offers: ReadonlyArray<{ backend?: string }>): number {
   return new Set(offers.map((o) => o.backend ?? "boxtal")).size
 }
 
-/** What an approval card shows of a non-Boxtal buy's terms (HB-P4-5, S19, S20). */
+/** What an approval card shows of a non-Boxtal buy's terms. */
 export interface TermsPreview {
   seller: string
   incoterm: "DAP" | "DDP"

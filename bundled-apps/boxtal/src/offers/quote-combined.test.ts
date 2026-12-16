@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// quote() with Boxtal and DHL Express both ready: the combined list (S29), the A12 hiding and
-// what bypasses it, a turned-off DHL that hides nothing (edge 3), the internal one-backend
-// re-quote (edge 6), quote_batch's seller and disclosure (edge 22), and the allowlist tool's
-// structured entry written only when asked (A56).
+// quote() with Boxtal and DHL Express both ready: the combined list, the hiding of Boxtal DHL offers and
+// what bypasses it, a turned-off DHL that hides nothing, the internal one-backend
+// re-quote, quote_batch's seller and disclosure, and the allowlist tool's
+// structured entry written only when asked.
 import { afterEach, describe, expect, it } from "bun:test"
 import { makeCtx } from "../backends/create-test-kit"
 import { BackendsTestAccess } from "../backends/index"
@@ -125,7 +125,7 @@ function ctxWithReads(): { ctx: BoxtalToolCtx; db: MockDb; reads: string[] } {
 const ENTRIES = "carrier_allowlist_entries"
 
 describe("quote with Boxtal and DHL Express ready", () => {
-  it("S29: one list, cheapest first, each offer with its seller; Boxtal's DHL hidden (A12)", async () => {
+  it("one list, cheapest first, each offer with its seller; Boxtal's DHL hidden", async () => {
     both()
     const { ctx, reads } = ctxWithReads()
     const res = await quote(ctx, { draft_id: "doc-1" })
@@ -160,7 +160,7 @@ describe("quote with Boxtal and DHL Express ready", () => {
     expect(res.offers.map((o) => o.offer_code)).toContain("DHLE-ExpressWorldwide")
   })
 
-  it("edge 3: DHL turned off in backends_enabled -> no DHL offer, nothing hidden, no entries read", async () => {
+  it("DHL turned off in backends_enabled -> no DHL offer, nothing hidden, no entries read", async () => {
     const { dhlCalls } = both()
     const { ctx, reads } = ctxWithReads()
     await ctx.db.insert("app_config", { key: "backends_enabled", value: ["boxtal"] })
@@ -171,7 +171,7 @@ describe("quote with Boxtal and DHL Express ready", () => {
     expect(reads).not.toContain(ENTRIES)
   })
 
-  it("edge 22: DHL over quota -> Boxtal's offers and the disclosure", async () => {
+  it("DHL over quota -> Boxtal's offers and the disclosure", async () => {
     both(() => {
       throw new QuotaReached("DHL Express: daily quota reached.")
     })
@@ -188,7 +188,7 @@ describe("quote with Boxtal and DHL Express ready", () => {
     ])
   })
 
-  it("edge 6: a one-backend re-quote asks that backend only", async () => {
+  it("a one-backend re-quote asks that backend only", async () => {
     const { boxtalCalls, dhlCalls } = both()
     const { ctx } = ctxWithReads()
     const res = await quote(ctx, { draft_id: "doc-1" }, { only_backend: "boxtal" })
@@ -219,7 +219,7 @@ describe("quote with Boxtal and DHL Express ready", () => {
   })
 })
 
-describe("settings_carrier_allowlist_set and the A12 entry", () => {
+describe("settings_carrier_allowlist_set and the structured entry", () => {
   it("without reenable_boxtal_dhl: today's reads and writes, no entries touched", async () => {
     const { ctx, reads, db } = ctxWithReads()
     const res = await settingsCarrierAllowlistSet(ctx, { carriers: ["ups"] })

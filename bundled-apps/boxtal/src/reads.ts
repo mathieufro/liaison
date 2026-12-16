@@ -244,7 +244,7 @@ export interface ShipmentView {
   /** The backend of a row that is not Boxtal's (the cancel card reads it); absent for Boxtal. */
   carrier_backend?: string
   /** What a non-Boxtal row's detail shows (pieces, documents, customs, pickup, tracking); absent
-   *  for Boxtal (A46). */
+   *  for Boxtal. */
   carrier?: CarrierView
   /** Present when Boxtal is not connected — see getClientOrError. */
   error?: { code: string; message: string }
@@ -480,7 +480,7 @@ export async function listContentCategories(
     return { categories: [], error: ready.error }
   }
   // The content categories are Boxtal's (the backend that has them). Without it (a DHL-only org)
-  // the refusal says so, never an empty list that reads as "no category exists" (parity row 11).
+  // the refusal says so, never an empty list that reads as "no category exists".
   const backend = ready.value.find((b) => b.contentCategories)
   if (!backend?.contentCategories) {
     throw new ToolError(
@@ -517,8 +517,8 @@ export interface CreateCardContextInput {
 
 /**
  * Exactly shipment_draft_get's result, plus `terms_preview` when the buy names a seller other
- * than Boxtal: the seller, incoterm, who pays duties and the insured value the create would buy
- * (HB-P4-5). A Boxtal card reads what it read before.
+ * than Boxtal: the seller, incoterm, who pays duties and the insured value the create would buy.
+ * A Boxtal card reads what it read before.
  */
 export async function createCardContext(ctx: BoxtalToolCtx, input: CreateCardContextInput) {
   const draft = await shipmentDraftCreate(ctx, {
@@ -531,7 +531,7 @@ export async function createCardContext(ctx: BoxtalToolCtx, input: CreateCardCon
   const backend = backendOfOffer({ offer_code: "", backend: input.backend })
   if (!backend.ok) return draft
   // A preview that cannot be built (an exchange rate missing for the invoice currency) costs the
-  // card its terms lines only, never the draft it shows (B1 L4): the card then says so.
+  // card its terms lines only, never the draft it shows: the card then says so.
   try {
     const preview = await createTermsPreview(ctx, draft, input, backend.value)
     return preview ? { ...draft, terms_preview: preview } : draft

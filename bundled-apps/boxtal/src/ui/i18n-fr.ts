@@ -66,7 +66,7 @@ export const FR: Record<string, string> = {
   "Weight and the three sizes are numbers above zero.":
     "Le poids et les trois dimensions sont des nombres supérieurs à zéro.",
   "Add at least one product to the pack.": "Ajoutez au moins un produit au colis.",
-  // Offer list (P4 T5)
+  // Offer list
   "via Boxtal": "via Boxtal",
   "DHL Express direct": "DHL Express en direct",
   "today, {{date}}": "aujourd'hui, {{date}}",
@@ -215,6 +215,10 @@ export const FR: Record<string, string> = {
   "(AWB)": "(LTA)",
   "Asking DHL…": "Demande à DHL…",
   "Claim recorded in Liaison.": "Réclamation enregistrée dans Liaison.",
+  "File this claim with DHL Express customer service (MyDHL+ or your DHL contact), quoting waybill {{awb}}. Keep the packaging and photos of the damage.":
+    "Déposez cette réclamation auprès du service client DHL Express (MyDHL+ ou votre contact DHL), en citant la lettre de transport {{awb}}. Gardez l'emballage et des photos des dégâts.",
+  "File this claim with DHL Express customer service (MyDHL+ or your DHL contact), quoting the shipment's waybill. Keep the packaging and photos of the damage.":
+    "Déposez cette réclamation auprès du service client DHL Express (MyDHL+ ou votre contact DHL), en citant la lettre de transport de l'envoi. Gardez l'emballage et des photos des dégâts.",
   "Claim sent for approval. Once approved it is recorded in Liaison, and you file it with DHL Express.":
     "Réclamation envoyée pour approbation. Une fois approuvée, elle est enregistrée dans Liaison et vous la déposez auprès de DHL Express.",
   Copied: "Copié",

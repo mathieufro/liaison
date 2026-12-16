@@ -512,7 +512,7 @@ export async function readyList(ctx: BoxtalToolCtx): Promise<{ rows: ReadyRow[] 
             : isOperatorVisibleRef(r.boxtal_shipment_ref)
               ? (r.boxtal_shipment_ref as string)
               : null,
-        // The seller of a row that is not Boxtal's: its reference is the carrier's AWB (A46).
+        // The seller of a row that is not Boxtal's: its reference is the carrier's AWB.
         ...(r.carrier_backend && r.carrier_backend !== "boxtal"
           ? { carrier_backend: r.carrier_backend }
           : {}),

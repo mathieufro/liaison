@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// The DHL Express connection tools (S15, HB-P4-6, A60): the check the kernel runs on a CANDIDATE
+// The DHL Express connection tools: the check the kernel runs on a CANDIDATE
 // key before storing it (`checkBeforeStore`), and the settings card's status. A refused key or
 // account is a 4xx (the kernel keeps the old key), a malformed field is refused without a DHL
 // call, DHL not answering is `connection_check_unavailable` (never a 5xx: it would read as a
@@ -106,7 +106,7 @@ async function refusal(p: Promise<unknown>): Promise<ToolError> {
 }
 
 describe("dhl_connection_check (checkBeforeStore)", () => {
-  it("the DHL connection runs it before storing a key, with no refusePattern (HB-P4-6)", () => {
+  it("the DHL connection runs it before storing a key, with no refusePattern", () => {
     const conn = MANIFEST.connections.dhl_express
     expect(conn.checkBeforeStore).toBe("dhl_connection_check")
     expect(JSON.stringify(conn)).not.toContain("refusePattern")
@@ -185,7 +185,7 @@ describe("dhl_connection_check (checkBeforeStore)", () => {
     expect((await refusal(dhlConnectionCheck(ctx))).message).not.toContain("minute")
   })
 
-  it("today's stored quota spent: a new key is still checked, and the call is not counted (B2 M1)", async () => {
+  it("today's stored quota spent: a new key is still checked, and the call is not counted", async () => {
     const usage = {
       id: "q1",
       backend: "dhl_express",
@@ -204,7 +204,7 @@ describe("dhl_connection_check (checkBeforeStore)", () => {
     expect(await db.findMany("carrier_quota_usage", {})).toEqual([usage])
   })
 
-  it("no account price on the home lane, priced on the export lane -> checked after two calls (B2 L4)", async () => {
+  it("no account price on the home lane, priced on the export lane -> checked after two calls", async () => {
     // Every product listed without the account's price (no BILLC total): DHL's "no account price".
     const unpriced = structuredClone(RATES_200)
     for (const p of unpriced.products) {
@@ -295,7 +295,7 @@ describe("dhl_connection_status", () => {
     expect(s.warnings).toContain("Test environment: shipments are not tracked there")
   })
 
-  it("a key stored without a sender stays unchecked once a sender is set (B2 L3)", async () => {
+  it("a key stored without a sender stays unchecked once a sender is set", async () => {
     // The sender exists now, but no check was recorded: never inferred from today's address.
     const { ctx } = setup({})
     const s = await dhlConnectionStatus(ctx, NOW)
@@ -303,7 +303,7 @@ describe("dhl_connection_status", () => {
     expect(s.last_checked_at).toBe("2026-12-16T08:00:00.000Z")
   })
 
-  it("short account numbers are never shown whole (B2 L2)", async () => {
+  it("short account numbers are never shown whole", async () => {
     expect(accountHint("961234567")).toBe("ending 4567")
     expect(accountHint("123456")).toBe("ending 56")
     expect(accountHint("12345")).toBe("ending 45")
@@ -315,7 +315,7 @@ describe("dhl_connection_status", () => {
     expect(JSON.stringify(s)).not.toContain("1234")
   })
 
-  it("the rates share used, with no DHL stop: rates paused until 00:00 UTC (B2 L4)", async () => {
+  it("the rates share used, with no DHL stop: rates paused until 00:00 UTC", async () => {
     const { ctx } = setup({
       seed: {
         carrier_quota_usage: [
@@ -363,7 +363,7 @@ describe("dhl_connection_status", () => {
   })
 })
 
-describe("the DHL connect event records whether the key was checked (B2 L3)", () => {
+describe("the DHL connect event records whether the key was checked", () => {
   const event = {
     app: "kernel" as const,
     entity: "connected_account" as const,

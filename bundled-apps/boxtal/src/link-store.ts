@@ -273,7 +273,7 @@ export interface CarrierDetails {
   charges?: { value: number; currency: string } | null
   /** The label format bought, so a label recovered later is recorded as it is (B2 L3). */
   label_format?: string | null
-  /** The terms bought (incoterm, insured value), when the backend returns them (HB-P4-5). */
+  /** The terms bought (incoterm, insured value), when the backend returns them. */
   terms?: { incoterm: "DAP" | "DDP"; insured_value: { value: number; currency: string } | null }
 }
 

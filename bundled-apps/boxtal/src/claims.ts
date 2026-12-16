@@ -18,7 +18,7 @@ export interface ClaimOpenResult {
   claim_id: string
   status: "open"
   submitted_to_carrier: boolean
-  /** A seller with no claims API (DHL Express): how the operator files it (HB-P4-3). */
+  /** A seller with no claims API (DHL Express): how the operator files it. */
   filing_guide?: string
 }
 
@@ -97,7 +97,7 @@ export async function claimOpen(
   // it as available. Absent that, we record the claim locally and report it was
   // not submitted to the carrier — no fabricated filing.
   // A DHL Express row: DHL has no claims API for us, so the claim is never reported as lodged,
-  // whatever the flag says; the operator files it (HB-P4-3). A Boxtal row: today's path.
+  // whatever the flag says; the operator files it. A Boxtal row: today's path.
   const dhl = backendIdOfRow(eligibility.shipment) === "dhl_express"
   const submittedToCarrier = !dhl && ctx.claimsApiAvailable === true
   // `created_at` is a framework-managed system column (auto-injected into the

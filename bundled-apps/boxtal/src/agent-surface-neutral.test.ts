@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// The agent reads "shipping" with sellers (S32, parity row 11): the app guide and the agent-visible
+// The agent reads "shipping" with sellers: the app guide and the agent-visible
 // tool descriptions name Boxtal only where the behaviour is Boxtal's own, each listed here with its
 // reason; the tools that buy or pick an offer, and the import, take the seller (`backend`); the
 // guide tells the agent how two sellers' offers read; Boxtal's content categories refuse plainly
@@ -38,6 +38,7 @@ const BOXTAL_TOOLS: Record<string, string> = {
   webhooks_repair: "Boxtal's webhook subscriptions (DHL Express has no webhooks)",
   list_content_categories: "Boxtal's customs content categories (refused without Boxtal)",
   import_shipments: "names both sellers and what each one's ids are",
+  create_shipment: "names the two sellers it buys from, so a DHL Express buy finds it",
   import_label_document: "Boxtal's asynchronous label (a DHL label comes with the create)",
   settle_orphan_create: "Boxtal order ids and the Boxtal dashboard, beside the DHL route",
   settings_carrier_allowlist_set: "the switch for DHL Express offers resold by Boxtal",
@@ -57,7 +58,7 @@ function allowedSection(text: string): boolean {
   return Object.keys(BOXTAL_SECTIONS).some((k) => text.startsWith(k))
 }
 
-describe("the agent surface is neutral (S32)", () => {
+describe("the agent surface is neutral", () => {
   it("the guide's core names the sellers as sellers", () => {
     const core = MANIFEST.agentInstructions.core
     expect(core).toContain("through the connected sellers (Boxtal, DHL Express)")
@@ -104,14 +105,14 @@ describe("the agent surface is neutral (S32)", () => {
     expect(dhl?.text).toContain("backend dhl_express")
   })
 
-  it("settings_dhl_set says never to invent an EORI or SDT number (L4)", () => {
+  it("settings_dhl_set says never to invent an EORI or SDT number", () => {
     expect(MANIFEST.tools.settings_dhl_set?.description).toContain(
       "never invent an EORI or SDT number: ask for it",
     )
   })
 })
 
-describe("list_content_categories without Boxtal (parity row 11)", () => {
+describe("list_content_categories without Boxtal", () => {
   it("a DHL-only org: not_supported_by_backend, never an empty list", async () => {
     const ctx: BoxtalToolCtx = {
       orgId: "org-1",

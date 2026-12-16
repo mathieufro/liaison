@@ -42,14 +42,14 @@ interface SummarizerMeta {
 // Shape of the shipment_draft_get read result (see src/shipment.ts ShipmentDraft),
 // narrowed to the fields the create_shipment card needs.
 interface DraftContext {
-  /** create_card_context: the terms a non-Boxtal buy would carry (HB-P4-5). */
+  /** create_card_context: the terms a non-Boxtal buy would carry. */
   terms_preview?: {
     seller?: string | null
     incoterm?: string | null
     duties_account?: boolean | null
     insured_value?: { value?: number | null; currency?: string | null } | null
   } | null
-  /** create_card_context: the terms could not be previewed (B1 L4). */
+  /** create_card_context: the terms could not be previewed. */
   terms_preview_unavailable?: boolean
   draft_id?: string
   document_ref?: string
@@ -300,7 +300,7 @@ export function summarizeCreateShipment(
     lines.push("Price: NOT PROVIDED. Deny and ask for a re-stage with quoted_price_ttc")
   }
 
-  // SELLER and TERMS (S19, S20): only when the call names the seller, so a card staged without
+  // SELLER and TERMS: only when the call names the seller, so a card staged without
   // `backend` is today's, byte for byte. Early, so the line cap never drops them.
   const backend = str(p.backend)
   if (backend) {
@@ -658,7 +658,7 @@ export function summarizeClaimOpen(
   if (trackingStatus) lines.push(`Live tracking status: ${trackingStatus}`)
   const shipmentCreatedAt = dateOnly(shipment?.created_at)
   if (shipmentCreatedAt) lines.push(`Shipment created: ${shipmentCreatedAt}`)
-  // DHL Express has no claims API for us: the approver learns who files it (HB-P4-3).
+  // DHL Express has no claims API for us: the approver learns who files it.
   if (shipment?.carrier_backend === "dhl_express") {
     lines.push("Recorded in Liaison; you file it with DHL Express")
   }

@@ -771,7 +771,7 @@ const ShippingEstimateCell: Component<{
         </OfferPopover>
       </Show>
       {/* A seller that gave this row no offer is disclosed on the row too, so a list missing a
-          backend never looks complete while closed (HB-P4-8). */}
+          backend never looks complete while closed. */}
       <Show when={(quote().backend_errors ?? []).length > 0}>
         <span
           class="max-w-[180px] truncate text-[10.5px] text-warning"

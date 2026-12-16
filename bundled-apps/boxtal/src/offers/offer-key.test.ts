@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// The offer key (backend, code) from the prep cell to the label buy (S29 "Ship buys what the
-// cell shows", edges 5 and 6). Both fakes quote the same code (a constructed collision), so a
+// The offer key (backend, code) from the prep cell to the label buy ("Ship buys what the
+// cell shows"). Both fakes quote the same code (a constructed collision), so a
 // resolution by code alone would buy the first backend's offer.
 import { afterEach, describe, expect, it } from "bun:test"
 import {
@@ -105,7 +105,7 @@ describe("the offer key through selection and create", () => {
     expect(f.dhlCreates).toHaveLength(0)
   })
 
-  it("edge 5: DHL disconnected after the selection -> backend_unavailable, nothing bought", async () => {
+  it("DHL disconnected after the selection -> backend_unavailable, nothing bought", async () => {
     const f = both()
     const { ctx } = await cachedAndSelected("dhl_express")
     BackendsTestAccess.set([
@@ -141,7 +141,7 @@ describe("the offer key through selection and create", () => {
     expect(f.dhlCreates).toHaveLength(0)
   })
 
-  it("edge 6: a Boxtal selection in a two-backend org re-quotes Boxtal only", async () => {
+  it("a Boxtal selection in a two-backend org re-quotes Boxtal only", async () => {
     const f = both()
     const { ctx } = await cachedAndSelected("boxtal")
     f.dhlQuotes.length = 0

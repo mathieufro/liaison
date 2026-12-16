@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
 // `quote` fans out over every ready backend. With several, the offers are combined cheapest first
-// with the seller on each (P4 S29), the org offer policies (carrier allowlist, pickup-point
+// with the seller on each, the org offer policies (carrier allowlist, pickup-point
 // exclusion) run once over the merged list, a backend failure the backend classifies is disclosed
 // in `backend_errors` when another backend answered, and when every backend failed the first
 // classified error is returned with both disclosed. An unclassified throw propagates.

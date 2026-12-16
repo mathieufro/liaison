@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// The offer key's B1 review fixes: a stage that leaves the seller out gets it pinned by the
-// preflight (M1), a later pick never keeps an earlier pick's seller (M2), one seller quoting a
-// code twice is not ambiguous (L2), a failed quote replaces the row's disclosure (L3), and the
+// The offer key's fixes: a stage that leaves the seller out gets it pinned by the
+// preflight, a later pick never keeps an earlier pick's seller, one seller quoting a
+// code twice is not ambiguous, a failed quote replaces the row's disclosure, and the
 // refusals of an empty offer and an unready named seller at stage time.
 import { afterEach, describe, expect, it } from "bun:test"
 import {
@@ -44,7 +44,7 @@ function distinct(dhl: Partial<CarrierBackend> = {}) {
   return creates
 }
 
-describe("M1: the preflight pins the seller the call left out", () => {
+describe("the preflight pins the seller the call left out", () => {
   it("a DHL code without backend -> pinned dhl_express, and the buy goes to DHL", async () => {
     const creates = distinct()
     const { ctx } = makeCtx()
@@ -96,7 +96,7 @@ describe("M1: the preflight pins the seller the call left out", () => {
   })
 })
 
-describe("M2: a pick never keeps an earlier pick's seller", () => {
+describe("a pick never keeps an earlier pick's seller", () => {
   it("DHL picked, DHL disconnected, Boxtal offer picked -> seller cleared, the pick is staged", async () => {
     distinct()
     const { ctx, db } = makeCtx()
@@ -138,7 +138,7 @@ describe("M2: a pick never keeps an earlier pick's seller", () => {
   })
 })
 
-describe("L2: one seller quoting a code twice is not ambiguous", () => {
+describe("one seller quoting a code twice is not ambiguous", () => {
   it("Boxtal only, the same code twice -> bought, no offer_ambiguous", async () => {
     const creates: CreateRequest[] = []
     BackendsTestAccess.set([
@@ -152,7 +152,7 @@ describe("L2: one seller quoting a code twice is not ambiguous", () => {
   })
 })
 
-describe("L3: a failed quote replaces the row's disclosure", () => {
+describe("a failed quote replaces the row's disclosure", () => {
   it("DHL failed, then both failed -> the row lists this quote's two failures", async () => {
     distinct({
       quote: async () => {
@@ -216,7 +216,7 @@ describe("stage and buy refusals with several sellers", () => {
   })
 })
 
-describe("B2 L1: the prep choice changed to another seller after the stage", () => {
+describe("the prep choice changed to another seller after the stage", () => {
   it("staged on DHL, the cell then picks a Boxtal offer -> offer_selection_changed, nothing bought", async () => {
     const creates = distinct()
     const { ctx } = makeCtx()

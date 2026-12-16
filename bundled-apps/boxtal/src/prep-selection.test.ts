@@ -2,7 +2,7 @@
 //
 // The prep selection keyed by (seller, code): the row view and staging pick the offer of the
 // stored seller, a selection without a seller matches by code, and the prep cache keeps the seller
-// and the disclosure only while several backends quoted (A55).
+// and the disclosure only while several backends quoted.
 import { afterEach, describe, expect, it } from "bun:test"
 import { FakeRefusal, fakeBackend, makeCtx, OFFER, OUTCOME } from "./backends/create-test-kit"
 import { BackendsTestAccess } from "./backends/index"

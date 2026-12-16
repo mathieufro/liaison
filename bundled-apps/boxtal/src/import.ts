@@ -22,6 +22,7 @@ import { backendById, backendsFor } from "./backends/index"
 import type { NormalizedOrder, NormalizedTracking, ShippingDocument } from "./backends/types"
 import type { BoxtalToolCtx } from "./ctx"
 import { carrierDetailsOf, mergeCarrierDetails } from "./link-store"
+import { settingsSenderAddressGet } from "./settings"
 
 /** Max ids per call — each id costs up to 3 live Boxtal reads. */
 const MAX_IDS = 20
@@ -41,7 +42,8 @@ export interface ImportShipmentsInput {
   backend?: "boxtal" | "dhl_express"
 }
 
-export type ImportOutcome = "imported" | "updated" | "not_found" | "error"
+/** `exists`: the parcel is already in Liaison through another seller; nothing was written. */
+export type ImportOutcome = "imported" | "updated" | "exists" | "not_found" | "error"
 
 export interface ImportRowResult {
   id: string
@@ -99,7 +101,31 @@ export async function importShipments(
   let updated = 0
   let failed = 0
 
+  let shipFrom: string | null | undefined
+  const shipFromCountry = async (): Promise<string | null> => {
+    if (shipFrom === undefined) {
+      const { sender } = await settingsSenderAddressGet(ctx)
+      shipFrom = sender?.countryIsoCode?.toUpperCase() ?? null
+    }
+    return shipFrom
+  }
+
   for (const id of ids) {
+    // A DHL parcel bought through Boxtal carries the same waybill as its tracking number: it is
+    // already in Liaison, followed by Boxtal. Nothing is written and DHL is not asked.
+    const elsewhere = (await ctx.db.findMany("shipment", {
+      where: { tracking_number: id },
+      limit: 5,
+    })) as Array<{ carrier_backend?: unknown }>
+    const other = elsewhere.find((r) => (r.carrier_backend ?? "boxtal") !== "dhl_express")
+    if (other) {
+      rows.push({
+        id,
+        outcome: "exists",
+        message: "already in Liaison, bought through Boxtal: Boxtal follows its tracking",
+      })
+      continue
+    }
     let order: NormalizedOrder
     try {
       order = await importByRef(ctx, { id })
@@ -182,7 +208,7 @@ export async function importShipments(
         ...patch,
         boxtal_order_id: id,
         link_state: "created",
-        kind: "outbound",
+        kind: await importedKind(order, shipFromCountry),
         created_by: "user",
       })
       imported++
@@ -231,7 +257,22 @@ async function importFile(
 }
 
 /**
- * DHL Express by waybill number (S45, A8): one all-checkpoints tracking read and the waybill copy
+ * An imported waybill's direction: a return when DHL says it was shipped from abroad to the
+ * org's ship-from country (an Import Express return), else outbound. A route DHL does not say,
+ * or a domestic one, stays outbound.
+ */
+async function importedKind(
+  order: NormalizedOrder,
+  shipFromCountry: () => Promise<string | null>,
+): Promise<"outbound" | "return"> {
+  const from = order.route?.from_country ?? null
+  const to = order.route?.to_country ?? null
+  if (!from || !to || from === to) return "outbound"
+  return to === (await shipFromCountry()) ? "return" : "outbound"
+}
+
+/**
+ * DHL Express by waybill number: one all-checkpoints tracking read and the waybill copy
  * per AWB (two DHL calls, each asked of the quota meter first). The label is never fetched: DHL
  * does not serve it again. A row Liaison bought keeps its order status (a local void stays
  * CANCELLED), its label and its stored documents; only its tracking moves.
@@ -251,7 +292,31 @@ async function importDhlShipments(
   let updated = 0
   let failed = 0
 
+  let shipFrom: string | null | undefined
+  const shipFromCountry = async (): Promise<string | null> => {
+    if (shipFrom === undefined) {
+      const { sender } = await settingsSenderAddressGet(ctx)
+      shipFrom = sender?.countryIsoCode?.toUpperCase() ?? null
+    }
+    return shipFrom
+  }
+
   for (const id of ids) {
+    // A DHL parcel bought through Boxtal carries the same waybill as its tracking number: it is
+    // already in Liaison, followed by Boxtal. Nothing is written and DHL is not asked.
+    const elsewhere = (await ctx.db.findMany("shipment", {
+      where: { tracking_number: id },
+      limit: 5,
+    })) as Array<{ carrier_backend?: unknown }>
+    const other = elsewhere.find((r) => (r.carrier_backend ?? "boxtal") !== "dhl_express")
+    if (other) {
+      rows.push({
+        id,
+        outcome: "exists",
+        message: "already in Liaison, bought through Boxtal: Boxtal follows its tracking",
+      })
+      continue
+    }
     let order: NormalizedOrder
     try {
       order = await importByRef(ctx, { id })
@@ -279,7 +344,9 @@ async function importDhlShipments(
 
     let row = existing[0]
     let outcome: ImportOutcome
+    let labelStored = false
     if (row) {
+      labelStored = (carrierDetailsOf(row).label_file_ids ?? []).length > 0
       await ctx.db.update("shipment", String(row.id), trackingFields)
       updated++
       outcome = "updated"
@@ -290,7 +357,7 @@ async function importDhlShipments(
         carrier_backend: "dhl_express",
         carrier_order_id: id,
         link_state: "created",
-        kind: "outbound",
+        kind: await importedKind(order, shipFromCountry),
         created_by: "user",
         carrier_details: {
           label_file_ids: [],
@@ -334,7 +401,7 @@ async function importDhlShipments(
       outcome,
       order_status: typeof row.order_status === "string" ? row.order_status : order.order_status,
       tracking_status: tracking.tracking_status,
-      message: DHL_LABEL_MESSAGE,
+      ...(labelStored ? {} : { message: DHL_LABEL_MESSAGE }),
       events: tracking.events,
       waybill_file_ids: waybillIds,
     })

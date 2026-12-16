@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// combineOffers: one cheapest-first list across backends with the seller on every offer (S29),
-// Boxtal's resold DHL hidden while DHL direct is ready (A12), every failed backend disclosed
-// (HB-P4-8, edge 22), the address refusal first when nobody priced (C3), and a single backend
-// left exactly as it answered (A55).
+// combineOffers: one cheapest-first list across backends with the seller on every offer,
+// Boxtal's resold DHL hidden while DHL direct is ready, every failed backend disclosed,
+// the address refusal first when nobody priced, and a single backend
+// left exactly as it answered.
 import { describe, expect, it } from "bun:test"
 import type { NeutralOffer } from "../backends/types"
 import { type BackendAnswer, combineOffers } from "./combine"
@@ -55,7 +55,7 @@ const dhl = (offers: NeutralOffer[]): BackendAnswer => ({
 const MULTI = { multi: true, hideBoxtalDhl: true }
 
 describe("combineOffers", () => {
-  it("S29: DHL 30 + Boxtal 25 and 40 -> 25, 30, 40, each with its seller", () => {
+  it("DHL 30 + Boxtal 25 and 40 -> 25, 30, 40, each with its seller", () => {
     const res = combineOffers(
       [
         boxtal([
@@ -89,7 +89,7 @@ describe("combineOffers", () => {
     expect(res.offers.map((o) => o.offer_code)).toEqual(["P", "UPSE-Standard", "FEDX-Priority"])
   })
 
-  it("A12: a Boxtal DHLE offer is hidden while DHL direct is ready, shown when re-enabled", () => {
+  it("a Boxtal DHLE offer is hidden while DHL direct is ready, shown when re-enabled", () => {
     const answers = [
       boxtal([
         offer("DHLE-ExpressWorldwide", "DHL Express", "DHLE", 20),
@@ -107,7 +107,7 @@ describe("combineOffers", () => {
     ])
   })
 
-  it("edge 22: DHL over quota beside Boxtal offers -> Boxtal offers and the disclosure", () => {
+  it("DHL over quota beside Boxtal offers -> Boxtal offers and the disclosure", () => {
     const res = combineOffers(
       [
         boxtal([offer("UPSE-Standard", "UPS", "UPSE", 25)]),

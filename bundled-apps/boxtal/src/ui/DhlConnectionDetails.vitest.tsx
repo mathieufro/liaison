@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// The DHL Express card under the Carriers connections (S15, charter shipping-dhl-connection):
+// The DHL Express card under the Carriers connections:
 // nothing while DHL is not connected, the environment named in words (never color alone), the
 // account by its last digits, whether the key was checked, today's API allowance and the paused
 // state, and the "Enabled for quotes" switch only while Boxtal is connected too. Synthetic data.
@@ -78,7 +78,7 @@ describe("DhlConnectionDetails", () => {
     expect(screen.getByTestId("boxtal-dhl-card").textContent).not.toMatch(/\d{5,}/)
   })
 
-  it("a short account number -> hidden, never shown whole (B2 L2)", async () => {
+  it("a short account number -> hidden, never shown whole", async () => {
     status = () => connected({ account_hint: "hidden" })
     await mount()
     expect(screen.getByTestId("boxtal-dhl-card-account").textContent).toBe("Account number hidden")

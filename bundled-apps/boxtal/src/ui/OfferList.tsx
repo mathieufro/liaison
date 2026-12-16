@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// The offer list (charter shipping-offer-picker): one accessible listbox, drawn as a popover from
+// The offer list: one accessible listbox, drawn as a popover from
 // the prep cell's collapsed trigger and inline in the shipment draft. One line per offer, scanned
 // the way the reference rate pickers read: price at the right edge in tabular figures, then the
 // delivery estimate, then the seller. The disclosure footer says which seller gave no offer and
-// why, so a list that is missing a backend never looks complete (HB-P4-8).
+// why, so a list that is missing a backend never looks complete.
 //
 // Keyboard: arrow keys, Home and End move, Enter or Space picks, Escape closes the popover and
 // gives focus back to its trigger, a letter jumps to the next carrier starting with it.
@@ -349,7 +349,7 @@ export function OfferPopover<T extends OfferLike>(props: {
 
   // Under the trigger when the list fits there (or there is more room below than above), else
   // above it; always clamped inside the viewport, so a row near the bottom of the grid never
-  // opens its options off screen (B2 M2). Before the popover is measured its height is the
+  // opens its options off screen. Before the popover is measured its height is the
   // list's cap (min(420px, 70vh)) plus the popover's padding and border.
   const place = () => {
     if (!trigger) return

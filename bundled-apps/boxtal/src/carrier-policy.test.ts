@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
 // The settings page's "Show DHL Express offers sold by Boxtal" switch reads whether the person may
-// change it (HB-P4-9): the switch is then disabled with the reason instead of refused on click. A
+// change it: the switch is then disabled with the reason instead of refused on click. A
 // ctx that cannot tell (no hasScope, or it fails) answers false, the safe side.
 import { describe, expect, it } from "bun:test"
 import { settingsCarrierPolicyGet, settingsCarrierPolicySet } from "./settings"

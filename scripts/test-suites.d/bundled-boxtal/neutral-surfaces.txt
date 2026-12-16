@@ -1,4 +1,4 @@
-# Neutral surfaces (P4). A Boxtal-only org keeps today's quote, prep and stage shapes (pure).
+# Neutral surfaces. A Boxtal-only org keeps today's quote, prep and stage shapes (pure).
 src/offers/boxtal-only.pin.test.ts
 # Combined offers: one cheapest-first list, seller labels, Boxtal's DHL hidden, failures disclosed (pure).
 src/offers/combine.test.ts

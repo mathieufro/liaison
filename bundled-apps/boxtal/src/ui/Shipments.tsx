@@ -49,7 +49,7 @@ interface ShipmentAttributes {
   document_number?: string | null
   tracking_number?: string | null
   tracking_events?: TrackingEvent[] | null
-  /** The seller of a row that is not Boxtal's ("dhl_express"); absent for Boxtal (A46). */
+  /** The seller of a row that is not Boxtal's ("dhl_express"); absent for Boxtal. */
   carrier_backend?: string
 }
 
@@ -174,16 +174,39 @@ interface ImportSummary {
 
 type ImportSeller = "boxtal" | "dhl_express"
 
-/** Whether DHL Express is connected: its status read answers with an account ending. A refusal
- *  (not connected, or no right to read the connection) leaves Boxtal's import alone. */
-async function dhlConnected(): Promise<boolean> {
-  const status: unknown = await app.invokeTool("dhl_connection_status", {}).catch(() => null)
-  return (
-    typeof status === "object" &&
-    status !== null &&
-    "account_hint" in status &&
-    typeof status.account_hint === "string"
-  )
+/** What the import box knows of the sellers before a run. */
+interface ImportSellers {
+  /** "unknown": the person may not read the DHL connection (they import, an admin connects). */
+  dhl: "connected" | "absent" | "unknown"
+  /** Whether Boxtal is connected too; null when the status read did not say. */
+  boxtalConnected: boolean | null
+}
+
+/** The sellers, from the DHL status read: it answers with an account ending when DHL Express is
+ *  connected, and says whether Boxtal is too. A refusal for want of the right to read the
+ *  connection (403) leaves DHL possible: the choice is offered and the import itself says when DHL
+ *  is not connected. Any other refusal means no DHL, and Boxtal's import is left alone. */
+async function importSellers(): Promise<ImportSellers> {
+  try {
+    const status: unknown = await app.invokeTool("dhl_connection_status", {})
+    if (
+      typeof status === "object" &&
+      status !== null &&
+      "account_hint" in status &&
+      typeof status.account_hint === "string"
+    ) {
+      const boxtal =
+        "boxtal_connected" in status && typeof status.boxtal_connected === "boolean"
+          ? status.boxtal_connected
+          : null
+      return { dhl: "connected", boxtalConnected: boxtal }
+    }
+    return { dhl: "absent", boxtalConnected: null }
+  } catch (err) {
+    const status: unknown =
+      typeof err === "object" && err !== null ? Reflect.get(err, "status") : null
+    return { dhl: status === 403 ? "unknown" : "absent", boxtalConnected: null }
+  }
 }
 
 const IMPORT_COPY: Record<ImportSeller, { help: () => string; placeholder: string }> = {
@@ -208,7 +231,16 @@ const ImportBox: Component<{ onDone: () => void }> = (props) => {
   const [busy, setBusy] = createSignal(false)
   const [result, setResult] = createSignal<string | null>(null)
   const [seller, setSeller] = createSignal<ImportSeller>("boxtal")
-  const [withDhl] = createResource(dhlConnected, { initialValue: false })
+  // DHL Express alone connected: the box starts on its waybill numbers.
+  const [sellers] = createResource(
+    async () => {
+      const read = await importSellers()
+      if (read.dhl === "connected" && read.boxtalConnected === false) setSeller("dhl_express")
+      return read
+    },
+    { initialValue: { dhl: "absent", boxtalConnected: null } },
+  )
+  const withDhl = () => sellers().dhl !== "absent"
 
   const run = async () => {
     const list = ids()

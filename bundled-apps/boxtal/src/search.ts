@@ -77,7 +77,7 @@ export interface SearchHit {
     // shopify call (it was searchable but never returned → the agent had no tool-backed order number
     // to report and fabricated one). Null when the shipment carries no external reference.
     external_id: string | null
-    /** The seller of a row that is not Boxtal's ("dhl_express"); absent for Boxtal (A46). */
+    /** The seller of a row that is not Boxtal's ("dhl_express"); absent for Boxtal. */
     carrier_backend?: string
   }
 }

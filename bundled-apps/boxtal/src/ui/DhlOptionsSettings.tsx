@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
 // DhlOptionsSettings: the DHL Express options, last block of the settings page's "Carriers"
-// section (HB-P4-9). Nothing at all, not even the heading, while DHL is not connected. One topic
+// section. Nothing at all, not even the heading, while DHL is not connected. One topic
 // per block, each with its own Save that sends ONLY its keys through `settings_dhl_set` (a block
 // never rewrites another block's settings), the default stated in words and each switch's
 // consequence in one line: duties (DAP unless a country is picked for DDP), insurance, pickup,

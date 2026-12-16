@@ -63,9 +63,9 @@ describe("plannedShippingDateAndTime", () => {
     expect(hasTimeZoneRule("fr")).toBe(true)
   })
 
-  // P4 T12 (GAP-P3-TZ): a return's sender is the customer abroad. Without a rule for that country
+  // A return's sender is the customer abroad. Without a rule for that country
   // the return plans the next business day at 12:00 GMT+00:00 (DHL reads it as the customer's
-  // hand-over day; UNVERIFIED against the sandbox until T18). An outbound sender keeps null.
+  // hand-over day; unverified against the sandbox). An outbound sender keeps null.
   it("a return from a country without a rule: next business day 12:00 GMT+00:00", () => {
     // Wednesday 16 Dec 2026, 22:00 UTC -> Thursday.
     expect(

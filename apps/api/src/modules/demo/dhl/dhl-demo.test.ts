@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// The demo's DHL Express answers (P3 T17, S28; P4 T13): a demo org's rates, label purchase,
+// The demo's DHL Express answers: a demo org's rates, label purchase,
 // waybill copy, tracking and pickup cancel are answered in-process with a label marked DEMO, but
 // only for the seeded connection's sentinel key; any other key, and any other DHL request of a
 // demo org, is refused, never forwarded. Any other org, another host or a box out of demo mode
