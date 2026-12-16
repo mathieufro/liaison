@@ -152,7 +152,7 @@ describe("test-run.ts suite coverage: bundled-app files", () => {
 
   it("finds bundled-apps and at least one bundled-* suite block", () => {
     expect(onDisk.length).toBeGreaterThanOrEqual(150)
-    expect(suiteBlocks()["bundled-boxtal"]).toBeDefined()
+    expect(suiteBlocks()["bundled-shipping"]).toBeDefined()
   })
 
   it("lists every on-disk bundled-app test file in exactly one suite, exemptions aside", () => {

@@ -264,7 +264,7 @@ export const TEST_MAP: { glob: string; suites: string[] }[] = [
   // live in apps/api/src/apps/**, which those entries already cover.
   // An app's manifest and schema shape the rows the demo seed snapshot pins.
   { glob: "bundled-apps/ads/**", suites: ["api-guards", "bundled-ads", "bundled-freeze", "e2e-parallel", "demo-seed"] },
-  { glob: "bundled-apps/boxtal/**", suites: ["api-guards", "bundled-boxtal", "bundled-boxtal-ui", "bundled-freeze", "e2e-parallel", "demo-seed"] },
+  { glob: "bundled-apps/shipping/**", suites: ["api-guards", "bundled-shipping", "bundled-shipping-ui", "bundled-freeze", "e2e-parallel", "demo-seed"] },
   // The invoicing screens: their vitest files (bundled-invoicing-ui), the web host tests that
   // import them and read the manifest's attention kinds (web-unit), and the screens in the
   // browser (playwright).

@@ -27,7 +27,7 @@ const manifest = (path: string): Manifest =>
 
 const HIDDEN: Array<[path: string, hidden: string, replacement: string]> = [
   ["bundled-apps/invoicing", "documents_preview_pdf", "documents_download_pdf"],
-  ["bundled-apps/boxtal", "prep_set_validated", "prep_set_status"],
+  ["bundled-apps/shipping", "prep_set_validated", "prep_set_status"],
   ["apps/api/src/apps/mail", "getSyncStatus", "listAccounts"],
   ["bundled-apps/ads", "counts", "campaigns_list"],
   ["apps/api/src/apps/mail", "getAccount", "listAccounts"],
@@ -50,7 +50,7 @@ describe("duplicates hidden from the agent", () => {
   }
 
   it("prep_set_status takes every input the alias took", () => {
-    const m = manifest("bundled-apps/boxtal")
+    const m = manifest("bundled-apps/shipping")
     const status = m.tools.prep_set_status?.params
     expect(Object.keys(status?.properties ?? {})).toEqual(
       expect.arrayContaining(["order_key", "document_ref"]),

@@ -19,7 +19,7 @@ import { test as base } from "../fixtures/test"
 // Walk up 6 levels: boxtal → e2e → tests → src → web → apps → liaison
 export const LIAISON_ROOT = resolve(__dirname, "..", "..", "..", "..", "..", "..")
 export const BOXTAL_BUNDLE = bundledAppTarball(LIAISON_ROOT, "boxtal")
-export const BOXTAL_MANIFEST = resolve(LIAISON_ROOT, "bundled-apps/boxtal/app.manifest.json")
+export const BOXTAL_MANIFEST = resolve(LIAISON_ROOT, "bundled-apps/shipping/app.manifest.json")
 export const INVOICING_BUNDLE = bundledAppTarball(LIAISON_ROOT, "invoicing")
 
 /** Assert the frozen bundle exists before any scenario tries to install it. */

@@ -9,7 +9,7 @@
 // helper).
 //
 // Notes (verified against the Boxtal bundle):
-//   * The verifier (`bundled-apps/boxtal/src/lib/hmac.ts`) computes
+//   * The verifier (`bundled-apps/shipping/src/lib/hmac.ts`) computes
 //     HMAC-SHA256(secret, rawBody) → base64 and reads the header
 //     `x-bxt-signature`. The dedup `replayKey` prefers `x-bxt-delivery-id`.
 //   * The endpoint slug is the kebab manifest webhook name: `tracking-changed`

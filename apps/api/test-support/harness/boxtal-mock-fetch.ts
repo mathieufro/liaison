@@ -192,7 +192,7 @@ function cotationXml(): string {
 
 // The EU customs-union member set — an intra-EU route (both endpoints EU) ships CUSTOMS-FREE on the
 // domestic/economy carriers (Colissimo / Mondial Relay), NOT on the international customs-capable set.
-// Only a route leaving the union (one endpoint non-EU) is a true EXPORT. Mirrors bundled-apps/boxtal
+// Only a route leaving the union (one endpoint non-EU) is a true EXPORT. Mirrors bundled-apps/shipping
 // customs.ts EU_MEMBERS (kept inline — this _test harness must not import bundled-app internals).
 const EU_MEMBERS_MOCK = new Set([
   "AT",

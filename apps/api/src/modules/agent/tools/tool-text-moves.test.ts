@@ -62,7 +62,7 @@ const MANIFEST_PATHS: Record<string, string> = {
   invoicing: "bundled-apps/invoicing/app.manifest.json",
   projects: "apps/api/src/apps/projects/app.manifest.json",
   tickets: "apps/api/src/apps/tickets/app.manifest.json",
-  boxtal: "bundled-apps/boxtal/app.manifest.json",
+  boxtal: "bundled-apps/shipping/app.manifest.json",
   shopify: "bundled-apps/shopify/app.manifest.json",
   knowledge: "apps/api/src/apps/knowledge/app.manifest.json",
 }

@@ -41,7 +41,7 @@ const HIDDEN_KERNEL: Array<[hidden: string, useInstead: string]> = [
 /** Manifest tools hidden from the agent, with the tool to use instead (`app__tool` is another app's). */
 const HIDDEN_MANIFEST: Array<[dir: string, hidden: string, useInstead: string]> = [
   ["bundled-apps/invoicing", "documents_preview_pdf", "documents_download_pdf"],
-  ["bundled-apps/boxtal", "prep_set_validated", "prep_set_status"],
+  ["bundled-apps/shipping", "prep_set_validated", "prep_set_status"],
   ["apps/api/src/apps/mail", "getSyncStatus", "listAccounts"],
   ["bundled-apps/ads", "counts", "campaigns_list"],
   ["bundled-apps/ads", "pending_approvals_list", "kernel__approvals_list"],

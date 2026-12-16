@@ -238,7 +238,7 @@ const TO_PREPARE = {
   ],
 }
 
-// PrepGrid's own fixture (prep_list), in the exact PrepRow shape bundled-apps/boxtal/src/prep.ts
+// PrepGrid's own fixture (prep_list), in the exact PrepRow shape bundled-apps/shipping/src/prep.ts
 // buildRow emits: every row carries order_key, status, invoice, shipment and recipient. The rows
 // cover an issued invoice, a proforma parked on approval, and an order with no document yet.
 const offer = (carrier: string, code: string, htMinor: number, date: string, days: number) => ({

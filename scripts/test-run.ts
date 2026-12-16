@@ -1670,7 +1670,7 @@ const SUITES: Record<string, { cmd: string[]; cwd: string; env?: Record<string, 
             "src/correct-issued.test.ts",
             // deferred_dismiss (createMockDb): a dismissed park closes and its order never issues.
             "src/handlers/deferred-dismiss.test.ts",
-            // Shipment write back (createMockDb + stubbed boxtal:search): an invoice records the
+            // Shipment write back (createMockDb + stubbed shipping:search): an invoice records the
             // Boxtal shipment created against it in external_refs.shipments, never shipment_ref.
             "src/handlers/link-shipments.test.ts",
             // Split-order pairing (pure, no host/db): keeps the goods+software
@@ -1697,7 +1697,7 @@ const SUITES: Record<string, { cmd: string[]; cwd: string; env?: Record<string, 
   // Boxtal bundled-app oracles -- same orphan class. Mock-driven files only
   // (createMockDb + stubbed fetch): the quote/draft/create flows, the v1
   // cotation parser (collection/delivery types), and the manifest oracle.
-  "bundled-boxtal": {
+  "bundled-shipping": {
     cmd: [
       "bun",
       "test",
@@ -1890,7 +1890,7 @@ const SUITES: Record<string, { cmd: string[]; cwd: string; env?: Record<string, 
             "src/prep-cache-mode.test.ts",
           ]),
     ],
-    cwd: path.join(ROOT, "bundled-apps/boxtal"),
+    cwd: path.join(ROOT, "bundled-apps/shipping"),
   },
   // Database bundled-app oracles: Report access, the db_* answers, provisioning
   // and the knowledge source's paging over an in-memory ctx (src/test-ctx.ts).
@@ -2274,8 +2274,8 @@ const SUITES: Record<string, { cmd: string[]; cwd: string; env?: Record<string, 
     cwd: path.join(ROOT, "bundled-apps/social"),
   },
   // The Boxtal app's rendered screens (`*.vitest.tsx`), same toolchain as
-  // `bundled-ads-ui` (see bundled-apps/boxtal/vitest.config.ts).
-  "bundled-boxtal-ui": {
+  // `bundled-ads-ui` (see bundled-apps/shipping/vitest.config.ts).
+  "bundled-shipping-ui": {
     cmd: [
       path.join(ROOT, "packages/app-ui/node_modules/.bin/vitest"),
       "run",
@@ -2285,7 +2285,7 @@ const SUITES: Record<string, { cmd: string[]; cwd: string; env?: Record<string, 
       ...vitestTestFlags,
       ...fileArg,
     ],
-    cwd: path.join(ROOT, "bundled-apps/boxtal"),
+    cwd: path.join(ROOT, "bundled-apps/shipping"),
   },
   // The monitoring app's rendered screens (`*.vitest.tsx`), same toolchain as
   // `bundled-ads-ui` (see bundled-apps/monitoring/vitest.config.ts).
@@ -2470,7 +2470,7 @@ const FULL_ORDER = [
   "bundled-ads-ui",
   "bundled-invoicing-ui",
   "bundled-social-ui",
-  "bundled-boxtal-ui",
+  "bundled-shipping-ui",
   "bundled-monitoring-ui",
   "bundled-agreements-ui",
   "mailbox-crypto",
@@ -2491,7 +2491,7 @@ const FULL_ORDER = [
   "bundled-ads",
   "bundled-shopify",
   "bundled-invoicing",
-  "bundled-boxtal",
+  "bundled-shipping",
   "bundled-monitoring",
   "bundled-database",
   "bundled-google-drive",

@@ -15,7 +15,7 @@ import {
 
 // The mock is a typeof fetch returning real Responses; the bundle client expects
 // the {status,headers,body} shape — adapt at the test seam exactly as the host
-// bridge does (mirror bundled-apps/boxtal/src/smoke.test.ts liveFetch adapter).
+// bridge does (mirror bundled-apps/shipping/src/smoke.test.ts liveFetch adapter).
 function bridgeFetch(mock: typeof fetch) {
   return async (
     url: string,

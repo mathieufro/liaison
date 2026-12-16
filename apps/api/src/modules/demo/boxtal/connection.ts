@@ -25,7 +25,7 @@ import {
 
 const APP_NAME = "boxtal"
 
-/** The five keys the Boxtal app reads (bundled-apps/boxtal/src/lib/get-client.ts). */
+/** The five keys the Boxtal app reads (bundled-apps/shipping/src/lib/get-client.ts). */
 export function demoBoxtalCredentials(): Record<string, string> {
   return {
     v1Key: DEMO_BOXTAL_SENTINEL_KEY,

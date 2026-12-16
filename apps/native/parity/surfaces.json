@@ -20,7 +20,7 @@
     {
       "id": "addon-detail:boxtal:shipment",
       "kind": "addon-detail-view",
-      "source": "bundled-apps/boxtal/app.manifest.json:656",
+      "source": "bundled-apps/shipping/app.manifest.json:656",
       "phase": "P6",
       "ios": {
         "status": "implemented",
@@ -228,7 +228,7 @@
     {
       "id": "addon-settings-custom:boxtal:DhlConnectionDetails",
       "kind": "addon-settings-custom",
-      "source": "bundled-apps/boxtal/app.manifest.json:398",
+      "source": "bundled-apps/shipping/app.manifest.json:398",
       "phase": "P6",
       "ios": {
         "status": "implemented",
@@ -244,7 +244,7 @@
     {
       "id": "addon-settings-custom:boxtal:DhlOptionsSettings",
       "kind": "addon-settings-custom",
-      "source": "bundled-apps/boxtal/app.manifest.json:403",
+      "source": "bundled-apps/shipping/app.manifest.json:403",
       "phase": "P6",
       "ios": {
         "status": "implemented",
@@ -484,7 +484,7 @@
     {
       "id": "addon-settings:boxtal:connection",
       "kind": "addon-settings-section",
-      "source": "bundled-apps/boxtal/app.manifest.json:372",
+      "source": "bundled-apps/shipping/app.manifest.json:372",
       "phase": "P6",
       "ios": {
         "status": "implemented",
@@ -500,7 +500,7 @@
     {
       "id": "addon-settings:boxtal:labels",
       "kind": "addon-settings-section",
-      "source": "bundled-apps/boxtal/app.manifest.json:558",
+      "source": "bundled-apps/shipping/app.manifest.json:558",
       "phase": "P6",
       "ios": {
         "status": "implemented",
@@ -516,7 +516,7 @@
     {
       "id": "addon-settings:boxtal:pickup-points",
       "kind": "addon-settings-section",
-      "source": "bundled-apps/boxtal/app.manifest.json:534",
+      "source": "bundled-apps/shipping/app.manifest.json:534",
       "phase": "P6",
       "ios": {
         "status": "implemented",
@@ -532,7 +532,7 @@
     {
       "id": "addon-settings:boxtal:sender",
       "kind": "addon-settings-section",
-      "source": "bundled-apps/boxtal/app.manifest.json:410",
+      "source": "bundled-apps/shipping/app.manifest.json:410",
       "phase": "P6",
       "ios": {
         "status": "implemented",
@@ -1012,7 +1012,7 @@
     {
       "id": "addon-slot:boxtal:invoicing.document_detail:shipment",
       "kind": "addon-slot",
-      "source": "bundled-apps/boxtal/app.manifest.json:665",
+      "source": "bundled-apps/shipping/app.manifest.json:665",
       "phase": "P6",
       "ios": {
         "status": "implemented",
@@ -1317,7 +1317,7 @@
     {
       "id": "addon-tab:boxtal:catalog",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/boxtal/app.manifest.json:635",
+      "source": "bundled-apps/shipping/app.manifest.json:635",
       "phase": "P6",
       "ios": {
         "status": "implemented",
@@ -1333,7 +1333,7 @@
     {
       "id": "addon-tab:boxtal:create",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/boxtal/app.manifest.json:644",
+      "source": "bundled-apps/shipping/app.manifest.json:644",
       "phase": "P6",
       "ios": {
         "status": "implemented",
@@ -1349,7 +1349,7 @@
     {
       "id": "addon-tab:boxtal:queue",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/boxtal/app.manifest.json:617",
+      "source": "bundled-apps/shipping/app.manifest.json:617",
       "phase": "P6",
       "ios": {
         "status": "implemented",
@@ -1365,7 +1365,7 @@
     {
       "id": "addon-tab:boxtal:returns",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/boxtal/app.manifest.json:626",
+      "source": "bundled-apps/shipping/app.manifest.json:626",
       "phase": "P6",
       "ios": {
         "status": "implemented",
@@ -1381,7 +1381,7 @@
     {
       "id": "addon-tab:boxtal:shipments",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/boxtal/app.manifest.json:608",
+      "source": "bundled-apps/shipping/app.manifest.json:608",
       "phase": "P6",
       "ios": {
         "status": "implemented",

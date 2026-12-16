@@ -91,7 +91,7 @@ function wireTokens(name: string, def: ToolDef): number {
 const LARGE_APPS = [
   { app: "invoicing", manifest: "bundled-apps/invoicing/app.manifest.json", entity: "document" },
   { app: "shopify", manifest: "bundled-apps/shopify/app.manifest.json", entity: "order" },
-  { app: "boxtal", manifest: "bundled-apps/boxtal/app.manifest.json", entity: "shipment" },
+  { app: "boxtal", manifest: "bundled-apps/shipping/app.manifest.json", entity: "shipment" },
   { app: "tickets", manifest: "apps/api/src/apps/tickets/app.manifest.json", entity: "ticket" },
   { app: "projects", manifest: "apps/api/src/apps/projects/app.manifest.json", entity: "task" },
 ]

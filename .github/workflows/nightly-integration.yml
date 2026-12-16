@@ -86,7 +86,7 @@ jobs:
         # demo-shopify-runtime.test.ts installs these from their frozen tarballs.
         if: steps.changed.outputs.run == 'true'
         run: |
-          for app in shopify boxtal invoicing; do
+          for app in shopify shipping invoicing; do
             bash scripts/build-bundled-app.sh "$app" --skip-sign --skip-typecheck
           done
       - name: Integration suite
@@ -181,7 +181,7 @@ jobs:
         # suite resolves Solid from there, and bundled-freeze builds only three.
         if: steps.changed.outputs.run == 'true'
         run: |
-          for app in ads shopify invoicing boxtal monitoring pennylane stripe social; do
+          for app in ads shopify invoicing shipping monitoring pennylane stripe social; do
             bash scripts/build-bundled-app.sh "$app" --skip-sign --skip-typecheck
           done
       - name: bundled-ads
@@ -193,9 +193,9 @@ jobs:
       - name: bundled-invoicing
         if: "!cancelled() && steps.changed.outputs.run == 'true'"
         run: bun run scripts/test-run.ts bundled-invoicing
-      - name: bundled-boxtal
+      - name: bundled-shipping
         if: "!cancelled() && steps.changed.outputs.run == 'true'"
-        run: bun run scripts/test-run.ts bundled-boxtal
+        run: bun run scripts/test-run.ts bundled-shipping
       - name: bundled-monitoring
         if: "!cancelled() && steps.changed.outputs.run == 'true'"
         run: bun run scripts/test-run.ts bundled-monitoring
@@ -229,9 +229,9 @@ jobs:
       - name: bundled-social-ui
         if: "!cancelled() && steps.changed.outputs.run == 'true'"
         run: bun run scripts/test-run.ts bundled-social-ui
-      - name: bundled-boxtal-ui
+      - name: bundled-shipping-ui
         if: "!cancelled() && steps.changed.outputs.run == 'true'"
-        run: bun run scripts/test-run.ts bundled-boxtal-ui
+        run: bun run scripts/test-run.ts bundled-shipping-ui
       - name: bundled-monitoring-ui
         if: "!cancelled() && steps.changed.outputs.run == 'true'"
         run: bun run scripts/test-run.ts bundled-monitoring-ui

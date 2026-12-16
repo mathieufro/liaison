@@ -114,7 +114,7 @@ const CATALOG: CatalogEntry[] = [
       category: "Commerce",
       icon: "truck",
       summary: "Shipping labels.",
-      sourceRepository: "https://example.org/liaison/tree/main/bundled-apps/boxtal",
+      sourceRepository: "https://example.org/liaison/tree/main/bundled-apps/shipping",
     },
   },
 ]

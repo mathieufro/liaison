@@ -16,7 +16,7 @@
 // declares a referenceableOutput and consumes the prior step's @ref token,
 // driven entirely through handleToolCall (the MCP tools/call dispatch entry).
 // The boxtal-specific no-anchor path is covered by the boxtal handler test
-// (bundled-apps/boxtal/src/shipment.test.ts) plus manual prod validation.
+// (bundled-apps/shipping/src/shipment.test.ts) plus manual prod validation.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test"
 import { deferrableRef } from "@liaison/shared"
 import { z } from "zod"

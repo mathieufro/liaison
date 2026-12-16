@@ -14,7 +14,7 @@
 // order before a label stores a PDF on the record with the unconfirmed value grey and no
 // tracking; printing it again once the tracking number exists stores a new PDF that carries it.
 // (The shipping app's automatic run of these steps, and the print pack, are its own tests:
-// bundled-apps/boxtal/src/customs-documents.test.ts and print-pack.test.ts.)
+// bundled-apps/shipping/src/customs-documents.test.ts and print-pack.test.ts.)
 import { afterAll, beforeAll, describe, expect, it } from "bun:test"
 import { z } from "zod"
 import { sql } from "~/db/connection"

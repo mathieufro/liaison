@@ -11,7 +11,7 @@ import { sql } from "~/db"
 import { DemoModeTestAccess } from "~/modules/demo/demo-mode"
 import { invalidateDemoMarker, visitorMarker } from "~/modules/demo/demo-org"
 import { markDemoOrgForTest } from "~/tests/helpers/demo-org"
-import { parseCotationXml } from "../../../../../../bundled-apps/boxtal/src/lib/boxtal-v1-client"
+import { parseCotationXml } from "../../../../../../bundled-apps/shipping/src/lib/boxtal-v1-client"
 import { maybeDemoBoxtalResponse } from "./index"
 
 const DEMO_ORG = crypto.randomUUID()

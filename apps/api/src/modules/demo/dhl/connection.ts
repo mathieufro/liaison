@@ -37,7 +37,7 @@ const APP_NAME = "boxtal"
  * it the DHL card asks a demo visitor to set a ship-from address the demo
  * company already has.
  */
-/** The shipping app's own key (bundled-apps/boxtal/src/connection.ts `DHL_CHECKED_AT_KEY`);
+/** The shipping app's own key (bundled-apps/shipping/src/connection.ts `DHL_CHECKED_AT_KEY`);
  *  dhl-demo.test.ts fails if the two drift apart. */
 export const DEMO_DHL_CHECKED_AT_KEY = "dhl_connection_checked_at"
 

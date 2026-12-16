@@ -581,7 +581,7 @@ test.describe("Boxtal: the To prepare grid (rendered screen)", () => {
     //     rendered element (same font, same context), which is what makes the declared
     //     width a measured fact rather than an assumption about font metrics.
     const marks = (await import(
-      pathToFileURL(join(LIAISON_ROOT, "bundled-apps/boxtal/src/ui/carrier-mark.ts")).href
+      pathToFileURL(join(LIAISON_ROOT, "bundled-apps/shipping/src/ui/carrier-mark.ts")).href
     )) as {
       CARRIER_MARKS: readonly {
         brand: string
