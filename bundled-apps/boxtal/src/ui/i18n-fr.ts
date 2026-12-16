@@ -236,6 +236,8 @@ export const FR: Record<string, string> = {
   "DHL returned no label: void and re-create":
     "DHL n'a renvoyé aucune étiquette : annulez et recréez l'envoi",
   "DHL warnings": "Avertissements DHL",
+  "Not retrievable from DHL: print it from MyDHL+":
+    "DHL ne la fournit plus : imprimez-la depuis MyDHL+",
   "Daily pickup": "Enlèvement quotidien",
   Damaged: "Endommagé",
   Documents: "Documents",

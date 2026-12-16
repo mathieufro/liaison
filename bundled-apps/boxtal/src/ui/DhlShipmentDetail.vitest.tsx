@@ -269,6 +269,19 @@ describe("DhlShipmentDetail", () => {
     )
   })
 
+  it("an imported row without a label says to print it from MyDHL+, not to void it", async () => {
+    calls.view = {
+      ...BASE_VIEW,
+      documents: [],
+      label_missing_reason:
+        "DHL Express does not serve a shipment's label again: the label is not retrievable, print it from MyDHL+",
+    }
+    await mount()
+    expect(screen.getByTestId("boxtal-dhl-no-label").textContent).toBe(
+      "Not retrievable from DHL: print it from MyDHL+",
+    )
+  })
+
   it("Re-fetch waybill only when it is missing; it calls get_documents then reads again", async () => {
     await mount()
     expect(screen.queryByTestId("boxtal-dhl-refetch-waybill")).toBeNull()

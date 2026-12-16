@@ -349,6 +349,12 @@ export const DhlShipmentDetail: Component<DhlShipmentDetailProps> = (props) => {
 
   const voided = (): boolean => view()?.label_void === true || status() === "CANCELLED"
   const label = () => view()?.documents.find((d) => d.kind === "label")
+  // A row Liaison did not buy here (imported by waybill, or adopted after an unanswered create)
+  // records why it has no label: DHL does not serve it again, and voiding it would not help.
+  const noLabelText = () =>
+    view()?.label_missing_reason
+      ? tr("Not retrievable from DHL: print it from MyDHL+")
+      : tr("DHL returned no label: void and re-create")
   const waybill = () => view()?.documents.find((d) => d.kind === "waybill")
 
   return (
@@ -564,7 +570,7 @@ export const DhlShipmentDetail: Component<DhlShipmentDetailProps> = (props) => {
                       when={label()}
                       fallback={
                         <span class="text-[12px] text-warning" data-testid="boxtal-dhl-no-label">
-                          {tr("DHL returned no label: void and re-create")}
+                          {noLabelText()}
                         </span>
                       }
                     >
