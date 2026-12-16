@@ -62,4 +62,26 @@ describe("plannedShippingDateAndTime", () => {
     expect(hasTimeZoneRule("US")).toBe(false)
     expect(hasTimeZoneRule("fr")).toBe(true)
   })
+
+  // P4 T12 (GAP-P3-TZ): a return's sender is the customer abroad. Without a rule for that country
+  // the return plans the next business day at 12:00 GMT+00:00 (DHL reads it as the customer's
+  // hand-over day; UNVERIFIED against the sandbox until T18). An outbound sender keeps null.
+  it("a return from a country without a rule: next business day 12:00 GMT+00:00", () => {
+    // Wednesday 16 Dec 2026, 22:00 UTC -> Thursday.
+    expect(
+      plannedShippingDateAndTime(Date.UTC(2026, 11, 16, 22, 0), "US", { isReturn: true }),
+    ).toBe("2026-12-17T12:00:00 GMT+00:00")
+    // Friday 18 Dec -> Monday 21 Dec.
+    expect(plannedShippingDateAndTime(Date.UTC(2026, 11, 18, 9, 0), "BR", { isReturn: true })).toBe(
+      "2026-12-21T12:00:00 GMT+00:00",
+    )
+    expect(plannedShippingDateAndTime(Date.UTC(2026, 11, 16, 22, 0), "US")).toBeNull()
+  })
+
+  it("a return from a country with a rule plans as before", () => {
+    const now = Date.UTC(2026, 11, 16, 9, 0)
+    expect(plannedShippingDateAndTime(now, "FR", { isReturn: true })).toBe(
+      plannedShippingDateAndTime(now, "FR"),
+    )
+  })
 })

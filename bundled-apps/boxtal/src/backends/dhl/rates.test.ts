@@ -172,6 +172,12 @@ describe("ratesBody", () => {
     expect(body.nextBusinessDay).toBe(true)
     expect(body.unitOfMeasurement).toBe("metric")
   })
+  it("a return quote from a sender without a time-zone rule prices the fallback day (P4 T12)", () => {
+    const back: QuoteRequest = { ...REQ, from: REQ.to, to: REQ.from, is_return: true }
+    const opts = { accountNumber: "123456789", nowMs: Date.UTC(2026, 11, 16, 9) }
+    expect(ratesBody(back, opts).plannedShippingDateAndTime).toBe("2026-12-17T12:00:00 GMT+00:00")
+    expect(() => ratesBody({ ...back, is_return: false }, opts)).toThrow("sender country US")
+  })
 })
 
 describe("dhlBackend.quote", () => {

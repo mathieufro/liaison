@@ -167,14 +167,18 @@ describe("Import Express (S24, A34)", () => {
     expect((await preflightOf(ctx, returnRequest("CH"))).ok).toBe(true)
   })
 
-  it("US->FR return: Import Express first, then the sender time zone (GAP-P3-TZ) still refuses it", async () => {
+  // P4 T12 supersedes A38: a US sender has no time-zone rule, and a return then plans the next
+  // business day at 12:00 GMT+00:00 instead of being refused (UNVERIFIED against DHL until T18).
+  it("US->FR return: Import Express off refused; on -> accepted, planned in GMT+00:00", async () => {
     const off = ctxWith(false)
     const refused = await preflightOf(off.ctx, returnRequest("US"))
     expect(refused.ok ? null : refused.error.code).toBe("dhl_return_needs_import_express")
     const on = ctxWith(true)
-    const zone = await preflightOf(on.ctx, returnRequest("US"))
-    expect(zone.ok ? null : zone.error.message).toContain("sender country US")
+    expect((await preflightOf(on.ctx, returnRequest("US"))).ok).toBe(true)
     expect(on.urls).toHaveLength(0)
+    expect(createBody(returnRequest("US"), OPTS).plannedShippingDateAndTime).toMatch(
+      /^\d{4}-\d{2}-\d{2}T12:00:00 GMT\+00:00$/,
+    )
   })
 
   it("FR->FR return: no Import Express needed", async () => {

@@ -138,6 +138,7 @@ export function createBody(
   const planned = plannedShippingDateAndTime(opts.nowMs, req.from.location.countryIsoCode, {
     cutoff: req.offer?.pickup_cutoff ?? null,
     closeTime: req.pickup?.close_time ?? null,
+    isReturn: req.is_return === true,
   })
   if (planned === null) {
     throw new DhlFieldError(

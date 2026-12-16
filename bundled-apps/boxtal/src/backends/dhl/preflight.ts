@@ -111,7 +111,8 @@ function requestRefusal(req: CreateRequest): Refusal | null {
     }
   }
   const senderCountry = req.from.location.countryIsoCode
-  if (!hasTimeZoneRule(senderCountry)) {
+  // A return from a country without a rule plans a fallback time (time.ts); an outbound is refused.
+  if (!req.is_return && !hasTimeZoneRule(senderCountry)) {
     return {
       field: "shipper.countryCode",
       message: `no planned shipping time can be computed for the sender country ${senderCountry || "(none)"} yet`,

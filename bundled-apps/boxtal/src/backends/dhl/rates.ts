@@ -61,7 +61,9 @@ export function ratesBody(
   const to = req.to
   if (!from || !to)
     throw new DhlFieldError("route", "DHL Express: the quote needs a sender and a recipient")
-  const planned = plannedShippingDateAndTime(opts.nowMs, from.country)
+  const planned = plannedShippingDateAndTime(opts.nowMs, from.country, {
+    isReturn: req.is_return === true,
+  })
   if (planned === null) {
     throw new DhlFieldError(
       "shipper.countryCode",

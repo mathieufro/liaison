@@ -113,11 +113,31 @@ export interface PlannedOptions {
   cutoff?: string | null
   /** The pickup close time (`HH:MM`, local); default 18:00. */
   closeTime?: string | null
+  /**
+   * A return: the sender is the customer abroad. Without a time-zone rule for that country it
+   * plans the next business day at 12:00 GMT+00:00 instead of none (GAP-P3-TZ, P4 T12; the day
+   * DHL reads is the hand-over day, UNVERIFIED against the sandbox until T18).
+   */
+  isReturn?: boolean
+}
+
+/** A return sender without a rule: the next business day (UTC) at 12:00 GMT+00:00. */
+function returnFallback(nowMs: number): string | null {
+  const now = new Date(nowMs)
+  for (let day = 1; day <= MAX_DAYS_AHEAD; day++) {
+    const next = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + day, 12, 0),
+    )
+    const wd = next.getUTCDay()
+    if (wd === 0 || wd === 6) continue
+    return formatLocal(next.getTime(), 0)
+  }
+  return null
 }
 
 /**
  * The planned shipping date and time for a sender in `senderCountry`, or null when the country
- * has no time-zone rule. Always later than now; at most 10 days ahead.
+ * has no time-zone rule (a return then falls back, `isReturn`). Always later than now; at most 10 days ahead.
  */
 export function plannedShippingDateAndTime(
   nowMs: number,
@@ -125,7 +145,7 @@ export function plannedShippingDateAndTime(
   opts: PlannedOptions = {},
 ): string | null {
   const nowOffset = senderOffsetMinutes(senderCountry, nowMs)
-  if (nowOffset === null) return null
+  if (nowOffset === null) return opts.isReturn ? returnFallback(nowMs) : null
   const candidateUtc = nowMs + PLANNED_LEAD_MS
   const candidateOffset = senderOffsetMinutes(senderCountry, candidateUtc) ?? nowOffset
   const local = new Date(candidateUtc + candidateOffset * 60_000)
