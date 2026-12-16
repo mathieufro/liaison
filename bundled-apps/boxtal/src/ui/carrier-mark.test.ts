@@ -22,6 +22,7 @@ import {
   CARRIER_MARKS,
   carrierDisplay,
   carrierMark,
+  carrierMarkName,
   carrierShortName,
   MARK_MAX_WIDTH,
   markedCarrierBrands,
@@ -135,5 +136,15 @@ describe("carrier mark resolution", () => {
       ).toBeGreaterThan(0)
     }
     expect(carrierDisplay("").name).toBe("Unknown carrier")
+  })
+})
+
+describe("a mark on a line that names its seller", () => {
+  it("DHL direct and DHL via Boxtal share the wordmark; the seller tells them apart", () => {
+    const mark = carrierMark("DHL Express")
+    expect(mark?.brand).toBe("dhl")
+    expect(carrierMarkName(mark?.name ?? "", "DHL Express direct")).toBe("DHL, DHL Express direct")
+    expect(carrierMarkName(mark?.name ?? "", "via Boxtal")).toBe("DHL, via Boxtal")
+    expect(carrierMarkName("DHL")).toBe("DHL")
   })
 })

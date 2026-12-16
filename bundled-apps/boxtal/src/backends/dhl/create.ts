@@ -82,6 +82,46 @@ function round3(n: number): number {
   return Math.round(n * 1000) / 1000
 }
 
+/** The declared value of a create: the export declaration's total, else the request's. */
+function declaredOf(
+  req: Pick<CreateRequest, "declared">,
+  declaration: { total: number; currency: string } | null,
+): { value: number; currency: string } {
+  return declaration
+    ? { value: declaration.total, currency: declaration.currency }
+    : { value: round3(req.declared.total), currency: req.declared.currency }
+}
+
+/** The terms a create would buy, as an approval card shows them: the same inputs and
+ *  rules as the create body, no carrier call. */
+export function dhlTermsPreview(
+  req: Pick<CreateRequest, "to" | "insured" | "customs" | "declared">,
+  opts: { ddpMarkets?: readonly string[]; insurance?: DhlInsurance },
+): NonNullable<CreateOutcome["terms"]> & { duties_account: boolean } {
+  const terms = termsOf(req, declaredOf(req, exportDeclarationOf(req)), opts)
+  const cover = terms.vas.find((v) => v.serviceCode === "II")
+  return {
+    incoterm: terms.incoterm,
+    duties_account: terms.dutiesAccount,
+    insured_value:
+      cover?.value !== undefined && cover.currency
+        ? { value: cover.value, currency: cover.currency }
+        : null,
+  }
+}
+
+/** The terms a posted body bought. */
+function boughtTermsOf(body: DhlCreateBody): NonNullable<CreateOutcome["terms"]> {
+  const cover = (body.valueAddedServices ?? []).find((v) => v.serviceCode === "II")
+  return {
+    incoterm: body.content.incoterm,
+    insured_value:
+      cover?.value !== undefined && cover.currency
+        ? { value: cover.value, currency: cover.currency }
+        : null,
+  }
+}
+
 /** The create body for a request the preflight accepted. */
 export function createBody(
   req: CreateRequest,
@@ -98,6 +138,7 @@ export function createBody(
   const planned = plannedShippingDateAndTime(opts.nowMs, req.from.location.countryIsoCode, {
     cutoff: req.offer?.pickup_cutoff ?? null,
     closeTime: req.pickup?.close_time ?? null,
+    isReturn: req.is_return === true,
   })
   if (planned === null) {
     throw new DhlFieldError(
@@ -109,9 +150,7 @@ export function createBody(
   // S27: a declaration is in the invoice currency and its value is the sum of its lines.
   const declaration = exportDeclarationOf(req)
   const numbers = registrationNumbersOf(req)
-  const declared = declaration
-    ? { value: declaration.total, currency: declaration.currency }
-    : { value: round3(req.declared.total), currency: req.declared.currency }
+  const declared = declaredOf(req, declaration)
   const terms = termsOf(req, declared, opts)
   const localProductCode = req.offer?.local_offer_code
   // A return is collected from the customer, never by the org's pickup (S24, T12).
@@ -345,5 +384,11 @@ export async function dhlCreate(
     url: "/shipments",
     logger: opts.logger,
   })
-  return { ...outcome, paperless_trade: { requested: plt.requested, accepted } }
+  return {
+    ...outcome,
+    // Paperless Trade is a customs question: a shipment that declares no customs (within the EU,
+    // domestic) records none, so nothing downstream reads it as paper copies owed.
+    ...(req.customs.attach ? { paperless_trade: { requested: plt.requested, accepted } } : {}),
+    terms: boughtTermsOf(plt.body),
+  }
 }

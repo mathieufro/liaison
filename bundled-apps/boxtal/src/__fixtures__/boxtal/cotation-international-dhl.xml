@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  International cotation fixture with Boxtal's resold DHL Express: the three offers of
+  cotation-international.xml plus DHL Express EXPRESS WORLDWIDE sold by Boxtal (operator DHLE).
+  Served by the boxtal sandbox mock when a test sets `cotationFixture: "international-dhl"`
+  (boxtal-mock-fetch.ts). The end to end runs of both sellers use it: while DHL Express direct
+  is connected, the shipping app hides Boxtal's DHL line, so the list must never show it; with
+  the org's "show Boxtal's DHL" switch on, the two DHL lines are the same carrier and service
+  sold by two sellers, which is what the prep cell's seller tag tells apart.
+-->
+<cotation>
+  <shipment>
+    <offer>
+      <mode>COM</mode>
+      <operator>
+        <code>UPSE</code>
+        <label>UPS</label>
+      </operator>
+      <service>
+        <code>ExpressSaver</code>
+        <label>UPS Express Saver (International)</label>
+      </service>
+      <price>
+        <currency>EUR</currency>
+        <tax-exclusive>48.90</tax-exclusive>
+        <tax-inclusive>58.68</tax-inclusive>
+      </price>
+      <collection>
+        <date>2026-06-02</date>
+        <type>
+          <code>PICKUP</code>
+          <label>Collecte</label>
+        </type>
+      </collection>
+      <delivery>
+        <date>2026-06-05</date>
+        <type>
+          <code>DELIVERY</code>
+          <label>Livraison a domicile</label>
+        </type>
+      </delivery>
+    </offer>
+    <offer>
+      <mode>COM</mode>
+      <operator>
+        <code>FEDX</code>
+        <label>FedEx</label>
+      </operator>
+      <service>
+        <code>InternationalPriority</code>
+        <label>FedEx International Priority</label>
+      </service>
+      <price>
+        <currency>EUR</currency>
+        <tax-exclusive>54.20</tax-exclusive>
+        <tax-inclusive>65.04</tax-inclusive>
+      </price>
+      <collection>
+        <date>2026-06-02</date>
+        <type>
+          <code>PICKUP</code>
+          <label>Collecte</label>
+        </type>
+      </collection>
+      <delivery>
+        <date>2026-06-04</date>
+        <type>
+          <code>DELIVERY</code>
+          <label>Livraison a domicile</label>
+        </type>
+      </delivery>
+    </offer>
+    <offer>
+      <mode>COM</mode>
+      <operator>
+        <code>DPDI</code>
+        <label>DPD</label>
+      </operator>
+      <service>
+        <code>InternationalClassic</code>
+        <label>DPD International Classic</label>
+      </service>
+      <price>
+        <currency>EUR</currency>
+        <tax-exclusive>41.30</tax-exclusive>
+        <tax-inclusive>49.56</tax-inclusive>
+      </price>
+      <collection>
+        <date>2026-06-02</date>
+        <type>
+          <code>PICKUP</code>
+          <label>Collecte</label>
+        </type>
+      </collection>
+      <delivery>
+        <date>2026-06-12</date>
+        <type>
+          <code>DELIVERY</code>
+          <label>Livraison a domicile</label>
+        </type>
+      </delivery>
+    </offer>
+    <offer>
+      <mode>COM</mode>
+      <operator>
+        <code>DHLE</code>
+        <label>DHL Express</label>
+      </operator>
+      <service>
+        <code>ExpressWorldwide</code>
+        <label>EXPRESS WORLDWIDE</label>
+      </service>
+      <price>
+        <currency>EUR</currency>
+        <tax-exclusive>79.00</tax-exclusive>
+        <tax-inclusive>94.80</tax-inclusive>
+      </price>
+      <collection>
+        <date>2026-06-02</date>
+        <type>
+          <code>PICKUP</code>
+          <label>Collecte</label>
+        </type>
+      </collection>
+      <delivery>
+        <date>2026-06-04</date>
+        <type>
+          <code>DELIVERY</code>
+          <label>Livraison a domicile</label>
+        </type>
+      </delivery>
+    </offer>
+  </shipment>
+</cotation>

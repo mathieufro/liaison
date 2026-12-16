@@ -570,4 +570,50 @@ describe("B3 M2: concurrent links and voids never lose a shipment or a needed pi
     expect(seen.asked).toBe(true)
     expect(liveOf(v.db.__all(PICKUP_ENTITY).find((r) => r.id === "p1"))).toEqual([])
   })
+
+  it("a link to a cancelled booking is refused when a successor is live the same day", async () => {
+    // The create read p1 live; before its link, p1 was cancelled and a successor booking (another
+    // dispatch number) became the day's `requested` row. The guard names p1's dispatch number, so
+    // the link is refused and the create links to the successor instead of the dead booking.
+    const v = voidCtx()
+    const batch = v.db.batch.bind(v.db)
+    let moved = false
+    v.db.batch = async (spec) => {
+      const appendsToP1 = spec.ops.some(
+        (op) =>
+          "append" in op &&
+          "id" in op &&
+          op.id === "p1" &&
+          JSON.stringify(op.append).includes("s3"),
+      )
+      if (appendsToP1 && !moved) {
+        moved = true
+        await v.db.update(PICKUP_ENTITY, "p1", { status: "cancelled" })
+        await v.db.insert(PICKUP_ENTITY, {
+          id: "p2",
+          backend: "dhl_express",
+          pickup_date: DAY,
+          status: "requested",
+          dispatch_confirmation_number: "PRG201220999999",
+          shipment_ids: ["s9"],
+          released_ids: [],
+          close_time: "18:00",
+        })
+      }
+      return batch(spec)
+    }
+    const slot = await planPickup(v.ctx, dhlBackend, {
+      senderCountry: "FR",
+      cutoff: null,
+      shipmentId: "s3",
+      portal: "MyDHL+",
+      nowMs: Date.now(),
+    })
+    expect(moved).toBe(true)
+    expect(slot.rowId).toBe("p2")
+    expect(slot.plan.requested).toBe(false)
+    const rows = v.db.__all(PICKUP_ENTITY)
+    expect(liveOf(rows.find((r) => r.id === "p1"))).toEqual(["s1"])
+    expect(liveOf(rows.find((r) => r.id === "p2"))).toEqual(["s9", "s3"])
+  })
 })

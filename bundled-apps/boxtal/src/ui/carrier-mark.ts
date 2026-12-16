@@ -188,6 +188,15 @@ export function carrierDisplay(
   return { mark: null, name: short || "Unknown carrier" }
 }
 
+/**
+ * The accessible name of a mark on a line that names its seller: "DHL Express, DHL Express
+ * direct" or "DHL, via Boxtal". DHL direct and DHL via Boxtal share the wordmark, so the seller
+ * is what tells them apart to a screen reader.
+ */
+export function carrierMarkName(name: string, seller?: string | null): string {
+  return seller ? `${name}, ${seller}` : name
+}
+
 /** Guard: every enumerated brand must have a mark (used by the oracle). */
 export function brandsMissingAMark(): string[] {
   return CARRIER_BRANDS.filter((b) => !MARK_BY_BRAND.has(b.key)).map((b) => b.key)

@@ -392,6 +392,21 @@ function readGraphqlVariable(body: string | null, name: string): string | null {
   }
 }
 
+/** An object variable of a GraphQL body, or null. */
+function readGraphqlObject(body: string | null, name: string): Record<string, unknown> | null {
+  if (!body) return null
+  try {
+    const parsed: unknown = JSON.parse(body)
+    if (typeof parsed !== "object" || parsed === null || !("variables" in parsed)) return null
+    const vars = parsed.variables
+    if (typeof vars !== "object" || vars === null || !(name in vars)) return null
+    const v: unknown = Reflect.get(vars, name)
+    return typeof v === "object" && v !== null && !Array.isArray(v) ? { ...v } : null
+  } catch {
+    return null
+  }
+}
+
 /** The `ids` variable of a `nodes(ids:)` query, or none. */
 function readGraphqlIds(body: string | null): string[] {
   if (!body) return []
@@ -567,6 +582,58 @@ export function makeShopifyMockFetch(realFetch: typeof fetch = fetch): typeof fe
           : undefined
         return jsonResponse({
           data: { order: found ? seededOrderNode(found, true) : null },
+          extensions: THROTTLE_EXT,
+        })
+      }
+
+      // — Fulfilling a seeded order: its open fulfillment order, then the create —
+      // The fulfillment orders of a seeded order (one open order per unfulfilled order); the
+      // create answers with what it was given, so a test reads the tracking it carried off the
+      // recorded request.
+      if (
+        operation === "OrderFulfillmentOrders" ||
+        operation === "OrderFulfillmentOrdersWithLines"
+      ) {
+        const wanted = readGraphqlVariable(body, "id")
+        const found = wanted
+          ? seededOpenOrders.find((o) => numericOrderIdOf(o.id) === numericOrderIdOf(wanted))
+          : undefined
+        const open = found && found.fulfillmentStatus !== "FULFILLED"
+        return jsonResponse({
+          data: {
+            order: found
+              ? {
+                  ...seededOrderNode(found, true),
+                  fulfillmentOrders: {
+                    nodes: open
+                      ? [
+                          {
+                            id: `gid://shopify/FulfillmentOrder/${numericOrderIdOf(found.id)}`,
+                            status: "OPEN",
+                          },
+                        ]
+                      : [],
+                  },
+                }
+              : null,
+          },
+          extensions: THROTTLE_EXT,
+        })
+      }
+      if (operation === "FulfillmentCreateV2") {
+        const fulfillment = readGraphqlObject(body, "fulfillment")
+        const tracking = fulfillment?.trackingInfo
+        return jsonResponse({
+          data: {
+            fulfillmentCreateV2: {
+              fulfillment: {
+                id: `gid://shopify/Fulfillment/${Date.now()}`,
+                status: "SUCCESS",
+                trackingInfo: tracking ? [tracking] : [],
+              },
+              userErrors: [],
+            },
+          },
           extensions: THROTTLE_EXT,
         })
       }

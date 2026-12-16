@@ -13,6 +13,7 @@
 // No Solid import, no kit import, no host import: this module is plain data in, plain data out.
 
 import { currencyExponent } from "../money"
+import type { BackendErrorView, UnreadyBackend } from "./offer-list"
 
 // ── row shapes (mirror prep.ts's PrepRow / PrepListResult over the wire) ─────
 
@@ -26,6 +27,9 @@ export interface PrepOffer {
   delivery_date: string | null
   eta_business_days: number | null
   is_pickup_point: boolean
+  /** The seller; present only on offers cached while several backends quoted. */
+  backend?: string
+  seller_label?: string
 }
 
 export interface PrepQuoteView {
@@ -37,6 +41,10 @@ export interface PrepQuoteView {
   selected: PrepOffer | null
   quoted_at: string | null
   stale: boolean
+  /** The seller of the persisted choice; present only when the choice names one. */
+  selected_backend?: string
+  /** The sellers that gave the last quote no offer, and why; present only when some. */
+  backend_errors?: BackendErrorView[]
 }
 
 export type PrepRowState = "ready" | "needs_fix" | "quote_missing" | "not_synced" | "needs_document"
@@ -181,6 +189,8 @@ export interface PrepListResult {
   truncated: boolean
   last_sync_error: string | null
   invoicing_available: boolean
+  /** Sellers named by a cached offer that cannot buy now; present only when some. */
+  unready_backends?: UnreadyBackend[]
 }
 
 // ── the refetch rule ─────────────────────────────────────────────────────────
@@ -334,9 +344,11 @@ export function quotedPriceMajor(offer: Pick<PrepOffer, "price_ttc_minor" | "cur
   return offer.price_ttc_minor / 10 ** currencyExponent(offer.currency)
 }
 
-export interface CreateShipmentParams {
+export type CreateShipmentParams = {
   draft_id: string
   offer_code: string
+  /** The seller of the offer the cell shows; sent only when the offer names one. */
+  backend?: string
   quoted_price_ttc: number
   quoted_currency: string
   recipient_phone?: string
@@ -362,6 +374,7 @@ export function shipParams(row: PrepRow): CreateShipmentParams | null {
   return {
     draft_id: row.document_ref,
     offer_code: offer.offer_code,
+    ...(offer.backend ? { backend: offer.backend } : {}),
     quoted_price_ttc: quotedPriceMajor(offer),
     quoted_currency: offer.currency,
     ...(r?.phone ? { recipient_phone: r.phone } : {}),

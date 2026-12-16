@@ -133,14 +133,22 @@ async function readRow(ctx: PickupCtx, id: string): Promise<PickupRow | null> {
   return rowOf(await ctx.db.findOne(PICKUP_ENTITY, id))
 }
 
-/** The guard naming the day's live row in `status` (one row: the partial unique index). */
+/**
+ * The guard naming the day's live row in `status` (one row: the partial unique index). A
+ * `requested` row is also pinned by its dispatch number: a successor booking the same day has
+ * another one, so a row cancelled meanwhile never passes on the successor's behalf. A
+ * `requesting` row has no number yet; its window is the accepted one.
+ */
 function liveGuard(
-  row: Pick<PickupRow, "backend" | "pickup_date">,
+  row: Pick<PickupRow, "backend" | "pickup_date"> &
+    Partial<Pick<PickupRow, "dispatch_confirmation_number">>,
   status: "requesting" | "requested",
 ) {
+  const dcn = row.dispatch_confirmation_number ?? null
+  const pin = status === "requested" && dcn !== null ? { dispatch_confirmation_number: dcn } : {}
   return {
     updateMany: PICKUP_ENTITY,
-    where: { backend: row.backend, pickup_date: row.pickup_date, status },
+    where: { backend: row.backend, pickup_date: row.pickup_date, status, ...pin },
     data: { status },
     expect: { minRows: 1, maxRows: 1 },
   }
@@ -176,7 +184,8 @@ async function unlink(ctx: PickupCtx, rowId: string, shipmentId: string): Promis
 /** Move the day's live row out of `from` (guarded); false when it is no longer there. */
 async function leave(
   ctx: PickupCtx,
-  row: Pick<PickupRow, "backend" | "pickup_date">,
+  row: Pick<PickupRow, "backend" | "pickup_date"> &
+    Partial<Pick<PickupRow, "dispatch_confirmation_number">>,
   from: "requesting" | "requested",
   to: PickupStatus,
 ): Promise<boolean> {

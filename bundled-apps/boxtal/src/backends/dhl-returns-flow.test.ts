@@ -25,6 +25,15 @@ const GENEVA = {
   state: undefined,
 }
 
+const NEW_YORK = {
+  ...RECIPIENT_ADDRESS,
+  street: "350 5th Ave",
+  city: "New York",
+  postalCode: "10118",
+  countryIsoCode: "US",
+  state: "NY",
+}
+
 const BERLIN = {
   ...RECIPIENT_ADDRESS,
   street: "Unter den Linden 1",
@@ -74,6 +83,27 @@ describe("a DHL return through create_shipment (S24)", () => {
     expect(JSON.stringify(body)).not.toContain("RET_COM_INVOICE_A4_01")
     expect(shipmentRow(h.db)).toMatchObject({ carrier_backend: "dhl_express", kind: "return" })
     expect(h.db.__all("carrier_pickup")).toHaveLength(0)
+  })
+
+  it("US -> FR with Import Express on: created, planned next business day 12:00 GMT+00:00", async () => {
+    BackendsTestAccess.set([dhlBackend])
+    const h = dhlHarness()
+    h.db.__seed("app_config", [{ id: "cfg-ie", key: "dhl_import_express_enabled", value: true }])
+    const res = await createShipment(h.ctx, {
+      ...DHL_INPUT,
+      recipient_address: NEW_YORK,
+      is_return: true,
+    })
+    expect(res.error ?? null).toBeNull()
+    expect(h.calls.shipments).toHaveLength(1)
+    const body = bodyOf(h)
+    expect(get(body, "customerDetails", "shipperDetails", "postalAddress", "countryCode")).toBe(
+      "US",
+    )
+    expect(String(get(body, "plannedShippingDateAndTime"))).toMatch(
+      /^\d{4}-\d{2}-\d{2}T12:00:00 GMT\+00:00$/,
+    )
+    expect(shipmentRow(h.db)).toMatchObject({ carrier_backend: "dhl_express", kind: "return" })
   })
 
   it("DE -> FR with Import Express off: refused before any row or POST", async () => {

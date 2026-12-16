@@ -20,7 +20,7 @@ import { classifyDhlError } from "./errors"
 import { DhlNoAccountPriceError } from "./local-errors"
 import { dhlCancelPickup } from "./pickup"
 import { dhlCreatePreflight } from "./preflight"
-import { quotaMeterFor } from "./quota-meter"
+import { type QuotaMeter, quotaMeterFor } from "./quota-meter"
 import { dhlRates } from "./rates"
 import { readDhlDdpMarkets, readDhlInsurance, readDhlQuotaPerDay } from "./settings"
 import {
@@ -28,10 +28,11 @@ import {
   dhlShipmentsByReference,
   dhlTrackChunk,
   dhlTrackMany,
+  untracked,
 } from "./tracking"
 
 /** The app version sent in DHL's 3PV headers (kept equal to the manifest's, a test pins it). */
-export const DHL_PLUGIN_VERSION = "0.27.0"
+export const DHL_PLUGIN_VERSION = "0.29.1"
 
 /** Test seam: the clock the DHL backend plans shipping times with. */
 let clock: () => number = () => Date.now()
@@ -66,6 +67,37 @@ export async function dhlSession(
     now: clock,
   })
   return { client, connection: read.value }
+}
+
+/** No daily gate: the connect check's own call. */
+const UNMETERED: QuotaMeter = {
+  before: async () => ({ allowed: true }),
+  exhausted: async () => {},
+}
+
+/**
+ * The connect check's rates call on a CANDIDATE key: outside the stored daily meter, so a
+ * new or replacement key is checked even when today's share of the stored key is spent (the
+ * candidate may be another DHL app with its own allowance). DHL's own 429 still answers, and is
+ * not recorded against the stored key.
+ */
+export async function dhlProbeQuote(ctx: CarrierCtx, req: QuoteRequest) {
+  const read = await readDhlConnection(ctx.connections)
+  if (!read.ok) throw new DhlNotConnectedError(read.error.message)
+  const client = createDhlClient({
+    fetch: ctx.fetch,
+    environment: read.value.environment,
+    accountNumber: read.value.accountNumber,
+    meter: UNMETERED,
+    appVersion: DHL_PLUGIN_VERSION,
+    sourcePlatform: null,
+    now: clock,
+  })
+  return dhlRates(client, req, {
+    accountNumber: read.value.accountNumber,
+    nowMs: clock(),
+    logger: ctx.logger,
+  })
 }
 
 /** The connection is missing or incomplete (the registry's `ready` says the same first). */
@@ -193,6 +225,9 @@ function confirmed(awb: string) {
   }
 }
 
+/** The connection read, for neutral code (which never imports the DHL client itself). */
+export { readDhlConnection }
+
 export const dhlBackend: CarrierBackend = {
   id: "dhl_express",
   sellerLabel: "DHL Express",
@@ -311,9 +346,17 @@ export const dhlBackend: CarrierBackend = {
       pickupYearAndMonth: month,
       logger: ctx.logger,
     })
+    const tracking = read ?? untracked(ref.id)
     return {
       ...confirmed(ref.id),
       documents,
+      tracking: {
+        tracking_number: tracking.tracking_number,
+        tracking_status: tracking.tracking_status,
+        events: tracking.events,
+        pickup_deadline: tracking.pickup_deadline,
+      },
+      route: { from_country: tracking.shipper_country, to_country: tracking.receiver_country },
       import_note:
         "DHL Express does not serve a shipment's label again: the label is not retrievable, print it from MyDHL+",
     }

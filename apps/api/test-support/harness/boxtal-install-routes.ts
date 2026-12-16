@@ -54,6 +54,7 @@ import { reloadInstalledApps } from "~/modules/apps/init"
 import { installAppFromTarball } from "~/modules/apps/install-service"
 import { bakeIntoTestCatalog } from "~/tests/helpers/test-app-catalog"
 import {
+  BOXTAL_COTATION_FIXTURES,
   boxtalMockAllRequests,
   boxtalMockClearRequests,
   resetBoxtalMockMode,
@@ -479,7 +480,7 @@ boxtalTestInstallRoutes.post(
 // — mock-control sub-routes —
 
 const mockModeSchema = z.object({
-  cotationFixture: z.enum(["multi", "empty", "error", "dev"]).optional(),
+  cotationFixture: z.enum(BOXTAL_COTATION_FIXTURES).optional(),
   createMode: z.enum(["pending", "phone_422", "server_5xx"]).optional(),
   createLatencyMs: z.number().int().min(0).max(10_000).optional(),
   confirmOrderId: z.string().optional(),

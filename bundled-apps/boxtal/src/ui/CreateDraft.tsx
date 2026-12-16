@@ -7,20 +7,30 @@
 // approval gate. Restyled onto the shared Boxtal kit so it reads identically to
 // the invoicing editor: quiet cards, one accent, tabular figures, real fields.
 
-import { CardTable, type CardTableColumn } from "@liaison/app-ui/card-table"
+import { CardTable } from "@liaison/app-ui/card-table"
 import { app } from "@liaison/host"
 import { type Component, createSignal, For, onMount, Show } from "solid-js"
+import { tr } from "./i18n"
 import {
   Button,
   Card,
+  currencyExponent,
   cx,
   Field,
   formatWeight,
   inputClass,
-  Money,
   PageHeader,
   SectionLabel,
 } from "./kit"
+import { OfferOptions } from "./OfferList"
+import { type BackendErrorView, type OfferLike, offerKey } from "./offer-list"
+
+/** What `quote` hands back: the offers, a seller's refusals, and the error when nobody priced. */
+interface QuoteAnswer {
+  offers?: Offer[]
+  backend_errors?: BackendErrorView[]
+  error?: { code: string; message: string }
+}
 
 interface DraftState {
   document_ref: string
@@ -63,13 +73,38 @@ export function recipientAddressComplete(a: RecipientAddressForm): boolean {
   )
 }
 
+/** One offer of the `quote` result (major units, as the tool returns it). */
 interface Offer {
   offer_code: string
   carrier: string
+  service?: string
   price_ht: number
   price_ttc: number
   currency: string
   delivery_date: string | null
+  transit_days?: number | null
+  needs_relay_point?: boolean
+  backend?: string
+  seller_label?: string
+}
+
+/** A quote offer as the offer list reads it (minor units, the prep cache's shape). */
+export type DraftOffer = OfferLike & { quote: Offer }
+
+export function toDraftOffer(o: Offer): DraftOffer {
+  return {
+    carrier: o.carrier,
+    service: o.service ?? "",
+    offer_code: o.offer_code,
+    price_ht_minor: Math.round(o.price_ht * 10 ** currencyExponent(o.currency)),
+    currency: o.currency,
+    delivery_date: o.delivery_date,
+    eta_business_days: o.transit_days ?? null,
+    is_pickup_point: o.needs_relay_point === true,
+    ...(o.backend ? { backend: o.backend } : {}),
+    ...(o.seller_label ? { seller_label: o.seller_label } : {}),
+    quote: o,
+  }
 }
 
 /**
@@ -98,17 +133,13 @@ const EMPTY_RECIPIENT: RecipientAddressForm = {
   countryIsoCode: "",
 }
 
-function fmtDeliveryDate(iso: string | null): string {
-  if (!iso) return "-"
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return d.toLocaleDateString(undefined, { day: "2-digit", month: "short" })
-}
-
 export const CreateDraft: Component<{ entityId?: string; documentRef?: string }> = (props) => {
   const [draft, setDraft] = createSignal<DraftState | null>(null)
-  const [offers, setOffers] = createSignal<Offer[]>([])
+  const [offers, setOffers] = createSignal<DraftOffer[]>([])
+  const [backendErrors, setBackendErrors] = createSignal<BackendErrorView[]>([])
+  // The picked offer's KEY (seller + code): two sellers can quote the same code.
   const [selectedOffer, setSelectedOffer] = createSignal<string | null>(null)
+  const pickedOffer = () => offers().find((o) => offerKey(o) === selectedOffer()) ?? null
   const [submitting, setSubmitting] = createSignal(false)
   const [recipient, setRecipient] = createSignal<RecipientAddressForm>({ ...EMPTY_RECIPIENT })
   // The server's own message for a failed step (a price that rose, a missing
@@ -162,7 +193,7 @@ export const CreateDraft: Component<{ entityId?: string; documentRef?: string }>
       // from the persisted sender address. `to` is this shipment's recipient: pass the
       // resolved destination so the live v1 cotation has a real route (an empty `to`
       // returns no offers). type → "particulier" (shipping to a consumer).
-      const res = await app.invokeTool<{ offers: Offer[] }>("quote", {
+      const res = await app.invokeTool<QuoteAnswer>("quote", {
         from: {},
         to: {
           country: r.countryIsoCode || d.recipient_country || d.route || "",
@@ -173,15 +204,21 @@ export const CreateDraft: Component<{ entityId?: string; documentRef?: string }>
         parcels: d.parcels,
         content_code: "10120",
       })
-      setOffers(res.offers ?? [])
+      setOffers((res.offers ?? []).map(toDraftOffer))
+      setBackendErrors(res.backend_errors ?? [])
+      setSelectedOffer(null)
+      if (res.error && (res.offers ?? []).length === 0) {
+        setNote({ text: res.error.message, isError: true })
+      }
     } catch (e) {
       setOffers([])
+      setBackendErrors([])
       failed(e, "The carrier quote failed.")
     }
   }
 
   const submit = async () => {
-    const offer = selectedOffer()
+    const offer = pickedOffer()
     const r = recipient()
     if (!offer || !recipientAddressComplete(r)) return
     setSubmitting(true)
@@ -189,7 +226,12 @@ export const CreateDraft: Component<{ entityId?: string; documentRef?: string }>
     try {
       const res = await app.invokeTool<{ status?: string }>("create_shipment", {
         draft_id: documentRef(),
-        offer_code: offer,
+        offer_code: offer.offer_code,
+        // The seller only when the offer names one (several sellers quoted): a Boxtal-only
+        // draft sends today's call. The price is the card's (the stage refuses a call without).
+        ...(offer.backend ? { backend: offer.backend } : {}),
+        quoted_price_ttc: offer.quote.price_ttc,
+        quoted_currency: offer.quote.currency,
         recipient_phone: r.phone,
         recipient_address: {
           name: r.name,
@@ -467,54 +509,20 @@ export const CreateDraft: Component<{ entityId?: string; documentRef?: string }>
                         </p>
                       }
                     >
-                      <div class="flex flex-col gap-2">
-                        <For each={offers()}>
-                          {(o) => {
-                            const active = () => selectedOffer() === o.offer_code
-                            return (
-                              <button
-                                type="button"
-                                data-testid={`boxtal-offer-${o.offer_code}`}
-                                aria-pressed={active()}
-                                onClick={() => setSelectedOffer(o.offer_code)}
-                                class={cx(
-                                  "flex items-center justify-between gap-4 rounded-md border px-3 py-2.5 text-left transition-colors",
-                                  active()
-                                    ? "border-accent-border bg-accent-tint"
-                                    : "border-border-subtle bg-surface hover:bg-surface-hover hover:border-border-strong",
-                                )}
-                              >
-                                <span class="flex items-center gap-2.5">
-                                  <span
-                                    class={cx(
-                                      "flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border",
-                                      active() ? "border-accent" : "border-border-strong",
-                                    )}
-                                  >
-                                    <Show when={active()}>
-                                      <span class="h-1.5 w-1.5 rounded-full bg-accent" />
-                                    </Show>
-                                  </span>
-                                  <span class="flex flex-col gap-0.5">
-                                    <span class="text-[12.5px] font-medium text-text">
-                                      {o.carrier}
-                                    </span>
-                                    <span class="text-[11px] text-text-tertiary">
-                                      Est. delivery {fmtDeliveryDate(o.delivery_date)}
-                                    </span>
-                                  </span>
-                                </span>
-                                <span class="flex flex-col items-end gap-0.5">
-                                  <Money value={o.price_ttc} currency={o.currency} emphasis />
-                                  <span class="font-mono text-[11px] tabular-nums text-text-tertiary">
-                                    {o.price_ht.toFixed(2)} HT
-                                  </span>
-                                </span>
-                              </button>
-                            )
-                          }}
-                        </For>
-                      </div>
+                      <OfferOptions
+                        offers={offers()}
+                        selectedKey={selectedOffer()}
+                        backendErrors={backendErrors()}
+                        label={tr("Carrier offers")}
+                        testid="boxtal-offer-list"
+                        optionTestid={(o) =>
+                          // Unique per seller and code (two sellers may quote one code); a
+                          // Boxtal-only list keeps today's ids.
+                          `boxtal-offer-${o.backend ? `${o.backend}-` : ""}${o.offer_code}`
+                        }
+                        class="rounded-md border border-border-subtle p-1"
+                        onPick={(o) => setSelectedOffer(offerKey(o))}
+                      />
                     </Show>
                   </div>
                 </Card>

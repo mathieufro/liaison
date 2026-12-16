@@ -20,7 +20,16 @@ const searches: Deferred[] = []
 
 const openRecord = vi.hoisted(() => ({ entityType: "", id: (): string | null | undefined => null }))
 
+const importState = vi.hoisted(() => ({
+  dhlConnected: false,
+  boxtalConnected: true,
+  /** The person may not read the DHL connection (the status read answers 403). */
+  statusForbidden: false,
+  calls: [] as Array<Record<string, unknown>>,
+}))
+
 vi.mock("@liaison/host", () => ({
+  hostLocale: () => "en",
   currentPath: () => `${window.location.pathname}${window.location.search}`,
   app: {
     trackOpenRecord: (entityType: string, id: () => string | null | undefined) => {
@@ -28,6 +37,21 @@ vi.mock("@liaison/host", () => ({
       openRecord.id = id
     },
     invokeTool: (name: string, args: { query?: string }) => {
+      if (name === "dhl_connection_status") {
+        if (importState.statusForbidden) {
+          return Promise.reject(Object.assign(new Error("Missing scope"), { status: 403 }))
+        }
+        return importState.dhlConnected
+          ? Promise.resolve({
+              account_hint: "6789",
+              boxtal_connected: importState.boxtalConnected,
+            })
+          : Promise.reject(new Error("DHL Express is not connected."))
+      }
+      if (name === "import_shipments") {
+        importState.calls.push({ ...args })
+        return Promise.resolve({ imported: 1, updated: 0, failed: 0, rows: [], notice: "" })
+      }
       if (name === "search") {
         return new Promise((resolve) => searches.push({ query: args.query ?? "", resolve }))
       }
@@ -83,6 +107,10 @@ function type(input: HTMLInputElement, value: string) {
 }
 
 beforeEach(() => {
+  importState.dhlConnected = false
+  importState.boxtalConnected = true
+  importState.statusForbidden = false
+  importState.calls.length = 0
   searches.length = 0
   suspended = 0
   window.history.replaceState({}, "", "/boxtal/shipments")
@@ -186,5 +214,66 @@ describe("Shipments search box", () => {
     type(input, "  ")
     await wait(300)
     expect(searches.length).toBe(1)
+  })
+})
+
+describe("the import box", () => {
+  async function openImport() {
+    await mount()
+    fireEvent.click(screen.getByTestId("boxtal-import-toggle"))
+    await flush()
+    await flush()
+  }
+
+  it("Boxtal only: no seller select, and the import sends today's arguments", async () => {
+    await openImport()
+    expect(screen.queryByTestId("boxtal-import-seller")).toBeNull()
+    expect(screen.getByTestId("boxtal-import-help").textContent).toContain("Boxtal order ids")
+    type(screen.getByTestId("boxtal-import-ids") as HTMLInputElement, "ord-a, ord-b")
+    fireEvent.click(screen.getByTestId("boxtal-import-run"))
+    await flush()
+    expect(importState.calls).toEqual([{ ids: ["ord-a", "ord-b"] }])
+  })
+
+  it("DHL connected: the seller select, DHL copy, and the import names dhl_express", async () => {
+    importState.dhlConnected = true
+    await openImport()
+    const select = screen.getByTestId("boxtal-import-seller") as HTMLSelectElement
+    select.value = "dhl_express"
+    fireEvent.change(select)
+    await flush()
+    expect(screen.getByTestId("boxtal-import-help").textContent).toContain("waybill numbers")
+    expect(screen.getByTestId("boxtal-import-help").textContent).toContain("MyDHL+")
+    type(screen.getByTestId("boxtal-import-ids") as HTMLInputElement, "1234567890")
+    fireEvent.click(screen.getByTestId("boxtal-import-run"))
+    await flush()
+    expect(importState.calls).toEqual([{ ids: ["1234567890"], backend: "dhl_express" }])
+  })
+
+  it("DHL only: the import box starts on DHL Express waybill numbers", async () => {
+    importState.dhlConnected = true
+    importState.boxtalConnected = false
+    await openImport()
+    const select = screen.getByTestId("boxtal-import-seller") as HTMLSelectElement
+    expect(select.value).toBe("dhl_express")
+    expect(screen.getByTestId("boxtal-import-help").textContent).toContain("waybill numbers")
+    type(screen.getByTestId("boxtal-import-ids") as HTMLInputElement, "1234567890")
+    fireEvent.click(screen.getByTestId("boxtal-import-run"))
+    await flush()
+    expect(importState.calls).toEqual([{ ids: ["1234567890"], backend: "dhl_express" }])
+  })
+
+  it("a person who may not read the DHL connection still gets the seller choice", async () => {
+    importState.statusForbidden = true
+    await openImport()
+    const select = screen.getByTestId("boxtal-import-seller") as HTMLSelectElement
+    expect(select.value).toBe("boxtal")
+    select.value = "dhl_express"
+    fireEvent.change(select)
+    await flush()
+    type(screen.getByTestId("boxtal-import-ids") as HTMLInputElement, "1234567890")
+    fireEvent.click(screen.getByTestId("boxtal-import-run"))
+    await flush()
+    expect(importState.calls).toEqual([{ ids: ["1234567890"], backend: "dhl_express" }])
   })
 })

@@ -10,8 +10,10 @@
 import { CardTable, type CardTableColumn, createMediaMatch } from "@liaison/app-ui/card-table"
 import { app, currentPath } from "@liaison/host"
 import { type Component, createMemo, createResource, createSignal, For, Show } from "solid-js"
+import { DhlShipmentDetail } from "./DhlShipmentDetail"
 import { createDebouncedSearch } from "./debounced-search"
 import { loadFileInto, openPreparingTab } from "./file-open"
+import { tr } from "./i18n"
 import {
   Button,
   cx,
@@ -47,6 +49,8 @@ interface ShipmentAttributes {
   document_number?: string | null
   tracking_number?: string | null
   tracking_events?: TrackingEvent[] | null
+  /** The seller of a row that is not Boxtal's ("dhl_express"); absent for Boxtal. */
+  carrier_backend?: string
 }
 
 export interface ShipmentRow {
@@ -168,10 +172,75 @@ interface ImportSummary {
   notice: string
 }
 
+type ImportSeller = "boxtal" | "dhl_express"
+
+/** What the import box knows of the sellers before a run. */
+interface ImportSellers {
+  /** "unknown": the person may not read the DHL connection (they import, an admin connects). */
+  dhl: "connected" | "absent" | "unknown"
+  /** Whether Boxtal is connected too; null when the status read did not say. */
+  boxtalConnected: boolean | null
+}
+
+/** The sellers, from the DHL status read: it answers with an account ending when DHL Express is
+ *  connected, and says whether Boxtal is too. A refusal for want of the right to read the
+ *  connection (403) leaves DHL possible: the choice is offered and the import itself says when DHL
+ *  is not connected. Any other refusal means no DHL, and Boxtal's import is left alone. */
+async function importSellers(): Promise<ImportSellers> {
+  try {
+    const status: unknown = await app.invokeTool("dhl_connection_status", {})
+    if (
+      typeof status === "object" &&
+      status !== null &&
+      "account_hint" in status &&
+      typeof status.account_hint === "string"
+    ) {
+      const boxtal =
+        "boxtal_connected" in status && typeof status.boxtal_connected === "boolean"
+          ? status.boxtal_connected
+          : null
+      return { dhl: "connected", boxtalConnected: boxtal }
+    }
+    return { dhl: "absent", boxtalConnected: null }
+  } catch (err) {
+    const status: unknown =
+      typeof err === "object" && err !== null ? Reflect.get(err, "status") : null
+    return { dhl: status === 403 ? "unknown" : "absent", boxtalConnected: null }
+  }
+}
+
+const IMPORT_COPY: Record<ImportSeller, { help: () => string; placeholder: string }> = {
+  boxtal: {
+    help: () =>
+      tr(
+        "Paste Boxtal order ids (comma or newline separated). Only orders created through this API application are fetchable. Boxtal has no API to list web-interface orders.",
+      ),
+    placeholder: "e.g. 6f9c1e2a-…, 8a41d0b7-…",
+  },
+  dhl_express: {
+    help: () =>
+      tr(
+        "Paste DHL Express waybill numbers (comma or newline separated). Liaison imports the tracking and the waybill copy. DHL does not serve the label again: print it from MyDHL+.",
+      ),
+    placeholder: "e.g. 1234567890",
+  },
+}
+
 const ImportBox: Component<{ onDone: () => void }> = (props) => {
   const [ids, setIds] = createSignal("")
   const [busy, setBusy] = createSignal(false)
   const [result, setResult] = createSignal<string | null>(null)
+  const [seller, setSeller] = createSignal<ImportSeller>("boxtal")
+  // DHL Express alone connected: the box starts on its waybill numbers.
+  const [sellers] = createResource(
+    async () => {
+      const read = await importSellers()
+      if (read.dhl === "connected" && read.boxtalConnected === false) setSeller("dhl_express")
+      return read
+    },
+    { initialValue: { dhl: "absent", boxtalConnected: null } },
+  )
+  const withDhl = () => sellers().dhl !== "absent"
 
   const run = async () => {
     const list = ids()
@@ -181,15 +250,25 @@ const ImportBox: Component<{ onDone: () => void }> = (props) => {
     setBusy(true)
     setResult(null)
     try {
-      const res = await app.invokeTool<ImportSummary>("import_shipments", { ids: list })
+      // Boxtal's import sends today's arguments exactly; only a DHL import names its seller.
+      const args =
+        seller() === "dhl_express" ? { ids: list, backend: "dhl_express" } : { ids: list }
+      const res = await app.invokeTool<ImportSummary>("import_shipments", args)
       const firstProblem = res.rows.find((r) => r.message)
       setResult(
-        `Imported ${res.imported}, updated ${res.updated}, failed ${res.failed}.` +
-          (firstProblem ? ` ${firstProblem.id}: ${firstProblem.message}` : ""),
+        tr("Imported {{imported}}, updated {{updated}}, failed {{failed}}.", {
+          imported: res.imported,
+          updated: res.updated,
+          failed: res.failed,
+        }) + (firstProblem ? ` ${firstProblem.id}: ${importRowMessage(firstProblem)}` : ""),
       )
       if (res.imported + res.updated > 0) props.onDone()
     } catch (err) {
-      setResult(`Import failed: ${err instanceof Error ? err.message : String(err)}`)
+      setResult(
+        tr("Import failed: {{reason}}", {
+          reason: err instanceof Error ? err.message : String(err),
+        }),
+      )
     } finally {
       setBusy(false)
     }
@@ -200,16 +279,31 @@ const ImportBox: Component<{ onDone: () => void }> = (props) => {
       class="flex flex-col gap-2 border-b border-border-subtle bg-surface px-4 py-3"
       data-testid="boxtal-import-box"
     >
-      <p class="text-[11px] text-text-tertiary">
-        Paste Boxtal order ids (comma or newline separated). Only orders created through this API
-        application are fetchable. Boxtal has no API to list web-interface orders.
+      <Show when={withDhl()}>
+        <label class="flex items-center gap-2 text-[11px] text-text-secondary">
+          {tr("Seller")}
+          <select
+            data-testid="boxtal-import-seller"
+            class={inputClass}
+            value={seller()}
+            onChange={(e) =>
+              setSeller(e.currentTarget.value === "dhl_express" ? "dhl_express" : "boxtal")
+            }
+          >
+            <option value="boxtal">{tr("Boxtal order ids")}</option>
+            <option value="dhl_express">{tr("DHL Express waybill numbers")}</option>
+          </select>
+        </label>
+      </Show>
+      <p class="text-[11px] text-text-tertiary" data-testid="boxtal-import-help">
+        {IMPORT_COPY[seller()].help()}
       </p>
       <div class="flex items-center gap-2">
         <input
           type="text"
           data-testid="boxtal-import-ids"
           class={inputClass}
-          placeholder="e.g. 6f9c1e2a-…, 8a41d0b7-…"
+          placeholder={IMPORT_COPY[seller()].placeholder}
           value={ids()}
           onInput={(e) => setIds(e.currentTarget.value)}
         />
@@ -219,7 +313,7 @@ const ImportBox: Component<{ onDone: () => void }> = (props) => {
           disabled={busy()}
           onClick={() => void run()}
         >
-          {busy() ? "Importing…" : "Import"}
+          {busy() ? tr("Importing…") : tr("Import")}
         </Button>
       </div>
       <Show when={result()}>
@@ -308,7 +402,7 @@ export const Shipments: Component = () => {
                 testid="boxtal-import-toggle"
                 onClick={() => setShowImport((v) => !v)}
               >
-                Import
+                {tr("Import")}
               </Button>
             </div>
           }
@@ -396,13 +490,45 @@ export const Shipments: Component = () => {
  * without a DOM: which columns exist, and which of them must take their own
  * content width instead of being squeezed with the rest.
  */
+/**
+ * The row's title in the reader's language. A DHL row imported by its waybill knows no recipient,
+ * and the search read titles it "Waybill <AWB>" in English (the agent reads that); the UI says it
+ * in the reader's words. Every other title is a name and shows as it is.
+ */
+export function shipmentTitle(row: Pick<ShipmentRow, "title" | "attributes">): string {
+  const waybill = /^Waybill (\S+)$/.exec(row.title)
+  if (waybill && row.attributes.carrier_backend === "dhl_express") {
+    return tr("Waybill {{awb}}", { awb: waybill[1] ?? "" })
+  }
+  return row.title
+}
+
+/** An import row's message in the reader's language: the fixed outcomes the app words itself are
+ *  translated, a carrier's own error text shows as the carrier sent it. */
+export function importRowMessage(row: { outcome: string; message?: string }): string | null {
+  if (!row.message) return null
+  if (row.outcome === "exists") {
+    return tr("already in Liaison, bought through Boxtal: Boxtal follows its tracking")
+  }
+  if (
+    row.outcome === "not_found" &&
+    row.message === "DHL Express does not know this waybill number."
+  ) {
+    return tr("DHL Express does not know this waybill number.")
+  }
+  if (row.message === "label not retrievable from DHL: print it from MyDHL+") {
+    return tr("label not retrievable from DHL: print it from MyDHL+")
+  }
+  return row.message
+}
+
 export function shipmentColumns(): Array<CardTableColumn<ShipmentRow>> {
   return [
     {
       key: "recipient",
       header: "Recipient",
       role: "anchor",
-      cell: (row) => <span class="truncate">{row.title}</span>,
+      cell: (row) => <span class="truncate">{shipmentTitle(row)}</span>,
     },
     {
       key: "carrier",
@@ -507,7 +633,14 @@ export const ShipmentDetailPanel: Component<{ shipment?: ShipmentRow | null; id?
         </Show>
       }
     >
-      {(shipment) => <ShipmentDetailBody shipment={shipment} />}
+      {(shipment) => (
+        <Show
+          when={shipment.attributes.carrier_backend}
+          fallback={<ShipmentDetailBody shipment={shipment} />}
+        >
+          <DhlShipmentDetail shipment={shipment} />
+        </Show>
+      )}
     </Show>
   )
 }
@@ -554,7 +687,7 @@ const ShipmentDetailBody: Component<{ shipment: ShipmentRow }> = (props) => {
   return (
     <div data-testid="boxtal-shipment-detail" class="flex min-h-0 flex-col">
       <header class="border-b border-border-subtle px-5 py-4">
-        <h2 class="text-[15px] font-semibold text-text">{props.shipment.title}</h2>
+        <h2 class="text-[15px] font-semibold text-text">{shipmentTitle(props.shipment)}</h2>
         <div class="mt-2 flex flex-wrap items-center gap-2">
           <OrderStatusBadge
             status={props.shipment.attributes.order_status}

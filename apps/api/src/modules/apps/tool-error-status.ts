@@ -127,6 +127,9 @@ export const APP_TOOL_ERROR_STATUS: Readonly<Record<string, number>> = {
   // The shipping app's DHL Express backend (bundled-apps/boxtal/src/backends/dhl). The
   // connection, the org's settings or the order must change.
   carrier_auth: 422,
+  // The connection check could not reach DHL (outage, quota): nothing saved, the old key stays
+  // (a refusal under 500 keeps it).
+  connection_check_unavailable: 422,
   carrier_account_invalid: 422,
   address_refused: 422,
   sender_address_refused: 422,
@@ -150,6 +153,10 @@ export const APP_TOOL_ERROR_STATUS: Readonly<Record<string, number>> = {
   // Several carrier shipments carry an unfinished create's reference: never adopted, a person
   // picks the right one in the carrier's portal.
   carrier_reference_ambiguous: 409,
+  // Two carrier backends quoted the same offer code and the caller named neither: pass `backend`.
+  offer_ambiguous: 409,
+  // The prep choice moved to another seller after the stage: stage again (nothing bought).
+  offer_selection_changed: 409,
   // Too little of the tool's time budget left to buy safely: nothing was sent.
   create_budget_low: 503,
   carrier_quota: 503,

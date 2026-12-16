@@ -271,9 +271,9 @@ describe("To prepare: what the customer paid for shipping", () => {
     expect(screen.queryByTestId("boxtal-prep-estimate-2002-paid")).toBeNull()
 
     selected = "FAST-2"
-    const select = screen.getByTestId("boxtal-prep-estimate-2001-offer-select") as HTMLSelectElement
-    select.value = "FAST-2"
-    fireEvent.change(select)
+    fireEvent.click(screen.getByTestId("boxtal-prep-estimate-2001-offer-trigger-button"))
+    await flush()
+    fireEvent.click(screen.getByTestId("boxtal-prep-estimate-2001-offer-list-option-boxtal:FAST-2"))
     await flush(8)
     expect(invoked.some((c) => c.name === "prep_select_offer")).toBe(true)
     expect(screen.getByTestId("boxtal-prep-estimate-2001").textContent).toContain("98.36 EUR")

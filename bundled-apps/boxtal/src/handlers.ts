@@ -86,7 +86,14 @@ import {
   toPrepareList,
 } from "./queues"
 import { type QuoteBatchInput, quoteBatch } from "./quote-batch"
-import { getDocuments, getShipment, listContentCategories, track } from "./reads"
+import {
+  type CreateCardContextInput,
+  createCardContext,
+  getDocuments,
+  getShipment,
+  listContentCategories,
+  track,
+} from "./reads"
 /** Reads-only handlers take a narrower ctx; widen via the shared tool ctx. */
 import {
   type SettleOrphanInput,
@@ -100,6 +107,8 @@ import {
   type SettingsFormInput,
   settingsCarrierAllowlistGet,
   settingsCarrierAllowlistSet,
+  settingsCarrierPolicyGet,
+  settingsCarrierPolicySet,
   settingsDhlGet,
   settingsDhlSet,
   settingsFormGet,
@@ -284,6 +293,10 @@ export const settingsLabelFormatGetHandler = (_params: Record<string, never>, ct
   settingsLabelFormatGet(ctx)
 export const settingsLabelFormatSetHandler = (params: { format: string }, ctx: Ctx) =>
   settingsLabelFormatSet(ctx, params)
+export const settingsCarrierPolicyGetHandler = (_params: Record<string, never>, ctx: Ctx) =>
+  settingsCarrierPolicyGet(ctx)
+export const settingsCarrierPolicySetHandler = (params: { show_boxtal_dhl?: unknown }, ctx: Ctx) =>
+  settingsCarrierPolicySet(ctx, params)
 export const settingsDhlGetHandler = (_params: Record<string, never>, ctx: Ctx) =>
   settingsDhlGet(ctx)
 export const settingsDhlSetHandler = (params: Record<string, unknown>, ctx: Ctx) =>
@@ -313,6 +326,10 @@ export const importShipmentsHandler = (params: ImportShipmentsInput, ctx: Ctx) =
 // — free reads —
 export const trackHandler = (params: { id: string }, ctx: Ctx) => track(ctx, params)
 export const getShipmentHandler = (params: { id: string }, ctx: Ctx) => getShipment(ctx, params)
+// The create_shipment approval card's context: shipment_draft_get's result, plus the terms a
+// non-Boxtal buy would carry (manifest summarizerContext).
+export const createCardContextHandler = (params: CreateCardContextInput, ctx: Ctx) =>
+  createCardContext(ctx, params)
 export const getDocumentsHandler = (params: { id: string }, ctx: Ctx) => getDocuments(ctx, params)
 export const listContentCategoriesHandler = (_params: Record<string, never>, ctx: Ctx) =>
   listContentCategories(ctx, {})
@@ -388,9 +405,15 @@ export { onConnectionDisconnected, onConnectionEstablished } from "./connection"
 export { documentCreatedHandler, trackingChangedHandler } from "./webhooks"
 
 // — webhook repair (re-point subscriptions at the current kernel secret) —
-import { webhooksRepair } from "./connection"
+import { dhlConnectionCheck, dhlConnectionStatus, webhooksRepair } from "./connection"
 export const webhooksRepairHandler = (_params: Record<string, never>, ctx: Ctx) =>
   webhooksRepair(ctx)
+
+// — DHL Express connection: the check before storage (checkBeforeStore) and the card's status —
+export const dhlConnectionCheckHandler = (_params: Record<string, never>, ctx: Ctx) =>
+  dhlConnectionCheck(ctx)
+export const dhlConnectionStatusHandler = (_params: Record<string, never>, ctx: Ctx) =>
+  dhlConnectionStatus(ctx)
 
 // — scheduled jobs —
 // The convergence guarantee under the webhook stream: webhooks are the fast path,

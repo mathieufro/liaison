@@ -178,6 +178,14 @@ describe("import by AWB (parity row 32, A8)", () => {
     expect(out).toMatchObject({ id: "9356579890", order_status: "CONFIRMED" })
     expect(out.import_note).toContain("not retrievable")
     expect(out.documents).toHaveLength(1)
+    // The tracking it read rides back (the import writes status and events without a third call).
+    expect(out.tracking?.tracking_status).toBe("DELIVERED")
+    expect(out.tracking?.events.map((e) => e.status)).toEqual([
+      "SHIPPED",
+      "IN_TRANSIT",
+      "DELIVERED",
+    ])
+    expect(r.urls).toHaveLength(2)
     expect(r.urls[0]?.searchParams.get("trackingView")).toBe("all-checkpoints")
     const image = r.urls[1]
     expect(image?.pathname).toBe("/mydhlapi/test/shipments/9356579890/get-image")

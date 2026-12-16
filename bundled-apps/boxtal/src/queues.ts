@@ -25,6 +25,7 @@
 import { type AttentionMark, evaluateAttention, mergeTemplateNeed } from "./attention"
 import { loadAttentionRules } from "./attention-store"
 import { carrierOrderIdOf } from "./backends/rows"
+import { carrierLabelOf } from "./carrier-label"
 import type { BoxtalToolCtx } from "./ctx"
 import { ORDER_RECORD_TYPE, type OrderDocument, orderDocumentsByRef } from "./customs-documents"
 import { documentNumbersById } from "./document-numbers"
@@ -99,6 +100,8 @@ export interface ReadyRow extends QueueFacts {
    *  acknowledges the parcel — for some services that is hours later, and an operator staring at
    *  an empty Tracking cell has no way to match the row to Boxtal's list in the meantime. */
   shipment_ref: string | null
+  /** The seller of a row that is not Boxtal's ("dhl_express"): `shipment_ref` is then its AWB. */
+  carrier_backend?: string
   /** The warehouse bench mark: the parcel is boxed, taped and waiting for the carrier pickup
    *  (ready_set_packed). Packed is NOT shipped: the box is still in the warehouse. */
   packed: boolean
@@ -486,7 +489,7 @@ export async function readyList(ctx: BoxtalToolCtx): Promise<{ rows: ReadyRow[] 
         ...facts,
         id: String(r.id),
         recipient: r.recipient_summary ?? "-",
-        carrier: r.offer_code ?? null,
+        carrier: carrierLabelOf(r),
         tracking_number: r.tracking_number ?? null,
         // The CARRIER label cost (what shipping the parcel costs us), not the
         // customs declared value — showing declared_total here misled operators
@@ -504,9 +507,16 @@ export async function readyList(ctx: BoxtalToolCtx): Promise<{ rows: ReadyRow[] 
         requested_at: r.created_at ?? null,
         // Only a reference an operator can actually look up in Boxtal. 0.13.16 briefly stored their
         // internal numeric id, and rendering that beside a tracking number invites reading it AS one.
-        shipment_ref: isOperatorVisibleRef(r.boxtal_shipment_ref)
-          ? (r.boxtal_shipment_ref as string)
-          : null,
+        shipment_ref:
+          r.carrier_backend && r.carrier_backend !== "boxtal"
+            ? (r.carrier_order_id ?? null)
+            : isOperatorVisibleRef(r.boxtal_shipment_ref)
+              ? (r.boxtal_shipment_ref as string)
+              : null,
+        // The seller of a row that is not Boxtal's: its reference is the carrier's AWB.
+        ...(r.carrier_backend && r.carrier_backend !== "boxtal"
+          ? { carrier_backend: r.carrier_backend }
+          : {}),
         tracking_to_confirm: !r.tracking_number && r.tracking_to_confirm === true,
         // The bench mark. A timestamp on the row, so "packed" is simply "stamped" and the moment it
         // happened survives; the queue's ORDER is untouched by it (a packed row keeps its place).
@@ -922,7 +932,7 @@ export async function exceptionsList(ctx: BoxtalToolCtx): Promise<{ rows: Except
       requested_at: r.created_at ?? null,
       external_id: r.external_id ?? null,
       recipient: r.recipient_summary ?? "-",
-      carrier: r.offer_code ?? null,
+      carrier: carrierLabelOf(r),
       tracking_number: r.tracking_number ?? null,
       tracking_status: r.tracking_status ?? null,
       order_status: r.order_status ?? null,
@@ -1072,7 +1082,7 @@ export async function stuckList(ctx: BoxtalToolCtx): Promise<{ rows: StuckRow[] 
       // exception-sweep fixture — still yields its Boxtal order id, never a null / fabricated ref).
       order_ref: externalId ?? boxtalOrderId,
       recipient: r.recipient_summary ?? "-",
-      carrier: r.offer_code ?? null,
+      carrier: carrierLabelOf(r),
       tracking_number: r.tracking_number ?? null,
       tracking_status: r.tracking_status ?? null,
       order_status: r.order_status ?? null,

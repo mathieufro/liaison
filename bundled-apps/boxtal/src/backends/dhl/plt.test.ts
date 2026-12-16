@@ -268,7 +268,7 @@ describe("Paperless Trade (S18, DT-5, DT-6)", () => {
     const h = harness([])
     let loads = 0
     const req = request()
-    await dhlBackend.create(h.ctx, {
+    const out = await dhlBackend.create(h.ctx, {
       ...req,
       to: {
         ...req.to,
@@ -290,5 +290,8 @@ describe("Paperless Trade (S18, DT-5, DT-6)", () => {
     })
     expect(vasCodes(h.posts[0])).not.toContain("WY")
     expect(loads).toBe(0)
+    // No customs at all: the shipment records no Paperless Trade state, so its detail shows no
+    // customs line (the print pack holds one invoice copy, not the three of an export).
+    expect(out.paperless_trade).toBeUndefined()
   })
 })

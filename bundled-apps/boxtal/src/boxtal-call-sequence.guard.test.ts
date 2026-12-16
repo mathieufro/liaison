@@ -17,7 +17,9 @@ import {
   type PostAnswer,
 } from "./backends/create-test-kit"
 import type { BoxtalToolCtx } from "./ctx"
+import { shipmentDraftGetHandler } from "./handlers"
 import { printPack } from "./print-pack"
+import { createCardContext } from "./reads"
 import { cancelShipment, createShipment, createShipmentPreflight, quote } from "./shipment"
 import type { MockDb } from "./test-db"
 
@@ -365,6 +367,26 @@ describe("Boxtal entries make the same bridge calls (pinned)", () => {
     const { ctx, calls } = run([], seedRow)
     await printPack(ctx, { shipment_id: ROW_ID })
     check("print_pack", calls)
+  })
+})
+
+describe("the create_shipment card's context on a Boxtal buy", () => {
+  it("create_card_context reads what shipment_draft_get read, with or without backend boxtal", async () => {
+    const lines = [{ line_id: "line-1", quantity: 1 }]
+    const before = run()
+    await shipmentDraftGetHandler({ draft_id: "doc-1", lines }, before.ctx)
+    expect(before.calls.length).toBeGreaterThan(0)
+    for (const backend of [undefined, "boxtal"]) {
+      const now = run()
+      await createCardContext(now.ctx, {
+        draft_id: "doc-1",
+        lines,
+        offer_code: CREATE_INPUT.offer_code,
+        recipient_address: CREATE_INPUT.recipient_address,
+        ...(backend ? { backend } : {}),
+      })
+      expect(now.calls).toEqual(before.calls)
+    }
   })
 })
 

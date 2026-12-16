@@ -520,6 +520,14 @@ describe("quotedPriceMajor + shipParams: the price handed to create_shipment is 
     const params = shipParams(row)!
     expect(params.offer_code).toBe("UPSE-Express")
     expect(params.quoted_price_ttc).toBe(21.6)
+    expect("backend" in params).toBe(false)
+  })
+
+  it("names the seller of the offer the cell shows, when the offer names one", () => {
+    const dhl = offer({ offer_code: "P", carrier: "DHL Express", backend: "dhl_express" })
+    const row = shippableRow()
+    row.quote = { ...row.quote, offers: [dhl], cheapest: dhl, selected: null }
+    expect(shipParams(row)).toMatchObject({ offer_code: "P", backend: "dhl_express" })
   })
 })
 

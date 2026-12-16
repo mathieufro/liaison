@@ -156,7 +156,7 @@
     "kernel.appSummaries.ads": "Gérer les campagnes Meta et Google, chaque changement de dépense étant approuvé par une personne.",
     "kernel.appSummaries.agreements": "Contrats : brouillons, versions, modèles et signature électronique simple.",
     "kernel.appSummaries.api-connector": "Connecter un ERP, un CRM ou toute API HTTP à partir d'un document d'adaptation, avec des outils pour les agents et une fiche client.",
-    "kernel.appSummaries.boxtal": "Boxtal : expédier les commandes avec les transporteurs Boxtal, avec devis, expéditions, suivi et documents de douane.",
+    "kernel.appSummaries.boxtal": "Expédier les commandes via Boxtal ou votre propre compte DHL Express, avec devis, expéditions, suivi et documents de douane.",
     "kernel.appSummaries.calls": "Transformer les transcriptions d'appels en connaissances consultables, liées aux contacts et aux affaires.",
     "kernel.appSummaries.database": "Un accès en lecture seule à la base de données de votre déploiement, pour le dépannage et le support.",
     "kernel.appSummaries.github": "Lire les dépôts, commits, pull requests et issues sur GitHub, en lecture seule.",

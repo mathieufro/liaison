@@ -254,6 +254,12 @@ export interface NormalizedOrder {
   documents?: CreatedDocument[]
   /** An import by reference: what could not be imported and why (DHL: the label, A8). */
   import_note?: string
+  /** An import by reference: the tracking read it made (DHL: all checkpoints), so the import
+   *  writes status and events without asking again. */
+  tracking?: NormalizedTracking
+  /** An import by reference: the shipper's and receiver's countries when the carrier says them
+   *  (DHL: from the tracking read), so an imported return keeps its direction. */
+  route?: { from_country: string | null; to_country: string | null }
 }
 
 export interface NormalizedTracking {
@@ -386,6 +392,8 @@ export interface CreateOutcome {
   paperless_trade?: { requested: boolean; accepted: boolean }
   /** What the carrier charged, when it says. */
   charges?: Money | null
+  /** The terms bought: incoterm and insured value, when the backend decides them. */
+  terms?: { incoterm: "DAP" | "DDP"; insured_value: Money | null }
 }
 
 /** A non-label document returned at create. */

@@ -774,8 +774,12 @@ function applyStatus(
       order.financialStatus = "PENDING"
       break
     case "partial": {
-      order.fulfillmentStatus = "PARTIALLY_FULFILLED"
+      // The first line has shipped, the rest is still owed. A one-line order has nothing
+      // left after its first line, so it stays unfulfilled (the draw is still made, so the
+      // orders after it come out the same).
       const f = track()
+      if (order.lineItems.length < 2) break
+      order.fulfillmentStatus = "PARTIALLY_FULFILLED"
       f.lineItemIds = [order.lineItems[0]!.id]
       order.fulfillments.push(f)
       break

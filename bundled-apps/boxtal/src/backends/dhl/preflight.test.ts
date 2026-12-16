@@ -285,3 +285,23 @@ describe("dhlPreflight: each limit names its field", () => {
     expect(d).toMatch(/^[^\s]/)
   })
 })
+
+describe("dhlPreflight: a sender country without a time-zone rule", () => {
+  const brazil = {
+    ...SHIPPER,
+    location: { ...SHIPPER.location, countryIsoCode: "BR", state: "SP" },
+  }
+
+  it("a return from it passes (planned next business day 12:00 GMT+00:00)", () => {
+    expect(dhlPreflight(request({ from: brazil, is_return: true }))).toEqual({
+      ok: true,
+      value: undefined,
+    })
+  })
+
+  it("an outbound from it is still refused", () => {
+    const out = dhlPreflight(request({ from: brazil }))
+    expect(out.ok).toBe(false)
+    expect(JSON.stringify(out)).toContain("sender country BR")
+  })
+})

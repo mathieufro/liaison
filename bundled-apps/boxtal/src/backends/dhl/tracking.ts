@@ -66,6 +66,16 @@ function eventMs(at: string | null): number {
 export interface DhlShipmentTracking extends NormalizedTracking {
   /** The first event's time (the import reads `pickupYearAndMonth` from it). */
   first_event_at: string | null
+  /** The shipper's and the receiver's countries when DHL says them (an import reads the
+   *  direction from them); null otherwise. */
+  shipper_country: string | null
+  receiver_country: string | null
+}
+
+/** A party's country in a tracking answer (`<party>.postalAddress.countryCode`), upper case. */
+function partyCountry(party: unknown): string | null {
+  const code = str(rec(rec(party)?.postalAddress)?.countryCode)
+  return code ? code.toUpperCase() : null
 }
 
 function readShipment(
@@ -99,6 +109,8 @@ function readShipment(
     events: out,
     pickup_deadline: null,
     first_event_at: events[0]?.at ?? null,
+    shipper_country: partyCountry(s.shipperDetails),
+    receiver_country: partyCountry(s.receiverDetails),
   }
 }
 
@@ -110,6 +122,8 @@ export function untracked(awb: string): DhlShipmentTracking {
     events: [],
     pickup_deadline: null,
     first_event_at: null,
+    shipper_country: null,
+    receiver_country: null,
   }
 }
 

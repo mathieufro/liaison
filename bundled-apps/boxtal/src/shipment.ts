@@ -34,7 +34,14 @@ import {
   type VerifiedAddress,
 } from "./address-check"
 import { cotationErrorCode, summarizeBoxtalError } from "./backends/boxtal/errors"
-import { readDhlSdtNumbers, readShipperEori } from "./backends/dhl/settings"
+import { dhlTermsPreview } from "./backends/dhl/create"
+import { DHL_SELLER_LABEL } from "./backends/dhl/rates"
+import {
+  readDhlDdpMarkets,
+  readDhlInsurance,
+  readDhlSdtNumbers,
+  readShipperEori,
+} from "./backends/dhl/settings"
 import { backendById, backendOf, backendOfOffer, backendsFor } from "./backends/index"
 import { carrierOrderIdOf, carrierReferenceOf } from "./backends/rows"
 import type {
@@ -86,6 +93,7 @@ import {
   stashCreatedDocuments,
 } from "./link-store"
 import { currencyExponent, grossOfExcludedTax } from "./money"
+import { type BackendAnswer, type BackendError, combineOffers } from "./offers/combine"
 import {
   type ShopifyOrderShippabilitySource,
   shippabilityFactsFromOrder,
@@ -109,7 +117,7 @@ import {
   shopifyOrderMetaOf,
   warmPrepMetaForDocument,
 } from "./prep-meta"
-import { type ResolvedStageOffer, resolveStageOffer } from "./prep-selection"
+import { matchesOfferKey, type ResolvedStageOffer, resolveStageOffer } from "./prep-selection"
 import { buildPrintSnapshot } from "./print-record"
 import { withAttributeShortCodes } from "./product-attributes"
 import { loadVariantProfiles } from "./profiles"
@@ -126,6 +134,7 @@ import {
   type LabelFormat,
   loadBackendsEnabled,
   loadCarrierAllowlist,
+  loadCarrierAllowlistEntries,
   loadExcludePickupPointServices,
   loadLabelFormat,
   loadPackagingPolicy,
@@ -308,6 +317,8 @@ export interface QuoteResult {
    *  invalid postal code) — carries the verbatim Boxtal message so the UI/agent
    *  can surface the real reason rather than a generic tool failure. */
   error?: { code: string; message: string }
+  /** The backends that gave no offer, and why (several ready backends only; absent when none). */
+  backend_errors?: BackendError[]
 }
 
 /** An offer enriched with a normalized, opt-in insurance cost. */
@@ -504,7 +515,11 @@ async function defaultContentCode(ctx: ShipmentCtx): Promise<string | null> {
   return best ? contentCategoryNumeric(best) : null
 }
 
-export async function quote(ctx: ShipmentCtx, input: QuoteRequest): Promise<QuoteResult> {
+export async function quote(
+  ctx: ShipmentCtx,
+  input: QuoteRequest,
+  opts: QuoteOptions = {},
+): Promise<QuoteResult> {
   const ready = await backendsFor(ctx)
   if (!ready.ok) {
     return { offers: [], error: ready.error }
@@ -525,6 +540,31 @@ export async function quote(ctx: ShipmentCtx, input: QuoteRequest): Promise<Quot
               "Every connected shipping backend is turned off in the shipping settings (backends_enabled).",
           },
         }
+      }
+    }
+  }
+  // Whether Boxtal's resold DHL services are hidden: DHL Express direct is in the
+  // enabled list, the org has not re-enabled them, and this is not a buy-time re-quote. Read only
+  // when DHL is enabled, so a Boxtal-only org reads nothing new.
+  const dhlEnabled = backends.some((b) => b.id === "dhl_express")
+  const hideBoxtalDhl =
+    dhlEnabled &&
+    input.ignore_allowlist !== true &&
+    !(await loadCarrierAllowlistEntries(ctx)).some(
+      (e) => e.backend === "boxtal" && e.family === "dhl",
+    )
+  // A buy-time re-quote of a known seller asks that seller only: a Boxtal buy spends no
+  // DHL rate call. Not a tool param.
+  if (opts.only_backend) {
+    const only = opts.only_backend
+    backends = backends.filter((b) => b.id === only)
+    if (backends.length === 0) {
+      return {
+        offers: [],
+        error: {
+          code: "backend_unavailable",
+          message: `The shipping backend "${only}" is not connected.`,
+        },
       }
     }
   }
@@ -553,35 +593,33 @@ export async function quote(ctx: ShipmentCtx, input: QuoteRequest): Promise<Quot
   // "particulier", the org "entreprise"). Parcels/content/value are the same
   // goods travelling back and stay untouched.
   const routed = input.is_return ? { ...enriched, from: enriched.to, to: enriched.from } : enriched
-  // Every ready backend prices the same routed request; the answers are concatenated in registry
-  // order (no re-sort). A failure the backend recognises as its own answer (`classifyError`) is
-  // dropped when another backend priced the route, and returned when every backend failed. The v1
-  // cotation `<error>` path throws a BoxtalApiError carrying the verbatim French `<message>`:
-  // surfaced as a typed failure (empty offers + the message) instead of bubbling into the kernel's
-  // generic `tool_error` wrapper, which drops the message (spec §C.2 failure modes). Anything a
-  // backend does not recognise propagates unchanged.
+  // Every ready backend prices the same routed request; combineOffers merges the answers (one
+  // backend: its offers as they came; several: cheapest first, seller on each offer, a failed
+  // backend disclosed in `backend_errors`). A failure the backend recognises as its own answer
+  // (`classifyError`) is an answer; the v1 cotation `<error>` path throws a BoxtalApiError carrying
+  // the verbatim French `<message>`: surfaced as a typed failure (empty offers + the message)
+  // instead of bubbling into the kernel's generic `tool_error` wrapper, which drops the message
+  // (spec §C.2 failure modes). Anything a backend does not recognise propagates unchanged.
   const answers = await Promise.all(
     backends.map((backend) =>
       backend.quote(ctx, routed).then(
-        (offers): QuoteAnswer => ({ ok: true, offers }),
-        (err: unknown): QuoteAnswer => ({ ok: false, err, backend }),
+        (offers): BackendAnswer => ({ backend: backend.id, seller: backend.sellerLabel, offers }),
+        (err: unknown): BackendAnswer => {
+          const classified = backend.classifyError(err, "quote")
+          if (!classified) throw err
+          return {
+            backend: backend.id,
+            seller: backend.sellerLabel,
+            error: { code: classified.code, message: classified.message, kind: classified.kind },
+          }
+        },
       ),
     ),
   )
-  const offers: NeutralOffer[] = []
-  let firstError: { code: string; message: string } | null = null
-  let priced = false
-  for (const answer of answers) {
-    if (answer.ok) {
-      priced = true
-      offers.push(...answer.offers)
-      continue
-    }
-    const classified = answer.backend.classifyError(answer.err, "quote")
-    if (!classified) throw answer.err
-    firstError ??= { code: classified.code, message: classified.message }
-  }
-  if (!priced && firstError) return { offers: [], error: firstError }
+  const combined = combineOffers(answers, { multi: backends.length > 1, hideBoxtalDhl })
+  const disclosure =
+    combined.backend_errors.length > 0 ? { backend_errors: combined.backend_errors } : {}
+  if (combined.error) return { offers: [], error: combined.error, ...disclosure }
   // Two org offer policies applied at THIS single chokepoint so they cover the
   // quote tool, quote_batch, the prep-dashboard cheapest, AND create_shipment's
   // execution/stage-time offer_code re-validation — a policy-excluded offer can be
@@ -600,14 +638,15 @@ export async function quote(ctx: ShipmentCtx, input: QuoteRequest): Promise<Quot
   const allow = input.ignore_allowlist === true ? [] : await loadCarrierAllowlist(ctx)
   const excludePickup =
     (await loadExcludePickupPointServices(ctx)) && input.include_pickup_point !== true
-  const allowed = filterOffersByAllowlist(offers, allow)
-  return { offers: filterOffersByPickupPoint(allowed, excludePickup) }
+  const allowed = filterOffersByAllowlist(combined.offers, allow)
+  return { offers: filterOffersByPickupPoint(allowed, excludePickup), ...disclosure }
 }
 
-/** One backend's quote answer: its offers, or the error it threw (classified by the caller). */
-type QuoteAnswer =
-  | { ok: true; offers: NeutralOffer[] }
-  | { ok: false; err: unknown; backend: CarrierBackend }
+/** Internal options of a quote (never tool params). */
+export interface QuoteOptions {
+  /** Price with this backend only (a buy-time re-quote of a known seller). */
+  only_backend?: string
+}
 
 // — draft —
 
@@ -2273,6 +2312,8 @@ export interface CreateShipmentInput {
   /** Buy carrier cover for this shipment (true/false); absent = the carrier's settings decide.
    *  Read by backends that insure on create (DHL `II`); no tool param carries it yet (P4). */
   insured?: boolean
+  /** The seller of the offer (quote `offers[].backend`); omitted when one seller quoted the code. */
+  backend?: string
   draft_id: string
   /**
    * The carrier offer to buy. OPTIONAL for an outbound shipment: when omitted, the
@@ -2864,6 +2905,43 @@ export function createRequestOf(
   }
 }
 
+/** The offer key as the backend resolver reads it: the code, and the seller when known. */
+function keyOf(
+  offerCode: string,
+  backend: string | null,
+): { offer_code: string; backend?: string } {
+  return backend ? { offer_code: offerCode, backend } : { offer_code: offerCode }
+}
+
+/** A named seller that cannot buy now: unknown, or not connected. */
+function unreadySellerError(backend: string): { code: string; message: string } {
+  const known = backendOfOffer({ offer_code: "", backend })
+  const name = known.ok ? known.value.sellerLabel : backend
+  return {
+    code: "backend_unavailable",
+    message: `${name} is not connected: pick another offer. Nothing was bought.`,
+  }
+}
+
+function keyBackendRefusal(
+  backend: string,
+  ready: CarrierBackend[],
+): { code: string; message: string } | null {
+  return ready.some((b) => b.id === backend) ? null : unreadySellerError(backend)
+}
+
+/** Two sellers quoted the same code and the caller named none. */
+function offerAmbiguousError(
+  offerCode: string,
+  offers: NeutralOffer[],
+): { code: string; message: string } {
+  const sellers = offers.map((o) => o.seller_label ?? o.backend ?? "boxtal").join(", ")
+  return {
+    code: "offer_ambiguous",
+    message: `The offer "${offerCode}" is sold by more than one seller (${sellers}). Pass backend (the offer's quote offers[].backend) to say which one. Nothing was bought.`,
+  }
+}
+
 export async function createShipment(
   ctx: ShipmentCtx,
   rawInput: CreateShipmentInput,
@@ -2967,6 +3045,42 @@ export async function createShipment(
   // the org pickup-point exclusion when the offer is re-validated against the live route below.
   const includePickupPoint =
     input.include_pickup_point === true || stageSelection?.is_pickup_point === true
+  // The offer key's seller ("Ship buys what the cell shows"): the caller's, else the staged
+  // selection's. Known, it narrows the re-quote to that seller and must still be ready;
+  // never guessed from the code alone while several backends are ready.
+  const keyBackend: string | null =
+    input.backend || (hasNonEmptyOffer ? null : (stageSelection?.backend ?? null))
+  const severalReady = ready.value.length > 1
+  // The stage pinned the seller of the prep choice of that moment. The choice moved to
+  // another seller since: the approver saw the old seller, the cell now shows the new one, so
+  // neither is bought (with one code quoted by both, the old seller's offer would be).
+  if (
+    !offerProvided &&
+    input.backend &&
+    stageSelection?.backend &&
+    stageSelection.backend !== input.backend
+  ) {
+    return {
+      error: {
+        code: "offer_selection_changed",
+        message:
+          "The prep choice moved to another seller since this shipment was staged: stage it again to buy the offer the row shows now.",
+      },
+    }
+  }
+  if (keyBackend) {
+    const unready = keyBackendRefusal(keyBackend, ready.value)
+    if (unready) return { error: unready }
+  }
+  if (offerCode === "" && severalReady) {
+    return {
+      error: {
+        code: "offer_required",
+        message:
+          "Several carrier backends are connected: pass the offer_code (and its backend) to buy, an empty offer cannot say which seller buys it.",
+      },
+    }
+  }
   // OFFER-CODE ROUTE VALIDATION backstop (BL — the marco-day journey root). The stage-time preflight
   // already rejects a non-quoted offer_code, but enforce it at EXECUTION too so an approved request can
   // never BUY a label on a carrier the quote didn't return for this draft's destination (a wrong/doomed
@@ -3010,25 +3124,43 @@ export async function createShipment(
             type: "particulier",
           }
         : undefined
-    const quoted = await quote(ctx, {
-      draft_id: input.draft_id,
-      is_return: input.is_return,
-      // A partial batch is priced at its own weight, the one the label is bought with.
-      ...(input.lines && !input.is_return ? { lines: input.lines } : {}),
-      ...(to ? { to } : {}),
-      ...(includePickupPoint ? { include_pickup_point: true } : {}),
-      // The carrier allowlist is an advisory GUIDELINE for routine quoting, not a
-      // buy-time gate: create_shipment is gated (human-approved), so an operator who
-      // explicitly picked a non-allowlisted carrier must be allowed to ship it.
-      // Ignore the allowlist on this re-quote so a non-allowlisted offer_code still
-      // validates. The genuine checks stay: the offer must still exist in the raw
-      // carrier quote for this route (a fabricated / route-invalid code is still
-      // refused below), the relay/pickup-point exclusion still applies, and the
-      // price-drift oracle still runs. The human approval is the real guardrail.
-      ignore_allowlist: true,
-    })
+    const quoted = await quote(
+      ctx,
+      {
+        draft_id: input.draft_id,
+        is_return: input.is_return,
+        // A partial batch is priced at its own weight, the one the label is bought with.
+        ...(input.lines && !input.is_return ? { lines: input.lines } : {}),
+        ...(to ? { to } : {}),
+        ...(includePickupPoint ? { include_pickup_point: true } : {}),
+        // The carrier allowlist is an advisory GUIDELINE for routine quoting, not a
+        // buy-time gate: create_shipment is gated (human-approved), so an operator who
+        // explicitly picked a non-allowlisted carrier must be allowed to ship it.
+        // Ignore the allowlist on this re-quote so a non-allowlisted offer_code still
+        // validates. The genuine checks stay: the offer must still exist in the raw
+        // carrier quote for this route (a fabricated / route-invalid code is still
+        // refused below), the relay/pickup-point exclusion still applies, and the
+        // price-drift oracle still runs. The human approval is the real guardrail.
+        ignore_allowlist: true,
+      },
+      keyBackend ? { only_backend: keyBackend } : {},
+    )
+    // Several sellers ready: a buy the re-quote does not confirm is refused, never sent to a
+    // default seller (the code alone cannot say whose offer it is).
+    if (severalReady && (quoted.error || quoted.offers.length === 0)) {
+      return {
+        error: {
+          code: "offer_not_quoted",
+          message:
+            `The offer "${offerCode}" could not be confirmed by a fresh quote` +
+            `${quoted.error ? ` (${quoted.error.message})` : ""}. Nothing was bought. Quote this shipment again and pick an offer.`,
+        },
+      }
+    }
     if (!quoted.error && quoted.offers.length > 0) {
-      const offer = quoted.offers.find((o) => o.offer_code === offerCode)
+      const keyed = quoted.offers.filter((o) => matchesOfferKey(o, offerCode, keyBackend))
+      if (sellersOf(keyed) > 1) return { error: offerAmbiguousError(offerCode, keyed) }
+      const offer = keyed[0]
       if (!offer) {
         const available = quoted.offers
           .map((o) => `${o.offer_code} (${o.carrier} ${o.service})`)
@@ -3090,7 +3222,7 @@ export async function createShipment(
   // A30: the deferred FX refusal, now that the offer's backend is known (no read: the offer is
   // in hand). Boxtal declares in EUR and keeps today's refusal verbatim.
   if (fxDeferred) {
-    const deferredBackend = backendOfOffer(selectedOffer ?? { offer_code: offerCode })
+    const deferredBackend = backendOfOffer(selectedOffer ?? keyOf(offerCode, keyBackend))
     if (!deferredBackend.ok || deferredBackend.value.id === "boxtal") {
       return { error: { code: "unresolved_lines", message: blockedArticlesMessage(draft) } }
     }
@@ -3195,7 +3327,7 @@ export async function createShipment(
   const resolvedExternalId = input.external_id?.trim() || orderName
 
   // The backend that priced the offer buys it (an offer with no backend is Boxtal's).
-  const offerBackend = backendOfOffer(selectedOffer ?? { offer_code: offerCode })
+  const offerBackend = backendOfOffer(selectedOffer ?? keyOf(offerCode, keyBackend))
   if (!offerBackend.ok) return { error: offerBackend.error }
   const backend = offerBackend.value
 
@@ -3727,6 +3859,8 @@ async function completeSynchronousCreate(
     planned_shipping_date: new Date(createClock()).toISOString().slice(0, 10),
     charges: order.charges ?? null,
     label_format: c.createRequest.label_format,
+    // Merged only when the backend returns terms: no key for Boxtal.
+    ...(order.terms ? { terms: order.terms } : {}),
     label_missing_reason: hasLabel
       ? null
       : `${backend.sellerLabel} returned no label: void and re-create`,
@@ -4382,10 +4516,15 @@ export function addressPickBlock(
  * back to letting staging proceed (execute-tool catches the preflight via normalizeToolErrorResult,
  * not a try/catch), so we RETURN the structured error instead of throwing.
  */
+/** A stage that passed; `pinnedParams.backend` names the seller the call left out. */
+export type CreatePreflightResult =
+  | { ok: true; pinnedParams?: { backend: string } }
+  | { error: { code: string; message: string } }
+
 export async function createShipmentPreflight(
   ctx: ShipmentCtx,
   rawInput: CreateShipmentInput,
-): Promise<{ ok: true } | { error: { code: string; message: string } }> {
+): Promise<CreatePreflightResult> {
   // Same alias-tolerant address intake as createShipment.
   const input: CreateShipmentInput = {
     ...rawInput,
@@ -4512,6 +4651,7 @@ export async function createShipmentPreflight(
       },
     }
   }
+  let pinBackend: string | null = null
   if (typeof input.offer_code === "string" && input.offer_code.trim() !== "") {
     // Same leg-awareness as the execution backstop: a return's offer_code was
     // quoted on the REVERSE route (is_return), so validate against that quote.
@@ -4528,24 +4668,39 @@ export async function createShipmentPreflight(
             type: "particulier",
           }
         : undefined
-    const quoted = await quote(ctx, {
-      draft_id: input.draft_id,
-      is_return: input.is_return,
-      // A partial batch is priced at its own weight, the one the label is bought with.
-      ...(input.lines && !input.is_return ? { lines: input.lines } : {}),
-      ...(preflightTo ? { to: preflightTo } : {}),
-      // A deliberately-chosen relay offer must survive the org pickup-point policy at
-      // stage-time validation too, or the human never gets to approve it (execution
-      // threads the same flag).
-      ...(input.include_pickup_point ? { include_pickup_point: true } : {}),
-      // Carrier allowlist is advisory, not a buy-time gate (see the execution re-quote
-      // above): a non-allowlisted carrier the operator explicitly picked must pass
-      // stage-time preflight so the human gets to approve it. Route-validity + relay
-      // exclusion still apply.
-      ignore_allowlist: true,
-    })
+    const keyBackend = input.backend || null
+    const quoted = await quote(
+      ctx,
+      {
+        draft_id: input.draft_id,
+        is_return: input.is_return,
+        // A partial batch is priced at its own weight, the one the label is bought with.
+        ...(input.lines && !input.is_return ? { lines: input.lines } : {}),
+        ...(preflightTo ? { to: preflightTo } : {}),
+        // A deliberately-chosen relay offer must survive the org pickup-point policy at
+        // stage-time validation too, or the human never gets to approve it (execution
+        // threads the same flag).
+        ...(input.include_pickup_point ? { include_pickup_point: true } : {}),
+        // Carrier allowlist is advisory, not a buy-time gate (see the execution re-quote
+        // above): a non-allowlisted carrier the operator explicitly picked must pass
+        // stage-time preflight so the human gets to approve it. Route-validity + relay
+        // exclusion still apply.
+        ignore_allowlist: true,
+      },
+      keyBackend ? { only_backend: keyBackend } : {},
+    )
+    // A named seller that is no longer connected refuses before an approval is parked.
+    if (keyBackend && quoted.error?.code === "backend_unavailable") {
+      return { error: unreadySellerError(keyBackend) }
+    }
     if (!quoted.error && quoted.offers.length > 0) {
-      const validCodes = new Set(quoted.offers.map((o) => o.offer_code))
+      const keyed = quoted.offers.filter((o) =>
+        matchesOfferKey(o, input.offer_code ?? "", keyBackend),
+      )
+      if (sellersOf(keyed) > 1) {
+        return { error: offerAmbiguousError(input.offer_code ?? "", keyed) }
+      }
+      const validCodes = new Set(keyed.map((o) => o.offer_code))
       if (!validCodes.has(input.offer_code)) {
         const available = quoted.offers
           .map((o) => `${o.offer_code} (${o.carrier} ${o.service})`)
@@ -4563,8 +4718,12 @@ export async function createShipmentPreflight(
       }
       // A backend that refuses a create before any call refuses it at stage time too, so no
       // approval is parked for a buy that cannot run. Boxtal has none: its path reads nothing more.
-      const chosen = quoted.offers.find((o) => o.offer_code === input.offer_code)
+      const chosen = keyed[0]
       const chosenBackend = chosen ? backendOfOffer(chosen) : null
+      // The seller the quote resolved, pinned on the staged call when the caller left it out, so
+      // the approval card shows that seller's terms and the buy goes to that seller. An
+      // offer names a seller only on a multi-backend quote or a non-Boxtal one.
+      if (!keyBackend && chosen?.backend) pinBackend = chosen.backend
       if (stageFxDeferred && (!chosenBackend?.ok || chosenBackend.value.id === "boxtal")) {
         return { error: { code: "unresolved_lines", message: blockedArticlesMessage(draft) } }
       }
@@ -4587,8 +4746,58 @@ export async function createShipmentPreflight(
         if (refused) return { error: refused }
       }
     }
+  } else if (!offerProvided(input) && !input.is_return && !input.backend) {
+    // Staged from the prep selection (no offer_code): its stored seller is pinned the same way.
+    const selection = await resolveStageOffer(ctx, draft.document_ref)
+    if (selection?.backend) pinBackend = selection.backend
   }
-  return { ok: true }
+  return pinBackend ? { ok: true, pinnedParams: { backend: pinBackend } } : { ok: true }
+}
+
+/** The call carries an offer_code (an explicit "" included: it means "no offer"). */
+function offerProvided(input: CreateShipmentInput): boolean {
+  return typeof input.offer_code === "string"
+}
+
+/** How many sellers a set of offers spans (an offer without `backend` is Boxtal's). */
+function sellersOf(offers: ReadonlyArray<{ backend?: string }>): number {
+  return new Set(offers.map((o) => o.backend ?? "boxtal")).size
+}
+
+/** What an approval card shows of a non-Boxtal buy's terms. */
+export interface TermsPreview {
+  seller: string
+  incoterm: "DAP" | "DDP"
+  /** Duties and taxes billed to the org's carrier account (DDP). */
+  duties_account: boolean
+  insured_value: { value: number; currency: string } | null
+}
+
+/**
+ * The terms the buy of `draft` would carry with `backend`, built from the request execution would
+ * build and the same settings the backend's create reads; no carrier call. Null when the backend
+ * decides no terms here or the request cannot be built yet (no sender: execution refuses).
+ */
+export async function createTermsPreview(
+  ctx: ShipmentCtx,
+  draft: ShipmentDraft,
+  input: CreateShipmentInput,
+  backend: CarrierBackend,
+): Promise<TermsPreview | null> {
+  if (backend.id !== "dhl_express") return null
+  const sender = await loadSenderParty(ctx)
+  if (!sender) return null
+  const recipient = buildRecipientParty(draft, input)
+  const request = createRequestOf(
+    draft,
+    { org: assembleAddress(sender), counterparty: assembleAddress(recipient) },
+    input,
+    { offerCode: input.offer_code ?? "", externalId: draft.document_ref, labelFormat: "PDF_A4" },
+  )
+  await declareInInvoiceCurrency(ctx, draft, request)
+  request.insured = typeof input.insured === "boolean" ? input.insured : null
+  const [ddpMarkets, insurance] = await Promise.all([readDhlDdpMarkets(ctx), readDhlInsurance(ctx)])
+  return { seller: DHL_SELLER_LABEL, ...dhlTermsPreview(request, { ddpMarkets, insurance }) }
 }
 
 /** The backend's own create preflight on the request execution would build (stage time). */

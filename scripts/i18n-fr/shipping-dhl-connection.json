@@ -1,0 +1,8 @@
+{
+  "key": {
+    "kernel.appSettings.boxtal.carriers": "Transporteurs",
+    "kernel.appSettings.boxtal.carriersHelp": "Les comptes transporteurs sur lesquels les étiquettes sont achetées : Boxtal, et DHL Express sur votre propre compte DHL.",
+    "kernel.appSettings.boxtal.dhlDisconnectBody": "La déconnexion met en pause le suivi de vos envois DHL. Rien n'est supprimé.",
+    "kernel.appConnections.boxtal.dhl_express": "Compte DHL Express"
+  }
+}

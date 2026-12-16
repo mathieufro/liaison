@@ -6,10 +6,12 @@
 // re-fetch a fresh signed URL on every read; only url-stripped descriptors are
 // persisted by the webhook/link store).
 
+import { ToolError } from "@liaison/app-sdk"
 import { isBoxtalNotReady } from "./backends/boxtal/errors"
-import { backendOf, backendsFor, shipmentRefOfDocuments } from "./backends/index"
+import { backendOf, backendOfOffer, backendsFor, shipmentRefOfDocuments } from "./backends/index"
 import { carrierOrderIdOf } from "./backends/rows"
 import type { CarrierBackend, NormalizedTracking, ShippingDocument } from "./backends/types"
+import { buildCarrierView, type CarrierView } from "./carrier-view"
 import type { BoxtalToolCtx } from "./ctx"
 import { sourceTrackingFromLabel } from "./label-tracking"
 import {
@@ -18,7 +20,13 @@ import {
   carrierDetailsOf,
   isOperatorVisibleRef,
 } from "./link-store"
-import { ensureRequestedDocuments, storedLabelOf } from "./shipment"
+import {
+  type CreateShipmentInput,
+  createTermsPreview,
+  ensureRequestedDocuments,
+  shipmentDraftCreate,
+  storedLabelOf,
+} from "./shipment"
 import { isShipmentRowId } from "./shipment-lookup"
 
 // Moved to the Boxtal backend; re-exported under its historical home.
@@ -235,6 +243,9 @@ export interface ShipmentView {
   tracking_note?: string
   /** The backend of a row that is not Boxtal's (the cancel card reads it); absent for Boxtal. */
   carrier_backend?: string
+  /** What a non-Boxtal row's detail shows (pieces, documents, customs, pickup, tracking); absent
+   *  for Boxtal. */
+  carrier?: CarrierView
   /** Present when Boxtal is not connected — see getClientOrError. */
   error?: { code: string; message: string }
 }
@@ -274,11 +285,30 @@ export async function getShipment(ctx: ReadsCtx, input: { id: string }): Promise
       ? { order_status: row.order_status }
       : await backend.getShipment(ctx, { id: orderId })
   let tracking: NormalizedTracking
+  // A non-Boxtal row's detail still shows when its tracking read cannot run: the connection gone
+  // (tracking paused) or the day's carrier allowance used (paused until the next UTC day).
+  const carrierRead: { connectionMissing: boolean; pausedUntil: string | null } = {
+    connectionMissing: false,
+    pausedUntil: null,
+  }
   try {
     tracking = await trackOne(ctx, backend, orderId)
   } catch (err) {
-    // Tracking not ready yet → still return the order view with empty tracking.
-    if (backend.classifyError(err, "track")?.kind !== "not_ready") throw err
+    const c = backend.classifyError(err, "track")
+    if (
+      backend.id !== "boxtal" &&
+      row &&
+      (c?.code.endsWith("_not_connected") || c?.kind === "auth")
+    ) {
+      carrierRead.connectionMissing = true
+    } else if (backend.id !== "boxtal" && row && c?.kind === "quota") {
+      const next = new Date()
+      next.setUTCHours(24, 0, 0, 0)
+      carrierRead.pausedUntil = next.toISOString()
+    } else if (c?.kind !== "not_ready") {
+      // Tracking not ready yet → still return the order view with empty tracking.
+      throw err
+    }
     tracking = { ...EMPTY_TRACKING, events: [] }
   }
   // A tracking read with nothing in it (not scanned yet) never wipes what the row already knows:
@@ -334,6 +364,16 @@ export async function getShipment(ctx: ReadsCtx, input: { id: string }): Promise
     created_at: (row?.created_at as string | null) ?? null,
     ...(trackingNumber ? {} : { tracking_note: TRACKING_NOT_SCANNED_NOTE }),
     ...(backend.id !== "boxtal" ? { carrier_backend: backend.id } : {}),
+    ...(backend.id !== "boxtal" && row
+      ? {
+          carrier: await buildCarrierView(ctx, row, {
+            tracking,
+            connectionMissing: carrierRead.connectionMissing,
+            pausedUntil: carrierRead.pausedUntil,
+            trackingStatus,
+          }),
+        }
+      : {}),
   }
 }
 
@@ -439,10 +479,16 @@ export async function listContentCategories(
   if (!ready.ok) {
     return { categories: [], error: ready.error }
   }
-  // The content categories are Boxtal's (the backend that has them).
+  // The content categories are Boxtal's (the backend that has them). Without it (a DHL-only org)
+  // the refusal says so, never an empty list that reads as "no category exists".
   const backend = ready.value.find((b) => b.contentCategories)
-  const categories = backend?.contentCategories ? await backend.contentCategories(ctx) : []
-  return { categories }
+  if (!backend?.contentCategories) {
+    throw new ToolError(
+      "Content categories are Boxtal's customs classification: connect Boxtal to list them. DHL Express shipments do not use them.",
+      { code: "not_supported_by_backend", retryable: false },
+    )
+  }
+  return { categories: await backend.contentCategories(ctx) }
 }
 
 /** One tracking read through a backend (its batch read with one ref). */
@@ -453,4 +499,46 @@ async function trackOne(
 ): Promise<NormalizedTracking> {
   const [tracking] = await backend.trackMany(ctx, [{ id: orderId }])
   return tracking ?? { ...EMPTY_TRACKING, events: [] }
+}
+
+// — create_card_context (the create_shipment approval card's context) —
+
+export interface CreateCardContextInput {
+  draft_id: string
+  lines?: Array<{ line_id: string; quantity: number }>
+  is_return?: boolean
+  /** The seller the buy names (create_shipment `backend`). */
+  backend?: string
+  /** The per-shipment insurance choice (create_shipment `insured`). */
+  insured?: boolean
+  offer_code?: string
+  recipient_address?: CreateShipmentInput["recipient_address"]
+}
+
+/**
+ * Exactly shipment_draft_get's result, plus `terms_preview` when the buy names a seller other
+ * than Boxtal: the seller, incoterm, who pays duties and the insured value the create would buy.
+ * A Boxtal card reads what it read before.
+ */
+export async function createCardContext(ctx: BoxtalToolCtx, input: CreateCardContextInput) {
+  const draft = await shipmentDraftCreate(ctx, {
+    document_ref: input.draft_id,
+    ...(input.lines && input.lines.length > 0 && input.is_return !== true
+      ? { lines: input.lines }
+      : {}),
+  })
+  if (!input.backend || input.backend === "boxtal") return draft
+  const backend = backendOfOffer({ offer_code: "", backend: input.backend })
+  if (!backend.ok) return draft
+  // A preview that cannot be built (an exchange rate missing for the invoice currency) costs the
+  // card its terms lines only, never the draft it shows: the card then says so.
+  try {
+    const preview = await createTermsPreview(ctx, draft, input, backend.value)
+    return preview ? { ...draft, terms_preview: preview } : draft
+  } catch (err) {
+    ctx.logger?.warn?.("create_card_context: terms not previewed", {
+      reason: err instanceof Error ? err.message : String(err),
+    })
+    return { ...draft, terms_preview_unavailable: true }
+  }
 }

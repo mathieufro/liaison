@@ -4,7 +4,7 @@
 // code host; the product and software worlds keep exactly the apps they had,
 // whatever joins the demo's own list.
 import { describe, expect, it } from "bun:test"
-import { DEMO_APPS, DEMO_WORLD_APPS, demoSeedPlan } from "./demo-apps"
+import { DEMO_APPS, DEMO_WORLD_APPS, demoCarrierConnections, demoSeedPlan } from "./demo-apps"
 
 const ON = { warehouse: true }
 
@@ -59,5 +59,17 @@ describe("demo apps per world", () => {
       ["stripe", "shopify", "boxtal", "pennylane", "monitoring", "social", "api-connector"].sort(),
     )
     for (const app of DEMO_WORLD_APPS.studio) expect(DEMO_APPS as readonly string[]).toContain(app)
+  })
+})
+
+describe("demo carrier connections", () => {
+  const shipping = [{ name: "boxtal", enabled: true }]
+  it("DHL Express is seeded only on the demo instance", () => {
+    expect(demoCarrierConnections(shipping, true)).toEqual(["boxtal", "dhl_express"])
+    expect(demoCarrierConnections(shipping, false)).toEqual(["boxtal"])
+  })
+  it("no shipping app on, no carrier connection", () => {
+    expect(demoCarrierConnections([{ name: "boxtal", enabled: false }], true)).toEqual([])
+    expect(demoCarrierConnections([], true)).toEqual([])
   })
 })

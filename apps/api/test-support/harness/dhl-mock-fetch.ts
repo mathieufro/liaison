@@ -11,6 +11,11 @@
 //   auth_401     every call answered 401 (bad key or secret)
 //   quota_429    every call answered 429 (daily quota)
 //   server_5xx   every call answered 500
+//   refused_key  a call made with DHL_REFUSED_KEY answered 401, every other one as `ok` (a key
+//                DHL rejects, then a good one, in one run)
+//
+// A test can also give an AWB a tracking event (`setDhlMockTrackingEvent`), e.g. "OH" for an
+// exception, which the tracking answer then carries for that AWB.
 import { createHash } from "node:crypto"
 
 export const DHL_MOCK_HOST = "express.api.dhl.com"
@@ -22,6 +27,7 @@ export type DhlMockMode =
   | "auth_401"
   | "quota_429"
   | "server_5xx"
+  | "refused_key"
 
 export const DHL_MOCK_MODES: readonly DhlMockMode[] = [
   "ok",
@@ -30,7 +36,11 @@ export const DHL_MOCK_MODES: readonly DhlMockMode[] = [
   "auth_401",
   "quota_429",
   "server_5xx",
+  "refused_key",
 ]
+
+/** The API key the `refused_key` mode answers 401 to: recognisably not a DHL key. */
+export const DHL_REFUSED_KEY = "liaison-e2e-refused-dhl-key"
 
 export interface DhlMockRecord {
   method: string
@@ -46,6 +56,7 @@ export interface DhlMockRecord {
 const records: DhlMockRecord[] = []
 let mode: DhlMockMode = "ok"
 let awbSeq = 0
+const trackingEvents = new Map<string, { typeCode: string; description: string }>()
 
 export function dhlMockHandlesHost(hostname: string): boolean {
   return hostname.toLowerCase() === DHL_MOCK_HOST
@@ -53,6 +64,11 @@ export function dhlMockHandlesHost(hostname: string): boolean {
 
 export function setDhlMockMode(next: DhlMockMode): void {
   mode = next
+}
+
+/** The event the tracking answer carries for this AWB (until the next reset). */
+export function setDhlMockTrackingEvent(awb: string, typeCode: string, description: string): void {
+  trackingEvents.set(awb, { typeCode, description })
 }
 
 export function dhlMockRequests(): DhlMockRecord[] {
@@ -63,6 +79,16 @@ export function resetDhlMock(): void {
   records.length = 0
   mode = "ok"
   awbSeq = 0
+  trackingEvents.clear()
+}
+
+/** The API key of a Basic Authorization value, null when it is not one. */
+function basicKey(authorization: string | null): string | null {
+  const m = /^Basic\s+(\S+)$/i.exec(authorization ?? "")
+  if (!m?.[1]) return null
+  const decoded = Buffer.from(m[1], "base64").toString("utf8")
+  const colon = decoded.indexOf(":")
+  return colon >= 0 ? decoded.slice(0, colon) : decoded
 }
 
 function json(body: unknown, status = 200): Response {
@@ -130,8 +156,15 @@ function nextAwb(): string {
   return String(9_000_000_000 + awbSeq)
 }
 
-function answer(method: string, url: URL, body: string | null): Response {
+function answer(
+  method: string,
+  url: URL,
+  body: string | null,
+  authorization: string | null,
+): Response {
   const instance = url.pathname
+  if (mode === "refused_key" && basicKey(authorization) === DHL_REFUSED_KEY)
+    return problem(401, "Unauthorized", "Invalid credentials", instance)
   if (mode === "auth_401") return problem(401, "Unauthorized", "Invalid credentials", instance)
   if (mode === "quota_429")
     return problem(429, "Too Many Requests", "Daily quota reached", instance)
@@ -183,9 +216,23 @@ function answer(method: string, url: URL, body: string | null): Response {
   }
   if (method === "GET" && path === "/tracking") {
     return json({
-      shipments: url.searchParams
-        .getAll("shipmentTrackingNumber")
-        .map((awb) => ({ shipmentTrackingNumber: awb, status: "Success", events: [] })),
+      shipments: url.searchParams.getAll("shipmentTrackingNumber").map((awb) => {
+        const event = trackingEvents.get(awb)
+        return {
+          shipmentTrackingNumber: awb,
+          status: "Success",
+          events: event
+            ? [
+                {
+                  date: day(-1),
+                  time: "10:00:00",
+                  typeCode: event.typeCode,
+                  description: event.description,
+                },
+              ]
+            : [],
+        }
+      }),
     })
   }
   if (method === "DELETE" && /^\/pickups\/[^/]+$/.test(path))
@@ -223,6 +270,6 @@ export function makeDhlMockFetch(realFetch: ForwardFetch = fetch): typeof fetch 
         ? createHash("sha256").update(authorization).digest("hex")
         : null,
     })
-    return answer(method, parsed, body)
+    return answer(method, parsed, body, authorization)
   }) as typeof fetch
 }

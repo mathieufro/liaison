@@ -383,7 +383,8 @@ export async function readDhlConnection(
     }
     return { ok: false, error: NOT_CONNECTED }
   }
-  const environment = read.values.environment ?? ""
+  // "Test" or " production " as typed reads as the badge spells it.
+  const environment = (read.values.environment ?? "").trim().toLowerCase()
   if (environment !== "test" && environment !== "production") {
     return {
       ok: false,

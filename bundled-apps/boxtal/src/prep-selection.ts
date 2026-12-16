@@ -18,6 +18,8 @@
 /** The subset of a cached prep_quote offer this module reads. */
 interface StoredOffer {
   offer_code: string
+  /** The seller, on offers cached while several backends quoted (absent = boxtal). */
+  backend?: string
   price_ht_minor?: number
   price_ttc_minor?: number | null
   currency?: string | null
@@ -43,13 +45,28 @@ interface SelectionCtx {
  * was made against). Pure; the row view (prep_list) uses it to show the operator's
  * current effective offer without a DB read.
  */
-export function pickSelectedOffer<T extends { offer_code: string }>(
+export function pickSelectedOffer<T extends { offer_code: string; backend?: string }>(
   offers: readonly T[],
   selectedCode: string | null | undefined,
   stale: boolean,
+  selectedBackend?: string | null,
 ): T | null {
   if (stale || !selectedCode) return null
-  return offers.find((o) => o.offer_code === selectedCode) ?? null
+  return offers.find((o) => matchesOfferKey(o, selectedCode, selectedBackend)) ?? null
+}
+
+/**
+ * Whether a cached offer is the one a stored key names: the code, and the seller when the key has
+ * one (an offer with no seller is Boxtal's). A key without a seller (a selection made while one
+ * backend quoted) matches by code.
+ */
+export function matchesOfferKey(
+  offer: { offer_code: string; backend?: string },
+  code: string,
+  backend: string | null | undefined,
+): boolean {
+  if (offer.offer_code !== code) return false
+  return !backend || (offer.backend ?? "boxtal") === backend
 }
 
 export interface ResolvedStageOffer {
@@ -63,6 +80,8 @@ export interface ResolvedStageOffer {
   is_pickup_point: boolean
   /** Whether the resolved offer came from the operator's selection or the cheapest fallback. */
   source: "selected" | "cheapest"
+  /** The seller of the offer, when the cache names one (several backends quoted). */
+  backend?: string
 }
 
 /**
@@ -88,9 +107,12 @@ export async function resolveStageOffer(
   const stateRows = (await ctx.db.findMany("prep_state", {
     where: { document_ref: documentRef },
     limit: 1,
-  })) as Array<{ selected_offer_code?: string | null }>
+  })) as Array<{ selected_offer_code?: string | null; selected_backend?: string | null }>
   const selectedCode = stateRows[0]?.selected_offer_code ?? null
-  const selected = selectedCode ? offers.find((o) => o.offer_code === selectedCode) : undefined
+  const selectedBackend = stateRows[0]?.selected_backend ?? null
+  const selected = selectedCode
+    ? offers.find((o) => matchesOfferKey(o, selectedCode, selectedBackend))
+    : undefined
   const chosen = selected ?? offers[0]!
 
   return {
@@ -99,5 +121,6 @@ export async function resolveStageOffer(
     currency: chosen.currency ?? null,
     is_pickup_point: chosen.is_pickup_point ?? false,
     source: selected ? "selected" : "cheapest",
+    ...(chosen.backend ? { backend: chosen.backend } : {}),
   }
 }

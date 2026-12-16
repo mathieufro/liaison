@@ -638,6 +638,20 @@ describe("every queue speaks the same row shape", () => {
     expect(row.parcels).toEqual([])
   })
 
+  it("a DHL Express row names its product, never DHL's one-letter code; a Boxtal row keeps its offer code", async () => {
+    const dhl = { carrier_backend: "dhl_express", carrier_order_id: "0003196908", offer_code: "P" }
+    expect((await readyList(ctxWith(dhl))).rows[0]!.carrier).toBe("DHL Express Worldwide")
+    const stuck = ctxWith({ ...dhl, tracking_status: "EXCEPTION" })
+    expect((await exceptionsList(stuck)).rows[0]!.carrier).toBe("DHL Express Worldwide")
+    expect((await stuckList(stuck)).rows[0]!.carrier).toBe("DHL Express Worldwide")
+    // A code DHL might add later still names the seller rather than showing a bare letter.
+    const unknown = ctxWith({ ...dhl, offer_code: "Q" })
+    expect((await readyList(unknown)).rows[0]!.carrier).toBe("DHL Express")
+    expect((await readyList(ctxWith({ offer_code: "UPSE-Standard" }))).rows[0]!.carrier).toBe(
+      "UPSE-Standard",
+    )
+  })
+
   it("the row's own fields win where the names meet", async () => {
     // returns_list defines `customer` itself; the snapshot must not overwrite it.
     const { rows } = await returnsList(ctxWith({ kind: "return", recipient_summary: "Live Name" }))
