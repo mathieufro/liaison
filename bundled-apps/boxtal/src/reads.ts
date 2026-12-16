@@ -490,6 +490,15 @@ export async function createCardContext(ctx: BoxtalToolCtx, input: CreateCardCon
   if (!input.backend || input.backend === "boxtal") return draft
   const backend = backendOfOffer({ offer_code: "", backend: input.backend })
   if (!backend.ok) return draft
-  const preview = await createTermsPreview(ctx, draft, input, backend.value)
-  return preview ? { ...draft, terms_preview: preview } : draft
+  // A preview that cannot be built (an exchange rate missing for the invoice currency) costs the
+  // card its terms lines only, never the draft it shows (B1 L4): the card then says so.
+  try {
+    const preview = await createTermsPreview(ctx, draft, input, backend.value)
+    return preview ? { ...draft, terms_preview: preview } : draft
+  } catch (err) {
+    ctx.logger?.warn?.("create_card_context: terms not previewed", {
+      reason: err instanceof Error ? err.message : String(err),
+    })
+    return { ...draft, terms_preview_unavailable: true }
+  }
 }

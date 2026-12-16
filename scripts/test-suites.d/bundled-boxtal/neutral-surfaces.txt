@@ -6,5 +6,6 @@ src/offers/quote-combined.test.ts
 # The offer key (seller, code) from the prep cell to the label buy; refusals instead of a default seller (pure).
 src/offers/offer-key.test.ts
 src/prep-selection.test.ts
+src/offers/offer-key-fixes.test.ts
 # The terms of a buy: the approval card (seller, duties, insurance) and the row (pure).
 src/offers/terms.test.ts

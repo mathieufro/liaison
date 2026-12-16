@@ -3142,7 +3142,7 @@ export async function createShipment(
     }
     if (!quoted.error && quoted.offers.length > 0) {
       const keyed = quoted.offers.filter((o) => matchesOfferKey(o, offerCode, keyBackend))
-      if (keyed.length > 1) return { error: offerAmbiguousError(offerCode, keyed) }
+      if (sellersOf(keyed) > 1) return { error: offerAmbiguousError(offerCode, keyed) }
       const offer = keyed[0]
       if (!offer) {
         const available = quoted.offers
@@ -4499,10 +4499,15 @@ export function addressPickBlock(
  * back to letting staging proceed (execute-tool catches the preflight via normalizeToolErrorResult,
  * not a try/catch), so we RETURN the structured error instead of throwing.
  */
+/** A stage that passed; `pinnedParams.backend` names the seller the call left out (B1 M1). */
+export type CreatePreflightResult =
+  | { ok: true; pinnedParams?: { backend: string } }
+  | { error: { code: string; message: string } }
+
 export async function createShipmentPreflight(
   ctx: ShipmentCtx,
   rawInput: CreateShipmentInput,
-): Promise<{ ok: true } | { error: { code: string; message: string } }> {
+): Promise<CreatePreflightResult> {
   // Same alias-tolerant address intake as createShipment.
   const input: CreateShipmentInput = {
     ...rawInput,
@@ -4629,6 +4634,7 @@ export async function createShipmentPreflight(
       },
     }
   }
+  let pinBackend: string | null = null
   if (typeof input.offer_code === "string" && input.offer_code.trim() !== "") {
     // Same leg-awareness as the execution backstop: a return's offer_code was
     // quoted on the REVERSE route (is_return), so validate against that quote.
@@ -4674,7 +4680,9 @@ export async function createShipmentPreflight(
       const keyed = quoted.offers.filter((o) =>
         matchesOfferKey(o, input.offer_code ?? "", keyBackend),
       )
-      if (keyed.length > 1) return { error: offerAmbiguousError(input.offer_code ?? "", keyed) }
+      if (sellersOf(keyed) > 1) {
+        return { error: offerAmbiguousError(input.offer_code ?? "", keyed) }
+      }
       const validCodes = new Set(keyed.map((o) => o.offer_code))
       if (!validCodes.has(input.offer_code)) {
         const available = quoted.offers
@@ -4695,6 +4703,10 @@ export async function createShipmentPreflight(
       // approval is parked for a buy that cannot run. Boxtal has none: its path reads nothing more.
       const chosen = keyed[0]
       const chosenBackend = chosen ? backendOfOffer(chosen) : null
+      // The seller the quote resolved, pinned on the staged call when the caller left it out, so
+      // the approval card shows that seller's terms and the buy goes to that seller (B1 M1). An
+      // offer names a seller only on a multi-backend quote or a non-Boxtal one (A55).
+      if (!keyBackend && chosen?.backend) pinBackend = chosen.backend
       if (stageFxDeferred && (!chosenBackend?.ok || chosenBackend.value.id === "boxtal")) {
         return { error: { code: "unresolved_lines", message: blockedArticlesMessage(draft) } }
       }
@@ -4717,8 +4729,22 @@ export async function createShipmentPreflight(
         if (refused) return { error: refused }
       }
     }
+  } else if (!offerProvided(input) && !input.is_return && !input.backend) {
+    // Staged from the prep selection (no offer_code): its stored seller is pinned the same way.
+    const selection = await resolveStageOffer(ctx, draft.document_ref)
+    if (selection?.backend) pinBackend = selection.backend
   }
-  return { ok: true }
+  return pinBackend ? { ok: true, pinnedParams: { backend: pinBackend } } : { ok: true }
+}
+
+/** The call carries an offer_code (an explicit "" included: it means "no offer"). */
+function offerProvided(input: CreateShipmentInput): boolean {
+  return typeof input.offer_code === "string"
+}
+
+/** How many sellers a set of offers spans (an offer without `backend` is Boxtal's). */
+function sellersOf(offers: ReadonlyArray<{ backend?: string }>): number {
+  return new Set(offers.map((o) => o.backend ?? "boxtal")).size
 }
 
 /** What an approval card shows of a non-Boxtal buy's terms (HB-P4-5, S19, S20). */

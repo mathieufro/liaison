@@ -12,7 +12,12 @@ import { DHL_INPUT, detailsOf, dhlHarness, shipmentRow } from "../backends/dhl-c
 import { BackendsTestAccess } from "../backends/index"
 import type { BoxtalToolCtx } from "../ctx"
 import { createCardContext } from "../reads"
-import { CreateBudgetTestAccess, createShipment, shipmentDraftCreate } from "../shipment"
+import {
+  CreateBudgetTestAccess,
+  createShipment,
+  createShipmentPreflight,
+  shipmentDraftCreate,
+} from "../shipment"
 import { summarizeCreateShipment } from "../summarizers"
 
 afterEach(() => {
@@ -155,5 +160,34 @@ describe("a Boxtal buy", () => {
     const row = db.__all("shipment").find((r) => r.document_ref === "doc-1")
     expect(row).toBeDefined()
     expect("terms" in detailsOf(row)).toBe(false)
+  })
+})
+
+describe("B1 fixes: the card of a DHL buy staged without backend", () => {
+  it("M1: the preflight pins DHL, so the card names the seller and DDP", async () => {
+    const h = harness({ dhl_ddp_markets: ["US"] })
+    const staged = await createShipmentPreflight(h.ctx, DHL_INPUT)
+    expect(staged).toEqual({ ok: true, pinnedParams: { backend: "dhl_express" } })
+    const pinned = "pinnedParams" in staged ? (staged.pinnedParams ?? {}) : {}
+    const { lines } = await card(h.ctx, { ...DHL_INPUT, ...pinned })
+    expect(lines).toContain("Seller: DHL Express direct")
+    expect(lines).toContain(DDP_LINE)
+  })
+
+  it("L4: a preview that fails keeps the draft and says the terms were not previewed", async () => {
+    const h = harness({ dhl_ddp_markets: ["US"] })
+    const findMany = h.ctx.db.findMany.bind(h.ctx.db)
+    h.ctx.db.findMany = async (table, opts) => {
+      const key = (opts?.where as { key?: unknown } | undefined)?.key
+      if (table === "app_config" && key === "dhl_ddp_markets") throw new Error("no rate")
+      return findMany(table, opts)
+    }
+    const { context, lines } = await card(h.ctx, DHL_BUY)
+    expect("terms_preview" in context).toBe(false)
+    expect(context.document_ref).toBeDefined()
+    expect(lines).toContain("Seller: DHL Express direct")
+    expect(lines).toContain(
+      "Terms: could not be previewed. Check duties and insurance before approving",
+    )
   })
 })

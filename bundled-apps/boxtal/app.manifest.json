@@ -2234,6 +2234,7 @@
       }
     },
     "create_card_context": {
+      "taintSource": true,
       "agentVisible": false,
       "description": "The create_shipment approval card's context: the draft as shipment_draft_get reads it, plus the seller, incoterm, duties and insured value a non-Boxtal buy would carry.",
       "requiredScopes": ["boxtal:shipments:read"],
@@ -2382,7 +2383,7 @@
           "backend": {
             "type": "string",
             "enum": ["boxtal", "dhl_express"],
-            "description": "Seller of the offer (quote offers[].backend); omit when only one seller quoted it."
+            "description": "Seller of the offer (quote offers[].backend); pass it whenever the offer has one."
           },
           "insured": {
             "type": "boolean",
@@ -3501,7 +3502,7 @@
       }
     },
     "settings_dhl_get": {
-      "description": "Read the DHL Express settings: pickup mode, close time and location, DDP destinations, insurance, Import Express, daily API quota, shipper EORI, SDT numbers per destination and the shipping backends used for quotes. `show_boxtal_dhl` says whether DHL offers sold by Boxtal show beside DHL Express direct (change it with settings_carrier_allowlist_set). Also proposes an EORI (FR + SIRET) for a French issuer when none is set; the proposal is not saved.",
+      "description": "Read the DHL Express settings: pickup, DDP destinations, insurance, Import Express, daily quota, shipper EORI, SDT numbers, quote backends and show_boxtal_dhl (DHL sold by Boxtal shown beside DHL direct; set with settings_carrier_allowlist_set). Proposes an unsaved EORI for a French issuer when none is set.",
       "searchKeywords": ["dhl", "eori", "ddp", "enlèvement"],
       "requiredScopes": ["boxtal:admin:connection"],
       "handler": "settingsDhlGetHandler",

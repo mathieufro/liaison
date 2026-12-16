@@ -49,6 +49,8 @@ interface DraftContext {
     duties_account?: boolean | null
     insured_value?: { value?: number | null; currency?: string | null } | null
   } | null
+  /** create_card_context: the terms could not be previewed (B1 L4). */
+  terms_preview_unavailable?: boolean
   draft_id?: string
   document_ref?: string
   recipient?: string
@@ -305,6 +307,9 @@ export function summarizeCreateShipment(
     const terms = draft && isRec(draft.terms_preview) ? draft.terms_preview : null
     const seller = str(terms?.seller) ?? SELLER_LABELS[backend] ?? backend
     lines.push(`Seller: ${seller}`)
+    if (!terms && backend !== "boxtal" && draft?.terms_preview_unavailable === true) {
+      lines.push("Terms: could not be previewed. Check duties and insurance before approving")
+    }
     if (terms && backend !== "boxtal") {
       lines.push(
         terms.incoterm === "DDP"

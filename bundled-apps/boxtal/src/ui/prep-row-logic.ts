@@ -26,6 +26,9 @@ export interface PrepOffer {
   delivery_date: string | null
   eta_business_days: number | null
   is_pickup_point: boolean
+  /** The seller; present only on offers cached while several backends quoted (A55). */
+  backend?: string
+  seller_label?: string
 }
 
 export interface PrepQuoteView {
@@ -337,6 +340,8 @@ export function quotedPriceMajor(offer: Pick<PrepOffer, "price_ttc_minor" | "cur
 export interface CreateShipmentParams {
   draft_id: string
   offer_code: string
+  /** The seller of the offer the cell shows; sent only when the offer names one. */
+  backend?: string
   quoted_price_ttc: number
   quoted_currency: string
   recipient_phone?: string
@@ -362,6 +367,7 @@ export function shipParams(row: PrepRow): CreateShipmentParams | null {
   return {
     draft_id: row.document_ref,
     offer_code: offer.offer_code,
+    ...(offer.backend ? { backend: offer.backend } : {}),
     quoted_price_ttc: quotedPriceMajor(offer),
     quoted_currency: offer.currency,
     ...(r?.phone ? { recipient_phone: r.phone } : {}),

@@ -836,20 +836,33 @@ async function recordPrepQuoteError(
   ctx: BoxtalToolCtx,
   documentRef: string,
   quoteError: string,
+  failures: BackendError[] = [],
 ): Promise<void> {
   const rows = (await ctx.db.findMany("prep_quote", {
     where: { document_ref: documentRef },
     limit: 1,
   })) as Array<{
     id: string
+    backend_errors?: unknown
   }>
   if (rows[0]) {
-    await ctx.db.update("prep_quote", rows[0].id, { quote_error: quoteError })
+    // This quote's failures replace an earlier quote's disclosure (B1 L3): an old list beside a
+    // new error would read as this quote's. Cleared only where one was stored (A55).
+    await ctx.db.update(
+      "prep_quote",
+      rows[0].id,
+      failures.length > 0
+        ? { quote_error: quoteError, backend_errors: failures }
+        : rows[0].backend_errors != null
+          ? { quote_error: quoteError, backend_errors: null }
+          : { quote_error: quoteError },
+    )
   } else {
     await ctx.db.insert("prep_quote", {
       document_ref: documentRef,
       offers: [],
       quote_error: quoteError,
+      ...(failures.length > 0 ? { backend_errors: failures } : {}),
     })
   }
 }
@@ -866,9 +879,11 @@ export async function requotePrepRow(
   fallback: { destination_country: string | null; parcels: Parcel[]; category: PrepCategory },
 ): Promise<{ offers: number; error: string | null }> {
   let quoteError: string | null = null
+  let failures: BackendError[] = []
   let count = 0
   try {
     const quoted = await quote(ctx, { draft_id: documentRef })
+    failures = quoted.backend_errors ?? []
     if (quoted.error) quoteError = quoted.error.message
     else if (quoted.offers.length === 0) quoteError = NO_OFFERS_RETURNED
     else {
@@ -887,7 +902,7 @@ export async function requotePrepRow(
   } catch (err) {
     quoteError = err instanceof Error ? err.message : String(err)
   }
-  if (quoteError != null) await recordPrepQuoteError(ctx, documentRef, quoteError)
+  if (quoteError != null) await recordPrepQuoteError(ctx, documentRef, quoteError, failures)
   return { offers: count, error: quoteError }
 }
 
@@ -1099,8 +1114,10 @@ export async function prepSync(
         const isExpired = Number.isNaN(quotedAtMs) || Date.now() - quotedAtMs > QUOTE_TTL_MS
         if ((facts?.parcels.length ?? 0) > 0 && (isQuoteStale(cached, currentHash) || isExpired)) {
           let quoteError: string | null = null
+          let failures: BackendError[] = []
           try {
             const quoted = await quote(ctx, { draft_id: ref })
+            failures = quoted.backend_errors ?? []
             if (quoted.error) quoteError = quoted.error.message
             else if (quoted.offers.length === 0) quoteError = NO_OFFERS_RETURNED
             else {
@@ -1121,7 +1138,7 @@ export async function prepSync(
               document_ref: ref,
               error: quoteError,
             })
-            await recordPrepQuoteError(ctx, ref, quoteError)
+            await recordPrepQuoteError(ctx, ref, quoteError, failures)
           }
         }
       } catch (err) {
@@ -1420,12 +1437,17 @@ export interface PrepSetCategoryResult {
 async function upsertPrepState(
   ctx: BoxtalToolCtx,
   documentRef: string,
-  patch: Partial<PrepStateRow>,
+  rawPatch: Partial<PrepStateRow>,
+  opts: { clearIfStored?: Array<"selected_backend"> } = {},
 ): Promise<PrepStateRow> {
   const rows = (await ctx.db.findMany("prep_state", {
     where: { document_ref: documentRef },
     limit: 1,
   })) as Array<PrepStateRow & { id: string }>
+  let patch = rawPatch
+  for (const key of opts.clearIfStored ?? []) {
+    if (!(key in patch) && rows[0]?.[key] != null) patch = { ...patch, [key]: null }
+  }
   if (rows[0]) {
     const merged = { ...rows[0], ...patch }
     await ctx.db.update("prep_state", rows[0].id, { ...patch })
@@ -2019,10 +2041,17 @@ export async function prepSelectOffer(
     if (matches.length > 1) throw offerAmbiguous(code, matches)
     seller = matches[0]?.backend ?? null
   }
-  // The seller is stored only when the cached offers name one; a Boxtal-only row writes today's
-  // patch (A55).
-  return upsertPrepState(ctx, input.document_ref, {
-    selected_offer_code: code && code !== "" ? code : null,
-    ...(seller ? { selected_backend: seller } : {}),
-  })
+  // The seller is stored only when the cached offers name one, and cleared only where one was
+  // stored: a Boxtal-only row writes today's patch (A55).
+  return upsertPrepState(
+    ctx,
+    input.document_ref,
+    {
+      selected_offer_code: code && code !== "" ? code : null,
+      ...(seller ? { selected_backend: seller } : {}),
+    },
+    // A seller stored by an earlier pick is overwritten, null included, so a later pick of an
+    // offer that names none (or a cleared choice) never keeps the old seller (B1 M2).
+    { clearIfStored: ["selected_backend"] },
+  )
 }
