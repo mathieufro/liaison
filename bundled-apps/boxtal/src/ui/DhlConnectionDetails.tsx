@@ -158,9 +158,11 @@ export const DhlConnectionDetails: Component<{ now?: () => number }> = (props) =
                   data-testid="boxtal-dhl-card-account"
                   class="text-[12.5px] text-text-secondary tabular-nums"
                 >
-                  {tr("Account ending {{digits}}", {
-                    digits: s().account_hint.replace(/^\D+/, ""),
-                  })}
+                  {s().account_hint.startsWith("ending ")
+                    ? tr("Account ending {{digits}}", {
+                        digits: s().account_hint.replace(/^\D+/, ""),
+                      })
+                    : tr("Account number hidden")}
                 </span>
               </div>
 

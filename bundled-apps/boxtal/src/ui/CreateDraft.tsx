@@ -7,7 +7,7 @@
 // approval gate. Restyled onto the shared Boxtal kit so it reads identically to
 // the invoicing editor: quiet cards, one accent, tabular figures, real fields.
 
-import { CardTable, type CardTableColumn } from "@liaison/app-ui/card-table"
+import { CardTable } from "@liaison/app-ui/card-table"
 import { app } from "@liaison/host"
 import { type Component, createSignal, For, onMount, Show } from "solid-js"
 import { tr } from "./i18n"
@@ -515,7 +515,11 @@ export const CreateDraft: Component<{ entityId?: string; documentRef?: string }>
                         backendErrors={backendErrors()}
                         label={tr("Carrier offers")}
                         testid="boxtal-offer-list"
-                        optionTestid={(o) => `boxtal-offer-${o.offer_code}`}
+                        optionTestid={(o) =>
+                          // Unique per seller and code (two sellers may quote one code); a
+                          // Boxtal-only list keeps today's ids.
+                          `boxtal-offer-${o.backend ? `${o.backend}-` : ""}${o.offer_code}`
+                        }
                         class="rounded-md border border-border-subtle p-1"
                         onPick={(o) => setSelectedOffer(offerKey(o))}
                       />

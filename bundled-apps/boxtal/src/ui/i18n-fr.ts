@@ -125,6 +125,7 @@ export const FR: Record<string, string> = {
   Test: "Test",
   Production: "Production",
   "Account ending {{digits}}": "Compte se terminant par {{digits}}",
+  "Account number hidden": "Numéro de compte masqué",
   "{{used}} of {{total}} DHL API calls today":
     "{{used}} appels à l'API DHL sur {{total}} aujourd'hui",
   "DHL API calls today": "Appels à l'API DHL aujourd'hui",
@@ -297,4 +298,6 @@ export const FR: Record<string, string> = {
     "Collez des identifiants de commande Boxtal (séparés par des virgules ou des retours à la ligne). Seules les commandes créées par cette application API peuvent être récupérées. Boxtal n'a pas d'API pour lister les commandes de l'interface web.",
   "Paste DHL Express waybill numbers (comma or newline separated). Liaison imports the tracking and the waybill copy. DHL does not serve the label again: print it from MyDHL+.":
     "Collez des numéros de lettre de transport DHL Express (séparés par des virgules ou des retours à la ligne). Liaison importe le suivi et la copie de la lettre de transport. DHL ne fournit plus l'étiquette : imprimez-la depuis MyDHL+.",
+  "{{when}} local time": "{{when}} heure locale",
+  "An admin manages the DHL Express options.": "Un administrateur gère les options DHL Express.",
 }

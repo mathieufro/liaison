@@ -13,6 +13,7 @@ const calls = vi.hoisted(() => ({
   view: {} as Record<string, unknown>,
   status: "IN_TRANSIT" as string | null,
   documents: { files: [] as Array<{ kind: string; file_id: string }> },
+  cancelAnswer: { status: "pending_approval" } as Record<string, unknown>,
 }))
 
 vi.mock("@liaison/host", () => ({
@@ -38,9 +39,8 @@ vi.mock("@liaison/host", () => ({
         return Promise.resolve({ results: [{ ...DHL_HIT }], nextCursor: null, total: 1 })
       }
       if (name === "get_documents") return Promise.resolve({ documents: [], ...calls.documents })
-      if (name === "cancel_shipment" || name === "claim_open") {
-        return Promise.resolve({ status: "pending_approval" })
-      }
+      if (name === "cancel_shipment") return Promise.resolve({ ...calls.cancelAnswer })
+      if (name === "claim_open") return Promise.resolve({ status: "pending_approval" })
       return Promise.reject(new Error(`no ${name}`))
     },
   },
@@ -123,6 +123,7 @@ beforeEach(() => {
   calls.view = { ...BASE_VIEW }
   calls.status = "IN_TRANSIT"
   calls.documents = { files: [] }
+  calls.cancelAnswer = { status: "pending_approval" }
 })
 afterEach(() => {
   cleanup()
@@ -314,5 +315,46 @@ describe("DhlShipmentDetail", () => {
     expect(calls.tools.find((c) => c.name === "get_documents")?.args).toEqual({ id: "row-1" })
     expect(calls.tools.some((c) => c.name === "import_label_document")).toBe(false)
     expect(screen.queryByTestId("boxtal-tab-carrier-document-error")).toBeNull()
+  })
+})
+
+describe("B2 fixes in the DHL pane", () => {
+  it("a direct void reads the row again: the void notice shows and Void label goes (L5)", async () => {
+    calls.cancelAnswer = { status: "cancelled" }
+    await mount()
+    expect(reads()).toHaveLength(1)
+    fireEvent.click(screen.getByTestId("boxtal-dhl-cancel"))
+    await flush()
+    calls.view = { ...BASE_VIEW, label_void: true }
+    calls.status = "CANCELLED"
+    fireEvent.click(screen.getByTestId("confirm-dialog-confirm-btn"))
+    await flush(10)
+    expect(reads()).toHaveLength(2)
+    expect(screen.getByTestId("boxtal-dhl-void").textContent).toContain("Destroy the printed label")
+    expect(screen.queryByTestId("boxtal-dhl-cancel")).toBeNull()
+  })
+
+  it("a void waiting for approval: no second void and no claim offered (L5)", async () => {
+    await mount()
+    fireEvent.click(screen.getByTestId("boxtal-dhl-cancel"))
+    await flush()
+    fireEvent.click(screen.getByTestId("confirm-dialog-confirm-btn"))
+    await flush()
+    expect(screen.queryByTestId("boxtal-dhl-cancel")).toBeNull()
+    expect(screen.queryByTestId("boxtal-dhl-claim")).toBeNull()
+  })
+
+  it("a scan time with no offset reads as the location's local time, unconverted (L6)", async () => {
+    calls.view = {
+      ...BASE_VIEW,
+      events: [
+        { status: "IN_TRANSIT", at: "2026-12-16T06:30:00", label: "Arrived at DHL facility" },
+      ],
+    }
+    await mount()
+    const line = screen.getByTestId("boxtal-dhl-event-0").textContent ?? ""
+    expect(line).toContain("local time")
+    expect(line).toMatch(/06:30/)
+    expect(line).not.toContain("ago")
   })
 })

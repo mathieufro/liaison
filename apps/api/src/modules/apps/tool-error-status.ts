@@ -155,6 +155,8 @@ export const APP_TOOL_ERROR_STATUS: Readonly<Record<string, number>> = {
   carrier_reference_ambiguous: 409,
   // Two carrier backends quoted the same offer code and the caller named neither: pass `backend`.
   offer_ambiguous: 409,
+  // The prep choice moved to another seller after the stage: stage again (nothing bought).
+  offer_selection_changed: 409,
   // Too little of the tool's time budget left to buy safely: nothing was sent.
   create_budget_low: 503,
   carrier_quota: 503,

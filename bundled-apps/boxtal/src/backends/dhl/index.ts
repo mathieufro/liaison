@@ -20,7 +20,7 @@ import { classifyDhlError } from "./errors"
 import { DhlNoAccountPriceError } from "./local-errors"
 import { dhlCancelPickup } from "./pickup"
 import { dhlCreatePreflight } from "./preflight"
-import { quotaMeterFor } from "./quota-meter"
+import { type QuotaMeter, quotaMeterFor } from "./quota-meter"
 import { dhlRates } from "./rates"
 import { readDhlDdpMarkets, readDhlInsurance, readDhlQuotaPerDay } from "./settings"
 import {
@@ -67,6 +67,37 @@ export async function dhlSession(
     now: clock,
   })
   return { client, connection: read.value }
+}
+
+/** No daily gate: the connect check's own call (B2 M1). */
+const UNMETERED: QuotaMeter = {
+  before: async () => ({ allowed: true }),
+  exhausted: async () => {},
+}
+
+/**
+ * The connect check's rates call on a CANDIDATE key (B2 M1): outside the stored daily meter, so a
+ * new or replacement key is checked even when today's share of the stored key is spent (the
+ * candidate may be another DHL app with its own allowance). DHL's own 429 still answers, and is
+ * not recorded against the stored key.
+ */
+export async function dhlProbeQuote(ctx: CarrierCtx, req: QuoteRequest) {
+  const read = await readDhlConnection(ctx.connections)
+  if (!read.ok) throw new DhlNotConnectedError(read.error.message)
+  const client = createDhlClient({
+    fetch: ctx.fetch,
+    environment: read.value.environment,
+    accountNumber: read.value.accountNumber,
+    meter: UNMETERED,
+    appVersion: DHL_PLUGIN_VERSION,
+    sourcePlatform: null,
+    now: clock,
+  })
+  return dhlRates(client, req, {
+    accountNumber: read.value.accountNumber,
+    nowMs: clock(),
+    logger: ctx.logger,
+  })
 }
 
 /** The connection is missing or incomplete (the registry's `ready` says the same first). */

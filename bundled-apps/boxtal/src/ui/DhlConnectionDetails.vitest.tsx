@@ -78,6 +78,12 @@ describe("DhlConnectionDetails", () => {
     expect(screen.getByTestId("boxtal-dhl-card").textContent).not.toMatch(/\d{5,}/)
   })
 
+  it("a short account number -> hidden, never shown whole (B2 L2)", async () => {
+    status = () => connected({ account_hint: "hidden" })
+    await mount()
+    expect(screen.getByTestId("boxtal-dhl-card-account").textContent).toBe("Account number hidden")
+  })
+
   it("production -> Production, checked 2 h ago, today's usage of the allowance", async () => {
     status = () => connected()
     await mount()

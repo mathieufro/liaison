@@ -144,6 +144,7 @@ describe("statusForToolError: every deliberate app code is a non-500", () => {
     expect(statusForToolError("price_increased")).toBe(409)
     expect(statusForToolError("offer_not_quoted")).toBe(409)
     expect(statusForToolError("offer_ambiguous")).toBe(409)
+    expect(statusForToolError("offer_selection_changed")).toBe(409)
     // A connection check the carrier did not answer: the key is not saved, the old one stays.
     expect(statusForToolError("connection_check_unavailable")).toBe(422)
     expect(statusForToolError("sender_address_required")).toBe(422)

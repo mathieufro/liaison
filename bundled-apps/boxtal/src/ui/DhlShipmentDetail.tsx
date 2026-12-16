@@ -77,6 +77,38 @@ export function formatWhen(iso: string | null | undefined): string {
   })
 }
 
+/** A scan time DHL gave with no offset: the date and, when present, hours and minutes. */
+const ZONELESS = /^(\d{4}-\d{2}-\d{2})(?:T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?)?$/
+
+/**
+ * A DHL scan time. With an offset it is an instant, shown in the reader's zone (the host exposes
+ * no org zone). Without one it is the wall clock of the scan's location (B2 L6): shown as DHL
+ * gave it, never converted through the reader's zone, and marked "local time".
+ */
+export function formatScanWhen(at: string | null | undefined): string {
+  const m = at ? ZONELESS.exec(at) : null
+  if (!m) return formatWhen(at)
+  const [, day, hh, mm] = m
+  const d = new Date(`${day}T${hh ?? "12"}:${mm ?? "00"}:00Z`)
+  if (Number.isNaN(d.getTime())) return "-"
+  if (!hh) {
+    return d.toLocaleDateString(hostLocale(), { day: "numeric", month: "short", timeZone: "UTC" })
+  }
+  const when = d.toLocaleString(hostLocale(), {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "UTC",
+  })
+  return tr("{{when}} local time", { when })
+}
+
+/** "3 hours ago" for a scan with an offset; nothing for a location's wall clock. */
+function scanRelative(at: string | null | undefined): string {
+  return at && ZONELESS.test(at) ? "" : relativeWhen(at)
+}
+
 /** "3 hours ago", "in 2 hours": empty for anything unparseable. */
 export function relativeWhen(iso: string | null | undefined, now = Date.now()): string {
   const d = parseIso(iso)
@@ -179,6 +211,8 @@ export const DhlShipmentDetail: Component<DhlShipmentDetailProps> = (props) => {
 
   // Cancel: gated (a person approves); the label is voided in Liaison, never "cancelled at DHL".
   const [askCancel, setAskCancel] = createSignal(false)
+  // A void waiting for approval: no second void or claim is offered meanwhile (B2 L5).
+  const [voidPending, setVoidPending] = createSignal(false)
   const cancel = async (): Promise<void> => {
     setAskCancel(false)
     setNote(null)
@@ -187,16 +221,19 @@ export const DhlShipmentDetail: Component<DhlShipmentDetailProps> = (props) => {
         "cancel_shipment",
         { id: props.shipment.id },
       )
-      if (res?.error)
+      if (res?.error) {
         setNote({ text: res.error.message ?? tr("The void was refused."), error: true })
-      else
+      } else if (res?.status === "pending_approval") {
+        setVoidPending(true)
         setNote({
-          text:
-            res?.status === "pending_approval"
-              ? tr("Sent for approval. The label is voided in Liaison once it is approved.")
-              : tr("Voided in Liaison."),
+          text: tr("Sent for approval. The label is voided in Liaison once it is approved."),
           error: false,
         })
+      } else {
+        // Voided now: read the row again, so the void notice shows and Void label goes (B2 L5).
+        setNote({ text: tr("Voided in Liaison."), error: false })
+        void refetch()
+      }
     } catch (err) {
       failed(err, tr("The void was refused."))
     }
@@ -305,18 +342,18 @@ export const DhlShipmentDetail: Component<DhlShipmentDetailProps> = (props) => {
         data-testid="boxtal-dhl-actions"
         class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-2.5"
       >
-        <Show when={!voided()}>
+        <Show when={!voided() && !voidPending()}>
           <Button variant="secondary" testid="boxtal-dhl-cancel" onClick={() => setAskCancel(true)}>
             {tr("Void label")}
           </Button>
+          <Button
+            variant="secondary"
+            testid="boxtal-dhl-claim"
+            onClick={() => setClaimOpen(!claimOpen())}
+          >
+            {tr("Open claim")}
+          </Button>
         </Show>
-        <Button
-          variant="secondary"
-          testid="boxtal-dhl-claim"
-          onClick={() => setClaimOpen(!claimOpen())}
-        >
-          {tr("Open claim")}
-        </Button>
         <Show when={view()?.waybill_missing && !voided()}>
           <Button
             variant="ghost"
@@ -697,8 +734,8 @@ export const DhlShipmentDetail: Component<DhlShipmentDetailProps> = (props) => {
                               {ev.label ?? ev.status ?? tr("Update")}
                             </span>
                             <span class="text-[11px] text-text-tertiary" title={ev.at ?? undefined}>
-                              {formatWhen(ev.at)}
-                              <Show when={relativeWhen(ev.at)}>{(r) => <span> · {r()}</span>}</Show>
+                              {formatScanWhen(ev.at)}
+                              <Show when={scanRelative(ev.at)}>{(r) => <span> · {r()}</span>}</Show>
                             </span>
                           </div>
                         </li>

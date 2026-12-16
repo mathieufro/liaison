@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const invoked: Array<{ name: string; args: Record<string, unknown> }> = []
 let connected = true
+let adminScope = true
 let boxtal = false
 let canChange = true
 let dhlGet: Record<string, unknown> = {}
@@ -23,6 +24,7 @@ vi.mock("@liaison/host", () => ({
     invokeTool: async (name: string, args: Record<string, unknown> = {}) => {
       invoked.push({ name, args })
       if (name === "dhl_connection_status") {
+        if (!adminScope) throw Object.assign(new Error("Forbidden"), { status: 403 })
         return connected
           ? { account_hint: "ending 6789", boxtal_connected: boxtal, environment: "test" }
           : { error: { code: "dhl_not_connected", message: "DHL Express is not connected." } }
@@ -67,6 +69,7 @@ const input = (testid: string, value: string) =>
 beforeEach(() => {
   invoked.length = 0
   connected = true
+  adminScope = true
   boxtal = false
   canChange = true
   dhlGet = { values: DEFAULT_VALUES, shipper_eori_proposal: null, show_boxtal_dhl: false }
@@ -74,6 +77,16 @@ beforeEach(() => {
 afterEach(() => cleanup())
 
 describe("DhlOptionsSettings", () => {
+  it("without the admin connection scope -> one line saying an admin manages them (B2 L7)", async () => {
+    adminScope = false
+    await mount()
+    expect(screen.getByTestId("boxtal-dhl-options-admin").textContent).toBe(
+      "An admin manages the DHL Express options.",
+    )
+    expect(screen.queryByTestId("boxtal-dhl-options")).toBeNull()
+    expect(invoked.map((c) => c.name)).toEqual(["dhl_connection_status"])
+  })
+
   it("DHL not connected -> nothing rendered, not even the heading", async () => {
     connected = false
     await mount()

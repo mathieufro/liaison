@@ -26,7 +26,7 @@
 import { ToolError } from "@liaison/app-sdk"
 import { assembleAddress } from "./address"
 import { boxtalBackend } from "./backends/boxtal/index"
-import { dhlBackend, readDhlConnection } from "./backends/dhl/index"
+import { dhlBackend, dhlProbeQuote, readDhlConnection } from "./backends/dhl/index"
 import { readQuotaUsage } from "./backends/dhl/quota-meter"
 import { readDhlQuotaPerDay } from "./backends/dhl/settings"
 import type {
@@ -67,11 +67,14 @@ async function connectDhl(ctx: ConnectionCtx): Promise<void> {
   const { sender, missing } = await settingsSenderAddressGet(ctx)
   const validate = dhlBackend.validateConnection
   if (!validate) return
-  const valid = await validate(ctx, {
-    sender: sender && missing.length === 0 ? assembleAddress(sender) : null,
-  })
+  const from = sender && missing.length === 0 ? assembleAddress(sender) : null
+  const valid = await validate(ctx, { sender: from })
   // The kernel keeps a connection whose handler threw not active.
   if (!valid.ok) throw new ToolError(valid.error.message, { code: valid.error.code })
+  // With a ship-from address the key was checked before it was stored (checkBeforeStore) and
+  // again here; without one it is stored unchecked (B2 L3: the card reads this, never today's
+  // address).
+  await recordDhlChecked(ctx, from ? new Date().toISOString() : null)
 }
 
 export async function onConnectionEstablished(
@@ -123,8 +126,34 @@ const FIELD_MESSAGES = {
   accountNumber: "DHL account number: 1 to 12 digits",
 } as const
 
-const UNAVAILABLE =
-  "DHL Express did not answer the check; nothing was saved. Try again in a minute."
+const UNAVAILABLE = "DHL Express did not answer the check; nothing was saved. Try again later."
+
+/** DHL said this key's daily allowance is used (its own 429): it resets at 00:00 UTC. */
+const ALLOWANCE_USED =
+  "DHL says this key's daily API allowance is used; nothing was saved. Try again after 00:00 UTC."
+
+/** app_config key: when the stored DHL key was last checked against DHL (B2 L3). A stored fact,
+ *  written by the connect event right after the check; null when the key was stored unchecked. */
+export const DHL_CHECKED_AT_KEY = "dhl_connection_checked_at"
+
+async function recordDhlChecked(ctx: ConnectionCtx, at: string | null): Promise<void> {
+  const rows = (await ctx.db.findMany("app_config", {
+    where: { key: DHL_CHECKED_AT_KEY },
+    limit: 1,
+  })) as Array<{ id: string }>
+  const row = rows[0]
+  if (row) await ctx.db.update("app_config", String(row.id), { value: at })
+  else await ctx.db.insert("app_config", { key: DHL_CHECKED_AT_KEY, value: at })
+}
+
+async function loadDhlCheckedAt(ctx: ConnectionCtx): Promise<string | null> {
+  const rows = (await ctx.db.findMany("app_config", {
+    where: { key: DHL_CHECKED_AT_KEY },
+    limit: 1,
+  })) as Array<{ value?: unknown }>
+  const v = rows[0]?.value
+  return typeof v === "string" && v !== "" ? v : null
+}
 
 /** A 1 kg probe on a lane (the sender's own country, else an export lane). */
 function probeLane(sender: CarrierAddress, exportLane: boolean): QuoteRequest {
@@ -181,7 +210,7 @@ export async function dhlConnectionCheck(ctx: CarrierAdminCtx): Promise<DhlConne
   const from = assembleAddress(sender)
   for (const exportLane of [false, true]) {
     try {
-      const offers = await dhlBackend.quote(ctx, probeLane(from, exportLane))
+      const offers = await dhlProbeQuote(ctx, probeLane(from, exportLane))
       if (offers.length > 0) return { checked: true }
     } catch (err) {
       const c = dhlBackend.classifyError(err, "quote")
@@ -199,7 +228,13 @@ export async function dhlConnectionCheck(ctx: CarrierAdminCtx): Promise<DhlConne
       }
       // No account price on this lane: an export-only account is asked once more.
       if (c?.code === "carrier_no_account_price") continue
-      if (c?.kind === "quota" || c?.kind === "upstream" || !c) {
+      if (c?.kind === "quota") {
+        throw new ToolError(ALLOWANCE_USED, {
+          code: "connection_check_unavailable",
+          retryable: true,
+        })
+      }
+      if (c?.kind === "upstream" || !c) {
         throw new ToolError(UNAVAILABLE, { code: "connection_check_unavailable", retryable: true })
       }
       // A refusal about the lane itself (an address DHL cannot price) says nothing against the
@@ -248,7 +283,7 @@ async function describeConnection(connections: unknown, name: string): Promise<D
 
 export interface DhlConnectionStatus {
   environment: "test" | "production"
-  /** "ending 6789": the last four digits only, never the whole number. */
+  /** "ending 6789" (see accountHint): never the whole number. */
   account_hint: string
   /** The kernel's state of the stored key: error carries the reason (connect event, a quote). */
   state: "active" | "error"
@@ -286,6 +321,14 @@ function reconcileRowOf(raw: unknown): ReconcileRow | null {
   }
 }
 
+/** "ending 6789" for an account of 7 digits or more, the last two for 5 or 6, nothing for 4 or
+ *  fewer (B2 L2: four digits shown would be the whole number). */
+export function accountHint(digits: string): string {
+  if (digits.length > 6) return `ending ${digits.slice(-4)}`
+  if (digits.length > 4) return `ending ${digits.slice(-2)}`
+  return "hidden"
+}
+
 function hhmmUtc(iso: string): string {
   return iso.slice(11, 16)
 }
@@ -305,9 +348,9 @@ export async function dhlConnectionStatus(
       retryable: false,
     })
   }
-  const [described, senderRead, perDay, enabled, boxtalReady, rows] = await Promise.all([
+  const [described, checkedAt, perDay, enabled, boxtalReady, rows] = await Promise.all([
     describeConnection(ctx.connections, "dhl_express"),
-    settingsSenderAddressGet(ctx),
+    loadDhlCheckedAt(ctx),
     readDhlQuotaPerDay(ctx),
     loadBackendsEnabled(ctx),
     boxtalBackend.ready(ctx),
@@ -316,7 +359,7 @@ export async function dhlConnectionStatus(
   const none: DescribedAccount = {}
   const account = described.find((a) => a.ownerType === "org") ?? described[0] ?? none
   const quota = await readQuotaUsage(ctx, "dhl_express", perDay, nowMs)
-  const checked = senderRead.sender != null && senderRead.missing.length === 0
+  const checked = checkedAt !== null
   const live = rows.filter((r) => {
     const row = reconcileRowOf(r)
     return row !== null && isReconcilable(row)
@@ -336,11 +379,12 @@ export async function dhlConnectionStatus(
   const digits = conn.value.accountNumber
   return {
     environment: conn.value.environment,
-    account_hint: `ending ${digits.slice(-4)}`,
+    account_hint: accountHint(digits),
     state: account.status === "error" ? "error" : "active",
     state_message: typeof account.statusMessage === "string" ? account.statusMessage : null,
     checked,
-    last_checked_at: typeof account.updatedAt === "string" ? account.updatedAt : null,
+    last_checked_at:
+      checkedAt ?? (typeof account.updatedAt === "string" ? account.updatedAt : null),
     quota,
     enabled_for_quotes: enabled == null || enabled.includes("dhl_express"),
     boxtal_connected: boxtalReady.ok,

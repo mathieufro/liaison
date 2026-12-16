@@ -215,3 +215,61 @@ describe("stage and buy refusals with several sellers", () => {
     ).toMatchObject({ error: { code: "backend_unavailable" } })
   })
 })
+
+describe("B2 L1: the prep choice changed to another seller after the stage", () => {
+  it("staged on DHL, the cell then picks a Boxtal offer -> offer_selection_changed, nothing bought", async () => {
+    const creates = distinct()
+    const { ctx } = makeCtx()
+    await requotePrepRow(ctx, "doc-1", FALLBACK)
+    await prepSelectOffer(ctx, { document_ref: "doc-1", offer_code: "P" })
+    const staged = await createShipmentPreflight(ctx, STAGE_INPUT)
+    const pinned = "pinnedParams" in staged ? (staged.pinnedParams ?? {}) : {}
+    expect(pinned).toEqual({ backend: "dhl_express" })
+    await prepSelectOffer(ctx, { document_ref: "doc-1", offer_code: OFFER.offer_code })
+    const res = await createShipment(ctx, { ...STAGE_INPUT, ...pinned })
+    expect(res.error?.code).toBe("offer_selection_changed")
+    expect(res.error?.message).toContain("stage")
+    expect(creates.dhl).toHaveLength(0)
+    expect(creates.boxtal).toHaveLength(0)
+  })
+
+  it("both sellers quote one code: staged on DHL, Boxtal's picked -> refused, never DHL's offer", async () => {
+    const creates = { boxtal: [] as CreateRequest[], dhl: [] as CreateRequest[] }
+    const SAME = { ...OFFER, backend: "dhl_express" as const }
+    BackendsTestAccess.set([
+      fakeBackend("boxtal", [OUTCOME], creates.boxtal),
+      fakeBackend("dhl_express", [OUTCOME], creates.dhl, { quote: async () => [SAME] }),
+    ])
+    const { ctx } = makeCtx()
+    await requotePrepRow(ctx, "doc-1", FALLBACK)
+    await prepSelectOffer(ctx, {
+      document_ref: "doc-1",
+      offer_code: OFFER.offer_code,
+      backend: "dhl_express",
+    })
+    const staged = await createShipmentPreflight(ctx, STAGE_INPUT)
+    const pinned = "pinnedParams" in staged ? (staged.pinnedParams ?? {}) : {}
+    expect(pinned).toEqual({ backend: "dhl_express" })
+    await prepSelectOffer(ctx, {
+      document_ref: "doc-1",
+      offer_code: OFFER.offer_code,
+      backend: "boxtal",
+    })
+    const res = await createShipment(ctx, { ...STAGE_INPUT, ...pinned })
+    expect(res.error?.code).toBe("offer_selection_changed")
+    expect(creates.dhl).toHaveLength(0)
+    expect(creates.boxtal).toHaveLength(0)
+  })
+
+  it("the choice unchanged -> bought from the staged seller", async () => {
+    const creates = distinct()
+    const { ctx } = makeCtx()
+    await requotePrepRow(ctx, "doc-1", FALLBACK)
+    await prepSelectOffer(ctx, { document_ref: "doc-1", offer_code: "P" })
+    const staged = await createShipmentPreflight(ctx, STAGE_INPUT)
+    const pinned = "pinnedParams" in staged ? (staged.pinnedParams ?? {}) : {}
+    const res = await createShipment(ctx, { ...STAGE_INPUT, ...pinned })
+    expect(res.error).toBeUndefined()
+    expect(creates.dhl).toHaveLength(1)
+  })
+})

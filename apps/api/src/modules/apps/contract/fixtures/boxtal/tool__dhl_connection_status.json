@@ -30,8 +30,8 @@
     },
     {
       "method": "db_findMany",
-      "args": ["app_config", "{\"where\":{\"key\":\"sender_address\"},\"limit\":1}"],
-      "reply": "[{\"id\": \"5f0c2a1e-8b7d-4e6f-9a3c-1d2e3f4a5b6c\", \"org_id\": \"00000000-0000-4000-8000-00000000c0de\", \"created_at\": \"2026-12-16 08:00:00.000000+00\", \"updated_at\": \"2026-12-16 08:00:00.000000+00\", \"key\": \"sender_address\", \"value\": {\"name\": \"Demo Company\", \"company\": \"Demo Company SAS\", \"email\": \"ship@demo.example\", \"phone\": \"+33100000000\", \"street\": \"1 Rue de la Paix\", \"city\": \"Paris\", \"postalCode\": \"75002\", \"countryIsoCode\": \"FR\", \"type\": \"BUSINESS\"}}]"
+      "args": ["app_config", "{\"where\":{\"key\":\"dhl_connection_checked_at\"},\"limit\":1}"],
+      "reply": "[{\"id\": \"5f0c2a1e-8b7d-4e6f-9a3c-1d2e3f4a5b6c\", \"org_id\": \"00000000-0000-4000-8000-00000000c0de\", \"created_at\": \"2026-12-16 08:00:05.000000+00\", \"updated_at\": \"2026-12-16 08:00:05.000000+00\", \"key\": \"dhl_connection_checked_at\", \"value\": \"2026-12-16T08:00:05.000Z\"}]"
     },
     {
       "method": "db_findMany",

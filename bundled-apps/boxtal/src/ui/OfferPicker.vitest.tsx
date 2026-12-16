@@ -366,3 +366,87 @@ describe("edge 5: the shown offer's seller cannot buy now", () => {
     expect(screen.queryByTestId("boxtal-prep-ship-unready-41")).toBeNull()
   })
 })
+
+describe("the popover stays on screen (B2 M2)", () => {
+  const rect = (top: number, bottom: number) => ({
+    top,
+    bottom,
+    left: 900,
+    right: 1000,
+    width: 100,
+    height: bottom - top,
+    x: 900,
+    y: top,
+    toJSON: () => ({}),
+  })
+  const scrolled: Element[] = []
+  let restore: Array<() => void> = []
+
+  beforeEach(() => {
+    scrolled.length = 0
+    const innerHeight = Object.getOwnPropertyDescriptor(window, "innerHeight")
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 900 })
+    const scroll = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this)
+    }
+    restore = [
+      () => {
+        if (innerHeight) Object.defineProperty(window, "innerHeight", innerHeight)
+      },
+      () => {
+        Element.prototype.scrollIntoView = scroll
+      },
+    ]
+  })
+  afterEach(() => {
+    for (const r of restore) r()
+    vi.restoreAllMocks()
+  })
+
+  async function openAt(top: number, bottom: number) {
+    const { OfferPopover } = await import("./OfferList")
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(rect(top, bottom))
+    render(() => (
+      <OfferPopover
+        offers={[via(BOXTAL_RELAY), via(BOXTAL_UPS), DHL()]}
+        selectedKey={null}
+        testid="pop"
+        triggerLabel="Offer"
+        triggerTitle="Offer"
+        onSelect={() => {}}
+      >
+        <span>Offer</span>
+      </OfferPopover>
+    ))
+    fireEvent.click(screen.getByTestId("pop-trigger-button"))
+    await flush()
+    return screen.getByTestId("pop-popover")
+  }
+
+  it("a trigger near the bottom opens the list above it, inside the viewport", async () => {
+    const pop = await openAt(840, 860)
+    expect(pop.getAttribute("data-placement")).toBe("above")
+    const top = Number.parseFloat(pop.style.top)
+    expect(top).toBeGreaterThanOrEqual(8)
+    expect(top).toBeLessThan(840)
+  })
+
+  it("a trigger near the top opens below it", async () => {
+    const pop = await openAt(100, 120)
+    expect(pop.getAttribute("data-placement")).toBe("below")
+    expect(pop.style.top).toBe("124px")
+  })
+
+  it("the trigger names the list it controls, and arrows scroll the active option into view", async () => {
+    await openAt(100, 120)
+    const trigger = screen.getByTestId("pop-trigger-button")
+    const list = screen.getByTestId("pop-list")
+    expect(trigger.getAttribute("aria-controls")).toBe(list.id)
+    scrolled.length = 0
+    fireEvent.keyDown(list, { key: "ArrowDown" })
+    const active = document.getElementById(list.getAttribute("aria-activedescendant") ?? "")
+    expect(active).not.toBeNull()
+    expect(scrolled).toContain(active)
+  })
+})

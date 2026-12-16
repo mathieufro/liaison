@@ -77,11 +77,13 @@ export interface OfferOptionsProps<T extends OfferLike> {
   class?: string
   /** A fixed `now` for tests; the live clock otherwise. */
   now?: Date
+  /** The listbox element's id (the popover trigger's `aria-controls`); generated otherwise. */
+  id?: string
 }
 
 /** The listbox itself, shared by the popover and the inline draft list. */
 export function OfferOptions<T extends OfferLike>(props: OfferOptionsProps<T>): JSX.Element {
-  const id = `boxtal-offer-list-${++listSeq}`
+  const id = props.id ?? `boxtal-offer-list-${++listSeq}`
   const lines = createMemo(() =>
     buildOfferLines(props.offers, props.now ?? new Date(), hostLocale() || "en"),
   )
@@ -336,15 +338,32 @@ export function OfferPopover<T extends OfferLike>(props: {
   now?: Date
 }): JSX.Element {
   const [open, setOpen] = createSignal(false)
-  const [pos, setPos] = createSignal<{ top: number; right: number }>({ top: 0, right: 0 })
+  const [pos, setPos] = createSignal<{ top: number; right: number; above: boolean }>({
+    top: 0,
+    right: 0,
+    above: false,
+  })
+  const listId = `boxtal-offer-popover-list-${++listSeq}`
   let trigger: HTMLButtonElement | undefined
   let pop: HTMLDivElement | undefined
 
+  // Under the trigger when the list fits there (or there is more room below than above), else
+  // above it; always clamped inside the viewport, so a row near the bottom of the grid never
+  // opens its options off screen (B2 M2). Before the popover is measured its height is the
+  // list's cap (min(420px, 70vh)) plus the popover's padding and border.
   const place = () => {
     if (!trigger) return
     const r = trigger.getBoundingClientRect()
     const vw = window.innerWidth || document.documentElement.clientWidth
-    setPos({ top: r.bottom + 4, right: Math.max(8, vw - r.right) })
+    const vh = window.innerHeight || document.documentElement.clientHeight
+    const measured = pop?.offsetHeight ?? 0
+    const h = measured > 0 ? measured : Math.min(420, vh * 0.7) + 10
+    const below = vh - r.bottom - 8
+    const above = r.top - 8
+    const up = below < h && above > below
+    const wanted = up ? r.top - 4 - h : r.bottom + 4
+    const top = Math.max(8, Math.min(wanted, vh - h - 8))
+    setPos({ top, right: Math.max(8, vw - r.right), above: up })
   }
   const close = (refocus: boolean) => {
     if (!open()) return
@@ -376,6 +395,8 @@ export function OfferPopover<T extends OfferLike>(props: {
         // Already shown, or no top layer: the fixed position still holds.
       }
     }
+    // Placed again once the popover has its real height.
+    queueMicrotask(place)
     onCleanup(() => {
       document.removeEventListener("pointerdown", onDocPointer, true)
       window.removeEventListener("resize", onViewport)
@@ -392,6 +413,7 @@ export function OfferPopover<T extends OfferLike>(props: {
         data-testid={`${props.testid}-trigger-button`}
         aria-haspopup="listbox"
         aria-expanded={open()}
+        aria-controls={open() ? listId : undefined}
         aria-label={props.triggerLabel}
         title={props.triggerTitle}
         disabled={props.disabled || props.offers.length === 0}
@@ -421,8 +443,10 @@ export function OfferPopover<T extends OfferLike>(props: {
             "z-index": 60,
           }}
           data-testid={`${props.testid}-popover`}
+          data-placement={pos().above ? "above" : "below"}
         >
           <OfferOptions
+            id={listId}
             offers={props.offers}
             selectedKey={props.selectedKey}
             backendErrors={props.backendErrors}

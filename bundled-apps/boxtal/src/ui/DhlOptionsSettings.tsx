@@ -77,8 +77,16 @@ function valuesOf(raw: unknown): DhlValues {
   }
 }
 
-async function load(): Promise<Loaded | null> {
-  const status: unknown = await app.invokeTool("dhl_connection_status", {}).catch(() => null)
+/** The status read refused this person (no `boxtal:admin:connection`): an admin manages DHL. */
+const ADMIN_ONLY = "admin_only" as const
+
+async function load(): Promise<Loaded | typeof ADMIN_ONLY | null> {
+  let refusedForScope = false
+  const status: unknown = await app.invokeTool("dhl_connection_status", {}).catch((err) => {
+    refusedForScope = field(err, "status") === 403
+    return null
+  })
+  if (refusedForScope) return ADMIN_ONLY
   // Not connected (the `{error}` answer) or unreadable: no options to show.
   if (typeof field(status, "account_hint") !== "string") return null
   const boxtal = field(status, "boxtal_connected") === true
@@ -699,23 +707,38 @@ const BoxtalDhlSwitch: Component<{ show: boolean; canChange: boolean }> = (props
 }
 
 export const DhlOptionsSettings: Component = () => {
-  const [loaded] = app.createResource(load)
+  const [read] = app.createResource(load)
+  const loaded = (): Loaded | null => {
+    const r = read()
+    return r && r !== ADMIN_ONLY ? r : null
+  }
   const locale = () => hostLocale()
   return (
-    <Show when={loaded()}>
-      {(l) => (
-        <div data-testid="boxtal-dhl-options" class="flex flex-col gap-3 pb-dock-runway">
-          <h3 class="text-[14px] font-semibold text-text">{tr("DHL Express options")}</h3>
-          <DutiesBlock initial={l().values.dhl_ddp_markets} origin={l().origin} locale={locale()} />
-          <InsuranceBlock initial={l().values.dhl_insurance} />
-          <PickupBlock values={l().values} />
-          <CustomsBlock values={l().values} proposal={l().eoriProposal} locale={locale()} />
-          <ReturnsBlock initial={l().values.dhl_import_express_enabled} />
-          <Show when={l().policy}>
-            {(p) => <BoxtalDhlSwitch show={p().show} canChange={p().canChange} />}
-          </Show>
-        </div>
-      )}
-    </Show>
+    <>
+      <Show when={read() === ADMIN_ONLY}>
+        <p data-testid="boxtal-dhl-options-admin" class="text-[12.5px] text-text-secondary">
+          {tr("An admin manages the DHL Express options.")}
+        </p>
+      </Show>
+      <Show when={loaded()}>
+        {(l) => (
+          <div data-testid="boxtal-dhl-options" class="flex flex-col gap-3 pb-dock-runway">
+            <h3 class="text-[14px] font-semibold text-text">{tr("DHL Express options")}</h3>
+            <DutiesBlock
+              initial={l().values.dhl_ddp_markets}
+              origin={l().origin}
+              locale={locale()}
+            />
+            <InsuranceBlock initial={l().values.dhl_insurance} />
+            <PickupBlock values={l().values} />
+            <CustomsBlock values={l().values} proposal={l().eoriProposal} locale={locale()} />
+            <ReturnsBlock initial={l().values.dhl_import_express_enabled} />
+            <Show when={l().policy}>
+              {(p) => <BoxtalDhlSwitch show={p().show} canChange={p().canChange} />}
+            </Show>
+          </div>
+        )}
+      </Show>
+    </>
   )
 }

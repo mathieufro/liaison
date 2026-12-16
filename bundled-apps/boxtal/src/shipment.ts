@@ -3051,6 +3051,23 @@ export async function createShipment(
   const keyBackend: string | null =
     input.backend || (hasNonEmptyOffer ? null : (stageSelection?.backend ?? null))
   const severalReady = ready.value.length > 1
+  // The stage pinned the seller of the prep choice of that moment (B1 M1). The choice moved to
+  // another seller since: the approver saw the old seller, the cell now shows the new one, so
+  // neither is bought (B2 L1; with one code quoted by both, the old seller's offer would be).
+  if (
+    !offerProvided &&
+    input.backend &&
+    stageSelection?.backend &&
+    stageSelection.backend !== input.backend
+  ) {
+    return {
+      error: {
+        code: "offer_selection_changed",
+        message:
+          "The prep choice moved to another seller since this shipment was staged: stage it again to buy the offer the row shows now.",
+      },
+    }
+  }
   if (keyBackend) {
     const unready = keyBackendRefusal(keyBackend, ready.value)
     if (unready) return { error: unready }
