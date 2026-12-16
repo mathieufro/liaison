@@ -1,0 +1,8 @@
+{
+  "key": {
+    "kernel.capabilities.apps.shipping": "Expédition",
+    "kernel.homeSource.shipping": "Expédition",
+    "kernel.nav.shipping": "Expédition",
+    "kernel.settings.sections.shipping-connection": "Expédition"
+  }
+}

@@ -36,7 +36,7 @@ export const APP_DISPLAY_NAMES: Record<string, string> = {
   monitoring: "Monitoring",
   pennylane: "Pennylane",
   projects: "Projects",
-  shipping: "Boxtal",
+  shipping: "Shipping",
   shopify: "Shopify",
   social: "Social",
   threads: "Threads",

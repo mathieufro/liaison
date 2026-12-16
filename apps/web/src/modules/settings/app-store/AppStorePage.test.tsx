@@ -104,7 +104,7 @@ const CATALOG: CatalogEntry[] = [
   },
   {
     name: "shipping",
-    displayName: "Boxtal",
+    displayName: "Shipping",
     version: "0.14.30",
     installed: true,
     installedVersion: "0.14.30",
@@ -277,9 +277,9 @@ describe("App store list", () => {
     }))
     renderAt("/settings/store")
     const row = await screen.findByTestId("app-store-row-shipping")
-    expect(within(row).getByText("Boxtal")).toBeTruthy()
+    expect(within(row).getByText("Shipping")).toBeTruthy()
     expect(within(row).queryByText("shipping")).toBeNull()
-    fireEvent.input(screen.getByTestId("app-store-search"), { target: { value: "Boxtal" } })
+    fireEvent.input(screen.getByTestId("app-store-search"), { target: { value: "Shipping" } })
     await waitFor(() => expect(screen.queryByTestId("app-store-row-tickets")).toBeNull())
     expect(screen.getByTestId("app-store-row-shipping")).toBeTruthy()
   })

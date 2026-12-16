@@ -40,7 +40,7 @@ import { Button } from "./kit"
 
 /** The footer's build stamp, read from the manifest so it names the bundle actually running.
  *  The app keeps its id and name until the rename lands; only the version was hand-typed. */
-export const SIDEBAR_FOOTER_LABEL = `Boxtal v${version}`
+export const SIDEBAR_FOOTER_LABEL = `Shipping v${version}`
 
 // ─────────────────────────────────────────────────────────────────────────
 // URL reactivity (same pattern as InvoicingSidebar — bundled plugins cannot
@@ -436,7 +436,7 @@ export const BoxtalSidebar: Component = () => {
       <div class="flex items-center justify-between gap-2 border-b border-border-subtle px-4 py-3">
         <div class="flex items-center gap-2">
           <span class="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
-          <span class="text-[12.5px] font-semibold text-text">Boxtal</span>
+          <span class="text-[12.5px] font-semibold text-text">Shipping</span>
         </div>
         <SyncCta />
       </div>

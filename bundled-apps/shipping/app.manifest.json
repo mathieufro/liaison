@@ -601,7 +601,7 @@
   "views": {
     "activityBar": {
       "icon": "BoxtalAppIcon",
-      "label": "Boxtal",
+      "label": "Shipping",
       "order": 70,
       "tabAction": {
         "type": "queue",

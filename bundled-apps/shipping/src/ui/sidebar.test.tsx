@@ -190,7 +190,7 @@ describe("createNavRefreshController", () => {
 
 describe("sidebar footer", () => {
   it("names the version the manifest ships, not a hand-typed one", () => {
-    expect(SIDEBAR_FOOTER_LABEL).toBe(`Boxtal v${manifest.version}`)
-    expect(SIDEBAR_FOOTER_LABEL).not.toBe("Boxtal v0.1")
+    expect(SIDEBAR_FOOTER_LABEL).toBe(`Shipping v${manifest.version}`)
+    expect(SIDEBAR_FOOTER_LABEL).not.toBe("Shipping v0.1")
   })
 })

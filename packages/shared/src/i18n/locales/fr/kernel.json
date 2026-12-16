@@ -629,7 +629,7 @@
     "roleUnknown": "Rôle",
     "apps": {
       "ads": "Publicité",
-      "shipping": "Boxtal",
+      "shipping": "Expédition",
       "calendar": "Agenda",
       "contacts": "Contacts",
       "database": "Base de données",
@@ -1917,7 +1917,7 @@
     "mail": "Mail",
     "social": "Social",
     "monitoring": "Supervision",
-    "shipping": "Boxtal",
+    "shipping": "Expédition",
     "ads": "Publicité"
   },
   "homeStatusAreaMany": "DOMAINES",
@@ -2159,7 +2159,7 @@
     "invoicing": "Facturation",
     "monitoring": "Supervision",
     "shopify": "Shopify",
-    "shipping": "Boxtal",
+    "shipping": "Expédition",
     "ads": "Publicité",
     "social": "Réseaux sociaux",
     "kpi": "KPI",
@@ -2385,7 +2385,7 @@
     "languageOrgDefault": "Langue de l'organisation ({{language}})",
     "sections": {
       "ads-connection": "Publicité",
-      "shipping-connection": "Boxtal",
+      "shipping-connection": "Expédition",
       "invoicing": "Facturation",
       "pennylane-connection": "Pennylane",
       "shopify-connection": "Shopify",
