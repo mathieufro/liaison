@@ -1,0 +1,50 @@
+{
+  "entry": "tool:dhl_connection_status",
+  "params": {},
+  "recordedFrom": "written by hand in the recorded shape of tool__settings_dhl_get (no DHL test account on the authoring host); replace with a record-boxtal.recorder.test.ts recording",
+  "calls": [
+    {
+      "method": "connections_getSettings",
+      "args": ["dhl_express"],
+      "reply": "{\"values\": {\"environment\": \"test\", \"accountNumber\": \"123456789\"}, \"missing\": []}"
+    },
+    {
+      "method": "connections_describe",
+      "args": ["dhl_express"],
+      "reply": "[{\"id\": \"7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d\", \"identifier\": \"default\", \"displayName\": null, \"ownerType\": \"org\", \"isMine\": false, \"status\": \"active\", \"statusMessage\": null, \"tokenExpiresAt\": null, \"hasRefreshToken\": false, \"connectedByName\": \"Demo Admin\", \"connectedAt\": \"2026-12-16T08:00:00.000Z\", \"updatedAt\": \"2026-12-16T08:00:00.000Z\"}]"
+    },
+    {
+      "method": "connections_getSettings",
+      "args": ["boxtal"],
+      "reply": "{\"values\": {\"environment\": \"sandbox\"}, \"missing\": []}"
+    },
+    {
+      "method": "db_findMany",
+      "args": ["app_config", "{\"where\":{\"key\":\"backends_enabled\"},\"limit\":1}"],
+      "reply": "[]"
+    },
+    {
+      "method": "db_findMany",
+      "args": ["app_config", "{\"where\":{\"key\":\"dhl_quota_per_day\"},\"limit\":1}"],
+      "reply": "[]"
+    },
+    {
+      "method": "db_findMany",
+      "args": ["app_config", "{\"where\":{\"key\":\"sender_address\"},\"limit\":1}"],
+      "reply": "[{\"id\": \"5f0c2a1e-8b7d-4e6f-9a3c-1d2e3f4a5b6c\", \"org_id\": \"00000000-0000-4000-8000-00000000c0de\", \"created_at\": \"2026-12-16 08:00:00.000000+00\", \"updated_at\": \"2026-12-16 08:00:00.000000+00\", \"key\": \"sender_address\", \"value\": {\"name\": \"Demo Company\", \"company\": \"Demo Company SAS\", \"email\": \"ship@demo.example\", \"phone\": \"+33100000000\", \"street\": \"1 Rue de la Paix\", \"city\": \"Paris\", \"postalCode\": \"75002\", \"countryIsoCode\": \"FR\", \"type\": \"BUSINESS\"}}]"
+    },
+    {
+      "method": "db_findMany",
+      "args": ["shipment", "{\"where\":{\"carrier_backend\":\"dhl_express\"},\"limit\":1000}"],
+      "reply": "[]"
+    },
+    {
+      "method": "db_findMany",
+      "args": [
+        "carrier_quota_usage",
+        "{\"where\":{\"backend\":\"dhl_express\",\"day\":\"2026-01-01\"},\"limit\":1}"
+      ],
+      "reply": "[{\"id\": \"3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f\", \"org_id\": \"00000000-0000-4000-8000-00000000c0de\", \"backend\": \"dhl_express\", \"day\": \"2026-01-01\", \"calls_rates\": 12, \"calls_other\": 3, \"exhausted_until\": null}]"
+    }
+  ]
+}

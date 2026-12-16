@@ -405,9 +405,15 @@ export { onConnectionDisconnected, onConnectionEstablished } from "./connection"
 export { documentCreatedHandler, trackingChangedHandler } from "./webhooks"
 
 // — webhook repair (re-point subscriptions at the current kernel secret) —
-import { webhooksRepair } from "./connection"
+import { dhlConnectionCheck, dhlConnectionStatus, webhooksRepair } from "./connection"
 export const webhooksRepairHandler = (_params: Record<string, never>, ctx: Ctx) =>
   webhooksRepair(ctx)
+
+// — DHL Express connection: the check before storage (checkBeforeStore) and the card's status —
+export const dhlConnectionCheckHandler = (_params: Record<string, never>, ctx: Ctx) =>
+  dhlConnectionCheck(ctx)
+export const dhlConnectionStatusHandler = (_params: Record<string, never>, ctx: Ctx) =>
+  dhlConnectionStatus(ctx)
 
 // — scheduled jobs —
 // The convergence guarantee under the webhook stream: webhooks are the fast path,

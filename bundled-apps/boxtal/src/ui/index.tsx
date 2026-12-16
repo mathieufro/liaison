@@ -6,6 +6,7 @@
 export { BoxtalShipmentTab } from "./BoxtalShipmentTab"
 export { Catalog } from "./Catalog"
 export { CreateDraft } from "./CreateDraft"
+export { DhlConnectionDetails } from "./DhlConnectionDetails"
 export { BoxtalAppIcon } from "./icon"
 export { PrepGrid } from "./PrepGrid"
 export { BoxtalQueue } from "./Queues"

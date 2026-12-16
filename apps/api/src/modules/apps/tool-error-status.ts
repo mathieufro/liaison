@@ -127,6 +127,9 @@ export const APP_TOOL_ERROR_STATUS: Readonly<Record<string, number>> = {
   // The shipping app's DHL Express backend (bundled-apps/boxtal/src/backends/dhl). The
   // connection, the org's settings or the order must change.
   carrier_auth: 422,
+  // The connection check could not reach DHL (outage, quota): nothing saved, the old key stays
+  // (a refusal under 500 keeps it, A60).
+  connection_check_unavailable: 422,
   carrier_account_invalid: 422,
   address_refused: 422,
   sender_address_refused: 422,

@@ -371,19 +371,34 @@
     "sections": [
       {
         "id": "connection",
-        "title": "Boxtal account",
-        "titleKey": "kernel.appSettings.boxtal.connection",
-        "description": "The v1 and v3 API key pairs and the environment (sandbox or production).",
-        "descriptionKey": "kernel.appSettings.boxtal.connectionHelp",
+        "title": "Carriers",
+        "titleKey": "kernel.appSettings.boxtal.carriers",
+        "description": "The carrier accounts labels are bought on: Boxtal, and DHL Express on your own DHL account.",
+        "descriptionKey": "kernel.appSettings.boxtal.carriersHelp",
         "scope": "org",
         "adminScope": "boxtal:admin:connection",
         "blocks": [
           {
             "block": "connections",
             "names": [
-              "boxtal",
-              "dhl_express"
+              "boxtal"
             ]
+          },
+          {
+            "block": "connections",
+            "names": [
+              "dhl_express"
+            ],
+            "status": {
+              "tool": "dhl_connection_status"
+            },
+            "disconnectBody": "Disconnecting pauses tracking of your DHL shipments. Nothing is deleted.",
+            "disconnectBodyKey": "kernel.appSettings.boxtal.dhlDisconnectBody"
+          },
+          {
+            "block": "custom",
+            "component": "DhlConnectionDetails",
+            "reason": "The DHL account's live read-out: environment, account ending, when the key was checked, today's API allowance and the quote switch; no field or list fits."
           }
         ]
       },
@@ -734,6 +749,7 @@
       "adminScope": "boxtal:admin:connection",
       "purpose": "DHL Express API key",
       "type": "credentials",
+      "checkBeforeStore": "dhl_connection_check",
       "allowedDomains": ["express.api.dhl.com"],
       "credentialFields": [
         {
@@ -755,7 +771,7 @@
         {
           "name": "environment",
           "type": "text",
-          "label": "Environment (test|production)",
+          "label": "Environment: test or production",
           "readable": true
         }
       ],
@@ -765,13 +781,30 @@
           {
             "who": "human",
             "minutes": 5,
-            "text": "On the DHL developer portal, create an app with access to the **MyDHL API** and copy its API key and secret.",
+            "text": "On the DHL developer portal, create an app with access to the **MyDHL API**.",
             "url": "https://developer.dhl.com/"
           },
           {
             "who": "human",
+            "minutes": 0,
+            "text": "Wait for DHL to approve the app's access: it usually takes 2 to 5 business days, and DHL sends an email."
+          },
+          {
+            "who": "human",
             "minutes": 1,
-            "text": "Paste the key and secret, your DHL Express **account number**, and set **environment** to `test` or `production`.",
+            "text": "Copy the app's API key and secret from the developer portal.",
+            "url": "https://developer.dhl.com/"
+          },
+          {
+            "who": "human",
+            "minutes": 2,
+            "text": "Paste the key and secret and your DHL Express **account number** (on your DHL invoices, up to 12 digits). Set **environment** to `test` first; switch to `production` once a test label looks right.",
+            "place": "liaison"
+          },
+          {
+            "who": "human",
+            "minutes": 1,
+            "text": "Set the ship-from address first if you have not: Liaison then checks the key with DHL before saving it.",
             "place": "liaison"
           }
         ],
@@ -1928,6 +1961,30 @@
         "properties": {},
         "additionalProperties": false
       }
+    },
+    "dhl_connection_check": {
+      "agentVisible": false,
+      "description": "The check the connect form runs on a new DHL Express key before saving it: the fields' format, then one rate request from the ship-from address. Refuses a key DHL refuses; saves it unchecked while no ship-from address is set.",
+      "requiredScopes": ["boxtal:admin:connection"],
+      "handler": "dhlConnectionCheckHandler",
+      "params": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "readOnly": true
+    },
+    "dhl_connection_status": {
+      "agentVisible": false,
+      "description": "Settings page: the DHL Express connection's state without calling DHL: environment, account ending, whether the key was checked, today's API usage, whether DHL quotes, live DHL shipments and warnings.",
+      "requiredScopes": ["boxtal:admin:connection"],
+      "handler": "dhlConnectionStatusHandler",
+      "params": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "readOnly": true
     },
     "quote": {
       "focusCore": true,

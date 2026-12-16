@@ -11,3 +11,5 @@ src/offers/offer-key-fixes.test.ts
 src/offers/terms.test.ts
 # The offer picker: sellers that cannot buy now, so Ship says why (pure).
 src/offers/prep-unready.test.ts
+# The DHL connection: the check before storage and the settings card status (pure).
+src/dhl-connection-tools.test.ts

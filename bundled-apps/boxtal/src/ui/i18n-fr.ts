@@ -105,4 +105,38 @@ export const FR: Record<string, string> = {
   "Choose an offer": "Choisir une offre",
   "{{line}} (and {{count}} more)": "{{line}} (et {{count}} autres)",
   "Carrier offers": "Offres des transporteurs",
+  "just now": "à l'instant",
+  "{{count}} min ago": "il y a {{count}} min",
+  "{{count}} h ago": "il y a {{count}} h",
+  yesterday: "hier",
+  "{{count}} days ago": "il y a {{count}} jours",
+  "Needs attention: {{reason}}": "À vérifier : {{reason}}",
+  "DHL refused the key": "DHL a refusé la clé",
+  "Not checked yet: set the ship-from address; the first quote checks the key":
+    "Pas encore vérifiée : renseignez l'adresse d'expédition ; le premier devis vérifie la clé",
+  "Key checked when saved": "Clé vérifiée à l'enregistrement",
+  "Key checked {{when}}": "Clé vérifiée {{when}}",
+  "try again": "réessayez",
+  "Could not save: {{reason}}": "Enregistrement impossible : {{reason}}",
+  "The DHL Express details could not be read. Reload the page to try again.":
+    "Les détails DHL Express n'ont pas pu être lus. Rechargez la page pour réessayer.",
+  "DHL Express account": "Compte DHL Express",
+  "DHL Express": "DHL Express",
+  Test: "Test",
+  Production: "Production",
+  "Account ending {{digits}}": "Compte se terminant par {{digits}}",
+  "{{used}} of {{total}} DHL API calls today":
+    "{{used}} appels à l'API DHL sur {{total}} aujourd'hui",
+  "DHL API calls today": "Appels à l'API DHL aujourd'hui",
+  "DHL rates paused until {{time}} UTC: today's allowance is used":
+    "Tarifs DHL en pause jusqu'à {{time}} UTC : le quota du jour est atteint",
+  "Enabled for quotes": "Activé pour les devis",
+  "Quotes compare DHL Express direct with Boxtal's offers":
+    "Les devis comparent DHL Express en direct aux offres Boxtal",
+  "Quotes come from Boxtal only; DHL shipments already bought stay tracked":
+    "Les devis viennent de Boxtal seulement ; les envois DHL déjà achetés restent suivis",
+  "1 DHL shipment is in transit: disconnecting pauses its tracking. Nothing is deleted.":
+    "1 envoi DHL est en cours : la déconnexion met son suivi en pause. Rien n'est supprimé.",
+  "{{count}} DHL shipments are in transit: disconnecting pauses their tracking. Nothing is deleted.":
+    "{{count}} envois DHL sont en cours : la déconnexion met leur suivi en pause. Rien n'est supprimé.",
 }

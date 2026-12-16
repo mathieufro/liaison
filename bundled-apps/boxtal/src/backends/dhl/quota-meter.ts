@@ -169,3 +169,41 @@ export function quotaMeterFor(
     },
   }
 }
+
+/** Today's usage as the settings card shows it (read only, no write path). */
+export interface QuotaUsage {
+  /** Calls counted today (UTC day), rates and other. */
+  used: number
+  per_day: number
+  /** When calls may resume (ISO), while DHL said the quota is spent or the rates share is used. */
+  exhausted_until: string | null
+  /** Rates (quotes) are paused for the day: the rates share is used up. */
+  rates_paused: boolean
+}
+
+/**
+ * The stored counter for today, never an estimate (charter: "the number shown is the stored
+ * counter"). `exhausted_until` is DHL's own stop while it holds, else the next UTC midnight once
+ * the day's calls reach the allowance.
+ */
+export async function readQuotaUsage(
+  ctx: CarrierCtx,
+  backendId: BackendId,
+  perDay: number,
+  nowMs: number = Date.now(),
+): Promise<QuotaUsage> {
+  const rows = ctx.db
+    ? await ctx.db.findMany(TABLE, { where: { backend: backendId, day: utcDay(nowMs) }, limit: 1 })
+    : []
+  const row = readRow(rows[0])
+  const used = (row?.calls_rates ?? 0) + (row?.calls_other ?? 0)
+  const stopped =
+    row?.exhausted_until && Date.parse(row.exhausted_until) > nowMs ? row.exhausted_until : null
+  const ratesPaused = stopped != null || used >= RATES_SHARE * perDay
+  return {
+    used,
+    per_day: perDay,
+    exhausted_until: stopped ?? (used >= perDay || ratesPaused ? nextUtcMidnight(nowMs) : null),
+    rates_paused: ratesPaused,
+  }
+}

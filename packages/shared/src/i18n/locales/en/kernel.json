@@ -408,6 +408,9 @@
     "boxtal": {
       "connection": "Boxtal account",
       "connectionHelp": "The v1 and v3 API key pairs and the environment (sandbox or production).",
+      "carriers": "Carriers",
+      "carriersHelp": "The carrier accounts labels are bought on: Boxtal, and DHL Express on your own DHL account.",
+      "dhlDisconnectBody": "Disconnecting pauses tracking of your DHL shipments. Nothing is deleted.",
       "sender": "Ship-from address",
       "senderHelp": "Printed on every label and used as the carrier's return address. Boxtal refuses a shipment whose sender has no email address.",
       "senderName": "Company or name",
@@ -5209,7 +5212,8 @@
       "google-config": "Google Ads API settings"
     },
     "boxtal": {
-      "boxtal": "Boxtal account"
+      "boxtal": "Boxtal account",
+      "dhl_express": "DHL Express account"
     },
     "kpi": {
       "kpi-service": "KPI service"

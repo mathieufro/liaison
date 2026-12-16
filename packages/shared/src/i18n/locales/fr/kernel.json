@@ -408,6 +408,9 @@
     "boxtal": {
       "connection": "Compte Boxtal",
       "connectionHelp": "Les paires de clés d'API v1 et v3 et l'environnement (sandbox ou production).",
+      "carriers": "Transporteurs",
+      "carriersHelp": "Les comptes transporteurs sur lesquels les étiquettes sont achetées : Boxtal, et DHL Express sur votre propre compte DHL.",
+      "dhlDisconnectBody": "La déconnexion met en pause le suivi de vos envois DHL. Rien n'est supprimé.",
       "sender": "Adresse d'expédition",
       "senderHelp": "Imprimée sur chaque étiquette et utilisée comme adresse de retour par le transporteur. Boxtal refuse un envoi dont l'expéditeur n'a pas d'adresse mail.",
       "senderName": "Société ou nom",
@@ -5206,7 +5209,8 @@
       "google-config": "Paramètres de l'API Google Ads"
     },
     "boxtal": {
-      "boxtal": "Compte Boxtal"
+      "boxtal": "Compte Boxtal",
+      "dhl_express": "Compte DHL Express"
     },
     "kpi": {
       "kpi-service": "Service KPI"

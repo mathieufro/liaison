@@ -235,6 +235,10 @@ const READ_ONLY: Record<string, string[]> = {
     // The DHL Express settings and the carrier policy (app config only).
     "settings_dhl_get",
     "settings_carrier_policy_get",
+    // The DHL connection card: its status (app config, the quota counter, shipment rows) and the
+    // check before storage (one DHL rate request; it stores nothing, the kernel stores the key).
+    "dhl_connection_status",
+    "dhl_connection_check",
     // The settings page's own reads of the settings above.
     "settings_sender_form_get",
     "settings_form_get",
