@@ -194,6 +194,9 @@ function confirmed(awb: string) {
   }
 }
 
+/** The connection read, for neutral code (which never imports the DHL client itself). */
+export { readDhlConnection }
+
 export const dhlBackend: CarrierBackend = {
   id: "dhl_express",
   sellerLabel: "DHL Express",

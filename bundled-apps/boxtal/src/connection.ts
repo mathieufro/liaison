@@ -26,8 +26,7 @@
 import { ToolError } from "@liaison/app-sdk"
 import { assembleAddress } from "./address"
 import { boxtalBackend } from "./backends/boxtal/index"
-import { readDhlConnection } from "./backends/dhl/client"
-import { dhlBackend } from "./backends/dhl/index"
+import { dhlBackend, readDhlConnection } from "./backends/dhl/index"
 import { readQuotaUsage } from "./backends/dhl/quota-meter"
 import { readDhlQuotaPerDay } from "./backends/dhl/settings"
 import type {
