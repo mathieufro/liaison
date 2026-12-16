@@ -37,6 +37,7 @@ import { cotationErrorCode, summarizeBoxtalError } from "./backends/boxtal/error
 import { backendById, backendOf, backendOfOffer, backendsFor } from "./backends/index"
 import { carrierOrderIdOf } from "./backends/rows"
 import type {
+  CarrierAddress,
   CarrierBackend,
   CreatedLabel,
   CreateOutcome,
@@ -45,6 +46,7 @@ import type {
   QuoteParty,
   QuoteRequest,
   ShippingDocument,
+  ShippingDocumentFormat,
 } from "./backends/types"
 import { filterOffersByAllowlist, filterOffersByPickupPoint } from "./carriers"
 import { countryIsoFromName, namesCountry } from "./country-names"
@@ -2525,6 +2527,77 @@ async function loadOrderName(ctx: ShipmentCtx, documentRef: string): Promise<str
   }
 }
 
+/**
+ * The create request for a draft, its two parties and the chosen offer (pure). Outbound ships
+ * us→customer (from = org, to = counterparty); a return ships customer→us.
+ */
+export function createRequestOf(
+  draft: ShipmentDraft,
+  parties: { org: CarrierAddress; counterparty: CarrierAddress },
+  input: Pick<CreateShipmentInput, "is_return">,
+  extras: {
+    offerCode: string
+    externalId: string
+    labelFormat: ShippingDocumentFormat
+    collectionDate?: string
+  },
+): CreateRequest {
+  const orgAddress = parties.org
+  const counterpartyAddress = parties.counterparty
+  // The declared customs reason: is_return is the PHYSICAL direction of the parcel (customer -> us)
+  // and always wins over the row's prep-grid category — a return ships back regardless of what
+  // category the operator left set on the row (e.g. an operator who forgot to flip the category to
+  // "return" before staging a reverse shipment must not have it declared SALE/GIFT/REPAIR at
+  // customs). When is_return is false, the row's category (repair/gift/return/sale) decides the
+  // basis via customs_basis, defaulting to SALE for an untouched row.
+  const reason: CustomsBasis = input.is_return
+    ? "RETURN"
+    : draft.category !== "sale"
+      ? draft.customs_basis
+      : "SALE"
+  const expectedTakingOverDate = extras.collectionDate
+  const declaredCurrency = draft.customsArticles[0]?.unitValue.currency ?? "EUR"
+  return {
+    offer_code: extras.offerCode,
+    from: input.is_return ? counterpartyAddress : orgAddress,
+    to: input.is_return ? orgAddress : counterpartyAddress,
+    parcels: draft.parcels.map((p) => ({
+      weight: p.weight,
+      length: p.length,
+      width: p.width,
+      height: p.height,
+    })),
+    declared: {
+      total: draft.customsArticles.reduce((s, a) => s + a.quantity * a.unitValue.value, 0),
+      currency: declaredCurrency,
+    },
+    // Only attach customs when the route requires it AND there are articles.
+    customs: {
+      attach: draft.customs_required && draft.customsArticles.length > 0,
+      reason,
+      articles: draft.customsArticles.map((a) => ({
+        description: a.description,
+        quantity: a.quantity,
+        unitWeight: a.unitWeight ?? 0,
+        unitValue: a.unitValue,
+        originCountry: a.originCountry ?? "",
+        tariffNumber: a.tariffNumber ?? undefined,
+      })),
+    },
+    content_code: draft.content_code ?? null,
+    // The ORDER reference, not the invoice UUID. Boxtal echoes `externalId` back
+    // as `external_id` on search/track, and every read tool documents it as "the
+    // order this shipment is for" -- so pointing it at the invoicing document id
+    // meant the one field built to carry the order number carried something no
+    // operator, carrier dispute or support ticket ever quotes (ticket-10202).
+    // Falls back to the document_ref when the invoice has no linked order, which
+    // keeps a stable, resolvable reference rather than an empty field.
+    external_id: extras.externalId,
+    label_format: extras.labelFormat,
+    ...(expectedTakingOverDate ? { collection_date: expectedTakingOverDate } : {}),
+  }
+}
+
 export async function createShipment(
   ctx: ShipmentCtx,
   rawInput: CreateShipmentInput,
@@ -2846,6 +2919,30 @@ export async function createShipment(
   if (!offerBackend.ok) return { error: offerBackend.error }
   const backend = offerBackend.value
 
+  // Outbound ships us→customer (from=org sender, to=counterparty). A return ships
+  // customer→us, so swap: from=counterparty, to=org sender. `recipient` here is
+  // always the counterparty (customer); `sender` is always the org ship-from.
+  const counterpartyAddress = assembleAddress(recipient)
+  // Explicit override wins; otherwise the offer's proposed collection date.
+  const createRequest: CreateRequest = createRequestOf(
+    draft,
+    { org: assembleAddress(sender), counterparty: counterpartyAddress },
+    input,
+    {
+      offerCode,
+      externalId: resolvedExternalId ?? draft.document_ref,
+      labelFormat: labelFormat ?? "PDF_A4",
+      collectionDate: explicitCollectionDate ?? quotedCollectionDate,
+    },
+  )
+
+  // A backend that can refuse a create before anything is reserved does so here: nothing is
+  // written and nothing is sent (Boxtal has no preflight, so its path gains no call).
+  if (backend.preflight) {
+    const refused = await backend.preflight(ctx, createRequest)
+    if (!refused.ok) return { error: { code: refused.error.code, message: refused.error.message } }
+  }
+
   // 1. Reserve the document_ref slot BEFORE any outbound POST.
   const reserve = await reserveCreate(ctx, {
     document_ref: draft.document_ref,
@@ -2865,65 +2962,6 @@ export async function createShipment(
     return {
       error: { code: "duplicate", message: "A shipment is already in flight for this invoice." },
     }
-  }
-
-  // Outbound ships us→customer (from=org sender, to=counterparty). A return ships
-  // customer→us, so swap: from=counterparty, to=org sender. `recipient` here is
-  // always the counterparty (customer); `sender` is always the org ship-from.
-  const orgAddress = assembleAddress(sender)
-  const counterpartyAddress = assembleAddress(recipient)
-  // The declared customs reason: is_return is the PHYSICAL direction of the parcel (customer -> us)
-  // and always wins over the row's prep-grid category — a return ships back regardless of what
-  // category the operator left set on the row (e.g. an operator who forgot to flip the category to
-  // "return" before staging a reverse shipment must not have it declared SALE/GIFT/REPAIR at
-  // customs). When is_return is false, the row's category (repair/gift/return/sale) decides the
-  // basis via customs_basis, defaulting to SALE for an untouched row.
-  const reason: CustomsBasis = input.is_return
-    ? "RETURN"
-    : draft.category !== "sale"
-      ? draft.customs_basis
-      : "SALE"
-  // Explicit override wins; otherwise use Boxtal's proposed date for the offer.
-  const expectedTakingOverDate = explicitCollectionDate ?? quotedCollectionDate
-  const declaredCurrency = draft.customsArticles[0]?.unitValue.currency ?? "EUR"
-  const createRequest: CreateRequest = {
-    offer_code: offerCode,
-    from: input.is_return ? counterpartyAddress : orgAddress,
-    to: input.is_return ? orgAddress : counterpartyAddress,
-    parcels: draft.parcels.map((p) => ({
-      weight: p.weight,
-      length: p.length,
-      width: p.width,
-      height: p.height,
-    })),
-    declared: {
-      total: draft.customsArticles.reduce((s, a) => s + a.quantity * a.unitValue.value, 0),
-      currency: declaredCurrency,
-    },
-    // Only attach customs when the route requires it AND there are articles.
-    customs: {
-      attach: draft.customs_required && draft.customsArticles.length > 0,
-      reason,
-      articles: draft.customsArticles.map((a) => ({
-        description: a.description,
-        quantity: a.quantity,
-        unitWeight: a.unitWeight ?? 0,
-        unitValue: a.unitValue,
-        originCountry: a.originCountry ?? "",
-        tariffNumber: a.tariffNumber ?? undefined,
-      })),
-    },
-    content_code: draft.content_code ?? null,
-    // The ORDER reference, not the invoice UUID. Boxtal echoes `externalId` back
-    // as `external_id` on search/track, and every read tool documents it as "the
-    // order this shipment is for" -- so pointing it at the invoicing document id
-    // meant the one field built to carry the order number carried something no
-    // operator, carrier dispute or support ticket ever quotes (ticket-10202).
-    // Falls back to the document_ref when the invoice has no linked order, which
-    // keeps a stable, resolvable reference rather than an empty field.
-    external_id: resolvedExternalId ?? draft.document_ref,
-    label_format: labelFormat ?? "PDF_A4",
-    ...(expectedTakingOverDate ? { collection_date: expectedTakingOverDate } : {}),
   }
 
   let order: CreateOutcome
@@ -3532,9 +3570,48 @@ export async function createShipmentPreflight(
           },
         }
       }
+      // A backend that refuses a create before any call refuses it at stage time too, so no
+      // approval is parked for a buy that cannot run. Boxtal has none: its path reads nothing more.
+      const chosen = quoted.offers.find((o) => o.offer_code === input.offer_code)
+      const chosenBackend = chosen ? backendOfOffer(chosen) : null
+      if (chosenBackend?.ok && chosenBackend.value.preflight) {
+        const refused = await stageBackendPreflight(ctx, draft, input, chosenBackend.value)
+        if (refused) return { error: refused }
+      }
     }
   }
   return { ok: true }
+}
+
+/** The backend's own create preflight on the request execution would build (stage time). */
+async function stageBackendPreflight(
+  ctx: ShipmentCtx,
+  draft: ShipmentDraft,
+  input: CreateShipmentInput,
+  backend: CarrierBackend,
+): Promise<{ code: string; message: string } | null> {
+  if (!backend.preflight) return null
+  const sender = await loadSenderParty(ctx)
+  // No sender yet: execution refuses with its own message (sender_address_required).
+  if (!sender || validateParty(sender).length > 0) return null
+  const recipient = buildRecipientParty(draft, input)
+  if (!recipient.email || recipient.email.trim() === "") {
+    recipient.email =
+      (await loadContactEmail(ctx, draft.recipient_contact_id)) ?? sender.email ?? null
+  }
+  const labelFormat = input.label_format ?? (await loadLabelFormat(ctx))
+  const request = createRequestOf(
+    draft,
+    { org: assembleAddress(sender), counterparty: assembleAddress(recipient) },
+    input,
+    {
+      offerCode: input.offer_code ?? "",
+      externalId: input.external_id?.trim() || draft.document_ref,
+      labelFormat,
+    },
+  )
+  const refused = await backend.preflight(ctx, request)
+  return refused.ok ? null : { code: refused.error.code, message: refused.error.message }
 }
 
 /**

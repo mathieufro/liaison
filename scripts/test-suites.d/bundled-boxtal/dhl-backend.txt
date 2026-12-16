@@ -14,3 +14,7 @@ src/backends/dhl/quota-meter.test.ts
 src/backends/dhl/time.test.ts
 # DHL rates as neutral offers (pre-tax, account price), the connect check on one or two lanes (pure).
 src/backends/dhl/rates.test.ts
+# DHL party mapping (company fallback) and the create preflight field limits (pure).
+src/backends/dhl/preflight.test.ts
+# The DHL preflight through create_shipment and its stage-time twin: refused before anything is written or sent (pure).
+src/backends/dhl-preflight-flow.test.ts

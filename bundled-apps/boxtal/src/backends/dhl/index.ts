@@ -16,6 +16,7 @@ import type {
 import { createDhlClient, type DhlClient, type DhlConnection, readDhlConnection } from "./client"
 import { classifyDhlError } from "./errors"
 import { DhlNoAccountPriceError } from "./local-errors"
+import { dhlPreflight } from "./preflight"
 import { quotaMeterFor } from "./quota-meter"
 import { dhlRates } from "./rates"
 import { readDhlQuotaPerDay } from "./settings"
@@ -200,4 +201,6 @@ export const dhlBackend: CarrierBackend = {
   carrierFamilyOf: () => "dhl",
   labelFormats: () => ["A4", "10x15"],
   validateConnection,
+  // Async (A34) so the backend can read its own settings for setting-driven checks.
+  preflight: async (_ctx, req) => dhlPreflight(req),
 }
