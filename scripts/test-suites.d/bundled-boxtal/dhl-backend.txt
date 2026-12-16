@@ -20,3 +20,7 @@ src/backends/dhl/preflight.test.ts
 src/backends/dhl-preflight-flow.test.ts
 # DHL create body (document set, label templates, per-reservation reference) and the 201 answer mapping (pure).
 src/backends/dhl/create.test.ts
+# create_shipment on a DHL offer: one POST, labels stored in the call, waybill fetched once, uncertain and refused paths (pure).
+src/backends/dhl-create-flow.test.ts
+# A31 durable label first: no failure after the purchase loses the label or buys again; the create budget (pure).
+src/backends/dhl-create-durability.test.ts

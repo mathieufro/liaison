@@ -35,7 +35,7 @@ import {
 } from "./address-check"
 import { cotationErrorCode, summarizeBoxtalError } from "./backends/boxtal/errors"
 import { backendById, backendOf, backendOfOffer, backendsFor } from "./backends/index"
-import { carrierOrderIdOf } from "./backends/rows"
+import { carrierOrderIdOf, carrierReferenceOf } from "./backends/rows"
 import type {
   CarrierAddress,
   CarrierBackend,
@@ -69,7 +69,21 @@ import { generateOrderDocuments } from "./customs-documents"
 import { summarizeProducts } from "./draft-cache"
 import { clearDraftOverride, loadDraftOverride, saveDraftOverride } from "./draft-store"
 import { DECLARED_CURRENCY, deriveShopifyOrderRate, type FxConversion } from "./fx"
-import { finalizeCreated, isLiveShipment, markUncertain, reserveCreate } from "./link-store"
+import {
+  type CarrierDetails,
+  carrierDetailsOf,
+  dropStash,
+  finalizeCreated,
+  isLiveShipment,
+  markUncertain,
+  mergeCarrierDetails,
+  readStash,
+  recordCreatedAwb,
+  recordStoredFiles,
+  reserveCreate,
+  type StashedDocument,
+  stashCreatedDocuments,
+} from "./link-store"
 import { currencyExponent, grossOfExcludedTax } from "./money"
 import {
   type ShopifyOrderShippabilitySource,
@@ -733,7 +747,10 @@ export async function shipmentDraftCreate(
     const doc = input.lines
       ? applyLineSubset(input.preloaded_document, input.lines)
       : input.preloaded_document
-    return buildDraftFromDoc(ctx, doc, input.lines ? input.preloaded_document : undefined, build)
+    return rememberSource(
+      await buildDraftFromDoc(ctx, doc, input.lines ? input.preloaded_document : undefined, build),
+      doc,
+    )
   }
   const looksLikeUuid = UUID_RE.test(input.document_ref)
   // TRY documents_get with the ref as-is first (the common, fast path: a UUID resolves directly). If that
@@ -807,12 +824,32 @@ export async function shipmentDraftCreate(
     )
   }
   const doc = env.result as InvoiceResult
-  return buildDraftFromDoc(
-    ctx,
-    input.lines ? applyLineSubset(doc, input.lines) : doc,
-    input.lines ? doc : undefined,
-    build,
+  return rememberSource(
+    await buildDraftFromDoc(
+      ctx,
+      input.lines ? applyLineSubset(doc, input.lines) : doc,
+      input.lines ? doc : undefined,
+      build,
+    ),
+    doc,
   )
+}
+
+/**
+ * Where each built draft's order came from, kept beside the draft (never on it): the create path
+ * tells a carrier that wants to know (DHL's webstore header) without a new read and without a
+ * byte added to any tool output that returns the draft.
+ */
+const draftSourcePlatform = new WeakMap<ShipmentDraft, "shopify">()
+
+function rememberSource(draft: ShipmentDraft, doc: InvoiceResult): ShipmentDraft {
+  if (doc.shopify_order_id) draftSourcePlatform.set(draft, "shopify")
+  return draft
+}
+
+/** The platform the draft's order came from, when known. */
+export function sourcePlatformOf(draft: ShipmentDraft): "shopify" | null {
+  return draftSourcePlatform.get(draft) ?? null
 }
 
 /**
@@ -2212,6 +2249,27 @@ export async function importLabelDocument(
       },
     }
   }
+  // A label that came back with the create is stored then (or held in the stash until it is):
+  // it is never fetched again from the carrier (A8).
+  const rowBackend = backendOf(row)
+  if (rowBackend.ok && !rowBackend.value.capabilities.asyncLabel) {
+    const stored = await storedLabelOf(ctx, row, rowBackend.value)
+    if ("error" in stored) return { error: stored.error }
+    const ids = stored.ids
+    if (opts.mergeParcels === false || ids.length === 1)
+      return { label_file_id: ids[0], label_file_ids: ids }
+    const mergedIds = await mergeParcelLabels(ctx, ids, boxtalOrderId)
+    if ("error" in mergedIds) {
+      return {
+        label_file_ids: ids,
+        error: {
+          code: "label_merge_failed",
+          message: `The ${ids.length} parcel labels could not be combined into one PDF (${mergedIds.error}). Retry in a minute.`,
+        },
+      }
+    }
+    return { label_file_id: mergedIds.file_id, label_file_ids: ids }
+  }
   if (!ctx.files_importFromUrl) {
     return {
       error: {
@@ -2602,6 +2660,8 @@ export async function createShipment(
   ctx: ShipmentCtx,
   rawInput: CreateShipmentInput,
 ): Promise<CreateResult> {
+  // The tool's own clock: a synchronous-label buy checks the time left before its POST (A31).
+  const startedAtMs = createClock()
   // Alias-tolerant address intake (zip/address1/countryCode dialects) — see
   // normalizeRecipientAddress.
   const input: CreateShipmentInput = {
@@ -2957,11 +3017,40 @@ export async function createShipment(
     return_reason: input.is_return ? (input.return_reason ?? null) : null,
     created_by: input.is_return ? (input.created_by ?? "agent") : null,
     line_quantities: batchLineQuantities,
+    // Another backend's row names its backend and its unique carrier reference from the start,
+    // so an uncertain create is probed through that backend by that reference (A33).
+    carrier_backend: backend.id,
+    carrier_reference_of: (rowId) =>
+      carrierReferenceOf(resolvedExternalId ?? draft.document_ref, rowId),
   })
   if (!reserve.ok) {
     return {
       error: { code: "duplicate", message: "A shipment is already in flight for this invoice." },
     }
+  }
+
+  // A backend whose label comes back with the create buys only when the POST and the durable
+  // steps after it still fit in this call's budget (A31): else nothing is sent.
+  const synchronous = !backend.capabilities.asyncLabel
+  if (synchronous) {
+    const grant = syncCreateGrantMs(startedAtMs, createClock())
+    if (grant === null) {
+      await releaseReservation(ctx, reserve.id)
+      return {
+        error: {
+          code: "create_budget_low",
+          message: `${backend.sellerLabel}: not enough time left in this call to buy the label safely; nothing was sent. Run it again.`,
+        },
+      }
+    }
+    createRequest.deadline_ms = grant
+    createRequest.carrier_reference = carrierReferenceOf(
+      resolvedExternalId ?? draft.document_ref,
+      reserve.id,
+    )
+    createRequest.is_return = input.is_return === true
+    createRequest.source_platform = sourcePlatformOf(draft)
+    if (selectedOffer) createRequest.offer = selectedOffer
   }
 
   let order: CreateOutcome
@@ -2988,6 +3077,22 @@ export async function createShipment(
       }
     }
     return { error: { code: refusal.code, message: refusal.message } }
+  }
+
+  if (synchronous) {
+    return completeSynchronousCreate(ctx, {
+      backend,
+      order,
+      rowId: reserve.id,
+      draft,
+      input,
+      offerCode,
+      quotedCarrierName,
+      liveLabelCost,
+      counterpartyAddress,
+      createRequest,
+      batchLineQuantities,
+    })
   }
 
   // 2. Finalize + backfill the tracking number: Boxtal's own answer first (the order response,
@@ -3132,6 +3237,491 @@ export async function createShipment(
   }
 
   return result
+}
+
+// — synchronous-label create (A31: durable label first) —
+
+/** The manifest's create_shipment budget, and what the host keeps for itself. */
+export const CREATE_TOOL_BUDGET_MS = 60_000
+const HOST_MARGIN_MS = 3_000
+/** Kept for the durable steps after the POST (AWB, stash, file import). */
+const PERSIST_RESERVE_MS = 8_000
+/** The longest a create POST is granted, and the least it may be granted to start. */
+const SYNC_CREATE_MAX_MS = 30_000
+export const SYNC_CREATE_MIN_MS = 15_000
+
+let createClock: () => number = () => Date.now()
+
+/** Tests only: the clock create_shipment measures its own budget with. */
+export const CreateBudgetTestAccess = {
+  setClock(clock: () => number): void {
+    createClock = clock
+  },
+  reset(): void {
+    createClock = () => Date.now()
+  },
+}
+
+/** The time (ms) a synchronous create POST may take, or null when too little is left to start. */
+export function syncCreateGrantMs(startedAtMs: number, nowMs: number): number | null {
+  const remaining = CREATE_TOOL_BUDGET_MS - (nowMs - startedAtMs) - HOST_MARGIN_MS
+  const grant = Math.min(SYNC_CREATE_MAX_MS, remaining - PERSIST_RESERVE_MS)
+  return grant >= SYNC_CREATE_MIN_MS ? grant : null
+}
+
+/** Run a committed write, once more on a throw; false when both attempts threw. */
+async function durably(
+  ctx: ShipmentCtx,
+  what: string,
+  awb: string,
+  write: () => Promise<void>,
+): Promise<boolean> {
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      await write()
+      return true
+    } catch (err) {
+      ctx.logger?.warn?.(`create_shipment: ${what} failed`, {
+        carrier_order_id: awb,
+        attempt,
+        reason: err instanceof Error ? err.message : String(err),
+      })
+    }
+  }
+  return false
+}
+
+/** Import one document as a kernel file on the shipment row (one retry); null when it failed. */
+async function importDocumentFile(
+  ctx: ShipmentCtx,
+  doc: StashedDocument,
+  rowId: string,
+  awb: string,
+): Promise<string | null> {
+  const importAttachment = ctx.files_importAttachment
+  if (!importAttachment) return null
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const res: unknown = JSON.parse(
+        await importAttachment(
+          JSON.stringify({
+            targetApp: "boxtal",
+            targetEntityType: "shipment",
+            targetEntityId: rowId,
+            filename: doc.filename,
+            mimeType: doc.mimeType,
+            bytesBase64: doc.bytesBase64,
+          }),
+        ),
+      )
+      const id = typeof res === "object" && res !== null && "id" in res ? res.id : null
+      if (typeof id === "string" && id !== "") return id
+    } catch (err) {
+      ctx.logger?.warn?.("document import failed", {
+        carrier_order_id: awb,
+        file: doc.filename,
+        attempt,
+        reason: err instanceof Error ? err.message : String(err),
+      })
+    }
+  }
+  return null
+}
+
+/** The outcome of storing a create's documents as kernel files. */
+interface StoredDocuments {
+  /** Every label stored, in answer order; null when any label failed (never a partial set). */
+  labelIds: string[] | null
+  waybillIds: string[]
+  /** Every document stored. */
+  complete: boolean
+}
+
+async function importStashedDocuments(
+  ctx: ShipmentCtx,
+  docs: StashedDocument[],
+  rowId: string,
+  awb: string,
+): Promise<StoredDocuments> {
+  const labelIds: string[] = []
+  const waybillIds: string[] = []
+  let complete = true
+  for (const doc of docs) {
+    const id = await importDocumentFile(ctx, doc, rowId, awb)
+    if (id === null) {
+      complete = false
+      continue
+    }
+    if (doc.kind === "label") labelIds.push(id)
+    else waybillIds.push(id)
+  }
+  const labelCount = docs.filter((d) => d.kind === "label").length
+  return {
+    labelIds: labelIds.length === labelCount && labelCount > 0 ? labelIds : null,
+    waybillIds,
+    complete,
+  }
+}
+
+const LABEL_IMPORT_PENDING = "label stored, file import pending"
+
+/** Where an operator voids a bought label by hand. */
+function portalOf(backend: CarrierBackend): string {
+  return backend.id === "dhl_express" ? "MyDHL+" : `the ${backend.sellerLabel} portal`
+}
+
+function stashedDocumentsOf(order: CreateOutcome): StashedDocument[] {
+  return [
+    ...(order.label ?? []).map((l) => ({ kind: "label" as const, ...l })),
+    ...(order.documents ?? [])
+      .filter((d) => d.kind === "waybill")
+      .map((d) => ({
+        kind: "waybill" as const,
+        filename: d.filename,
+        mimeType: d.mimeType,
+        bytesBase64: d.bytesBase64,
+      })),
+  ]
+}
+
+/**
+ * After a synchronous-label backend bought the label: commit the AWB, commit the bytes, store
+ * them as files, and only then run the steps that may fail (A31). No step after the purchase
+ * releases the row or buys again; a total loss raises an attention item naming the AWB.
+ */
+async function completeSynchronousCreate(
+  ctx: ShipmentCtx,
+  c: {
+    backend: CarrierBackend
+    order: CreateOutcome
+    rowId: string
+    draft: ShipmentDraft
+    input: CreateShipmentInput
+    offerCode: string
+    quotedCarrierName: string | null
+    liveLabelCost: number | null
+    counterpartyAddress: CarrierAddress
+    createRequest: CreateRequest
+    batchLineQuantities: Array<{
+      line_id: string
+      external_id: string | null
+      quantity: number
+    }> | null
+  },
+): Promise<CreateResult> {
+  const { backend, order, rowId, draft, input } = c
+  const awb = order.carrier_order_id
+  const docs = stashedDocumentsOf(order)
+  const hasLabel = (order.label ?? []).length > 0
+  const details: CarrierDetails = {
+    piece_ids: order.piece_ids ?? [],
+    label_file_ids: [],
+    document_file_ids: {},
+    requested_documents: order.requested_documents ?? [],
+    warnings: order.warnings ?? [],
+    pickup_id: order.pickup?.dispatch_confirmation_number ?? null,
+    plt: order.paperless_trade ?? null,
+    reference: c.createRequest.carrier_reference ?? null,
+    planned_shipping_date: new Date(createClock()).toISOString().slice(0, 10),
+    charges: order.charges ?? null,
+    label_missing_reason: hasLabel
+      ? null
+      : `${backend.sellerLabel} returned no label: void and re-create`,
+  }
+  const awbFields = {
+    link_state: "created",
+    carrier_backend: backend.id,
+    carrier_order_id: awb,
+    tracking_number: order.tracking_number,
+    order_status: order.order_status,
+    tracking_status: order.tracking_status ?? null,
+  }
+
+  // 1. The AWB, committed at once.
+  const awbRecorded = await durably(ctx, "recording the carrier order", awb, () =>
+    recordCreatedAwb(ctx, rowId, {
+      carrier_backend: backend.id,
+      carrier_order_id: awb,
+      tracking_number: order.tracking_number,
+      order_status: order.order_status,
+      tracking_status: order.tracking_status ?? null,
+      carrier_details: details,
+    }),
+  )
+  // 2. The bytes, committed at once.
+  const stashed =
+    docs.length === 0
+      ? false
+      : await durably(ctx, "stashing the carrier documents", awb, () =>
+          stashCreatedDocuments(ctx, {
+            shipment_id: rowId,
+            backend: backend.id,
+            carrier_order_id: awb,
+            piece_ids: order.piece_ids ?? [],
+            documents: docs,
+          }),
+        )
+  // 3. Kernel files (from the stash's copy, which is the bytes in memory).
+  const stored = docs.length > 0 ? await importStashedDocuments(ctx, docs, rowId, awb) : null
+  let labelFileId: string | null = null
+  if (stored?.labelIds) {
+    details.label_file_ids = stored.labelIds
+    const merged = await mergeParcelLabels(ctx, stored.labelIds, awb)
+    if ("file_id" in merged) labelFileId = merged.file_id
+    else
+      ctx.logger?.warn?.("parcel labels not merged", {
+        carrier_order_id: awb,
+        parcels: stored.labelIds.length,
+        reason: merged.error,
+      })
+  }
+  if (stored && stored.waybillIds.length > 0)
+    details.document_file_ids = { waybill: stored.waybillIds }
+  // Neither the stash nor the files hold the label: the bytes are gone, the row says so.
+  const lost = hasLabel && !stored?.labelIds && !stashed
+  if (hasLabel && !stored?.labelIds) {
+    details.label_missing_reason = stashed
+      ? LABEL_IMPORT_PENDING
+      : `${backend.sellerLabel} label ${awb} bought but not stored: void it in ${portalOf(backend)} and re-create`
+  }
+  const storedWrite = await durably(ctx, "recording the stored files", awb, () =>
+    recordStoredFiles(ctx, rowId, {
+      // What step 1 could not commit rides along with the file ids.
+      ...(awbRecorded ? {} : awbFields),
+      carrier_details: { ...details },
+      ...(stored?.labelIds
+        ? { documents: [{ type: "LABEL", format: c.createRequest.label_format }] }
+        : {}),
+    }),
+  )
+  if (stashed && stored?.complete && storedWrite) {
+    try {
+      const stash = await readStash(ctx, rowId)
+      if (stash) await dropStash(ctx, stash.id)
+    } catch (err) {
+      ctx.logger?.warn?.("create_shipment: stash not dropped", {
+        carrier_order_id: awb,
+        err: String(err),
+      })
+    }
+  }
+  if (lost) {
+    try {
+      await ctx.emit?.({
+        entity: "shipment",
+        action: "label_lost",
+        entityId: rowId,
+        data: {
+          awb,
+          carrier: backend.sellerLabel,
+          carrier_portal: portalOf(backend),
+          resolved: false,
+        },
+      })
+    } catch (err) {
+      ctx.logger?.error?.("create_shipment: label lost and not reported", {
+        carrier_order_id: awb,
+        err: String(err),
+      })
+    }
+  }
+
+  // 4. Best effort, each on its own: the label is bought and its bytes are safe.
+  const bestEffort = async (what: string, step: () => Promise<unknown>) => {
+    try {
+      await step()
+    } catch (err) {
+      ctx.logger?.warn?.(`create_shipment: ${what} failed`, {
+        carrier_order_id: awb,
+        reason: err instanceof Error ? err.message : String(err),
+      })
+    }
+  }
+  await bestEffort("queue facts", async () =>
+    finalizeCreated(ctx, rowId, {
+      already_recorded: true,
+      label_cost_ttc: order.charges?.value ?? c.liveLabelCost,
+      queue_facts: {
+        ...buildQueueFacts(
+          { ...draft, products: summarizeProducts(draft) },
+          await loadOrderFacts(ctx, draft.document_ref),
+          {
+            kind: input.is_return ? "return" : "outbound",
+            carrierFamily: backend.carrierFamilyOf({
+              offer_code: c.offerCode,
+              carrier_name: c.quotedCarrierName,
+            }),
+          },
+        ),
+        print: buildPrintSnapshot(draft, {
+          offerCode: c.offerCode,
+          carrierName: c.quotedCarrierName,
+          backend: backend.id,
+          customer: c.counterpartyAddress,
+        }),
+        to_postcode: c.createRequest.to.location.postalCode || null,
+        to_country: c.createRequest.to.location.countryIsoCode || null,
+      },
+    }),
+  )
+  await bestEffort("draft override", () => clearDraftOverride(ctx, draft.document_ref))
+  if (!input.is_return) {
+    await bestEffort("order documents", () => generateOrderDocuments(ctx, [draft.document_ref]))
+  }
+  let batchProformaId: string | null = null
+  let issue: Exclude<BatchProformaOutcome, { status: "completed" }> | null = null
+  if (c.batchLineQuantities && draft.customs_required && draft.batch_lines) {
+    let outcome: BatchProformaOutcome | null = null
+    try {
+      outcome = await issueBatchProforma(ctx, draft, String(rowId))
+    } catch (err) {
+      ctx.logger?.warn?.("create_shipment: batch proforma failed", {
+        carrier_order_id: awb,
+        reason: err instanceof Error ? err.message : String(err),
+      })
+    }
+    if (outcome?.status === "completed") batchProformaId = outcome.document_id
+    else if (outcome) issue = outcome
+  }
+  return {
+    boxtal_order_id: awb,
+    order_status: order.order_status,
+    tracking_number: order.tracking_number,
+    label_file_id: labelFileId,
+    ...(c.batchLineQuantities ? { partial_batch: true, batch_proforma_id: batchProformaId } : {}),
+    ...(issue
+      ? {
+          batch_proforma_error:
+            issue.status === "pending_approval"
+              ? {
+                  code: "pending_approval",
+                  message: `The batch proforma is waiting for approval (${issue.approval_id}).`,
+                }
+              : { code: issue.code, message: issue.message },
+        }
+      : {}),
+  }
+}
+
+/** The stored label of a synchronous-label row: its files, else its stash imported now. */
+async function storedLabelOf(
+  ctx: ShipmentCtx,
+  row: Record<string, unknown>,
+  backend: CarrierBackend,
+): Promise<{ ids: string[] } | { error: { code: string; message: string } }> {
+  const details = carrierDetailsOf(row)
+  if (details.label_file_ids && details.label_file_ids.length > 0)
+    return { ids: details.label_file_ids }
+  const rowId = String(row.id)
+  const awb = carrierOrderIdOf(row) ?? ""
+  const stash = await readStash(ctx, rowId)
+  if (stash) {
+    const stored = await importStashedDocuments(
+      ctx,
+      stash.documents,
+      rowId,
+      stash.carrier_order_id || awb,
+    )
+    if (stored.labelIds) {
+      const patch: CarrierDetails = {
+        label_file_ids: stored.labelIds,
+        ...(stored.waybillIds.length > 0
+          ? { document_file_ids: { waybill: stored.waybillIds } }
+          : {}),
+        label_missing_reason: null,
+      }
+      await recordStoredFiles(ctx, rowId, {
+        carrier_details: mergeCarrierDetails(row, patch),
+        documents: [{ type: "LABEL", format: "PDF_A4" }],
+      })
+      if (stored.complete) await dropStash(ctx, stash.id)
+      return { ids: stored.labelIds }
+    }
+  }
+  return {
+    error: {
+      code: "label_not_retrievable",
+      message:
+        details.label_missing_reason ??
+        `${backend.sellerLabel} keeps no copy of this label to fetch again: void the shipment and re-create it.`,
+    },
+  }
+}
+
+/**
+ * The optional documents a synchronous create asked for but did not get (the waybill copy),
+ * fetched once after the create, never inside it (A31). Best effort; never throws.
+ */
+export async function ensureRequestedDocuments(
+  ctx: ShipmentCtx,
+  staleRow: {
+    id: string | number
+    carrier_backend?: unknown
+    carrier_order_id?: unknown
+    boxtal_order_id?: unknown
+    carrier_details?: unknown
+  },
+): Promise<void> {
+  const backend = backendOf(staleRow)
+  if (!backend.ok || backend.value.capabilities.asyncLabel) return
+  // The caller's copy predates the label job (which may just have drained the stash): merge
+  // into the details as they are now, never over them.
+  const current = await ctx.db.findOne("shipment", String(staleRow.id))
+  const row =
+    typeof current === "object" && current !== null && "carrier_details" in current
+      ? { ...staleRow, carrier_details: current.carrier_details }
+      : staleRow
+  const fetchMissing = backend.value.fetchMissingDocuments
+  const details = carrierDetailsOf(row)
+  const wanted: Array<"waybill"> = details.requested_documents ?? []
+  const have = details.document_file_ids?.waybill ?? []
+  // A label-less create is voided and re-created: its waybill is never worth a call (a label
+  // only waiting for its file import is not label-less).
+  const labelLess =
+    details.label_missing_reason != null && details.label_missing_reason !== LABEL_IMPORT_PENDING
+  if (
+    !fetchMissing ||
+    wanted.length === 0 ||
+    have.length > 0 ||
+    details.missing_documents_fetched ||
+    labelLess
+  )
+    return
+  const awb = carrierOrderIdOf(row)
+  if (!awb) return
+  const rowId = String(row.id)
+  const month = (details.planned_shipping_date ?? new Date(createClock()).toISOString()).slice(0, 7)
+  try {
+    const docs = await fetchMissing.call(backend.value, ctx, { id: awb }, wanted, month)
+    const ids: string[] = []
+    for (const d of docs) {
+      const id = await importDocumentFile(
+        ctx,
+        { kind: "waybill", filename: d.filename, mimeType: d.mimeType, bytesBase64: d.bytesBase64 },
+        rowId,
+        awb,
+      )
+      if (id) ids.push(id)
+    }
+    await recordStoredFiles(ctx, rowId, {
+      carrier_details: mergeCarrierDetails(row, {
+        missing_documents_fetched: true,
+        ...(ids.length > 0 ? { document_file_ids: { waybill: ids } } : {}),
+      }),
+    })
+  } catch (err) {
+    ctx.logger?.warn?.("requested documents not fetched", {
+      carrier_order_id: awb,
+      reason: err instanceof Error ? err.message : String(err),
+    })
+    try {
+      await recordStoredFiles(ctx, rowId, {
+        carrier_details: mergeCarrierDetails(row, { missing_documents_fetched: true }),
+      })
+    } catch {
+      // Asked once more on the next print at worst.
+    }
+  }
 }
 
 /**

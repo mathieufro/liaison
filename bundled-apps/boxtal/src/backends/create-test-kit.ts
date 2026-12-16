@@ -113,32 +113,37 @@ export function boxtalFetch(post: PostAnswer[]): { fetch: HostFetch; calls: Call
 export function makeCtx(opts?: {
   fetch?: HostFetch
   seedPrepQuote?: boolean
+  /** UUID-shaped row ids (print_pack and import_label_document look a row id up as a UUID). */
+  uuidIds?: boolean
   /** Extra host bridges (label import, approval bookkeeping) for this ctx. */
   extra?: Partial<BoxtalToolCtx>
 }): {
   ctx: BoxtalToolCtx
   db: MockDb
 } {
-  const db = createMockDb({
-    seed: {
-      shipping_profile: [
-        {
-          id: "p1",
-          product_source: "shopify",
-          product_id: "V1",
-          unit_weight: 0.5,
-          solo_length: 30,
-          solo_width: 20,
-          solo_height: 10,
-          content_category: "content:v1:10120",
-        },
-      ],
-      app_config: [{ id: "cfg-sender", key: "sender_address", value: SENDER_PARTY }],
-      ...(opts?.seedPrepQuote
-        ? { prep_quote: [{ id: "pq-1", document_ref: "doc-1", offers: [], quote_error: null }] }
-        : {}),
+  const db = createMockDb(
+    {
+      seed: {
+        shipping_profile: [
+          {
+            id: "p1",
+            product_source: "shopify",
+            product_id: "V1",
+            unit_weight: 0.5,
+            solo_length: 30,
+            solo_width: 20,
+            solo_height: 10,
+            content_category: "content:v1:10120",
+          },
+        ],
+        app_config: [{ id: "cfg-sender", key: "sender_address", value: SENDER_PARTY }],
+        ...(opts?.seedPrepQuote
+          ? { prep_quote: [{ id: "pq-1", document_ref: "doc-1", offers: [], quote_error: null }] }
+          : {}),
+      },
     },
-  })
+    { uuidIds: opts?.uuidIds },
+  )
   const ctx: BoxtalToolCtx = {
     orgId: "org-1",
     db,

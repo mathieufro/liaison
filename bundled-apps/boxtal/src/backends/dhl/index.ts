@@ -15,6 +15,7 @@ import type {
 } from "../types"
 import { createDhlClient, type DhlClient, type DhlConnection, readDhlConnection } from "./client"
 import { dhlCreate } from "./create"
+import { dhlFetchDocuments } from "./documents"
 import { classifyDhlError } from "./errors"
 import { DhlNoAccountPriceError } from "./local-errors"
 import { dhlPreflight } from "./preflight"
@@ -211,6 +212,14 @@ export const dhlBackend: CarrierBackend = {
   carrierFamilyOf: () => "dhl",
   labelFormats: () => ["A4", "10x15"],
   validateConnection,
+  async fetchMissingDocuments(ctx, ref, kinds, pickupYearAndMonth) {
+    const { client, connection } = await dhlSession(ctx)
+    return dhlFetchDocuments(client, ref.id, kinds, {
+      accountNumber: connection.accountNumber,
+      pickupYearAndMonth,
+      logger: ctx.logger,
+    })
+  },
   // Async (A34) so the backend can read its own settings for setting-driven checks.
   preflight: async (_ctx, req) => dhlPreflight(req),
 }

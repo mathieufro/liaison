@@ -19,7 +19,7 @@
 import type { BoxtalToolCtx } from "./ctx"
 import { EU_MEMBERS } from "./customs"
 import { generateOrderDocuments, orderDocumentsByRef } from "./customs-documents"
-import { importLabelDocument } from "./shipment"
+import { ensureRequestedDocuments, importLabelDocument } from "./shipment"
 import { findShipmentByRef } from "./shipment-lookup"
 
 type Ctx = BoxtalToolCtx
@@ -74,6 +74,9 @@ interface ShipmentRowView {
   boxtal_order_id?: string | null
   document_ref?: string | null
   tracking_number?: string | null
+  carrier_backend?: string | null
+  carrier_order_id?: string | null
+  carrier_details?: unknown
 }
 
 /** Resolve the two print jobs for one ready-to-ship shipment. Read-only apart
@@ -128,6 +131,12 @@ export async function printPack(ctx: Ctx, input: PrintPackInput): Promise<PrintP
       // short without a word. Say so; the operator retries.
       labelError = `The ${labelIds.length} parcel labels could not be combined into one PDF (${env.error?.message ?? "pdf pipeline unavailable"}). Retry in a minute.`
     }
+  }
+
+  // A synchronous-label row whose create asked for a document it did not return (the waybill
+  // copy): fetched once now, never inside the create. Boxtal rows read nothing here.
+  if (row.carrier_backend && row.carrier_backend !== "boxtal") {
+    await ensureRequestedDocuments(ctx, row)
   }
 
   // — Job 2: the invoice, with its route-driven copy count —

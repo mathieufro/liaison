@@ -814,10 +814,18 @@
       "kernel/connected_account:create": "onConnectionEstablished",
       "kernel/connected_account:disconnect": "onConnectionDisconnected"
     },
-    "emits": ["queue:labels_missing"]
+    "emits": ["queue:labels_missing", "shipment:label_lost"]
   },
   "attention": {
     "translations": [
+      {
+        "event": "shipment:label_lost",
+        "kind": "boxtal:label.lost",
+        "urgency": 80,
+        "summary": "The {{data.carrier}} label {{data.awb}} was bought but not stored: void it in {{data.carrier_portal}} and create the shipment again.",
+        "recipients": { "kind": "scope_holders", "scope": "boxtal:shipments:write" },
+        "resolveWhen": { "field": "resolved", "equals": true }
+      },
       {
         "event": "queue:labels_missing",
         "kind": "boxtal:label.missing",
@@ -1145,7 +1153,8 @@
         "orphan_settle_note": "string?",
         "carrier_backend": "string?",
         "carrier_order_id": "string?",
-        "carrier_shipment_ref": "string?"
+        "carrier_shipment_ref": "string?",
+        "carrier_details": "json?"
       },
       "constraints": {
         "unique": [
@@ -1165,6 +1174,31 @@
         ],
         [
           "document_ref"
+        ],
+        [
+          "carrier_order_id"
+        ]
+      ]
+    },
+    "carrier_document_stash": {
+      "rlsScope": "shipments",
+      "fields": {
+        "shipment_id": "string",
+        "backend": "string",
+        "carrier_order_id": "string",
+        "piece_ids": "json?",
+        "documents": "json"
+      },
+      "constraints": {
+        "unique": [
+          [
+            "shipment_id"
+          ]
+        ]
+      },
+      "indexes": [
+        [
+          "carrier_order_id"
         ]
       ]
     },

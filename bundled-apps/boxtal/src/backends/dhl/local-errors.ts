@@ -4,11 +4,13 @@
 // would refuse, too many parcels for one answer, or a rates answer with no account price.
 // Classified by `errors.ts` (validation, release).
 
+export type DhlFieldErrorCode = "dhl_field_invalid" | "dhl_too_many_pieces"
+
 /** A field breaks a DHL limit (named by party and field); nothing was sent. */
 export class DhlFieldError extends Error {
-  readonly code: "dhl_field_invalid" | "dhl_too_many_pieces"
+  readonly code: DhlFieldErrorCode
   readonly field: string
-  constructor(field: string, message: string, code: DhlFieldError["code"] = "dhl_field_invalid") {
+  constructor(field: string, message: string, code: DhlFieldErrorCode = "dhl_field_invalid") {
     super(message)
     this.name = "DhlFieldError"
     this.code = code
