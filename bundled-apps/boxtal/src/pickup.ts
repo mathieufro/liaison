@@ -56,6 +56,8 @@ interface PickupRow {
   /** Shipments unlinked from the row (appended, never rewritten). */
   released_ids: string[]
   created_at: string | null
+  /** When the row entered `cancelling` (a row left there by a killed run is settled, L4). */
+  cancelling_at: string | null
 }
 
 /** The shipments still on a pickup row. */
@@ -109,6 +111,7 @@ function rowOf(raw: unknown): PickupRow | null {
     shipment_ids: Array.isArray(r.shipment_ids) ? r.shipment_ids.map(String) : [],
     released_ids: Array.isArray(r.released_ids) ? r.released_ids.map(String) : [],
     created_at: str(r.created_at),
+    cancelling_at: str(r.cancelling_at),
   }
 }
 
@@ -177,8 +180,10 @@ async function leave(
   from: "requesting" | "requested",
   to: PickupStatus,
 ): Promise<boolean> {
+  const data =
+    to === "cancelling" ? { status: to, cancelling_at: new Date().toISOString() } : { status: to }
   try {
-    await ctx.db.batch({ ops: [{ ...liveGuard(row, from), data: { status: to } }] })
+    await ctx.db.batch({ ops: [{ ...liveGuard(row, from), data }] })
     return true
   } catch (err) {
     if (isPreconditionFailed(err)) return false
@@ -497,4 +502,58 @@ async function restoreRequested(ctx: PickupCtx, row: PickupRow): Promise<void> {
       `Two ${row.backend === "dhl_express" ? "DHL Express" : "carrier"} pickups may be booked for ${row.pickup_date}: check the carrier portal and cancel the extra one`,
     )
   }
+}
+
+/**
+ * `cancelling` rows left by a killed run (P3 final L4): a cancel holds the row for one carrier
+ * call, so a row still there after STALE_RESERVATION_MS was interrupted and whether the carrier
+ * cancelled the booking is unknown. Each is moved to `failed` (guarded on the state read) and
+ * reported: check the portal. At most `limit` per run; returns how many were settled.
+ */
+export async function settleInterruptedCancels(
+  ctx: PickupCtx,
+  nowMs: number,
+  limit = 20,
+): Promise<number> {
+  const rows = (await ctx.db.findMany(PICKUP_ENTITY, { where: { status: "cancelling" }, limit }))
+    .map(rowOf)
+    .filter((r): r is PickupRow => r !== null)
+  let settled = 0
+  for (const row of rows) {
+    const since = Date.parse(row.cancelling_at ?? row.created_at ?? "")
+    if (!Number.isFinite(since) || nowMs - since < STALE_RESERVATION_MS) continue
+    try {
+      await ctx.db.batch({
+        ops: [
+          {
+            updateMany: PICKUP_ENTITY,
+            where: {
+              backend: row.backend,
+              pickup_date: row.pickup_date,
+              status: "cancelling",
+              cancelling_at: row.cancelling_at,
+              dispatch_confirmation_number: row.dispatch_confirmation_number,
+            },
+            data: { status: "failed" },
+            expect: { minRows: 1 },
+          },
+        ],
+      })
+    } catch (err) {
+      if (isPreconditionFailed(err)) continue
+      throw err
+    }
+    const dhl = row.backend === "dhl_express"
+    const portal = dhl ? "MyDHL+" : "the carrier portal"
+    const booking = row.dispatch_confirmation_number
+      ? `pickup ${row.dispatch_confirmation_number}`
+      : "the pickup"
+    await report(
+      ctx,
+      row,
+      `A ${dhl ? "DHL Express" : "carrier"} pickup cancel for ${row.pickup_date} was interrupted: check in ${portal} whether ${booking} is still booked, and cancel it there if no parcel goes that day`,
+    )
+    settled++
+  }
+  return settled
 }

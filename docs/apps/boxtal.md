@@ -38,7 +38,7 @@ With both connected, quotes list Boxtal and DHL Express offers together, and the
 
 DHL Express sends no tracking events: the app asks DHL for the latest checkpoint of each shipment in transit every two hours. Disconnecting DHL Express calls nothing at DHL; its shipments stay listed and stop updating.
 
-Cancelling a DHL Express label does not call DHL (an unused DHL label is not billed): the shipment is marked cancelled in Liaison, and when it was the last parcel booked for that day's courier collection, the collection is cancelled at DHL. A shipment DHL already collected cannot be cancelled.
+Cancelling a DHL Express label does not call DHL (an unused DHL label is not billed): the shipment is marked cancelled in Liaison, and when it was the last parcel booked for that day's courier collection, the collection is cancelled at DHL. Once DHL holds the parcel (any tracking event after the label was created, such as a pickup, a failed delivery attempt or an exception), it cannot be cancelled here: contact DHL. A shipment whose label purchase was interrupted has no DHL label number yet and cannot be cancelled either: check MyDHL+, then settle it (adopt the label number DHL shows, or release it when none was bought).
 
 A return label from outside the ship-from country needs DHL Import Express on your account: ask DHL to enable it, then turn on `dhl_import_express_enabled` in the shipping settings. Until then such a return is refused before anything is bought. A return never books a courier collection.
 

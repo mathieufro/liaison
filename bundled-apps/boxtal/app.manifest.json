@@ -1249,7 +1249,8 @@
         },
         "shipment_ids": "json?",
         "released_ids": "json?",
-        "close_time": "string?"
+        "close_time": "string?",
+        "cancelling_at": "string?"
       },
       "constraints": {
         "unique": [

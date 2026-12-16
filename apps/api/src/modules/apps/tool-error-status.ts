@@ -144,6 +144,12 @@ export const APP_TOOL_ERROR_STATUS: Readonly<Record<string, number>> = {
   // The offer or its date is gone: quote again.
   offer_unavailable: 409,
   label_not_retrievable: 409,
+  // A cancel of a row whose create never finished (no label number recorded): it is settled
+  // with settle_orphan_create, never voided.
+  shipment_not_created: 409,
+  // Several carrier shipments carry an unfinished create's reference: never adopted, a person
+  // picks the right one in the carrier's portal.
+  carrier_reference_ambiguous: 409,
   // Too little of the tool's time budget left to buy safely: nothing was sent.
   create_budget_low: 503,
   carrier_quota: 503,

@@ -185,6 +185,102 @@ describe("the batched poll (S22)", () => {
   })
 })
 
+describe("the poll never undoes a concurrent void (P3 final M1)", () => {
+  it("a void committed while trackMany runs: the row stays CANCELLED", async () => {
+    let onGet: () => Promise<void> = async () => {}
+    const h = harness({
+      tracking: (awbs) => {
+        void onGet()
+        return {
+          status: 200,
+          body: JSON.stringify({
+            shipments: awbs.map((awb) => ({
+              shipmentTrackingNumber: awb,
+              events: [
+                { date: "2026-12-16", time: "10:00:00", GMTOffset: "+01:00", typeCode: "PL" },
+              ],
+            })),
+          }),
+        }
+      },
+    })
+    const row = liveRow("5000000010")
+    h.db.__seed("shipment", [row])
+    onGet = async () => {
+      await h.db.update("shipment", row.id, { order_status: "CANCELLED" })
+    }
+    await reconcileTracking(h.ctx)
+    const after = h.db.__all("shipment")[0]
+    expect(after?.order_status).toBe("CANCELLED")
+    expect(after?.tracking_status).toBe("IN_TRANSIT")
+  })
+})
+
+describe("a fresh AWB DHL does not know yet (P3 final L1)", () => {
+  it("a tracking 404 reads as not yet tracked: the row is stamped, not failed", async () => {
+    const h = harness({
+      tracking: () => ({
+        status: 404,
+        body: JSON.stringify({ title: "Not Found", status: 404, detail: "No data found" }),
+      }),
+    })
+    h.db.__seed("shipment", [liveRow("5000000011")])
+    const out = await reconcileTracking(h.ctx)
+    expect(out.failed).toBe(0)
+    const after = h.db.__all("shipment")[0]
+    expect(after?.tracking_status).toBe("ANNOUNCED")
+    expect(typeof after?.polled_at).toBe("string")
+  })
+})
+
+describe("a pickup cancel a killed run left half done (P3 final L4)", () => {
+  it("cancelling for 20 minutes: failed and reported; a 2-minute one is left alone", async () => {
+    const events: Array<{ entity: string; action: string; data?: unknown }> = []
+    const h = harness()
+    h.ctx.emit = async (e) => {
+      events.push(e)
+    }
+    h.db.__seed("carrier_pickup", [
+      {
+        id: "pk-old",
+        backend: "dhl_express",
+        pickup_date: "2026-12-16",
+        status: "cancelling",
+        dispatch_confirmation_number: "PRG201220123456",
+        shipment_ids: [],
+        released_ids: [],
+        created_at: ago(5 * HOUR),
+        cancelling_at: ago(20 * 60 * 1000),
+      },
+      {
+        id: "pk-new",
+        backend: "dhl_express",
+        pickup_date: "2026-12-17",
+        status: "cancelling",
+        dispatch_confirmation_number: "PRG201220654321",
+        shipment_ids: [],
+        released_ids: [],
+        created_at: ago(5 * HOUR),
+        cancelling_at: ago(2 * 60 * 1000),
+      },
+    ])
+    await reconcileTracking(h.ctx)
+    const byId = new Map(h.db.__all("carrier_pickup").map((r) => [r.id, r.status]))
+    expect(byId.get("pk-old")).toBe("failed")
+    expect(byId.get("pk-new")).toBe("cancelling")
+    const failed = events.filter((e) => e.entity === "pickup" && e.action === "failed")
+    expect(failed).toHaveLength(1)
+    expect(JSON.stringify(failed[0]?.data)).toContain("MyDHL+")
+    expect(JSON.stringify(failed[0]?.data)).toContain("PRG201220123456")
+  })
+
+  it("a Boxtal-only org reads no pickup row", async () => {
+    const h = harness({ dhl: false })
+    await reconcileTracking(h.ctx)
+    expect(h.reads).not.toContain("carrier_pickup")
+  })
+})
+
 describe("orphan settle of an uncertain DHL create (A31, A33, M3)", () => {
   it("one shipment under its unique reference: adopted, AWB in carrier_order_id, label not retrievable", async () => {
     const h = harness({ byReference: ["7700000001"] })

@@ -243,6 +243,7 @@ export const dhlBackend: CarrierBackend = {
     const [read] = await dhlTrackChunk(client, [ref.id], {
       view: "last-checkpoint",
       logger: ctx.logger,
+      notFoundAsUntracked: true,
     })
     return {
       id: ref.id,

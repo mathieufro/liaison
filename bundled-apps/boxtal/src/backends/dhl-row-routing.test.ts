@@ -5,6 +5,7 @@
 // and marked void, the day's pickup released. Reads come from the row and its stored files; the
 // queues read the row's own backend for the carrier family and cite the AWB.
 import { afterEach, describe, expect, it } from "bun:test"
+import { isLiveShipment, isStaleReservation, reserveCreate } from "../link-store"
 import { PICKUP_ENTITY } from "../pickup"
 import { printPack } from "../print-pack"
 import { readyList, stuckList } from "../queues"
@@ -154,6 +155,106 @@ describe("cancel_shipment on a DHL row is a local void (S23)", () => {
     expect("error" in miss && miss.error.code).toBe("shipment_not_found")
     expect("error" in miss && miss.error.message).not.toContain("Boxtal")
     expect(h.requests).toHaveLength(0)
+  })
+})
+
+describe("a DHL row whose create never finished is not cancellable (P3 final H1)", () => {
+  const STARTED = new Date(Date.UTC(2026, 11, 16, 7, 0, 0)).toISOString()
+  const unfinished = (link_state: string) => ({
+    link_state,
+    order_status: null,
+    tracking_status: null,
+    carrier_order_id: null,
+    tracking_number: null,
+    created_at: STARTED,
+    carrier_details: { reference: "#1001 #5a1e0000000", pickup_id: "p1" },
+  })
+
+  for (const state of ["create_in_flight", "create_uncertain"]) {
+    it(`${state}: cancel and its preflight refuse by the row id, naming settle_orphan_create; nothing written`, async () => {
+      const h = harness({ row: unfinished(state) })
+      const before = structuredClone(h.row())
+      const pre = await cancelShipmentPreflight(h.ctx, { id: ROW_ID })
+      expect("error" in pre && pre.error.code).toBe("shipment_not_created")
+      const out = await cancelShipment(h.ctx, { id: ROW_ID })
+      expect(out.error?.code).toBe("shipment_not_created")
+      expect(out.error?.message).toContain("settle_orphan_create")
+      expect(out.order_status).toBeUndefined()
+      expect(h.requests).toHaveLength(0)
+      expect(h.row()).toEqual(before)
+      expect(h.db.__all(PICKUP_ENTITY)[0]?.status).toBe("requested")
+    })
+  }
+
+  it("the refused row stays live: the orphan sweep still finds it and no second create slot is freed", async () => {
+    const h = harness({ row: unfinished("create_uncertain") })
+    await cancelShipment(h.ctx, { id: ROW_ID })
+    const row = h.row()
+    expect(row && isLiveShipment(row)).toBe(true)
+    expect(row && isStaleReservation(row, Date.UTC(2026, 11, 16, 9, 0, 0))).toBe(true)
+    const second = await reserveCreate(h.ctx, {
+      document_ref: "doc-1",
+      carrier_backend: "dhl_express",
+    })
+    expect(second).toEqual({ ok: false, reason: "duplicate" })
+  })
+
+  it("a DHL row with no AWB but marked created is refused too", async () => {
+    const h = harness({ row: { carrier_order_id: null } })
+    const out = await cancelShipment(h.ctx, { id: ROW_ID })
+    expect(out.error?.code).toBe("shipment_not_created")
+    expect(h.row()?.order_status).toBe("CONFIRMED")
+  })
+})
+
+describe("the local void holds only before DHL has the parcel (P3 final L2, L5)", () => {
+  for (const status of ["FAILED_ATTEMPT", "REACHED_DELIVERY_PICKUP_POINT", "EXCEPTION"]) {
+    it(`${status}: refused, contact DHL, nothing written`, async () => {
+      const h = harness({ row: { tracking_status: status } })
+      const out = await cancelShipment(h.ctx, { id: AWB })
+      expect(out.error?.code).toBe("already_dispatched")
+      expect(out.error?.message).toContain("Contact DHL")
+      expect(h.requests).toHaveLength(0)
+      expect(h.row()?.order_status).toBe("CONFIRMED")
+    })
+  }
+
+  it("a file id written while the void runs is kept (merged at commit)", async () => {
+    const h = harness()
+    const batch = h.db.batch.bind(h.db)
+    h.db.batch = async (spec) => {
+      // A stash drain records a waybill between the cancel's read and its write.
+      const cur = h.row()
+      await h.db.update("shipment", ROW_ID, {
+        carrier_details: {
+          ...(typeof cur?.carrier_details === "object" ? cur.carrier_details : {}),
+          document_file_ids: { waybill: ["file-w1"] },
+        },
+      })
+      h.db.batch = batch
+      return batch(spec)
+    }
+    const out = await cancelShipment(h.ctx, { id: AWB })
+    expect(out.order_status).toBe("CANCELLED")
+    expect(h.row()?.carrier_details).toMatchObject({
+      label_void: true,
+      label_file_ids: ["file-l1"],
+      document_file_ids: { waybill: ["file-w1"] },
+    })
+  })
+
+  it("a poll that moved the parcel while the void ran: re-read, refused", async () => {
+    const h = harness()
+    const batch = h.db.batch.bind(h.db)
+    h.db.batch = async (spec) => {
+      await h.db.update("shipment", ROW_ID, { tracking_status: "SHIPPED" })
+      h.db.batch = batch
+      return batch(spec)
+    }
+    const out = await cancelShipment(h.ctx, { id: AWB })
+    expect(out.error?.code).toBe("already_dispatched")
+    expect(h.row()?.order_status).toBe("CONFIRMED")
+    expect(h.db.__all(PICKUP_ENTITY)[0]?.status).toBe("requested")
   })
 })
 

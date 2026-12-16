@@ -52,6 +52,7 @@ import {
   STALE_RESERVATION_MS,
   UNFINISHED_LINK_STATES,
 } from "./link-store"
+import { settleInterruptedCancels } from "./pickup"
 import { findShipmentsInAny, shipmentHasLabel } from "./queues"
 import { latestEventTimestamp } from "./reads"
 import { drainStash, storedLabelOf } from "./shipment"
@@ -654,7 +655,9 @@ export const STASH_DRAIN_AGE_MS = 2 * 60 * 1000
 
 /** What one tracking read changes on a row. */
 interface PolledState {
-  order_status: string
+  /** Absent: the read says nothing about the order, and the write leaves the row's order status
+   *  as it is at commit (the batched poll: a void committed during `trackMany` stays, P3 M1). */
+  order_status?: string
   tracking_status: string | null
   tracking_number: string | null
   /** The number the carrier reported on this read (only it clears the label flags). */
@@ -692,7 +695,7 @@ async function applyPolled(
   const clearToConfirm = carrierNumber != null && row.tracking_to_confirm === true
 
   const changed =
-    order_status !== row.order_status ||
+    (order_status !== undefined && order_status !== row.order_status) ||
     tracking_status !== (row.tracking_status ?? null) ||
     tracking_number !== (row.tracking_number ?? null) ||
     clearLabelFlag ||
@@ -701,7 +704,7 @@ async function applyPolled(
   await ctx.db.update("shipment", String(row.id), {
     ...(changed
       ? {
-          order_status,
+          ...(order_status !== undefined ? { order_status } : {}),
           tracking_status,
           tracking_number,
           ...(clearLabelFlag ? { tracking_from_label: false } : {}),
@@ -768,7 +771,8 @@ async function pollBatched(
       checked++
       try {
         const changed = await applyPolled(ctx, row, {
-          order_status: row.order_status ?? "CONFIRMED",
+          // No order status: the poll reads tracking only, and the row it read may have been
+          // voided while `trackMany` ran (P3 final M1).
           // An unknown event leaves the status as it was.
           tracking_status: read.tracking_status ?? row.tracking_status ?? null,
           tracking_number: read.tracking_number ?? row.tracking_number ?? null,
@@ -948,6 +952,14 @@ export async function reconcileTracking(
     updated += pass.updated
     failed += pass.failed
     await drainStashes(ctx, pollers, Date.now())
+    // A pickup cancel a killed run left half done is settled or reported here (P3 final L4).
+    try {
+      await settleInterruptedCancels(ctx, Date.now())
+    } catch (err) {
+      ctx.logger?.warn?.("reconcile-tracking: interrupted pickup cancels not settled", {
+        err: String(err),
+      })
+    }
   }
 
   // Same rows, same backends, same cron: sweep the orphaned create reservations

@@ -10,7 +10,7 @@
 // straight-line body (reserve → POST → finalize/markUncertain) with NO
 // first-call/re-entry branch — the kernel guarantees it only runs post-approval.
 
-import { ToolError } from "@liaison/app-sdk"
+import { batchPreconditionFailure, ToolError } from "@liaison/app-sdk"
 import {
   assembleAddress,
   boxtalText,
@@ -4697,6 +4697,11 @@ const NON_CANCELLABLE_TRACKING = new Set([
   "RETURNED",
 ])
 
+/** The only tracking states a local void accepts (P3 final L2): the carrier has not taken the
+ *  parcel. A backend with no cancel API gives no upstream refusal, so any later state (a failed
+ *  attempt, a pickup point, an exception) means the parcel is in the carrier's network. */
+const LOCAL_VOID_TRACKING: ReadonlySet<string | null> = new Set([null, "ANNOUNCED"])
+
 export interface CancelResult {
   order_status?: string
   /** A backend with no cancel API: the label is voided here only (S23). */
@@ -4731,6 +4736,8 @@ async function loadCancelTarget(ctx: ShipmentCtx, id: string): Promise<CancelTar
   const routed = row ? backendOf(row) : null
   if (routed && !routed.ok) return { error: routed.error }
   if (row && routed?.ok && routed.value.id !== "boxtal") {
+    const notCreated = notCreatedRefusal(routed.value, row, id)
+    if (notCreated) return { error: notCreated }
     return { kind: "local", backend: routed.value, row }
   }
   if (!row && !ready.value.some((b) => b.id === "boxtal")) {
@@ -4746,6 +4753,30 @@ async function loadCancelTarget(ctx: ShipmentCtx, id: string): Promise<CancelTar
   const backend = backendById("boxtal")
   const order = await backend.getShipment(ctx, { id })
   return { kind: "upstream", backend, orderStatus: order.order_status ?? null }
+}
+
+/**
+ * A local void needs a bought label: a row whose create is still running or was interrupted
+ * (`create_in_flight`, `create_uncertain`) has no AWB yet, and voiding it would free the invoice
+ * for a second label while the first may exist at the carrier, and hide the row from the orphan
+ * sweep (P3 final H1). Such a row is settled with `settle_orphan_create`, never cancelled. An
+ * already voided row passes (the void is an idempotent no-op).
+ */
+function notCreatedRefusal(
+  backend: CarrierBackend,
+  row: Record<string, unknown>,
+  ref: string,
+): { code: string; message: string } | null {
+  const awb = carrierOrderIdOf(row)
+  if (row.link_state === "created" && awb) return null
+  const state = typeof row.link_state === "string" ? row.link_state : "unknown"
+  return {
+    code: "shipment_not_created",
+    message:
+      `Shipment ${ref} has no ${backend.sellerLabel} label recorded (its create is ${state}), so there is nothing to cancel here. ` +
+      `A label may still exist at ${backend.sellerLabel}: check ${portalOf(backend)}, then settle the row with boxtal__settle_orphan_create ` +
+      "(outcome adopt with the label's number if one is there, outcome release if none was bought).",
+  }
 }
 
 /**
@@ -4799,7 +4830,7 @@ export async function cancelShipment(
   if ("error" in target) {
     return { error: target.error }
   }
-  if (target.kind === "local") return voidLocally(ctx, target.row)
+  if (target.kind === "local") return voidLocally(ctx, target.backend, target.row)
   const { backend } = target
   if (target.orderStatus === "CANCELLED") {
     return { order_status: "CANCELLED" }
@@ -4828,25 +4859,72 @@ export async function cancelShipment(
  * The local void of a row whose carrier has no cancel API (S23, D9): nothing is asked upstream
  * for the shipment; the stored tracking status decides dispatch; the row is CANCELLED with its
  * label file kept and marked void; the last shipment on a booked pickup cancels it.
+ *
+ * The write is guarded on the row as it was read (backend, AWB, created, order and tracking
+ * status) and merges `label_void` into `carrier_details` at commit, so a concurrent poll, void or
+ * file-id write is neither overwritten nor lost (P3 final L5); a row that moved is read again once.
  */
-async function voidLocally(ctx: ShipmentCtx, row: Record<string, unknown>): Promise<CancelResult> {
-  if (row.order_status === "CANCELLED") {
-    return { order_status: "CANCELLED", local_void: true, pickup_cancelled: false }
-  }
-  const status = typeof row.tracking_status === "string" ? row.tracking_status : null
-  if (status && NON_CANCELLABLE_TRACKING.has(status)) {
-    return {
-      error: {
-        code: "already_dispatched",
-        message: "Shipment already dispatched/delivered, cannot cancel.",
-      },
+async function voidLocally(
+  ctx: ShipmentCtx,
+  backend: CarrierBackend,
+  first: Record<string, unknown>,
+): Promise<CancelResult> {
+  let row = first
+  for (let attempt = 1; ; attempt++) {
+    if (row.order_status === "CANCELLED") {
+      return { order_status: "CANCELLED", local_void: true, pickup_cancelled: false }
+    }
+    const status = typeof row.tracking_status === "string" ? row.tracking_status : null
+    if (!LOCAL_VOID_TRACKING.has(status)) {
+      return {
+        error: {
+          code: "already_dispatched",
+          message:
+            `${backend.sellerLabel} already holds this parcel (tracking ${status}), so its label cannot be voided here. ` +
+            `Contact ${backend.sellerLabel} to stop or return the shipment.`,
+        },
+      }
+    }
+    const awb = carrierOrderIdOf(row)
+    try {
+      await ctx.db.batch({
+        ops: [
+          {
+            updateMany: "shipment",
+            where: {
+              carrier_backend: backend.id,
+              carrier_order_id: awb,
+              link_state: "created",
+              order_status: row.order_status ?? null,
+              tracking_status: status,
+            },
+            data: { order_status: "CANCELLED" },
+            expect: { minRows: 1, maxRows: 1 },
+          },
+          {
+            update: "shipment",
+            id: String(row.id),
+            merge: { carrier_details: { label_void: true } },
+          },
+        ],
+      })
+      break
+    } catch (err) {
+      if (batchPreconditionFailure(err) === null || attempt >= 2) throw err
+      const again = (await ctx.db.findOne("shipment", String(row.id))) as Record<
+        string,
+        unknown
+      > | null
+      const refused = again ? notCreatedRefusal(backend, again, String(row.id)) : null
+      if (!again || refused) {
+        return {
+          error: refused ?? { code: "shipment_not_found", message: "The shipment row is gone." },
+        }
+      }
+      row = again
     }
   }
   const rowId = String(row.id)
-  await ctx.db.update("shipment", rowId, {
-    order_status: "CANCELLED",
-    carrier_details: mergeCarrierDetails(row, { label_void: true }),
-  })
   let pickupCancelled = false
   const pickupId = carrierDetailsOf(row).pickup_id
   if (pickupId) {

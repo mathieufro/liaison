@@ -129,21 +129,34 @@ export function readTrackingAnswer(
   return out
 }
 
-/** One `GET /tracking` for these AWBs (the caller keeps the count within DHL's 200). */
+/**
+ * One `GET /tracking` for these AWBs (the caller keeps the count within DHL's 200). DHL answers
+ * 404 "No data found" when it knows none of them (a label bought minutes ago has no event yet):
+ * with `notFoundAsUntracked` that is every AWB untracked, not an error (P3 final L1). An import
+ * by AWB keeps the 404: there the AWB must exist.
+ */
 export async function dhlTrackChunk(
   client: DhlClient,
   awbs: string[],
-  opts: { view: DhlTrackingView; logger?: CarrierLogger },
+  opts: { view: DhlTrackingView; logger?: CarrierLogger; notFoundAsUntracked?: boolean },
 ): Promise<DhlShipmentTracking[]> {
-  const res = await client.request({
-    method: "GET",
-    path: "/tracking",
-    query: {
-      shipmentTrackingNumber: awbs,
-      trackingView: opts.view,
-      levelOfDetail: "shipment",
-    },
-  })
+  let res: Awaited<ReturnType<DhlClient["request"]>>
+  try {
+    res = await client.request({
+      method: "GET",
+      path: "/tracking",
+      query: {
+        shipmentTrackingNumber: awbs,
+        trackingView: opts.view,
+        levelOfDetail: "shipment",
+      },
+    })
+  } catch (err) {
+    if (opts.notFoundAsUntracked && err instanceof DhlApiError && err.status === 404) {
+      return awbs.map(untracked)
+    }
+    throw err
+  }
   const byAwb = readTrackingAnswer(res.json, opts.logger)
   return awbs.map((awb) => byAwb.get(awb) ?? untracked(awb))
 }
@@ -191,6 +204,7 @@ export async function dhlTrackMany(
       const reads = await dhlTrackChunk(client, chunk, {
         view: "last-checkpoint",
         logger: opts.logger,
+        notFoundAsUntracked: true,
       })
       for (const r of reads) if (r.tracking_number) out.set(r.tracking_number, r)
     } catch (err) {
