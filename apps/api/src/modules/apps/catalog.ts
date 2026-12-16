@@ -337,6 +337,15 @@ export function bakedCatalogPackage(
  * catalog does not bake the app; throws when its package cannot be read.
  */
 export function catalogManifestRoles(name: string): unknown {
+  return catalogManifest(name)?.roles
+}
+
+/**
+ * The manifest a baked catalog app's package carries, read from its tarball
+ * without installing it. `undefined` when the catalog does not bake the app;
+ * throws when its package cannot be read.
+ */
+export function catalogManifest(name: string): Record<string, unknown> | undefined {
   const entry = listCatalog().find((e) => e.name === name)
   if (!entry) return undefined
   const tarballPath = join(getCatalogDir(), entry.file)
@@ -356,8 +365,8 @@ export function catalogManifestRoles(name: string): unknown {
       )
     }
     const manifest: unknown = JSON.parse(readFileSync(join(stage, "app.manifest.json"), "utf8"))
-    return manifest && typeof manifest === "object"
-      ? (manifest as { roles?: unknown }).roles
+    return manifest && typeof manifest === "object" && !Array.isArray(manifest)
+      ? (manifest as Record<string, unknown>)
       : undefined
   } finally {
     rmSync(stage, { recursive: true, force: true })

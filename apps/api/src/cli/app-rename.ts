@@ -251,6 +251,8 @@ if (import.meta.main) {
   const { runAppRename, reverseSince } = await import("~/modules/apps/app-rename")
   const { activeAppRenames } = await import("~/modules/apps/app-renames")
   const { currentCatalog } = await import("~/modules/apps/catalog-derivations")
+  const { catalogManifest } = await import("~/modules/apps/catalog")
+  const { describeRenameTarget, renameTargetOf } = await import("~/modules/apps/app-rename-gate")
   const { env } = await import("~/lib/env")
   const pool = createPool(2, url)
   type Tx = Parameters<Parameters<typeof pool.db.transaction>[0]>[0]
@@ -264,9 +266,10 @@ if (import.meta.main) {
       return fn(tx)
     })
   const catalog = await currentCatalog()
-  const toolsOf = (to: string): string[] | undefined => {
-    const desc = catalog.find((d) => d.name === to)
-    return desc ? Object.keys((desc.tools ?? {}) as Record<string, unknown>) : undefined
+  // The image's bundled manifest first: a rename runs before its package is installed.
+  const toolsOf = (to: string): readonly string[] | undefined => {
+    const desc = catalogManifest(to) ?? catalog.find((d) => d.name === to)
+    return desc ? renameTargetOf(desc).tools : undefined
   }
   // Samples are redacted outside id-valued places; `--no-samples` prints none.
   const renameDeps = {
@@ -288,14 +291,7 @@ if (import.meta.main) {
           ),
         ),
       kernelQueues: kernelQueueNames,
-      describe: async (to) => {
-        const desc = catalog.find((d) => d.name === to)
-        const tools = toolsOf(to)
-        return {
-          ...(tools ? { tools } : {}),
-          ...(desc?.schema ? { target: { schema: desc.schema } } : {}),
-        }
-      },
+      describe: describeRenameTarget,
       run: (opts) => runAppRename(opts, renameDeps),
       reverseSince: (since) => reverseSince(since, { toolsOf }, renameDeps),
       print: (line) => console.log(line),

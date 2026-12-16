@@ -9,8 +9,9 @@
 // older-release guard (A23) throws on a forward rename the registry does not
 // know, and the setup step then exits 1 whatever the mode.
 import { afterAll, beforeAll, describe, expect, it } from "bun:test"
+import { spawnSync } from "node:child_process"
 import { randomUUID } from "node:crypto"
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { sql as drizzleSql, eq } from "drizzle-orm"
@@ -28,6 +29,7 @@ import { appSchemaOf } from "~/modules/apps/app-rename-classes"
 import { meiliSearchCounter, processDiscoverDeps } from "~/modules/apps/app-rename-discover"
 import {
   type BootRenameDeps,
+  describeRenameTarget,
   renamePendingFor,
   runRenamesAtBoot,
   UnknownForwardRenameError,
@@ -35,9 +37,10 @@ import {
 import { insertRun, latestAppliedPerPair } from "~/modules/apps/app-rename-ledger"
 import { type AppRename, AppRenamesTestAccess } from "~/modules/apps/app-renames"
 import { reconcileCatalogApps, resetCatalogCache } from "~/modules/apps/catalog"
+import { currentCatalog } from "~/modules/apps/catalog-derivations"
 import { type AppDescriptor, registerApps } from "~/modules/apps/runtime"
 import { seedOrgRow, seedUserRow } from "~/seed/factories/org/rows"
-import { insertSql } from "~/seed/factories/org/test-rows"
+import { insertSql, textArray } from "~/seed/factories/org/test-rows"
 
 const tag = randomUUID().replace(/-/g, "").slice(0, 6)
 const FROM = `rename-alpha-${tag}`
@@ -47,6 +50,8 @@ const FROM2 = `rename-gamma-${tag}`
 const TO2 = `rename-delta-${tag}`
 const GHOST_FROM = `rename-epsilon-${tag}`
 const GHOST_TO = `rename-zeta-${tag}`
+const FROM3 = `rename-eta-${tag}`
+const TO3 = `rename-theta-${tag}`
 const SRC = appSchemaOf(FROM)
 const DST = appSchemaOf(TO)
 const ORG = randomUUID()
@@ -156,13 +161,13 @@ afterAll(async () => {
   AppRenamesTestAccess.reset()
   resetAppRegistries()
   await priv.begin(async (tx) => {
-    for (const id of [FROM, TO, OTHER, FROM2, TO2]) {
+    for (const id of [FROM, TO, OTHER, FROM2, TO2, FROM3, TO3]) {
       await tx.unsafe(`DROP SCHEMA IF EXISTS ${appSchemaOf(id)} CASCADE`)
     }
-    for (const t of ["apps", "org_app_access", "users"]) {
+    for (const t of ["routines", "apps", "org_app_access", "users"]) {
       await tx.unsafe(`DELETE FROM kernel.${t} WHERE org_id = $1`, [ORG])
     }
-    await tx`DELETE FROM kernel.app_rename_runs WHERE from_name IN (${FROM}, ${FROM2}, ${GHOST_FROM})`
+    await tx`DELETE FROM kernel.app_rename_runs WHERE from_name IN (${FROM}, ${FROM2}, ${GHOST_FROM}, ${FROM3})`
   })
   await priv`DELETE FROM kernel.organizations WHERE id = ${ORG}`
   await priv.end()
@@ -347,5 +352,73 @@ describe("the older-release guard (A23)", () => {
     )
     const after = await runRenamesAtBoot(known, bootDeps)
     expect(after.map((r) => r.from)).toEqual(known.map((r) => r.from))
+  }, 120_000)
+})
+
+describe("the setup step describes a rename's target from the image's catalog", () => {
+  it("a prompt naming an old tool is rewritten although the new id is not installed yet", async () => {
+    await registerApps([manifestOf(FROM3)], ORG)
+    await priv.begin(async (tx) => {
+      await tx`SET LOCAL session_replication_role = replica`
+      await tx.unsafe(
+        insertSql("kernel.routines", {
+          org_id: ORG,
+          name: `rename gate routine ${tag}`,
+          description: "d",
+          prompt: `Call ${FROM3}__ping each morning`,
+          scopes: textArray([`${FROM3}:items:read`]),
+          owner_user_id: OWNER,
+          created_by_actor_type: "user",
+          kind: "event",
+          event: `${FROM3}:items:changed`,
+        }),
+      )
+    })
+    // The image bakes the new id's package, as the release that renames does.
+    const packaged: AppDescriptor = { ...manifestOf(TO3), tools: { ping: { description: "Ping" } } }
+    const catalogDir = mkdtempSync(join(tmpdir(), "rename-gate-describe-"))
+    const stage = join(catalogDir, "stage")
+    mkdirSync(stage)
+    writeFileSync(join(stage, "app.manifest.json"), JSON.stringify(packaged))
+    const file = `${TO3}-1.0.0.liaisonapp`
+    const tar = spawnSync("tar", ["-czf", join(catalogDir, file), "-C", stage, "app.manifest.json"])
+    expect(tar.status).toBe(0)
+    writeFileSync(
+      join(catalogDir, "catalog.json"),
+      JSON.stringify([
+        {
+          name: TO3,
+          description: "toy",
+          version: "1.0.0",
+          file,
+          scopes: [`${TO3}:items:read`],
+          connections: [],
+        },
+      ]),
+    )
+    process.env.LIAISON_APP_CATALOG_DIR = catalogDir
+    resetCatalogCache()
+    try {
+      // The installed catalog does not know the new id before the rename.
+      expect((await currentCatalog()).some((d) => d.name === TO3)).toBe(false)
+      const target = await describeRenameTarget(TO3)
+      expect(target.tools).toEqual(Object.keys(packaged.tools))
+      expect(target.target?.schema).toEqual(packaged.schema)
+
+      const known = [entry(FROM3, TO3), entry(FROM, TO), ...(await othersApplied())]
+      const results = await runRenamesAtBoot(known, {
+        ...bootDeps,
+        describe: describeRenameTarget,
+      })
+      expect(results.find((r) => r.from === FROM3)?.outcome.action).toBe("renamed")
+      const [routine] = await priv`SELECT prompt, event FROM kernel.routines
+                                    WHERE org_id = ${ORG} AND name = ${`rename gate routine ${tag}`}`
+      expect(routine?.prompt).toBe(`Call ${TO3}__ping each morning`)
+      expect(routine?.event).toBe(`${TO3}:items:changed`)
+    } finally {
+      delete process.env.LIAISON_APP_CATALOG_DIR
+      resetCatalogCache()
+      rmSync(catalogDir, { recursive: true, force: true })
+    }
   }, 120_000)
 })

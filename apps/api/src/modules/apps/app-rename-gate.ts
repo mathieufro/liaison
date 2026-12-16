@@ -19,7 +19,11 @@ import { sql } from "drizzle-orm"
 import { extractRows } from "~/db"
 import { schemaRef } from "~/db/schema-ref"
 import { appsLogger as log } from "~/lib/logger"
-import type { RenameOutcome, RenameRunOptions } from "~/modules/apps/app-rename"
+import type {
+  RenameOutcome,
+  RenameRunOptions,
+  RenameTargetDescriptor,
+} from "~/modules/apps/app-rename"
 import { appSchemaOf } from "~/modules/apps/app-rename-classes"
 import { type LedgerDb, latestAppliedPerPair } from "~/modules/apps/app-rename-ledger"
 import type { AppRename } from "~/modules/apps/app-renames"
@@ -92,10 +96,39 @@ export async function renamePendingFor(
 export interface BootRenameDeps {
   /** Reads the ledger (one privileged statement). */
   readLedger<T>(fn: (db: LedgerDb) => Promise<T>): Promise<T>
-  /** The target app's tool names and schema (its manifest in this image's catalog). */
+  /** The target app's tool names and schema (`describeRenameTarget`). */
   describe(to: string): Promise<Pick<RenameRunOptions, "tools" | "target">>
   /** `runAppRename` with this process's wiring (kept out of this module: the gate is imported by the registration). */
   run(opts: RenameRunOptions): Promise<RenameOutcome>
+}
+
+type RenameTarget = Pick<RenameRunOptions, "tools" | "target">
+
+/** A manifest's tool names and schema, as a rename run takes them. */
+export function renameTargetOf(manifest: Readonly<Record<string, unknown>>): RenameTarget {
+  const tools =
+    manifest.tools && typeof manifest.tools === "object" && !Array.isArray(manifest.tools)
+      ? Object.keys(manifest.tools)
+      : []
+  // The manifest's schema as the package schema validated it at build time.
+  const schema = manifest.schema as RenameTargetDescriptor["schema"]
+  return { tools, ...(schema ? { target: { schema } } : {}) }
+}
+
+/**
+ * The target app of a rename, described from this image's bundled manifest
+ * (its app catalog), and from the installed catalog only for an id the image
+ * does not bake. Renames run before the image's packages are installed, so
+ * the installed catalog does not know the new id yet: its tools (the
+ * `<old>__<tool>` tokens a prompt names) and schema would come back empty.
+ */
+export async function describeRenameTarget(to: string): Promise<RenameTarget> {
+  const { catalogManifest } = await import("~/modules/apps/catalog")
+  const bundled = catalogManifest(to)
+  if (bundled) return renameTargetOf(bundled)
+  const { currentCatalog } = await import("~/modules/apps/catalog-derivations")
+  const installed = (await currentCatalog()).find((d) => d.name === to)
+  return installed ? renameTargetOf(installed) : {}
 }
 
 export interface BootRenameResult {

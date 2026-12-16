@@ -47,6 +47,7 @@ import { appsLogger as log } from "~/lib/logger"
 import { runAgentBaseCeilingReconcile } from "~/modules/agent/directory/reconcile-base-ceilings"
 import {
   type BootRenameResult,
+  describeRenameTarget,
   RenameLedgerUnreadableError,
   runRenamesAtBoot,
   UnknownForwardRenameError,
@@ -137,14 +138,7 @@ async function runBootRenames(): Promise<BootRenameResult[]> {
   const renames = activeAppRenames()
   return runRenamesAtBoot(renames, {
     readLedger: (fn) => withSystemDb("app-rename-ledger", (db) => fn(db)),
-    describe: async (to) => {
-      const desc = (await currentCatalog()).find((d) => d.name === to)
-      if (!desc) return {}
-      return {
-        tools: Object.keys((desc.tools ?? {}) as Record<string, unknown>),
-        ...(desc.schema ? { target: { schema: desc.schema } } : {}),
-      }
-    },
+    describe: describeRenameTarget,
     run: async (opts) => {
       const { processRenameDeps, runAppRename } = await import("~/modules/apps/app-rename")
       return runAppRename(opts, processRenameDeps())
