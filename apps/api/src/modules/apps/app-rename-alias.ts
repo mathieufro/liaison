@@ -11,6 +11,7 @@
  * by name reaches it.
  */
 import { withPrivilegedDb, withSystemDb } from "~/db/privileged"
+import { appsLogger as log } from "~/lib/logger"
 import { latestApplied } from "~/modules/apps/app-rename-ledger"
 import { type AppRename, activeAppRenames } from "~/modules/apps/app-renames"
 import { writeAuditLog } from "~/modules/audit/service"
@@ -20,6 +21,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 const WINDOW_CACHE_MS = 10 * 60 * 1000
 
 const windows = new Map<string, { closesAt: Date | null; readAt: number }>()
+let failAuditWrite = false
 
 /** When this instance's alias window for a rename closes, or null when it never renamed. */
 async function aliasWindowClosesAt(entry: AppRename, now: number): Promise<Date | null> {
@@ -75,7 +77,11 @@ export function toolAliasNotice(alias: ToolNameAlias): string {
   return `${alias.oldName} is now ${alias.newName}; the old name stops working after ${date}.`
 }
 
-/** One audit row per call served through an old name, so each client still using it can be found. */
+/**
+ * One audit row per call served through an old name, so each client still using
+ * it can be found. Never throws: the call it records has already run, and an
+ * error here would invite the client to retry a completed write.
+ */
 export async function recordToolAliasHit(input: {
   orgId: string
   actorId: string
@@ -83,27 +89,45 @@ export async function recordToolAliasHit(input: {
   agentId?: string
   alias: ToolNameAlias
 }): Promise<void> {
-  await withPrivilegedDb(input.orgId, "app-rename-tool-alias-audit", (db) =>
-    writeAuditLog(db, {
-      orgId: input.orgId,
-      actorId: input.actorId,
-      actorType: "mcp",
-      agentId: input.agentId ?? null,
-      entityType: "mcp_connection",
-      entityId: input.connectionId,
-      action: "mcp.tool_alias_hit",
-      metadata: {
+  try {
+    await withPrivilegedDb(input.orgId, "app-rename-tool-alias-audit", (db) => {
+      if (failAuditWrite) throw new Error("injected failure of the tool alias audit write")
+      return writeAuditLog(db, {
+        orgId: input.orgId,
+        actorId: input.actorId,
+        actorType: "mcp",
+        agentId: input.agentId ?? null,
+        entityType: "mcp_connection",
+        entityId: input.connectionId,
+        action: "mcp.tool_alias_hit",
+        metadata: {
+          connectionId: input.connectionId,
+          oldName: input.alias.oldName,
+          newName: input.alias.newName,
+        },
+      })
+    })
+  } catch (err) {
+    log.warn(
+      {
+        alert: "app_rename_tool_alias_audit_failed",
+        orgId: input.orgId,
         connectionId: input.connectionId,
         oldName: input.alias.oldName,
-        newName: input.alias.newName,
+        err,
       },
-    }),
-  )
+      "Tool alias hit not recorded; the call was served",
+    )
+  }
 }
 
 /** Test hook: forget the windows read so far. */
 export const AppRenameAliasTestAccess = {
   clearCache(): void {
     windows.clear()
+  },
+  /** Make the alias-hit audit write throw (or stop throwing). */
+  failAuditWrite(on: boolean): void {
+    failAuditWrite = on
   },
 }

@@ -451,9 +451,10 @@ export async function runAppRename(
 
       const report = await discover(src, deps.discoverDeps(tx, rename))
       // Forward refuses on any place it cannot classify. Reverse is driven by
-      // what the forward changed (its manifest), so a place holding the new id
-      // that no class covers (a common word in prose) is reported, never a
-      // reason to keep the previous release from starting (A25).
+      // what the forward changed (its manifest) plus its own classified hits, so
+      // a place holding the new id that no class covers (a common word in prose)
+      // is reported, never a reason to keep the previous release from starting
+      // (A25, A26).
       const blocking = forward ? report.unclassified : []
       if (blocking.length > 0 || report.collisions.length > 0) {
         const parts = [
@@ -483,10 +484,15 @@ export async function runAppRename(
           ? [{ location: h.location, class: h.class }]
           : [],
       )
-      // Reverse rewrites back exactly the places the forward run changed.
+      // Reverse rewrites back the places the forward run changed (its manifest)
+      // plus its own classified hits of the new id outside them: a place that
+      // first named the new id after the forward, e.g. an agent allow-list (A26).
       const columnHits = forward
         ? discovered
-        : (manifestOf(await latestApplied(tx, opts.from, opts.to, "forward")) ?? discovered)
+        : manifestPlus(
+            manifestOf(await latestApplied(tx, opts.from, opts.to, "forward")) ?? [],
+            discovered,
+          )
       if (opts.dryRun) {
         for (const h of columnHits) {
           const cls = forward ? h.class : inverse(h.class)
@@ -543,8 +549,8 @@ export async function runAppRename(
         stats.catalog[table] = deleted[0]?.n ?? 0
       }
 
-      // The places this run changed, with their classes: a later reverse
-      // rewrites exactly these back (A25).
+      // The places this run changed (location + class): a later reverse
+      // rewrites these back, plus its own classified hits (A25, A26).
       const manifest: ManifestEntry[] = columnHits.filter(
         (h) => (stats.locations[h.location] ?? 0) > 0,
       )
@@ -713,6 +719,12 @@ function manifestOf(row: { stats: unknown } | null): ManifestEntry[] | null {
     if (columnOf(e.location)) out.push({ location: e.location, class: e.class })
   }
   return out
+}
+
+/** The manifest's entries, then each discovered place it does not name (the manifest's class wins). */
+function manifestPlus(manifest: ManifestEntry[], discovered: ManifestEntry[]): ManifestEntry[] {
+  const named = new Set(manifest.map((e) => e.location))
+  return [...manifest, ...discovered.filter((e) => !named.has(e.location))]
 }
 
 /** The target schema already exists: finish the latest applied run's post steps, if any. */

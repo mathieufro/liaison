@@ -126,6 +126,7 @@ async function queueMove(deps: PostStepDeps, src: string, dst: string): Promise<
   if (active > 0)
     throw new Error(`${active} active job(s) on app-${src}: stop the old release first`)
   let moved = 0
+  let undeduped = 0
   await eachPending(from, async (job) => {
     // A flow's parent or child cannot be re-added alone (removing a parent
     // removes its children): refused, the step fails and says which.
@@ -135,10 +136,23 @@ async function queueMove(deps: PostStepDeps, src: string, dst: string): Promise<
     const now = Date.now()
     const remaining = Math.max(0, job.timestamp + (job.delay ?? 0) - now)
     const jobId = movedJobId(job.id, src, dst)
+    // A job of the new queue (not this job's own earlier move) already holding
+    // the dedup id would turn the add into a no-op and the remove into a drop:
+    // that job moves without the dedup id, and the step's result counts it.
+    const dedupId = job.opts.deduplication?.id
+    const holder = dedupId ? await to.getDeduplicationJobId(dedupId) : null
+    const held = holder !== null && holder !== jobId
+    if (held) {
+      undeduped++
+      log.warn(
+        { alert: "app_rename_dedup_held", src, dst, jobId: job.id, dedupId, holder },
+        "App rename queue move: the dedup id is held in the new queue; moved without it",
+      )
+    }
     await to.add(job.name, rewriteIdLeaves(job.data, src, dst), {
       ...(jobId ? { jobId } : {}),
       // Later enqueues of the same work keep deduplicating against it.
-      ...(job.opts.deduplication?.id ? { deduplication: { id: job.opts.deduplication.id } } : {}),
+      ...(dedupId && !held ? { deduplication: { id: dedupId } } : {}),
       ...(job.opts.attempts !== undefined ? { attempts: job.opts.attempts } : {}),
       ...(job.opts.backoff !== undefined ? { backoff: job.opts.backoff } : {}),
       ...(job.opts.priority ? { priority: job.opts.priority } : {}),
@@ -153,7 +167,9 @@ async function queueMove(deps: PostStepDeps, src: string, dst: string): Promise<
   })
   const finished = await from.getJobCounts("completed", "failed")
   await from.obliterate({ force: true })
-  return `moved ${moved}; dropped ${finished.completed ?? 0} completed, ${finished.failed ?? 0} failed`
+  const held =
+    undeduped > 0 ? ` (${undeduped} whose dedup id app-${dst} already held: moved without it)` : ""
+  return `moved ${moved}${held}; dropped ${finished.completed ?? 0} completed, ${finished.failed ?? 0} failed`
 }
 
 async function jobData(

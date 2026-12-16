@@ -1970,6 +1970,28 @@ describe("mcp tools/call: a renamed app's old tool names", () => {
     expect((refused.structuredContent as { code?: string }).code).not.toBe("tool_not_found")
   }, 30_000)
 
+  it("a failed alias-hit audit write never turns the served call into an error", async () => {
+    const seed = await seedOrgWithTicketsApp()
+    orgs.push(seed.orgId)
+    const ctx = await makeCtx(seed)
+    const from = fromOf("audit")
+    await forwardRow(from, 1)
+    AppRenamesTestAccess.set(toy(from))
+
+    const direct = await handleToolCall(ctx, "test__listItems", {})
+    AppRenameAliasTestAccess.failAuditWrite(true)
+    let res: Awaited<ReturnType<typeof handleToolCall>>
+    try {
+      res = await handleToolCall(ctx, `${from}__listItems`, {})
+    } finally {
+      AppRenameAliasTestAccess.failAuditWrite(false)
+    }
+    // The tool ran: its answer and the notice reach the caller, so it is not retried.
+    expect(res.isError).toBeFalsy()
+    expect(res.content.slice(0, -1)).toEqual(direct.content)
+    expect(res.content.at(-1)?.text ?? "").toStartWith(`${from}__listItems is now test__listItems`)
+  }, 30_000)
+
   it("never lists the old name, and the tool search never returns it", async () => {
     const seed = await seedOrgWithTicketsApp()
     orgs.push(seed.orgId)

@@ -156,7 +156,15 @@ afterAll(async () => {
     await tx.unsafe(`DROP TABLE IF EXISTS kernel.${TMP}`)
     await tx.unsafe(`DROP SCHEMA IF EXISTS ${SRC} CASCADE`)
     await tx.unsafe(`DROP SCHEMA IF EXISTS ${DST} CASCADE`)
-    for (const t of ["skills", "dashboards", "routines", "apps", "org_app_access", "users"]) {
+    for (const t of [
+      "skills",
+      "dashboards",
+      "routines",
+      "agents",
+      "apps",
+      "org_app_access",
+      "users",
+    ]) {
       await tx.unsafe(`DELETE FROM kernel.${t} WHERE org_id = $1`, [ORG])
     }
     await tx`DELETE FROM kernel.app_rename_runs WHERE from_name IN (${FROM}, ${post.FROM})`
@@ -441,14 +449,15 @@ async function bullKeys(queue: string): Promise<string[]> {
   return out
 }
 
-async function postSteps(): Promise<{ step: string; outcome: string }[]> {
+async function postSteps(): Promise<{ step: string; outcome: string; detail?: string }[]> {
   const rows = await priv`SELECT post_steps, finished_at FROM kernel.app_rename_runs
                            WHERE from_name = ${post.FROM} AND status = 'applied'`
   expect(rows.length).toBe(1)
-  const steps = (rows[0]?.post_steps ?? []) as { step: string; outcome: string }[]
+  const steps = (rows[0]?.post_steps ?? []) as { step: string; outcome: string; detail?: string }[]
   return steps.map((s) => ({
     step: s.step,
     outcome: s.outcome,
+    ...(s.detail !== undefined ? { detail: s.detail } : {}),
   }))
 }
 
@@ -498,6 +507,18 @@ describe("runAppRename post steps (S40)", () => {
       { orgId: ORG, app: post.TO, note: `${post.FROM} stays in free text` },
       { delay: 4_000, attempts: 3, jobId: `rn-${post.FROM}-${delayed.id}` },
     )
+    // A job whose dedup id a live job of the new queue already holds (other
+    // work under the same key): moved anyway, never dropped, and reported.
+    await from.add(
+      "dedup",
+      { orgId: ORG, which: "moved" },
+      { delay: 3_600_000, deduplication: { id: `dd-${tag}` } },
+    )
+    await getPhysicalQueue(`app-${post.TO}`).add(
+      "dedup",
+      { orgId: ORG, which: "holder" },
+      { delay: 3_600_000, deduplication: { id: `dd-${tag}` } },
+    )
     const retry = await post.legacy.add(
       "retry-webhook",
       { orgId: ORG, appName: post.FROM, endpointName: "push", deliveryId: randomUUID() },
@@ -525,7 +546,9 @@ describe("runAppRename post steps (S40)", () => {
     expect(out.postStepsFailed).toEqual(["job-data"])
     const steps = await postSteps()
     expect(steps.map((s) => s.step)).toEqual([...POST_STEPS])
-    expect(steps.find((s) => s.step === "queue-move")?.outcome).toBe("done")
+    const move = steps.find((s) => s.step === "queue-move")
+    expect(move?.outcome).toBe("done")
+    expect(move?.detail).toContain(`1 whose dedup id app-${post.TO} already held`)
     expect(steps.find((s) => s.step === "job-data")?.outcome).toBe("failed")
     expect(steps.filter((s) => s.outcome === "pending").length).toBe(4)
   }, 120_000)
@@ -543,9 +566,15 @@ describe("runAppRename post steps (S40)", () => {
     expect((await runPost()).action).toBe("nothing")
   }, 120_000)
 
+  it("a job whose dedup id the new queue already held is moved too, not dropped", async () => {
+    const to = getPhysicalQueue(`app-${post.TO}`)
+    const dedup = (await to.getJobs(["delayed"])).filter((j) => j?.name === "dedup")
+    expect(dedup.map((j) => j.data.which).sort()).toEqual(["holder", "moved"])
+  })
+
   it("the delayed job is now a delayed job of the new queue, same data and attempts", async () => {
     const to = getPhysicalQueue(`app-${post.TO}`)
-    const delayed = await to.getJobs(["delayed"])
+    const delayed = (await to.getJobs(["delayed"])).filter((j) => j?.name === "sync")
     expect(delayed.length).toBe(1)
     const job = delayed[0] as Job
     expect(job.name).toBe("sync")
@@ -620,6 +649,11 @@ describe("runAppRename reverse", () => {
     // A value at a kept place (free text) that happens to be the new id.
     await priv`UPDATE kernel.skills SET domain = ${TO} WHERE org_id = ${ORG}`
     await priv`UPDATE kernel.routines SET prompt = ${`Call ${TO}__ping and ${TO}__other`} WHERE org_id = ${ORG}`
+    // A classified place that held no old id at forward time, so it is not in
+    // the forward manifest: an agent allow-list naming the new id's tool only
+    // after the deploy. The reverse puts it back too (A26).
+    await priv`INSERT INTO kernel.agents (org_id, kind, handle, display_name, tool_allowlist)
+               VALUES (${ORG}, 'role', ${`rename-run-${tag}`}, 'Rename run', ${[`${TO}__ping`, "mail__search"]})`
 
     // A place outside every class holding the new id (prose of another feature,
     // the new id a common word): the reverse reports it and leaves it (A25).
@@ -640,7 +674,8 @@ describe("runAppRename reverse", () => {
     expect(back.action).toBe("renamed")
     expect(back.residualRewriteHits).toBe(0)
     expect(back.report?.unclassified.map((h) => h.location)).toContain(`kernel.${prose}.note`)
-    // It rewrote back exactly the places the forward run recorded.
+    // It rewrote back the places the forward run recorded, plus its own
+    // classified hits of the new id outside that record (A26).
     const [fwd] = await priv`SELECT stats FROM kernel.app_rename_runs
       WHERE from_name = ${FROM} AND direction = 'forward' AND status = 'applied'
       ORDER BY started_at DESC LIMIT 1`
@@ -650,7 +685,12 @@ describe("runAppRename reverse", () => {
     const changed = Object.entries(back.stats?.locations ?? {})
       .filter(([, n]) => n > 0)
       .map(([l]) => l)
-    expect(changed.sort()).toEqual(manifest.map((m) => m.location).sort())
+    expect(manifest.map((m) => m.location)).not.toContain("kernel.agents.tool_allowlist")
+    expect(changed.sort()).toEqual(
+      [...manifest.map((m) => m.location), "kernel.agents.tool_allowlist"].sort(),
+    )
+    const [agent] = await priv`SELECT tool_allowlist FROM kernel.agents WHERE org_id = ${ORG}`
+    expect(agent?.tool_allowlist).toEqual([`${FROM}__ping`, "mail__search"])
     const [rev] = await priv`SELECT stats FROM kernel.app_rename_runs
       WHERE from_name = ${FROM} AND direction = 'reverse' AND status = 'applied'
       ORDER BY started_at DESC LIMIT 1`
