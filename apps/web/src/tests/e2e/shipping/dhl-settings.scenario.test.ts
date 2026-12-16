@@ -56,7 +56,7 @@ function basicSha(key: string): string {
 
 /** Whether the org has a DHL Express connection the shipping app can read. */
 async function dhlConnected(s: string, token: string): Promise<boolean> {
-  const status = await toolPost(s, token, "boxtal", "dhl_connection_status", {})
+  const status = await toolPost(s, token, "shipping", "dhl_connection_status", {})
   return status.status === 200 && typeof status.body.account_hint === "string"
 }
 
@@ -106,7 +106,7 @@ test.describe("Shipping app: the DHL Express connection in settings", () => {
 
     await loginAs(page, env, qa.admin.email, "12345678")
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto(`http://localhost:${env.ports[1]}/settings/apps/boxtal`)
+    await page.goto(`http://localhost:${env.ports[1]}/settings/apps/shipping`)
     const card = page.getByTestId("connections-conn-dhl_express")
     await expect(card).toBeVisible({ timeout: 30_000 })
 
@@ -160,7 +160,7 @@ test.describe("Shipping app: the DHL Express connection in settings", () => {
     await expect(page.getByTestId("boxtal-dhl-options-duties-saved")).toBeVisible({
       timeout: 15_000,
     })
-    const saved = await toolPost(s, token, "boxtal", "settings_dhl_get", {})
+    const saved = await toolPost(s, token, "shipping", "settings_dhl_get", {})
     const values = saved.body.values
     const markets =
       typeof values === "object" && values !== null && "dhl_ddp_markets" in values

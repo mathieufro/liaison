@@ -45,7 +45,7 @@ const offersOf = (body: unknown): Array<Record<string, unknown>> => {
 async function toolPost(
   s: string,
   token: string,
-  app: "boxtal" | "invoicing",
+  app: "shipping" | "invoicing",
   tool: string,
   params: Record<string, unknown>,
 ): Promise<{ status: number; body: Record<string, unknown> }> {
@@ -103,7 +103,7 @@ const LIVE_CHECKPOINTS: CheckpointDecl[] = [
     // surface. The invoicing document-detail "Shipment" tab is a cross-app K5
     // slot whose foreign component isn't resolved in the e2e build (it renders a
     // "Tab unavailable" placeholder), so we judge the Boxtal Shipments detail.
-    view: "/boxtal/shipments",
+    view: "/shipping/shipments",
     rubric:
       'The Boxtal shipment detail panel (data-testid="boxtal-shipment-detail") for the live order is visible ' +
       "and shows: a real order-status badge (Pending / Requested / Confirmed — not an error or empty state), the " +
@@ -161,7 +161,7 @@ test.describe("Boxtal: LIVE sandbox", () => {
       })
 
       // 2. content-categories — proves the LIVE v3 token exchange + a real GET.
-      const cats = await toolPost(s, token, "boxtal", "list_content_categories", {})
+      const cats = await toolPost(s, token, "shipping", "list_content_categories", {})
       expect(cats.status, JSON.stringify(cats.body)).toBe(200)
       const catList = (cats.body.categories ?? cats.body.content_categories ?? cats.body.items) as
         | unknown[]
@@ -170,7 +170,7 @@ test.describe("Boxtal: LIVE sandbox", () => {
 
       // 3. quote — LIVE v1 cotation. Either ≥1 offer or a TYPED empty/cotation_error
       //    (never a generic crash). Capture a real offer_code if present.
-      const quoteResp = await toolPost(s, token, "boxtal", "quote", LIVE_QUOTE_PARAMS)
+      const quoteResp = await toolPost(s, token, "shipping", "quote", LIVE_QUOTE_PARAMS)
       expect(quoteResp.status, JSON.stringify(quoteResp.body)).toBe(200)
       const offers = offersOf(quoteResp.body)
       // Live sandbox returns offers for a standard FR domestic quote (smoke proved ≥1).
@@ -221,7 +221,7 @@ test.describe("Boxtal: LIVE sandbox", () => {
       expect(invoiceId, JSON.stringify(issued)).toBeTruthy()
 
       // 5. shipment_draft_create — cross-app K4 read; domestic FR ⇒ no customs.
-      const draft = await toolPost(s, token, "boxtal", "shipment_draft_create", {
+      const draft = await toolPost(s, token, "shipping", "shipment_draft_create", {
         document_ref: invoiceId,
       })
       expect(draft.status, JSON.stringify(draft.body)).toBe(200)
@@ -229,7 +229,7 @@ test.describe("Boxtal: LIVE sandbox", () => {
 
       // 6. create_shipment — gated. A direct human-approver call may run inline OR
       //    gate; handle both. Result: a LIVE v3 shipping-order, real boxtal_order_id.
-      const create = await toolPost(s, token, "boxtal", "create_shipment", {
+      const create = await toolPost(s, token, "shipping", "create_shipment", {
         draft_id: invoiceId,
         offer_code: liveOfferCode,
         recipient_phone: "+33600000001",
@@ -246,7 +246,7 @@ test.describe("Boxtal: LIVE sandbox", () => {
       expect(create.status, JSON.stringify(create.body)).toBe(200)
       const blocked = create.body.blocked as { approvalRequestId?: string } | undefined
       if (blocked?.approvalRequestId) {
-        const pending = await waitForApproval({ serverUrl: s, token, toolPrefix: "boxtal:" })
+        const pending = await waitForApproval({ serverUrl: s, token, toolPrefix: "shipping:" })
         await decideApproval({ serverUrl: s, token, requestId: pending.id, decision: "approve" })
       }
 
@@ -255,7 +255,7 @@ test.describe("Boxtal: LIVE sandbox", () => {
       let orderId = create.body.boxtal_order_id as string | undefined
       const deadline = Date.now() + 20_000
       while (!orderId && Date.now() < deadline) {
-        const got = await toolPost(s, token, "boxtal", "get_shipment", { document_ref: invoiceId })
+        const got = await toolPost(s, token, "shipping", "get_shipment", { document_ref: invoiceId })
         orderId =
           (got.body.boxtal_order_id as string | undefined) ?? (got.body.id as string | undefined)
         if (!orderId) await new Promise((r) => setTimeout(r, 500))
@@ -266,7 +266,7 @@ test.describe("Boxtal: LIVE sandbox", () => {
 
       // 8. get_documents — the label endpoint reachable live (PENDING ⇒ may be []
       //    immediately after create; assert the call SUCCEEDS, not a specific doc).
-      const docs = await toolPost(s, token, "boxtal", "get_documents", { id: orderId })
+      const docs = await toolPost(s, token, "shipping", "get_documents", { id: orderId })
       expect(docs.status, `get_documents body=${JSON.stringify(docs.body)}`).toBe(200)
 
       // 9. track — the live tracking endpoint is reachable and returns the
@@ -274,7 +274,7 @@ test.describe("Boxtal: LIVE sandbox", () => {
       //    carrier scan yet, so `tracking_status` is legitimately null and
       //    `events` is empty — assert reachability + shape, NOT a truthy status
       //    (requiring a real scan seconds after create is the flaky, wrong bar).
-      const track = await toolPost(s, token, "boxtal", "track", { id: orderId })
+      const track = await toolPost(s, token, "shipping", "track", { id: orderId })
       expect(track.status, JSON.stringify(track.body)).toBe(200)
       expect(track.body, JSON.stringify(track.body)).toHaveProperty("tracking_status")
       expect(

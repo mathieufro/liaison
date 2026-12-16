@@ -77,7 +77,7 @@ describe("shell statement bytes", () => {
     const app = statementBytes({
       v: 1,
       keyId: "k1",
-      name: "boxtal",
+      name: "shipping",
       version: "1.2.3",
       hostApi: "^1",
       sha256: { ui: "a".repeat(64), manifest: "b".repeat(64), package: "c".repeat(64) },
@@ -161,7 +161,7 @@ describe("verifyShellStatement", () => {
     const app = statementBytes({
       v: 1,
       keyId: "k1",
-      name: "boxtal",
+      name: "shipping",
       version: "1.2.3",
       hostApi: "^1",
       sha256: { ui: "a".repeat(64), manifest: "b".repeat(64), package: "c".repeat(64) },

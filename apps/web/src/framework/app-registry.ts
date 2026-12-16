@@ -967,7 +967,7 @@ export function unregisterAppRoutes(appId: string): void {
 /**
  * The tab info an app's default page would produce from its OWN canonical URL.
  * Routing the alias through the canonical pattern (rather than through the tab
- * action's raw entityId) means `/boxtal` and `/boxtal/shipments` open the
+ * action's raw entityId) means `/shipping` and `/shipping/shipments` open the
  * very same tab instead of two tabs onto one page.
  */
 function appDefaultTabInfo(

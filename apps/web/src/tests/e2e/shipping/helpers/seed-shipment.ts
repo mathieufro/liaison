@@ -63,7 +63,7 @@ export function unwrap(body: unknown): Record<string, unknown> {
 export async function toolPost(
   serverUrl: string,
   token: string,
-  app: "boxtal" | "invoicing",
+  app: "shipping" | "invoicing",
   tool: string,
   params: Record<string, unknown>,
 ): Promise<{ status: number; body: Record<string, unknown> }> {
@@ -178,7 +178,7 @@ export async function seedCreatedShipment(
 ): Promise<{ orderId: string; invoiceId: string }> {
   const { invoiceId } = await seedIssuedInvoice(serverUrl, token, orgId, tag)
   await resetMock(serverUrl, token)
-  const create = await toolPost(serverUrl, token, "boxtal", "create_shipment", {
+  const create = await toolPost(serverUrl, token, "shipping", "create_shipment", {
     draft_id: invoiceId,
     offer_code: OFFER_CODE,
     quoted_price_ttc: OFFER_PRICE_TTC,

@@ -63,7 +63,7 @@ test.describe("Shipping app: a DHL waybill imported, then claimed", () => {
 
     await loginAs(page, env, qa.admin.email, "12345678")
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto(`http://localhost:${env.ports[1]}/boxtal/shipments`)
+    await page.goto(`http://localhost:${env.ports[1]}/shipping/shipments`)
     await expect(page.getByTestId("boxtal-shipments")).toBeVisible({ timeout: 30_000 })
 
     // 1. Import by waybill number.
@@ -80,7 +80,7 @@ test.describe("Shipping app: a DHL waybill imported, then claimed", () => {
     await expect
       .poll(
         async () => {
-          const got = await toolPost(s, token, "boxtal", "get_shipment", { id: AWB })
+          const got = await toolPost(s, token, "shipping", "get_shipment", { id: AWB })
           return got.status === 200
             ? `${String(got.body.carrier_backend)}|${String(got.body.tracking_status)}`
             : null
@@ -95,7 +95,7 @@ test.describe("Shipping app: a DHL waybill imported, then claimed", () => {
     await expect
       .poll(
         async () => {
-          const found = await toolPost(s, token, "boxtal", "search", { query: AWB, limit: 5 })
+          const found = await toolPost(s, token, "shipping", "search", { query: AWB, limit: 5 })
           const results: unknown[] = Array.isArray(found.body.results) ? found.body.results : []
           const hit = results.find(
             (r) => typeof r === "object" && r !== null && "id" in r && typeof r.id === "string",

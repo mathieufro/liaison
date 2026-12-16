@@ -44,7 +44,7 @@ async function callTool(
   tool: string,
   params: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
-  const resp = await api(serverUrl, `/api/apps/boxtal/tools/${tool}`, {
+  const resp = await api(serverUrl, `/api/apps/shipping/tools/${tool}`, {
     method: "POST",
     token,
     body: { params },
@@ -195,7 +195,7 @@ test.describe("Boxtal: catalog CRUD + resolver", () => {
 
     await loginAs(page, env, qa.admin.email, "12345678")
     const viteUrl = `http://localhost:${env.ports[1]}`
-    await page.goto(`${viteUrl}/boxtal/catalog`)
+    await page.goto(`${viteUrl}/shipping/catalog`)
     await page.waitForLoadState("networkidle")
 
     const catalog = page.locator('[data-testid="boxtal-catalog"]')

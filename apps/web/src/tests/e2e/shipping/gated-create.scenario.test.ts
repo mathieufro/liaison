@@ -84,7 +84,7 @@ const CUSTOMS = {
 async function toolPost(
   serverUrl: string,
   token: string,
-  app: "boxtal" | "invoicing",
+  app: "shipping" | "invoicing",
   tool: string,
   params: Record<string, unknown>,
 ): Promise<{ status: number; body: Record<string, unknown> }> {
@@ -183,13 +183,13 @@ test.describe("Boxtal: gated create", () => {
     await resetMock(s, token)
 
     // create_shipment is a gated tool. A DIRECT human call by an actor holding
-    // `boxtal:approve` is auto-approved (the click IS the approval — execute-tool
+    // `shipping:approve` is auto-approved (the click IS the approval — execute-tool
     // `skipGateAsHumanApprover`), so the handler runs and produces the order in
     // one call. (The gate→approve→re-enter control flow is exercised by the agent
     // path + the boxtal unit suite; here we prove the REAL outbound POST + the
     // local link row against the kernel + mock.) The agent gating shape is also
     // accepted so this stays correct if the actor's scope set changes.
-    const create = await toolPost(s, token, "boxtal", "create_shipment", {
+    const create = await toolPost(s, token, "shipping", "create_shipment", {
       draft_id: invoiceId,
       offer_code: OFFER_CODE,
       quoted_price_ttc: OFFER_PRICE_TTC,
@@ -204,7 +204,7 @@ test.describe("Boxtal: gated create", () => {
     if (blocked?.approvalRequestId) {
       // Gate fired — assert no POST before approval, then approve.
       expect(v3CreatePosts(await getRequests(s, token)).length).toBe(0)
-      const pending = await waitForApproval({ serverUrl: s, token, toolPrefix: "boxtal:" })
+      const pending = await waitForApproval({ serverUrl: s, token, toolPrefix: "shipping:" })
       await decideApproval({ serverUrl: s, token, requestId: pending.id, decision: "approve" })
     } else {
       // Direct human-approver path — the order was created in this call.
@@ -258,7 +258,7 @@ test.describe("Boxtal: gated create", () => {
     //    surfacing of the local row is covered by S15.
     const orderId = create.body.boxtal_order_id as string | undefined
     expect(orderId, JSON.stringify(create.body)).toBeTruthy()
-    const shipmentResp = await toolPost(s, token, "boxtal", "get_shipment", { id: orderId })
+    const shipmentResp = await toolPost(s, token, "shipping", "get_shipment", { id: orderId })
     expect(shipmentResp.status, JSON.stringify(shipmentResp.body)).toBe(200)
     expect(shipmentResp.body.order_status ?? shipmentResp.body.status).toBeTruthy()
   })
@@ -281,7 +281,7 @@ test.describe("Boxtal: gated create", () => {
     // re-quote falls back to the domestic offers: pick one of THOSE, otherwise
     // the call is refused for the offer and never reaches the sender check this
     // case is about.
-    const noSender = await toolPost(s, token, "boxtal", "create_shipment", {
+    const noSender = await toolPost(s, token, "shipping", "create_shipment", {
       draft_id: invoiceNoSender,
       offer_code: DOMESTIC_OFFER_CODE,
       quoted_price_ttc: DOMESTIC_OFFER_PRICE_TTC,
@@ -297,7 +297,7 @@ test.describe("Boxtal: gated create", () => {
     // (b) Sender seeded but recipient phone omitted → recipient_phone_required.
     const invoiceWithSender = await seedDogfoodInvoice(s, token, world.org.id, { withSender: true })
     await resetMock(s, token)
-    const noPhone = await toolPost(s, token, "boxtal", "create_shipment", {
+    const noPhone = await toolPost(s, token, "shipping", "create_shipment", {
       draft_id: invoiceWithSender,
       offer_code: OFFER_CODE,
       quoted_price_ttc: OFFER_PRICE_TTC,
@@ -334,7 +334,7 @@ async function driveToHardFail(
   }
   if (blocked?.approvalRequestId) {
     // Gated first — approve so the handler runs and hard-fails (no POST).
-    const pending = await waitForApproval({ serverUrl, token, toolPrefix: "boxtal:" })
+    const pending = await waitForApproval({ serverUrl, token, toolPrefix: "shipping:" })
     await decideApproval({ serverUrl, token, requestId: pending.id, decision: "approve" })
     // Give the re-entry a moment to run; the guarantee under test is "no POST".
     await new Promise((r) => setTimeout(r, 1500))

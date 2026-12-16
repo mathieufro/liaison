@@ -1260,7 +1260,7 @@ describe("host API 1.6: what a sandboxed frame cannot do itself", () => {
       visible: true,
       target: "slot",
       slot: "acme.detail",
-      app: "boxtal",
+      app: "shipping",
       contribution: "shipment",
       entityId: "doc-1",
     })
@@ -1268,7 +1268,7 @@ describe("host API 1.6: what a sandboxed frame cannot do itself", () => {
     expect(overlay.style.top).toBe("120px")
     expect(host.mountSlot).toHaveBeenCalledWith("acme", overlay, {
       slot: "acme.detail",
-      app: "boxtal",
+      app: "shipping",
       id: "shipment",
       entityId: "doc-1",
     })
@@ -1309,7 +1309,7 @@ describe("host API 1.6: what a sandboxed frame cannot do itself", () => {
       visible: true,
       target: "slot",
       slot: "invoicing.document_detail",
-      app: "boxtal",
+      app: "shipping",
       contribution: "shipment",
     })
     await new Promise((resolve) => setTimeout(resolve, 0))

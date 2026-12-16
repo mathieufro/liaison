@@ -25,14 +25,14 @@ class AppStoreModelTest {
             """{"data":{"apps":[
                 {"name":"agreements","displayName":"agreements","version":"0.8.14","installed":true},
                 {"name":"api-connector","displayName":"API connector","version":"2.1.4","installed":false},
-                {"name":"boxtal","version":"1.0.0","installed":true}
+                {"name":"shipping","version":"1.0.0","installed":true}
             ]}}""",
         )
         w.server.ok("/api/app-catalog/install-permission", """{"data":{"canManageInstalls":true}}""")
         w.server.ok("/api/app-catalog", """{"data":[]}""")
         w.signInWithPassword()
         val ws = w.app.workspace.value!!
-        val catalog = mapOf("kernel.capabilities.apps.boxtal" to "Boxtal")
+        val catalog = mapOf("kernel.capabilities.apps.shipping" to "Boxtal")
         val model = AppStoreModel(ws.connection.api, w.scope) { name, displayName ->
             AppNames.addOn(name, displayName, english = true) { catalog[it] }
         }

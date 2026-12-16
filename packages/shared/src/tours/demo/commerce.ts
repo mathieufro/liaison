@@ -144,7 +144,7 @@ export function buildCommerceTour(cfg: ScenarioCfg): Tour {
         route: ORDERS_ROUTE,
         routePhone: RUN_CONVERSATION_ROUTE,
         // The approval the agent's answer to that message proposed, nothing else.
-        event: proposedBy("ask-agent", "boxtal:create_shipment"),
+        event: proposedBy("ask-agent", "shipping:create_shipment"),
         autoplay: [{ openRunConversation: true }, ...WAIT_FOR_AGENT_STEPS],
       },
       {

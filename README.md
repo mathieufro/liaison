@@ -132,7 +132,7 @@ file, no code), and connectors for Google Drive and GitLab.
 **Bundled apps** (packaged as installable `.liaisonapp`s, same install path a
 third-party app would use): `shopify` (orders, customers, products,
 fulfillments, returns), `invoicing` (invoices, quotes, proformas, purchase
-orders, credit notes), `boxtal` (carrier quotes, tracking, shipments, customs
+orders, credit notes), `shipping` (carrier quotes, tracking, shipments, customs
 docs), `pennylane` (accounting: invoices, trial balance, P&L, cash position),
 `ads` (Meta Ads, Google Ads, Merchant Center), `social` (Facebook/Instagram/
 YouTube monitoring and replies), `calls` (call-transcript ingestion into
@@ -215,8 +215,8 @@ liaison/
     test-helpers/           # Shared test utilities, the TestWorld lane handle
   bundled-apps/             # First-party plugin apps, packaged as .liaisonapp and
                             # installed through the same route a 3rd-party app would
-                            # use (ads, boxtal, calls, invoicing, monitoring,
-                            # pennylane, shopify, social)
+                            # use (ads, calls, invoicing, monitoring,
+                            # pennylane, shipping, shopify, social)
   app-catalog/              # Frozen .liaisonapp packages baked into the image
   deploy/                   # docker-compose, quickstart script, config templates
   docs/                     # Runbooks, architecture, provisioning docs

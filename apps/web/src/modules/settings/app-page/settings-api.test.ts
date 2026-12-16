@@ -23,9 +23,9 @@ describe("saveSetting", () => {
       },
     } as unknown as ApiClient
     await Promise.all([
-      saveSetting(api, "boxtal", "org", "name", "A"),
-      saveSetting(api, "boxtal", "org", "city", "B"),
-      saveSetting(api, "boxtal", "org", "phone", "C"),
+      saveSetting(api, "shipping", "org", "name", "A"),
+      saveSetting(api, "shipping", "org", "city", "B"),
+      saveSetting(api, "shipping", "org", "phone", "C"),
     ])
     expect(maxInFlight).toBe(1)
     expect(order).toEqual(["name", "city", "phone"])

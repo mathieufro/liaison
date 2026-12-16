@@ -33,7 +33,7 @@ function boxtal(hits: Record<string, Array<Record<string, unknown>>>) {
   const calls: Array<Record<string, unknown>> = []
   const executeTool: LinkShipmentsCtx["executeTool"] = async (target, args) => {
     calls.push({ target, ...args })
-    if (target !== "boxtal:search") return { status: "error", error: { code: "unexpected" } }
+    if (target !== "shipping:search") return { status: "error", error: { code: "unexpected" } }
     return { status: "completed", result: { results: hits[String(args.query)] ?? [] } }
   }
   return { calls, executeTool }

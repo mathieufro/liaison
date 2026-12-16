@@ -127,7 +127,7 @@ tickets:
 #         password: ${ALICE_MAILBOX_PASSWORD}
 
 # Apps: install + enable + (for credential connectors) connect. First-party
-# CATALOG apps (pennylane, boxtal, invoicing, ads, shopify, social --
+# CATALOG apps (pennylane, shipping, invoicing, ads, shopify, social --
 # baked into the image) are INSTALLED on `enable: true` (idempotent; a no-op
 # when already installed) and hot-registered. Built-in/in-tree app names
 # (e.g. gitlab) are enable-only. OAuth2 connections (e.g. social, shopify) are

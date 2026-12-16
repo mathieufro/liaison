@@ -113,7 +113,7 @@ describe("openExternal", () => {
       "noopener,noreferrer",
     )
     await expect(calls.openExternal("shopify", "javascript:alert(1)")).rejects.toThrow()
-    await expect(calls.openExternal("boxtal", "https://shop.myshopify.com/")).rejects.toThrow()
+    await expect(calls.openExternal("shipping", "https://shop.myshopify.com/")).rejects.toThrow()
     expect(open).toHaveBeenCalledTimes(1)
   })
 
@@ -157,14 +157,14 @@ describe("editApproval", () => {
   it("edits only this app's pending approval, through the approvals route", async () => {
     const d = deps({
       "/api/approvals/a1": { id: "a1", status: "pending", toolName: "invoicing:issue" },
-      "/api/approvals/a2": { id: "a2", status: "pending", toolName: "boxtal:create_shipment" },
+      "/api/approvals/a2": { id: "a2", status: "pending", toolName: "shipping:create_shipment" },
       "/api/approvals/a2/payload": { payloadHash: "h2", currentPayload: { amountMinor: "500" } },
     })
     await expect(
-      buildAppHostCalls(d).editApproval("boxtal", "a1", { amountMinor: "500" }),
+      buildAppHostCalls(d).editApproval("shipping", "a1", { amountMinor: "500" }),
     ).rejects.toThrow(/not an approval of this app/)
     expect(d.calls).not.toHaveBeenCalledWith("/api/approvals/a1/payload", expect.anything())
-    const edited = await buildAppHostCalls(d).editApproval("boxtal", "a2", { amountMinor: "500" })
+    const edited = await buildAppHostCalls(d).editApproval("shipping", "a2", { amountMinor: "500" })
     expect(edited).toEqual({ payloadHash: "h2", currentPayload: { amountMinor: "500" } })
     expect(d.calls).toHaveBeenCalledWith("/api/approvals/a2/payload", {
       method: "POST",
@@ -179,7 +179,7 @@ describe("decideApproval", () => {
       "/api/approvals/a1": { id: "a1", status: "pending", toolName: "invoicing:issue" },
     })
     await expect(
-      buildAppHostCalls(d).decideApproval("boxtal", "a1", "approve", "h"),
+      buildAppHostCalls(d).decideApproval("shipping", "a1", "approve", "h"),
     ).rejects.toThrow(/not an approval of this app/)
     expect(confirm.asked).toHaveLength(0)
     expect(d.calls).toHaveBeenCalledTimes(1)
@@ -191,17 +191,17 @@ describe("decideApproval", () => {
       "/api/approvals/a1": {
         id: "a1",
         status: "pending",
-        toolName: "boxtal:create_shipment",
+        toolName: "shipping:create_shipment",
         payloadHash: "h",
         summary: { title: "Buy a label", lines: ["Colissimo, 12.40 EUR"] },
       },
     })
     confirm.answer = false
     await expect(
-      buildAppHostCalls(d).decideApproval("boxtal", "a1", "approve", "h"),
+      buildAppHostCalls(d).decideApproval("shipping", "a1", "approve", "h"),
     ).rejects.toThrow(/cancelled/)
     expect(confirm.asked).toEqual([
-      { app: "boxtal", decision: "approve", title: "Buy a label", lines: ["Colissimo, 12.40 EUR"] },
+      { app: "shipping", decision: "approve", title: "Buy a label", lines: ["Colissimo, 12.40 EUR"] },
     ])
     expect(d.calls).toHaveBeenCalledTimes(1)
     expect(d.decide).not.toHaveBeenCalled()
@@ -212,17 +212,17 @@ describe("decideApproval", () => {
       "/api/approvals/a1": {
         id: "a1",
         status: "pending",
-        toolName: "boxtal:create_shipment",
+        toolName: "shipping:create_shipment",
         payloadHash: "hash-1",
       },
     })
     // The app may pass nothing: the host's own reading is what is approved.
-    await buildAppHostCalls(d).decideApproval("boxtal", "a1", "approve")
+    await buildAppHostCalls(d).decideApproval("shipping", "a1", "approve")
     expect(d.decide).toHaveBeenCalledTimes(1)
     expect(d.decide).toHaveBeenLastCalledWith(
       "a1",
       { decision: "approve", payloadHash: "hash-1" },
-      { title: "boxtal:create_shipment" },
+      { title: "shipping:create_shipment" },
     )
   })
 
@@ -231,12 +231,12 @@ describe("decideApproval", () => {
       "/api/approvals/a1": {
         id: "a1",
         status: "pending",
-        toolName: "boxtal:create_shipment",
+        toolName: "shipping:create_shipment",
         payloadHash: "hash-shown",
       },
     })
     await expect(
-      buildAppHostCalls(d).decideApproval("boxtal", "a1", "approve", "hash-newer"),
+      buildAppHostCalls(d).decideApproval("shipping", "a1", "approve", "hash-newer"),
     ).rejects.toThrow(/changed since the app showed it/)
     expect(confirm.asked).toHaveLength(0)
     expect(d.calls).toHaveBeenCalledTimes(1)
@@ -248,7 +248,7 @@ describe("decideApproval", () => {
       "/api/approvals/a1": {
         id: "a1",
         status: "pending",
-        toolName: "boxtal:create_shipment",
+        toolName: "shipping:create_shipment",
         payloadHash: "hash-shown",
       },
     }
@@ -257,12 +257,12 @@ describe("decideApproval", () => {
       answers["/api/approvals/a1"] = {
         id: "a1",
         status: "pending",
-        toolName: "boxtal:create_shipment",
+        toolName: "shipping:create_shipment",
         payloadHash: "hash-edited",
       }
     }
     await expect(
-      buildAppHostCalls(d).decideApproval("boxtal", "a1", "approve", "hash-shown"),
+      buildAppHostCalls(d).decideApproval("shipping", "a1", "approve", "hash-shown"),
     ).rejects.toThrow(/changed while you were deciding/)
     // Read, re-read, and no decide.
     expect(d.calls).toHaveBeenCalledTimes(2)
@@ -271,14 +271,14 @@ describe("decideApproval", () => {
 
   it("denies without a fingerprint", async () => {
     const d = deps({
-      "/api/approvals/a1": { id: "a1", status: "pending", toolName: "boxtal:create_shipment" },
+      "/api/approvals/a1": { id: "a1", status: "pending", toolName: "shipping:create_shipment" },
     })
-    await buildAppHostCalls(d).decideApproval("boxtal", "a1", "deny")
+    await buildAppHostCalls(d).decideApproval("shipping", "a1", "deny")
     expect(d.decide).toHaveBeenCalledTimes(1)
     expect(d.decide).toHaveBeenLastCalledWith(
       "a1",
       { decision: "deny" },
-      { title: "boxtal:create_shipment" },
+      { title: "shipping:create_shipment" },
     )
   })
 })
@@ -287,21 +287,21 @@ describe("listMyApprovals, print, records", () => {
   it("lists only the calling app's tools", async () => {
     const d = deps({
       "/api/approvals": [
-        { id: "a", toolName: "boxtal:create_shipment" },
+        { id: "a", toolName: "shipping:create_shipment" },
         { id: "b", toolName: "invoicing:issue" },
       ],
     })
-    expect(await buildAppHostCalls(d).listMyApprovals("boxtal")).toEqual([
-      { id: "a", toolName: "boxtal:create_shipment" },
+    expect(await buildAppHostCalls(d).listMyApprovals("shipping")).toEqual([
+      { id: "a", toolName: "shipping:create_shipment" },
     ])
     expect(d.calls).toHaveBeenCalledWith(
-      "/api/approvals?status=pending&decidableByMe=true&app=boxtal",
+      "/api/approvals?status=pending&decidableByMe=true&app=shipping",
     )
   })
 
   it("prints with the calling app pinned", async () => {
     const d = deps()
-    await buildAppHostCalls(d).printDocuments("boxtal", {
+    await buildAppHostCalls(d).printDocuments("shipping", {
       entity: "shipment",
       id: "s1",
       templateIds: ["t1", "../x"],
@@ -309,7 +309,7 @@ describe("listMyApprovals, print, records", () => {
     expect(d.calls).toHaveBeenCalledWith("/api/documents/print", {
       method: "POST",
       body: JSON.stringify({
-        app: "boxtal",
+        app: "shipping",
         entity: "shipment",
         recordId: "s1",
         templateIds: ["t1"],
@@ -346,7 +346,7 @@ describe("openFileById", () => {
   it("hands the bytes to the desktop viewer, never to the app", async () => {
     desktop.native = true
     const d = deps()
-    await buildAppHostCalls(d).openFileById("boxtal", "file-0001", "label.pdf")
+    await buildAppHostCalls(d).openFileById("shipping", "file-0001", "label.pdf")
     expect(d.fetchBlob).toHaveBeenCalledWith("/api/files/file-0001/inline")
     expect(desktop.opened).toEqual(["label.pdf"])
   })
@@ -357,10 +357,10 @@ describe("openFileById", () => {
     URL.createObjectURL = vi.fn(() => "blob:x")
     URL.revokeObjectURL = vi.fn()
     const d = deps()
-    await buildAppHostCalls(d).openFileById("boxtal", "file-0001", "label.pdf")
+    await buildAppHostCalls(d).openFileById("shipping", "file-0001", "label.pdf")
     expect(tab.location.href).toBe("blob:x")
     expect(tab.opener).toBeNull()
-    await expect(buildAppHostCalls(d).openFileById("boxtal", "../x", "a")).rejects.toThrow()
+    await expect(buildAppHostCalls(d).openFileById("shipping", "../x", "a")).rejects.toThrow()
   })
 })
 

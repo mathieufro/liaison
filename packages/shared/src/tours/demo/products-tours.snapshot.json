@@ -1891,7 +1891,7 @@
           "entity": "approval_request",
           "action": "create",
           "match": {
-            "toolName": "boxtal:create_shipment"
+            "toolName": "shipping:create_shipment"
           },
           "actor": "user-or-agent",
           "causedBy": "ask-agent"

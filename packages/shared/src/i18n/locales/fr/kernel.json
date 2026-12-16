@@ -405,7 +405,7 @@
       "status": "État des comptes",
       "statusHelp": "Ce que chaque plateforme répond en ce moment."
     },
-    "boxtal": {
+    "shipping": {
       "connection": "Compte Boxtal",
       "connectionHelp": "Les paires de clés d'API v1 et v3 et l'environnement (sandbox ou production).",
       "carriers": "Transporteurs",
@@ -629,7 +629,7 @@
     "roleUnknown": "Rôle",
     "apps": {
       "ads": "Publicité",
-      "boxtal": "Boxtal",
+      "shipping": "Boxtal",
       "calendar": "Agenda",
       "contacts": "Contacts",
       "database": "Base de données",
@@ -1917,7 +1917,7 @@
     "mail": "Mail",
     "social": "Social",
     "monitoring": "Supervision",
-    "boxtal": "Boxtal",
+    "shipping": "Boxtal",
     "ads": "Publicité"
   },
   "homeStatusAreaMany": "DOMAINES",
@@ -2159,7 +2159,7 @@
     "invoicing": "Facturation",
     "monitoring": "Supervision",
     "shopify": "Shopify",
-    "boxtal": "Boxtal",
+    "shipping": "Boxtal",
     "ads": "Publicité",
     "social": "Réseaux sociaux",
     "kpi": "KPI",
@@ -2385,7 +2385,7 @@
     "languageOrgDefault": "Langue de l'organisation ({{language}})",
     "sections": {
       "ads-connection": "Publicité",
-      "boxtal-connection": "Boxtal",
+      "shipping-connection": "Boxtal",
       "invoicing": "Facturation",
       "pennylane-connection": "Pennylane",
       "shopify-connection": "Shopify",
@@ -4134,7 +4134,7 @@
       "import": "importer un fichier",
       "choose_shared_drives": "choisir les drives partagés"
     },
-    "boxtal": {
+    "shipping": {
       "create_shipment": "créer une expédition",
       "cancel_shipment": "annuler une expédition",
       "claim_open": "ouvrir une réclamation",
@@ -4287,7 +4287,7 @@
   },
   "appDescriptions": {
     "ads": "Meta Ads, Google Ads et Merchant Center : gérer campagnes, audiences, créations et budgets Facebook et Instagram, suivre les performances Google Ads et mettre des campagnes en pause, surveiller le flux Merchant Center, par un agent Liaison. Les lectures sont libres ; toute écriture qui engage des dépenses exige l'approbation d'une personne.",
-    "boxtal": "Expédition via Boxtal ou votre propre compte DHL Express : devis transporteurs, suivi, expéditions, documents de douane",
+    "shipping": "Expédition via Boxtal ou votre propre compte DHL Express : devis transporteurs, suivi, expéditions, documents de douane",
     "invoicing": "Facturation Liaison : factures, devis, factures proforma, bons de commande, avoirs.",
     "kpi": "Accès au service d'indicateurs du déploiement : registre de formules versionné, provenance complète de chaque chiffre, et modifications de définitions approuvées par une personne, avec essai à blanc et historique des versions",
     "monitoring": "Réception des alertes de production : un webhook signé transforme les alertes externes en incidents dédoublonnés, signalés dans le fil d'attention, avec prise en compte et résolution",
@@ -5208,7 +5208,7 @@
       "merchant": "Compte Merchant Center distinct",
       "google-config": "Paramètres de l'API Google Ads"
     },
-    "boxtal": {
+    "shipping": {
       "boxtal": "Compte Boxtal",
       "dhl_express": "Compte DHL Express"
     },
@@ -8003,7 +8003,7 @@
     "ads": "Gérer les campagnes Meta et Google, chaque changement de dépense étant approuvé par une personne.",
     "agreements": "Contrats : brouillons, versions, modèles et signature électronique simple.",
     "api-connector": "Connecter un ERP, un CRM ou toute API HTTP à partir d'un document d'adaptation, avec des outils pour les agents et une fiche client.",
-    "boxtal": "Expédier les commandes via Boxtal ou votre propre compte DHL Express, avec devis, expéditions, suivi et documents de douane.",
+    "shipping": "Expédier les commandes via Boxtal ou votre propre compte DHL Express, avec devis, expéditions, suivi et documents de douane.",
     "database": "Un accès en lecture seule à la base de données de votre déploiement, pour le dépannage et le support.",
     "github": "Lire les dépôts, commits, pull requests et issues sur GitHub, en lecture seule.",
     "gitlab": "Synchroniser les manuels GitLab dans les Connaissances et lire projets, merge requests et issues.",

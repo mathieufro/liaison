@@ -78,7 +78,7 @@ function unwrap(body: unknown): Record<string, unknown> {
 async function toolPost(
   serverUrl: string,
   token: string,
-  app: "boxtal" | "invoicing",
+  app: "shipping" | "invoicing",
   tool: string,
   params: Record<string, unknown>,
 ): Promise<{ status: number; body: Record<string, unknown> }> {
@@ -113,11 +113,11 @@ async function runApproved(
   tool: string,
   params: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
-  const out = await toolPost(serverUrl, token, "boxtal", tool, params)
+  const out = await toolPost(serverUrl, token, "shipping", tool, params)
   expect(out.status, JSON.stringify(out.body)).toBe(200)
   const blocked = out.body.blocked
   if (typeof blocked === "object" && blocked !== null && "approvalRequestId" in blocked) {
-    const pending = await waitForApproval({ serverUrl, token, toolPrefix: "boxtal:" })
+    const pending = await waitForApproval({ serverUrl, token, toolPrefix: "shipping:" })
     await decideApproval({ serverUrl, token, requestId: pending.id, decision: "approve" })
   }
   return out.body
@@ -221,7 +221,7 @@ test.describe("Shipping app: DHL Express alone", () => {
       return rates.length > 0 ? rates : null
     })
     // A US export needs the shipper EORI (A15); DHL already collects daily here.
-    const settings = await toolPost(s, token, "boxtal", "settings_dhl_set", {
+    const settings = await toolPost(s, token, "shipping", "settings_dhl_set", {
       shipper_eori: "FR12345678900012",
       dhl_pickup_mode: "regular_daily",
     })
@@ -229,7 +229,7 @@ test.describe("Shipping app: DHL Express alone", () => {
     await api(s, "/api/_test/dhl/mock/reset", { method: "POST", token })
 
     // 1. Quote: DHL offers only.
-    const quote = await toolPost(s, token, "boxtal", "quote", { draft_id: invoiceId })
+    const quote = await toolPost(s, token, "shipping", "quote", { draft_id: invoiceId })
     expect(quote.status, JSON.stringify(quote.body)).toBe(200)
     const offers = Array.isArray(quote.body.offers) ? quote.body.offers : []
     const offer = offers.find(
@@ -261,13 +261,13 @@ test.describe("Shipping app: DHL Express alone", () => {
     // 3. The row is CONFIRMED with the AWB (the mock's first one after its reset).
     const awb = "9000000001"
     const shipment = await waitFor("the confirmed row", async () => {
-      const got = await toolPost(s, token, "boxtal", "get_shipment", { id: awb })
+      const got = await toolPost(s, token, "shipping", "get_shipment", { id: awb })
       return got.status === 200 && got.body.order_status === "CONFIRMED" ? got.body : null
     })
     expect(shipment.carrier_backend).toBe("dhl_express")
 
     // 4. The label is a stored file: it downloads through the files API, and print_pack serves it.
-    const docs = await toolPost(s, token, "boxtal", "get_documents", { id: awb })
+    const docs = await toolPost(s, token, "shipping", "get_documents", { id: awb })
     const files = Array.isArray(docs.body.files) ? docs.body.files : []
     const label = files.find(
       (f): f is { kind: string; file_id: string } =>
@@ -276,7 +276,7 @@ test.describe("Shipping app: DHL Express alone", () => {
     expect(label, JSON.stringify(docs.body)).toBeTruthy()
     const download = await api(s, `/api/files/${label?.file_id}/download-url`, { token })
     expect(download.status, JSON.stringify(download.body)).toBe(200)
-    const pack = await toolPost(s, token, "boxtal", "print_pack", { shipment_id: awb })
+    const pack = await toolPost(s, token, "shipping", "print_pack", { shipment_id: awb })
     expect(pack.status, JSON.stringify(pack.body)).toBe(200)
     const packed = pack.body.label
     expect(typeof packed === "object" && packed !== null && "file_id" in packed).toBe(true)
@@ -285,7 +285,7 @@ test.describe("Shipping app: DHL Express alone", () => {
     const before = (await dhlRequests(s, token)).filter((r) => r.path.includes("/shipments")).length
     await runApproved(s, token, "cancel_shipment", { id: awb })
     await waitFor("the cancelled row", async () => {
-      const got = await toolPost(s, token, "boxtal", "get_shipment", { id: awb })
+      const got = await toolPost(s, token, "shipping", "get_shipment", { id: awb })
       return got.body.order_status === "CANCELLED" ? got.body : null
     })
     const after = (await dhlRequests(s, token)).filter((r) => r.path.includes("/shipments")).length

@@ -56,7 +56,7 @@ test.describe("Boxtal: quote", () => {
     await resetMock(env.serverUrl, token) // clear the connect-path requests
     await setMockMode({ serverUrl: env.serverUrl, token, cotationFixture: "multi" })
 
-    const resp = await api(env.serverUrl, "/api/apps/boxtal/tools/quote", {
+    const resp = await api(env.serverUrl, "/api/apps/shipping/tools/quote", {
       method: "POST",
       token,
       body: { params: QUOTE_PARAMS },
@@ -94,7 +94,7 @@ test.describe("Boxtal: quote", () => {
     // is the rule speaking, not a fixture quirk.
     const relaxed = await api(
       env.serverUrl,
-      "/api/apps/boxtal/tools/settings_carrier_allowlist_set",
+      "/api/apps/shipping/tools/settings_carrier_allowlist_set",
       {
         method: "POST",
         token,
@@ -102,7 +102,7 @@ test.describe("Boxtal: quote", () => {
       },
     )
     expect(relaxed.status, JSON.stringify(relaxed.body)).toBe(200)
-    const withRelay = await api(env.serverUrl, "/api/apps/boxtal/tools/quote", {
+    const withRelay = await api(env.serverUrl, "/api/apps/shipping/tools/quote", {
       method: "POST",
       token,
       body: { params: QUOTE_PARAMS },
@@ -134,7 +134,7 @@ test.describe("Boxtal: quote", () => {
     await resetMock(env.serverUrl, token)
     await setMockMode({ serverUrl: env.serverUrl, token, cotationFixture: "dev" })
 
-    const resp = await api(env.serverUrl, "/api/apps/boxtal/tools/quote", {
+    const resp = await api(env.serverUrl, "/api/apps/shipping/tools/quote", {
       method: "POST",
       token,
       body: { params: QUOTE_PARAMS },
@@ -165,7 +165,7 @@ test.describe("Boxtal: quote", () => {
 
     // Empty: no <offer> → empty list, 200, not an error.
     await setMockMode({ serverUrl: env.serverUrl, token, cotationFixture: "empty" })
-    const empty = await api(env.serverUrl, "/api/apps/boxtal/tools/quote", {
+    const empty = await api(env.serverUrl, "/api/apps/shipping/tools/quote", {
       method: "POST",
       token,
       body: { params: QUOTE_PARAMS },
@@ -175,7 +175,7 @@ test.describe("Boxtal: quote", () => {
 
     // Error: <error><message>…</message></error> → typed failure surfacing the message.
     await setMockMode({ serverUrl: env.serverUrl, token, cotationFixture: "error" })
-    const errored = await api(env.serverUrl, "/api/apps/boxtal/tools/quote", {
+    const errored = await api(env.serverUrl, "/api/apps/shipping/tools/quote", {
       method: "POST",
       token,
       body: { params: QUOTE_PARAMS },

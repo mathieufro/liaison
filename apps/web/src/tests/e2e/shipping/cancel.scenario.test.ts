@@ -74,7 +74,7 @@ const CUSTOMS = {
 async function toolPost(
   serverUrl: string,
   token: string,
-  app: "boxtal" | "invoicing",
+  app: "shipping" | "invoicing",
   tool: string,
   params: Record<string, unknown>,
 ): Promise<{ status: number; body: Record<string, unknown> }> {
@@ -156,7 +156,7 @@ async function seedCreatedShipment(
   expect(invoiceId, JSON.stringify(payload)).toBeTruthy()
 
   await resetMock(serverUrl, token)
-  const create = await toolPost(serverUrl, token, "boxtal", "create_shipment", {
+  const create = await toolPost(serverUrl, token, "shipping", "create_shipment", {
     draft_id: invoiceId,
     offer_code: OFFER_CODE,
     quoted_price_ttc: OFFER_PRICE_TTC,
@@ -174,7 +174,7 @@ async function readOrderStatus(
   token: string,
   orderId: string,
 ): Promise<string | null> {
-  const resp = await toolPost(serverUrl, token, "boxtal", "search", { query: orderId, limit: 5 })
+  const resp = await toolPost(serverUrl, token, "shipping", "search", { query: orderId, limit: 5 })
   const results = (resp.body.results as Array<{ attributes: Record<string, unknown> }>) ?? []
   if (results.length === 0) return null
   return (results[0].attributes.order_status as string | null) ?? null
@@ -195,7 +195,7 @@ test.describe("Boxtal: gated cancel", () => {
     const cancellable = await seedCreatedShipment(s, token, world.org.id, "s14a")
     await resetMock(s, token)
     // The mock's order is PENDING and tracking defaults to ANNOUNCED → cancellable.
-    const cancel = await toolPost(s, token, "boxtal", "cancel_shipment", { id: cancellable })
+    const cancel = await toolPost(s, token, "shipping", "cancel_shipment", { id: cancellable })
     expect(cancel.status, JSON.stringify(cancel.body)).toBe(200)
     expect(cancel.body.order_status, JSON.stringify(cancel.body)).toBe("CANCELLED")
     // Exactly one v3 DELETE recorded.
@@ -208,7 +208,7 @@ test.describe("Boxtal: gated cancel", () => {
     // DELETE is recorded.
     await resetMock(s, token)
     await setMockMode({ serverUrl: s, token, cancelOrderId: cancellable })
-    const recancel = await toolPost(s, token, "boxtal", "cancel_shipment", { id: cancellable })
+    const recancel = await toolPost(s, token, "shipping", "cancel_shipment", { id: cancellable })
     expect(recancel.status, JSON.stringify(recancel.body)).toBe(200)
     expect(recancel.body.order_status, JSON.stringify(recancel.body)).toBe("CANCELLED")
     // No new DELETE — the handler short-circuited on the live CANCELLED status.
@@ -225,7 +225,7 @@ test.describe("Boxtal: gated cancel", () => {
       token,
       trackingStatus: { orderId: dispatched, status: "IN_TRANSIT" },
     })
-    const refused = await toolPost(s, token, "boxtal", "cancel_shipment", { id: dispatched })
+    const refused = await toolPost(s, token, "shipping", "cancel_shipment", { id: dispatched })
     // Business refusal rides the body (kernel maps the unknown `already_dispatched`
     // code to HTTP 500; assert on the body code).
     expect(

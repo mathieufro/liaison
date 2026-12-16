@@ -8,7 +8,7 @@
 // API server process — see `apps/api/test-support/harness/boxtal-install-routes.ts`.
 //
 // NOT cached: the install route performs a clean-slate reset each call (drop
-// app + connection, TRUNCATE app_boxtal tables, clear approvals), and many
+// app + connection, TRUNCATE app_shipping tables, clear approvals), and many
 // scenarios seed different sender/profile fixtures, so each scenario installs
 // fresh. (workers:1 shares the schema; the reset is what guarantees isolation.)
 import { api } from "@liaison/test-helpers"
@@ -71,7 +71,7 @@ export interface InstallBoxtalAppOptions {
 }
 
 export interface InstalledBoxtalApp {
-  appName: "boxtal"
+  appName: "shipping"
   connectionId: string
   webhookSecret: string | null
   webhookStatus: string | null

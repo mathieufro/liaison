@@ -259,18 +259,18 @@ describe("SecretRequestToolCard", () => {
   it("a refused key shows the server's own reason, and the app reads by its name, never its ids", async () => {
     const r = row({
       kind: "connection_credentials",
-      target: { app: "boxtal", connection: "boxtal" },
-      title: "boxtal boxtal credentials",
+      target: { app: "pennylane", connection: "pennylane" },
+      title: "pennylane pennylane credentials",
       fields: [{ name: "apiKey", label: "Restricted key", secret: true, required: true }],
       destination: [
-        { name: "app", value: "boxtal" },
-        { name: "connection", value: "boxtal" },
+        { name: "app", value: "pennylane" },
+        { name: "connection", value: "pennylane" },
       ],
     })
     mount(r)
     await screen.findByTestId("secret-request-field-apiKey")
     expect(screen.queryByTestId("secret-request-destination-connection")).toBeNull()
-    expect(screen.getByTestId("secret-request-destination-app").textContent).not.toBe("boxtal")
+    expect(screen.getByTestId("secret-request-destination-app").textContent).not.toBe("pennylane")
     apiMocks.post.mockRejectedValue(
       new ApiError(
         "That is your secret key, so I did not keep it. Paste a restricted key: it starts with rk_.",

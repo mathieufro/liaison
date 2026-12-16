@@ -153,14 +153,14 @@ private object Ad {
 
     private const val TPL = """"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z","fields":[],"mapping":{}"""
     val templates = many(
-        """[{"id":"t1","name":"Packing slip","kind":"rich_text","recordType":"boxtal:shipment","enabled":true,$TPL},
-        {"id":"t2","name":"Customs declaration","kind":"pdf_form","recordType":"boxtal:shipment","enabled":false,$TPL},
+        """[{"id":"t1","name":"Packing slip","kind":"rich_text","recordType":"shipping:shipment","enabled":true,$TPL},
+        {"id":"t2","name":"Customs declaration","kind":"pdf_form","recordType":"shipping:shipment","enabled":false,$TPL},
         {"id":"t3","name":"Letter","kind":"rich_text","enabled":true,$TPL}]""",
         ListDocumentTemplatesDataItem.serializer(),
     )
-    val template = one("""{"id":"t1","name":"Packing slip","kind":"rich_text","recordType":"boxtal:shipment","enabled":true,$TPL}""", GetDocumentTemplateData.serializer())
+    val template = one("""{"id":"t1","name":"Packing slip","kind":"rich_text","recordType":"shipping:shipment","enabled":true,$TPL}""", GetDocumentTemplateData.serializer())
     val rules = many(
-        """[{"id":"ru1","name":"EU parcels","recordType":"boxtal:shipment","templateIds":["t1"],"enabled":true,"when":{"countryIso2":["FR","DE"],"sku":["A-1"]},
+        """[{"id":"ru1","name":"EU parcels","recordType":"shipping:shipment","templateIds":["t1"],"enabled":true,"when":{"countryIso2":["FR","DE"],"sku":["A-1"]},
         "createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z","note":null}]""",
         ListDocumentTemplateRulesDataItem.serializer(),
     )

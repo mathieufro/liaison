@@ -3,7 +3,7 @@
 // Phase 18 e2e S15 + S16 — the local shipment index surfaced in the UI.
 //
 // S15 (search-merge): after a shipment is created, the unified command palette
-//   renders a "From Boxtal" section (entity `shipment`, namespaced `app:boxtal`)
+//   renders a "From Boxtal" section (entity `shipment`, namespaced `app:shipping`)
 //   sourced from the LOCAL `shipment` index via `fanoutExternal` → the Boxtal
 //   `searchHandler`. Also asserts the tool-level `search` returns the row.
 //
@@ -30,7 +30,7 @@ test.describe("Boxtal: local index in the UI", () => {
     const { orderId } = await seedCreatedShipment(s, token, world.org.id, "s15")
 
     // Tool-level: the local search index returns the row by the recipient name.
-    const search = await toolPost(s, token, "boxtal", "search", { query: "Globex", limit: 10 })
+    const search = await toolPost(s, token, "shipping", "search", { query: "Globex", limit: 10 })
     expect(search.status, JSON.stringify(search.body)).toBe(200)
     const results = search.body.results as Array<{ id: string; entity: string; title: string }>
     expect(results.length, JSON.stringify(results)).toBeGreaterThanOrEqual(1)
@@ -51,13 +51,13 @@ test.describe("Boxtal: local index in the UI", () => {
     await palette.fill("Globex")
 
     // The merged results render external Boxtal hits as buttons whose secondary
-    // text is `boxtal:shipment` (CommandPalette external-entity mapping). Fail
+    // text is `shipping:shipment` (CommandPalette external-entity mapping). Fail
     // loud if `fanoutExternal` → the Boxtal search handler doesn't surface the
     // local row.
     const dialog = page.getByRole("dialog")
     const boxtalHit = dialog
       .locator("button", { hasText: /Globex/i })
-      .filter({ hasText: /boxtal/i })
+      .filter({ hasText: /shipping/i })
     await expect(boxtalHit.first()).toBeVisible({ timeout: 15_000 })
     // Keep `orderId` referenced (the row this hit is sourced from).
     expect(orderId).toBeTruthy()
@@ -114,7 +114,7 @@ test.describe("Boxtal: local index in the UI", () => {
 
     // --- (b) the Boxtal Shipments standalone surface shows the linked shipment's
     //     status badge + carrier + cost (the linked-shipment view).
-    await page.goto(`${viteUrl}/boxtal/shipments`)
+    await page.goto(`${viteUrl}/shipping/shipments`)
     await page.waitForLoadState("networkidle")
     // The shipments table is rows-only (no header) and lists the LOCAL search
     // index, which returns nothing for the empty initial query — so an empty

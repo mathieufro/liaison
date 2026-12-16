@@ -12,7 +12,7 @@
 // per-tool responses so every panel renders with fixed, representative data —
 // no live tool round-trips and no sandbox-fetch dependency. The host splits the
 // combined tool name on the first colon, so the interceptor key is
-// `boxtal:<toolName>` (underscore-named tools, `.`↔`_` normalized).
+// `shipping:<toolName>` (underscore-named tools, `.`↔`_` normalized).
 //
 // Pixel goldens are per platform (`*-darwin.png`, `*-linux.png`, helpers/pixel-baselines.ts). FUNCTIONAL assertions (panel +
 // sidebar mount, content testids visible, expected text) run EVERYWHERE.
@@ -489,19 +489,19 @@ const RETURNS = {
 }
 
 const BASE_MOCKS: Record<string, unknown> = {
-  "boxtal:packages_list": CATALOG,
-  "boxtal:settings_sender_address_get": SENDER,
-  "boxtal:settings_sender_address_set": { ok: true },
-  "boxtal:search": SHIPMENT_ROWS,
-  "boxtal:get_documents": DOCS_CONFIRMED,
-  "boxtal:shipment_draft_create": DRAFT_RESOLVED,
-  "boxtal:quote": OFFERS,
-  "boxtal:create_shipment": { boxtal_order_id: "ord_globex_1", order_status: "PENDING" },
-  "boxtal:queue_counts": QUEUE_COUNTS,
-  "boxtal:to_prepare_list": TO_PREPARE,
-  "boxtal:prep_list": PREP_LIST,
-  "boxtal:ready_list": READY,
-  "boxtal:returns_list": RETURNS,
+  "shipping:packages_list": CATALOG,
+  "shipping:settings_sender_address_get": SENDER,
+  "shipping:settings_sender_address_set": { ok: true },
+  "shipping:search": SHIPMENT_ROWS,
+  "shipping:get_documents": DOCS_CONFIRMED,
+  "shipping:shipment_draft_create": DRAFT_RESOLVED,
+  "shipping:quote": OFFERS,
+  "shipping:create_shipment": { boxtal_order_id: "ord_globex_1", order_status: "PENDING" },
+  "shipping:queue_counts": QUEUE_COUNTS,
+  "shipping:to_prepare_list": TO_PREPARE,
+  "shipping:prep_list": PREP_LIST,
+  "shipping:ready_list": READY,
+  "shipping:returns_list": RETURNS,
 }
 
 async function installHostMockInterceptor(
@@ -594,7 +594,7 @@ test.describe("Boxtal: visual baselines", () => {
     await shotPage(
       page,
       env,
-      "/boxtal/queue/to-prepare",
+      "/shipping/queue/to-prepare",
       '[data-testid="boxtal-prep-grid"]',
       "queue-to-prepare.png",
     )
@@ -634,7 +634,7 @@ test.describe("Boxtal: visual baselines", () => {
     // assertions, and the grid's pixel golden stays the single queue-to-prepare
     // shot above (one baseline to re-bake, not two).
     const viteUrl = `http://localhost:${env.ports[1]}`
-    await page.goto(`${viteUrl}/boxtal/queue/to-prepare`)
+    await page.goto(`${viteUrl}/shipping/queue/to-prepare`)
     await page.waitForLoadState("networkidle")
     await expect(page.locator('[data-testid="boxtal-prep-grid"]')).toBeVisible({ timeout: 20_000 })
     // Untouched row: no button, because there is nothing to re-quote.
@@ -661,7 +661,7 @@ test.describe("Boxtal: visual baselines", () => {
     await shotPage(
       page,
       env,
-      "/boxtal/queue/ready",
+      "/shipping/queue/ready",
       '[data-testid="boxtal-worklist"]',
       "queue-ready.png",
     )
@@ -725,7 +725,7 @@ test.describe("Boxtal: visual baselines", () => {
       packed: false,
     })
     await installHostMockInterceptor(page, {
-      "boxtal:ready_list": {
+      "shipping:ready_list": {
         rows: [
           long(
             "w1",
@@ -744,7 +744,7 @@ test.describe("Boxtal: visual baselines", () => {
     })
     await loginAs(page, env, qa.admin.email, "12345678")
     const viteUrl = `http://localhost:${env.ports[1]}`
-    await page.goto(`${viteUrl}/boxtal/queue/ready`)
+    await page.goto(`${viteUrl}/shipping/queue/ready`)
     await page.waitForLoadState("networkidle")
     await expect(page.getByTestId("boxtal-ready-row-w1")).toBeVisible({ timeout: 20_000 })
 
@@ -818,7 +818,7 @@ test.describe("Boxtal: visual baselines", () => {
     await shotPage(
       page,
       env,
-      "/boxtal/shipments",
+      "/shipping/shipments",
       '[data-testid="boxtal-shipments-table"]',
       "shipments-detail.png",
       async (p) => {
@@ -838,7 +838,7 @@ test.describe("Boxtal: visual baselines", () => {
   test("returns — inbound return worklist (agent + user rows)", async ({ page, env, qa }) => {
     await installHostMockInterceptor(page)
     await loginAs(page, env, qa.admin.email, "12345678")
-    await shotPage(page, env, "/boxtal/returns", '[data-testid="boxtal-returns"]', "returns.png")
+    await shotPage(page, env, "/shipping/returns", '[data-testid="boxtal-returns"]', "returns.png")
     await expect(page.locator('[data-testid="boxtal-returns-table"]')).toContainText(
       /Defective unit/i,
     )
@@ -848,7 +848,7 @@ test.describe("Boxtal: visual baselines", () => {
   test("catalog — profiles + packs + local products", async ({ page, env, qa }) => {
     await installHostMockInterceptor(page)
     await loginAs(page, env, qa.admin.email, "12345678")
-    await shotPage(page, env, "/boxtal/catalog", '[data-testid="boxtal-catalog"]', "catalog.png")
+    await shotPage(page, env, "/shipping/catalog", '[data-testid="boxtal-catalog"]', "catalog.png")
     const catalog = page.locator('[data-testid="boxtal-catalog"]')
     await expect(catalog.locator('[data-invalid="true"]')).toHaveCount(1)
     await expect(catalog.locator('[data-stale="true"]')).toHaveCount(1)
@@ -860,7 +860,7 @@ test.describe("Boxtal: visual baselines", () => {
     await shotPage(
       page,
       env,
-      "/boxtal/create/inv-1",
+      "/shipping/create/inv-1",
       '[data-testid="boxtal-create-draft"]',
       "create-draft-quoted.png",
       async (p) => {
@@ -880,7 +880,7 @@ test.describe("Boxtal: visual baselines", () => {
   // connections block and settings_sender_form_get), so the sender is seeded
   // through the tool, not the host mock.
   test("settings — connected (credentials + sender form)", async ({ page, env, qa }) => {
-    const seeded = await api(env.serverUrl, "/api/apps/boxtal/tools/settings_sender_address_set", {
+    const seeded = await api(env.serverUrl, "/api/apps/shipping/tools/settings_sender_address_set", {
       method: "POST",
       token: qa.admin.token,
       body: { params: { ...SENDER.sender, email: "shipping@fabrikam.test" } },
@@ -889,7 +889,7 @@ test.describe("Boxtal: visual baselines", () => {
     await installHostMockInterceptor(page)
     await loginAs(page, env, qa.admin.email, "12345678")
     const viteUrl = `http://localhost:${env.ports[1]}`
-    await page.goto(`${viteUrl}/settings/apps/boxtal`)
+    await page.goto(`${viteUrl}/settings/apps/shipping`)
     await page.waitForLoadState("networkidle")
     await expect(page.getByTestId("connections-conn-boxtal")).toContainText("Connected", {
       timeout: 20_000,

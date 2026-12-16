@@ -248,7 +248,7 @@ async function seedPrepWorld(serverUrl: string, token: string, orgId: string): P
   // declared value and no proforma can be issued for a repair or a sample. An order-less shipment
   // ships on exactly that proforma, so the world has to be an org that configured one, the way a
   // real shipping org is.
-  await toolPost(serverUrl, token, "boxtal", "settings_packaging_policy_set", {
+  await toolPost(serverUrl, token, "shipping", "settings_packaging_policy_set", {
     nominal_proforma_value_minor: 5000,
   })
   await toolPost(serverUrl, token, "invoicing", "hs_codes_assign", {
@@ -369,7 +369,7 @@ test.describe("Boxtal: the To prepare grid (rendered screen)", () => {
 
     await loginAs(page, env, qa.admin.email, "12345678")
     const viteUrl = `http://localhost:${env.ports[1]}`
-    await page.goto(`${viteUrl}/boxtal/queue/to_prepare`)
+    await page.goto(`${viteUrl}/shipping/queue/to_prepare`)
     await expect(page.locator('[data-testid="boxtal-prep-grid"]')).toBeVisible({ timeout: 30_000 })
     await expect(page.locator('[data-testid="boxtal-prep-grid-table"]')).toBeVisible({
       timeout: 30_000,
@@ -834,7 +834,7 @@ test.describe("Boxtal: the To prepare grid (rendered screen)", () => {
     await seedPrepWorld(s, token, world.org.id)
 
     await loginAs(page, env, qa.admin.email, "12345678")
-    await page.goto(`http://localhost:${env.ports[1]}/boxtal/queue/to_prepare`)
+    await page.goto(`http://localhost:${env.ports[1]}/shipping/queue/to_prepare`)
     await expect(page.locator('[data-testid="boxtal-prep-grid"]')).toBeVisible({ timeout: 30_000 })
 
     await page.locator('[data-testid="boxtal-prep-add-shipment"]').click()

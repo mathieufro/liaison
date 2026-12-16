@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
 // THE RECORD OPEN INSIDE A TAB. A master and detail page keeps one tab for many
-// records (`boxtal:shipments`), so the tab's own id says nothing about the parcel
+// records (`shipping:shipments`), so the tab's own id says nothing about the parcel
 // on screen. The agent was asked about "this" parcel, had no record to go on, and
 // answered about another one with full confidence. So a page that opens a record
 // in a pane says which (`app.trackOpenRecord` in an app, `trackOpenRecord` here in

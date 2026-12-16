@@ -84,7 +84,7 @@ const CUSTOMS = {
 async function toolPost(
   serverUrl: string,
   token: string,
-  app: "boxtal" | "invoicing",
+  app: "shipping" | "invoicing",
   tool: string,
   params: Record<string, unknown>,
 ): Promise<{ status: number; body: Record<string, unknown> }> {
@@ -177,7 +177,7 @@ async function seedCreatedShipment(
   expect(invoiceId, JSON.stringify(payload)).toBeTruthy()
 
   await resetMock(serverUrl, token)
-  const create = await toolPost(serverUrl, token, "boxtal", "create_shipment", {
+  const create = await toolPost(serverUrl, token, "shipping", "create_shipment", {
     draft_id: invoiceId,
     offer_code: OFFER_CODE,
     // The approval card must show the reviewer what the label costs, so create_shipment REQUIRES
@@ -205,7 +205,7 @@ test.describe("Boxtal: webhooks", () => {
     const { orderId, webhookSecret } = await seedCreatedShipment(s, token, world.org.id, "s11")
 
     // PENDING → documents still generating, no label.
-    const before = await toolPost(s, token, "boxtal", "get_documents", { id: orderId })
+    const before = await toolPost(s, token, "shipping", "get_documents", { id: orderId })
     expect(before.status, JSON.stringify(before.body)).toBe(200)
     expect(before.body.generating, JSON.stringify(before.body)).toBe(true)
     expect((before.body.documents as unknown[]).length).toBe(0)
@@ -224,7 +224,7 @@ test.describe("Boxtal: webhooks", () => {
 
     // Post-webhook: a LABEL is available, freshly re-fetched (signed URL present),
     // never a stored URL — the link store persists only {type,format} descriptors.
-    const after = await toolPost(s, token, "boxtal", "get_documents", { id: orderId })
+    const after = await toolPost(s, token, "shipping", "get_documents", { id: orderId })
     expect(after.status, JSON.stringify(after.body)).toBe(200)
     expect(after.body.generating).toBe(false)
     const docs = after.body.documents as Array<{ type: string; format: string; url?: string }>
@@ -242,7 +242,7 @@ test.describe("Boxtal: webhooks", () => {
     const storedStatus = await readOrderStatus(env, orderId)
     expect(storedStatus, "webhook persisted order_status to the stored row").toBe("CONFIRMED")
     // And the live merged view also reports CONFIRMED.
-    const shipment = await toolPost(s, token, "boxtal", "get_shipment", { id: orderId })
+    const shipment = await toolPost(s, token, "shipping", "get_shipment", { id: orderId })
     expect(shipment.body.order_status, JSON.stringify(shipment.body)).toBe("CONFIRMED")
   })
 
@@ -419,7 +419,7 @@ async function readShipmentRow(
   env: WorkerEnv,
   orderId: string,
 ): Promise<{ tracking_status: string | null; order_status: string | null }> {
-  const schema = env.schemaPrefix ? `"${env.schemaPrefix}app_boxtal"` : "app_boxtal"
+  const schema = env.schemaPrefix ? `"${env.schemaPrefix}app_shipping"` : "app_shipping"
   const rows = (await env.db.sql.unsafe(
     `SELECT tracking_status, order_status FROM ${schema}.shipment WHERE boxtal_order_id = $1`,
     [orderId],

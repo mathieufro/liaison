@@ -13,7 +13,7 @@ describe("event routine authoring validation", () => {
       kind: "event",
       event: "shopify:order:fulfilled",
       prompt: "ship",
-      scopes: ["boxtal:shipments:write"],
+      scopes: ["shipping:shipments:write"],
     })
     expect(r.success).toBe(true)
   })

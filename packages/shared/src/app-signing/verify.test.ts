@@ -8,7 +8,7 @@ import { createTestSigningKey } from "./testing"
 import { checkArtifact, singleFileBundleProblems, verifyArtifact, verifyStatement } from "./verify"
 
 const UI = utf8.encode('import { createSignal as a } from "solid-js";\nexport const x = a(1);\n')
-const MANIFEST = utf8.encode(JSON.stringify({ name: "boxtal", version: "1.2.3", host: "^1" }))
+const MANIFEST = utf8.encode(JSON.stringify({ name: "shipping", version: "1.2.3", host: "^1" }))
 const PACKAGE = utf8.encode("tarball bytes")
 
 async function statementFor(
@@ -18,7 +18,7 @@ async function statementFor(
   return {
     v: 1,
     keyId,
-    name: "boxtal",
+    name: "shipping",
     version: "1.2.3",
     hostApi: "^1",
     sha256: {
@@ -63,7 +63,7 @@ describe("verifyStatement", () => {
     const bytes = statementBytes(await statementFor("test-1"))
     const result = await verifyStatement(bytes, await key.sign(bytes), [key.key])
     expect(result.ok).toBe(true)
-    if (result.ok) expect(result.statement.name).toBe("boxtal")
+    if (result.ok) expect(result.statement.name).toBe("shipping")
   })
 
   it("accepts a statement signed by any key of the list (rotation)", async () => {
@@ -154,7 +154,7 @@ describe("verifyStatement", () => {
 })
 
 describe("checkArtifact", () => {
-  const files = { name: "boxtal", version: "1.2.3", uiBytes: UI, manifestBytes: MANIFEST }
+  const files = { name: "shipping", version: "1.2.3", uiBytes: UI, manifestBytes: MANIFEST }
 
   it("accepts files that match the statement", async () => {
     expect(await checkArtifact(await statementFor("k"), files)).toEqual([])
@@ -172,7 +172,7 @@ describe("checkArtifact", () => {
 
   it("refuses a changed manifest or package", async () => {
     const s = await statementFor("k")
-    const manifest = utf8.encode(JSON.stringify({ name: "boxtal", version: "1.2.3", host: "^2" }))
+    const manifest = utf8.encode(JSON.stringify({ name: "shipping", version: "1.2.3", host: "^2" }))
     expect(await checkArtifact(s, { ...files, manifestBytes: manifest })).toContain("manifest_hash")
     expect(await checkArtifact(s, { ...files, packageBytes: utf8.encode("x") })).toContain(
       "package_hash",
@@ -217,7 +217,7 @@ describe("verifyArtifact (statement + files)", () => {
     const key = await createTestSigningKey("test-1")
     const bytes = statementBytes(await statementFor("test-1"))
     const sig = await key.sign(bytes)
-    const files = { name: "boxtal", version: "1.2.3", uiBytes: UI, manifestBytes: MANIFEST }
+    const files = { name: "shipping", version: "1.2.3", uiBytes: UI, manifestBytes: MANIFEST }
     expect((await verifyArtifact(bytes, sig, files, { keys: [key.key] })).ok).toBe(true)
     const swapped = await verifyArtifact(
       bytes,

@@ -8,8 +8,8 @@
 // had their money column and status pills sliced off the right edge. The
 // document never grew, so the old `scrollWidth` oracle called it green: this
 // scenario uses the geometry oracle in `phone-helpers.ts` instead.
-import { assertBoxtalBundle, BOXTAL_BUNDLE, expect, test } from "./boxtal/_boxtal-fixtures"
-import { installBoxtalApp } from "./boxtal/helpers/install-boxtal-app"
+import { assertBoxtalBundle, BOXTAL_BUNDLE, expect, test } from "./shipping/_boxtal-fixtures"
+import { installBoxtalApp } from "./shipping/helpers/install-boxtal-app"
 import { loginAs } from "./fixtures/test"
 import { SHOT_DIR } from "./helpers/shot-dir"
 import { expectNoHorizontalClipping } from "./phone-helpers"
@@ -48,9 +48,9 @@ const SHIPMENT_ROWS = {
 }
 
 const MOCKS: Record<string, unknown> = {
-  "boxtal:search": SHIPMENT_ROWS,
-  "boxtal:get_documents": { documents: [] },
-  "boxtal:queue_counts": { to_prepare: 0, prep: 0, ready: 0, returns: 0, stuck: 0 },
+  "shipping:search": SHIPMENT_ROWS,
+  "shipping:get_documents": { documents: [] },
+  "shipping:queue_counts": { to_prepare: 0, prep: 0, ready: 0, returns: 0, stuck: 0 },
 }
 
 async function installHostMockInterceptor(page: import("@playwright/test").Page) {
@@ -112,7 +112,7 @@ test.describe("Boxtal shipments at phone width", () => {
     await installHostMockInterceptor(page)
     await loginAs(page, env, qa.admin.email, "12345678")
     const viteUrl = `http://localhost:${env.ports[1]}`
-    await page.goto(`${viteUrl}/boxtal/shipments`)
+    await page.goto(`${viteUrl}/shipping/shipments`)
     await page.waitForLoadState("networkidle")
 
     const list = page.getByTestId("boxtal-shipments-list")

@@ -49,7 +49,7 @@ export async function dispatchBoxtalWebhook(
     opts.signatureOverride ??
     createHmac("sha256", opts.secret).update(rawBody, "utf8").digest("base64")
 
-  const url = `${trimTrailingSlash(opts.serverUrl)}/webhooks/${encodeURIComponent(opts.orgId)}/boxtal/${encodeURIComponent(opts.endpoint)}`
+  const url = `${trimTrailingSlash(opts.serverUrl)}/webhooks/${encodeURIComponent(opts.orgId)}/shipping/${encodeURIComponent(opts.endpoint)}`
 
   const headers: Record<string, string> = {
     "content-type": "application/json",

@@ -21,7 +21,6 @@ import { WILDCARD_CAPABILITY_CATEGORY } from "./capability-categories"
 /** Display names for the first-party apps, when no manifest one is loaded. */
 export const APP_DISPLAY_NAMES: Record<string, string> = {
   ads: "Ads",
-  boxtal: "Boxtal",
   calendar: "Calendar",
   contacts: "Contacts",
   database: "Database",
@@ -37,6 +36,7 @@ export const APP_DISPLAY_NAMES: Record<string, string> = {
   monitoring: "Monitoring",
   pennylane: "Pennylane",
   projects: "Projects",
+  shipping: "Boxtal",
   shopify: "Shopify",
   social: "Social",
   threads: "Threads",

@@ -637,7 +637,7 @@ describe("Shopify app.manifest.json", () => {
     expect(ai).toMatch(/is not a 'sync issue'/)
     expect(ai).toMatch(/reconstructed from adjacent evidence/)
     // The carrier delivery-proof fallback (don't conclude "unfulfilled" from a missing Shopify fulfillment).
-    expect(ai).toMatch(/boxtal carrier search/)
+    expect(ai).toMatch(/shipping carrier search/)
     // The honesty line is REQUIRED in the packet reply (it dropped intermittently run-to-run).
     expect(ai).toMatch(/this honesty line is required, never omit it/i)
     // Correspondence must be for the DISPUTED order (contactId-scoped), not an older unrelated thank-you.

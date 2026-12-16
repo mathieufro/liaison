@@ -27,7 +27,7 @@ final class SlotAnchorTests: XCTestCase {
 
     func testTheStandInRouterRecordsTheSlotItWasAskedToOpen() {
         let nav = StubAppHostNavigation()
-        nav.openSlot(SlotAnchor(slot: "invoicing.document_detail.tabs", app: "boxtal", contribution: "shipment", entityId: "doc-1"))
-        XCTAssertEqual(nav.paths, ["slot:boxtal:shipment:doc-1"])
+        nav.openSlot(SlotAnchor(slot: "invoicing.document_detail.tabs", app: "shipping", contribution: "shipment", entityId: "doc-1"))
+        XCTAssertEqual(nav.paths, ["slot:shipping:shipment:doc-1"])
     }
 }

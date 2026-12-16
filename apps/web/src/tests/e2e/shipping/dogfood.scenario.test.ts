@@ -63,7 +63,7 @@ interface ShipmentDraft {
 async function callTool(
   serverUrl: string,
   token: string,
-  app: "boxtal" | "invoicing",
+  app: "shipping" | "invoicing",
   tool: string,
   params: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
@@ -245,7 +245,7 @@ test.describe("Boxtal: invoice -> shipment dogfood", () => {
 
     // 4. Open the Boxtal draft — this performs the REAL cross-app
     //    invoicing:documents_get K4 read.
-    const draftResp = await callTool(s, token, "boxtal", "shipment_draft_create", {
+    const draftResp = await callTool(s, token, "shipping", "shipment_draft_create", {
       document_ref: invoiceId,
     })
     expect(draftResp.status, JSON.stringify(draftResp)).toBe(200)
@@ -305,7 +305,7 @@ test.describe("Boxtal: invoice -> shipment dogfood", () => {
     //    host bridge and pre-fills the recipient (name + country from the invoice).
     await loginAs(page, env, qa.admin.email, "12345678")
     const viteUrl = `http://localhost:${env.ports[1]}`
-    await page.goto(`${viteUrl}/boxtal/create/${invoiceId}`)
+    await page.goto(`${viteUrl}/shipping/create/${invoiceId}`)
     await page.waitForLoadState("networkidle")
     await expect(page.locator('[data-testid="boxtal-create-draft"]')).toBeVisible({
       timeout: 15_000,
@@ -371,7 +371,7 @@ test.describe("Boxtal: invoice -> shipment dogfood", () => {
       LINE_B,
     ])
 
-    const draftResp = await callTool(s, token, "boxtal", "shipment_draft_create", {
+    const draftResp = await callTool(s, token, "shipping", "shipment_draft_create", {
       document_ref: invoiceId,
     })
     expect(draftResp.status, JSON.stringify(draftResp)).toBe(200)
@@ -391,7 +391,7 @@ test.describe("Boxtal: invoice -> shipment dogfood", () => {
     })
     await loginAs(page, env, qa.admin.email, "12345678")
     const viteUrl = `http://localhost:${env.ports[1]}`
-    await page.goto(`${viteUrl}/boxtal/create/${invoiceId}`)
+    await page.goto(`${viteUrl}/shipping/create/${invoiceId}`)
     await page.waitForLoadState("networkidle")
     await expect(page.locator('[data-testid="boxtal-create-draft"]')).toBeVisible({
       timeout: 15_000,
@@ -415,7 +415,7 @@ test.describe("Boxtal: invoice -> shipment dogfood", () => {
     expect(bridgeErrors).toEqual([])
 
     // create_shipment refuses an unresolved draft BEFORE any outbound POST.
-    const createResp = await callTool(s, token, "boxtal", "create_shipment", {
+    const createResp = await callTool(s, token, "shipping", "create_shipment", {
       draft_id: invoiceId,
       // A US recipient quotes the INTERNATIONAL offers; create_shipment refuses a
       // code the route's own quote never returned, and needs its TTC price verbatim.

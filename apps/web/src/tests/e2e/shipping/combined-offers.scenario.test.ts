@@ -140,7 +140,7 @@ function isListedRow(v: unknown): v is ListedPrepRow {
 }
 
 async function prepRow(s: string, token: string, key: string): Promise<ListedPrepRow | null> {
-  const listed = await toolPost(s, token, "boxtal", "prep_list", {})
+  const listed = await toolPost(s, token, "shipping", "prep_list", {})
   const rows: unknown[] = Array.isArray(listed.body.rows) ? listed.body.rows : []
   return rows.filter(isListedRow).find((r) => r.order_key === key) ?? null
 }
@@ -223,7 +223,7 @@ async function closeList(page: Page, key: string): Promise<void> {
 }
 
 function boxtalSchema(env: WorkerEnv): string {
-  return env.schemaPrefix ? `"${env.schemaPrefix}app_boxtal"` : "app_boxtal"
+  return env.schemaPrefix ? `"${env.schemaPrefix}app_shipping"` : "app_shipping"
 }
 
 /**
@@ -348,7 +348,7 @@ test.describe("Shipping app: both sellers in the To prepare grid", () => {
       seedSenderAddress: SENDER,
       seedShippingProfiles: [PROFILE],
     })
-    await toolPost(s, token, "boxtal", "settings_packaging_policy_set", {
+    await toolPost(s, token, "shipping", "settings_packaging_policy_set", {
       nominal_proforma_value_minor: 5000,
     })
     await toolPost(s, token, "invoicing", "hs_codes_assign", {
@@ -396,7 +396,7 @@ test.describe("Shipping app: both sellers in the To prepare grid", () => {
       body: { orgId },
     })
     expect(connected.status, JSON.stringify(connected.body)).toBe(200)
-    const dhlSettings = await toolPost(s, token, "boxtal", "settings_dhl_set", {
+    const dhlSettings = await toolPost(s, token, "shipping", "settings_dhl_set", {
       shipper_eori: "FR12345678900012",
       dhl_pickup_mode: "regular_daily",
     })
@@ -404,7 +404,7 @@ test.describe("Shipping app: both sellers in the To prepare grid", () => {
 
     // ── The grid ──
     await loginAs(page, env, qa.admin.email, "12345678")
-    await page.goto(`http://localhost:${env.ports[1]}/boxtal/queue/to_prepare`)
+    await page.goto(`http://localhost:${env.ports[1]}/shipping/queue/to_prepare`)
     await expect(page.getByTestId("boxtal-prep-grid-table")).toBeVisible({ timeout: 30_000 })
     await page.getByTestId("boxtal-prep-pull-orders").click()
     for (const key of keys) {
@@ -462,7 +462,7 @@ test.describe("Shipping app: both sellers in the To prepare grid", () => {
     // 4. Layout with the seller tag: with Boxtal's DHL shown again (the org's switch), the two
     //    DHL lines are one carrier and service from two sellers, so the cell tags the pick
     //    "direct". The Actions column still ends before the sticky edge at both geometries.
-    const policy = await toolPost(s, token, "boxtal", "settings_carrier_policy_set", {
+    const policy = await toolPost(s, token, "shipping", "settings_carrier_policy_set", {
       show_boxtal_dhl: true,
     })
     expect(policy.status, JSON.stringify(policy.body)).toBe(200)
@@ -490,7 +490,7 @@ test.describe("Shipping app: both sellers in the To prepare grid", () => {
       expect(g.tag?.right ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(g.actionsLeft + 0.5)
     }
     // Back to the default: Boxtal's DHL hidden again while DHL direct is connected.
-    await toolPost(s, token, "boxtal", "settings_carrier_policy_set", { show_boxtal_dhl: false })
+    await toolPost(s, token, "shipping", "settings_carrier_policy_set", { show_boxtal_dhl: false })
     await requote(
       page,
       env,
@@ -510,7 +510,7 @@ test.describe("Shipping app: both sellers in the To prepare grid", () => {
     expect(offer?.backend, JSON.stringify(rowA)).toBe("dhl_express")
     await api(s, "/api/_test/dhl/mock/reset", { method: "POST", token })
     const askedAt = new Date(Date.now() - 1_000)
-    const asked = await callToolAsAgent(s, token, "boxtal:create_shipment", {
+    const asked = await callToolAsAgent(s, token, "shipping:create_shipment", {
       draft_id: rowA?.document_ref,
       offer_code: offer?.offer_code,
       backend: offer?.backend,
@@ -521,7 +521,7 @@ test.describe("Shipping app: both sellers in the To prepare grid", () => {
     expect(asked.status, JSON.stringify(asked.body)).toBe(200)
     await expect
       .poll(async () => (await approvalsSince(env, orgId, askedAt)).map((a) => a.toolName))
-      .toEqual(["boxtal:create_shipment"])
+      .toEqual(["shipping:create_shipment"])
     // Nothing bought before the decision (staging may price the offer again, never buy it).
     expect(
       (await dhlRequests(s, token)).filter(
@@ -553,13 +553,13 @@ test.describe("Shipping app: both sellers in the To prepare grid", () => {
     await expect
       .poll(
         async () => {
-          const got = await toolPost(s, token, "boxtal", "get_shipment", { id: awb })
+          const got = await toolPost(s, token, "shipping", "get_shipment", { id: awb })
           return got.status === 200 ? got.body.order_status : null
         },
         { timeout: 30_000 },
       )
       .toBe("CONFIRMED")
-    const docs = await toolPost(s, token, "boxtal", "get_documents", { id: awb })
+    const docs = await toolPost(s, token, "shipping", "get_documents", { id: awb })
     const files: unknown[] = Array.isArray(docs.body.files) ? docs.body.files : []
     expect(
       files.some((f) => typeof f === "object" && f !== null && "kind" in f && f.kind === "label"),
@@ -639,7 +639,7 @@ test.describe("Shipping app: both sellers in the To prepare grid", () => {
     )
 
     // 10. The draft's create button is reachable.
-    await page.goto(`http://localhost:${env.ports[1]}/boxtal/create/${invoices[1]}`)
+    await page.goto(`http://localhost:${env.ports[1]}/shipping/create/${invoices[1]}`)
     await expect(page.getByTestId("boxtal-create-draft")).toBeVisible({ timeout: 30_000 })
     const getQuotes = page.getByTestId("boxtal-get-quotes")
     if (await getQuotes.isVisible()) await getQuotes.click()

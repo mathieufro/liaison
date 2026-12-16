@@ -38,7 +38,7 @@ function unwrap(body: unknown): Record<string, unknown> {
 async function callTool(
   serverUrl: string,
   token: string,
-  app: "boxtal" | "invoicing",
+  app: "shipping" | "invoicing",
   tool: string,
   params: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
@@ -275,7 +275,7 @@ test.describe("Boxtal: operational queue read tools", () => {
     )
 
     // to_prepare_list — REAL cross-app enumeration + resolver classification.
-    const listResp = await callTool(s, token, "boxtal", "to_prepare_list", {})
+    const listResp = await callTool(s, token, "shipping", "to_prepare_list", {})
     expect(listResp.status, JSON.stringify(listResp)).toBe(200)
     const rows = (listResp.rows as ToPrepareRow[]) ?? []
     const rowA = rows.find((r) => r.id === invA)
@@ -293,7 +293,7 @@ test.describe("Boxtal: operational queue read tools", () => {
     expect(rowB?.reason, JSON.stringify(rowB)).toBeTruthy()
 
     // queue_counts reflects ≥2 to-prepare.
-    const counts = await callTool(s, token, "boxtal", "queue_counts", {})
+    const counts = await callTool(s, token, "shipping", "queue_counts", {})
     expect(counts.status).toBe(200)
     expect((counts.to_prepare as number) >= 2).toBe(true)
 
@@ -334,7 +334,7 @@ test.describe("Boxtal: operational queue read tools", () => {
         },
       ],
     })
-    const list2 = await callTool(s, token, "boxtal", "to_prepare_list", {})
+    const list2 = await callTool(s, token, "shipping", "to_prepare_list", {})
     const rows2 = (list2.rows as ToPrepareRow[]) ?? []
     expect(
       rows2.find((r) => r.id === invA),
@@ -355,7 +355,7 @@ test.describe("Boxtal: operational queue read tools", () => {
         fulfillmentStatus: "FULFILLED",
       },
     ])
-    const list3 = await callTool(s, token, "boxtal", "to_prepare_list", {})
+    const list3 = await callTool(s, token, "shipping", "to_prepare_list", {})
     const rows3 = (list3.rows as ToPrepareRow[]) ?? []
     expect(
       rows3.find((r) => r.id === invB),
@@ -430,7 +430,7 @@ test.describe("Boxtal: operational queue read tools", () => {
 
     // ready_list — the two WAREHOUSE-SIDE outbound rows (the CANCELLED one and the returns are
     // excluded), with has_label derived from the documents rather than from the order status.
-    const ready = await callTool(s, token, "boxtal", "ready_list", {})
+    const ready = await callTool(s, token, "shipping", "ready_list", {})
     expect(ready.status, JSON.stringify(ready)).toBe(200)
     const readyRows = (ready.rows as ReadyRow[]) ?? []
     expect(readyRows.map((r) => r.invoice_ref).sort()).toEqual(["inv-pending", "inv-ready"])
@@ -447,7 +447,7 @@ test.describe("Boxtal: operational queue read tools", () => {
     })
 
     // returns_list — both returns, created_by + label_ready mapped, outbound rows absent.
-    const returns = await callTool(s, token, "boxtal", "returns_list", {})
+    const returns = await callTool(s, token, "shipping", "returns_list", {})
     expect(returns.status, JSON.stringify(returns)).toBe(200)
     const returnRows = (returns.rows as ReturnRow[]) ?? []
     expect(returnRows).toHaveLength(2)
@@ -467,7 +467,7 @@ test.describe("Boxtal: operational queue read tools", () => {
 
     // queue_counts — the badge agrees with the list it badges (to_prepare is 0: no invoicing and
     // no open orders in this scenario).
-    const counts = await callTool(s, token, "boxtal", "queue_counts", {})
+    const counts = await callTool(s, token, "shipping", "queue_counts", {})
     expect(counts.status).toBe(200)
     expect(counts.ready).toBe(readyRows.length)
     expect(counts.returns).toBe(2)

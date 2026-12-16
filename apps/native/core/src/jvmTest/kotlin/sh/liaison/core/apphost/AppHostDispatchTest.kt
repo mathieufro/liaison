@@ -443,13 +443,13 @@ class AppHostDispatchTest {
         })
         fun anchor(id: Int, visible: Boolean, slot: String = "$app.document_detail.tabs", entity: String? = "doc-1") = frame(
             """{"kind":"anchor","id":$id,"rect":{"top":0,"left":0,"width":300,"height":0},"visible":$visible,"target":"slot",""" +
-                """"slot":"$slot","app":"boxtal","contribution":"shipment"${entity?.let { ""","entityId":"$it"""" } ?: ""}}""",
+                """"slot":"$slot","app":"shipping","contribution":"shipment"${entity?.let { ""","entityId":"$it"""" } ?: ""}}""",
         )
         s.onPageMessage(anchor(1, visible = false))
         assertEquals(emptyList(), opened, "a hidden anchor opens nothing")
         s.onPageMessage(anchor(1, visible = true))
         s.onPageMessage(anchor(1, visible = true))
-        assertEquals(listOf(SlotAnchor("$app.document_detail.tabs", "boxtal", "shipment", "doc-1")), opened, "once per anchor")
+        assertEquals(listOf(SlotAnchor("$app.document_detail.tabs", "shipping", "shipment", "doc-1")), opened, "once per anchor")
         s.onPageMessage(anchor(2, visible = true, slot = "invoicing.document_detail.tabs"))
         s.onPageMessage(anchor(3, visible = true, entity = null))
         s.onPageMessage(frame("""{"kind":"anchor","id":4,"rect":{"top":0,"left":0,"width":1,"height":1},"visible":true,"target":"discussion","entityType":"x","entityId":"y"}"""))

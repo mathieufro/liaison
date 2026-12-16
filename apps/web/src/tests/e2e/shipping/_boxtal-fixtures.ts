@@ -15,10 +15,10 @@ import { resolve } from "node:path"
 import { bundledAppTarball } from "../bundled-app-tarball"
 import { test as base } from "../fixtures/test"
 
-// __dirname = liaison/apps/web/src/tests/e2e/boxtal
-// Walk up 6 levels: boxtal → e2e → tests → src → web → apps → liaison
+// __dirname = liaison/apps/web/src/tests/e2e/shipping
+// Walk up 6 levels: shipping → e2e → tests → src → web → apps → liaison
 export const LIAISON_ROOT = resolve(__dirname, "..", "..", "..", "..", "..", "..")
-export const BOXTAL_BUNDLE = bundledAppTarball(LIAISON_ROOT, "boxtal")
+export const BOXTAL_BUNDLE = bundledAppTarball(LIAISON_ROOT, "shipping")
 export const BOXTAL_MANIFEST = resolve(LIAISON_ROOT, "bundled-apps/shipping/app.manifest.json")
 export const INVOICING_BUNDLE = bundledAppTarball(LIAISON_ROOT, "invoicing")
 
@@ -26,7 +26,7 @@ export const INVOICING_BUNDLE = bundledAppTarball(LIAISON_ROOT, "invoicing")
 export function assertBoxtalBundle(): void {
   if (!existsSync(BOXTAL_BUNDLE)) {
     throw new Error(
-      `Boxtal bundle missing at ${BOXTAL_BUNDLE} — run \`bash scripts/build-bundled-app.sh boxtal --skip-sign\``,
+      `Boxtal bundle missing at ${BOXTAL_BUNDLE} — run \`bash scripts/build-bundled-app.sh shipping --skip-sign\``,
     )
   }
 }

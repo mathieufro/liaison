@@ -103,7 +103,7 @@ const CATALOG: CatalogEntry[] = [
     },
   },
   {
-    name: "boxtal",
+    name: "shipping",
     displayName: "Boxtal",
     version: "0.14.30",
     installed: true,
@@ -127,7 +127,7 @@ function handlers(canManage = true): void {
   api.on("get", "/apps", () => [
     { name: "tickets", version: "1.2.0", source: "in-tree", status: "active" },
     { name: "mail", version: "1.0.0", source: "in-tree", status: "active" },
-    { name: "boxtal", version: "0.14.30", source: "installed", status: "active" },
+    { name: "shipping", version: "0.14.30", source: "installed", status: "active" },
   ])
   api.on("get", "/apps/catalog", () => ({ apps: CATALOG }))
   api.on("get", "/apps/install-permission", () => ({ canManageInstalls: canManage }))
@@ -167,7 +167,7 @@ beforeEach(() => {
   orgList = [
     org("tickets"),
     org("mail", { status: "disabled" }),
-    org("boxtal", {
+    org("shipping", {
       status: "removed",
       installSource: "installed",
       listing: CATALOG[1].listing ?? null,
@@ -250,7 +250,7 @@ describe("App store list", () => {
     expect(screen.queryByTestId("app-store-row-pennylane")).toBeNull()
 
     fireEvent.click(screen.getByTestId("app-store-seg-available"))
-    expect(await screen.findByTestId("app-store-add-boxtal")).toBeTruthy()
+    expect(await screen.findByTestId("app-store-add-shipping")).toBeTruthy()
     expect(screen.getByTestId("app-store-install-pennylane")).toBeTruthy()
     expect(
       within(screen.getByTestId("app-store-row-pennylane")).getByText("Connector"),
@@ -263,25 +263,25 @@ describe("App store list", () => {
     await screen.findByTestId("app-store-row-pennylane")
     fireEvent.click(screen.getByTestId("app-store-cat-Commerce"))
     expect(screen.queryByTestId("app-store-row-pennylane")).toBeNull()
-    expect(screen.getByTestId("app-store-row-boxtal")).toBeTruthy()
+    expect(screen.getByTestId("app-store-row-shipping")).toBeTruthy()
     fireEvent.click(screen.getByTestId("app-store-cat-All"))
     fireEvent.input(screen.getByTestId("app-store-search"), { target: { value: "invoices" } })
-    await waitFor(() => expect(screen.queryByTestId("app-store-row-boxtal")).toBeNull())
+    await waitFor(() => expect(screen.queryByTestId("app-store-row-shipping")).toBeNull())
     expect(screen.getByTestId("app-store-row-pennylane")).toBeTruthy()
   })
 
   it("an app whose manifest has no display name reads its label, and is found by it", async () => {
-    orgList = [org("tickets"), org("boxtal", { displayName: null, installSource: "installed" })]
+    orgList = [org("tickets"), org("shipping", { displayName: null, installSource: "installed" })]
     api.on("get", "/apps/catalog", () => ({
-      apps: CATALOG.map((c) => (c.name === "boxtal" ? { ...c, displayName: undefined } : c)),
+      apps: CATALOG.map((c) => (c.name === "shipping" ? { ...c, displayName: undefined } : c)),
     }))
     renderAt("/settings/store")
-    const row = await screen.findByTestId("app-store-row-boxtal")
+    const row = await screen.findByTestId("app-store-row-shipping")
     expect(within(row).getByText("Boxtal")).toBeTruthy()
-    expect(within(row).queryByText("boxtal")).toBeNull()
+    expect(within(row).queryByText("shipping")).toBeNull()
     fireEvent.input(screen.getByTestId("app-store-search"), { target: { value: "Boxtal" } })
     await waitFor(() => expect(screen.queryByTestId("app-store-row-tickets")).toBeNull())
-    expect(screen.getByTestId("app-store-row-boxtal")).toBeTruthy()
+    expect(screen.getByTestId("app-store-row-shipping")).toBeTruthy()
   })
 
   it("each app the workspace has On reads how it runs: Running, Failed to load, Upgrade failed (S8)", async () => {
@@ -360,10 +360,10 @@ describe("App store list", () => {
   })
 
   it("Add to workspace adds a server-installed app (POST /org/apps/:app/add)", async () => {
-    api.on("post", "/org/apps/boxtal/add", () => {
-      orgList = orgList.map((a) => (a.name === "boxtal" ? { ...a, status: "active" } : a))
+    api.on("post", "/org/apps/shipping/add", () => {
+      orgList = orgList.map((a) => (a.name === "shipping" ? { ...a, status: "active" } : a))
       return {
-        name: "boxtal",
+        name: "shipping",
         status: "active",
         accessMode: "everyone",
         principals: { roleIds: [], userIds: [] },
@@ -371,10 +371,10 @@ describe("App store list", () => {
     })
     renderAt("/settings/store")
     fireEvent.click(await screen.findByTestId("app-store-seg-available"))
-    fireEvent.click(await screen.findByTestId("app-store-add-boxtal"))
-    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/org/apps/boxtal/add"))
+    fireEvent.click(await screen.findByTestId("app-store-add-shipping"))
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/org/apps/shipping/add"))
     fireEvent.click(screen.getByTestId("app-store-seg-installed"))
-    expect((await screen.findByTestId("app-store-state-boxtal")).textContent).toBe("Running")
+    expect((await screen.findByTestId("app-store-state-shipping")).textContent).toBe("Running")
   })
 
   it("Install installs a catalog app for the operator's org", async () => {
@@ -394,7 +394,7 @@ describe("App store list", () => {
     expect(screen.queryByTestId("app-store-install-url")).toBeNull()
     expect(screen.getByTestId("app-store-operator-only")).toBeTruthy()
     // Adding an app the server already has stays possible.
-    expect(screen.getByTestId("app-store-add-boxtal")).toBeTruthy()
+    expect(screen.getByTestId("app-store-add-shipping")).toBeTruthy()
   })
 
   it("Install from URL opens the install dialog", async () => {

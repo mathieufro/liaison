@@ -59,7 +59,7 @@ const OFFER_PRICE_TTC = 49.56
 async function tool(
   serverUrl: string,
   token: string,
-  app: "boxtal" | "invoicing",
+  app: "shipping" | "invoicing",
   name: string,
   params: Record<string, unknown>,
 ): Promise<{ status: number; body: Record<string, unknown> }> {
@@ -164,7 +164,7 @@ test.describe("Boxtal: tool-surface", () => {
       (unwrap(issue.body).result as { document_id?: string } | undefined)?.document_id
     expect(invoiceId).toBeTruthy()
     await resetMock(s, token)
-    const create = await tool(s, token, "boxtal", "create_shipment", {
+    const create = await tool(s, token, "shipping", "create_shipment", {
       draft_id: invoiceId,
       offer_code: OFFER_CODE,
       quoted_price_ttc: OFFER_PRICE_TTC,
@@ -175,17 +175,17 @@ test.describe("Boxtal: tool-surface", () => {
     expect(orderId, JSON.stringify(create.body)).toBeTruthy()
 
     // — content categories (light value check: the mock's recorded ids surface) —
-    const cats = await tool(s, token, "boxtal", "list_content_categories", {})
+    const cats = await tool(s, token, "shipping", "list_content_categories", {})
     expect(resolved(cats), JSON.stringify(cats)).toBe(true)
     const catIds = (cats.body.categories as Array<{ id: string }>).map((c) => c.id)
     expect(catIds.some((id) => id.startsWith("content:v1:"))).toBe(true)
 
     // — quote (resolves; S1 owns the sorted-offers value check) —
     await setMockMode({ serverUrl: s, token, cotationFixture: "multi" })
-    const quote = await tool(s, token, "boxtal", "quote", {
+    const quote = await tool(s, token, "shipping", "quote", {
       // v1 cotation requires the French party vocabulary ("entreprise"/"particulier")
       // — see quote.scenario.test.ts. "BUSINESS"/"RESIDENTIAL" is the v3 shipment
-      // address vocabulary and is rejected by the boxtal:quote manifest enum.
+      // address vocabulary and is rejected by the shipping:quote manifest enum.
       from: { country: "FR", postalCode: "75001", city: "Paris", type: "entreprise" },
       to: { country: "FR", postalCode: "13001", city: "Marseille", type: "entreprise" },
       parcels: [{ weight: 3, length: 30, width: 20, height: 15 }],
@@ -195,9 +195,9 @@ test.describe("Boxtal: tool-surface", () => {
     expect(Array.isArray(quote.body.offers)).toBe(true)
 
     // — catalog (resolves; S4 owns the round-trip) —
-    const packages = await tool(s, token, "boxtal", "packages_list", {})
+    const packages = await tool(s, token, "shipping", "packages_list", {})
     expect(resolved(packages), JSON.stringify(packages)).toBe(true)
-    const profileUpsert = await tool(s, token, "boxtal", "product_profile_upsert", {
+    const profileUpsert = await tool(s, token, "shipping", "product_profile_upsert", {
       product_source: "shopify",
       product_id: "VARIANT-S17b",
       unit_weight: 0.5,
@@ -206,7 +206,7 @@ test.describe("Boxtal: tool-surface", () => {
       solo_height: 5,
     })
     expect(resolved(profileUpsert), JSON.stringify(profileUpsert)).toBe(true)
-    const packUpsert = await tool(s, token, "boxtal", "pack_upsert", {
+    const packUpsert = await tool(s, token, "shipping", "pack_upsert", {
       name: "S17 box",
       length: 40,
       width: 30,
@@ -218,31 +218,31 @@ test.describe("Boxtal: tool-surface", () => {
     const packId =
       (packUpsert.body.id as string | undefined) ?? (packUpsert.body.pack_id as string | undefined)
     if (packId) {
-      const packDelete = await tool(s, token, "boxtal", "pack_delete", { id: packId })
+      const packDelete = await tool(s, token, "shipping", "pack_delete", { id: packId })
       expect(resolved(packDelete), JSON.stringify(packDelete)).toBe(true)
     }
-    const localProduct = await tool(s, token, "boxtal", "local_product_upsert", {
+    const localProduct = await tool(s, token, "shipping", "local_product_upsert", {
       sku: "LOCAL-S17",
       label: "Local widget",
     })
     expect(resolved(localProduct), JSON.stringify(localProduct)).toBe(true)
 
     // — settings (resolves; S3 owns the round-trip) —
-    const senderGet = await tool(s, token, "boxtal", "settings_sender_address_get", {})
+    const senderGet = await tool(s, token, "shipping", "settings_sender_address_get", {})
     expect(resolved(senderGet), JSON.stringify(senderGet)).toBe(true)
-    const senderSet = await tool(s, token, "boxtal", "settings_sender_address_set", SENDER)
+    const senderSet = await tool(s, token, "shipping", "settings_sender_address_set", SENDER)
     expect(resolved(senderSet), JSON.stringify(senderSet)).toBe(true)
 
     // — order-scoped reads (resolve against the created shipment) —
-    const track = await tool(s, token, "boxtal", "track", { id: orderId })
+    const track = await tool(s, token, "shipping", "track", { id: orderId })
     expect(resolved(track), JSON.stringify(track)).toBe(true)
-    const getShipment = await tool(s, token, "boxtal", "get_shipment", { id: orderId })
+    const getShipment = await tool(s, token, "shipping", "get_shipment", { id: orderId })
     expect(resolved(getShipment), JSON.stringify(getShipment)).toBe(true)
-    const getDocs = await tool(s, token, "boxtal", "get_documents", { id: orderId })
+    const getDocs = await tool(s, token, "shipping", "get_documents", { id: orderId })
     expect(resolved(getDocs), JSON.stringify(getDocs)).toBe(true)
 
     // — local search index —
-    const search = await tool(s, token, "boxtal", "search", { query: orderId, limit: 5 })
+    const search = await tool(s, token, "shipping", "search", { query: orderId, limit: 5 })
     expect(resolved(search), JSON.stringify(search)).toBe(true)
     expect(Array.isArray(search.body.results)).toBe(true)
   })

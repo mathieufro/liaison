@@ -496,7 +496,7 @@ describe("the frame runtime, host API 1.6", () => {
       theme: null,
       css: "",
       hostOrigin: "https://box.example.com",
-      slots: { "invoicing.document_detail": [{ app: "boxtal", id: "shipment" }] },
+      slots: { "invoicing.document_detail": [{ app: "shipping", id: "shipment" }] },
     })
     const anchor = document.createElement("div")
     document.body.appendChild(anchor)
@@ -509,7 +509,7 @@ describe("the frame runtime, host API 1.6", () => {
       expect(unknown.resolved).toBe(false)
       const handle = host.mountSlot("x", anchor, {
         slot: "invoicing.document_detail.tabs",
-        app: "boxtal",
+        app: "shipping",
         id: "shipment",
         entityId: "doc-1",
       }) as { resolved: boolean; dispose: () => void }
@@ -521,7 +521,7 @@ describe("the frame runtime, host API 1.6", () => {
         kind: "anchor",
         target: "slot",
         slot: "invoicing.document_detail",
-        app: "boxtal",
+        app: "shipping",
         contribution: "shipment",
         entityId: "doc-1",
       })

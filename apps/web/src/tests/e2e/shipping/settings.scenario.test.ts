@@ -52,7 +52,7 @@ test.describe("Boxtal: settings sender address", () => {
     })
 
     // Fresh install: no sender persisted yet → get reports all-missing.
-    const before = await api(env.serverUrl, "/api/apps/boxtal/tools/settings_sender_address_get", {
+    const before = await api(env.serverUrl, "/api/apps/shipping/tools/settings_sender_address_get", {
       method: "POST",
       token,
       body: { params: {} },
@@ -64,7 +64,7 @@ test.describe("Boxtal: settings sender address", () => {
     expect(beforeData.missing).toEqual(["all"])
 
     // Persist a complete ship-from address.
-    const setResp = await api(env.serverUrl, "/api/apps/boxtal/tools/settings_sender_address_set", {
+    const setResp = await api(env.serverUrl, "/api/apps/shipping/tools/settings_sender_address_set", {
       method: "POST",
       token,
       body: { params: FULL_SENDER },
@@ -76,7 +76,7 @@ test.describe("Boxtal: settings sender address", () => {
     expect(setData.missing).toEqual([])
 
     // Read it back — the structured party round-trips field-for-field.
-    const after = await api(env.serverUrl, "/api/apps/boxtal/tools/settings_sender_address_get", {
+    const after = await api(env.serverUrl, "/api/apps/shipping/tools/settings_sender_address_get", {
       method: "POST",
       token,
       body: { params: {} },
@@ -111,7 +111,7 @@ test.describe("Boxtal: settings sender address", () => {
     })
 
     // Persist a partial party — name + city only, missing phone/street/postal/country.
-    const setResp = await api(env.serverUrl, "/api/apps/boxtal/tools/settings_sender_address_set", {
+    const setResp = await api(env.serverUrl, "/api/apps/shipping/tools/settings_sender_address_set", {
       method: "POST",
       token,
       body: { params: { name: "Partial Co", city: "Lyon" } },
@@ -129,7 +129,7 @@ test.describe("Boxtal: settings sender address", () => {
     expect(missing).not.toContain("city")
 
     // get reports the same incomplete set.
-    const after = await api(env.serverUrl, "/api/apps/boxtal/tools/settings_sender_address_get", {
+    const after = await api(env.serverUrl, "/api/apps/shipping/tools/settings_sender_address_get", {
       method: "POST",
       token,
       body: { params: {} },
@@ -158,9 +158,9 @@ test.describe("Boxtal: settings sender address", () => {
     await loginAs(page, env, qa.admin.email, "12345678")
     const viteUrl = `http://localhost:${env.ports[1]}`
     // The old path redirects to the app's declarative settings page.
-    await page.goto(`${viteUrl}/settings/boxtal`)
+    await page.goto(`${viteUrl}/settings/shipping`)
     await page.waitForLoadState("networkidle")
-    await expect(page).toHaveURL(/\/settings\/apps\/boxtal/)
+    await expect(page).toHaveURL(/\/settings\/apps\/shipping/)
 
     // The ship-from section mounts.
     const section = page.getByTestId("settings-section-sender")
@@ -197,7 +197,7 @@ test.describe("Boxtal: settings sender address", () => {
         async () => {
           const resp = await api(
             env.serverUrl,
-            "/api/apps/boxtal/tools/settings_sender_address_get",
+            "/api/apps/shipping/tools/settings_sender_address_get",
             { method: "POST", token, body: { params: {} } },
           )
           const sender = unwrap(resp.body).sender as Record<string, unknown> | null
@@ -209,7 +209,7 @@ test.describe("Boxtal: settings sender address", () => {
       )
       .toBe("9 Avenue des Champs|Paris|FR")
 
-    const resp = await api(env.serverUrl, "/api/apps/boxtal/tools/settings_sender_address_get", {
+    const resp = await api(env.serverUrl, "/api/apps/shipping/tools/settings_sender_address_get", {
       method: "POST",
       token,
       body: { params: {} },

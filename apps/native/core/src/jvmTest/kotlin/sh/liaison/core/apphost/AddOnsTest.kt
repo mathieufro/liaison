@@ -254,7 +254,7 @@ class AddOnsTest {
         assertEquals(JsonPrimitive("doc-1"), dir.slotView(card!!, anchor.entityId).props["entityId"])
         // Not among the person's panels (no scope, another app): nothing opens.
         assertEquals(null, dir.slotAnchorCard(anchor.copy(contribution = "labels"), cards))
-        assertEquals(null, dir.slotAnchorCard(anchor.copy(app = "boxtal"), cards))
+        assertEquals(null, dir.slotAnchorCard(anchor.copy(app = "shipping"), cards))
     }
 
     @Test

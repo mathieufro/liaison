@@ -8,8 +8,8 @@
 //   2. The install route drives the full server-side dance: install tarball,
 //      reload runtime, seed the 5-key credentials connection, MINT the webhook
 //      secret, register the two v3 subscriptions THROUGH THE SANDBOX-FETCH MOCK.
-//   3. `/api/apps` lists `boxtal` as `source:"installed"`.
-//   4. After login, `/settings/boxtal` lands on the app's settings page, whose
+//   3. `/api/apps` lists `shipping` as `source:"installed"`.
+//   4. After login, `/settings/shipping` lands on the app's settings page, whose
 //      connections block shows the seeded Boxtal account connected, and
 //      `window.__liaisonHost` carries the four bridge methods, with no
 //      bundle-load console errors.
@@ -46,7 +46,7 @@ test.describe("Boxtal: install smoke", () => {
       cross_app_calls?: Array<{ target: string }>
       connections?: { boxtal?: { allowedDomains?: string[]; webhookSecretConfigKey?: string } }
     }
-    expect(manifest.name).toBe("boxtal")
+    expect(manifest.name).toBe("shipping")
     expect(manifest.cross_app_calls?.some((c) => c.target === "invoicing:documents_get")).toBe(true)
     expect(manifest.connections?.boxtal?.webhookSecretConfigKey).toBe("boxtalWebhookSecret")
 
@@ -60,7 +60,7 @@ test.describe("Boxtal: install smoke", () => {
       orgId: world.org.id,
       bundlePath: BOXTAL_BUNDLE,
     })
-    expect(installed.appName).toBe("boxtal")
+    expect(installed.appName).toBe("shipping")
     expect(installed.connectionId).toBeTruthy()
     // K-WEBHOOK-SECRET: a 64-hex secret was minted into apps.config.
     expect(installed.webhookSecret).toBeTruthy()
@@ -68,13 +68,13 @@ test.describe("Boxtal: install smoke", () => {
     // onConnectionEstablished registered both subscriptions through the mock.
     expect(installed.webhookStatus).toBe("active")
 
-    // 3. /api/apps lists boxtal as installed.
+    // 3. /api/apps lists shipping as installed.
     const appsResp = await api(env.serverUrl, "/api/apps", { method: "GET", token })
     expect(appsResp.status).toBe(200)
     const apps = (
       Array.isArray(appsResp.body) ? appsResp.body : (appsResp.body as { data?: unknown[] }).data
     ) as Array<{ name: string; source?: string }>
-    const boxtalApp = apps.find((a) => a.name === "boxtal")
+    const boxtalApp = apps.find((a) => a.name === "shipping")
     expect(boxtalApp).toBeTruthy()
     expect(boxtalApp?.source).toBe("installed")
 
@@ -99,12 +99,12 @@ test.describe("Boxtal: install smoke", () => {
 
     await loginAs(page, env, qa.admin.email, "12345678")
     const viteUrl = `http://localhost:${env.ports[1]}`
-    await page.goto(`${viteUrl}/settings/boxtal`)
+    await page.goto(`${viteUrl}/settings/shipping`)
     await page.waitForLoadState("networkidle")
 
     // The settings page renders, its connections block reading the seeded
     // credentials connection.
-    await expect(page).toHaveURL(/\/settings\/apps\/boxtal/)
+    await expect(page).toHaveURL(/\/settings\/apps\/shipping/)
     await expect(page.getByTestId("connections-conn-boxtal")).toContainText("Connected", {
       timeout: 15_000,
     })

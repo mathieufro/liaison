@@ -133,7 +133,7 @@ async function approvalsSince(
 }
 
 function boxtalSchema(env: WorkerEnv): string {
-  return env.schemaPrefix ? `"${env.schemaPrefix}app_boxtal"` : "app_boxtal"
+  return env.schemaPrefix ? `"${env.schemaPrefix}app_shipping"` : "app_shipping"
 }
 
 test.describe("Boxtal: a label purchase from the To prepare grid", () => {
@@ -268,7 +268,7 @@ test.describe("Boxtal: a label purchase from the To prepare grid", () => {
 
     // ── The screen, after the real order sync ──
     await loginAs(page, env, qa.admin.email, "12345678")
-    await page.goto(`http://localhost:${env.ports[1]}/boxtal/queue/to_prepare`)
+    await page.goto(`http://localhost:${env.ports[1]}/shipping/queue/to_prepare`)
     await expect(page.getByTestId("boxtal-prep-grid-table")).toBeVisible({ timeout: 30_000 })
     await page.getByTestId("boxtal-prep-pull-orders").click()
     const rowNoa = page.getByTestId(`boxtal-prep-row-${noaKey}`)
@@ -322,7 +322,7 @@ test.describe("Boxtal: a label purchase from the To prepare grid", () => {
     // ── One label purchase asked by an agent: ONE approval, decided inline on the row ──
     // Approvals are for agents: a person's own click runs on their own scopes (above). The agent
     // asks with exactly what the row's Ship button would send.
-    const listed = await toolPost(s, token, "boxtal", "prep_list", {})
+    const listed = await toolPost(s, token, "shipping", "prep_list", {})
     const ariRow = ((listed.body.rows ?? []) as ListedPrepRow[]).find((r) => r.order_key === ariKey)
     expect(ariRow, JSON.stringify(listed.body).slice(0, 2000)).toBeTruthy()
     const offer = ariRow!.quote.selected ?? ariRow!.quote.cheapest
@@ -338,11 +338,11 @@ test.describe("Boxtal: a label purchase from the To prepare grid", () => {
     {
       await resetMock(s, token)
       const clickedAt = new Date(Date.now() - 1_000)
-      const asked = await callToolAsAgent(s, token, "boxtal:create_shipment", params)
+      const asked = await callToolAsAgent(s, token, "shipping:create_shipment", params)
       expect(asked.status, JSON.stringify(asked.body)).toBe(200)
       const parked = await approvalsSince(env, orgId, clickedAt)
       expect(parked.map((x) => [x.toolName, x.status])).toEqual([
-        ["boxtal:create_shipment", "pending"],
+        ["shipping:create_shipment", "pending"],
       ])
       // Nothing is bought before the decision.
       expect(v3CreatePosts(await getRequests(s, token))).toHaveLength(0)
@@ -371,7 +371,7 @@ test.describe("Boxtal: a label purchase from the To prepare grid", () => {
             (await approvalsSince(env, orgId, clickedAt)).map((x) => [x.toolName, x.status]),
           { timeout: 30_000 },
         )
-        .toEqual([["boxtal:create_shipment", "approved"]])
+        .toEqual([["shipping:create_shipment", "approved"]])
       await setMockMode({ serverUrl: s, token, createLatencyMs: 0 })
 
       const shipments = (await env.db.sql.unsafe(
@@ -403,7 +403,7 @@ test.describe("Boxtal: a label purchase from the To prepare grid", () => {
             (await approvalsSince(env, orgId, clickedAt)).map((x) => [x.toolName, x.status]),
           { timeout: 20_000 },
         )
-        .toEqual([["boxtal:create_shipment", "approved"]])
+        .toEqual([["shipping:create_shipment", "approved"]])
       await page.waitForTimeout(3_000)
       expect(await approvalsSince(env, orgId, clickedAt)).toHaveLength(1)
       await expect(approvalBlock).toHaveCount(0)

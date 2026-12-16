@@ -36,7 +36,7 @@ const BUNDLED_APPS: string[] = [
   "shopify",
   "invoicing",
   "ads",
-  "boxtal",
+  "shipping",
   "monitoring",
   "social",
   "stripe",

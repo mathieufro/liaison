@@ -90,7 +90,7 @@ const CUSTOMS = {
 async function toolPost(
   serverUrl: string,
   token: string,
-  app: "boxtal" | "invoicing",
+  app: "shipping" | "invoicing",
   tool: string,
   params: Record<string, unknown>,
 ): Promise<{ status: number; body: Record<string, unknown> }> {
@@ -190,7 +190,7 @@ test.describe("Boxtal: create reservation lifecycle", () => {
 
     // Flip the mock to phone_422 BEFORE the create.
     await setMockMode({ serverUrl: s, token, createMode: "phone_422" })
-    const rejected = await toolPost(s, token, "boxtal", "create_shipment", {
+    const rejected = await toolPost(s, token, "shipping", "create_shipment", {
       draft_id: invoiceA,
       offer_code: OFFER_CODE,
       quoted_price_ttc: OFFER_PRICE_TTC,
@@ -213,7 +213,7 @@ test.describe("Boxtal: create reservation lifecycle", () => {
     // still holding the document_ref slot would have refused this retry with
     // `duplicate` before any POST.
     await setMockMode({ serverUrl: s, token, createMode: "pending" })
-    const retried = await toolPost(s, token, "boxtal", "create_shipment", {
+    const retried = await toolPost(s, token, "shipping", "create_shipment", {
       draft_id: invoiceA,
       offer_code: OFFER_CODE,
       quoted_price_ttc: OFFER_PRICE_TTC,
@@ -226,7 +226,7 @@ test.describe("Boxtal: create reservation lifecycle", () => {
     // Exactly two POSTs total (the rejected one + the successful retry).
     expect(v3CreatePosts(await getRequests(s, token)).length).toBe(2)
     // The created order is reachable via get_shipment (the row was finalized).
-    const finalView = await toolPost(s, token, "boxtal", "get_shipment", {
+    const finalView = await toolPost(s, token, "shipping", "get_shipment", {
       id: retried.body.boxtal_order_id as string,
     })
     expect(
@@ -240,7 +240,7 @@ test.describe("Boxtal: create reservation lifecycle", () => {
     await resetMock(s, token)
 
     await setMockMode({ serverUrl: s, token, createMode: "server_5xx" })
-    const uncertain = await toolPost(s, token, "boxtal", "create_shipment", {
+    const uncertain = await toolPost(s, token, "shipping", "create_shipment", {
       draft_id: invoiceB,
       offer_code: OFFER_CODE,
       quoted_price_ttc: OFFER_PRICE_TTC,
@@ -263,7 +263,7 @@ test.describe("Boxtal: create reservation lifecycle", () => {
     // (Mock flipped back to PENDING so a NON-refused create WOULD POST; the
     // refusal proves the index, not the mock mode.)
     await setMockMode({ serverUrl: s, token, createMode: "pending" })
-    const blockedRetry = await toolPost(s, token, "boxtal", "create_shipment", {
+    const blockedRetry = await toolPost(s, token, "shipping", "create_shipment", {
       draft_id: invoiceB,
       offer_code: OFFER_CODE,
       quoted_price_ttc: OFFER_PRICE_TTC,
@@ -305,8 +305,8 @@ test.describe("Boxtal: create reservation lifecycle", () => {
     // the loser's insert hits the unique constraint and returns `duplicate`
     // BEFORE any POST. Exactly one v3 shipping-order POST results.
     const [r1, r2] = await Promise.all([
-      toolPost(s, token, "boxtal", "create_shipment", createBody),
-      toolPost(s, token, "boxtal", "create_shipment", createBody),
+      toolPost(s, token, "shipping", "create_shipment", createBody),
+      toolPost(s, token, "shipping", "create_shipment", createBody),
     ])
 
     // Exactly ONE call wins (returns a boxtal_order_id); the other is collapsed
@@ -331,12 +331,12 @@ test.describe("Boxtal: create reservation lifecycle", () => {
     expect(posts.length, JSON.stringify(posts.map((p) => p.body))).toBe(1)
 
     // The single created order is reachable (the winning row was finalized).
-    const view = await toolPost(s, token, "boxtal", "get_shipment", { id: winningOrderId })
+    const view = await toolPost(s, token, "shipping", "get_shipment", { id: winningOrderId })
     expect(view.body.order_status ?? view.body.status, JSON.stringify(view.body)).toBeTruthy()
 
     // A later create for the SAME document_ref (distinct call, bypassing the
     // in-flight key window) is refused by the durable partial-unique index.
-    const thirdRetry = await toolPost(s, token, "boxtal", "create_shipment", createBody)
+    const thirdRetry = await toolPost(s, token, "shipping", "create_shipment", createBody)
     expect(
       (thirdRetry.body.error as { code?: string } | undefined)?.code,
       JSON.stringify(thirdRetry.body),
