@@ -5,7 +5,8 @@
 // a path under bundled-apps, a settings or i18n key) is a line someone decided to keep, with the
 // reason: the old id is also the name of something else (the carrier backend, a connection, a
 // carrier host, a file under the backend's tree), or the line records history (an alias test,
-// a recording). app-rename-residue.json lists each such line by file and text, or a whole tree
+// a recording), or the line calls a test-only harness route still mounted under the old id.
+// app-rename-residue.json lists each such line by file and text, or a whole tree
 // by glob, with one reason from a fixed set. A line the list does not hold turns this red, so a
 // missed rewrite cannot slip in; an entry no line matches any more turns it red too, so the list
 // stays the list. RESIDUE_ROOT points the scan at another checkout (to show it red before the
@@ -32,6 +33,7 @@ const REASONS = new Set([
   "alias-test",
   "free-text-fixture",
   "recorded-opaque",
+  "test-harness-route",
 ])
 
 /** The forms an app id takes in the tree, for the id `from`. */

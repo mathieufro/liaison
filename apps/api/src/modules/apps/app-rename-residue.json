@@ -317,17 +317,17 @@
     {
       "file": "apps/api/src/tests/e2e/agent-instructions.scenario.test.ts",
       "text": "const res = await api(url, \"/api/_test/boxtal/install-for-test\", {",
-      "reason": "backend-path-import"
+      "reason": "test-harness-route"
     },
     {
       "file": "apps/api/src/tests/e2e/longtail.scenario.test.ts",
       "text": "// `/api/_test/boxtal/install-for-test` route (the same server-side install dance",
-      "reason": "backend-path-import"
+      "reason": "test-harness-route"
     },
     {
       "file": "apps/api/src/tests/e2e/longtail.scenario.test.ts",
       "text": "const res = await api(url, \"/api/_test/boxtal/install-for-test\", {",
-      "reason": "backend-path-import"
+      "reason": "test-harness-route"
     },
     {
       "file": "apps/api/src/tests/integration/approved-intent-row-survives-kill.test.ts",
@@ -372,7 +372,7 @@
     {
       "file": "apps/api/test-support/harness/dhl-install-routes.ts",
       "text": "// is installed by the Boxtal install route (`/api/_test/boxtal/install-for-test`); these routes",
-      "reason": "backend-path-import"
+      "reason": "test-harness-route"
     },
     {
       "file": "apps/native/android/src/test/kotlin/sh/liaison/mobile/apphost/AppStoreModelTest.kt",
@@ -392,7 +392,7 @@
     {
       "file": "apps/web/src/tests/e2e/shipping/_boxtal-fixtures.ts",
       "text": "// the `/api/_test/boxtal/mock/*` control routes (helpers/mock-boxtal.ts).",
-      "reason": "backend-path-import"
+      "reason": "test-harness-route"
     },
     {
       "file": "apps/web/src/tests/e2e/shipping/combined-offers.scenario.test.ts",
@@ -432,7 +432,7 @@
     {
       "file": "apps/web/src/tests/e2e/shipping/dhl-create.scenario.test.ts",
       "text": "await api(s, \"/api/_test/boxtal/disconnect-for-test\", {",
-      "reason": "backend-path-import"
+      "reason": "test-harness-route"
     },
     {
       "file": "apps/web/src/tests/e2e/shipping/helpers/dispatch-boxtal-webhook.ts",
@@ -442,32 +442,32 @@
     {
       "file": "apps/web/src/tests/e2e/shipping/helpers/install-boxtal-app.ts",
       "text": "// Thin HTTP client around `POST /api/_test/boxtal/install-for-test`. The",
-      "reason": "backend-path-import"
+      "reason": "test-harness-route"
     },
     {
       "file": "apps/web/src/tests/e2e/shipping/helpers/install-boxtal-app.ts",
       "text": "const resp = await api(opts.serverUrl, \"/api/_test/boxtal/install-for-test\", {",
-      "reason": "backend-path-import"
+      "reason": "test-harness-route"
     },
     {
       "file": "apps/web/src/tests/e2e/shipping/helpers/mock-boxtal.ts",
       "text": "// so the Playwright worker drives it over HTTP via the `/api/_test/boxtal/mock`",
-      "reason": "backend-path-import"
+      "reason": "test-harness-route"
     },
     {
       "file": "apps/web/src/tests/e2e/shipping/helpers/mock-boxtal.ts",
       "text": "const resp = await api(serverUrl, \"/api/_test/boxtal/mock/mode\", {",
-      "reason": "backend-path-import"
+      "reason": "test-harness-route"
     },
     {
       "file": "apps/web/src/tests/e2e/shipping/helpers/mock-boxtal.ts",
       "text": "const resp = await api(serverUrl, \"/api/_test/boxtal/mock/requests\", { method: \"GET\", token })",
-      "reason": "backend-path-import"
+      "reason": "test-harness-route"
     },
     {
       "file": "apps/web/src/tests/e2e/shipping/helpers/mock-boxtal.ts",
       "text": "const resp = await api(serverUrl, \"/api/_test/boxtal/mock/reset\", { method: \"POST\", token })",
-      "reason": "backend-path-import"
+      "reason": "test-harness-route"
     },
     {
       "file": "apps/web/src/tests/e2e/shipping/live.scenario.test.ts",
