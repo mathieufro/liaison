@@ -212,8 +212,12 @@ async function recordDrift(
 
 /**
  * The config with every app it names by an id the app was renamed away from
- * (`apps[].name`, `knowledge.sources[].app`) mapped to the app's id now, one
- * notice per mapped entry. The caller's config is not changed.
+ * (`apps[].name`, `knowledge.sources[].app`) mapped to the app's id now, and
+ * every scope of such an app (`roles[].scopes`, `agents[].scopes`: the bare id
+ * or `<id>:...`) mapped to the same scope of the app's id now, one notice per
+ * mapped entry. A role's scopes are its desired set: left unmapped, an old file
+ * would grant a scope no app has and revoke the renamed app's. The caller's
+ * config is not changed.
  */
 export function mapRenamedAppIds(
   config: ProvisioningConfig,
@@ -231,6 +235,23 @@ export function mapRenamedAppIds(
   })
   out.knowledge?.sources?.forEach((src, i) => {
     src.app = map(`knowledge.sources[${i}].app`, src.app)
+  })
+  const mapScope = (path: string, scope: string): string => {
+    const sep = scope.indexOf(":")
+    const app = sep < 0 ? scope : scope.slice(0, sep)
+    const now = currentAppId(app, renames)
+    if (now === app) return scope
+    const mapped = now + scope.slice(app.length)
+    log(`notice: ${path}: ${scope} is now ${mapped}; applied as ${mapped} (update the file)`)
+    return mapped
+  }
+  out.roles?.forEach((role, i) => {
+    role.scopes = role.scopes.map((sc, j) => mapScope(`roles[${i}].scopes[${j}]`, sc))
+  })
+  out.agents?.forEach((agent, i) => {
+    if (agent.scopes) {
+      agent.scopes = agent.scopes.map((sc, j) => mapScope(`agents[${i}].scopes[${j}]`, sc))
+    }
   })
   return out
 }

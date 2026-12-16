@@ -249,6 +249,70 @@ describe("an app named by an id it was renamed away from", () => {
     expect(config.apps?.[0]?.name).toBe("rename-alpha")
   })
 
+  test("role and agent scopes of the old id are applied as the renamed app's scopes, with a notice", async () => {
+    const seen: ProvisioningConfig[] = []
+    const registry: ProvisionerRegistry = {
+      roles: {
+        key: "roles",
+        async plan(_ctx, cfg) {
+          seen.push(cfg as ProvisioningConfig)
+          return { actions: [] }
+        },
+        async apply() {
+          return {}
+        },
+      },
+    }
+    const lines: string[] = []
+    const config: ProvisioningConfig = {
+      ...baseConfig,
+      roles: [
+        {
+          name: "ops",
+          scopes: [
+            "rename-alpha:items:read",
+            "tickets:*",
+            "rename-alpha",
+            "rename-alphabet:x:read",
+          ],
+        },
+      ],
+      agents: [
+        {
+          handle: "ops-bot",
+          displayName: "Ops",
+          scopes: ["rename-alpha:*", "rename-beta:items:write"],
+        },
+      ],
+    }
+    const res = await runConfigApply({
+      config,
+      format: "json",
+      dryRun: true,
+      validateByok: false,
+      echoSupplied: false,
+      registry,
+      seams: fakeSeams(),
+      log: (m) => lines.push(m),
+      renames,
+    })
+    expect(res.exitCode).toBe(0)
+    // A role keeps the renamed app's scopes instead of being reconciled down to a dead id.
+    expect(seen[0]?.roles?.[0]?.scopes).toEqual([
+      "rename-beta:items:read",
+      "tickets:*",
+      "rename-beta",
+      "rename-alphabet:x:read",
+    ])
+    expect(seen[0]?.agents?.[0]?.scopes).toEqual(["rename-beta:*", "rename-beta:items:write"])
+    expect(lines.filter((l) => l.startsWith("notice:"))).toEqual([
+      "notice: roles[0].scopes[0]: rename-alpha:items:read is now rename-beta:items:read; applied as rename-beta:items:read (update the file)",
+      "notice: roles[0].scopes[2]: rename-alpha is now rename-beta; applied as rename-beta (update the file)",
+      "notice: agents[0].scopes[0]: rename-alpha:* is now rename-beta:*; applied as rename-beta:* (update the file)",
+    ])
+    expect(config.roles?.[0]?.scopes[0]).toBe("rename-alpha:items:read")
+  })
+
   test("an id no app was renamed away from passes unchanged and says nothing", async () => {
     const lines: string[] = []
     const seen: ProvisioningConfig[] = []

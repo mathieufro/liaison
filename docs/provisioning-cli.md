@@ -105,7 +105,9 @@ liaison erase-user <userId>
   consent are reported as `pending`, not as errors.
   A config that still names an app by an id it was renamed away from (for
   example `boxtal`, now `shipping`) is applied to the renamed app, with a
-  notice naming the new id, so update the file when convenient.
+  notice naming the new id, so update the file when convenient. The same
+  holds for that app's scopes in `roles[].scopes` and `agents[].scopes`
+  (`boxtal:*` is applied as `shipping:*`), so a role keeps the app.
 - **`config verify`**: read only. For each connector app in the config (or
   only `--app <name>`), runs the app's own `provisioning.verify` handler: one
   cheap authenticated call through the app's connection, the credential STORED
