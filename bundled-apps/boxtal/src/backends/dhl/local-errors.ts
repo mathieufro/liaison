@@ -29,3 +29,12 @@ export class DhlNoAccountPriceError extends Error {
     this.products = products
   }
 }
+
+/** Too little of the create's time budget is left to send another create: nothing more was sent
+ *  (the first attempt was refused, so nothing was bought either). */
+export class DhlCreateBudgetError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = "DhlCreateBudgetError"
+  }
+}

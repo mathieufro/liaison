@@ -58,8 +58,8 @@ export interface PrintPackResult {
    *  says what to do. */
   invoice: {
     file_id: string | null
-    copies: 1 | 3
-    reason: "eu_or_domestic" | "export_non_eu"
+    copies: 0 | 1 | 3
+    reason: "eu_or_domestic" | "export_non_eu" | "paperless_trade"
   }
   invoice_error?: string
   /** The order's generated papers (A4, with the invoice), in the rules' order. Empty when the
@@ -183,7 +183,10 @@ export async function printPack(ctx: Ctx, input: PrintPackInput): Promise<PrintP
   }
 
   const senderCountry = await senderCountryFromConfig(ctx)
-  const { copies, reason } = invoiceCopiesFor(senderCountry, destinationCountry)
+  // DHL accepted our invoice electronically (Paperless Trade): no paper copy travels.
+  const { copies, reason } = pltAccepted(row.carrier_details)
+    ? { copies: 0 as const, reason: "paperless_trade" as const }
+    : invoiceCopiesFor(senderCountry, destinationCountry)
 
   // — Job 3: the order's papers, brought up to date (the tracking number) —
   let documents: PrintPackResult["documents"] = []
@@ -209,6 +212,13 @@ export async function printPack(ctx: Ctx, input: PrintPackInput): Promise<PrintP
     documents,
     ...(documentsError ? { documents_error: documentsError } : {}),
   }
+}
+
+/** Whether the carrier accepted the invoice electronically with the create (`carrier_details.plt`). */
+function pltAccepted(details: unknown): boolean {
+  if (typeof details !== "object" || details === null || !("plt" in details)) return false
+  const plt = details.plt
+  return typeof plt === "object" && plt !== null && "accepted" in plt && plt.accepted === true
 }
 
 /** Document statuses with nothing to print: their PDF is never rendered on demand. */

@@ -1047,6 +1047,66 @@ async function declareInInvoiceCurrency(
   }
 }
 
+/**
+ * Our invoicing PDF as base64, loaded once and only when a backend asks (DHL Paperless Trade,
+ * D3, DT-6): the invoice's file is attached onto the reserved shipment row, then its bytes are
+ * read back under that parent. Any failure answers null (no Paperless Trade, the copies print).
+ */
+function anchorPdfLoader(
+  ctx: ShipmentCtx,
+  documentRef: string,
+  rowId: string,
+): () => Promise<string | null> {
+  let loaded: Promise<string | null> | null = null
+  const load = async (): Promise<string | null> => {
+    const attach = ctx.files_attachToParent
+    const readBytes = ctx.files_getAttachmentBytes
+    if (!attach || !readBytes) return null
+    const pdf = await ctx.executeTool("invoicing:documents_download_pdf", { id: documentRef })
+    const fileId =
+      pdf.status === "completed" &&
+      typeof pdf.result === "object" &&
+      pdf.result !== null &&
+      "file_id" in pdf.result &&
+      typeof pdf.result.file_id === "string"
+        ? pdf.result.file_id
+        : null
+    if (!fileId) return null
+    const parent = { app: "boxtal", entityType: "shipment", entityId: rowId }
+    const attached: unknown = JSON.parse(
+      await attach(
+        JSON.stringify({
+          sourceFileId: fileId,
+          targetApp: parent.app,
+          targetEntityType: parent.entityType,
+          targetEntityId: parent.entityId,
+        }),
+      ),
+    )
+    const copyId =
+      typeof attached === "object" && attached !== null && "id" in attached ? attached.id : null
+    if (typeof copyId !== "string" || copyId === "") return null
+    const read: unknown = JSON.parse(
+      await readBytes(JSON.stringify({ fileId: copyId, allowedParents: [parent] })),
+    )
+    if (typeof read !== "object" || read === null) return null
+    // Encrypted bytes are unreadable to the carrier: no upload.
+    if ("encVersion" in read && Number(read.encVersion) > 0) return null
+    const bytes = "bytesBase64" in read ? read.bytesBase64 : null
+    return typeof bytes === "string" && bytes !== "" ? bytes : null
+  }
+  return () => {
+    loaded ??= load().catch((err: unknown) => {
+      ctx.logger?.warn?.("invoice pdf for paperless trade unavailable", {
+        document_ref: documentRef,
+        err: err instanceof Error ? err.message : String(err),
+      })
+      return null
+    })
+    return loaded
+  }
+}
+
 async function buildDraftFromDoc(
   ctx: ShipmentCtx,
   doc: InvoiceResult,
@@ -3208,6 +3268,12 @@ export async function createShipment(
     createRequest.is_return = input.is_return === true
     createRequest.source_platform = sourcePlatformOf(draft)
     if (selectedOffer) createRequest.offer = selectedOffer
+    // Our invoicing PDF, read only if the backend uploads it. A partial batch's proforma is issued
+    // after the create, so a batch uploads nothing (GAP-P3-PLT-BATCH: its copies print).
+    const anchor = createRequest.customs.anchor
+    if (anchor && !(input.lines && !input.is_return)) {
+      anchor.pdfBase64 = anchorPdfLoader(ctx, draft.document_ref, reserve.id)
+    }
   }
 
   let order: CreateOutcome

@@ -22,7 +22,9 @@ import {
   exportDeclarationOf,
   registrationNumbersOf,
 } from "./customs"
-import { DhlFieldError } from "./local-errors"
+import { classifyDhlError } from "./errors"
+import { DhlCreateBudgetError, DhlFieldError } from "./local-errors"
+import { DHL_MIN_CREATE_MS, withoutPaperlessTrade, withPaperlessTrade } from "./plt"
 import { contentDescriptionOf } from "./preflight"
 import { plannedShippingDateAndTime } from "./time"
 
@@ -52,6 +54,7 @@ export interface DhlCreateBody {
   }
   customerReferences?: Array<{ typeCode: "CU"; value: string }>
   customerDetails: { shipperDetails: DhlBodyParty; receiverDetails: DhlBodyParty }
+  documentImages?: Array<{ typeCode: "INV" | "PNV"; imageFormat: "PDF"; content: string }>
   content: {
     packages: Array<{
       weight: number
@@ -271,28 +274,53 @@ export function createOutcomeOf(
   }
 }
 
-/** Buy one shipment. `dryRun` asks DHL to validate only (live test runs). */
+/**
+ * Buy one shipment. `dryRun` asks DHL to validate only (live test runs). With Paperless Trade, a
+ * lone WY-lane refusal (a 4xx: nothing was created) is retried once without WY, only while the
+ * create's time budget still grants a create (DT-5); the quota meter counts both calls.
+ */
 export async function dhlCreate(
   client: DhlClient,
   req: CreateRequest,
   opts: {
     accountNumber: string
     nowMs: number
+    /** The clock the retry's budget check reads (default: the start time never moves). */
+    now?: () => number
     logger?: CarrierLogger
     dryRun?: boolean
   },
 ): Promise<CreateOutcome> {
-  const body = createBody(req, opts)
-  const res = await client.request({
-    method: "POST",
-    path: "/shipments",
-    ...(opts.dryRun ? { query: { validateDataOnly: true } } : {}),
-    body,
-    ...(req.deadline_ms !== undefined ? { deadline: { atMs: opts.nowMs + req.deadline_ms } } : {}),
-  })
-  return createOutcomeOf(res.json, req, {
+  const plt = await withPaperlessTrade(req, createBody(req, opts), opts.logger)
+  const deadlineAt = req.deadline_ms !== undefined ? opts.nowMs + req.deadline_ms : undefined
+  const post = (body: DhlCreateBody) =>
+    client.request({
+      method: "POST",
+      path: "/shipments",
+      ...(opts.dryRun ? { query: { validateDataOnly: true } } : {}),
+      body,
+      ...(deadlineAt !== undefined ? { deadline: { atMs: deadlineAt } } : {}),
+    })
+  let res: Awaited<ReturnType<typeof post>>
+  let accepted = plt.requested
+  try {
+    res = await post(plt.body)
+  } catch (err) {
+    if (!plt.requested || classifyDhlError(err, "create")?.code !== "plt_lane_refused") throw err
+    const now = opts.now ? opts.now() : opts.nowMs
+    if (deadlineAt !== undefined && deadlineAt - now < DHL_MIN_CREATE_MS) {
+      throw new DhlCreateBudgetError(
+        "DHL Express: DHL refused Paperless Trade on this lane and too little time is left in this call to buy without it; nothing was bought. Run it again.",
+      )
+    }
+    opts.logger?.info?.("dhl paperless trade refused on this lane: retrying without it")
+    accepted = false
+    res = await post(withoutPaperlessTrade(plt.body))
+  }
+  const outcome = createOutcomeOf(res.json, req, {
     accountNumber: opts.accountNumber,
     url: "/shipments",
     logger: opts.logger,
   })
+  return { ...outcome, paperless_trade: { requested: plt.requested, accepted } }
 }

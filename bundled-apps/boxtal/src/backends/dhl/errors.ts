@@ -18,7 +18,7 @@
 
 import type { CarrierErrorKind, CarrierOp, NeutralCarrierError } from "../types"
 import { DhlApiError, DhlNotSentError, DhlQuotaError, DhlTransportError } from "./client"
-import { DhlFieldError, DhlNoAccountPriceError } from "./local-errors"
+import { DhlCreateBudgetError, DhlFieldError, DhlNoAccountPriceError } from "./local-errors"
 
 const PREFIX = "DHL Express: "
 const TEXT_MAX = 300
@@ -227,6 +227,9 @@ export function classifyDhlError(err: unknown, op: CarrierOp): NeutralCarrierErr
   }
   if (err instanceof DhlNotSentError) {
     return answer("upstream", "carrier_unavailable", err.message)
+  }
+  if (err instanceof DhlCreateBudgetError) {
+    return answer("upstream", "create_budget_low", err.message)
   }
   if (err instanceof DhlQuotaError) return answer("quota", "carrier_quota", err.message)
   if (err instanceof DhlTransportError) {

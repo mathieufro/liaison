@@ -199,6 +199,7 @@ export const dhlBackend: CarrierBackend = {
     return dhlCreate(client, req, {
       accountNumber: connection.accountNumber,
       nowMs: clock(),
+      now: clock,
       logger: ctx.logger,
     })
   },

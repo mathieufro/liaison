@@ -48,6 +48,8 @@ export interface HarnessOptions {
   eori?: string | null
   /** Also answer Boxtal's cotation (both backends quoting). */
   boxtalCotation?: boolean
+  /** The DHL rates answer (default: the published one, every product listing WY). */
+  rates?: unknown
 }
 
 export const TEST_EORI = "FR12345678900012"
@@ -65,7 +67,7 @@ export function dhlHarness(opts: HarnessOptions = {}) {
     if (opts.boxtalCotation && url.includes("/cotation")) return reply(200, MULTI_XML)
     if (url.endsWith("/rates")) {
       calls.rates++
-      return reply(200, JSON.stringify(ratesAnswer(120, 20)))
+      return reply(200, JSON.stringify(opts.rates ?? ratesAnswer(120, 20)))
     }
     if (url.includes("/get-image")) {
       calls.getImage.push(url)

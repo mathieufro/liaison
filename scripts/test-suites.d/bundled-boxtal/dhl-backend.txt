@@ -28,3 +28,7 @@ src/backends/dhl-create-durability.test.ts
 src/backends/dhl/customs.test.ts
 # DHL customs through create_shipment: USD declared without an EUR rate, Boxtal FX refusal verbatim, EORI guard, domestic goods value (pure).
 src/backends/dhl-customs-flow.test.ts
+# DHL Paperless Trade: WY only on a WY lane with our PDF under the cap, INV/PNV, one retry without WY within the budget (pure).
+src/backends/dhl/plt.test.ts
+# Paperless Trade through create_shipment and print_pack: our invoice attached and uploaded, copies 0 only when accepted (pure).
+src/backends/dhl-plt-flow.test.ts
