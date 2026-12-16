@@ -143,6 +143,7 @@ describe("statusForToolError: every deliberate app code is a non-500", () => {
   it("expected refusals are 4xx, so the client shows the app's message, not a generic toast", () => {
     expect(statusForToolError("price_increased")).toBe(409)
     expect(statusForToolError("offer_not_quoted")).toBe(409)
+    expect(statusForToolError("offer_ambiguous")).toBe(409)
     expect(statusForToolError("sender_address_required")).toBe(422)
     expect(statusForToolError("no_mail_account")).toBe(422)
     expect(statusForToolError("like_unsupported_for_target")).toBe(422)

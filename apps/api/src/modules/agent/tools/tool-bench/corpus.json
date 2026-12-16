@@ -4374,5 +4374,23 @@
     "typed": ["transporteurs autorisés", "offres dhl boxtal"],
     "any": ["boxtal__settings_carrier_allowlist_set", "boxtal__settings_dhl_get"],
     "mayWrite": ["boxtal__settings_carrier_allowlist_set"]
+  },
+  {
+    "id": "C209",
+    "set": "seed",
+    "lang": "en",
+    "say": "ship this order with the DHL Express direct offer, not the one Boxtal sells",
+    "typed": ["create shipment", "ship dhl express"],
+    "any": ["boxtal__create_shipment"],
+    "mayWrite": ["boxtal__create_shipment"]
+  },
+  {
+    "id": "C210",
+    "set": "seed",
+    "lang": "fr",
+    "say": "pour cette commande, choisis l'offre DHL Express en direct plutôt que celle de Boxtal",
+    "typed": ["choisir offre", "offre transporteur"],
+    "any": ["boxtal__prep_select_offer"],
+    "mayWrite": ["boxtal__prep_select_offer"]
   }
 ]

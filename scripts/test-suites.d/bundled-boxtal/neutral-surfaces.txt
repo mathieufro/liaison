@@ -3,3 +3,6 @@ src/offers/boxtal-only.pin.test.ts
 # Combined offers: one cheapest-first list, seller labels, Boxtal's DHL hidden, failures disclosed (pure).
 src/offers/combine.test.ts
 src/offers/quote-combined.test.ts
+# The offer key (seller, code) from the prep cell to the label buy; refusals instead of a default seller (pure).
+src/offers/offer-key.test.ts
+src/prep-selection.test.ts

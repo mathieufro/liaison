@@ -53,28 +53,27 @@ const QUOTE_RESULT = {
   ],
 }
 
-const PREP_OFFERS = [
-  {
-    carrier: "Chronopost",
-    service: "Chrono 18",
-    offer_code: "CHRP-Chrono18",
-    price_ht_minor: 780,
-    price_ttc_minor: 936,
-    currency: "EUR",
-    delivery_date: "2026-06-02",
-    eta_business_days: 1,
-    is_pickup_point: false,
-  },
-]
+const PREP_OFFER = {
+  carrier: "Chronopost",
+  service: "Chrono 18",
+  offer_code: "CHRP-Chrono18",
+  price_ht_minor: 780,
+  price_ttc_minor: 936,
+  currency: "EUR",
+  delivery_date: "2026-06-02",
+  eta_business_days: 1,
+  is_pickup_point: false,
+}
+const PREP_OFFERS = [PREP_OFFER]
 
 const PREP_QUOTE_KEYS = ["document_ref", "id", "input_hash", "offers", "quote_error", "quoted_at"]
 
 const ROW_QUOTE_VIEW = {
-  cheapest: PREP_OFFERS[0],
+  cheapest: PREP_OFFER,
   alternates: [],
   offers: PREP_OFFERS,
   selected_offer_code: "CHRP-Chrono18",
-  selected: PREP_OFFERS[0],
+  selected: PREP_OFFER,
   quoted_at: "<ts>",
   stale: false,
 }
@@ -84,7 +83,7 @@ const STAGE_OFFER = {
   price_ttc_minor: 936,
   currency: "EUR",
   is_pickup_point: false,
-  source: "selected",
+  source: "selected" as const,
 }
 
 function candidate(): OrderCandidate {
@@ -141,6 +140,7 @@ describe("a Boxtal-only org keeps today's shapes (pinned at 5a7e85862a)", () => 
 
     await db.insert("prep_state", { document_ref: "doc-1", selected_offer_code: "CHRP-Chrono18" })
     const state = db.__all("prep_state").find((r) => r.document_ref === "doc-1")
+    expect(state?.selected_offer_code).toBe("CHRP-Chrono18")
     const row = buildRow({
       candidate: candidate(),
       cached: undefined,
@@ -151,7 +151,7 @@ describe("a Boxtal-only org keeps today's shapes (pinned at 5a7e85862a)", () => 
         quoted_at: "<ts>",
         quote_error: null,
       },
-      legacyState: { document_ref: "doc-1", selected_offer_code: state?.selected_offer_code },
+      legacyState: { document_ref: "doc-1", selected_offer_code: "CHRP-Chrono18" },
       shipment: null,
       coverage: undefined,
       invoicingAvailable: true,

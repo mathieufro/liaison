@@ -1422,7 +1422,11 @@
           "default": []
         },
         "quoted_at": "date?",
-        "quote_error": "string?"
+        "quote_error": "string?",
+        "backend_errors": {
+          "type": "json",
+          "required": false
+        }
       },
       "constraints": {
         "unique": [
@@ -2351,6 +2355,11 @@
           "offer_code": {
             "type": "string"
           },
+          "backend": {
+            "type": "string",
+            "enum": ["boxtal", "dhl_express"],
+            "description": "Seller of the offer (quote offers[].backend); omit when only one seller quoted it."
+          },
           "recipient_phone": {
             "type": "string"
           },
@@ -2387,7 +2396,7 @@
           },
           "is_return": {
             "type": "boolean",
-            "description": "Set true to create a REVERSE (return) shipment — a prepaid label for goods coming BACK to you (customer→us). It swaps sender/recipient (sender=the customer, recipient=your ship-from), declares customs reason RETURN, and the row then appears in returns_list. Open the draft from the doc describing the item being RETURNED: for a warranty/RMA return that is the ORIGINAL sale invoice — its already-delivered OUTBOUND shipment does NOT block the return (uniqueness is per (invoice, kind): one outbound + one return may coexist; only a second shipment of the SAME kind is a duplicate). The offer_code MUST come from a quote taken with is_return:true (the offer is validated against the RETURN leg, not the outbound one). Omit (false) for a normal outbound shipment to the customer."
+            "description": "Set true for a REVERSE (return) shipment: a prepaid label for goods coming BACK to you. It swaps sender and recipient, declares customs reason RETURN, and the row appears in returns_list. Open the draft from the doc of the item RETURNED (warranty: the ORIGINAL sale invoice; its delivered outbound shipment does not block the return, one outbound and one return may coexist). The offer_code MUST come from a quote taken with is_return:true. Omit for a normal outbound shipment."
           },
           "return_reason": {
             "type": "string",
@@ -2756,11 +2765,15 @@
         "properties": {
           "document_ref": {
             "type": "string",
-            "description": "The invoice id (document_ref) of the prep-dashboard row to update."
+            "description": "The row's invoice id."
           },
           "offer_code": {
             "type": "string",
-            "description": "The offer_code to select (must be one of the row's cached quote offers, from prep_list quote.offers). Pass an empty string to clear the choice (staging then defaults to the cheapest)."
+            "description": "One of the row's cached offers (prep_list quote.offers). Empty string clears the choice."
+          },
+          "backend": {
+            "type": "string",
+            "description": "The offer's seller (quote.offers[].backend) when two sellers share the code."
           }
         },
         "required": [

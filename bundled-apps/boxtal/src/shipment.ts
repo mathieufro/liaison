@@ -38,7 +38,6 @@ import { readDhlSdtNumbers, readShipperEori } from "./backends/dhl/settings"
 import { backendById, backendOf, backendOfOffer, backendsFor } from "./backends/index"
 import { carrierOrderIdOf, carrierReferenceOf } from "./backends/rows"
 import type {
-  BackendId,
   CarrierAddress,
   CarrierBackend,
   CreatedLabel,
@@ -111,7 +110,7 @@ import {
   shopifyOrderMetaOf,
   warmPrepMetaForDocument,
 } from "./prep-meta"
-import { type ResolvedStageOffer, resolveStageOffer } from "./prep-selection"
+import { matchesOfferKey, type ResolvedStageOffer, resolveStageOffer } from "./prep-selection"
 import { buildPrintSnapshot } from "./print-record"
 import { withAttributeShortCodes } from "./product-attributes"
 import { loadVariantProfiles } from "./profiles"
@@ -639,7 +638,7 @@ export async function quote(
 /** Internal options of a quote (never tool params). */
 export interface QuoteOptions {
   /** Price with this backend only (a buy-time re-quote of a known seller, edge 6). */
-  only_backend?: BackendId
+  only_backend?: string
 }
 
 // — draft —
@@ -2306,6 +2305,8 @@ export interface CreateShipmentInput {
   /** Buy carrier cover for this shipment (true/false); absent = the carrier's settings decide.
    *  Read by backends that insure on create (DHL `II`); no tool param carries it yet (P4). */
   insured?: boolean
+  /** The seller of the offer (quote `offers[].backend`); omitted when one seller quoted the code. */
+  backend?: string
   draft_id: string
   /**
    * The carrier offer to buy. OPTIONAL for an outbound shipment: when omitted, the
@@ -2897,6 +2898,43 @@ export function createRequestOf(
   }
 }
 
+/** The offer key as the backend resolver reads it: the code, and the seller when known. */
+function keyOf(
+  offerCode: string,
+  backend: string | null,
+): { offer_code: string; backend?: string } {
+  return backend ? { offer_code: offerCode, backend } : { offer_code: offerCode }
+}
+
+/** A named seller that cannot buy now: unknown, or not connected (edge 5). */
+function unreadySellerError(backend: string): { code: string; message: string } {
+  const known = backendOfOffer({ offer_code: "", backend })
+  const name = known.ok ? known.value.sellerLabel : backend
+  return {
+    code: "backend_unavailable",
+    message: `${name} is not connected: pick another offer. Nothing was bought.`,
+  }
+}
+
+function keyBackendRefusal(
+  backend: string,
+  ready: CarrierBackend[],
+): { code: string; message: string } | null {
+  return ready.some((b) => b.id === backend) ? null : unreadySellerError(backend)
+}
+
+/** Two sellers quoted the same code and the caller named none. */
+function offerAmbiguousError(
+  offerCode: string,
+  offers: NeutralOffer[],
+): { code: string; message: string } {
+  const sellers = offers.map((o) => o.seller_label ?? o.backend ?? "boxtal").join(", ")
+  return {
+    code: "offer_ambiguous",
+    message: `The offer "${offerCode}" is sold by more than one seller (${sellers}). Pass backend (the offer's quote offers[].backend) to say which one. Nothing was bought.`,
+  }
+}
+
 export async function createShipment(
   ctx: ShipmentCtx,
   rawInput: CreateShipmentInput,
@@ -3000,6 +3038,25 @@ export async function createShipment(
   // the org pickup-point exclusion when the offer is re-validated against the live route below.
   const includePickupPoint =
     input.include_pickup_point === true || stageSelection?.is_pickup_point === true
+  // The offer key's seller (S29 "Ship buys what the cell shows"): the caller's, else the staged
+  // selection's. Known, it narrows the re-quote to that seller (edge 6) and must still be ready
+  // (edge 5); never guessed from the code alone while several backends are ready.
+  const keyBackend: string | null =
+    input.backend || (hasNonEmptyOffer ? null : (stageSelection?.backend ?? null))
+  const severalReady = ready.value.length > 1
+  if (keyBackend) {
+    const unready = keyBackendRefusal(keyBackend, ready.value)
+    if (unready) return { error: unready }
+  }
+  if (offerCode === "" && severalReady) {
+    return {
+      error: {
+        code: "offer_required",
+        message:
+          "Several carrier backends are connected: pass the offer_code (and its backend) to buy, an empty offer cannot say which seller buys it.",
+      },
+    }
+  }
   // OFFER-CODE ROUTE VALIDATION backstop (BL — the marco-day journey root). The stage-time preflight
   // already rejects a non-quoted offer_code, but enforce it at EXECUTION too so an approved request can
   // never BUY a label on a carrier the quote didn't return for this draft's destination (a wrong/doomed
@@ -3043,25 +3100,43 @@ export async function createShipment(
             type: "particulier",
           }
         : undefined
-    const quoted = await quote(ctx, {
-      draft_id: input.draft_id,
-      is_return: input.is_return,
-      // A partial batch is priced at its own weight, the one the label is bought with.
-      ...(input.lines && !input.is_return ? { lines: input.lines } : {}),
-      ...(to ? { to } : {}),
-      ...(includePickupPoint ? { include_pickup_point: true } : {}),
-      // The carrier allowlist is an advisory GUIDELINE for routine quoting, not a
-      // buy-time gate: create_shipment is gated (human-approved), so an operator who
-      // explicitly picked a non-allowlisted carrier must be allowed to ship it.
-      // Ignore the allowlist on this re-quote so a non-allowlisted offer_code still
-      // validates. The genuine checks stay: the offer must still exist in the raw
-      // carrier quote for this route (a fabricated / route-invalid code is still
-      // refused below), the relay/pickup-point exclusion still applies, and the
-      // price-drift oracle still runs. The human approval is the real guardrail.
-      ignore_allowlist: true,
-    })
+    const quoted = await quote(
+      ctx,
+      {
+        draft_id: input.draft_id,
+        is_return: input.is_return,
+        // A partial batch is priced at its own weight, the one the label is bought with.
+        ...(input.lines && !input.is_return ? { lines: input.lines } : {}),
+        ...(to ? { to } : {}),
+        ...(includePickupPoint ? { include_pickup_point: true } : {}),
+        // The carrier allowlist is an advisory GUIDELINE for routine quoting, not a
+        // buy-time gate: create_shipment is gated (human-approved), so an operator who
+        // explicitly picked a non-allowlisted carrier must be allowed to ship it.
+        // Ignore the allowlist on this re-quote so a non-allowlisted offer_code still
+        // validates. The genuine checks stay: the offer must still exist in the raw
+        // carrier quote for this route (a fabricated / route-invalid code is still
+        // refused below), the relay/pickup-point exclusion still applies, and the
+        // price-drift oracle still runs. The human approval is the real guardrail.
+        ignore_allowlist: true,
+      },
+      keyBackend ? { only_backend: keyBackend } : {},
+    )
+    // Several sellers ready: a buy the re-quote does not confirm is refused, never sent to a
+    // default seller (the code alone cannot say whose offer it is).
+    if (severalReady && (quoted.error || quoted.offers.length === 0)) {
+      return {
+        error: {
+          code: "offer_not_quoted",
+          message:
+            `The offer "${offerCode}" could not be confirmed by a fresh quote` +
+            `${quoted.error ? ` (${quoted.error.message})` : ""}. Nothing was bought. Quote this shipment again and pick an offer.`,
+        },
+      }
+    }
     if (!quoted.error && quoted.offers.length > 0) {
-      const offer = quoted.offers.find((o) => o.offer_code === offerCode)
+      const keyed = quoted.offers.filter((o) => matchesOfferKey(o, offerCode, keyBackend))
+      if (keyed.length > 1) return { error: offerAmbiguousError(offerCode, keyed) }
+      const offer = keyed[0]
       if (!offer) {
         const available = quoted.offers
           .map((o) => `${o.offer_code} (${o.carrier} ${o.service})`)
@@ -3123,7 +3198,7 @@ export async function createShipment(
   // A30: the deferred FX refusal, now that the offer's backend is known (no read: the offer is
   // in hand). Boxtal declares in EUR and keeps today's refusal verbatim.
   if (fxDeferred) {
-    const deferredBackend = backendOfOffer(selectedOffer ?? { offer_code: offerCode })
+    const deferredBackend = backendOfOffer(selectedOffer ?? keyOf(offerCode, keyBackend))
     if (!deferredBackend.ok || deferredBackend.value.id === "boxtal") {
       return { error: { code: "unresolved_lines", message: blockedArticlesMessage(draft) } }
     }
@@ -3228,7 +3303,7 @@ export async function createShipment(
   const resolvedExternalId = input.external_id?.trim() || orderName
 
   // The backend that priced the offer buys it (an offer with no backend is Boxtal's).
-  const offerBackend = backendOfOffer(selectedOffer ?? { offer_code: offerCode })
+  const offerBackend = backendOfOffer(selectedOffer ?? keyOf(offerCode, keyBackend))
   if (!offerBackend.ok) return { error: offerBackend.error }
   const backend = offerBackend.value
 
@@ -4561,24 +4636,37 @@ export async function createShipmentPreflight(
             type: "particulier",
           }
         : undefined
-    const quoted = await quote(ctx, {
-      draft_id: input.draft_id,
-      is_return: input.is_return,
-      // A partial batch is priced at its own weight, the one the label is bought with.
-      ...(input.lines && !input.is_return ? { lines: input.lines } : {}),
-      ...(preflightTo ? { to: preflightTo } : {}),
-      // A deliberately-chosen relay offer must survive the org pickup-point policy at
-      // stage-time validation too, or the human never gets to approve it (execution
-      // threads the same flag).
-      ...(input.include_pickup_point ? { include_pickup_point: true } : {}),
-      // Carrier allowlist is advisory, not a buy-time gate (see the execution re-quote
-      // above): a non-allowlisted carrier the operator explicitly picked must pass
-      // stage-time preflight so the human gets to approve it. Route-validity + relay
-      // exclusion still apply.
-      ignore_allowlist: true,
-    })
+    const keyBackend = input.backend || null
+    const quoted = await quote(
+      ctx,
+      {
+        draft_id: input.draft_id,
+        is_return: input.is_return,
+        // A partial batch is priced at its own weight, the one the label is bought with.
+        ...(input.lines && !input.is_return ? { lines: input.lines } : {}),
+        ...(preflightTo ? { to: preflightTo } : {}),
+        // A deliberately-chosen relay offer must survive the org pickup-point policy at
+        // stage-time validation too, or the human never gets to approve it (execution
+        // threads the same flag).
+        ...(input.include_pickup_point ? { include_pickup_point: true } : {}),
+        // Carrier allowlist is advisory, not a buy-time gate (see the execution re-quote
+        // above): a non-allowlisted carrier the operator explicitly picked must pass
+        // stage-time preflight so the human gets to approve it. Route-validity + relay
+        // exclusion still apply.
+        ignore_allowlist: true,
+      },
+      keyBackend ? { only_backend: keyBackend } : {},
+    )
+    // A named seller that is no longer connected refuses before an approval is parked (edge 5).
+    if (keyBackend && quoted.error?.code === "backend_unavailable") {
+      return { error: unreadySellerError(keyBackend) }
+    }
     if (!quoted.error && quoted.offers.length > 0) {
-      const validCodes = new Set(quoted.offers.map((o) => o.offer_code))
+      const keyed = quoted.offers.filter((o) =>
+        matchesOfferKey(o, input.offer_code ?? "", keyBackend),
+      )
+      if (keyed.length > 1) return { error: offerAmbiguousError(input.offer_code ?? "", keyed) }
+      const validCodes = new Set(keyed.map((o) => o.offer_code))
       if (!validCodes.has(input.offer_code)) {
         const available = quoted.offers
           .map((o) => `${o.offer_code} (${o.carrier} ${o.service})`)
@@ -4596,7 +4684,7 @@ export async function createShipmentPreflight(
       }
       // A backend that refuses a create before any call refuses it at stage time too, so no
       // approval is parked for a buy that cannot run. Boxtal has none: its path reads nothing more.
-      const chosen = quoted.offers.find((o) => o.offer_code === input.offer_code)
+      const chosen = keyed[0]
       const chosenBackend = chosen ? backendOfOffer(chosen) : null
       if (stageFxDeferred && (!chosenBackend?.ok || chosenBackend.value.id === "boxtal")) {
         return { error: { code: "unresolved_lines", message: blockedArticlesMessage(draft) } }

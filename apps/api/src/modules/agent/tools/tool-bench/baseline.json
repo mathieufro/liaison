@@ -294,7 +294,7 @@
     },
     "boxtal__create_shipment": {
       "desc": 494,
-      "schema": 1148
+      "schema": 1113
     },
     "boxtal__exceptions_list": {
       "desc": 1055,
@@ -366,7 +366,7 @@
     },
     "boxtal__prep_select_offer": {
       "desc": 794,
-      "schema": 102
+      "schema": 97
     },
     "boxtal__prep_set_address_choice": {
       "desc": 600,
@@ -3190,9 +3190,13 @@
     "C207|carrier allowlist": "5tl",
     "C208|offres dhl boxtal": "5t",
     "C208|transporteurs autorisés": "5",
+    "C209|create shipment": "15tl",
+    "C209|ship dhl express": "5",
     "C21|close deal": "5t",
     "C21|deal won": "15tl",
     "C21|mark won": "15t",
+    "C210|choisir offre": "15tl",
+    "C210|offre transporteur": "15tl",
     "C22|deals by stage": "5t",
     "C22|pipeline": "5t",
     "C22|sales forecast": "15t",
