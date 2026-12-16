@@ -39,6 +39,7 @@ import type { AppRename } from "~/modules/apps/app-renames"
 import { appIndexName, partialUniqueIndexName } from "~/modules/apps/ddl"
 import { type AppDescriptor, registerApps } from "~/modules/apps/runtime"
 import { seedOrgRow, seedUserRow } from "~/seed/factories/org/rows"
+import { insertSql, jsonValue, textArray } from "~/seed/factories/org/test-rows"
 
 const tag = randomUUID().replace(/-/g, "").slice(0, 6)
 const FROM = `rename-alpha-${tag}`
@@ -187,35 +188,58 @@ describe("runAppRename (forward)", () => {
     await priv.begin(async (tx) => {
       await tx`SET LOCAL session_replication_role = replica`
       await tx.unsafe(
-        `INSERT INTO ${SRC}.items (org_id, ref, status) VALUES ($1, 'r1', 'open'), ($1, 'r2', 'done')`,
-        [ORG],
+        insertSql(`${SRC}.items`, [
+          { org_id: ORG, ref: "r1", status: "open" },
+          { org_id: ORG, ref: "r2", status: "done" },
+        ]),
+      )
+      await tx.unsafe(insertSql(`${SRC}.${LONG}`, { org_id: ORG, carrier_reference_value: "x" }))
+      await tx.unsafe(
+        insertSql("kernel.skills", {
+          org_id: ORG,
+          name: `rename run ${tag}`,
+          description: "d",
+          body: "b",
+          created_by_actor_type: "user",
+          required_scopes: textArray([`${FROM}:items:read`, "mail:read"]),
+          auto_attach: jsonValue({ apps: [FROM, "mail"] }),
+        }),
       )
       await tx.unsafe(
-        `INSERT INTO ${SRC}.${LONG} (org_id, carrier_reference_value) VALUES ($1, 'x')`,
-        [ORG],
+        insertSql("kernel.routines", {
+          org_id: ORG,
+          name: `rename run ${tag}`,
+          description: "d",
+          prompt: `Call ${FROM}__ping and ${FROM}__other each morning`,
+          scopes: textArray([`${FROM}:items:read`]),
+          owner_user_id: OWNER,
+          created_by_actor_type: "user",
+          kind: "event",
+          event: `${FROM}:queue:labels_missing`,
+        }),
       )
-      await tx`INSERT INTO kernel.skills (org_id, name, description, body, created_by_actor_type, required_scopes, auto_attach)
-               VALUES (${ORG}, ${`rename run ${tag}`}, 'd', 'b', 'user', ${[`${FROM}:items:read`, "mail:read"]},
-                 ${tx.json({ apps: [FROM, "mail"] })})`
-      await tx`INSERT INTO kernel.routines (org_id, name, description, prompt, scopes, owner_user_id, created_by_actor_type, kind, event)
-               VALUES (${ORG}, ${`rename run ${tag}`}, 'd', ${`Call ${FROM}__ping and ${FROM}__other each morning`},
-                 ${[`${FROM}:items:read`]}, ${OWNER}, 'user', 'event', ${`${FROM}:queue:labels_missing`})`
-      await tx`INSERT INTO kernel.dashboards (org_id, title, visibility, spec)
-               VALUES (${ORG}, 'Rename run', 'org', ${tx.json({
-                 blocks: [
-                   {
-                     kind: "tool",
-                     tool: `${FROM}:ping`,
-                     app: FROM,
-                     order: `${FROM}_order_id`,
-                     host: `api.${FROM}.com`,
-                   },
-                 ],
-               })})`
+      await tx.unsafe(
+        insertSql("kernel.dashboards", {
+          org_id: ORG,
+          title: "Rename run",
+          visibility: "org",
+          spec: jsonValue({
+            blocks: [
+              {
+                kind: "tool",
+                tool: `${FROM}:ping`,
+                app: FROM,
+                order: `${FROM}_order_id`,
+                host: `api.${FROM}.com`,
+              },
+            ],
+          }),
+        }),
+      )
       await tx`UPDATE kernel.organizations SET settings = settings || ${tx.json({ enabledApps: ["mail", FROM] })}
                 WHERE id = ${ORG}`
       await tx.unsafe(`CREATE TABLE kernel.${TMP} (extra text)`)
-      await tx.unsafe(`INSERT INTO kernel.${TMP} (extra) VALUES ('${FROM}:x')`)
+      await tx.unsafe(insertSql(`kernel.${TMP}`, { extra: `${FROM}:x` }))
       await tx.unsafe(`GRANT SELECT, UPDATE ON kernel.${TMP} TO liaison_admin`)
     })
   }, 120_000)
@@ -260,8 +284,15 @@ describe("runAppRename (forward)", () => {
   }, 120_000)
 
   it("a live row of the new id refuses the run; an errored one is replaced by the old id's row", async () => {
-    await priv`INSERT INTO kernel.apps (id, org_id, name, version, status)
-               VALUES (gen_random_uuid(), ${ORG}, ${TO}, '1.0.0', 'active')`
+    await priv.unsafe(
+      insertSql("kernel.apps", {
+        id: { raw: "gen_random_uuid()" },
+        org_id: ORG,
+        name: TO,
+        version: "1.0.0",
+        status: "active",
+      }),
+    )
     const before = await seededValues()
     const out = await run(classified)
     expect(out.action).toBe("refused")
@@ -348,7 +379,7 @@ describe("runAppRename (forward)", () => {
   it("both schemas: refused, never merged", async () => {
     await priv.unsafe(`CREATE SCHEMA ${SRC}`)
     await priv.unsafe(`CREATE TABLE ${SRC}.items (id int)`)
-    await priv.unsafe(`INSERT INTO ${SRC}.items VALUES (1)`)
+    await priv.unsafe(insertSql(`${SRC}.items`, { id: 1 }))
     try {
       const out = await run(classified)
       expect(out.action).toBe("refused")
@@ -652,14 +683,21 @@ describe("runAppRename reverse", () => {
     // A classified place that held no old id at forward time, so it is not in
     // the forward manifest: an agent allow-list naming the new id's tool only
     // after the deploy. The reverse puts it back too (A26).
-    await priv`INSERT INTO kernel.agents (org_id, kind, handle, display_name, tool_allowlist)
-               VALUES (${ORG}, 'role', ${`rename-run-${tag}`}, 'Rename run', ${[`${TO}__ping`, "mail__search"]})`
+    await priv.unsafe(
+      insertSql("kernel.agents", {
+        org_id: ORG,
+        kind: "role",
+        handle: `rename-run-${tag}`,
+        display_name: "Rename run",
+        tool_allowlist: textArray([`${TO}__ping`, "mail__search"]),
+      }),
+    )
 
     // A place outside every class holding the new id (prose of another feature,
     // the new id a common word): the reverse reports it and leaves it (A25).
     const prose = `${TMP}_prose`
     await priv.unsafe(`CREATE TABLE kernel.${prose} (note text)`)
-    await priv.unsafe(`INSERT INTO kernel.${prose} (note) VALUES ('${TO}:x')`)
+    await priv.unsafe(insertSql(`kernel.${prose}`, { note: `${TO}:x` }))
     await priv.unsafe(`GRANT SELECT, UPDATE ON kernel.${prose} TO liaison_admin`)
     let back: Awaited<ReturnType<typeof runPair1>>
     try {

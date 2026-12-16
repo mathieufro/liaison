@@ -128,10 +128,6 @@ function sampleOf(value: string): string {
   return value.length > SAMPLE_CHARS ? `${value.slice(0, SAMPLE_CHARS)}…` : value
 }
 
-function quoteIdent(s: string): string {
-  return `"${s.replace(/"/g, '""')}"`
-}
-
 async function rows<T>(db: DiscoverDb, query: ReturnType<typeof sql>): Promise<T[]> {
   return extractRows<T>(await db.execute(query))
 }
@@ -276,14 +272,14 @@ async function discoverColumns(id: string, deps: DiscoverDeps, out: Collector): 
     byTable.set(key, t)
   }
   for (const t of byTable.values()) {
-    const ref = `${quoteIdent(t.schema)}.${quoteIdent(t.tbl)}`
+    const ref = sql`${sql.identifier(t.schema)}.${sql.identifier(t.tbl)}`
     const counts = t.cols.map(
       (col, i) =>
-        sql`count(*) FILTER (WHERE ${sql.raw(quoteIdent(col))}::text ~ ${re})::int AS ${sql.raw(`c${i}`)}`,
+        sql`count(*) FILTER (WHERE ${sql.identifier(col)}::text ~ ${re})::int AS ${sql.identifier(`c${i}`)}`,
     )
     const [r] = await rows<Record<string, number>>(
       db,
-      sql`SELECT ${sql.join(counts, sql`, `)} FROM ${sql.raw(ref)}`,
+      sql`SELECT ${sql.join(counts, sql`, `)} FROM ${ref}`,
     )
     for (const [i, col] of t.cols.entries()) {
       const n = r?.[`c${i}`] ?? 0
@@ -302,8 +298,8 @@ async function columnHit(
   n: number,
 ): Promise<void> {
   const location = `${schema}.${tbl}.${col}`
-  const ref = `${quoteIdent(schema)}.${quoteIdent(tbl)}`
-  const c = quoteIdent(col)
+  const ref = sql`${sql.identifier(schema)}.${sql.identifier(tbl)}`
+  const c = sql.identifier(col)
   const re = formRegexSource(id)
   const cls = locationClass(location, deps.rename, deps.rename.classes)
   const splits =
@@ -312,15 +308,15 @@ async function columnHit(
     const [r] = await rows<{ samples: string[] | null }>(
       deps.db,
       sql`SELECT array_agg(v) AS samples FROM (
-            SELECT DISTINCT ${sql.raw(c)}::text AS v FROM ${sql.raw(ref)}
-             WHERE ${sql.raw(c)}::text ~ ${re} LIMIT ${MAX_SAMPLES}) s`,
+            SELECT DISTINCT ${c}::text AS v FROM ${ref}
+             WHERE ${c}::text ~ ${re} LIMIT ${MAX_SAMPLES}) s`,
     )
     out.add(location, n, r?.samples ?? [], cls)
     return
   }
   const values = await rows<{ v: unknown }>(
     deps.db,
-    sql`SELECT to_jsonb(${sql.raw(c)}) AS v FROM ${sql.raw(ref)} WHERE ${sql.raw(c)}::text ~ ${re}`,
+    sql`SELECT to_jsonb(${c}) AS v FROM ${ref} WHERE ${c}::text ~ ${re}`,
   )
   const ctx = { tools: new Set(deps.rename.tools ?? []) }
   const rule: string[] = []

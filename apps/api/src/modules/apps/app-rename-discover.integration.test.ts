@@ -27,6 +27,7 @@ import {
 } from "~/modules/apps/app-rename-discover"
 import { type AppDescriptor, registerApps } from "~/modules/apps/runtime"
 import { seedOrgRow } from "~/seed/factories/org/rows"
+import { insertSql, jsonValue, textArray } from "~/seed/factories/org/test-rows"
 
 const APP = "rename-alpha"
 const SCHEMA = "app_rename_alpha"
@@ -106,34 +107,71 @@ beforeAll(async () => {
   // Kernel rows of each family, written past foreign keys (no owner user exists).
   await priv.begin(async (tx) => {
     await tx`SET LOCAL session_replication_role = replica`
-    await tx`INSERT INTO kernel.skills (org_id, name, description, body, created_by_actor_type,
-               required_scopes, auto_attach)
-             VALUES (${ORG}, ${`rename skill ${tag}`}, 'd', 'b', 'user',
-               ${[`${APP}:items:read`]}, ${tx.json({ apps: [APP] })})`
-    await tx`INSERT INTO kernel.agents (org_id, handle, display_name, kind, scope_ceiling)
-             VALUES (${ORG}, ${`rename-${tag}`}, 'Rename', 'role', ${tx.json([`${APP}:*`])})`
-    await tx`INSERT INTO kernel.dashboards (org_id, title, visibility, spec)
-             VALUES (${ORG}, 'Rename', 'org',
-               ${tx.json({ blocks: [{ kind: "tool", tool: `${APP}:search` }] })})`
+    await tx.unsafe(
+      insertSql("kernel.skills", {
+        org_id: ORG,
+        name: `rename skill ${tag}`,
+        description: "d",
+        body: "b",
+        created_by_actor_type: "user",
+        required_scopes: textArray([`${APP}:items:read`]),
+        auto_attach: jsonValue({ apps: [APP] }),
+      }),
+    )
+    await tx.unsafe(
+      insertSql("kernel.agents", {
+        org_id: ORG,
+        handle: `rename-${tag}`,
+        display_name: "Rename",
+        kind: "role",
+        scope_ceiling: jsonValue([`${APP}:*`]),
+      }),
+    )
+    await tx.unsafe(
+      insertSql("kernel.dashboards", {
+        org_id: ORG,
+        title: "Rename",
+        visibility: "org",
+        spec: jsonValue({ blocks: [{ kind: "tool", tool: `${APP}:search` }] }),
+      }),
+    )
     // A link template naming the app's route: a hit in a classified column that
     // the column's rule would not rewrite.
-    await tx`INSERT INTO kernel.dashboards (org_id, title, visibility, spec)
-             VALUES (${ORG}, 'Rename link', 'org',
-               ${tx.json({ blocks: [{ kind: "list", link: `/${APP}/items/{{id}}` }] })})`
-    await tx`INSERT INTO kernel.routines (org_id, name, description, prompt, scopes, owner_user_id,
-               created_by_actor_type, kind, event)
-             VALUES (${ORG}, ${`rename routine ${tag}`}, 'd', ${`Call ${APP}__ping each morning`},
-               ${[`${APP}:items:read`]}, ${OWNER}, 'user', 'event', ${`${APP}:queue:labels_missing`})`
+    await tx.unsafe(
+      insertSql("kernel.dashboards", {
+        org_id: ORG,
+        title: "Rename link",
+        visibility: "org",
+        spec: jsonValue({ blocks: [{ kind: "list", link: `/${APP}/items/{{id}}` }] }),
+      }),
+    )
+    await tx.unsafe(
+      insertSql("kernel.routines", {
+        org_id: ORG,
+        name: `rename routine ${tag}`,
+        description: "d",
+        prompt: `Call ${APP}__ping each morning`,
+        scopes: textArray([`${APP}:items:read`]),
+        owner_user_id: OWNER,
+        created_by_actor_type: "user",
+        kind: "event",
+        event: `${APP}:queue:labels_missing`,
+      }),
+    )
     await tx`UPDATE kernel.organizations
                 SET settings = settings || ${tx.json({ enabledApps: ["mail", APP] })}
               WHERE id = ${ORG}`
     // A kernel column no class covers, and one whose values only look like the id.
     await tx.unsafe(`CREATE TABLE kernel.${TMP_TABLE} (extra text, extra_scopes text[])`)
-    await tx.unsafe(`INSERT INTO kernel.${TMP_TABLE} (extra) VALUES ('${APP}:x')`)
+    await tx.unsafe(insertSql(`kernel.${TMP_TABLE}`, { extra: `${APP}:x` }))
     await tx.unsafe(`CREATE TABLE kernel.${TMP_CLEAN} (note text)`)
     await tx.unsafe(
-      `INSERT INTO kernel.${TMP_CLEAN} (note) VALUES ('${APP}x'), ('x-${APP}'),
-         ('${APP}_order_id'), ('https://api.${APP}.com/v1')`,
+      insertSql(
+        `kernel.${TMP_CLEAN}`,
+        [`${APP}x`, `x-${APP}`, `${APP}_order_id`, `https://api.${APP}.com/v1`].map((note) => ({
+          note,
+        })),
+      ),
     )
     await tx.unsafe(`CREATE VIEW kernel.${TMP_VIEW} AS SELECT '${APP}:x'::text AS v`)
     for (const t of [TMP_TABLE, TMP_CLEAN, TMP_VIEW]) {

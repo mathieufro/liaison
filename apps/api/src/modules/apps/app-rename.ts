@@ -239,12 +239,12 @@ async function rewriteColumn(
 ): Promise<number> {
   const col = columnOf(location)
   if (!col) return 0
-  const ref = `${quoteIdent(col.schema)}.${quoteIdent(col.table)}`
-  const c = quoteIdent(col.column)
+  const ref = sql`${sql.identifier(col.schema)}.${sql.identifier(col.table)}`
+  const c = sql.identifier(col.column)
   const found = await rowsOf<{ t: string; c: string; v: unknown }>(
     db,
-    sql`SELECT tableoid::oid::text AS t, ctid::text AS c, to_jsonb(${sql.raw(c)}) AS v
-          FROM ${sql.raw(ref)} WHERE ${sql.raw(c)}::text ~ ${formRegexSource(src)}`,
+    sql`SELECT tableoid::oid::text AS t, ctid::text AS c, to_jsonb(${c}) AS v
+          FROM ${ref} WHERE ${c}::text ~ ${formRegexSource(src)}`,
   )
   const type = apply ? await columnType(db, col) : null
   let n = 0
@@ -254,7 +254,7 @@ async function rewriteColumn(
     n++
     if (!type) continue
     await db.execute(
-      sql`UPDATE ${sql.raw(ref)} SET ${sql.raw(c)} = ${valueExpr(next, type)}
+      sql`UPDATE ${ref} SET ${c} = ${valueExpr(next, type)}
            WHERE tableoid = ${row.t}::oid AND ctid = ${row.c}::tid`,
     )
   }
@@ -271,12 +271,12 @@ async function residualAt(
 ): Promise<number> {
   const col = columnOf(location)
   if (!col) return 0
-  const ref = `${quoteIdent(col.schema)}.${quoteIdent(col.table)}`
-  const c = quoteIdent(col.column)
+  const ref = sql`${sql.identifier(col.schema)}.${sql.identifier(col.table)}`
+  const c = sql.identifier(col.column)
   const found = await rowsOf<{ v: unknown }>(
     db,
-    sql`SELECT to_jsonb(${sql.raw(c)}) AS v FROM ${sql.raw(ref)}
-         WHERE ${sql.raw(c)}::text ~ ${formRegexSource(id)}`,
+    sql`SELECT to_jsonb(${c}) AS v FROM ${ref}
+         WHERE ${c}::text ~ ${formRegexSource(id)}`,
   )
   return found.filter((r) => classMatches(cls, r.v, id, ctx)).length
 }
@@ -533,17 +533,18 @@ export async function runAppRename(
           throw new Error(`app rename: injected fault after ${rewritten} location rewrites`)
         }
       }
-      const catalogTables = new Set(
+      const catalogTables = new Map(
         report.hits
           .filter((h) => h.class?.kind === "catalog-install")
           .map((h) => columnOf(h.location))
           .filter((c) => c !== null)
-          .map((c) => `${quoteIdent(c.schema)}.${quoteIdent(c.table)}`),
+          .map((c) => [`${quoteIdent(c.schema)}.${quoteIdent(c.table)}`, c] as const),
       )
-      for (const table of catalogTables) {
+      for (const [table, c] of catalogTables) {
         const deleted = await rowsOf<{ n: number }>(
           tx,
-          sql`WITH d AS (DELETE FROM ${sql.raw(table)} WHERE name = ${src} RETURNING 1)
+          sql`WITH d AS (DELETE FROM ${sql.identifier(c.schema)}.${sql.identifier(c.table)}
+                          WHERE name = ${src} RETURNING 1)
               SELECT count(*)::int AS n FROM d`,
         )
         stats.catalog[table] = deleted[0]?.n ?? 0

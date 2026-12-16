@@ -37,6 +37,7 @@ import { type AppRename, AppRenamesTestAccess } from "~/modules/apps/app-renames
 import { reconcileCatalogApps, resetCatalogCache } from "~/modules/apps/catalog"
 import { type AppDescriptor, registerApps } from "~/modules/apps/runtime"
 import { seedOrgRow, seedUserRow } from "~/seed/factories/org/rows"
+import { insertSql } from "~/seed/factories/org/test-rows"
 
 const tag = randomUUID().replace(/-/g, "").slice(0, 6)
 const FROM = `rename-alpha-${tag}`
@@ -186,7 +187,12 @@ describe("the app-id rename gate", () => {
     expect(await schemaExists(SRC)).toBe(true)
     await priv.begin(async (tx) => {
       await tx`SET LOCAL session_replication_role = replica`
-      await tx.unsafe(`INSERT INTO ${SRC}.items (org_id, ref) VALUES ($1, 'r1'), ($1, 'r2')`, [ORG])
+      await tx.unsafe(
+        insertSql(`${SRC}.items`, [
+          { org_id: ORG, ref: "r1" },
+          { org_id: ORG, ref: "r2" },
+        ]),
+      )
     })
     AppRenamesTestAccess.set([...TOY, ...(await othersApplied())])
     AppRenameTestAccess.failAfter(1)
