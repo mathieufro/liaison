@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { BackendsTestAccess, backendById, backendOf, backendOfOffer, backendsFor } from "./index"
 import { backendIdOfOffer, backendIdOfRow, carrierOrderIdOf } from "./rows"
-import type { CarrierBackend, HostFetch } from "./types"
+import type { CarrierAdminCtx, CarrierBackend, HostFetch } from "./types"
 
 afterEach(() => BackendsTestAccess.reset())
 
@@ -19,15 +19,20 @@ const noFetch: HostFetch = async () => {
 /** A ctx counting every bridge it touches: connections reads and db reads. */
 function countingCtx(connected: boolean) {
   const counts = { settings: 0, db: 0 }
-  const db = new Proxy(
-    {},
-    {
-      get() {
-        counts.db++
-        return async () => null
-      },
+  // Typed as the seam's db (A27 made `CarrierCtx.db` optional, so a ctx's `db` must fit it);
+  // the trap still counts every property read, whatever the method.
+  const target: CarrierAdminCtx["db"] = {
+    findMany: async () => [],
+    insert: async () => ({ id: "" }),
+    update: async () => {},
+    delete: async () => {},
+  }
+  const db = new Proxy(target, {
+    get() {
+      counts.db++
+      return async () => null
     },
-  )
+  })
   const ctx = {
     fetch: noFetch,
     db,

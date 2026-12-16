@@ -1,0 +1,6 @@
+# DHL Express backend (P3). The seam additions never reach Boxtal (pure).
+src/backends/seam-additions.test.ts
+# DHL code stays in src/backends/dhl/** and imports only the seam leaves (pure).
+src/backends/dhl-boundary.test.ts
+# The Boxtal entries' bridge-call sequences, pinned (pure).
+src/boxtal-call-sequence.guard.test.ts

@@ -223,5 +223,8 @@ export function classifyBoxtalError(err: unknown, op: CarrierOp): NeutralCarrier
         : null
     case "get_order":
       return isAuthRefused(err) ? answer("auth", "auth", messageOf(err), err) : null
+    case "pickup_cancel":
+      // Boxtal books no pickup, so it never cancels one.
+      return null
   }
 }
