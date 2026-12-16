@@ -3386,7 +3386,7 @@
       "timeoutMs": 30000
     },
     "import_shipments": {
-      "description": "Import existing Boxtal orders into the local shipment list by their Boxtal order id (fetches live order + tracking + document descriptors per id; local-only writes, creates nothing at Boxtal). Boxtal's API has no order-list endpoint, so only orders created through this API application are fetchable — web-interface orders cannot be imported.",
+      "description": "Import shipments made outside Liaison into the local list by id; local writes only. Boxtal: order ids, only for orders created through this API application (web-interface orders are unreachable). DHL Express (backend dhl_express): waybill numbers; imports tracking and the waybill copy, never the label (DHL does not serve it again).",
       "searchKeywords": ["importer", "expéditions"],
       "requiredScopes": ["boxtal:shipments:write"],
       "handler": "importShipmentsHandler",
@@ -3399,8 +3399,11 @@
               "type": "string"
             },
             "minItems": 1,
-            "maxItems": 20,
-            "description": "Boxtal v3 shipping-order ids to import (max 20 per call)."
+            "maxItems": 20
+          },
+          "backend": {
+            "type": "string",
+            "enum": ["boxtal", "dhl_express"]
           }
         },
         "required": [

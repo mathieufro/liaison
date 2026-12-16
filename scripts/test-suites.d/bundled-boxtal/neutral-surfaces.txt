@@ -17,3 +17,5 @@ src/dhl-connection-tools.test.ts
 src/carrier-policy.test.ts
 # A DHL row's detail view, its search seller key and its ready-row AWB (Boxtal rows unchanged).
 src/reads-dhl-view.test.ts
+# Import by DHL waybill number: tracking and the waybill copy, never the label (pure).
+src/import-dhl.test.ts

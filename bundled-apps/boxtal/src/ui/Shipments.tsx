@@ -13,6 +13,7 @@ import { type Component, createMemo, createResource, createSignal, For, Show } f
 import { DhlShipmentDetail } from "./DhlShipmentDetail"
 import { createDebouncedSearch } from "./debounced-search"
 import { loadFileInto, openPreparingTab } from "./file-open"
+import { tr } from "./i18n"
 import {
   Button,
   cx,
@@ -171,10 +172,43 @@ interface ImportSummary {
   notice: string
 }
 
+type ImportSeller = "boxtal" | "dhl_express"
+
+/** Whether DHL Express is connected: its status read answers with an account ending. A refusal
+ *  (not connected, or no right to read the connection) leaves Boxtal's import alone. */
+async function dhlConnected(): Promise<boolean> {
+  const status: unknown = await app.invokeTool("dhl_connection_status", {}).catch(() => null)
+  return (
+    typeof status === "object" &&
+    status !== null &&
+    "account_hint" in status &&
+    typeof status.account_hint === "string"
+  )
+}
+
+const IMPORT_COPY: Record<ImportSeller, { help: () => string; placeholder: string }> = {
+  boxtal: {
+    help: () =>
+      tr(
+        "Paste Boxtal order ids (comma or newline separated). Only orders created through this API application are fetchable. Boxtal has no API to list web-interface orders.",
+      ),
+    placeholder: "e.g. 6f9c1e2a-…, 8a41d0b7-…",
+  },
+  dhl_express: {
+    help: () =>
+      tr(
+        "Paste DHL Express waybill numbers (comma or newline separated). Liaison imports the tracking and the waybill copy. DHL does not serve the label again: print it from MyDHL+.",
+      ),
+    placeholder: "e.g. 1234567890",
+  },
+}
+
 const ImportBox: Component<{ onDone: () => void }> = (props) => {
   const [ids, setIds] = createSignal("")
   const [busy, setBusy] = createSignal(false)
   const [result, setResult] = createSignal<string | null>(null)
+  const [seller, setSeller] = createSignal<ImportSeller>("boxtal")
+  const [withDhl] = createResource(dhlConnected, { initialValue: false })
 
   const run = async () => {
     const list = ids()
@@ -184,7 +218,10 @@ const ImportBox: Component<{ onDone: () => void }> = (props) => {
     setBusy(true)
     setResult(null)
     try {
-      const res = await app.invokeTool<ImportSummary>("import_shipments", { ids: list })
+      // Boxtal's import sends today's arguments exactly; only a DHL import names its seller.
+      const args =
+        seller() === "dhl_express" ? { ids: list, backend: "dhl_express" } : { ids: list }
+      const res = await app.invokeTool<ImportSummary>("import_shipments", args)
       const firstProblem = res.rows.find((r) => r.message)
       setResult(
         `Imported ${res.imported}, updated ${res.updated}, failed ${res.failed}.` +
@@ -203,16 +240,31 @@ const ImportBox: Component<{ onDone: () => void }> = (props) => {
       class="flex flex-col gap-2 border-b border-border-subtle bg-surface px-4 py-3"
       data-testid="boxtal-import-box"
     >
-      <p class="text-[11px] text-text-tertiary">
-        Paste Boxtal order ids (comma or newline separated). Only orders created through this API
-        application are fetchable. Boxtal has no API to list web-interface orders.
+      <Show when={withDhl()}>
+        <label class="flex items-center gap-2 text-[11px] text-text-secondary">
+          {tr("Seller")}
+          <select
+            data-testid="boxtal-import-seller"
+            class={inputClass}
+            value={seller()}
+            onChange={(e) =>
+              setSeller(e.currentTarget.value === "dhl_express" ? "dhl_express" : "boxtal")
+            }
+          >
+            <option value="boxtal">{tr("Boxtal order ids")}</option>
+            <option value="dhl_express">{tr("DHL Express waybill numbers")}</option>
+          </select>
+        </label>
+      </Show>
+      <p class="text-[11px] text-text-tertiary" data-testid="boxtal-import-help">
+        {IMPORT_COPY[seller()].help()}
       </p>
       <div class="flex items-center gap-2">
         <input
           type="text"
           data-testid="boxtal-import-ids"
           class={inputClass}
-          placeholder="e.g. 6f9c1e2a-…, 8a41d0b7-…"
+          placeholder={IMPORT_COPY[seller()].placeholder}
           value={ids()}
           onInput={(e) => setIds(e.currentTarget.value)}
         />

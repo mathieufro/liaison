@@ -290,4 +290,11 @@ export const FR: Record<string, string> = {
   Waybill: "Lettre de transport",
   Weight: "Poids",
   "What happened": "Ce qui s'est passé",
+  "Boxtal order ids": "Identifiants de commande Boxtal",
+  Seller: "Vendeur",
+  "DHL Express waybill numbers": "Numéros de lettre de transport DHL Express",
+  "Paste Boxtal order ids (comma or newline separated). Only orders created through this API application are fetchable. Boxtal has no API to list web-interface orders.":
+    "Collez des identifiants de commande Boxtal (séparés par des virgules ou des retours à la ligne). Seules les commandes créées par cette application API peuvent être récupérées. Boxtal n'a pas d'API pour lister les commandes de l'interface web.",
+  "Paste DHL Express waybill numbers (comma or newline separated). Liaison imports the tracking and the waybill copy. DHL does not serve the label again: print it from MyDHL+.":
+    "Collez des numéros de lettre de transport DHL Express (séparés par des virgules ou des retours à la ligne). Liaison importe le suivi et la copie de la lettre de transport. DHL ne fournit plus l'étiquette : imprimez-la depuis MyDHL+.",
 }
