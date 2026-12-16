@@ -5,6 +5,7 @@
   "privileged": {
     "modules/apps/app-rename.ts": "App-id rename runner: one instance-wide transaction (no org) that renames an app schema and rewrites the classified kernel places of every org, with the ledger row; run by the setup step under the migration lease or by app:rename.",
     "db/reconcile-catalog-boot.ts": "Setup step: reads the app-id rename ledger (instance-wide, no org) for the older-release guard before the runs.",
-    "index.ts": "Server boot: detection only of an app-id rename the setup step has not applied (one schema probe per registry entry, none when the registry is empty); logs, writes nothing."
+    "index.ts": "Server boot: detection only of an app-id rename the setup step has not applied (one schema probe per registry entry, none when the registry is empty); logs, writes nothing.",
+    "modules/apps/app-rename-alias.ts": "Old tool name of a renamed app: reads the instance-wide rename ledger (no org) for the alias window, and writes the org's audit row of a call served through the old name."
   }
 }

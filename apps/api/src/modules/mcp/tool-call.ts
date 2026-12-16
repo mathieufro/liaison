@@ -46,6 +46,7 @@ import { approvalActionRequiredClause, gatedNotesRelay } from "~/modules/approva
 import { evaluateApprovalPolicy } from "~/modules/approvals/approval-policy"
 import { resolveApprovalRef } from "~/modules/approvals/resolve-ref"
 import { appCrossAppCallsRegistry, toolRegistry } from "~/modules/apps/app-registries"
+import { recordToolAliasHit, toolAliasNotice, toolNameAlias } from "~/modules/apps/app-rename-alias"
 import { executeTool, validateParamsForTool } from "~/modules/apps/execute-tool"
 import { isAppOffForOrg, isFeatureOffForTool, primeOrgApps } from "~/modules/apps/org-apps"
 import { featureOffAnswer } from "~/modules/apps/org-features"
@@ -477,6 +478,26 @@ export async function handleToolCall(
 
   if (agentArchived) return mcpErrorResult(agentArchivedAnswer(toolName))
   const resolved = resolveCanonical(ctx.orgId, toolName)
+  // A renamed app's old tool name, inside this instance's window
+  // (app-rename-alias.ts): the call runs as the current name, every check
+  // included, and the answer says the name changed. Never listed or searched.
+  if (!resolved) {
+    const alias = await toolNameAlias(toolName)
+    if (alias && resolveCanonical(ctx.orgId, alias.newName)) {
+      const served = await handleToolCall(ctx, alias.newName, clientArgs)
+      await recordToolAliasHit({
+        orgId: ctx.orgId,
+        actorId: ctx.ownerUserId,
+        connectionId: ctx.connectionId,
+        agentId: ctx.agentId,
+        alias,
+      })
+      return {
+        ...served,
+        content: [...served.content, { type: "text", text: toolAliasNotice(alias) }],
+      }
+    }
+  }
   // A tool of an app turned Off for the workspace (S19) is not in tools/list.
   // A client that still holds its name (a snapshot taken before) is told why,
   // in words, rather than "not found": the admin can turn it back On.
