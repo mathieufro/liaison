@@ -1,0 +1,280 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+import { describe, expect, it } from "bun:test"
+import {
+  classMatches,
+  formRegex,
+  inverse,
+  KERNEL_LOCATIONS,
+  kernelObjectClass,
+  locationClass,
+  matchForms,
+  type RenameClass,
+  rewrite,
+} from "~/modules/apps/app-rename-classes"
+
+const A = "rename-alpha"
+const B = "rename-beta"
+const TOOLS = new Set(["ping", "quote_batch"])
+
+/** Forward with (A -> B), then back with the inverse class (B -> A). */
+function roundTrip(cls: RenameClass, value: unknown): { forward: unknown; back: unknown } {
+  const forward = rewrite(cls, value, A, B, { tools: TOOLS })
+  const back = rewrite(inverse(cls), forward, B, A, { tools: TOOLS })
+  return { forward, back }
+}
+
+const CASES: { name: string; cls: RenameClass; value: unknown; forward: unknown }[] = [
+  { name: "exact", cls: { kind: "exact" }, value: A, forward: B },
+  {
+    name: "exact leaves another id",
+    cls: { kind: "exact" },
+    value: "rename-gamma",
+    forward: "rename-gamma",
+  },
+  {
+    name: "prefix scope",
+    cls: { kind: "prefix", seps: [":"] },
+    value: `${A}:items:read`,
+    forward: `${B}:items:read`,
+  },
+  {
+    name: "prefix sdk tool",
+    cls: { kind: "prefix", seps: [":", "__"] },
+    value: `${A}__ping`,
+    forward: `${B}__ping`,
+  },
+  {
+    name: "prefix catalog key",
+    cls: { kind: "prefix", seps: ["."] },
+    value: `${A}.title`,
+    forward: `${B}.title`,
+  },
+  { name: "prefix bare", cls: { kind: "prefix", seps: [":"], bare: true }, value: A, forward: B },
+  { name: "prefix not bare", cls: { kind: "prefix", seps: [":"] }, value: A, forward: A },
+  {
+    name: "prefix only the leading token (connection grant)",
+    cls: { kind: "prefix", seps: [":"] },
+    value: `${A}:${A}`,
+    forward: `${B}:${A}`,
+  },
+  {
+    name: "array exact",
+    cls: { kind: "array", element: "exact" },
+    value: ["other", A],
+    forward: ["other", B],
+  },
+  {
+    name: "array prefix",
+    cls: { kind: "array", element: "prefix", seps: [":"] },
+    value: [`${A}:*`, "mail:read"],
+    forward: [`${B}:*`, "mail:read"],
+  },
+  {
+    name: "jsonpath at listed paths only",
+    cls: {
+      kind: "jsonpath",
+      paths: [
+        { path: "$.enabledApps[*]", rule: "exact" },
+        { path: "$..tool", rule: "prefix" },
+      ],
+    },
+    value: {
+      enabledApps: ["mail", A],
+      blocks: [{ kind: "tool", tool: `${A}:search` }, { nested: { tool: `${A}__ping` } }],
+      backend: A,
+    },
+    forward: {
+      enabledApps: ["mail", B],
+      blocks: [{ kind: "tool", tool: `${B}:search` }, { nested: { tool: `${B}__ping` } }],
+      backend: A,
+    },
+  },
+  {
+    name: "tool-tokens rewrites known tools only",
+    cls: { kind: "tool-tokens" },
+    value: `Call ${A}__ping then ${A}:quote_batch; ${A}__unknown and ${A} stay.`,
+    forward: `Call ${B}__ping then ${B}:quote_batch; ${A}__unknown and ${A} stay.`,
+  },
+  {
+    name: "job-data at its paths",
+    cls: { kind: "job-data", paths: ["$.appName"] },
+    value: { appName: A, endpointName: A },
+    forward: { appName: B, endpointName: A },
+  },
+]
+
+const ACTING_ELSEWHERE: RenameClass[] = [
+  { kind: "catalog-install" },
+  { kind: "queue" },
+  { kind: "search" },
+  { kind: "redis-flush" },
+  { kind: "redis-ttl" },
+  { kind: "schema-rename" },
+  { kind: "index-recompute" },
+  { kind: "regenerated", by: "registration" },
+  { kind: "env-list" },
+  { kind: "keep", why: "history" },
+  { kind: "keep", why: "opaque" },
+  { kind: "keep", why: "backend-value" },
+  { kind: "keep", why: "free-text" },
+  { kind: "keep", why: "orphan" },
+]
+
+describe("rewrite and inverse", () => {
+  for (const c of CASES) {
+    it(`${c.name}: forward, then back to the original`, () => {
+      const { forward, back } = roundTrip(c.cls, c.value)
+      expect(forward).toEqual(c.forward)
+      expect(back).toEqual(c.value)
+    })
+  }
+
+  it("classes that act elsewhere or keep never change a value", () => {
+    for (const cls of ACTING_ELSEWHERE) {
+      expect(rewrite(cls, A, A, B)).toBe(A)
+      expect(rewrite(cls, [A], A, B)).toEqual([A])
+    }
+  })
+
+  it("reverse never touches the word where it is not an id position", () => {
+    // A prompt that says "rename-beta costs" with no tool token stays as written.
+    const prompt = `Check ${B} costs and the ${B} carrier.`
+    expect(rewrite({ kind: "tool-tokens" }, prompt, B, A, { tools: TOOLS })).toBe(prompt)
+    // A sibling string at an unlisted path stays.
+    const cls: RenameClass = { kind: "jsonpath", paths: [{ path: "$.apps[*]", rule: "exact" }] }
+    expect(rewrite(cls, { apps: ["mail"], note: B }, B, A)).toEqual({ apps: ["mail"], note: B })
+  })
+
+  it("prefix never rewrites inside a value or a longer id", () => {
+    const cls: RenameClass = { kind: "prefix", seps: [":", "__"], bare: true }
+    for (const v of [`x-${A}:read`, `${A}x:read`, `${A}-x`, `${A}_order_id`]) {
+      expect(rewrite(cls, v, A, B)).toBe(v)
+    }
+  })
+
+  it("classMatches is true before and false after the class's own rewrite", () => {
+    for (const c of CASES) {
+      const after = rewrite(c.cls, c.value, A, B, { tools: TOOLS })
+      expect(classMatches(c.cls, after, A, { tools: TOOLS })).toBe(false)
+      if (after !== c.value) expect(classMatches(c.cls, c.value, A, { tools: TOOLS })).toBe(true)
+    }
+    for (const cls of ACTING_ELSEWHERE) expect(classMatches(cls, A, A)).toBe(false)
+  })
+
+  it("a json column with clean listed paths but the id at an unlisted path does not match", () => {
+    const cls = KERNEL_LOCATIONS["kernel.organizations.settings"]
+    if (!cls) throw new Error("organizations.settings is classified")
+    expect(classMatches(cls, { enabledApps: [B], carrier: A }, A)).toBe(false)
+    expect(classMatches(cls, { enabledApps: [A] }, A)).toBe(true)
+  })
+})
+
+describe("the discovery forms", () => {
+  const re = formRegex(A)
+
+  it("lists every form", () => {
+    expect(matchForms(A)).toEqual([
+      A,
+      `${A}:`,
+      `${A}__`,
+      `${A}.`,
+      `apps.${A}.`,
+      "app_rename_alpha",
+      `app-${A}`,
+      `/${A}/`,
+    ])
+  })
+
+  for (const hit of [
+    `${A}:items:read`,
+    `${A}__ping`,
+    "app_rename_alpha",
+    "idx_app_rename_alpha_items_org",
+    `apps.${A}.title`,
+    `/webhooks/org/${A}/push`,
+    `"${A}"`,
+    `bull:app-${A}:wait`,
+    `${A}.com/path`,
+  ]) {
+    it(`matches ${hit}`, () => expect(re.test(hit)).toBe(true))
+  }
+
+  for (const miss of [
+    `${A}_order_id`,
+    "rename_alpha_order_id",
+    `x.${A}.com`,
+    `https://api.${A}.com`,
+    `${A}-x`,
+    `${A}x`,
+    `x${A}`,
+    `x-${A}`,
+    "app_rename_alphax",
+  ]) {
+    it(`does not match ${miss}`, () => expect(re.test(miss)).toBe(false))
+  }
+})
+
+describe("database objects", () => {
+  it("classifies the app's own schema objects", () => {
+    expect(kernelObjectClass("object:schema:app_rename_alpha", A)).toEqual({
+      kind: "schema-rename",
+    })
+    expect(
+      kernelObjectClass("object:index:app_rename_alpha.idx_app_rename_alpha_items_org", A),
+    ).toEqual({
+      kind: "index-recompute",
+    })
+    expect(
+      kernelObjectClass("object:constraint:app_rename_alpha.uniq_app_rename_alpha_items_org", A),
+    ).toEqual({ kind: "index-recompute" })
+    expect(kernelObjectClass("object:sequence:app_rename_alpha.items_seq", A)).toEqual({
+      kind: "schema-rename",
+    })
+    for (const key of [
+      "object:policy:app_rename_alpha.items.p",
+      "object:function:app_rename_alpha.touch_items",
+      "object:trigger:app_rename_alpha.items.t",
+      "object:comment:app_rename_alpha",
+    ]) {
+      expect(kernelObjectClass(key, A)).toEqual({ kind: "regenerated", by: "registration" })
+    }
+  })
+
+  it("leaves anything naming the id outside its schema unclassified", () => {
+    expect(kernelObjectClass("object:policy:kernel.t.p", A)).toBeNull()
+    expect(kernelObjectClass("object:view:kernel.v", A)).toBeNull()
+    expect(kernelObjectClass("object:function:kernel.f", A)).toBeNull()
+    expect(kernelObjectClass("object:index:app_rename_alpha.items_odd_idx", A)).toBeNull()
+  })
+})
+
+describe("locationClass", () => {
+  const ids = { from: A, to: B }
+
+  it("finds kernel columns, wildcard tables, jobs, queues and Redis families", () => {
+    expect(locationClass("kernel.role_scope_grants.scope", ids)?.kind).toBe("prefix")
+    expect(locationClass("kernel.apps_installed.granted_connections", ids)).toEqual({
+      kind: "catalog-install",
+    })
+    expect(locationClass("job:kernel-cron:retry-webhook", ids)?.kind).toBe("job-data")
+    expect(locationClass(`queue:app-${A}:delayed`, ids)).toEqual({ kind: "queue" })
+    expect(locationClass(`queue:app-${A}`, ids)).toEqual({ kind: "queue" })
+    expect(locationClass("redis:fanout", ids)).toEqual({ kind: "redis-flush" })
+    expect(locationClass("redis:zz", ids)).toBeNull()
+    expect(locationClass("kernel.tmp_x.extra_scopes", ids)).toBeNull()
+  })
+
+  it("keeps the renamed app's own columns as backend values unless overridden", () => {
+    expect(locationClass("app_rename_alpha.items.carrier", ids)).toEqual({
+      kind: "keep",
+      why: "backend-value",
+    })
+    expect(locationClass("app_rename_beta.items.carrier", ids)?.kind).toBe("keep")
+    expect(
+      locationClass("app_rename_beta.items.app_ref", ids, {
+        "app_rename_beta.items.app_ref": "exact",
+      }),
+    ).toEqual({ kind: "exact" })
+    expect(locationClass("app_other.items.carrier", ids)).toBeNull()
+  })
+})
