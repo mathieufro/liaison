@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { ApiClient } from "~/lib/api-client"
 import { ApiError } from "~/lib/api-error"
 import { clearAuth, setTokens } from "~/modules/auth/auth-store"
-import type { AppConnectionConfig } from "./apps-store"
+import { type AppConnectionConfig, appsStore } from "./apps-store"
 import { BillingStateTestAccess } from "./BillingState"
 import { ConnectAppDialog } from "./ConnectAppDialog"
 
@@ -101,6 +101,61 @@ describe("ConnectAppDialog", () => {
   })
 
   afterEach(() => vi.restoreAllMocks())
+
+  describe("the heading names what the form connects", () => {
+    const carrier: AppConnectionConfig = {
+      name: "carrier_two",
+      type: "credentials",
+      purpose: "Carrier Two API key",
+      credentialFields: [{ name: "apiKey", label: "API key", type: "password", required: true }],
+    }
+    const own: AppConnectionConfig = { ...carrier, name: "shipper", purpose: "Shipper API keys" }
+    afterEach(() => appsStore.setConnections({}))
+    const heading = () => screen.getByRole("heading", { level: 2 }).textContent
+
+    it("an app's second connection is headed by what it connects, not by the app", () => {
+      appsStore.setConnections({ shipper: [own, carrier] })
+      render(() => (
+        <ConnectAppDialog
+          api={mockApi(vi.fn())}
+          appName="shipper"
+          connectionName="carrier_two"
+          connConfig={carrier}
+          onClose={() => {}}
+        />
+      ))
+      expect(heading()).toContain("Carrier Two API key")
+      expect(heading()).not.toContain("Shipper")
+    })
+
+    it("the connection named after the app keeps the app's name", () => {
+      appsStore.setConnections({ shipper: [own, carrier] })
+      render(() => (
+        <ConnectAppDialog
+          api={mockApi(vi.fn())}
+          appName="shipper"
+          connectionName="shipper"
+          connConfig={own}
+          onClose={() => {}}
+        />
+      ))
+      expect(heading()).not.toContain("Shipper API keys")
+    })
+
+    it("an app's only connection keeps the app's name whatever the connection is called", () => {
+      appsStore.setConnections({ shipper: [carrier] })
+      render(() => (
+        <ConnectAppDialog
+          api={mockApi(vi.fn())}
+          appName="shipper"
+          connectionName="carrier_two"
+          connConfig={carrier}
+          onClose={() => {}}
+        />
+      ))
+      expect(heading()).not.toContain("Carrier Two API key")
+    })
+  })
 
   it("renders one input per credentialField with the right input type", () => {
     render(() => (
