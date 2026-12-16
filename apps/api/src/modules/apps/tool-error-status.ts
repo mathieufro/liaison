@@ -117,6 +117,12 @@ export const APP_TOOL_ERROR_STATUS: Readonly<Record<string, number>> = {
   not_installed: 503,
   unsupported: 501,
 
+  // ── shipping app carrier seam ─────────────────────────────────────────────
+  // bundled-apps/boxtal/src/backends: no backend ready for the row or offer; a connection
+  // check refused the credentials.
+  backend_unavailable: 503,
+  auth: 422,
+
   // ── kernel admin tools ────────────────────────────────────────────────────
   // A role, scope or dimension grant aimed at a client's portal account: the
   // target's kind, not a fault (admin-tools.ts EXTERNAL_USER_REFUSAL).
