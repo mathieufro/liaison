@@ -33,6 +33,7 @@
 import { rotateEncryptionKey } from "~/cli/keys-rotate"
 import { rootLogger } from "~/lib/logger"
 import { redisBullMQ } from "~/lib/redis"
+import { renameOf } from "~/modules/apps/app-renames"
 import { type Manifest, readBundle } from "./bundle"
 import { OBJECT_KEY_COLUMNS } from "./classification"
 import {
@@ -195,7 +196,13 @@ function checkSkew(
   for (const [name, version] of Object.entries(header.apps)) {
     const here = ours.apps[name] ?? ""
     if (installedLater.has(name) && here === "") continue
-    if (here !== version) {
+    const rename = renameOf(name)
+    if (rename) {
+      // No mapping: the bundle's rows name an id this release no longer runs.
+      problems.push(
+        `app ${name} was renamed to ${rename.to} in this release: import on the release the bundle came from, then upgrade`,
+      )
+    } else if (here !== version) {
       problems.push(
         `app ${name} ${version || "(no active version)"} here ${here || "(no active version)"}`,
       )
@@ -210,6 +217,9 @@ function checkSkew(
     throw new ImportRefused(`the two instances differ: ${problems.join("; ")}`, "skew", problems)
   }
 }
+
+/** Test hook: the version-skew precheck on its own. */
+export const OrgImportTestAccess = { checkSkew }
 
 /** Target app versions for the names the bundle lists (the org's apps may not exist here yet). */
 async function activeVersions(

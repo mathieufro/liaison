@@ -44,6 +44,7 @@ import * as searchClientModule from "~/infra/search/client"
 import { CryptoContext, decryptSecret, encryptSecret } from "~/lib/crypto"
 import { env } from "~/lib/env"
 import { redisBullMQ } from "~/lib/redis"
+import { AppRenamesTestAccess } from "~/modules/apps/app-renames"
 import { installCatalogApp } from "~/modules/apps/catalog"
 import { ensureAppsForOrg } from "~/modules/apps/init"
 import { AppSchemaDdlTestAccess } from "~/modules/apps/runtime"
@@ -63,8 +64,15 @@ import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
 import { BundleError, BundleWriter, readBundle } from "./bundle"
 import { loadClosure, orgPredicate, rel } from "./closure"
 import { estimateTransfer } from "./estimate"
+import type { TransferHeader } from "./export"
 import { exportOrg, type Fingerprint } from "./export"
-import { countOrgClosure, foreignObjectKey, ImportRefused, importOrg } from "./import"
+import {
+  countOrgClosure,
+  foreignObjectKey,
+  ImportRefused,
+  importOrg,
+  OrgImportTestAccess,
+} from "./import"
 import { purgeTransferCopy, TransferPurgeRefused } from "./purge"
 import { generateTransferKeys, type TransferKeys } from "./rekey"
 import * as searchModule from "./search"
@@ -893,5 +901,60 @@ describe("org transfer between two instances", () => {
     )
     expect(await orgRowsOn(B, orgId)).toBe(0)
     expect(await snapshot(B, KEYS_B, neighbourB)).toBeDefined()
+  })
+})
+
+// A bundle exported before an app's id changed names the old id: no mapping (the
+// import would write the old id's rows under a name this release no longer runs),
+// but the refusal says what to do.
+describe("version skew on a renamed app", () => {
+  const header = (apps: Record<string, string>): TransferHeader => ({
+    format: 1,
+    orgId: randomUUID(),
+    transferId: randomUUID(),
+    mode: "full",
+    schemaVersion: "s1",
+    apps,
+    fingerprints: {},
+    sequences: {},
+    arrivedVia: null,
+    secrets: { encryption: 0, byok: 0 },
+    embedder: null,
+    customApps: [],
+  })
+  const closure = { tables: [], byName: new Map(), unclassified: [] }
+  const refusal = (apps: Record<string, string>): ImportRefused => {
+    try {
+      OrgImportTestAccess.checkSkew(header(apps), closure, {
+        schema: "s1",
+        apps: { "rename-beta": "1.0.0" },
+      })
+    } catch (err) {
+      if (err instanceof ImportRefused) return err
+      throw err
+    }
+    throw new Error("the import was not refused")
+  }
+
+  it("names the rename and the way through", () => {
+    AppRenamesTestAccess.set([
+      { from: "rename-alpha", to: "rename-beta", webhookAlias: true, toolAliasDays: 60 },
+    ])
+    try {
+      const err = refusal({ "rename-alpha": "1.0.0" })
+      expect(err.code).toBe("skew")
+      expect(err.message).toContain(
+        "app rename-alpha was renamed to rename-beta in this release: import on the release the bundle came from, then upgrade",
+      )
+    } finally {
+      AppRenamesTestAccess.reset()
+    }
+  })
+
+  it("keeps the plain version text for an app no rename names", () => {
+    const err = refusal({ "rename-alpha": "1.0.0" })
+    expect(err.code).toBe("skew")
+    expect(err.message).toContain("app rename-alpha 1.0.0 here (no active version)")
+    expect(err.message).not.toContain("renamed")
   })
 })
