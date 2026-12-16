@@ -141,14 +141,31 @@ function showsBoxtalDhl(entries: CarrierAllowlistEntry[]): boolean {
 }
 
 /** Add or remove the "Boxtal's resold DHL" entry; returns whether it is now present. */
+/**
+ * Expire every cached prep quote: it was priced under a seller policy that just changed (which
+ * sellers quote, whether Boxtal's DHL shows), so the next sync prices each row again instead of
+ * showing the old offers until the 12 h TTL. A null `quoted_at` reads as expired (prep.ts).
+ */
+async function expireCachedQuotes(ctx: SettingsCtx): Promise<void> {
+  const rows = (await ctx.db.findMany("prep_quote", { limit: 10_000 })) as Array<{
+    id: string
+    quoted_at?: string | null
+  }>
+  for (const row of rows) {
+    if (row.quoted_at != null) await ctx.db.update("prep_quote", row.id, { quoted_at: null })
+  }
+}
+
 async function setBoxtalDhlShown(ctx: SettingsCtx, show: boolean): Promise<boolean> {
   const row = await allowlistEntriesRow(ctx)
+  const was = showsBoxtalDhl(allowlistEntriesOf(row?.value))
   const rest = allowlistEntriesOf(row?.value).filter(
     (e) => !(e.backend === BOXTAL_DHL.backend && e.family === BOXTAL_DHL.family),
   )
   const value = show ? [...rest, BOXTAL_DHL] : rest
   if (row) await ctx.db.update("app_config", row.id, { value })
   else await ctx.db.insert("app_config", { key: CARRIER_ALLOWLIST_ENTRIES_KEY, value })
+  if (was !== show) await expireCachedQuotes(ctx)
   return show
 }
 
@@ -619,6 +636,7 @@ export async function settingsDhlSet(
     changes.push([key, check.value])
   }
   const byKey = await configByKey(ctx)
+  const sellersBefore = JSON.stringify(dhlValues(byKey).backends_enabled)
   for (const [key, value] of changes) {
     const row = byKey.get(key)
     if (row) await ctx.db.update("app_config", row.id, { value })
@@ -626,5 +644,7 @@ export async function settingsDhlSet(
     const current = byKey.get(key)
     if (current) current.value = value
   }
-  return { values: dhlValues(byKey) }
+  const values = dhlValues(byKey)
+  if (JSON.stringify(values.backends_enabled) !== sellersBefore) await expireCachedQuotes(ctx)
+  return { values }
 }

@@ -104,6 +104,21 @@ export { prepExclude, prepRestore, prepSetStatus, prepSetValidated } from "./ord
 
 const LAST_SYNC_KEY = "prep_last_sync_at"
 const QUOTE_TTL_MS = 12 * 60 * 60 * 1000 // 12h
+/** A quote one seller could not price for a passing reason (its daily quota, no answer) is
+ *  priced again after an hour, so that seller's offers come back the same day. */
+const PARTIAL_QUOTE_TTL_MS = 60 * 60 * 1000 // 1h
+const PASSING_BACKEND_ERRORS = new Set([
+  "carrier_quota",
+  "timeout",
+  "carrier_unavailable",
+  "backend_unavailable",
+])
+
+/** The cached quote's time to live: shorter while a seller is missing from it for a passing reason. */
+function quoteTtlMs(cached: PrepQuoteRow | undefined): number {
+  const passing = (cached?.backend_errors ?? []).some((e) => PASSING_BACKEND_ERRORS.has(e.code))
+  return passing ? PARTIAL_QUOTE_TTL_MS : QUOTE_TTL_MS
+}
 const META_TTL_MS = 12 * 60 * 60 * 1000 // 12h, order tags can change after import
 const DEFAULT_SYNC_LIMIT = 25
 
@@ -1151,7 +1166,7 @@ export async function prepSync(
           category,
         })
         const quotedAtMs = cached?.quoted_at ? Date.parse(cached.quoted_at) : NaN
-        const isExpired = Number.isNaN(quotedAtMs) || Date.now() - quotedAtMs > QUOTE_TTL_MS
+        const isExpired = Number.isNaN(quotedAtMs) || Date.now() - quotedAtMs > quoteTtlMs(cached)
         if ((facts?.parcels.length ?? 0) > 0 && (isQuoteStale(cached, currentHash) || isExpired)) {
           let quoteError: string | null = null
           let failures: BackendError[] = []

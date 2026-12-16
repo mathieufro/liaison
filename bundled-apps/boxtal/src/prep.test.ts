@@ -1470,6 +1470,59 @@ describe("prepSync", () => {
     ).toBe(false)
   })
 
+  // A seller that could not price this quote for a passing reason (its daily quota, no answer)
+  // may price it again within the hour: the 12 h TTL would hide it until tomorrow.
+  const partialSeed = (agoMs: number, code: string) => {
+    const hash = computePrepInputHash({
+      destination_country: "FR",
+      parcels: [{ length: 30, width: 25, height: 8, weight: 2.5 }],
+      category: "sale",
+    })
+    return makeCtx({
+      invoices: [singleLineInvoice("doc-1")],
+      seed: {
+        prep_quote: [
+          {
+            id: "q1",
+            document_ref: "doc-1",
+            input_hash: hash,
+            offers: [
+              {
+                carrier: "Old",
+                offer_code: "OLD",
+                price_ht_minor: 1,
+                currency: "EUR",
+                delivery_date: null,
+                eta_business_days: null,
+              },
+            ],
+            backend_errors: [{ backend: "dhl_express", code, message: "x" }],
+            quoted_at: new Date(Date.now() - agoMs).toISOString(),
+          },
+        ],
+      },
+    })
+  }
+
+  it("re-quotes after an hour a quote a seller could not price for its quota or no answer", async () => {
+    for (const code of ["carrier_quota", "timeout", "carrier_unavailable", "backend_unavailable"]) {
+      const { ctx } = partialSeed(61 * 60 * 1000, code)
+      const result = await prepSync(ctx, {})
+      expect(result.rows.find((r) => r.document_ref === "doc-1")!.requoted).toBe(true)
+    }
+  })
+
+  it("keeps a partial quote under an hour old, and one whose seller had no offer at all", async () => {
+    const fresh = partialSeed(10 * 60 * 1000, "carrier_quota")
+    expect(
+      (await prepSync(fresh.ctx, {})).rows.find((r) => r.document_ref === "doc-1")!.requoted,
+    ).toBe(false)
+    const lasting = partialSeed(2 * 60 * 60 * 1000, "no_offers")
+    expect(
+      (await prepSync(lasting.ctx, {})).rows.find((r) => r.document_ref === "doc-1")!.requoted,
+    ).toBe(false)
+  })
+
   it("re-quotes when the category changed since the cached quote's hash (edit invalidation)", async () => {
     const hash = computePrepInputHash({
       destination_country: "FR",
