@@ -1227,18 +1227,21 @@ describe("no standalone Packages column", () => {
       src.indexOf("-offer-trigger") - 900,
       src.indexOf("-offer-trigger") + 900,
     )
-    expect(trigger).toContain("<CaretIcon")
     expect(trigger).toContain("cursor-pointer")
     expect(trigger).toContain("hover:border-border")
     expect(trigger).toContain("hover:bg-surface-hover")
-    // Still keyboard-visible, and still the same testid the scenario drives.
+    // Still keyboard-visible, and the trigger opens the offer list (a real button, P4 T5).
     expect(trigger).toContain("focus-within:ring-2")
-    expect(src).toContain("`${props.testid}-offer-select`")
-    // The caret only exists when a list actually opens: no offers, no promise of one.
-    const caretAt = src.indexOf("<CaretIcon")
-    const showAt = src.lastIndexOf("<Show when={offers().length > 0}>", caretAt)
+    expect(trigger).toContain("<OfferPopover")
+    expect(src).toContain("testid={`${props.testid}-offer`}")
+    // The caret is drawn by the popover's trigger, and only when a list actually opens.
+    const list = readFileSync(new URL("./OfferList.tsx", import.meta.url), "utf8")
+    const caretAt = list.indexOf("<CaretIcon")
+    const showAt = list.lastIndexOf("<Show when={props.offers.length > 0}>", caretAt)
+    expect(caretAt).toBeGreaterThan(-1)
     expect(showAt).toBeGreaterThan(-1)
     expect(caretAt - showAt).toBeLessThan(200)
+    expect(list).toContain('aria-haspopup="listbox"')
   })
 })
 

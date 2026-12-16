@@ -13,6 +13,7 @@
 // No Solid import, no kit import, no host import: this module is plain data in, plain data out.
 
 import { currencyExponent } from "../money"
+import type { BackendErrorView, UnreadyBackend } from "./offer-list"
 
 // ── row shapes (mirror prep.ts's PrepRow / PrepListResult over the wire) ─────
 
@@ -40,6 +41,10 @@ export interface PrepQuoteView {
   selected: PrepOffer | null
   quoted_at: string | null
   stale: boolean
+  /** The seller of the persisted choice; present only when the choice names one. */
+  selected_backend?: string
+  /** The sellers that gave the last quote no offer, and why; present only when some. */
+  backend_errors?: BackendErrorView[]
 }
 
 export type PrepRowState = "ready" | "needs_fix" | "quote_missing" | "not_synced" | "needs_document"
@@ -184,6 +189,8 @@ export interface PrepListResult {
   truncated: boolean
   last_sync_error: string | null
   invoicing_available: boolean
+  /** Sellers named by a cached offer that cannot buy now (edge 5); present only when some. */
+  unready_backends?: UnreadyBackend[]
 }
 
 // ── the refetch rule ─────────────────────────────────────────────────────────
@@ -337,7 +344,7 @@ export function quotedPriceMajor(offer: Pick<PrepOffer, "price_ttc_minor" | "cur
   return offer.price_ttc_minor / 10 ** currencyExponent(offer.currency)
 }
 
-export interface CreateShipmentParams {
+export type CreateShipmentParams = {
   draft_id: string
   offer_code: string
   /** The seller of the offer the cell shows; sent only when the offer names one. */

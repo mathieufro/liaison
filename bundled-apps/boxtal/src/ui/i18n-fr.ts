@@ -66,4 +66,43 @@ export const FR: Record<string, string> = {
   "Weight and the three sizes are numbers above zero.":
     "Le poids et les trois dimensions sont des nombres supérieurs à zéro.",
   "Add at least one product to the pack.": "Ajoutez au moins un produit au colis.",
+  // Offer list (P4 T5)
+  "via Boxtal": "via Boxtal",
+  "DHL Express direct": "DHL Express en direct",
+  "today, {{date}}": "aujourd'hui, {{date}}",
+  "tomorrow, {{date}}": "demain, {{date}}",
+  today: "aujourd'hui",
+  "in 1 day": "en 1 jour",
+  "in {{count}} days": "en {{count}} jours",
+  direct: "en direct",
+  "postal code": "code postal",
+  city: "ville",
+  country: "pays",
+  street: "rue",
+  "{{name}}: daily API quota reached": "{{name}} : quota quotidien d'API atteint",
+  "{{name}}: refused the address ({{field}})": "{{name}} : adresse refusée ({{field}})",
+  "{{name}}: refused the address": "{{name}} : adresse refusée",
+  "{{name}}: no answer": "{{name}} : pas de réponse",
+  "{{name}}: refused the connection's credentials": "{{name}} : identifiants de connexion refusés",
+  "{{name}}: refused the account number": "{{name}} : numéro de compte refusé",
+  "{{name}}: no price on your account for this shipment":
+    "{{name}} : aucun tarif sur votre compte pour cet envoi",
+  "{{name}}: no offer for this shipment": "{{name}} : aucune offre pour cet envoi",
+  "{{name}}: could not price this shipment": "{{name}} : impossible de chiffrer cet envoi",
+  "{{name}} is turned off for quotes: pick another offer":
+    "{{name}} est désactivé pour les devis : choisissez une autre offre",
+  "{{name}} is not connected: pick another offer":
+    "{{name}} n'est pas connecté : choisissez une autre offre",
+  Relay: "Relais",
+  Home: "Domicile",
+  Cheapest: "Le moins cher",
+  Fastest: "Le plus rapide",
+  "Sellers with no offer": "Vendeurs sans offre",
+  "Offers for this shipment": "Offres pour cet envoi",
+  "Carrier and offer: {{offer}}. Choose which offer to ship this order with.":
+    "Transporteur et offre : {{offer}}. Choisissez l'offre pour expédier cette commande.",
+  "Choose which offer to ship this order with": "Choisissez l'offre pour expédier cette commande",
+  "Choose an offer": "Choisir une offre",
+  "{{line}} (and {{count}} more)": "{{line}} (et {{count}} autres)",
+  "Carrier offers": "Offres des transporteurs",
 }

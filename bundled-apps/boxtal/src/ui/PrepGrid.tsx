@@ -41,7 +41,7 @@ import { AddShipmentPanel } from "./AddShipmentPanel"
 import { compareCountry, countryName, countryOptions, sortByCountry } from "./country"
 import { loadFileInto, openPreparingTab } from "./file-open"
 import { tr } from "./i18n"
-import { CaretIcon, CarrierLogo, PrinterIcon } from "./icon"
+import { CarrierLogo, PrinterIcon } from "./icon"
 import {
   Badge,
   Button,
@@ -53,6 +53,18 @@ import {
   PageHeader,
   Th,
 } from "./kit"
+import { OfferPopover } from "./OfferList"
+import {
+  type BackendErrorView,
+  disclosureLine,
+  formatOfferOption,
+  offerKey,
+  sellerLabel,
+  spansSellers,
+  triggerSellerTag,
+  type UnreadyBackend,
+  unreadySellerReason,
+} from "./offer-list"
 import {
   decodeOrgIdFromToken,
   evictShippedRowFromCache,
@@ -63,7 +75,6 @@ import {
 import {
   addressDiffers,
   CATEGORY_SHORT_LABELS,
-  canShip,
   categoryFullLabel,
   categoryLockReason,
   createRunMutation,
@@ -87,6 +98,7 @@ import {
   rowTintClass,
   STATUS_LABELS,
   shipDisabledReason,
+  shipOffer,
   shipParams,
 } from "./prep-row-logic"
 import {
@@ -206,16 +218,8 @@ export function formatOffer(offer: PrepOffer): string {
   return `${offer.carrier}: ${formatMoneyMinor(offer.price_ht_minor, offer.currency)}`
 }
 
-/** One offer's label in the row's offer dropdown: carrier + service, price HT, ETA, and a
- *  relay/home tag. Plain-text (an <option> holds no markup); no dash punctuation. e.g.
- *  "UPS Express: 18.00 EUR, 1d, Home" or "Mondial Relay Point Relais: 5.40 EUR, 2d, Relay". */
-export function formatOfferOption(offer: PrepOffer): string {
-  const head = offer.service ? `${offer.carrier} ${offer.service}` : offer.carrier
-  const tail: string[] = [formatMoneyMinor(offer.price_ht_minor, offer.currency)]
-  if (offer.eta_business_days != null) tail.push(`${offer.eta_business_days}d`)
-  tail.push(offer.is_pickup_point ? "Relay" : "Home")
-  return `${head}: ${tail.join(", ")}`
-}
+/** One offer's words in the row's offer list (today's option text); see offer-list.ts. */
+export { formatOfferOption } from "./offer-list"
 
 /** The offer a row will STAGE: the operator's chosen offer, else the cheapest. */
 export function effectiveOffer(quote: PrepQuoteView): PrepOffer | null {
@@ -548,6 +552,9 @@ async function fetchPrepList(
     truncated: res.truncated ?? false,
     last_sync_error: res.last_sync_error ?? null,
     invoicing_available: res.invoicing_available ?? true,
+    ...(res.unready_backends && res.unready_backends.length > 0
+      ? { unready_backends: res.unready_backends }
+      : {}),
   }
   prepListCache = { key: String(params.includeExcluded), value }
   savePrepCache(cacheCtx.storage, cacheCtx.orgId, params.includeExcluded, value, Date.now())
@@ -605,21 +612,40 @@ export function reasonIsRecheckable(reason: string | undefined): boolean {
   return reason !== undefined && RECHECKABLE_REASONS.has(reason)
 }
 
-// ── Shipping estimate cell: effective (chosen) offer + an offer picker dropdown ──
+/** The row's one-line disclosure: the first seller with no offer, and how many more. */
+function rowDisclosure(errors: readonly BackendErrorView[]): string {
+  const first = errors[0]
+  if (!first) return ""
+  const line = disclosureLine(first)
+  return errors.length > 1
+    ? tr("{{line}} (and {{count}} more)", { line, count: errors.length - 1 })
+    : line
+}
+
+// ── Shipping estimate cell: effective (chosen) offer + the offer list popover ──
 const ShippingEstimateCell: Component<{
   row: PrepRow
   testid: string
   busy: boolean
-  onSelect: (offerCode: string) => void
+  onSelect: (offer: PrepOffer) => void
 }> = (props) => {
   const quote = () => props.row.quote
   const offers = () => quote().offers
   // The offer the row will STAGE: the operator's choice, else the cheapest.
   const shown = () => quote().selected ?? quote().cheapest
   const stale = () => quote().stale
-  // The <select> reflects the persisted choice, falling back to the cheapest so the picker always
-  // shows what staging would use.
-  const selectedValue = () => quote().selected_offer_code ?? quote().cheapest?.offer_code ?? ""
+  // The list marks the persisted choice, falling back to the cheapest so the picker always shows
+  // what staging would use. Identity is the offer KEY (seller + code), never the code alone.
+  const selectedKey = () => {
+    const o = shown()
+    return o ? offerKey(o) : null
+  }
+  const sellerTag = () => {
+    const o = shown()
+    return o ? triggerSellerTag(o, offers()) : null
+  }
+  const lineLabel = (o: PrepOffer) =>
+    spansSellers(offers()) ? `${formatOfferOption(o)}, ${sellerLabel(o)}` : formatOfferOption(o)
 
   return (
     <div class="inline-flex flex-col items-end gap-0.5" data-testid={props.testid}>
@@ -640,24 +666,17 @@ const ShippingEstimateCell: Component<{
             <span class="shrink-0 whitespace-nowrap font-mono tabular-nums text-text">
               {formatMoneyMinor(offer().price_ht_minor, offer().currency)}
             </span>
-            {/* The carrier COLLAPSED to its mark, and that mark IS the offer
-                picker: the real <select> sits transparently on top of it at the
-                same size, so the row keeps a native, keyboard-operable,
-                screen-reader-named control while costing ~26px instead of the
-                carrier spelled out plus a 140px dropdown. The focus ring is
-                drawn by the wrapper because the control itself is invisible.
+            {/* The carrier COLLAPSED to its mark, and that mark IS the offer picker: a real
+                button (named with the chosen offer) that opens the offer list (OfferList.tsx),
+                so the row costs ~26px instead of the carrier spelled out plus a 140px
+                dropdown.
 
-                AFFORDANCE (2026-09-08). The first cut of that collapse was a
-                wordmark with an invisible select on top and nothing else, so
-                the cheapest control on the row looked exactly like a static
-                logo: no caret, no border, no hover ground, no pointer cursor.
-                The owner read it as decoration. It now carries all four -- a
-                caret glyph that says a list opens, a border and a ground that
-                appear on hover (of the WRAPPER, via `group/offer`, so hovering
-                the wordmark counts), and `cursor-pointer` on the whole trigger.
-                The caret is aria-hidden and role-less: the wordmark keeps the
-                only `role="img"` in the cell, so the control's accessible name
-                and the grid's oracle are both untouched. */}
+                AFFORDANCE (2026-09-08). A wordmark alone read as decoration, so the trigger
+                carries a caret glyph that says a list opens, a border and a ground that appear on
+                hover (of the WRAPPER, via `group/offer`, so hovering the wordmark counts), and
+                `cursor-pointer` on the whole trigger. The caret is aria-hidden; the wordmark
+                keeps the only `role="img"` in the cell. A seller tag ("direct" / "via Boxtal")
+                follows the mark only when two sellers offer the same carrier and service. */}
             <span
               class={cx(
                 "group/offer relative inline-flex items-center gap-0.5 rounded-md border border-transparent px-0.5 transition-colors",
@@ -667,23 +686,37 @@ const ShippingEstimateCell: Component<{
               )}
               data-testid={`${props.testid}-offer-trigger`}
             >
-              <CarrierLogo carrier={offer().carrier} />
-              <Show when={offers().length > 0}>
-                <CaretIcon class="shrink-0 text-text-tertiary transition-colors group-hover/offer:text-text" />
-                <select
-                  class="absolute inset-0 h-full w-full cursor-pointer appearance-none border-0 bg-transparent p-0 text-[10.5px] opacity-0 disabled:cursor-not-allowed"
-                  data-testid={`${props.testid}-offer-select`}
-                  value={selectedValue()}
-                  disabled={props.busy}
-                  title="Choose which offer to ship this order with"
-                  aria-label={`Carrier and offer: ${formatOfferOption(offer())}. Choose which offer to ship this order with.`}
-                  onChange={(e) => props.onSelect(e.currentTarget.value)}
-                >
-                  <For each={offers()}>
-                    {(o) => <option value={o.offer_code}>{formatOfferOption(o)}</option>}
-                  </For>
-                </select>
-              </Show>
+              <OfferPopover
+                offers={offers()}
+                selectedKey={selectedKey()}
+                backendErrors={quote().backend_errors}
+                disabled={props.busy}
+                testid={`${props.testid}-offer`}
+                triggerClass="inline-flex cursor-pointer items-center gap-0.5 rounded-md border-0 bg-transparent p-0 outline-none disabled:cursor-not-allowed"
+                triggerLabel={tr(
+                  "Carrier and offer: {{offer}}. Choose which offer to ship this order with.",
+                  {
+                    offer: lineLabel(offer()),
+                  },
+                )}
+                triggerTitle={tr("Choose which offer to ship this order with")}
+                onSelect={(o) => props.onSelect(o)}
+              >
+                <CarrierLogo
+                  carrier={offer().carrier}
+                  seller={spansSellers(offers()) ? sellerLabel(offer()) : undefined}
+                />
+                <Show when={sellerTag()}>
+                  {(tag) => (
+                    <span
+                      class="whitespace-nowrap text-[10px] font-medium text-text-secondary"
+                      data-testid={`${props.testid}-seller-tag`}
+                    >
+                      {tag()}
+                    </span>
+                  )}
+                </Show>
+              </OfferPopover>
             </span>
             <Badge
               tone={offer().is_pickup_point ? "warning" : "neutral"}
@@ -717,22 +750,36 @@ const ShippingEstimateCell: Component<{
           })}
         </span>
       </Show>
-      {/* No quote yet, but offers exist (a stale set with neither a chosen nor a
-          cheapest offer): keep the picker reachable as a plain select. */}
+      {/* No quote yet, but offers exist (a stale set with neither a chosen nor a cheapest
+          offer): keep the list reachable from a plain text trigger. */}
       <Show when={!shown() && offers().length > 0}>
-        <select
-          class={cx(inputClass, "!w-[110px] px-1 py-1 text-[10.5px]")}
-          data-testid={`${props.testid}-offer-select`}
-          value={selectedValue()}
+        <OfferPopover
+          offers={offers()}
+          selectedKey={null}
+          backendErrors={quote().backend_errors}
           disabled={props.busy}
-          title="Choose which offer to ship this order with"
-          aria-label="Choose which offer to ship this order with"
-          onChange={(e) => props.onSelect(e.currentTarget.value)}
+          testid={`${props.testid}-offer`}
+          triggerClass={cx(
+            inputClass,
+            "inline-flex items-center gap-1 !w-auto px-1.5 py-1 text-[10.5px]",
+          )}
+          triggerLabel={tr("Choose which offer to ship this order with")}
+          triggerTitle={tr("Choose which offer to ship this order with")}
+          onSelect={(o) => props.onSelect(o)}
         >
-          <For each={offers()}>
-            {(o) => <option value={o.offer_code}>{formatOfferOption(o)}</option>}
-          </For>
-        </select>
+          <span>{tr("Choose an offer")}</span>
+        </OfferPopover>
+      </Show>
+      {/* A seller that gave this row no offer is disclosed on the row too, so a list missing a
+          backend never looks complete while closed (HB-P4-8). */}
+      <Show when={(quote().backend_errors ?? []).length > 0}>
+        <span
+          class="max-w-[180px] truncate text-[10.5px] text-warning"
+          data-testid={`${props.testid}-disclosure`}
+          title={(quote().backend_errors ?? []).map(disclosureLine).join("\n")}
+        >
+          {rowDisclosure(quote().backend_errors ?? [])}
+        </span>
       </Show>
     </div>
   )
@@ -1208,8 +1255,12 @@ const ShipCell: Component<{
   onToggle: () => void
   onShip: () => void
   onDecide: (decision: "approve" | "deny") => void
+  /** Sellers a cached offer names that cannot buy now (prep_list `unready_backends`). */
+  unready?: readonly UnreadyBackend[]
 }> = (props) => {
-  const blocked = () => shipDisabledReason(props.row)
+  // Edge 5: the offer the cell shows is sold by a seller that cannot buy now.
+  const unreadySeller = () => unreadySellerReason(shipOffer(props.row), props.unready)
+  const blocked = () => shipDisabledReason(props.row) ?? unreadySeller()
   const open = () => props.open
   const card = () => (props.approval ? approvalCardText(props.approval) : null)
   return (
@@ -1230,13 +1281,23 @@ const ShipCell: Component<{
             <Button
               variant="primary"
               class="whitespace-nowrap px-1.5 py-1 text-[11.5px]"
-              disabled={props.busy || !canShip(props.row)}
+              disabled={props.busy || blocked() !== null}
               title={blocked() ?? "Buy the label for this parcel"}
               testid={`boxtal-prep-ship-${props.row.order_key}`}
               onClick={() => props.onShip()}
             >
               {props.busy ? "Working" : "Ship"}
             </Button>
+            <Show when={!shipDisabledReason(props.row) && unreadySeller()}>
+              {(reason) => (
+                <span
+                  class="max-w-[180px] text-right text-[10.5px] leading-tight text-warning"
+                  data-testid={`boxtal-prep-ship-unready-${props.row.order_key}`}
+                >
+                  {reason()}
+                </span>
+              )}
+            </Show>
           </Show>
         }
       >
@@ -1849,12 +1910,15 @@ export const PrepGrid: Component<{
       })
     })
 
-  const selectOffer = (row: PrepRow, offerCode: string): Promise<void> =>
+  // The pick names its seller only when the offer carries one (several sellers quoted): a
+  // Boxtal-only row sends today's call.
+  const selectOffer = (row: PrepRow, offer: PrepOffer): Promise<void> =>
     runMutation("select_offer", row.order_key, async () => {
       if (!row.document_ref) return
       await app.invokeTool("prep_select_offer", {
         document_ref: row.document_ref,
-        offer_code: offerCode,
+        offer_code: offer.offer_code,
+        ...(offer.backend ? { backend: offer.backend } : {}),
       })
     })
 
@@ -1952,12 +2016,7 @@ export const PrepGrid: Component<{
     if (!params) return Promise.resolve()
     return runMutation("ship", row.order_key, async () => {
       setShipNote(row.order_key, null)
-      const outcome = shipOutcome(
-        await app.invokeTool<unknown>(
-          "create_shipment",
-          params as unknown as Record<string, unknown>,
-        ),
-      )
+      const outcome = shipOutcome(await app.invokeTool<unknown>("create_shipment", params))
       if (outcome.kind === "pending") {
         // Parked, NOT bought: the row stays. Whoever may decide it does so on this row.
         if (!outcome.requesterCanApprove)
@@ -2732,7 +2791,7 @@ export const PrepGrid: Component<{
                                 <ShippingEstimateCell
                                   row={row}
                                   busy={busy()}
-                                  onSelect={(code) => void selectOffer(row, code)}
+                                  onSelect={(offer) => void selectOffer(row, offer)}
                                   testid={`boxtal-prep-estimate-${row.order_key}`}
                                 />
                                 {/* The carton line lives HERE, as the third line of this
@@ -2866,6 +2925,7 @@ export const PrepGrid: Component<{
                                     )
                                   }
                                   onShip={() => void shipRow(row)}
+                                  unready={latestResult()?.unready_backends}
                                   onDecide={(decision) => {
                                     const approval = shipApprovalForRow(row, shipApprovals())
                                     if (approval) void decideShip(row, approval, decision)

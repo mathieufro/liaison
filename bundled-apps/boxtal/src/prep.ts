@@ -15,6 +15,7 @@
 import { ToolError } from "@liaison/app-sdk"
 import { postalCodeRequired, stateRequired, validateRecipientPhone } from "./address"
 import type { AddressCheck } from "./address-check"
+import { backendsFor } from "./backends/index"
 import { isPickupPointOffer } from "./carriers"
 import type { BoxtalToolCtx } from "./ctx"
 import { type PrepCategory, resolvePrepCategory } from "./customs"
@@ -84,6 +85,7 @@ import {
 } from "./queues"
 import { businessDaysBetween } from "./quote-batch"
 import type { Parcel } from "./resolver"
+import { loadBackendsEnabled } from "./settings"
 import { quote, shipmentDraftCreate } from "./shipment"
 import { toShopifyOrderGid } from "./shopify-ref"
 
@@ -271,6 +273,14 @@ export interface PrepListResult {
   last_sync_error: string | null
   /** False when the invoicing app is not installed: no row can carry an invoice. */
   invoicing_available: boolean
+  /** Sellers named by a cached offer that cannot buy now (edge 5); present only when some. */
+  unready_backends?: UnreadyBackend[]
+}
+
+/** A seller a cached offer names that cannot buy now: not connected, or off for quotes. */
+export interface UnreadyBackend {
+  backend: string
+  reason: "not_connected" | "turned_off"
 }
 
 // ── local row shapes (mirror the schema tables) ───────────────────────────────
@@ -733,6 +743,7 @@ export async function prepList(
     matchesFilters(r, scoped ? { ...input, include_excluded: true } : input),
   )
 
+  const unready = await unreadyBackendsOf(ctx, filtered)
   return {
     rows: filtered,
     total: filtered.length,
@@ -740,8 +751,37 @@ export async function prepList(
     truncated: scan.truncated,
     last_sync_error: scan.last_sync_error,
     invoicing_available: scan.invoicing_available,
+    ...(unready.length > 0 ? { unready_backends: unready } : {}),
   }
 }
+
+/**
+ * The sellers named by the rows' cached offers that cannot buy now (edge 5), so the grid turns
+ * Ship off with the reason before a buy is refused. Only offers cached while several backends
+ * quoted name a seller (A55): a Boxtal-only worklist reads nothing here.
+ */
+async function unreadyBackendsOf(
+  ctx: BoxtalToolCtx,
+  rows: Array<Pick<PrepRow, "quote">>,
+): Promise<UnreadyBackend[]> {
+  const named = new Set<string>()
+  for (const row of rows) {
+    for (const offer of row.quote.offers) if (offer.backend) named.add(offer.backend)
+  }
+  if (named.size === 0) return []
+  const ready = await backendsFor(ctx)
+  const readyIds = ready.ok ? ready.value.map((b) => b.id as string) : []
+  const enabled = readyIds.length > 1 ? await loadBackendsEnabled(ctx) : null
+  const out: UnreadyBackend[] = []
+  for (const backend of [...named].sort()) {
+    if (!readyIds.includes(backend)) out.push({ backend, reason: "not_connected" })
+    else if (enabled && !enabled.includes(backend)) out.push({ backend, reason: "turned_off" })
+  }
+  return out
+}
+
+/** Tests only: the pure-ish pieces of prep_list that need no order scan. */
+export const PrepTestAccess = { unreadyBackendsOf }
 
 async function getLastSyncAt(ctx: BoxtalToolCtx): Promise<string | null> {
   const rows = (await ctx.db.findMany("app_config", {
