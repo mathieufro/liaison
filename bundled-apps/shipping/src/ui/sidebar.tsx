@@ -511,7 +511,7 @@ export const BoxtalSidebar: Component = () => {
         <SectionHeader label="Admin" icon={GearIcon} />
         <ul class="flex flex-col gap-0.5">
           <Row
-            href="/settings/apps/boxtal"
+            href="/settings/apps/shipping"
             label="Settings"
             slug="settings"
             pathname={pathname()}

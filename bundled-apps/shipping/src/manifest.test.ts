@@ -705,7 +705,7 @@ describe("Boxtal app.manifest.json", () => {
     })
   })
 
-  // The declarative settings page (/settings/apps/boxtal): the Boxtal account
+  // The declarative settings page (/settings/apps/shipping): the Boxtal account
   // connection, the ship-from address, the pickup-point policy and the label
   // format, read and written through the page's own pair.
   it("declares its settings page, and no views.settings", () => {
