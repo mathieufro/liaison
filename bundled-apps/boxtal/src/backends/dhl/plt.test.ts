@@ -11,7 +11,7 @@ import { carrierReferenceOf } from "../rows"
 import type { CarrierCtx, CreateRequest, HostFetch, NeutralOffer } from "../types"
 import CREATE_201 from "./__fixtures__/create/shipments-201-nondoc.json"
 import { DhlBackendTestAccess, dhlBackend } from "./index"
-import { PLT_BODY_MAX_BYTES } from "./plt"
+import { PLT_BODY_MAX_BYTES, utf8ByteLength } from "./plt"
 import { dhlOffer } from "./rates.testutil"
 
 afterEach(() => DhlBackendTestAccess.reset())
@@ -143,6 +143,25 @@ function vasCodes(body: Record<string, unknown> | undefined): string[] {
 }
 
 describe("Paperless Trade (S18, DT-5, DT-6)", () => {
+  it("runs where the app sandbox runs: no TextEncoder (the host deletes it)", async () => {
+    DhlBackendTestAccess.setNow(() => NOW)
+    const h = harness([])
+    const saved = globalThis.TextEncoder
+    Reflect.deleteProperty(globalThis, "TextEncoder")
+    try {
+      const out = await dhlBackend.create(h.ctx, request())
+      expect(out.paperless_trade).toEqual({ requested: true, accepted: true })
+    } finally {
+      globalThis.TextEncoder = saved
+    }
+  })
+
+  it("counts the body in UTF-8 bytes, multi-byte characters included", () => {
+    for (const text of ["abc", "Gen\u00e8ve", "\u20ac 5", "\ud83d\udce6 box"]) {
+      expect(utf8ByteLength(text)).toBe(Buffer.byteLength(text, "utf8"))
+    }
+  })
+
   it("a lane whose product has no WY: no WY, no document image", async () => {
     DhlBackendTestAccess.setNow(() => NOW)
     const h = harness([])

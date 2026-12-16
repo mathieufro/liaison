@@ -15,8 +15,21 @@ export const PLT_BODY_MAX_BYTES = 950_000
 /** The least time a create POST may be granted to start (the app's own floor, A31). */
 export const DHL_MIN_CREATE_MS = 15_000
 
+/**
+ * The UTF-8 size of a string, counted by code point: the app sandbox has no TextEncoder and no
+ * typed arrays (the host deletes them), so the byte count is computed by hand.
+ */
+export function utf8ByteLength(text: string): number {
+  let bytes = 0
+  for (const ch of text) {
+    const cp = ch.codePointAt(0) ?? 0
+    bytes += cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4
+  }
+  return bytes
+}
+
 function bytesOf(body: DhlCreateBody): number {
-  return new TextEncoder().encode(JSON.stringify(body)).byteLength
+  return utf8ByteLength(JSON.stringify(body))
 }
 
 /** Whether the request may ask for Paperless Trade at all (no read). */
