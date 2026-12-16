@@ -311,6 +311,15 @@ describe("locationClass", () => {
     ).toEqual({ kind: "exact" })
     expect(locationClass("app_other.items.carrier", ids)).toBeNull()
   })
+
+  it("keeps the search rebuild the rename itself requested: its payload is a free-text reason", () => {
+    // The search step records `{ reason: "app rename <old> -> <new>" }` before
+    // verify runs: verify must not count that request as a place still naming the id.
+    expect(locationClass("job:kernel-bulk:search-reindex-full", ids)).toEqual({
+      kind: "keep",
+      why: "free-text",
+    })
+  })
 })
 
 describe("fan-out ticks (job-resync)", () => {

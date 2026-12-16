@@ -804,6 +804,9 @@ export const KERNEL_LOCATIONS: Readonly<Record<string, RenameClass>> = {
       { path: "$.runsFor.connections[*]", rule: "prefix", seps: [":"] },
     ],
   },
+  // A search rebuild's payload is only its free-text reason, which names the
+  // ids when the rename's own search step asked for it.
+  "job:*:search-reindex-full": keep("free-text"),
   "search:*": { kind: "search" },
   "redis:bull": { kind: "queue" },
   "redis:app-cron-fanout": { kind: "queue" },
