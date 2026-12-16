@@ -44,7 +44,12 @@ import {
   type Hit,
   processDiscoverDeps,
 } from "~/modules/apps/app-rename-discover"
-import { insertRun, type LedgerDb, latestApplied } from "~/modules/apps/app-rename-ledger"
+import {
+  forwardAppliedSince,
+  insertRun,
+  type LedgerDb,
+  latestApplied,
+} from "~/modules/apps/app-rename-ledger"
 import {
   POST_STEPS,
   postStepRunner,
@@ -609,4 +614,57 @@ async function resumePostSteps(
   if (!latest || latest.postSteps.every((s) => s.outcome === "done")) return { action: "nothing" }
   const post = await deps.postSteps({ runId: latest.id, src, dst, rename })
   return { action: "resumed-post-steps", runId: latest.id, postStepsFailed: post.failed }
+}
+
+export interface ReverseSinceResult {
+  /** `<from> -> <to>` pairs reversed (or found already reversed). */
+  reversed: string[]
+  /** Pairs whose reverse did not complete, with why. */
+  failed: { pair: string; reason: string }[]
+}
+
+/**
+ * Reverse every rename whose latest ledger row is a forward `applied` run
+ * started at or after `since`: the hook a deploy tool's rollback calls before
+ * it starts an older release on this database. Each is a normal reverse run.
+ * Nothing matched: both lists empty.
+ */
+export async function reverseSince(
+  since: Date,
+  opts: {
+    renames?: readonly AppRename[]
+    /** The tool names of a renamed app (its `to` manifest). */
+    toolsOf?: (to: string) => readonly string[] | undefined
+  },
+  deps: RenameDeps = processRenameDeps(),
+): Promise<ReverseSinceResult> {
+  const renames = opts.renames ?? activeAppRenames()
+  const rows = await deps.withTx((tx) => forwardAppliedSince(tx, since))
+  const out: ReverseSinceResult = { reversed: [], failed: [] }
+  for (const row of rows) {
+    const pair = `${row.fromName} -> ${row.toName}`
+    if (!renames.some((r) => r.from === row.fromName && r.to === row.toName)) {
+      out.failed.push({ pair, reason: "not a rename this release knows" })
+      continue
+    }
+    const tools = opts.toolsOf?.(row.toName)
+    const outcome = await runAppRename(
+      {
+        from: row.fromName,
+        to: row.toName,
+        direction: "reverse",
+        renames,
+        ...(tools ? { tools } : {}),
+      },
+      deps,
+    )
+    if (outcome.action === "refused" || outcome.action === "failed") {
+      out.failed.push({ pair, reason: `${outcome.action}: ${outcome.reason ?? ""}` })
+    } else if (outcome.postStepsFailed && outcome.postStepsFailed.length > 0) {
+      out.failed.push({ pair, reason: `post steps failed: ${outcome.postStepsFailed.join(", ")}` })
+    } else {
+      out.reversed.push(pair)
+    }
+  }
+  return out
 }

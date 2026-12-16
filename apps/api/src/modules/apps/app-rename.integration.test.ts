@@ -16,7 +16,12 @@ import { getPhysicalQueue } from "~/infra/jobs/jobs"
 import { getMeili } from "~/infra/search/client"
 import { bullPrefix, redisBullMQ } from "~/lib/redis"
 import { resetAppRegistries } from "~/modules/apps/app-registries"
-import { AppRenameTestAccess, type RenameDeps, runAppRename } from "~/modules/apps/app-rename"
+import {
+  AppRenameTestAccess,
+  type RenameDeps,
+  reverseSince,
+  runAppRename,
+} from "~/modules/apps/app-rename"
 import { appSchemaOf } from "~/modules/apps/app-rename-classes"
 import {
   discover,
@@ -127,7 +132,8 @@ async function seededValues() {
   const [org] =
     await priv`SELECT settings->'enabledApps' AS enabled FROM kernel.organizations WHERE id = ${ORG}`
   const [tmp] = await priv.unsafe(`SELECT extra FROM kernel.${TMP}`)
-  const apps = await priv`SELECT name FROM kernel.apps WHERE org_id = ${ORG} ORDER BY name`
+  const apps = await priv`SELECT name FROM kernel.apps WHERE org_id = ${ORG}
+                           AND name IN (${FROM}, ${TO}) ORDER BY name`
   return { skill, routine, dash, org, tmp, apps: apps.map((a) => a.name) }
 }
 
@@ -433,6 +439,12 @@ async function postSteps(): Promise<{ step: string; outcome: string }[]> {
 describe("runAppRename post steps (S40)", () => {
   let delayedId: string | undefined
 
+  // The ledger is instance-wide: this pair's rows would be in every later
+  // `--reverse-since` of this file (cleanup only; the superuser login).
+  afterAll(async () => {
+    await priv`DELETE FROM kernel.app_rename_runs WHERE from_name = ${post.FROM}`
+  })
+
   beforeAll(async () => {
     await registerApps([manifestOf(post.FROM)], ORG)
     const from = getPhysicalQueue(`app-${post.FROM}`)
@@ -555,4 +567,105 @@ describe("runAppRename post steps (S40)", () => {
     expect(await redisBullMQ.exists(post.keys.foreign)).toBe(1)
     expect(await redisBullMQ.exists(post.keys.guard)).toBe(1)
   })
+})
+
+// ── Reverse (S7 convergence, A23 --reverse-since) ──────────────────────────
+
+const runPair1 = (direction: "forward" | "reverse") =>
+  runAppRename(
+    {
+      from: FROM,
+      to: TO,
+      direction,
+      renames: classified,
+      tools: ["ping"],
+      target: { schema: entities },
+    },
+    deps,
+  )
+
+async function forwardAppliedAt(): Promise<Date> {
+  const [r] = await priv`SELECT started_at FROM kernel.app_rename_runs
+                          WHERE from_name = ${FROM} AND direction = 'forward' AND status = 'applied'
+                          ORDER BY started_at DESC LIMIT 1`
+  return new Date(r?.started_at as string)
+}
+
+describe("runAppRename reverse", () => {
+  it("forward -> reverse -> forward converges, each step decided by the schema state", async () => {
+    expect(await schemaExists(DST)).toBe(true)
+    // A value at a kept place (free text) that happens to be the new id.
+    await priv`UPDATE kernel.skills SET domain = ${TO} WHERE org_id = ${ORG}`
+    await priv`UPDATE kernel.routines SET prompt = ${`Call ${TO}__ping and ${TO}__other`} WHERE org_id = ${ORG}`
+
+    const back = await runPair1("reverse")
+    expect(back.action).toBe("renamed")
+    expect(back.residualRewriteHits).toBe(0)
+    expect(await schemaExists(SRC)).toBe(true)
+    expect(await schemaExists(DST)).toBe(false)
+    let v = await seededValues()
+    expect(v.skill?.required_scopes).toEqual([`${FROM}:items:read`, "mail:read"])
+    expect(v.org?.enabled).toEqual(["mail", FROM])
+    expect(v.apps).toEqual([FROM])
+    // Tool set of the app: only its own tool token moves back.
+    expect(v.routine?.prompt).toBe(`Call ${FROM}__ping and ${TO}__other`)
+    const [skill] = await priv`SELECT domain FROM kernel.skills WHERE org_id = ${ORG}`
+    expect(skill?.domain).toBe(TO)
+    expect(await indexNames(SRC)).toContain(appIndexName(SRC, LONG, ["carrier_reference_value"]))
+
+    // A second reverse: nothing, no row.
+    const n = (await ledger()).length
+    expect((await runPair1("reverse")).action).toBe("nothing")
+    expect((await ledger()).length).toBe(n)
+
+    const again = await runPair1("forward")
+    expect(again.action).toBe("renamed")
+    expect(await schemaExists(SRC)).toBe(false)
+    v = await seededValues()
+    expect(v.apps).toEqual([TO])
+    expect(v.skill?.required_scopes).toEqual([`${TO}:items:read`, "mail:read"])
+    const [count] = await priv.unsafe(`SELECT count(*)::int AS n FROM ${DST}.items`)
+    expect(count?.n).toBe(2)
+    const rows = (await ledger()).filter((r) => r.status === "applied").map((r) => r.direction)
+    expect(rows).toEqual(["forward", "reverse", "forward"])
+  }, 240_000)
+
+  it("--reverse-since reverses a forward run applied at or after the time, once", async () => {
+    const t = await forwardAppliedAt()
+    const later = await reverseSince(new Date(t.getTime() + 1_000), { renames: classified }, deps)
+    expect(later).toEqual({ reversed: [], failed: [] })
+    expect(await schemaExists(DST)).toBe(true)
+
+    const done = await reverseSince(
+      new Date(t.getTime() - 1_000),
+      { renames: classified, toolsOf: () => ["ping"] },
+      deps,
+    )
+    expect(done).toEqual({ reversed: [`${FROM} -> ${TO}`], failed: [] })
+    expect(await schemaExists(SRC)).toBe(true)
+    expect((await ledger()).at(-1)).toMatchObject({ status: "applied", direction: "reverse" })
+
+    // Latest row is the reverse: nothing left to reverse.
+    expect(
+      await reverseSince(new Date(t.getTime() - 1_000), { renames: classified }, deps),
+    ).toEqual({
+      reversed: [],
+      failed: [],
+    })
+  }, 240_000)
+
+  it("--reverse-since ignores a failed forward run", async () => {
+    const before = new Date(Date.now() - 1_000)
+    AppRenameTestAccess.failAfter(1)
+    try {
+      expect((await runPair1("forward")).action).toBe("failed")
+    } finally {
+      AppRenameTestAccess.failAfter(null)
+    }
+    expect(await reverseSince(before, { renames: classified }, deps)).toEqual({
+      reversed: [],
+      failed: [],
+    })
+    expect(await schemaExists(SRC)).toBe(true)
+  }, 240_000)
 })
