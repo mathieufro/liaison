@@ -152,11 +152,27 @@ async function setBoxtalDhlShown(ctx: SettingsCtx, show: boolean): Promise<boole
   return show
 }
 
-/** Settings page only: whether Boxtal's resold DHL offers show beside DHL Express direct. */
+/** The scope `settings_carrier_policy_set` requires (manifest). */
+const CARRIER_POLICY_WRITE_SCOPE = "boxtal:catalog:write"
+
+/**
+ * Settings page only: whether Boxtal's resold DHL offers show beside DHL Express direct, and
+ * whether this person may change it (the switch is then disabled with the reason, not refused
+ * on click). A ctx without `hasScope` answers false (the safe side).
+ */
 export async function settingsCarrierPolicyGet(
-  ctx: SettingsCtx,
-): Promise<{ show_boxtal_dhl: boolean }> {
-  return { show_boxtal_dhl: showsBoxtalDhl(await loadCarrierAllowlistEntries(ctx)) }
+  ctx: SettingsCtx & { hasScope?: (scope: string) => Promise<boolean> },
+): Promise<{ show_boxtal_dhl: boolean; can_change: boolean }> {
+  const [entries, canChange] = await Promise.all([
+    loadCarrierAllowlistEntries(ctx),
+    typeof ctx.hasScope === "function"
+      ? ctx.hasScope(CARRIER_POLICY_WRITE_SCOPE).then(
+          (held) => held === true,
+          () => false,
+        )
+      : Promise.resolve(false),
+  ])
+  return { show_boxtal_dhl: showsBoxtalDhl(entries), can_change: canChange }
 }
 
 export async function settingsCarrierPolicySet(

@@ -139,4 +139,76 @@ export const FR: Record<string, string> = {
     "1 envoi DHL est en cours : la déconnexion met son suivi en pause. Rien n'est supprimé.",
   "{{count}} DHL shipments are in transit: disconnecting pauses their tracking. Nothing is deleted.":
     "{{count}} envois DHL sont en cours : la déconnexion met leur suivi en pause. Rien n'est supprimé.",
+  "Saving…": "Enregistrement…",
+  Save: "Enregistrer",
+  Saved: "Enregistré",
+  "{{country}} is where you ship from: DDP applies to the countries you ship to":
+    "{{country}} est votre pays d'expédition : le DDP s'applique aux pays vers lesquels vous expédiez",
+  "Duties and taxes": "Droits et taxes",
+  "By default the recipient pays duties and taxes on delivery (DAP). Pick the countries where you pay them instead (DDP).":
+    "Par défaut, le destinataire paie les droits et taxes à la livraison (DAP). Choisissez les pays où vous les payez à sa place (DDP).",
+  "Paid by you (DDP) for:": "Payés par vous (DDP) pour :",
+  "No country: the recipient pays everywhere (DAP)":
+    "Aucun pays : le destinataire paie partout (DAP)",
+  "Countries where you pay duties": "Pays où vous payez les droits",
+  "Remove {{country}}": "Retirer {{country}}",
+  "Add a country": "Ajouter un pays",
+  "Add {{country}}": "Ajouter {{country}}",
+  "DDP needs DHL to bill duties and taxes to your DHL account: ask your DHL account manager.":
+    "Le DDP demande que DHL facture les droits et taxes sur votre compte DHL : voyez avec votre interlocuteur DHL.",
+  "Enter an amount of 0 or more": "Saisissez un montant de 0 ou plus",
+  "Enter the currency, a 3-letter code such as EUR":
+    "Saisissez la devise, un code de 3 lettres comme EUR",
+  Insurance: "Assurance",
+  "Off by default. Each draft can still change it for its own shipment.":
+    "Désactivée par défaut. Chaque brouillon peut la modifier pour son propre envoi.",
+  Off: "Désactivée",
+  "Insure shipments worth at least": "Assurer les envois d'une valeur d'au moins",
+  Amount: "Montant",
+  Currency: "Devise",
+  "Enter a closing time from 00:00 to 23:59":
+    "Saisissez une heure de fermeture entre 00:00 et 23:59",
+  "The pickup place is at most {{max}} characters":
+    "Le lieu d'enlèvement fait au plus {{max}} caractères",
+  Pickup: "Enlèvement",
+  "By default a DHL pickup is booked with the first label of the day.":
+    "Par défaut, un enlèvement DHL est réservé avec la première étiquette du jour.",
+  "Book a DHL pickup with the first label of the day":
+    "Réserver un enlèvement DHL avec la première étiquette du jour",
+  "We have a regular daily DHL pickup": "Nous avons un enlèvement DHL quotidien régulier",
+  "Closing time (HH:MM)": "Heure de fermeture (HH:MM)",
+  "Where the driver collects (optional)": "Où le chauffeur récupère les colis (facultatif)",
+  "e.g. Reception, building B": "par ex. Accueil, bâtiment B",
+  "Each SDT number needs its 2-letter country code":
+    "Chaque numéro SDT a besoin de son code pays à 2 lettres",
+  "Customs identity": "Identité douanière",
+  "Printed on the customs documents of your exports.":
+    "Imprimée sur les documents douaniers de vos exportations.",
+  "Shipper EORI number": "Numéro EORI de l'expéditeur",
+  "Suggested from your invoicing profile: {{eori}}":
+    "Suggéré d'après votre profil de facturation : {{eori}}",
+  "Use it": "L'utiliser",
+  "Saved only when you press Save": "Enregistré seulement quand vous appuyez sur Enregistrer",
+  "Simplified duty and tax numbers (SDT), per destination country":
+    "Numéros de droits et taxes simplifiés (SDT), par pays de destination",
+  "Country code": "Code pays",
+  "SDT number": "Numéro SDT",
+  "Remove this number": "Retirer ce numéro",
+  "Add an SDT number": "Ajouter un numéro SDT",
+  Returns: "Retours",
+  "Off by default: DHL return labels need Import Express on your DHL account.":
+    "Désactivé par défaut : les étiquettes retour DHL demandent Import Express sur votre compte DHL.",
+  "Import Express is enabled on our DHL account": "Import Express est activé sur notre compte DHL",
+  "Return labels can be bought from DHL Express":
+    "Les étiquettes retour peuvent être achetées chez DHL Express",
+  "Return labels are bought from Boxtal only":
+    "Les étiquettes retour sont achetées chez Boxtal seulement",
+  "Carriers in quotes": "Transporteurs dans les devis",
+  "Show DHL Express offers sold by Boxtal": "Afficher les offres DHL Express vendues par Boxtal",
+  "Quotes list DHL Express offers sold by Boxtal beside DHL Express direct":
+    "Les devis listent les offres DHL Express vendues par Boxtal à côté de DHL Express en direct",
+  "Quotes list DHL Express direct only": "Les devis listent DHL Express en direct seulement",
+  "Changing this needs the permission to edit shipping settings.":
+    "Pour modifier ce réglage, il faut la permission de modifier les réglages d'expédition.",
+  "DHL Express options": "Options DHL Express",
 }

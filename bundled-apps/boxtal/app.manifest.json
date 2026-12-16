@@ -399,6 +399,11 @@
             "block": "custom",
             "component": "DhlConnectionDetails",
             "reason": "The DHL account's live read-out: environment, account ending, when the key was checked, today's API allowance and the quote switch; no field or list fits."
+          },
+          {
+            "block": "custom",
+            "component": "DhlOptionsSettings",
+            "reason": "DHL Express options that exist only while DHL is connected (duties per destination country, insurance, pickup, customs identity, Import Express, Boxtal's resold DHL), each topic saved on its own; a field block would show them to every Boxtal-only org."
           }
         ]
       },

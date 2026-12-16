@@ -13,3 +13,5 @@ src/offers/terms.test.ts
 src/offers/prep-unready.test.ts
 # The DHL connection: the check before storage and the settings card status (pure).
 src/dhl-connection-tools.test.ts
+# The Boxtal-resold DHL switch: whether the person may change it (pure).
+src/carrier-policy.test.ts
