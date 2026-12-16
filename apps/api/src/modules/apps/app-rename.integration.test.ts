@@ -254,11 +254,12 @@ describe("runAppRename (forward)", () => {
           }),
         }),
       )
-      // A pending and a decided approval of a skill edit whose params carry
-      // the app's scopes.
+      // A pending, a decided and a deferred (a bundle step not decided yet)
+      // approval of a skill edit whose params carry the app's scopes.
       for (const [handle, status] of [
         ["A-1", "pending"],
         ["A-2", "approved"],
+        ["A-3", "deferred"],
       ] as const) {
         const params = jsonValue({
           skillId: "s1",
@@ -376,12 +377,13 @@ describe("runAppRename (forward)", () => {
     expect(v.org?.enabled).toEqual(["mail", TO])
     expect(v.tmp?.extra).toBe(`${TO}:x`)
     expect(v.apps).toEqual([TO])
-    // The pending approval's scopes move; the decided one stays as decided.
+    // The undecided approvals' scopes move (pending and deferred); the decided one stays as decided.
     const moved = { skillId: "s1", requiredScopes: [`${TO}:items:read`, "mail:read"] }
     const kept = { skillId: "s1", requiredScopes: [`${FROM}:items:read`, "mail:read"] }
     expect(v.approvals.map((a) => [a.handle, a.status, a.tool_params, a.current_payload])).toEqual([
       ["A-1", "pending", moved, moved],
       ["A-2", "approved", kept, kept],
+      ["A-3", "deferred", moved, moved],
     ])
     const [count] = await priv.unsafe(`SELECT count(*)::int AS n FROM ${DST}.items`)
     expect(count?.n).toBe(2)
@@ -425,6 +427,38 @@ describe("runAppRename (forward)", () => {
       ["kernel.approval_requests.tool_params#settled", { kind: "keep", why: "history" }, 1],
     ])
   }, 180_000)
+
+  it("a deferred approval still naming the old id's scopes is a leftover, not settled history", async () => {
+    const params = jsonValue({ skillId: "s1", revokeScopes: [`${FROM}:items:write`] })
+    await priv.unsafe(
+      insertSql("kernel.approval_requests", {
+        org_id: ORG,
+        handle: "A-9",
+        thread_id: THREAD,
+        originating_thread_id: THREAD,
+        tool_name: "kernel:update_skill",
+        tool_params: params,
+        current_payload: params,
+        expires_at: { raw: "now() + interval '1 day'" },
+        requested_by: OWNER,
+        status: "deferred",
+      }),
+    )
+    try {
+      const report = await withSystemDb("app-rename-test", (db) =>
+        discover(FROM, deps.discoverDeps(db, { from: FROM, to: TO })),
+      )
+      const hits = report.hits.filter((h) => h.location.startsWith("kernel.approval_requests."))
+      expect(hits.map((h) => [h.location, h.class?.kind, h.count])).toEqual([
+        ["kernel.approval_requests.current_payload", "jsonpath", 1],
+        ["kernel.approval_requests.current_payload#settled", "keep", 1],
+        ["kernel.approval_requests.tool_params", "jsonpath", 1],
+        ["kernel.approval_requests.tool_params#settled", "keep", 1],
+      ])
+    } finally {
+      await priv`DELETE FROM kernel.approval_requests WHERE org_id = ${ORG} AND handle = 'A-9'`
+    }
+  }, 120_000)
 
   it("S7: a second run finds nothing to do and records nothing", async () => {
     const n = (await ledger()).length
@@ -934,11 +968,12 @@ describe("runAppRename reverse", () => {
     expect(v.org?.enabled).toEqual(["mail", FROM])
     expect(v.tmp?.extra).toBe(`${FROM}:x`)
     expect(v.apps).toEqual([FROM])
-    // Reverse: the pending approval's scopes move back; the decided one never moved.
+    // Reverse: the undecided approvals' scopes move back; the decided one never moved.
     const original = { skillId: "s1", requiredScopes: [`${FROM}:items:read`, "mail:read"] }
     expect(v.approvals.map((a) => [a.handle, a.tool_params, a.current_payload])).toEqual([
       ["A-1", original, original],
       ["A-2", original, original],
+      ["A-3", original, original],
     ])
     // Tool set of the app: only its own tool token moves back.
     expect(v.routine?.prompt).toBe(`Call ${FROM}__ping and ${TO}__other`)
@@ -957,6 +992,13 @@ describe("runAppRename reverse", () => {
     v = await seededValues()
     expect(v.apps).toEqual([TO])
     expect(v.skill?.required_scopes).toEqual([`${TO}:items:read`, "mail:read"])
+    // Forward again: the undecided approvals (pending and deferred) move once more.
+    const movedAgain = { skillId: "s1", requiredScopes: [`${TO}:items:read`, "mail:read"] }
+    expect(v.approvals.map((a) => [a.handle, a.tool_params, a.current_payload])).toEqual([
+      ["A-1", movedAgain, movedAgain],
+      ["A-2", original, original],
+      ["A-3", movedAgain, movedAgain],
+    ])
     const [count] = await priv.unsafe(`SELECT count(*)::int AS n FROM ${DST}.items`)
     expect(count?.n).toBe(2)
     const rows = (await ledger()).filter((r) => r.status === "applied").map((r) => r.direction)

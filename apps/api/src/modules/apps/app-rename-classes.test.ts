@@ -457,6 +457,21 @@ describe("rewriteFilesPolicyApp", () => {
     expect(rewriteFilesPolicyApp(extended, A, B).ok).toBe(false)
   })
 
+  it("reads the id only inside string literals and the schema forms, so an identifier spelled like it is no mention", () => {
+    // The reverse's id may be a common word: a table or column spelled like it
+    // is an identifier, not the app's id.
+    const quotedTable = moved.replace("FROM kernel.threads p", `FROM "${A}" p`)
+    expect(quotedTable).not.toBe(moved)
+    const out = rewriteFilesPolicyApp(quotedTable, A, B)
+    expect(out.ok).toBe(true)
+    if (out.ok) expect(out.literals).toBe(2)
+    // Any string literal naming the id, even inside other text, still refuses.
+    const pattern = policy(
+      branch("kernel", "threads", "kernel", ` AND (files.name ~~ '%${A}%'::text)`),
+    )
+    expect(rewriteFilesPolicyApp(pattern, A, B).ok).toBe(false)
+  })
+
   it("refuses a policy that already names the target id's literal", () => {
     const both = policy(branch("app_rename_beta", "items", A), branch("app_x", "items", B))
     const out = rewriteFilesPolicyApp(both, A, B)
@@ -464,9 +479,11 @@ describe("rewriteFilesPolicyApp", () => {
   })
 })
 
-describe("approval payload scopes (pending only)", () => {
+describe("approval payload scopes (undecided only)", () => {
   const ids = { from: A, to: B }
   const pending = { row: { status: "pending" } }
+  // A bundle step waiting on the step before it: undecided, runs once that one is approved.
+  const deferred = { row: { status: "deferred" } }
   const decided = { row: { status: "approved" } }
   const params = {
     skillId: "s1",
@@ -503,6 +520,14 @@ describe("approval payload scopes (pending only)", () => {
       expect(rewrite(inverse(cls), forward, B, A, pending)).toEqual(params)
       expect(classMatches(cls, params, A, pending)).toBe(true)
       expect(classMatches(cls, forward, A, pending)).toBe(false)
+    })
+
+    it(`${col}: a deferred approval's scope fields move, and move back; a leftover is a match`, () => {
+      const forward = rewrite(cls, params, A, B, deferred)
+      expect(forward).toEqual(moved)
+      expect(rewrite(inverse(cls), forward, B, A, deferred)).toEqual(params)
+      expect(classMatches(cls, params, A, deferred)).toBe(true)
+      expect(classMatches(cls, forward, A, deferred)).toBe(false)
     })
 
     it(`${col}: a decided approval keeps its scopes (history); its tool keys still move`, () => {

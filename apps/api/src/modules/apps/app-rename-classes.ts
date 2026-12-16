@@ -432,6 +432,9 @@ function filesAppLiteralRe(id: string): RegExp {
   )
 }
 
+/** A SQL string literal as `pg_get_expr` deparses it (`''` is a quote inside it). */
+const SQL_STRING_LITERAL = /'(?:[^']|'')*'/g
+
 export type FilesPolicyRewrite =
   | { ok: true; expr: string; literals: number }
   | { ok: false; reason: string }
@@ -439,8 +442,9 @@ export type FilesPolicyRewrite =
 /**
  * The files SELECT policy's USING expression (as `pg_get_expr` deparses it)
  * with every `files.app = '<from>'` literal set to `<to>`. Refused when the
- * expression already names `<to>` that way, or names `<from>` anywhere else
- * (a scope, a table, any other text): the rename then aborts rather than edit
+ * expression already names `<to>` that way, or names `<from>` in any other
+ * string literal (a scope, an entity type, a pattern) or in its schema forms:
+ * the rename then aborts rather than edit
  * a policy it does not recognize. The app's schema qualifier `app_<from>.` is
  * allowed only because the transaction renames that schema itself (a dry run
  * reads the policy before the schema moves; after it, Postgres deparses the
@@ -457,7 +461,15 @@ export function rewriteFilesPolicyApp(expr: string, from: string, to: string): F
   })
   const schema = escapeRe(appSchemaOf(from))
   const rest = out.replace(new RegExp(`(?<!["${IDENT_OR_DOT}])("?)${schema}\\1\\.`, "g"), "")
-  if (new RegExp(formRegexSource(from)).test(rest)) {
+  // The id is a value: it is read in the string literals. Outside them only
+  // the schema forms count; an identifier spelled like the id (a table or
+  // column named after a common word) is not a mention of it.
+  const quoted = (rest.match(SQL_STRING_LITERAL) ?? []).join(" ")
+  const outside = rest.replace(SQL_STRING_LITERAL, "''")
+  const schemaForms = new RegExp(
+    `(?<![A-Za-z0-9])${schema}(?![A-Za-z0-9-])|(?<![${IDENT_OR_DOT}])app-${escapeRe(from)}(?![${IDENT}])|(?<![${IDENT}])apps\\.${escapeRe(from)}\\.`,
+  )
+  if (new RegExp(formRegexSource(from)).test(quoted) || schemaForms.test(outside)) {
     return {
       ok: false,
       reason: `files_policy: names ${from} outside its files.app literals; not rewritten`,
@@ -533,12 +545,16 @@ const TOOL_FIELDS: RenameClass = {
 }
 const keep = (why: KeepReason): RenameClass => ({ kind: "keep", why })
 
-/** Approvals not decided yet: their payload is what an approver will still act on. */
-const PENDING_APPROVALS: RowFilter = { column: "status", in: ["pending"] }
+/**
+ * Approvals not decided yet: their payload is what an approver will still act
+ * on. `deferred` is a bundle step waiting on the step before it; it runs once
+ * that one is approved, so it is as undecided as `pending`.
+ */
+const PENDING_APPROVALS: RowFilter = { column: "status", in: ["pending", "deferred"] }
 /**
  * Scope-valued fields of gated tools' params (skills' `requiredScopes`, roles'
  * `scopes` / `grantScopes` / `revokeScopes`, a member's `grant` / `revoke`,
- * sub-agents' `scopeCeiling`, policies' `requiresScope`). Rewritten in pending
+ * sub-agents' `scopeCeiling`, policies' `requiresScope`). Rewritten in undecided
  * approvals only: a decided approval's payload is what was decided (history).
  */
 const PENDING_SCOPE_FIELDS: JsonPathEntry[] = [
