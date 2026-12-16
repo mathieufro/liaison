@@ -100,6 +100,8 @@ import {
   type SettingsFormInput,
   settingsCarrierAllowlistGet,
   settingsCarrierAllowlistSet,
+  settingsDhlGet,
+  settingsDhlSet,
   settingsFormGet,
   settingsFormSet,
   settingsLabelFormatGet,
@@ -282,6 +284,10 @@ export const settingsLabelFormatGetHandler = (_params: Record<string, never>, ct
   settingsLabelFormatGet(ctx)
 export const settingsLabelFormatSetHandler = (params: { format: string }, ctx: Ctx) =>
   settingsLabelFormatSet(ctx, params)
+export const settingsDhlGetHandler = (_params: Record<string, never>, ctx: Ctx) =>
+  settingsDhlGet(ctx)
+export const settingsDhlSetHandler = (params: Record<string, unknown>, ctx: Ctx) =>
+  settingsDhlSet(ctx, params)
 export const settingsFormGetHandler = (_params: Record<string, never>, ctx: Ctx) =>
   settingsFormGet(ctx)
 export const settingsSenderFormGetHandler = (_params: Record<string, never>, ctx: Ctx) =>

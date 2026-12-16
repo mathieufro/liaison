@@ -21,7 +21,7 @@ import { DhlNoAccountPriceError } from "./local-errors"
 import { dhlPreflight } from "./preflight"
 import { quotaMeterFor } from "./quota-meter"
 import { dhlRates } from "./rates"
-import { readDhlQuotaPerDay } from "./settings"
+import { readDhlDdpMarkets, readDhlInsurance, readDhlQuotaPerDay } from "./settings"
 
 /** The app version sent in DHL's 3PV headers (kept equal to the manifest's, a test pins it). */
 export const DHL_PLUGIN_VERSION = "0.26.0"
@@ -196,11 +196,17 @@ export const dhlBackend: CarrierBackend = {
     const { client, connection } = await dhlSession(ctx, {
       sourcePlatform: req.source_platform ?? null,
     })
+    const [ddpMarkets, insurance] = await Promise.all([
+      readDhlDdpMarkets(ctx),
+      readDhlInsurance(ctx),
+    ])
     return dhlCreate(client, req, {
       accountNumber: connection.accountNumber,
       nowMs: clock(),
       now: clock,
       logger: ctx.logger,
+      ddpMarkets,
+      insurance,
     })
   },
   getShipment: async () => unsupported("reading a shipment"),

@@ -226,6 +226,7 @@ Tools marked "Always" file an approval and nothing happens until a person approv
 | `settings_sender_address_set` | Set the ship-from address | Always |
 | `settings_carrier_allowlist_get`, `settings_carrier_allowlist_set` | Carriers used in routine quoting | No |
 | `settings_label_format_get`, `settings_label_format_set` | Default label format | No |
+| `settings_dhl_get`, `settings_dhl_set` | DHL Express settings: pickup, DDP destinations, insurance, shipper EORI, SDT numbers (needs `boxtal:admin:connection`) | No |
 | `settings_product_codes_get` | Read the organisation's product code rules, the short codes in the To prepare grid | No |
 | `settings_product_codes_set` | Change the organisation's product code rules (also needs `kernel:products:write`) | For an agent |
 | `settings_packaging_policy_get`, `settings_packaging_policy_set` | How leftover items are boxed, nominal proforma value | No |

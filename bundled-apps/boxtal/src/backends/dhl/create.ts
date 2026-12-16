@@ -26,7 +26,9 @@ import { classifyDhlError } from "./errors"
 import { DhlCreateBudgetError, DhlFieldError } from "./local-errors"
 import { DHL_MIN_CREATE_MS, withoutPaperlessTrade, withPaperlessTrade } from "./plt"
 import { contentDescriptionOf } from "./preflight"
+import type { DhlInsurance } from "./settings"
 import { plannedShippingDateAndTime } from "./time"
+import { termsOf } from "./vas"
 
 /** Label templates per neutral label format (A6 is close to, not exactly, 10x15: OPEN-6). */
 export const LABEL_TEMPLATES: Readonly<Record<ShippingDocumentFormat, string>> = {
@@ -45,7 +47,7 @@ export interface DhlCreateBody {
   productCode: string
   localProductCode?: string
   getRateEstimates: true
-  accounts: Array<{ typeCode: "shipper"; number: string }>
+  accounts: Array<{ typeCode: "shipper" | "duties-taxes"; number: string }>
   valueAddedServices?: Array<{ serviceCode: string; value?: number; currency?: string }>
   outputImageProperties: {
     encodingFormat: "pdf"
@@ -65,7 +67,7 @@ export interface DhlCreateBody {
     declaredValueCurrency: string
     exportDeclaration?: DhlExportDeclaration
     description: string
-    incoterm: "DAP"
+    incoterm: "DAP" | "DDP"
     unitOfMeasurement: "metric"
   }
 }
@@ -83,7 +85,15 @@ function round3(n: number): number {
 /** The create body for a request the preflight accepted. */
 export function createBody(
   req: CreateRequest,
-  opts: { accountNumber: string; nowMs: number },
+  opts: {
+    accountNumber: string
+    nowMs: number
+    /** Destinations shipped DDP (`dhl_ddp_markets`). */
+    ddpMarkets?: readonly string[]
+    /** The cover policy (`dhl_insurance`). */
+    insurance?: DhlInsurance
+    logger?: CarrierLogger
+  },
 ): DhlCreateBody {
   const planned = plannedShippingDateAndTime(opts.nowMs, req.from.location.countryIsoCode, {
     cutoff: req.offer?.pickup_cutoff ?? null,
@@ -99,6 +109,10 @@ export function createBody(
   // S27: a declaration is in the invoice currency and its value is the sum of its lines.
   const declaration = exportDeclarationOf(req)
   const numbers = registrationNumbersOf(req)
+  const declared = declaration
+    ? { value: declaration.total, currency: declaration.currency }
+    : { value: round3(req.declared.total), currency: req.declared.currency }
+  const terms = termsOf(req, declared, opts)
   const localProductCode = req.offer?.local_offer_code
   const pickup = req.pickup
   return {
@@ -113,7 +127,13 @@ export function createBody(
     productCode: req.offer?.offer_code ?? req.offer_code,
     ...(localProductCode ? { localProductCode } : {}),
     getRateEstimates: true,
-    accounts: [{ typeCode: "shipper", number: opts.accountNumber }],
+    accounts: [
+      { typeCode: "shipper", number: opts.accountNumber },
+      ...(terms.dutiesAccount
+        ? [{ typeCode: "duties-taxes" as const, number: opts.accountNumber }]
+        : []),
+    ],
+    ...(terms.vas.length > 0 ? { valueAddedServices: terms.vas } : {}),
     outputImageProperties: {
       encodingFormat: "pdf",
       splitTransportAndWaybillDocLabels: true,
@@ -141,8 +161,8 @@ export function createBody(
         },
       })),
       isCustomsDeclarable: declarable,
-      declaredValue: declaration ? declaration.total : round3(req.declared.total),
-      declaredValueCurrency: declaration ? declaration.currency : req.declared.currency,
+      declaredValue: declared.value,
+      declaredValueCurrency: declared.currency,
       ...(declaration
         ? {
             exportDeclaration: {
@@ -153,7 +173,7 @@ export function createBody(
           }
         : {}),
       description: contentDescriptionOf(req),
-      incoterm: "DAP",
+      incoterm: terms.incoterm,
       unitOfMeasurement: "metric",
     },
   }
@@ -289,6 +309,8 @@ export async function dhlCreate(
     now?: () => number
     logger?: CarrierLogger
     dryRun?: boolean
+    ddpMarkets?: readonly string[]
+    insurance?: DhlInsurance
   },
 ): Promise<CreateOutcome> {
   const plt = await withPaperlessTrade(req, createBody(req, opts), opts.logger)

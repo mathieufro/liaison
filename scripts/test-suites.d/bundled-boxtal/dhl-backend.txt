@@ -32,3 +32,7 @@ src/backends/dhl-customs-flow.test.ts
 src/backends/dhl/plt.test.ts
 # Paperless Trade through create_shipment and print_pack: our invoice attached and uploaded, copies 0 only when accepted (pure).
 src/backends/dhl-plt-flow.test.ts
+# DHL settings: each key's validator names its field, "" clears, readers fall back to defaults (pure).
+src/backends/dhl/settings.test.ts
+# DDP per destination (DD + duties account) and the insurance table (pure).
+src/backends/dhl/vas.test.ts

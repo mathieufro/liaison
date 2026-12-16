@@ -6,7 +6,15 @@
 // as a `PostalParty`, and read back to pre-fill the settings form + drive the
 // create-path sender assembly.
 
+import { ToolError } from "@liaison/app-sdk"
 import { type PostalParty, partyFromConfig, validateParty } from "./address"
+import {
+  DHL_SETTING_DEFAULTS,
+  type DhlSettingKey,
+  effectiveDhlSetting,
+  isDhlSettingKey,
+  validateDhlSetting,
+} from "./backends/dhl/settings"
 import { CARRIER_BRANDS, resolveCarrierBrand } from "./carriers"
 import {
   NEUTRAL_PACKAGING_POLICY,
@@ -409,4 +417,94 @@ export async function settingsPackagingPolicySet(
   if (row) await ctx.db.update("app_config", row.id, { value })
   else await ctx.db.insert("app_config", { key: PACKAGING_POLICY_KEY, value })
   return settingsPackagingPolicyGet(ctx)
+}
+
+// — DHL Express settings (A29, C8): one read, one validation pass —
+
+type DhlSettingValues = { [K in DhlSettingKey]: unknown }
+
+type IssuerRead = (
+  target: string,
+  args: Record<string, unknown>,
+) => Promise<{ status: string; result?: unknown }>
+
+/** Every app_config row by key, in one read (the table holds a few dozen org settings). */
+async function configByKey(ctx: SettingsCtx): Promise<Map<string, { id: string; value: unknown }>> {
+  const rows = await ctx.db.findMany("app_config", { limit: 200 })
+  const out = new Map<string, { id: string; value: unknown }>()
+  for (const row of rows) {
+    if (typeof row !== "object" || row === null || !("key" in row) || !("id" in row)) continue
+    if (typeof row.key !== "string") continue
+    out.set(row.key, { id: String(row.id), value: "value" in row ? row.value : undefined })
+  }
+  return out
+}
+
+function dhlValues(byKey: Map<string, { id: string; value: unknown }>): DhlSettingValues {
+  const out: Partial<DhlSettingValues> = {}
+  for (const key of Object.keys(DHL_SETTING_DEFAULTS)) {
+    if (isDhlSettingKey(key)) out[key] = effectiveDhlSetting(key, byKey.get(key)?.value)
+  }
+  return { ...DHL_SETTING_DEFAULTS, ...out }
+}
+
+/** A15: the EORI a French issuer most likely has (`FR` + SIRET), offered, never saved. */
+async function eoriProposal(read: IssuerRead | undefined): Promise<string | null> {
+  if (!read) return null
+  try {
+    const env = await read("invoicing:settings_issuer_profile_list", {})
+    if (env.status !== "completed") return null
+    const raw = env.result
+    const list: unknown[] = Array.isArray(raw)
+      ? raw
+      : typeof raw === "object" && raw !== null && "items" in raw && Array.isArray(raw.items)
+        ? raw.items
+        : []
+    for (const p of list) {
+      if (typeof p !== "object" || p === null) continue
+      const r: Record<string, unknown> = { ...p }
+      if (r.active === false || r.is_active === false || r.archived_at) continue
+      const country = String(r.country_code ?? r.country ?? "")
+        .trim()
+        .toUpperCase()
+      const siret = String(r.siret ?? "").replace(/\s+/g, "")
+      return country === "FR" && /^\d{14}$/.test(siret) ? `FR${siret}` : null
+    }
+    return null
+  } catch {
+    return null
+  }
+}
+
+/** The DHL Express settings, every key with its effective value (defaults filled in). */
+export async function settingsDhlGet(
+  ctx: SettingsCtx & { executeTool?: IssuerRead },
+): Promise<{ values: DhlSettingValues; shipper_eori_proposal: string | null }> {
+  const values = dhlValues(await configByKey(ctx))
+  const proposal = values.shipper_eori === null ? await eoriProposal(ctx.executeTool) : null
+  return { values, shipper_eori_proposal: proposal }
+}
+
+/** Set any of the DHL Express settings: every field is checked before anything is written;
+ *  "" clears a key. Returns the effective values. */
+export async function settingsDhlSet(
+  ctx: SettingsCtx,
+  input: Record<string, unknown>,
+): Promise<{ values: DhlSettingValues }> {
+  const changes: Array<[string, unknown]> = []
+  for (const [key, raw] of Object.entries(input)) {
+    if (raw === undefined) continue
+    const check = validateDhlSetting(key, raw)
+    if (!check.ok) throw new ToolError(check.message, { code: "validation", retryable: false })
+    changes.push([key, check.value])
+  }
+  const byKey = await configByKey(ctx)
+  for (const [key, value] of changes) {
+    const row = byKey.get(key)
+    if (row) await ctx.db.update("app_config", row.id, { value })
+    else byKey.set(key, { id: (await ctx.db.insert("app_config", { key, value })).id, value })
+    const current = byKey.get(key)
+    if (current) current.value = value
+  }
+  return { values: dhlValues(byKey) }
 }

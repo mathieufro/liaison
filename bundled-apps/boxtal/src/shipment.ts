@@ -2258,6 +2258,9 @@ export function normalizePostalCode(
 }
 
 export interface CreateShipmentInput {
+  /** Buy carrier cover for this shipment (true/false); absent = the carrier's settings decide.
+   *  Read by backends that insure on create (DHL `II`); no tool param carries it yet (P4). */
+  insured?: boolean
   draft_id: string
   /**
    * The carrier offer to buy. OPTIONAL for an outbound shipment: when omitted, the
@@ -3267,6 +3270,7 @@ export async function createShipment(
     )
     createRequest.is_return = input.is_return === true
     createRequest.source_platform = sourcePlatformOf(draft)
+    createRequest.insured = typeof input.insured === "boolean" ? input.insured : null
     if (selectedOffer) createRequest.offer = selectedOffer
     // Our invoicing PDF, read only if the backend uploads it. A partial batch's proforma is issued
     // after the create, so a batch uploads nothing (GAP-P3-PLT-BATCH: its copies print).
