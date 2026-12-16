@@ -78,6 +78,22 @@ describe("DhlConnectionDetails", () => {
     expect(screen.getByTestId("boxtal-dhl-card").textContent).not.toMatch(/\d{5,}/)
   })
 
+  it("test environment -> says, inside the DHL card, that test shipments are not tracked", async () => {
+    status = () => connected({ environment: "test" })
+    await mount()
+    const card = screen.getByTestId("boxtal-dhl-card")
+    expect(card.contains(screen.getByTestId("boxtal-dhl-card-test-note"))).toBe(true)
+    expect(screen.getByTestId("boxtal-dhl-card-test-note").textContent).toBe(
+      "Test environment: shipments are not tracked there",
+    )
+  })
+
+  it("production -> no test note", async () => {
+    status = () => connected({ environment: "production" })
+    await mount()
+    expect(screen.queryByTestId("boxtal-dhl-card-test-note")).toBeNull()
+  })
+
   it("a short account number -> hidden, never shown whole", async () => {
     status = () => connected({ account_hint: "hidden" })
     await mount()

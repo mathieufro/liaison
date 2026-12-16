@@ -397,9 +397,6 @@
             "names": [
               "dhl_express"
             ],
-            "status": {
-              "tool": "dhl_connection_status"
-            },
             "disconnectBody": "Disconnecting pauses tracking of your DHL shipments. Nothing is deleted.",
             "disconnectBodyKey": "kernel.appSettings.boxtal.dhlDisconnectBody"
           },

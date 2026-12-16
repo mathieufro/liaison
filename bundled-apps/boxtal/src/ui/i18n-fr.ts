@@ -112,6 +112,8 @@ export const FR: Record<string, string> = {
   "{{count}} days ago": "il y a {{count}} jours",
   "Needs attention: {{reason}}": "À vérifier : {{reason}}",
   "DHL refused the key": "DHL a refusé la clé",
+  "Test environment: shipments are not tracked there":
+    "Environnement de test : les envois n'y sont pas suivis",
   "Not checked yet: set the ship-from address; the first quote checks the key":
     "Pas encore vérifiée : renseignez l'adresse d'expédition ; le premier devis vérifie la clé",
   "Key checked when saved": "Clé vérifiée à l'enregistrement",

@@ -7,7 +7,9 @@
 // with the paused state and its resume time, the "Enabled for quotes" switch (only while Boxtal is
 // connected too: with DHL alone there is nothing to choose), and what disconnecting does to the
 // shipments still in transit. Nothing at all while DHL is not connected: the connections block
-// above already offers Connect. Reads `dhl_connection_status` (no DHL call).
+// above already offers Connect. Reads `dhl_connection_status` (no DHL call). This card is DHL's
+// whole status: the connections block above carries no status line of its own, so nothing about
+// DHL sits between the Boxtal and DHL key lists unnamed.
 
 import { app } from "@liaison/host"
 import { type Component, createEffect, createSignal, Show } from "solid-js"
@@ -165,6 +167,12 @@ export const DhlConnectionDetails: Component<{ now?: () => number }> = (props) =
                     : tr("Account number hidden")}
                 </span>
               </div>
+
+              <Show when={s().environment === "test"}>
+                <Line testid="boxtal-dhl-card-test-note" warn>
+                  {tr("Test environment: shipments are not tracked there")}
+                </Line>
+              </Show>
 
               <Line testid="boxtal-dhl-card-checked" warn={checked().warn}>
                 {checked().text}
