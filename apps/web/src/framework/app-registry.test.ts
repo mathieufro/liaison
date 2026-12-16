@@ -887,6 +887,19 @@ describe("urlToTabInfo - an app's bare route resolves to its default page", () =
     expect(urlToTabInfo("/monitoring/incident/abc")?.type).toBe("monitoring:incident")
   })
 
+  it("answers a renamed app's old id with the app under its new id", async () => {
+    const { AppRenamesTestAccess } = await import("~/framework/app-renames")
+    AppRenamesTestAccess.set([
+      { from: "rename-alpha", to: "ads", webhookAlias: true, toolAliasDays: 60 },
+    ])
+    try {
+      const urlToTabInfo = await coldLoad("ads")
+      expect(urlToTabInfo("/rename-alpha")).toEqual(urlToTabInfo("/ads/dashboard"))
+    } finally {
+      AppRenamesTestAccess.reset()
+    }
+  })
+
   it("does not answer a path that belongs to no app", async () => {
     const urlToTabInfo = await coldLoad("boxtal")
     expect(urlToTabInfo("/nothing-here")).toBeNull()

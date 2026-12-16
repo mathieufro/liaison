@@ -5,6 +5,7 @@ import { render } from "@solidjs/testing-library"
 import { createResource } from "solid-js"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { getPanel, registerPanel, resetRegistry } from "~/framework/app-registry"
+import { AppRenamesTestAccess } from "~/framework/app-renames"
 import { DetailTab } from "~/framework/DetailTab"
 // Import the REAL Shopify detail panels (the public bundle consumes only
 // `@liaison/host`, which apps/web also depends on). Rendering the genuine
@@ -64,6 +65,26 @@ describe("DetailTab", () => {
     })
     const { container } = render(() => <DetailTab entityId="shopify/order/1001" />)
     expect(container.textContent).toMatch(/id=1001/)
+  })
+
+  it("a deep link naming a renamed app's old id opens the app under its new id", () => {
+    AppRenamesTestAccess.set([
+      { from: "rename-alpha", to: "rename-beta", webhookAlias: true, toolAliasDays: 60 },
+    ])
+    try {
+      registerPanel("rename-beta:detail:item", {
+        // biome-ignore lint/suspicious/noExplicitAny: test stub
+        component: ((props: any) => <div data-testid="mounted">id={props.id}</div>) as never,
+        icon: undefined,
+        label: "Item",
+        appId: "rename-beta",
+        localType: "detail:item",
+      })
+      const { container } = render(() => <DetailTab entityId="rename-alpha/item/1" />)
+      expect(container.textContent).toMatch(/id=1/)
+    } finally {
+      AppRenamesTestAccess.reset()
+    }
   })
 
   it("renders not-found fallback when panel registry lookup misses", () => {

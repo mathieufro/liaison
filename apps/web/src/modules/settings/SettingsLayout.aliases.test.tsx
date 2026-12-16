@@ -14,6 +14,7 @@ import {
   resetRegistry,
   setManifestAppsSettled,
 } from "~/framework/app-registry"
+import { AppRenamesTestAccess } from "~/framework/app-renames"
 import { bootstrapKernelApps, resetBootstrap } from "~/framework/bootstrap"
 import { registerAppFromManifest } from "~/framework/define-app"
 import { clearAuth, setTokens } from "~/modules/auth/auth-store"
@@ -155,6 +156,21 @@ describe("every former settings URL lands on its new home", () => {
     await waitFor(() => expect(window.location.pathname).toBe("/settings/admin/roles"))
     expect(new URLSearchParams(window.location.search).get("dimension")).toBe("region")
     expect(new URLSearchParams(window.location.search).get("value")).toBe("eu")
+  })
+
+  it("a renamed app's old settings paths land on its page under the new id", () => {
+    AppRenamesTestAccess.set([
+      { from: "rename-alpha", to: "rename-beta", webhookAlias: true, toolAliasDays: 60 },
+    ])
+    try {
+      expect(resolveSettingsAlias("/settings/rename-alpha")).toBe("/settings/apps/rename-beta")
+      expect(resolveSettingsAlias("/settings/apps/rename-alpha", "?tab=x")).toBe(
+        "/settings/apps/rename-beta?tab=x",
+      )
+    } finally {
+      AppRenamesTestAccess.reset()
+    }
+    expect(resolveSettingsAlias("/settings/rename-alpha")).toBeNull()
   })
 
   it("resolves nothing for a path that never moved", () => {

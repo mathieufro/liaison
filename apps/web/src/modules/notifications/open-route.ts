@@ -32,6 +32,7 @@ import {
   getTabType,
   namespaceRegistryKey,
 } from "~/framework/app-registry"
+import { currentAppId } from "~/framework/app-renames"
 import type { ApiClient } from "~/lib/api-client"
 import { type DesktopBridge, getDesktopBridge } from "~/lib/desktop-shell-contract"
 import { tNow } from "~/modules/i18n/i18n-context"
@@ -99,7 +100,8 @@ export function parseNotificationRoute(route: unknown): NotificationRoute | null
     if (entityId === null) return null
     const parsed = {
       kind: "attention" as const,
-      app: attention[1],
+      // A link written before an app's id changed names its old id.
+      app: currentAppId(attention[1] ?? ""),
       entityType: attention[2],
       entityId,
     }
