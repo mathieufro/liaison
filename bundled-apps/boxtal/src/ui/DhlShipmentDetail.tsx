@@ -12,6 +12,7 @@ import { type Component, createResource, createSignal, For, type JSX, Show } fro
 import { loadFileInto, openPreparingTab } from "./file-open"
 import { tr } from "./i18n"
 import { Badge, Button, formatWeight, inputClass, SectionLabel, TrackingStatusBadge } from "./kit"
+import { readableService } from "./offer-list"
 
 interface CarrierViewUi {
   seller: string
@@ -396,8 +397,12 @@ export const DhlShipmentDetail: Component<DhlShipmentDetailProps> = (props) => {
           </span>
           <Show when={view()?.service}>
             <span class="text-[11px] text-text-tertiary">·</span>
-            <span class="text-[12px] text-text-secondary" data-testid="boxtal-dhl-service">
-              {view()?.service}
+            <span
+              class="text-[12px] text-text-secondary"
+              data-testid="boxtal-dhl-service"
+              title={view()?.service ?? undefined}
+            >
+              {readableService({ carrier: "DHL Express", service: view()?.service ?? "" })}
             </span>
           </Show>
           <span class="ml-auto">

@@ -145,6 +145,14 @@ describe("DhlShipmentDetail", () => {
     expect(screen.getByTestId("boxtal-dhl-awb").textContent).toBe(AWB)
   })
 
+  it("DHL's all-caps product name reads title-cased, the raw name on the tooltip", async () => {
+    calls.view = { ...BASE_VIEW, service: "EXPRESS WORLDWIDE EU" }
+    await mount()
+    const service = screen.getByTestId("boxtal-dhl-service")
+    expect(service.textContent).toBe("Express Worldwide EU")
+    expect(service.getAttribute("title")).toBe("EXPRESS WORLDWIDE EU")
+  })
+
   it("no Boxtal-only state, no account number, no refund", async () => {
     await mount()
     const text = pane().textContent ?? ""

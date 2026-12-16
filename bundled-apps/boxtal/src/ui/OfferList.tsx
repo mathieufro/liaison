@@ -236,8 +236,12 @@ export function OfferOptions<T extends OfferLike>(props: OfferOptionsProps<T>): 
                       seller={line.seller ?? undefined}
                       class="shrink-0"
                     />
-                    <span class="truncate text-[12.5px] font-medium text-text">
-                      {line.offer.service || line.offer.carrier}
+                    <span
+                      class="truncate text-[12.5px] font-medium text-text"
+                      title={line.title}
+                      data-testid={`${props.testid}-service-${offerKey(line.offer)}`}
+                    >
+                      {line.name}
                     </span>
                   </span>
                   <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-text-secondary">

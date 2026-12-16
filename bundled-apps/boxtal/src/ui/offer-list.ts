@@ -39,8 +39,10 @@ export type OfferTag = "cheapest" | "fastest"
 export interface OfferLine<T extends OfferLike = OfferLike> {
   key: string
   offer: T
-  /** Carrier + service, as the option's title line. */
+  /** Carrier + service as the carrier wrote it: the option's tooltip. */
   title: string
+  /** The service name as a person reads it (readableService), the option's visible name. */
+  name: string
   /** The option's accessible name: today's words, plus the seller while the list spans sellers. */
   label: string
   /** "DHL Express direct" / "via Boxtal", only while the list spans more than one seller. */
@@ -85,6 +87,30 @@ export function sellerLabel(offer: Pick<OfferLike, "backend" | "seller_label">):
   return offer.seller_label ?? backendName(backend)
 }
 
+/** The carrier name DHL Express direct quotes under (backends/dhl/rates.ts). */
+const DHL_DIRECT_CARRIER = "DHL Express"
+
+/** Tokens that stay upper case when a DHL product name is title-cased: regions and terms. */
+const KEEP_UPPER = new Set(["EU", "UK", "US", "USA", "DDP", "DAP", "DDU", "B2B", "B2C", "TDI"])
+
+/**
+ * The service name a person reads. DHL Express names its products in capitals
+ * ("EXPRESS WORLDWIDE EU"); those read title-cased ("Express Worldwide EU"), regions and terms
+ * kept upper case. Every other name, Boxtal's included, stays as the carrier wrote it.
+ */
+export function readableService(offer: Pick<OfferLike, "carrier" | "service">): string {
+  const service = offer.service
+  if (offer.carrier !== DHL_DIRECT_CARRIER || !/[A-Z]/.test(service) || /[a-z]/.test(service)) {
+    return service
+  }
+  return service
+    .split(/(\s+)/)
+    .map((word) =>
+      KEEP_UPPER.has(word) || !/^[A-Z]/.test(word) ? word : word[0] + word.slice(1).toLowerCase(),
+    )
+    .join("")
+}
+
 /** Today's words for one offer: carrier + service, price HT, ETA, and a relay/home tag, e.g.
  *  "UPS Express: 18.00 EUR, 1d, Home". No dash punctuation. */
 export function formatOfferOption(
@@ -93,7 +119,8 @@ export function formatOfferOption(
     "carrier" | "service" | "price_ht_minor" | "currency" | "eta_business_days" | "is_pickup_point"
   >,
 ): string {
-  const head = offer.service ? `${offer.carrier} ${offer.service}` : offer.carrier
+  const service = readableService(offer)
+  const head = service ? `${offer.carrier} ${service}` : offer.carrier
   const tail: string[] = [formatMoneyMinor(offer.price_ht_minor, offer.currency)]
   if (offer.eta_business_days != null) tail.push(`${offer.eta_business_days}d`)
   tail.push(offer.is_pickup_point ? "Relay" : "Home")
@@ -191,6 +218,7 @@ export function buildOfferLines<T extends OfferLike>(
       key: offerKey(offer),
       offer,
       title: offer.service ? `${offer.carrier} ${offer.service}` : offer.carrier,
+      name: readableService(offer) || offer.carrier,
       label: seller ? `${words}, ${seller}` : words,
       seller,
       eta: deliveryEstimate(offer, now, locale),

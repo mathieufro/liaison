@@ -36,6 +36,7 @@ import {
   parseNumericInput,
   productLabel,
   productsSummaryList,
+  readableService,
   reasonIsRecheckable,
   setCarton,
   setCartonCount,
@@ -279,6 +280,40 @@ describe("formatOfferOption", () => {
     expect(formatOfferOption({ ...OFFER_HOME, eta_business_days: null })).toBe(
       "Chronopost Chrono 13: 12.40 EUR, Home",
     )
+  })
+})
+
+describe("readableService", () => {
+  it("title-cases DHL Express's all-caps product names, keeping region and code tokens", () => {
+    expect(readableService({ carrier: "DHL Express", service: "EXPRESS WORLDWIDE EU" })).toBe(
+      "Express Worldwide EU",
+    )
+    expect(readableService({ carrier: "DHL Express", service: "EXPRESS 12:00" })).toBe(
+      "Express 12:00",
+    )
+    expect(readableService({ carrier: "DHL Express", service: "ECONOMY SELECT DOMESTIC" })).toBe(
+      "Economy Select Domestic",
+    )
+    expect(readableService({ carrier: "DHL Express", service: "EXPRESS WORLDWIDE DDP" })).toBe(
+      "Express Worldwide DDP",
+    )
+  })
+  it("leaves every other name as the carrier wrote it", () => {
+    expect(readableService({ carrier: "Chronopost", service: "Chrono 13" })).toBe("Chrono 13")
+    expect(readableService({ carrier: "UPS", service: "EXPRESS SAVER" })).toBe("EXPRESS SAVER")
+    expect(readableService({ carrier: "DHL Express", service: "Express Worldwide" })).toBe(
+      "Express Worldwide",
+    )
+  })
+  it("the option words name the DHL product readably", () => {
+    expect(
+      formatOfferOption({
+        ...OFFER_HOME,
+        carrier: "DHL Express",
+        service: "EXPRESS WORLDWIDE EU",
+        eta_business_days: 1,
+      }),
+    ).toBe("DHL Express Express Worldwide EU: 12.40 EUR, 1d, Home")
   })
 })
 

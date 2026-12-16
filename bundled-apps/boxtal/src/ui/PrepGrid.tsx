@@ -219,7 +219,7 @@ export function formatOffer(offer: PrepOffer): string {
 }
 
 /** One offer's words in the row's offer list (today's option text); see offer-list.ts. */
-export { formatOfferOption } from "./offer-list"
+export { formatOfferOption, readableService } from "./offer-list"
 
 /** The offer a row will STAGE: the operator's chosen offer, else the cheapest. */
 export function effectiveOffer(quote: PrepQuoteView): PrepOffer | null {

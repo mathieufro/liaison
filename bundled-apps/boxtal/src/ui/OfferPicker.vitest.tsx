@@ -236,6 +236,21 @@ describe("two sellers: one list, cheapest first, the seller named", () => {
   })
 })
 
+describe("DHL product names", () => {
+  it("read title-cased, with the carrier's full name on the tooltip and in the accessible name", async () => {
+    await grid([prepRow("9", [DHL({ service: "EXPRESS WORLDWIDE EU" }), via(BOXTAL_UPS)])])
+    const list = await openList("9")
+    const option = screen.getByTestId(`${est("9")}-offer-list-option-dhl_express:P`)
+    const name = screen.getByTestId(`${est("9")}-offer-list-service-dhl_express:P`)
+    expect(name.textContent).toBe("Express Worldwide EU")
+    expect(name.getAttribute("title")).toBe("DHL Express EXPRESS WORLDWIDE EU")
+    expect(option.getAttribute("aria-label")).toBe(
+      "DHL Express Express Worldwide EU: 18.90 EUR, 1d, Home, DHL Express direct",
+    )
+    expect(optionLabels(list)).toContain("UPS Standard: 12.40 EUR, 2d, Home, via Boxtal")
+  })
+})
+
 describe("one seller (Boxtal only): today's words, order and calls", () => {
   it("no seller chip, no tag after the mark, and the pick sends no backend", async () => {
     await grid([prepRow("10", [BOXTAL_RELAY, BOXTAL_UPS])])
