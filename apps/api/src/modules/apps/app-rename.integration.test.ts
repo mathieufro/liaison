@@ -252,7 +252,7 @@ describe("runAppRename (forward)", () => {
           }),
         }),
       )
-      // A71: a pending and a decided approval of a skill edit whose params carry
+      // A pending and a decided approval of a skill edit whose params carry
       // the app's scopes.
       for (const [handle, status] of [
         ["A-1", "pending"],
@@ -374,7 +374,7 @@ describe("runAppRename (forward)", () => {
     expect(v.org?.enabled).toEqual(["mail", TO])
     expect(v.tmp?.extra).toBe(`${TO}:x`)
     expect(v.apps).toEqual([TO])
-    // A71: the pending approval's scopes move; the decided one stays as decided.
+    // The pending approval's scopes move; the decided one stays as decided.
     const moved = { skillId: "s1", requiredScopes: [`${TO}:items:read`, "mail:read"] }
     const kept = { skillId: "s1", requiredScopes: [`${FROM}:items:read`, "mail:read"] }
     expect(v.approvals.map((a) => [a.handle, a.status, a.tool_params, a.current_payload])).toEqual([
@@ -524,6 +524,22 @@ const post = (() => {
   }
 })()
 
+/**
+ * A fan-out tick recorded as completed, as the kernel-cron worker leaves it
+ * (no worker runs here: the job is moved to the completed set directly; a
+ * scheduler's own `repeat:...` ids cannot be given to an add).
+ */
+async function finishTick(jobId: string, data: object): Promise<void> {
+  await cron().add("app-cron-fanout", data, { jobId, delay: 3_600_000 })
+  const now = Date.now()
+  await redisBullMQ
+    .multi()
+    .zrem(`${bullPrefix}:${cron().name}:delayed`, jobId)
+    .zadd(`${bullPrefix}:${cron().name}:completed`, now, jobId)
+    .hset(`${bullPrefix}:${cron().name}:${jobId}`, "finishedOn", String(now), "returnvalue", "null")
+    .exec()
+}
+
 const runPost = () =>
   runAppRename(
     { from: post.FROM, to: post.TO, direction: "forward", renames: post.renames, tools: ["ping"] },
@@ -566,6 +582,9 @@ describe("runAppRename post steps (S40)", () => {
   // `--reverse-since` of this file (cleanup only; the superuser login).
   afterAll(async () => {
     await priv`DELETE FROM kernel.app_rename_runs WHERE from_name = ${post.FROM}`
+    for (const which of ["own", "reads", "other"]) {
+      await (await cron().getJob(`done-${which}-${tag}`))?.remove()
+    }
   })
 
   beforeAll(async () => {
@@ -623,7 +642,7 @@ describe("runAppRename post steps (S40)", () => {
       { delay: 3_600_000 },
     )
     post.setRetryJob(retry.id)
-    // A69: fan-out ticks naming the app: one of another app whose runsFor
+    // Fan-out ticks naming the app: one of another app whose runsFor
     // names a connection of the renamed app (its scheduler fires hourly), and a
     // tick of the app itself left waiting. Dropped with their scheduler, which
     // the boot's scheduler sync creates again from the manifests.
@@ -633,6 +652,12 @@ describe("runAppRename post steps (S40)", () => {
       { name: "app-cron-fanout", data: post.otherTemplate(post.FROM) },
     )
     await cron().add("app-cron-fanout", { app: post.FROM, job: "sync" }, { delay: 3_600_000 })
+    // Ticks that already ran: one of the app, one of another app reading one of
+    // its connections (both re-created by the scheduler sync), one of another
+    // app alone (history of another app: kept).
+    await finishTick(`done-own-${tag}`, { app: post.FROM, job: "sync" })
+    await finishTick(`done-reads-${tag}`, post.otherTemplate(post.FROM))
+    await finishTick(`done-other-${tag}`, post.otherTemplate("mail"))
 
     const meili = getMeili()
     const created = await meili.createIndex(post.INDEX, { primaryKey: "id" })
@@ -726,6 +751,16 @@ describe("runAppRename post steps (S40)", () => {
     const back = await cron().getJobScheduler(id)
     expect(back?.template?.data).toEqual(post.otherTemplate(post.TO))
     await cron().removeJobScheduler(id)
+  })
+
+  it("finished fan-out ticks naming the old id are removed; another app's stay", async () => {
+    expect(await cron().getJob(`done-own-${tag}`)).toBeUndefined()
+    expect(await cron().getJob(`done-reads-${tag}`)).toBeUndefined()
+    const kept = await cron().getJob(`done-other-${tag}`)
+    expect(await kept?.getState()).toBe("completed")
+    await kept?.remove()
+    const steps = await postSteps()
+    expect(steps.find((s) => s.step === "job-data")?.detail).toContain("removed 2 finished tick(s)")
   })
 
   it("search documents of the old id are gone and a rebuild was asked for its orgs", async () => {
@@ -833,7 +868,7 @@ describe("runAppRename reverse", () => {
     expect(v.org?.enabled).toEqual(["mail", FROM])
     expect(v.tmp?.extra).toBe(`${FROM}:x`)
     expect(v.apps).toEqual([FROM])
-    // A71 reverse: the pending approval's scopes move back; the decided one never moved.
+    // Reverse: the pending approval's scopes move back; the decided one never moved.
     const original = { skillId: "s1", requiredScopes: [`${FROM}:items:read`, "mail:read"] }
     expect(v.approvals.map((a) => [a.handle, a.tool_params, a.current_payload])).toEqual([
       ["A-1", original, original],
