@@ -1,2 +1,3 @@
 # The generic app-id rename facility: ledger, discovery, runner (DB-backed).
 src/modules/apps/app-rename-ledger.integration.test.ts
+src/modules/apps/app-rename-discover.integration.test.ts
