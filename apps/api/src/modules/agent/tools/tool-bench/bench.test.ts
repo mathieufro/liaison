@@ -120,7 +120,7 @@ describe("each typed form against the baseline", () => {
     console.log(
       `tool-bench: ${Math.round(ms)} ms wall, ${Math.round(rankingCpuMs)} ms ranking CPU (${Math.round(workloadMs)} ms workload), ${scorings} scorings\n${report.lines.join("\n")}`,
     )
-    expect(scorings).toBeLessThan(720_000)
+    expect(scorings).toBeLessThan(730_000)
     expect(withinCpuBudget(rankingCpuMs, workloadMs)).toBe(true)
   })
 

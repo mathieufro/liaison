@@ -4339,5 +4339,22 @@
     "say": "why does this row say waiting in its sync column?",
     "typed": ["table sync rules"],
     "any": ["kernel__tables_sync_rules_get"]
+  },
+  {
+    "id": "C205",
+    "set": "seed",
+    "lang": "en",
+    "say": "what EORI number do we send DHL on exports?",
+    "typed": ["dhl settings", "dhl eori"],
+    "any": ["boxtal__settings_dhl_get"]
+  },
+  {
+    "id": "C206",
+    "set": "seed",
+    "lang": "fr",
+    "say": "passe les envois DHL vers la Suisse en DDP",
+    "typed": ["dhl ddp", "réglages dhl"],
+    "any": ["boxtal__settings_dhl_set"],
+    "mayWrite": ["boxtal__settings_dhl_set"]
   }
 ]
