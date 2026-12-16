@@ -83,6 +83,22 @@ export async function loadCarrierAllowlist(ctx: SettingsCtx): Promise<string[]> 
   return v.filter((x): x is string => typeof x === "string")
 }
 
+export const BACKENDS_ENABLED_KEY = "backends_enabled"
+
+/** The shipping backends the org quotes with (`backends_enabled`), or null = every connected
+ *  one (unset, empty or junk). Read only when more than one backend is ready. */
+export async function loadBackendsEnabled(ctx: SettingsCtx): Promise<string[] | null> {
+  const rows = await ctx.db.findMany("app_config", {
+    where: { key: BACKENDS_ENABLED_KEY },
+    limit: 1,
+  })
+  const row: unknown = rows[0]
+  const v = typeof row === "object" && row !== null && "value" in row ? row.value : null
+  if (!Array.isArray(v)) return null
+  const ids = v.filter((x): x is string => typeof x === "string" && x !== "")
+  return ids.length > 0 ? ids : null
+}
+
 async function excludePickupPointRow(
   ctx: SettingsCtx,
 ): Promise<{ id: string; value: unknown } | null> {

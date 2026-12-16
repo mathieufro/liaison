@@ -194,6 +194,8 @@ export interface NeutralOffer {
   pickup_cutoff?: string | null
   /** Who sells the label (DHL Express direct, Boxtal). */
   seller_label?: string
+  /** How the parcel reaches the carrier, when the backend knows (absent on Boxtal offers). */
+  pickup_mode?: "pickup" | "dropoff"
 }
 
 // — orders, tracking, documents —

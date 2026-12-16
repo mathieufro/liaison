@@ -28,3 +28,13 @@ function positiveInt(v: unknown): number | null {
 export async function readDhlQuotaPerDay(ctx: CarrierCtx): Promise<number> {
   return positiveInt(await configValue(ctx, DHL_QUOTA_PER_DAY_KEY)) ?? DHL_QUOTA_PER_DAY_DEFAULT
 }
+
+export const DHL_PICKUP_MODE_KEY = "dhl_pickup_mode"
+export type DhlPickupMode = "book_automatically" | "regular_daily"
+
+/** How DHL collects: a pickup booked with the day's first label (default) or a regular daily
+ *  pickup the org already has. Unset, empty or junk = `book_automatically`. */
+export async function readDhlPickupMode(ctx: CarrierCtx): Promise<DhlPickupMode> {
+  const v = await configValue(ctx, DHL_PICKUP_MODE_KEY)
+  return v === "regular_daily" ? "regular_daily" : "book_automatically"
+}

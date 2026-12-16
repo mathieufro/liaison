@@ -10,3 +10,7 @@ src/backends/dhl/client.test.ts
 src/backends/dhl/errors.test.ts
 # DHL daily quota: rates capped at 60 percent, 429 stop until UTC midnight, per-day rows, the quota setting (pure).
 src/backends/dhl/quota-meter.test.ts
+# DHL planned shipping time: EU offsets, cutoff and weekend roll to the next business day (pure).
+src/backends/dhl/time.test.ts
+# DHL rates as neutral offers (pre-tax, account price), the connect check on one or two lanes (pure).
+src/backends/dhl/rates.test.ts

@@ -68,7 +68,7 @@ import { summarizeProducts } from "./draft-cache"
 import { clearDraftOverride, loadDraftOverride, saveDraftOverride } from "./draft-store"
 import { DECLARED_CURRENCY, deriveShopifyOrderRate, type FxConversion } from "./fx"
 import { finalizeCreated, isLiveShipment, markUncertain, reserveCreate } from "./link-store"
-import { grossOfExcludedTax } from "./money"
+import { currencyExponent, grossOfExcludedTax } from "./money"
 import {
   type ShopifyOrderShippabilitySource,
   shippabilityFactsFromOrder,
@@ -100,6 +100,7 @@ import {
 } from "./resolver"
 import {
   type LabelFormat,
+  loadBackendsEnabled,
   loadCarrierAllowlist,
   loadExcludePickupPointServices,
   loadLabelFormat,
@@ -409,6 +410,7 @@ async function enrichFromDraft(ctx: ShipmentCtx, input: QuoteRequest): Promise<Q
           width: p.width,
           height: p.height,
         }))
+  const declared = input.declared_invoice ?? declaredInvoiceOf(draft)
   return {
     ...input,
     to: filledTo,
@@ -419,7 +421,20 @@ async function enrichFromDraft(ctx: ShipmentCtx, input: QuoteRequest): Promise<Q
       (draft.customsArticles.length > 0
         ? draft.customsArticles.reduce((s, a) => s + a.quantity * a.unitValue.value, 0)
         : undefined),
+    // Read by backends that declare in the invoice currency (DHL); never sent to Boxtal.
+    customs_declarable: input.customs_declarable ?? draft.customs_required,
+    ...(declared ? { declared_invoice: declared } : {}),
   }
+}
+
+/** The draft's goods value in the invoice currency (its lines, never converted), or null. */
+function declaredInvoiceOf(draft: ShipmentDraft): { value: number; currency: string } | null {
+  const goods = draft.lineSummaries.filter((l) => l.line_kind !== "shipping")
+  const currency = goods[0]?.currency
+  if (!currency || goods.some((l) => l.currency !== currency)) return null
+  const minor = goods.reduce((sum, l) => sum + l.quantity * l.unit_price_minor, 0)
+  if (!(minor > 0)) return null
+  return { value: minor / 10 ** currencyExponent(currency), currency }
 }
 
 /** Expand `{quantity: N, ...dims}` parcel entries into N identical parcels (cap
@@ -463,12 +478,34 @@ export async function quote(ctx: ShipmentCtx, input: QuoteRequest): Promise<Quot
   if (!ready.ok) {
     return { offers: [], error: ready.error }
   }
+  // With several backends ready, the org's `backends_enabled` narrows the fan-out; a single
+  // ready backend (every Boxtal-only org) reads nothing more.
+  let backends = ready.value
+  if (backends.length > 1) {
+    const enabled = await loadBackendsEnabled(ctx)
+    if (enabled) {
+      backends = backends.filter((b) => enabled.includes(b.id))
+      if (backends.length === 0) {
+        return {
+          offers: [],
+          error: {
+            code: "backend_unavailable",
+            message:
+              "Every connected shipping backend is turned off in the shipping settings (backends_enabled).",
+          },
+        }
+      }
+    }
+  }
   const fromDraft = await enrichFromDraft(ctx, input)
   fromDraft.parcels = expandParcelQuantities(fromDraft.parcels)
   if (!fromDraft.content_code) {
     const fallback = await defaultContentCode(ctx)
     if (fallback) fromDraft.content_code = fallback
-    else
+    else if (backends.some((b) => b.id !== "boxtal")) {
+      // Only Boxtal needs a content category: the other backends price this route alone.
+      backends = backends.filter((b) => b.id !== "boxtal")
+    } else
       return {
         offers: [],
         error: {
@@ -493,7 +530,7 @@ export async function quote(ctx: ShipmentCtx, input: QuoteRequest): Promise<Quot
   // generic `tool_error` wrapper, which drops the message (spec §C.2 failure modes). Anything a
   // backend does not recognise propagates unchanged.
   const answers = await Promise.all(
-    ready.value.map((backend) =>
+    backends.map((backend) =>
       backend.quote(ctx, routed).then(
         (offers): QuoteAnswer => ({ ok: true, offers }),
         (err: unknown): QuoteAnswer => ({ ok: false, err, backend }),

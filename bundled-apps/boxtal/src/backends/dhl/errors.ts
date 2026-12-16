@@ -18,6 +18,7 @@
 
 import type { CarrierErrorKind, CarrierOp, NeutralCarrierError } from "../types"
 import { DhlApiError, DhlNotSentError, DhlQuotaError, DhlTransportError } from "./client"
+import { DhlFieldError, DhlNoAccountPriceError } from "./local-errors"
 
 const PREFIX = "DHL Express: "
 const TEXT_MAX = 300
@@ -190,6 +191,10 @@ function uncertain(detail: string, status?: number): NeutralCarrierError {
  * answer (rethrow unchanged).
  */
 export function classifyDhlError(err: unknown, op: CarrierOp): NeutralCarrierError | null {
+  if (err instanceof DhlFieldError) return answer("validation", err.code, err.message)
+  if (err instanceof DhlNoAccountPriceError) {
+    return answer("validation", "carrier_no_account_price", err.message)
+  }
   if (err instanceof DhlNotSentError) {
     return answer("upstream", "carrier_unavailable", err.message)
   }
