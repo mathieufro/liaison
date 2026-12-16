@@ -28,6 +28,7 @@ import {
   dhlShipmentsByReference,
   dhlTrackChunk,
   dhlTrackMany,
+  untracked,
 } from "./tracking"
 
 /** The app version sent in DHL's 3PV headers (kept equal to the manifest's, a test pins it). */
@@ -311,9 +312,16 @@ export const dhlBackend: CarrierBackend = {
       pickupYearAndMonth: month,
       logger: ctx.logger,
     })
+    const tracking = read ?? untracked(ref.id)
     return {
       ...confirmed(ref.id),
       documents,
+      tracking: {
+        tracking_number: tracking.tracking_number,
+        tracking_status: tracking.tracking_status,
+        events: tracking.events,
+        pickup_deadline: tracking.pickup_deadline,
+      },
       import_note:
         "DHL Express does not serve a shipment's label again: the label is not retrievable, print it from MyDHL+",
     }

@@ -254,6 +254,9 @@ export interface NormalizedOrder {
   documents?: CreatedDocument[]
   /** An import by reference: what could not be imported and why (DHL: the label, A8). */
   import_note?: string
+  /** An import by reference: the tracking read it made (DHL: all checkpoints), so the import
+   *  writes status and events without asking again. */
+  tracking?: NormalizedTracking
 }
 
 export interface NormalizedTracking {
