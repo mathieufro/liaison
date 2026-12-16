@@ -3,7 +3,7 @@
 {"id": "m000003", "week": 1, "ts": "2026-09-01T09:14:00Z", "authorType": "user", "author": "quinn", "kind": "message", "content": "What is our DHL account number again? I need it for the broker form."}
 {"id": "m000004", "week": 1, "ts": "2026-09-01T10:14:00Z", "authorType": "agent", "author": "logistics", "kind": "message", "content": "Our DHL account number is 7492118. It is the one on every European export since March."}
 {"id": "m000005", "week": 1, "ts": "2026-09-01T10:14:00Z", "authorType": "user", "author": "quinn", "kind": "message", "content": "Thanks. Put that in the broker form."}
-{"id": "m000006", "week": 1, "ts": "2026-09-01T11:14:00Z", "authorType": "system", "author": "logistics", "kind": "tool_result", "content": "boxtal__ready_list -> 6 shipments ready, 2 pending label, 1 exception"}
+{"id": "m000006", "week": 1, "ts": "2026-09-01T11:14:00Z", "authorType": "system", "author": "logistics", "kind": "tool_result", "content": "shipping__ready_list -> 6 shipments ready, 2 pending label, 1 exception"}
 {"id": "m000007", "week": 1, "ts": "2026-09-02T09:14:00Z", "authorType": "user", "author": "quinn", "kind": "message", "content": "Morning. Anything stuck in the ready list overnight?"}
 {"id": "m000008", "week": 1, "ts": "2026-09-02T10:14:00Z", "authorType": "agent", "author": "logistics", "kind": "message", "content": "Nothing stuck. Six shipments are ready and two are waiting on a label."}
 {"id": "m000009", "week": 1, "ts": "2026-09-03T10:14:00Z", "authorType": "user", "author": "quinn", "kind": "message", "content": "Can you check whether the Rotterdam pickup was confirmed?"}
@@ -35,7 +35,7 @@
 {"id": "m000035", "week": 1, "ts": "2026-09-05T14:14:00Z", "authorType": "agent", "author": "logistics", "kind": "message", "content": "Two exceptions: an address correction and a failed delivery attempt."}
 {"id": "m000036", "week": 2, "ts": "2026-09-08T09:14:00Z", "authorType": "user", "author": "quinn", "kind": "message", "content": "DHL sent a rate notice: the fuel surcharge goes up this week."}
 {"id": "m000037", "week": 2, "ts": "2026-09-08T09:14:00Z", "authorType": "agent", "author": "logistics", "kind": "message", "content": "Confirmed, the DHL surcharge moves from 14.5 to 17.0 percent effective Wednesday."}
-{"id": "m000038", "week": 2, "ts": "2026-09-08T10:14:00Z", "authorType": "system", "author": "logistics", "kind": "tool_result", "content": "boxtal__track -> parcel 8829911 in transit, last scan Paris hub"}
+{"id": "m000038", "week": 2, "ts": "2026-09-08T10:14:00Z", "authorType": "system", "author": "logistics", "kind": "tool_result", "content": "shipping__track -> parcel 8829911 in transit, last scan Paris hub"}
 {"id": "m000039", "week": 2, "ts": "2026-09-08T11:14:00Z", "authorType": "user", "author": "quinn", "kind": "message", "content": "Open a claim for the two crushed cartons on the Warsaw shipment while we are at it."}
 {"id": "m000040", "week": 2, "ts": "2026-09-08T11:14:00Z", "authorType": "agent", "author": "logistics", "kind": "message", "content": "Claim CL-4471 is open with the carrier for the two crushed cartons on the Warsaw shipment. It is still open, awaiting their assessment."}
 {"id": "m000041", "week": 2, "ts": "2026-09-09T09:14:00Z", "authorType": "user", "author": "quinn", "kind": "message", "content": "Can you pull the last three shipments to Poland?"}
@@ -46,7 +46,7 @@
 {"id": "m000046", "week": 2, "ts": "2026-09-09T12:14:00Z", "authorType": "agent", "author": "logistics", "kind": "message", "content": "The Nantes return arrived yesterday and is being inspected."}
 {"id": "m000047", "week": 2, "ts": "2026-09-10T14:14:00Z", "authorType": "user", "author": "quinn", "kind": "message", "content": "Change of plan on pallets. The EUR pallet does not work for the new carton, we move to 1200 x 1000 from today."}
 {"id": "m000048", "week": 2, "ts": "2026-09-10T14:14:00Z", "authorType": "agent", "author": "logistics", "kind": "message", "content": "Updated: Tessera 2 now ships on the 1200 x 1000 pallet, replacing the EUR 1200 x 800 decided last week."}
-{"id": "m000049", "week": 2, "ts": "2026-09-10T15:14:00Z", "authorType": "system", "author": "logistics", "kind": "tool_result", "content": "boxtal__queue_counts -> ready 6, to_prepare 3, stuck 0, returns 1"}
+{"id": "m000049", "week": 2, "ts": "2026-09-10T15:14:00Z", "authorType": "system", "author": "logistics", "kind": "tool_result", "content": "shipping__queue_counts -> ready 6, to_prepare 3, stuck 0, returns 1"}
 {"id": "m000050", "week": 2, "ts": "2026-09-11T09:14:00Z", "authorType": "user", "author": "quinn", "kind": "message", "content": "I promised Sonovox in Lyon that I would call them back on Friday 18 September about their backorder. Keep it on the list."}
 {"id": "m000051", "week": 2, "ts": "2026-09-11T09:14:00Z", "authorType": "agent", "author": "logistics", "kind": "message", "content": "On the list: call Sonovox in Lyon on Friday 18 September about their backorder. Still open."}
 {"id": "m000052", "week": 2, "ts": "2026-09-11T11:14:00Z", "authorType": "user", "author": "quinn", "kind": "message", "content": "Morning. Anything stuck in the ready list overnight?"}

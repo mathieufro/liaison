@@ -18,6 +18,7 @@
  * connection already provisioned earlier in the SAME `apps[]` list.
  */
 
+import { APP_RENAMES, type AppRename, currentAppId } from "@liaison/shared"
 import {
   type AppliedRecord,
   type DriftEntry,
@@ -108,6 +109,8 @@ export interface RunConfigApplyOptions {
   /** Drift backend; defaults to the real one, and to none when `seams` is
    *  injected (a driver test without a database). */
   drift?: DriftBackend | null
+  /** App-id renames to map old ids through; defaults to the production registry. */
+  renames?: readonly AppRename[]
 }
 
 export interface RunConfigApplyResult {
@@ -207,6 +210,31 @@ async function recordDrift(
   await backend.saveRecords(ctx, rows, appliedBy)
 }
 
+/**
+ * The config with every app it names by an id the app was renamed away from
+ * (`apps[].name`, `knowledge.sources[].app`) mapped to the app's id now, one
+ * notice per mapped entry. The caller's config is not changed.
+ */
+export function mapRenamedAppIds(
+  config: ProvisioningConfig,
+  renames: readonly AppRename[],
+  log: (msg: string) => void,
+): ProvisioningConfig {
+  const map = (path: string, id: string): string => {
+    const now = currentAppId(id, renames)
+    if (now !== id) log(`notice: ${path}: ${id} is now ${now}; applied as ${now} (update the file)`)
+    return now
+  }
+  const out = structuredClone(config)
+  out.apps?.forEach((a, i) => {
+    a.name = map(`apps[${i}].name`, a.name)
+  })
+  out.knowledge?.sources?.forEach((src, i) => {
+    src.app = map(`knowledge.sources[${i}].app`, src.app)
+  })
+  return out
+}
+
 export async function runConfigApply(opts: RunConfigApplyOptions): Promise<RunConfigApplyResult> {
   const registry = opts.registry ?? defaultRegistry
   const log = opts.log ?? ((msg: string) => process.stderr.write(`${msg}\n`))
@@ -226,8 +254,12 @@ export async function runConfigApply(opts: RunConfigApplyOptions): Promise<RunCo
 
   try {
     const useDrift = backend !== null || (opts.only?.length ?? 0) > 0
-    const prepared = useDrift ? await prepareDrift(ctx, opts, backend) : null
-    const config = prepared?.config ?? opts.config
+    const mapped = {
+      ...opts,
+      config: mapRenamedAppIds(opts.config, opts.renames ?? APP_RENAMES, log),
+    }
+    const prepared = useDrift ? await prepareDrift(ctx, mapped, backend) : null
+    const config = prepared?.config ?? mapped.config
     drift = prepared?.decisions.map((d) => d.entry) ?? []
     const conflicts = drift.filter((e) => e.action === "conflict")
     for (const c of conflicts) {

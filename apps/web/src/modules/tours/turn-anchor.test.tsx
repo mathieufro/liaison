@@ -43,7 +43,7 @@ function twoTurns() {
           { toolCallId: "a", toolName: "contacts__search", status: "completed" },
           {
             toolCallId: "a2",
-            toolName: "boxtal__create_shipment",
+            toolName: "shipping__create_shipment",
             status: "completed",
             result: { blocked: true, reason: "approval", approvalRequestId: "req-old" },
           },
@@ -56,7 +56,7 @@ function twoTurns() {
           { toolCallId: "b", toolName: "web_search", status: "running" },
           {
             toolCallId: "b2",
-            toolName: "boxtal__create_shipment",
+            toolName: "shipping__create_shipment",
             status: "completed",
             result: { blocked: true, reason: "approval", approvalRequestId: "req-new" },
           },

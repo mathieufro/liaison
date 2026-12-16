@@ -8,7 +8,9 @@ import {
   currentAppId,
   isRenamedAwayId,
   renamedFrom,
+  renameOf,
   validateRenames,
+  webhookAppId,
 } from "~/modules/apps/app-renames"
 
 const TOY: readonly AppRename[] = [
@@ -103,5 +105,16 @@ describe("current and former ids", () => {
     expect(currentAppId("rename-alpha")).toBe("rename-beta")
     AppRenamesTestAccess.reset()
     expect(currentAppId("rename-alpha")).toBe("rename-alpha")
+  })
+})
+
+describe("the shipping app's rename (production registry)", () => {
+  it("opens boxtal as shipping, keeps Boxtal's webhook path and old tool names for 60 days", () => {
+    expect(currentAppId("boxtal")).toBe("shipping")
+    expect(renamedFrom("shipping")).toBe("boxtal")
+    expect(isRenamedAwayId("boxtal")).toBe(true)
+    expect(webhookAppId("boxtal")).toBe("shipping")
+    expect(renameOf("boxtal")?.toolAliasDays).toBe(60)
+    expect(currentAppId("shipping")).toBe("shipping")
   })
 })

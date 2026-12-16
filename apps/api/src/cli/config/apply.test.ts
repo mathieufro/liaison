@@ -199,6 +199,87 @@ describe("runConfigApply driver", () => {
   })
 })
 
+describe("an app named by an id it was renamed away from", () => {
+  const renames = [
+    { from: "rename-alpha", to: "rename-beta", webhookAlias: true, toolAliasDays: 60 },
+  ]
+
+  test("is applied to the renamed app, with a notice naming the new id", async () => {
+    const seen: ProvisioningConfig[] = []
+    const registry: ProvisionerRegistry = {
+      apps: {
+        key: "apps",
+        async plan(_ctx, cfg) {
+          seen.push(cfg as ProvisioningConfig)
+          return { actions: [] }
+        },
+        async apply() {
+          return {}
+        },
+      },
+    }
+    const lines: string[] = []
+    const config: ProvisioningConfig = {
+      ...baseConfig,
+      apps: [
+        { name: "rename-alpha", enable: true },
+        { name: "tickets", enable: true },
+      ],
+      knowledge: { sources: [{ type: "folder", app: "rename-alpha", path: "/docs" }] },
+    }
+    const res = await runConfigApply({
+      config,
+      format: "json",
+      dryRun: true,
+      validateByok: false,
+      echoSupplied: false,
+      registry,
+      seams: fakeSeams(),
+      log: (m) => lines.push(m),
+      renames,
+    })
+    expect(res.exitCode).toBe(0)
+    expect(seen[0]?.apps?.map((a) => a.name)).toEqual(["rename-beta", "tickets"])
+    expect(seen[0]?.knowledge?.sources?.map((s) => s.app)).toEqual(["rename-beta"])
+    expect(lines.filter((l) => l.startsWith("notice:"))).toEqual([
+      "notice: apps[0].name: rename-alpha is now rename-beta; applied as rename-beta (update the file)",
+      "notice: knowledge.sources[0].app: rename-alpha is now rename-beta; applied as rename-beta (update the file)",
+    ])
+    // The caller's config is left as it was.
+    expect(config.apps?.[0]?.name).toBe("rename-alpha")
+  })
+
+  test("an id no app was renamed away from passes unchanged and says nothing", async () => {
+    const lines: string[] = []
+    const seen: ProvisioningConfig[] = []
+    const registry: ProvisionerRegistry = {
+      apps: {
+        key: "apps",
+        async plan(_ctx, cfg) {
+          seen.push(cfg as ProvisioningConfig)
+          return { actions: [] }
+        },
+        async apply() {
+          return {}
+        },
+      },
+    }
+    await runConfigApply({
+      config: { ...baseConfig, apps: [{ name: "rename-beta", enable: true }] },
+      format: "json",
+      dryRun: true,
+      validateByok: false,
+      echoSupplied: false,
+      registry,
+      seams: fakeSeams(),
+      log: (m) => lines.push(m),
+      renames,
+    })
+    expect(seen[0]?.apps?.map((a) => a.name)).toEqual(["rename-beta"])
+    expect(lines.filter((l) => l.startsWith("notice:"))).toEqual([])
+  })
+})
+
 describe("buildProvisionContext (correction #5 — lazy orgId)", () => {
   test("ctx.rls() reads the org-provisioner-set orgId, not the initial empty string", async () => {
     const captured: { orgId?: string } = {}

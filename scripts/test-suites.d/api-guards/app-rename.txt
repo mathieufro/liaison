@@ -1,0 +1,4 @@
+# The app-id rename guards: the old id is spelled only where a listed line keeps it, and a
+# renamed app's contract fixtures changed only where they name its id (RENAME_DIFF_BASE).
+src/modules/apps/app-rename-residue.guard.test.ts
+src/modules/apps/contract/rename-diff.guard.test.ts

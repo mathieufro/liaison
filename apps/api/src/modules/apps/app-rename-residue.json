@@ -1,0 +1,1823 @@
+{
+  "from": "boxtal",
+  "to": "shipping",
+  "globs": [
+    {
+      "glob": "apps/api/src/modules/apps/contract/fixtures/shipping/**",
+      "reason": "recorded-opaque"
+    },
+    {
+      "glob": "apps/api/src/modules/apps/contract/fixtures/invoicing/job__link-shipments.json",
+      "reason": "recorded-opaque"
+    },
+    {
+      "glob": "apps/api/src/modules/apps/contract/expected-failures.baseline.json",
+      "reason": "history-note"
+    },
+    {
+      "glob": "apps/api/src/modules/apps/contract/trivial-passes.baseline.json",
+      "reason": "history-note"
+    },
+    {
+      "glob": "apps/api/src/modules/apps/contract/run-wide-tx.baseline.json",
+      "reason": "history-note"
+    },
+    {
+      "glob": "apps/api/src/modules/apps/contract/atomic-egress.baseline.json",
+      "reason": "history-note"
+    },
+    {
+      "glob": "bundled-apps/shipping/src/backends/boxtal/**",
+      "reason": "backend-id"
+    },
+    {
+      "glob": "bundled-apps/shipping/src/lib/boxtal-*",
+      "reason": "backend-id"
+    },
+    {
+      "glob": "apps/api/test-support/harness/boxtal-mock-fetch.ts",
+      "reason": "backend-host"
+    },
+    {
+      "glob": "apps/api/src/modules/apps/app-rename-residue.json",
+      "reason": "alias-test"
+    }
+  ],
+  "lines": [
+    {
+      "file": "apps/api/src/apps/mail/app.manifest.json",
+      "text": "\"description\": \"Sender-email substring (case-insensitive). PREFER THIS to find email from a known sender/vendor/carrier (e.g. from='boxtal' for a Boxtal invoice) — reliable, not subject-guessing.\"",
+      "reason": "free-text-fixture"
+    },
+    {
+      "file": "apps/api/src/modules/apps/app-renames.test.ts",
+      "text": "expect(currentAppId(\"boxtal\")).toBe(\"shipping\")",
+      "reason": "alias-test"
+    },
+    {
+      "file": "apps/api/src/modules/apps/app-renames.test.ts",
+      "text": "expect(isRenamedAwayId(\"boxtal\")).toBe(true)",
+      "reason": "alias-test"
+    },
+    {
+      "file": "apps/api/src/modules/apps/app-renames.test.ts",
+      "text": "expect(renameOf(\"boxtal\")?.toolAliasDays).toBe(60)",
+      "reason": "alias-test"
+    },
+    {
+      "file": "apps/api/src/modules/apps/app-renames.test.ts",
+      "text": "expect(renamedFrom(\"shipping\")).toBe(\"boxtal\")",
+      "reason": "alias-test"
+    },
+    {
+      "file": "apps/api/src/modules/apps/app-renames.test.ts",
+      "text": "expect(webhookAppId(\"boxtal\")).toBe(\"shipping\")",
+      "reason": "alias-test"
+    },
+    {
+      "file": "apps/api/src/modules/apps/connections/service.test.ts",
+      "text": "allowedDomains: [\"api.boxtal.build\"],",
+      "reason": "backend-host"
+    },
+    {
+      "file": "apps/api/src/modules/apps/connections/service.test.ts",
+      "text": "await createCredentialConnection(tx, \"org-1\", \"user-1\", \"shipping\", \"boxtal\", baseInput)",
+      "reason": "connection-name"
+    },
+    {
+      "file": "apps/api/src/modules/apps/connections/service.test.ts",
+      "text": "boxtal: { webhookSecretConfigKey: \"boxtalWebhookSecret\" },",
+      "reason": "connection-name"
+    },
+    {
+      "file": "apps/api/src/modules/apps/connections/service.test.ts",
+      "text": "connectionConfigRegistry.set([\"org-1\", \"shipping\", \"boxtal\"], {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "apps/api/src/modules/apps/contract/record-shipping.recorder.test.ts",
+      "text": "\"boxtal\",",
+      "reason": "connection-name"
+    },
+    {
+      "file": "apps/api/src/modules/apps/contract/rename-diff.guard.test.ts",
+      "text": "const FROM = \"boxtal\"",
+      "reason": "alias-test"
+    },
+    {
+      "file": "apps/api/src/modules/apps/sandbox/bridge/egress.ts",
+      "text": "// hosts (e.g. Boxtal's `api.boxtal.build`) and would never reach the mock.",
+      "reason": "backend-host"
+    },
+    {
+      "file": "apps/api/src/modules/apps/sandbox/bridge/egress.ts",
+      "text": "import { maybeDemoBoxtalResponse } from \"~/modules/demo/boxtal/responder\"",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "apps/api/src/modules/apps/sandbox/bridge/files.ts",
+      "text": "import { maybeDemoBoxtalResponse } from \"~/modules/demo/boxtal/responder\"",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "apps/api/src/modules/apps/sandbox/bridge/import-from-url-demo.test.ts",
+      "text": "const HOST = \"api.boxtal.build\"",
+      "reason": "backend-host"
+    },
+    {
+      "file": "apps/api/src/modules/apps/sandbox/rpc-bridge-connections.test.ts",
+      "text": "allowedDomains: [\"api.boxtal.build\"],",
+      "reason": "backend-host"
+    },
+    {
+      "file": "apps/api/src/modules/apps/sandbox/rpc-bridge-connections.test.ts",
+      "text": "apiBaseUrl: \"https://api.boxtal.build\",",
+      "reason": "backend-host"
+    },
+    {
+      "file": "apps/api/src/modules/apps/sandbox/rpc-bridge-connections.test.ts",
+      "text": "boxtal: {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "apps/api/src/modules/apps/sandbox/rpc-bridge-connections.test.ts",
+      "text": "connectionConfigRegistry.set([\"o1\", \"shipping\", \"boxtal\"], {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "apps/api/src/modules/apps/sandbox/rpc-bridge-connections.test.ts",
+      "text": "connections: { boxtal: { type: \"credentials\", allowedDomains: [\"api.boxtal.build\"] } },",
+      "reason": "backend-host"
+    },
+    {
+      "file": "apps/api/src/modules/apps/sandbox/rpc-bridge-connections.test.ts",
+      "text": "const result = JSON.parse(await bridge.connections_getCredentials(\"boxtal\"))",
+      "reason": "connection-name"
+    },
+    {
+      "file": "apps/api/src/modules/apps/sandbox/rpc-bridge-connections.test.ts",
+      "text": "expect(await bridge.config_get(\"apiBaseUrl\")).toBe(\"https://api.boxtal.build\")",
+      "reason": "backend-host"
+    },
+    {
+      "file": "apps/api/src/modules/apps/setup-guides.test.ts",
+      "text": "{ path: \"bundled-apps/shipping/app.manifest.json\", connection: \"boxtal\" },",
+      "reason": "connection-name"
+    },
+    {
+      "file": "apps/api/src/modules/demo/boxtal/boxtal-demo.test.ts",
+      "text": "\"https://api.boxtal.build/shipping/v3.1/shipping-order\",",
+      "reason": "backend-host"
+    },
+    {
+      "file": "apps/api/src/modules/demo/boxtal/boxtal-demo.test.ts",
+      "text": "`https://api.boxtal.build/shipping/v3.1/shipping-order/${order.id}/shipping-document`,",
+      "reason": "backend-host"
+    },
+    {
+      "file": "apps/api/src/modules/demo/boxtal/boxtal-demo.test.ts",
+      "text": "const token = await ask(DEMO_ORG, \"https://api.boxtal.build/iam/account-app/token\", \"POST\")",
+      "reason": "backend-host"
+    },
+    {
+      "file": "apps/api/src/modules/demo/boxtal/boxtal-demo.test.ts",
+      "text": "expect(labelUrl.hostname).toBe(\"api.boxtal.build\")",
+      "reason": "backend-host"
+    },
+    {
+      "file": "apps/api/src/modules/demo/boxtal/boxtal-demo.test.ts",
+      "text": "expect(rows).toEqual([{ app: \"shipping\", name: \"boxtal\" }])",
+      "reason": "connection-name"
+    },
+    {
+      "file": "apps/api/src/modules/demo/boxtal/boxtal-demo.test.ts",
+      "text": "hit.startsWith(\"apps/api/src/modules/demo/boxtal/\") ||",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "apps/api/src/modules/demo/boxtal/responder.ts",
+      "text": "const fixture = fixtureConnectionOf(request.url, request.headers) === \"boxtal\"",
+      "reason": "connection-name"
+    },
+    {
+      "file": "apps/api/src/modules/demo/boxtal/responder.ts",
+      "text": "if (!marker) return fixture ? fixtureRefusal(\"boxtal\") : null",
+      "reason": "backend-id"
+    },
+    {
+      "file": "apps/api/src/modules/demo/boxtal/sentinel.ts",
+      "text": "\"api.boxtal.build\",",
+      "reason": "backend-host"
+    },
+    {
+      "file": "apps/api/src/modules/demo/boxtal/sentinel.ts",
+      "text": "\"api.boxtal.com\",",
+      "reason": "backend-host"
+    },
+    {
+      "file": "apps/api/src/modules/demo/boxtal/sentinel.ts",
+      "text": "export const DEMO_BOXTAL_CONNECTION = \"boxtal\"",
+      "reason": "connection-name"
+    },
+    {
+      "file": "apps/api/src/modules/demo/dhl/dhl-demo.test.ts",
+      "text": "expect(ready.ok && ready.value.map((b) => b.id)).toEqual([\"boxtal\", \"dhl_express\"])",
+      "reason": "backend-id"
+    },
+    {
+      "file": "apps/api/src/modules/demo/dhl/dhl-demo.test.ts",
+      "text": "import { demoBoxtalCredentials } from \"~/modules/demo/boxtal/connection\"",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "apps/api/src/modules/demo/dhl/responder.ts",
+      "text": "import { demoLabelPdf } from \"../boxtal/responder\"",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "apps/api/src/modules/demo/fixture-connections.test.ts",
+      "text": "\"api.boxtal.build\",",
+      "reason": "backend-host"
+    },
+    {
+      "file": "apps/api/src/modules/demo/fixture-connections.test.ts",
+      "text": ").toBe(\"boxtal\")",
+      "reason": "backend-id"
+    },
+    {
+      "file": "apps/api/src/modules/demo/fixture-connections.test.ts",
+      "text": "const BOXTAL_TOKEN = \"https://api.boxtal.build/iam/account-app/token\"",
+      "reason": "backend-host"
+    },
+    {
+      "file": "apps/api/src/modules/demo/fixture-connections.test.ts",
+      "text": "expect(fixtureConnectionOf(BOXTAL_TOKEN, { Authorization: SENTINEL_BASIC })).toBe(\"boxtal\")",
+      "reason": "connection-name"
+    },
+    {
+      "file": "apps/api/src/modules/demo/fixture-connections.test.ts",
+      "text": "import { DEMO_BOXTAL_SENTINEL_KEY } from \"~/modules/demo/boxtal/sentinel\"",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "apps/api/src/modules/demo/fixture-credential.ts",
+      "text": "export type FixtureProvider = \"shopify\" | \"boxtal\" | \"dhl\" | \"stripe\" | \"github\" | \"meta\"",
+      "reason": "backend-id"
+    },
+    {
+      "file": "apps/api/src/modules/demo/fixture-credential.ts",
+      "text": "if (basic?.includes(DEMO_BOXTAL_SENTINEL_KEY)) return \"boxtal\"",
+      "reason": "backend-id"
+    },
+    {
+      "file": "apps/api/src/modules/demo/fixture-credential.ts",
+      "text": "import { DEMO_BOXTAL_SENTINEL_KEY } from \"./boxtal/sentinel\"",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "apps/api/src/modules/demo/fixture-credential.ts",
+      "text": "return \"boxtal\"",
+      "reason": "backend-id"
+    },
+    {
+      "file": "apps/api/src/seed/tiers/demo/demo-apps.test.ts",
+      "text": "expect(demoCarrierConnections(shipping, false)).toEqual([\"boxtal\"])",
+      "reason": "connection-name"
+    },
+    {
+      "file": "apps/api/src/seed/tiers/demo/demo-apps.test.ts",
+      "text": "expect(demoCarrierConnections(shipping, true)).toEqual([\"boxtal\", \"dhl_express\"])",
+      "reason": "connection-name"
+    },
+    {
+      "file": "apps/api/src/seed/tiers/demo/demo-apps.ts",
+      "text": "export type DemoCarrierConnection = \"boxtal\" | \"dhl_express\"",
+      "reason": "connection-name"
+    },
+    {
+      "file": "apps/api/src/seed/tiers/demo/demo-apps.ts",
+      "text": "return demoMode ? [\"boxtal\", \"dhl_express\"] : [\"boxtal\"]",
+      "reason": "connection-name"
+    },
+    {
+      "file": "apps/api/src/seed/tiers/demo/seed-org.ts",
+      "text": "if (carriers.includes(\"boxtal\")) {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "apps/api/src/tests/db-import-allowlist/demo-dhl-connection.json",
+      "text": "\"modules/demo/dhl/connection.ts\": \"Installs a demo org's DHL Express connection: an org-owned connected_accounts row (the RLS role cannot insert one) holding only the sentinel key and secret, answered in-process by the demo responder; the same pattern as modules/demo/boxtal/connection.ts.\"",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "apps/api/src/tests/db-import-enforcement.test.ts",
+      "text": "\"modules/demo/boxtal/connection.ts\",",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "apps/api/src/tests/e2e/agent-instructions.scenario.test.ts",
+      "text": "const res = await api(url, \"/api/_test/boxtal/install-for-test\", {",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "apps/api/src/tests/e2e/longtail.scenario.test.ts",
+      "text": "// `/api/_test/boxtal/install-for-test` route (the same server-side install dance",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "apps/api/src/tests/e2e/longtail.scenario.test.ts",
+      "text": "const res = await api(url, \"/api/_test/boxtal/install-for-test\", {",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "apps/api/src/tests/integration/approved-intent-row-survives-kill.test.ts",
+      "text": "(h) => h === \"api.boxtal.build\" || h === \"test.envoimoinscher.com\",",
+      "reason": "backend-host"
+    },
+    {
+      "file": "apps/api/src/tests/integration/approved-intent-row-survives-kill.test.ts",
+      "text": "connectionName: \"boxtal\",",
+      "reason": "connection-name"
+    },
+    {
+      "file": "apps/api/src/tests/security/org-caps-bypass.test.ts",
+      "text": "\"modules/demo/boxtal/connection.ts#*\": \"demo org seeding\",",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "apps/api/test-support/harness/boxtal-install-routes.ts",
+      "text": "createCredentialConnection(tx as any, body.orgId, installedBy, \"shipping\", \"boxtal\", {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "apps/api/test-support/harness/boxtal-install-routes.ts",
+      "text": "grantedConnections: [\"boxtal\"],",
+      "reason": "connection-name"
+    },
+    {
+      "file": "apps/api/test-support/harness/boxtal-mock-fetch.test.ts",
+      "text": "`https://api.boxtal.build/shipping/v3.1/shipping-order/${orderId}/tracking`,",
+      "reason": "backend-host"
+    },
+    {
+      "file": "apps/api/test-support/harness/boxtal-mock-fetch.test.ts",
+      "text": "`https://api.boxtal.build/shipping/v3.1/subscription/${content.id}/webhook-secret`,",
+      "reason": "backend-host"
+    },
+    {
+      "file": "apps/api/test-support/harness/boxtal-mock-fetch.test.ts",
+      "text": "const created = await mockFetch(\"https://api.boxtal.build/shipping/v3.1/subscription\", {",
+      "reason": "backend-host"
+    },
+    {
+      "file": "apps/api/test-support/harness/dhl-install-routes.ts",
+      "text": "// is installed by the Boxtal install route (`/api/_test/boxtal/install-for-test`); these routes",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "apps/native/android/src/test/kotlin/sh/liaison/mobile/apphost/AppStoreModelTest.kt",
+      "text": "// P8 walk: the store listed \"agreements\", \"boxtal\", \"shopify\" where the web reads the name.",
+      "reason": "history-note"
+    },
+    {
+      "file": "apps/native/core/src/commonMain/kotlin/sh/liaison/core/routing/AppRenames.kt",
+      "text": "\"boxtal\" to \"shipping\",",
+      "reason": "alias-test"
+    },
+    {
+      "file": "apps/native/core/src/commonTest/kotlin/sh/liaison/core/routing/ContactsSignRouterTest.kt",
+      "text": "val renamed = opened(\"https://acme.liaison.sh/detail/boxtal/shipment/o-1%3As-2\").destination",
+      "reason": "alias-test"
+    },
+    {
+      "file": "apps/web/src/tests/e2e/shipping/_boxtal-fixtures.ts",
+      "text": "// the `/api/_test/boxtal/mock/*` control routes (helpers/mock-boxtal.ts).",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "apps/web/src/tests/e2e/shipping/combined-offers.scenario.test.ts",
+      "text": "\"boxtal:DPDI-InternationalClassic\",",
+      "reason": "backend-id"
+    },
+    {
+      "file": "apps/web/src/tests/e2e/shipping/combined-offers.scenario.test.ts",
+      "text": "\"boxtal:FEDX-InternationalPriority\",",
+      "reason": "backend-id"
+    },
+    {
+      "file": "apps/web/src/tests/e2e/shipping/combined-offers.scenario.test.ts",
+      "text": "\"boxtal:UPSE-ExpressSaver\",",
+      "reason": "backend-id"
+    },
+    {
+      "file": "apps/web/src/tests/e2e/shipping/combined-offers.scenario.test.ts",
+      "text": "(r) => !r.quote.offers.some((o) => `${o.backend ?? \"boxtal\"}:${o.offer_code}` === BOXTAL_DHL),",
+      "reason": "backend-id"
+    },
+    {
+      "file": "apps/web/src/tests/e2e/shipping/combined-offers.scenario.test.ts",
+      "text": "const BOXTAL_DHL = \"boxtal:DHLE-ExpressWorldwide\"",
+      "reason": "backend-id"
+    },
+    {
+      "file": "apps/web/src/tests/e2e/shipping/combined-offers.scenario.test.ts",
+      "text": "r.quote.offers.every((o) => (o.backend ?? \"boxtal\") === \"boxtal\"),",
+      "reason": "backend-id"
+    },
+    {
+      "file": "apps/web/src/tests/e2e/shipping/combined-offers.scenario.test.ts",
+      "text": "r.quote.offers.some((o) => `${o.backend ?? \"boxtal\"}:${o.offer_code}` === BOXTAL_DHL),",
+      "reason": "backend-id"
+    },
+    {
+      "file": "apps/web/src/tests/e2e/shipping/dhl-create.scenario.test.ts",
+      "text": "await api(s, \"/api/_test/boxtal/disconnect-for-test\", {",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "apps/web/src/tests/e2e/shipping/helpers/dispatch-boxtal-webhook.ts",
+      "text": "// webhook router at `${serverUrl}/webhooks/<orgId>/boxtal/<endpoint>` (no",
+      "reason": "webhook-callback"
+    },
+    {
+      "file": "apps/web/src/tests/e2e/shipping/helpers/install-boxtal-app.ts",
+      "text": "// Thin HTTP client around `POST /api/_test/boxtal/install-for-test`. The",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "apps/web/src/tests/e2e/shipping/helpers/install-boxtal-app.ts",
+      "text": "const resp = await api(opts.serverUrl, \"/api/_test/boxtal/install-for-test\", {",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "apps/web/src/tests/e2e/shipping/helpers/mock-boxtal.ts",
+      "text": "// so the Playwright worker drives it over HTTP via the `/api/_test/boxtal/mock`",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "apps/web/src/tests/e2e/shipping/helpers/mock-boxtal.ts",
+      "text": "const resp = await api(serverUrl, \"/api/_test/boxtal/mock/mode\", {",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "apps/web/src/tests/e2e/shipping/helpers/mock-boxtal.ts",
+      "text": "const resp = await api(serverUrl, \"/api/_test/boxtal/mock/requests\", { method: \"GET\", token })",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "apps/web/src/tests/e2e/shipping/helpers/mock-boxtal.ts",
+      "text": "const resp = await api(serverUrl, \"/api/_test/boxtal/mock/reset\", { method: \"POST\", token })",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "apps/web/src/tests/e2e/shipping/live.scenario.test.ts",
+      "text": "// (api.boxtal.build / test.envoimoinscher.com) through the SAME app handlers +",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/README.md",
+      "text": "**Connection:** one `credentials` connection named `boxtal`. Boxtal spans **two",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/README.md",
+      "text": "<https://developer.boxtal.com/>. The four Boxtal hosts above are the connection's",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/README.md",
+      "text": "| `environment` | `sandbox` (→ `test.envoimoinscher.com` / `api.boxtal.build`) or `production` (→ `www.envoimoinscher.com` / `api.boxtal.com`). |",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/app.manifest.json",
+      "text": "\"api.boxtal.build\",",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/app.manifest.json",
+      "text": "\"api.boxtal.com\"",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/app.manifest.json",
+      "text": "\"boxtal\"",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/app.manifest.json",
+      "text": "\"boxtal\": {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/app.manifest.json",
+      "text": "\"connection\": [\"boxtal\", \"dhl_express\"]",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/app.manifest.json",
+      "text": "\"docsUrl\": \"https://developer.boxtal.com/\"",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/app.manifest.json",
+      "text": "\"document.boxtal.build\"",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/app.manifest.json",
+      "text": "\"document.boxtal.com\",",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/app.manifest.json",
+      "text": "\"enum\": [\"boxtal\", \"dhl_express\"]",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/app.manifest.json",
+      "text": "\"enum\": [\"boxtal\", \"dhl_express\"],",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/app.manifest.json",
+      "text": "\"items\": { \"type\": \"string\", \"enum\": [\"boxtal\", \"dhl_express\"] },",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/app.manifest.json",
+      "text": "\"runsFor\": {\"connection\": \"boxtal\"},",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/app.manifest.json",
+      "text": "\"runsFor\": {\"connection\": [\"boxtal\", \"dhl_express\"]},",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/app.manifest.json",
+      "text": "\"text\": \"Set **environment** to `sandbox` (test.envoimoinscher.com / api.boxtal.build) for testing, or `production` for live shipping.\",",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/app.manifest.json",
+      "text": "\"url\": \"https://developer.boxtal.com/\"",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/app.manifest.json",
+      "text": "\"url\": \"https://www.boxtal.com\"",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/src/address-differs.test.ts",
+      "text": "boxtal: {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/address-fix.test.ts",
+      "text": "boxtal: {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/agent-surface-neutral.test.ts",
+      "text": "boxtal: {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/backends-boundary.test.ts",
+      "text": "// The carrier boundary: only the Boxtal backend (`src/backends/boxtal/**`) and the Boxtal",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/backends-boundary.test.ts",
+      "text": "return path.startsWith(\"src/backends/boxtal/\") || ALLOWED_FILES.has(path)",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/backends-boundary.test.ts",
+      "text": "{ path: \"src/backends/boxtal/errors.ts\", source: src },",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/create-decisions.test.ts",
+      "text": "BackendsTestAccess.set([fakeBackend(\"boxtal\", [new FakeRefusal(\"address\")])])",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/create-decisions.test.ts",
+      "text": "BackendsTestAccess.set([fakeBackend(\"boxtal\", [new FakeRefusal(\"uncertain\")])])",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/create-decisions.test.ts",
+      "text": "BackendsTestAccess.set([fakeBackend(\"boxtal\", [new FakeRefusal(kind)])])",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/create-decisions.test.ts",
+      "text": "fakeBackend(\"boxtal\", [], [], {",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/create-decisions.test.ts",
+      "text": "fakeBackend(\"boxtal\", [new FakeRefusal(\"validation\"), OUTCOME], creates),",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/create-test-kit.ts",
+      "text": "boxtal: {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/create-test-kit.ts",
+      "text": "quote: async () => [id === \"boxtal\" ? OFFER : { ...OFFER, backend: id }],",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/dhl-boundary.test.ts",
+      "text": "\"src/backends/dhl/b.ts: imports src/backends/boxtal/index\",",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/dhl-boundary.test.ts",
+      "text": "{ path: \"src/backends/dhl/b.ts\", source: 'import { b } from \"../boxtal/index\"' },",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/dhl-create-flow.test.ts",
+      "text": "BackendsTestAccess.set([fakeBackend(\"boxtal\", [{ ...OUTCOME }])])",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/dhl-create-flow.test.ts",
+      "text": "const boxtal: CarrierBackend = fakeBackend(\"boxtal\", [], [], {",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/dhl-create-flow.test.ts",
+      "text": "probed.push(\"boxtal:findByExternalRef\")",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/dhl-create-flow.test.ts",
+      "text": "probed.push(\"boxtal:getShipment\")",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/dhl-customs-flow.test.ts",
+      "text": "import { boxtalBackend } from \"./boxtal/index\"",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/dhl-poll-flow.test.ts",
+      "text": "boxtal: {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/dhl-poll-flow.test.ts",
+      "text": "import { boxtalBackend } from \"./boxtal/index\"",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/dhl-preflight-flow.test.ts",
+      "text": "fakeBackend(\"boxtal\", [{ ...OUTCOME }]),",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/dhl-preflight-flow.test.ts",
+      "text": "pinnedParams: { backend: \"boxtal\" },",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/dhl-row-routing.test.ts",
+      "text": "boxtal: {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/dhl-row-routing.test.ts",
+      "text": "import { boxtalBackend } from \"./boxtal/index\"",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/dhl/quota-meter.test.ts",
+      "text": "{ id: \"q1\", backend: \"boxtal\", day: \"2026-12-16\", calls_rates: 999, calls_other: 999 },",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/dhl/settings.ts",
+      "text": "const KNOWN_BACKENDS = new Set([\"boxtal\", \"dhl_express\"])",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/family-routing.test.ts",
+      "text": "BackendsTestAccess.set([fakeBackend(\"boxtal\", [], [])])",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/family-routing.test.ts",
+      "text": "fakeBackend(\"boxtal\", [], [], { carrierFamilyOf: () => \"boxtal-family\" }),",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/index.ts",
+      "text": "if (backend.id === \"boxtal\") boxtalError = r.error",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/index.ts",
+      "text": "import { boxtalBackend } from \"./boxtal/index\"",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/jobs-routing.test.ts",
+      "text": "BackendsTestAccess.set([jobBackend(\"boxtal\", [], \"auth\")])",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/jobs-routing.test.ts",
+      "text": "BackendsTestAccess.set([jobBackend(\"boxtal\", seen, \"not_found\")])",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/jobs-routing.test.ts",
+      "text": "jobBackend(\"boxtal\", boxtalSeen),",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/quote-fanout.test.ts",
+      "text": "\"boxtal\",",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/quote-fanout.test.ts",
+      "text": "BackendsTestAccess.set([fakeBackend(\"boxtal\", [offer(\"UPSE-Standard\", \"UPS\", \"UPSE\", 10)])])",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/quote-fanout.test.ts",
+      "text": "[\"UPSE-Standard\", \"boxtal\", \"via Boxtal\"],",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/quote-fanout.test.ts",
+      "text": "await ctx.db.insert(\"app_config\", { key: \"backends_enabled\", value: [\"boxtal\"] })",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/quote-fanout.test.ts",
+      "text": "fakeBackend(\"boxtal\", [offer(\"UPSE-Standard\", \"UPS\", \"UPSE\", 10)]),",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/quote-fanout.test.ts",
+      "text": "fakeBackend(\"boxtal\", [offer(\"UPSE-Standard\", \"UPS\", \"UPSE\", 10)], boxtalCalls),",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/quote-fanout.test.ts",
+      "text": "fakeBackend(\"boxtal\", new FakeCarrierFailure(\"first refusal\")),",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/quote-fanout.test.ts",
+      "text": "fakeBackend(\"boxtal\", new FakeCarrierFailure(\"route refused\")),",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/quote-fanout.test.ts",
+      "text": "{ backend: \"boxtal\", code: \"boxtal_refused\", message: \"first refusal\" },",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/quote-fanout.test.ts",
+      "text": "{ backend: \"boxtal\", code: \"boxtal_refused\", message: \"route refused\" },",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/reads-routing.test.ts",
+      "text": "BackendsTestAccess.set([readBackend(\"boxtal\", [], \"auth\")])",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/reads-routing.test.ts",
+      "text": "BackendsTestAccess.set([readBackend(\"boxtal\", [], \"not_found\")])",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/reads-routing.test.ts",
+      "text": "BackendsTestAccess.set([readBackend(\"boxtal\", [], \"not_ready\")])",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/reads-routing.test.ts",
+      "text": "BackendsTestAccess.set([readBackend(\"boxtal\", boxtalSeen), readBackend(\"dhl_express\", [])])",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/reads-routing.test.ts",
+      "text": "BackendsTestAccess.set([readBackend(\"boxtal\", boxtalSeen), readBackend(\"dhl_express\", dhlSeen)])",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/registry.test.ts",
+      "text": "...backendById(\"boxtal\"),",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/registry.test.ts",
+      "text": "BackendsTestAccess.set([fake(\"dhl_express\", true), fake(\"boxtal\", false)])",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/registry.test.ts",
+      "text": "boxtal: {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/registry.test.ts",
+      "text": "const fake = (id: \"boxtal\" | \"dhl_express\", ready: boolean): CarrierBackend => ({",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/registry.test.ts",
+      "text": "expect(await ids(true, false)).toEqual([\"boxtal\"])",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/registry.test.ts",
+      "text": "expect(await ids(true, true)).toEqual([\"boxtal\", \"dhl_express\"])",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/registry.test.ts",
+      "text": "expect(backendIdOfOffer({ offer_code: \"UPSE-Standard\" })).toBe(\"boxtal\")",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/registry.test.ts",
+      "text": "expect(backendIdOfRow({ carrier_backend: null })).toBe(\"boxtal\")",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/registry.test.ts",
+      "text": "expect(backendIdOfRow({})).toBe(\"boxtal\")",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/registry.test.ts",
+      "text": "expect(backendOf({ carrier_backend: null })).toEqual({ ok: true, value: backendById(\"boxtal\") })",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/registry.test.ts",
+      "text": "expect(r.ok && r.value.id).toBe(\"boxtal\")",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/registry.test.ts",
+      "text": "expect(r.ok && r.value.map((b) => b.id)).toEqual([\"boxtal\"])",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/rows.ts",
+      "text": "return nonEmpty(offer.backend) ?? \"boxtal\"",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/rows.ts",
+      "text": "return nonEmpty(row.carrier_backend) ?? \"boxtal\"",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/seam-additions.test.ts",
+      "text": "boxtal: {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/seam-additions.test.ts",
+      "text": "import { createBoxtalBackend } from \"./boxtal/index\"",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "bundled-apps/shipping/src/backends/types.ts",
+      "text": "export type BackendId = \"boxtal\" | \"dhl_express\"",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/boxtal-call-sequence.guard.test.ts",
+      "text": "'connections_getSettings [\"boxtal\"]',",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/boxtal-call-sequence.guard.test.ts",
+      "text": "for (const backend of [undefined, \"boxtal\"]) {",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/boxtal-call-sequence.guard.test.ts",
+      "text": "name === \"boxtal\" ? { values: { environment: \"sandbox\" }, missing: [] } : null,",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/carrier-policy.test.ts",
+      "text": "await settingsDhlSet(ctx, { backends_enabled: [\"boxtal\"] })",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/connection.test.ts",
+      "text": "boxtal: {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/connection.test.ts",
+      "text": "connectionName: \"boxtal\",",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/connection.test.ts",
+      "text": "expect(body.callbackUrl.startsWith(\"https://kernel.example.com/webhooks/org-1/boxtal/\")).toBe(",
+      "reason": "webhook-callback"
+    },
+    {
+      "file": "bundled-apps/shipping/src/connection.ts",
+      "text": "// The Boxtal bodies live in the Boxtal backend (`backends/boxtal/webhooks.ts`); this module keeps",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "bundled-apps/shipping/src/connection.ts",
+      "text": "import { boxtalBackend } from \"./backends/boxtal/index\"",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "bundled-apps/shipping/src/connection.ts",
+      "text": "return typeof name === \"string\" && name !== \"\" ? name : \"boxtal\"",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/fulfillment.test.ts",
+      "text": "boxtal: {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/handlers.ts",
+      "text": "export { boxtalWebhookVerifier } from \"./backends/boxtal/webhooks\"",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "bundled-apps/shipping/src/import-dhl.test.ts",
+      "text": "boxtal: {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/import-dhl.test.ts",
+      "text": "carrier_backend: \"boxtal\",",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/import.test.ts",
+      "text": "boxtal: {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/import.ts",
+      "text": "backend?: \"boxtal\" | \"dhl_express\"",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/import.ts",
+      "text": "const backend = backendById(\"boxtal\")",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/import.ts",
+      "text": "const other = elsewhere.find((r) => (r.carrier_backend ?? \"boxtal\") !== \"dhl_express\")",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/label-missing.test.ts",
+      "text": "? [{ url: \"https://document.boxtal.com/l.pdf\", type: \"LABEL\", format: \"PDF\" }]",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/src/label-missing.test.ts",
+      "text": "boxtal: {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/label-tracking.test.ts",
+      "text": "await sourceTrackingFromLabel(ctx, fedex, { labelUrl: \"https://document.boxtal.com/l.pdf\" }),",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/src/label-tracking.test.ts",
+      "text": "await sourceTrackingFromLabel(ctx, row, { labelUrl: \"https://document.boxtal.com/l.pdf\" }),",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/src/label-tracking.test.ts",
+      "text": "labelUrl: \"https://document.boxtal.com/l.pdf\",",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/src/lib/get-client.test.ts",
+      "text": "/** RECORD shape: `ctx.connections.boxtal.getSettings(id?)` (SDK type / mock). */",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/lib/get-client.test.ts",
+      "text": "boxtal: {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/lib/get-client.test.ts",
+      "text": "connection: \"boxtal\",",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/lib/get-client.test.ts",
+      "text": "url: \"https://api.boxtal.build/iam/account-app/token\",",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/src/lib/get-client.ts",
+      "text": "//   - RECORD `{ boxtal: { getSettings(id?) } }` — the SDK type / unit-test mock.",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/lib/get-client.ts",
+      "text": "const CONNECTION = \"boxtal\"",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/link-store.test.ts",
+      "text": "\"https://document.boxtal.com/shipping-label/2609141542FEDX1CS3FR_bordereau_1.pdf?Expires=1791987747&Signature=abc\",",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/src/link-store.test.ts",
+      "text": "expect(shipmentRefFromLabelUrl(\"https://document.boxtal.com/other/file.pdf\")).toBeNull()",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/src/link-store.test.ts",
+      "text": "url: \"https://document.boxtal.com/shipping-label/2609141542FEDX1CS3FR_bordereau_1.pdf?x=1\",",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/src/link-store.ts",
+      "text": "const nonBoxtal = !!input.carrier_backend && input.carrier_backend !== \"boxtal\"",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/link-store.ts",
+      "text": "import { shipmentRefFromLabelUrl } from \"./backends/boxtal/refs\"",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "bundled-apps/shipping/src/manifest-id.test.ts",
+      "text": "// emits. The connection named `boxtal` (the Boxtal seller) keeps its name; only the app id moved.",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/manifest-id.test.ts",
+      "text": "expect(names).toContain(\"boxtal\")",
+      "reason": "alias-test"
+    },
+    {
+      "file": "bundled-apps/shipping/src/manifest-id.test.ts",
+      "text": "s.includes(\"/boxtal/\") ||",
+      "reason": "alias-test"
+    },
+    {
+      "file": "bundled-apps/shipping/src/manifest-id.test.ts",
+      "text": "s.includes(\"app='boxtal'\") ||",
+      "reason": "alias-test"
+    },
+    {
+      "file": "bundled-apps/shipping/src/manifest-id.test.ts",
+      "text": "s.includes(\"app_boxtal\") ||",
+      "reason": "alias-test"
+    },
+    {
+      "file": "bundled-apps/shipping/src/manifest-id.test.ts",
+      "text": "s.includes(\"boxtal__\") ||",
+      "reason": "alias-test"
+    },
+    {
+      "file": "bundled-apps/shipping/src/manifest-id.test.ts",
+      "text": "s.includes(\"kernel.appSettings.boxtal.\"),",
+      "reason": "alias-test"
+    },
+    {
+      "file": "bundled-apps/shipping/src/manifest-id.test.ts",
+      "text": "s.includes('app=\"boxtal\"') ||",
+      "reason": "alias-test"
+    },
+    {
+      "file": "bundled-apps/shipping/src/manifest-id.test.ts",
+      "text": "s.startsWith(\"boxtal:\") ||",
+      "reason": "alias-test"
+    },
+    {
+      "file": "bundled-apps/shipping/src/manifest.test.ts",
+      "text": "// 0.23.20 (main): the sandbox's label documents (document.boxtal.build) may be imported, like production's.",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/src/manifest.test.ts",
+      "text": "// The sandbox serves its label PDFs from document.boxtal.build: without it every sandbox",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/src/manifest.test.ts",
+      "text": "expect.arrayContaining([\"document.boxtal.com\", \"document.boxtal.build\"]),",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/src/manifest.test.ts",
+      "text": "hosts: [\"api.boxtal.build\", \"api.boxtal.com\"],",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/combine.test.ts",
+      "text": "[\"FEDX-Priority\", 40, \"boxtal\", \"via Boxtal\"],",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/combine.test.ts",
+      "text": "[\"UPSE-Standard\", 25, \"boxtal\", \"via Boxtal\"],",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/combine.test.ts",
+      "text": "[{ backend: \"boxtal\", seller: \"Boxtal\", error: { code: \"cotation_invalid\", message: \"no\" } }],",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/combine.test.ts",
+      "text": "backend: \"boxtal\",",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/combine.test.ts",
+      "text": "expect(res.backend_errors.map((e) => e.backend)).toEqual([\"boxtal\", \"dhl_express\"])",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/combine.ts",
+      "text": "if (answer.backend !== \"boxtal\") return false",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/combine.ts",
+      "text": "import { boxtalCarrierFamilyOf } from \"../backends/boxtal/family\"",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/combine.ts",
+      "text": "offer.seller_label ?? (answer.backend === \"boxtal\" ? BOXTAL_SELLER_LABEL : answer.seller),",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/offer-key-fixes.test.ts",
+      "text": "BackendsTestAccess.set([fakeBackend(\"boxtal\", [OUTCOME])])",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/offer-key-fixes.test.ts",
+      "text": "backend: \"boxtal\",",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/offer-key-fixes.test.ts",
+      "text": "fakeBackend(\"boxtal\", [OUTCOME]),",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/offer-key-fixes.test.ts",
+      "text": "fakeBackend(\"boxtal\", [OUTCOME], [], {",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/offer-key-fixes.test.ts",
+      "text": "fakeBackend(\"boxtal\", [OUTCOME], creates, { quote: async () => [OFFER, { ...OFFER }] }),",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/offer-key-fixes.test.ts",
+      "text": "fakeBackend(\"boxtal\", [OUTCOME], creates.boxtal),",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/offer-key-fixes.test.ts",
+      "text": "pinnedParams: { backend: \"boxtal\" },",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/offer-key-fixes.test.ts",
+      "text": "{ backend: \"boxtal\", code: \"carrier_unavailable\" },",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/offer-key.test.ts",
+      "text": "const { ctx } = await cachedAndSelected(\"boxtal\")",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/offer-key.test.ts",
+      "text": "fakeBackend(\"boxtal\", [OUTCOME], f.boxtalCreates),",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/offer-key.test.ts",
+      "text": "fakeBackend(\"boxtal\", [OUTCOME], f.boxtalCreates, counted(f.boxtalQuotes, \"boxtal\")),",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/offer-key.test.ts",
+      "text": "function counted(quotes: QuoteRequest[], id: \"boxtal\" | \"dhl_express\"): Partial<CarrierBackend> {",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/offer-key.test.ts",
+      "text": "id === \"boxtal\" ? OFFER : { ...OFFER, backend: id, seller_label: \"DHL Express direct\" },",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/prep-unready.test.ts",
+      "text": "db.__seed(\"app_config\", [{ id: \"cfg-be\", key: \"backends_enabled\", value: [\"boxtal\"] }])",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/prep-unready.test.ts",
+      "text": "expect(await PrepTestAccess.unreadyBackendsOf(ctx, [row(\"boxtal\", \"dhl_express\")])).toEqual([",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/prep-unready.test.ts",
+      "text": "expect(await PrepTestAccess.unreadyBackendsOf(ctx, [row(\"boxtal\", \"dhl_express\")])).toEqual([])",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/prep-unready.test.ts",
+      "text": "fakeBackend(\"boxtal\", [OUTCOME]),",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/prep-unready.test.ts",
+      "text": "fakeBackend(\"boxtal\", [OUTCOME], [], {",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/quote-combined.test.ts",
+      "text": ").toEqual([[{ backend: \"boxtal\", family: \"dhl\" }]])",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/quote-combined.test.ts",
+      "text": "[\"UPSE-Standard\", \"boxtal\", \"via Boxtal\"],",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/quote-combined.test.ts",
+      "text": "await ctx.db.insert(\"app_config\", { key: \"backends_enabled\", value: [\"boxtal\"] })",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/quote-combined.test.ts",
+      "text": "const res = await quote(ctx, { draft_id: \"doc-1\" }, { only_backend: \"boxtal\" })",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/quote-combined.test.ts",
+      "text": "expect(res.rows[0]?.selected).toMatchObject({ offer_code: \"UPSE-Standard\", backend: \"boxtal\" })",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/quote-combined.test.ts",
+      "text": "fake(\"boxtal\", () => BOXTAL_OFFERS, boxtalCalls),",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/quote-combined.test.ts",
+      "text": "sellerLabel: id === \"boxtal\" ? \"Boxtal\" : \"DHL Express\",",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/quote-combined.test.ts",
+      "text": "value: [{ backend: \"boxtal\", family: \"dhl\" }],",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/offers/terms.test.ts",
+      "text": "const withSeller = await card(ctx, { ...CREATE_INPUT, backend: \"boxtal\" })",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/partial.test.ts",
+      "text": "boxtal: {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/prep-cache-mode.test.ts",
+      "text": "boxtal: {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/prep-e2e.test.ts",
+      "text": "boxtal: {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/prep-selection.test.ts",
+      "text": "expect(pickSelectedOffer([DHL, BOXTAL], \"P\", false, \"boxtal\")).toBe(BOXTAL)",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/prep-selection.test.ts",
+      "text": "fakeBackend(\"boxtal\", [OUTCOME]),",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/prep-selection.test.ts",
+      "text": "{ offer_code: \"CHRP-Chrono18\", backend: \"boxtal\", seller_label: \"via Boxtal\" },",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/prep-selection.ts",
+      "text": "return !backend || (offer.backend ?? \"boxtal\") === backend",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/prep.test.ts",
+      "text": "boxtal: {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/prep.test.ts",
+      "text": "fakeBackend(\"boxtal\", [], [], {",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/prep.ts",
+      "text": "const sellers = offers.map((o) => o.backend ?? \"boxtal\").join(\", \")",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/print-pack.test.ts",
+      "text": "\"https://document.boxtal.com/shipping-label/REF_bordereau_1.pdf\",",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/src/print-pack.test.ts",
+      "text": "\"https://document.boxtal.com/shipping-label/REF_bordereau_2.pdf\",",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/src/print-pack.test.ts",
+      "text": "boxtal: {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/print-pack.test.ts",
+      "text": "url: \"https://document.boxtal.com/shipping-label/REF_bordereau_1.pdf\",",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/src/print-pack.test.ts",
+      "text": "url: \"https://document.boxtal.com/shipping-label/REF_bordereau_2.pdf\",",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/src/print-pack.test.ts",
+      "text": "{ url: \"https://document.boxtal.com/label.pdf\", type: \"LABEL\", format: \"PDF_A4\" },",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/src/print-pack.ts",
+      "text": "if (row.carrier_backend && row.carrier_backend !== \"boxtal\") {",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/probe-webhook-upstream.test.ts",
+      "text": "boxtal: {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/probe-webhook-upstream.test.ts",
+      "text": "throw new Error('No connected account for connection \"boxtal\"')",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/probe-webhook-upstream.test.ts",
+      "text": "{ id: \"ca1\", ownerType: \"org\", ownerId: null, identifier: \"boxtal\", displayName: null },",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/probe-webhook-upstream.ts",
+      "text": "// `backends/boxtal/webhooks.ts`); this job picks the shipments to ask about and",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "bundled-apps/shipping/src/probe-webhook-upstream.ts",
+      "text": "import { eventInstantMs, newestStatusChangeMs } from \"./backends/boxtal/webhooks\"",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "bundled-apps/shipping/src/queues.ts",
+      "text": "...(r.carrier_backend && r.carrier_backend !== \"boxtal\"",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/queues.ts",
+      "text": "r.carrier_backend && r.carrier_backend !== \"boxtal\"",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/quote-batch.test.ts",
+      "text": "boxtal: {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/reads-dhl-view.test.ts",
+      "text": "import { boxtalBackend } from \"./backends/boxtal/index\"",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "bundled-apps/shipping/src/reads.test.ts",
+      "text": "boxtal: {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/reads.ts",
+      "text": "...(backend.id !== \"boxtal\" && row",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/reads.ts",
+      "text": "...(backend.id !== \"boxtal\" ? { carrier_backend: backend.id } : {}),",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/reads.ts",
+      "text": "backend.id !== \"boxtal\" &&",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/reads.ts",
+      "text": "if (!input.backend || input.backend === \"boxtal\") return draft",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/reads.ts",
+      "text": "if (row && backend.value.id !== \"boxtal\") await applyTrackingToRow(ctx, row, evt)",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/reads.ts",
+      "text": "import { isBoxtalNotReady } from \"./backends/boxtal/errors\"",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "bundled-apps/shipping/src/reads.ts",
+      "text": "} else if (backend.id !== \"boxtal\" && row && c?.kind === \"quota\") {",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/reconcile-tracking.test.ts",
+      "text": "boxtal: {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/reconcile-tracking.ts",
+      "text": "const nonBoxtal = backendIdOfRow(row) !== \"boxtal\"",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/reconcile-tracking.ts",
+      "text": "export type { OrphanProbeClient } from \"./backends/boxtal/orphan-probe\"",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "bundled-apps/shipping/src/reconcile-tracking.ts",
+      "text": "if (backend.id !== \"boxtal\") {",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/reconcile-tracking.ts",
+      "text": "if (backendId && backendId !== \"boxtal\") {",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/reconcile-tracking.ts",
+      "text": "import { boxtalOrderProbe, type SettleClient } from \"./backends/boxtal/orphan-probe\"",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "bundled-apps/shipping/src/reconcile-tracking.ts",
+      "text": "import { createBoxtalBackend } from \"./backends/boxtal/index\"",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "bundled-apps/shipping/src/search.ts",
+      "text": "...(typeof r.carrier_backend === \"string\" && r.carrier_backend !== \"boxtal\"",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/settings.ts",
+      "text": "*  \"boxtal\", family: \"dhl\"}` re-enables Boxtal's resold DHL while DHL Express direct is ready). */",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/settings.ts",
+      "text": "const BOXTAL_DHL: CarrierAllowlistEntry = { backend: \"boxtal\", family: \"dhl\" }",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/shipment.test.ts",
+      "text": "boxtal: {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/shipment.test.ts",
+      "text": "content: [{ type: \"LABEL\", format: \"PDF\", url: \"https://document.boxtal.com/label.pdf\" }],",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/src/shipment.test.ts",
+      "text": "url: \"https://api.boxtal.com/signed/label-ord-1.pdf\",",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/src/shipment.test.ts",
+      "text": "url: \"https://document.boxtal.com/shipping-label/REF_bordereau_1.pdf\",",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/src/shipment.test.ts",
+      "text": "url: \"https://document.boxtal.com/shipping-label/REF_bordereau_2.pdf\",",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/src/shipment.test.ts",
+      "text": "{ url: \"https://api.boxtal.com/signed/label-ord-1.pdf\", type: \"LABEL\", format: \"PDF_A4\" },",
+      "reason": "backend-host"
+    },
+    {
+      "file": "bundled-apps/shipping/src/shipment.ts",
+      "text": "(e) => e.backend === \"boxtal\" && e.family === \"dhl\",",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/shipment.ts",
+      "text": "...(backend.id !== \"boxtal\"",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/shipment.ts",
+      "text": "...(backend.id === \"boxtal\"",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/shipment.ts",
+      "text": "// The backend names the outcome (Boxtal: backends/boxtal/errors.ts, which keeps every",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "bundled-apps/shipping/src/shipment.ts",
+      "text": "backends = backends.filter((b) => b.id !== \"boxtal\")",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/shipment.ts",
+      "text": "const backend = backendById(\"boxtal\")",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/shipment.ts",
+      "text": "const sellers = offers.map((o) => o.seller_label ?? o.backend ?? \"boxtal\").join(\", \")",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/shipment.ts",
+      "text": "else if (backends.some((b) => b.id !== \"boxtal\")) {",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/shipment.ts",
+      "text": "if (!deferredBackend.ok || deferredBackend.value.id === \"boxtal\") {",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/shipment.ts",
+      "text": "if (!row && !ready.value.some((b) => b.id === \"boxtal\")) {",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/shipment.ts",
+      "text": "if (backend.id !== \"boxtal\") await declareInInvoiceCurrency(ctx, draft, request)",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/shipment.ts",
+      "text": "if (backend.id !== \"boxtal\") {",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/shipment.ts",
+      "text": "if (backendById(\"boxtal\").classifyError(err, \"cancel\")?.kind === \"not_found\") {",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/shipment.ts",
+      "text": "if (chosenBackend?.ok && chosenBackend.value.id !== \"boxtal\") {",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/shipment.ts",
+      "text": "if (row && routed?.ok && routed.value.id !== \"boxtal\") {",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/shipment.ts",
+      "text": "if (stageFxDeferred && (!chosenBackend?.ok || chosenBackend.value.id === \"boxtal\")) {",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/shipment.ts",
+      "text": "import { cotationErrorCode, summarizeBoxtalError } from \"./backends/boxtal/errors\"",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "bundled-apps/shipping/src/shipment.ts",
+      "text": "return hasFxBlock(draft) && ready.some((b) => b.id !== \"boxtal\")",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/shipment.ts",
+      "text": "return new Set(offers.map((o) => o.backend ?? \"boxtal\")).size",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/summarizers.ts",
+      "text": "boxtal: \"via Boxtal\",",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/summarizers.ts",
+      "text": "if (!terms && backend !== \"boxtal\" && draft?.terms_preview_unavailable === true) {",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/summarizers.ts",
+      "text": "if (terms && backend !== \"boxtal\") {",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/ui/DhlConnectionDetails.tsx",
+      "text": "backends_enabled: next ? [\"boxtal\", \"dhl_express\"] : [\"boxtal\"],",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/ui/DhlConnectionDetails.vitest.tsx",
+      "text": "backends_enabled: [\"boxtal\"],",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/ui/OfferPicker.vitest.tsx",
+      "text": "backend: \"boxtal\",",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/ui/OfferPicker.vitest.tsx",
+      "text": "const via = (o: Offer): Offer => ({ ...o, backend: \"boxtal\", seller_label: \"via Boxtal\" })",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/ui/OfferPicker.vitest.tsx",
+      "text": "expect(active()?.getAttribute(\"data-offer-key\")).toBe(\"boxtal:MONR-CpourToi\")",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/ui/OfferPicker.vitest.tsx",
+      "text": "expect(active()?.getAttribute(\"data-offer-key\")).toBe(\"boxtal:UPSE-Standard\")",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/ui/OfferPicker.vitest.tsx",
+      "text": "{ backend: \"boxtal\", code: \"no_offers\", message: \"Boxtal returned no offer\" },",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/ui/Shipments.tsx",
+      "text": "<option value=\"boxtal\">{tr(\"Boxtal order ids\")}</option>",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/ui/Shipments.tsx",
+      "text": "boxtal: {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/ui/Shipments.tsx",
+      "text": "const [seller, setSeller] = createSignal<ImportSeller>(\"boxtal\")",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/ui/Shipments.tsx",
+      "text": "setSeller(e.currentTarget.value === \"dhl_express\" ? \"dhl_express\" : \"boxtal\")",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/ui/Shipments.tsx",
+      "text": "type ImportSeller = \"boxtal\" | \"dhl_express\"",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/ui/Shipments.vitest.tsx",
+      "text": "expect(select.value).toBe(\"boxtal\")",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/ui/offer-list.ts",
+      "text": "// An offer is identified by its KEY, the seller plus the code (`{backend ?? \"boxtal\", offer_code}`):",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/ui/offer-list.ts",
+      "text": "const DEFAULT_BACKEND = \"boxtal\"",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/ui/offer-list.ts",
+      "text": "if (backend === \"boxtal\") return \"Boxtal\"",
+      "reason": "backend-id"
+    },
+    {
+      "file": "bundled-apps/shipping/src/webhooks.test.ts",
+      "text": "boxtal: {",
+      "reason": "connection-name"
+    },
+    {
+      "file": "bundled-apps/shipping/src/webhooks.ts",
+      "text": "import { boxtalBackend } from \"./backends/boxtal/index\"",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "bundled-apps/shipping/src/webhooks.ts",
+      "text": "import { normalizeTrackingEvent } from \"./backends/boxtal/webhooks\"",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "bundled-apps/shopify/src/ui/lists.test.ts",
+      "text": "expect(source).not.toMatch(/boxtal/i)",
+      "reason": "free-text-fixture"
+    },
+    {
+      "file": "packages/shared/src/app-renames.ts",
+      "text": "{ from: \"boxtal\", to: \"shipping\", webhookAlias: true, toolAliasDays: 60 },",
+      "reason": "alias-test"
+    },
+    {
+      "file": "packages/shared/src/i18n/locales/en/kernel.json",
+      "text": "\"boxtal\": \"Boxtal account\",",
+      "reason": "connection-name"
+    },
+    {
+      "file": "packages/shared/src/i18n/locales/fr/kernel.json",
+      "text": "\"boxtal\": \"Compte Boxtal\",",
+      "reason": "connection-name"
+    },
+    {
+      "file": "packages/test-helpers/src/worker-env-boxtal-forward.test.ts",
+      "text": "BOXTAL_V3_BASE_URL: \"https://api.boxtal.build\",",
+      "reason": "backend-host"
+    },
+    {
+      "file": "scripts/raw-insert-baseline.json",
+      "text": "\"apps/api/src/modules/demo/boxtal/boxtal-demo.test.ts\",",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "scripts/test-suites.d/bundled-shipping/carrier-seam.txt",
+      "text": "src/backends/boxtal/boxtal-backend.test.ts",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "scripts/test-suites.d/bundled-shipping/carrier-seam.txt",
+      "text": "src/backends/boxtal/errors.test.ts",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "scripts/test-suites.d/bundled-shipping/carrier-seam.txt",
+      "text": "src/backends/boxtal/webhooks.test.ts",
+      "reason": "backend-path-import"
+    },
+    {
+      "file": "scripts/unit-timings.json",
+      "text": "\"src/modules/demo/boxtal/boxtal-demo.test.ts\": 300,",
+      "reason": "backend-path-import"
+    }
+  ]
+}

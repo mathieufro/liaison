@@ -166,7 +166,7 @@ describe("agent turn state while a tool is running (FX1-C)", () => {
     handleWsAgentStreamEvent("tool_call", {
       threadId,
       toolCallId: "tc-1",
-      toolName: "boxtal__quote_batch",
+      toolName: "shipping__quote_batch",
       args: {},
     })
     render(() => <AgentStateLabel threadId={threadId} />)
@@ -181,7 +181,7 @@ describe("agent turn state while a tool is running (FX1-C)", () => {
     handleWsAgentStreamEvent("tool_call", {
       threadId,
       toolCallId: "tc-1",
-      toolName: "boxtal__quote_batch",
+      toolName: "shipping__quote_batch",
       args: {},
     })
     render(() => <AgentStateLabel threadId={threadId} />)
@@ -194,7 +194,7 @@ describe("agent turn state while a tool is running (FX1-C)", () => {
     handleWsAgentStreamEvent("tool_call", {
       threadId,
       toolCallId: "tc-1",
-      toolName: "boxtal__quote_batch",
+      toolName: "shipping__quote_batch",
       args: {},
     })
     render(() => <AgentStateLabel threadId={threadId} />)

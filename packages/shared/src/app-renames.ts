@@ -28,7 +28,10 @@ export interface AppRename {
 }
 
 /** Every app-id rename this release knows. */
-export const APP_RENAMES: readonly AppRename[] = []
+export const APP_RENAMES: readonly AppRename[] = [
+  // The shipping app ships through more than one carrier (Boxtal, DHL Express).
+  { from: "boxtal", to: "shipping", webhookAlias: true, toolAliasDays: 60 },
+]
 
 /** The id an app has now: `from` -> `to` for a renamed app (one hop), any other id unchanged. */
 export function currentAppId(id: string, renames: readonly AppRename[] = APP_RENAMES): string {
