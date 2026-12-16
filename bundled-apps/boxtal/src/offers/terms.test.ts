@@ -130,6 +130,18 @@ describe("a DHL Express buy: card and row", () => {
     expect(summary.lines).not.toContain(DDP_LINE)
     expect(summary.lines).toContain("Seller: DHL Express direct")
   })
+
+  it("names the DHL product on the card, never DHL's one-letter product code", async () => {
+    const h = harness({})
+    const params = { ...DHL_BUY, offer_code: "P", quoted_price_ttc: 58.8, quoted_currency: "EUR" }
+    const { context } = await card(h.ctx, params)
+    const summary = await summarizeCreateShipment(params, undefined, {
+      context: JSON.parse(JSON.stringify(context)),
+    })
+    expect(summary.lines).toContain("Carrier: DHL Express Worldwide, 58.80 EUR TTC")
+    expect(summary.title).toEndWith("via DHL Express Worldwide")
+    expect(JSON.stringify(summary)).not.toContain("via P")
+  })
 })
 
 describe("a Boxtal buy", () => {

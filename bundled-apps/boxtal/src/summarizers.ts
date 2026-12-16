@@ -17,6 +17,7 @@
 // alone — if hydration is unavailable, degraded, or not wired for this host tier.
 
 import { sameLocation } from "./address-check"
+import { dhlCarrierLabel } from "./carrier-label"
 
 interface ApprovalSummaryLinkShape {
   label: string
@@ -231,7 +232,12 @@ export function summarizeCreateShipment(
 ): Promise<ApprovalSummaryShape> {
   const p = isRec(params) ? params : {}
   const draftId = str(p.draft_id) ?? "(unknown draft)"
-  const offerCode = str(p.offer_code) ?? "(no carrier selected)"
+  // A DHL Express buy names the product, not DHL's one-letter code ("P"); a card staged without
+  // `backend` (Boxtal) keeps the offer code, byte for byte.
+  const offerCode =
+    str(p.backend) === "dhl_express" && str(p.offer_code)
+      ? dhlCarrierLabel(str(p.offer_code))
+      : (str(p.offer_code) ?? "(no carrier selected)")
   const isReturn = p.is_return === true
   // Same alias tolerance as execution (zip/address1/countryCode dialects): the
   // card must not scream "fields still needed" for an address execution will
