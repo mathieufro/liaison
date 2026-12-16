@@ -101,31 +101,7 @@ export async function importShipments(
   let updated = 0
   let failed = 0
 
-  let shipFrom: string | null | undefined
-  const shipFromCountry = async (): Promise<string | null> => {
-    if (shipFrom === undefined) {
-      const { sender } = await settingsSenderAddressGet(ctx)
-      shipFrom = sender?.countryIsoCode?.toUpperCase() ?? null
-    }
-    return shipFrom
-  }
-
   for (const id of ids) {
-    // A DHL parcel bought through Boxtal carries the same waybill as its tracking number: it is
-    // already in Liaison, followed by Boxtal. Nothing is written and DHL is not asked.
-    const elsewhere = (await ctx.db.findMany("shipment", {
-      where: { tracking_number: id },
-      limit: 5,
-    })) as Array<{ carrier_backend?: unknown }>
-    const other = elsewhere.find((r) => (r.carrier_backend ?? "boxtal") !== "dhl_express")
-    if (other) {
-      rows.push({
-        id,
-        outcome: "exists",
-        message: "already in Liaison, bought through Boxtal: Boxtal follows its tracking",
-      })
-      continue
-    }
     let order: NormalizedOrder
     try {
       order = await importByRef(ctx, { id })
@@ -208,7 +184,7 @@ export async function importShipments(
         ...patch,
         boxtal_order_id: id,
         link_state: "created",
-        kind: await importedKind(order, shipFromCountry),
+        kind: "outbound",
         created_by: "user",
       })
       imported++
