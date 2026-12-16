@@ -63,6 +63,28 @@ describe("quotaMeterFor", () => {
     expect((await meter.before("other")).allowed).toBe(true)
   })
 
+  it("a 429 with a resume time refuses until then only, not until midnight (B-5)", async () => {
+    const db = createMockDb()
+    const c = clock("2026-12-16T09:00:00Z")
+    const meter = quotaMeterFor(ctxOver(db), "dhl_express", 250, c.now)
+    await meter.exhausted(Date.parse("2026-12-16T09:02:00Z"))
+    expect(rowsOf(db)[0]?.exhausted_until).toBe("2026-12-16T09:02:00.000Z")
+    expect((await meter.before("other")).allowed).toBe(false)
+    c.set("2026-12-16T09:02:01Z")
+    expect((await meter.before("other")).allowed).toBe(true)
+  })
+
+  it("parallel calls in one run lose no count (B-4)", async () => {
+    const db = createMockDb()
+    const meter = quotaMeterFor(ctxOver(db), "dhl_express", 250, clock("2026-12-16T08:00:00Z").now)
+    await Promise.all(Array.from({ length: 10 }, () => meter.before("rates")))
+    // A second meter over the same rows (another call site in the same run) shares the order.
+    const other = quotaMeterFor(ctxOver(db), "dhl_express", 250, clock("2026-12-16T08:00:00Z").now)
+    await Promise.all([meter.before("other"), other.before("other"), other.before("rates")])
+    expect(rowsOf(db)).toHaveLength(1)
+    expect(rowsOf(db)[0]).toMatchObject({ calls_rates: 11, calls_other: 2 })
+  })
+
   it("a 429 before any call that day still records the stop", async () => {
     const db = createMockDb()
     const meter = quotaMeterFor(ctxOver(db), "dhl_express", 250, clock("2026-12-16T08:00:00Z").now)

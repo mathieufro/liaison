@@ -11,6 +11,8 @@ import { classifyDhlError } from "./errors"
 import type { QuotaMeter } from "./quota-meter"
 
 const ACCOUNT = "123456789"
+/** The account as a whole number (B-8: a longer number that contains its digits is another number). */
+const ACCOUNT_RUN = new RegExp(`(?<!\\d)${ACCOUNT}(?!\\d)`)
 const FIXTURES = join(import.meta.dir, "__fixtures__", "errors")
 const fixture = (name: string) => readFileSync(join(FIXTURES, `${name}.json`), "utf8")
 
@@ -67,6 +69,12 @@ const RECEIVER_POSTCODE =
   "#/customerDetails/receiverDetails/postalAddress/postalCode: postal code 99999 is invalid for US"
 const SHIPPER_POSTCODE =
   "#/customerDetails/shipperDetails/postalAddress/postalCode: postal code 0000 is invalid for FR"
+const EXPORT_7099 =
+  "7099: Missing the Account Number and Shipper Reference in #/content/exportDeclaration/0/invoice/customerReferences/0/value with typeCode = 'CU' in request. Please check the request message and retry."
+const PICKUP_5556 =
+  "5556: The Original Shipper Account Number must match with the Shipper Account Number used previously to create/update successful pickup request. Please check the Original Shipper Account Number and retry."
+const ACCOUNT_NOT_FOUND =
+  "The account number is not found or invalid. Please check the account number and retry."
 const WY_7008 =
   "7008: The requested Special Service Code  #/valueAddedServices/1/serviceCode 'WY' is not available between this origin and destination."
 const DD_7008 =
@@ -355,6 +363,50 @@ const ROWS: Row[] = [
     expected: { kind: "not_found", code: "not_found", message: /^DHL Express: / },
   },
   {
+    name: "7099 on an exportDeclaration pointer (Y:1783) is not an account refusal (B-1)",
+    answer: { status: 400, body: problem(EXPORT_7099) },
+    op: "create",
+    expected: {
+      kind: "validation",
+      code: "carrier_invalid",
+      message: `DHL Express: ${EXPORT_7099}`,
+    },
+  },
+  {
+    name: "7099 next to a receiver postal code: the address refusal wins (B-1)",
+    answer: { status: 400, body: multi([EXPORT_7099, RECEIVER_POSTCODE]) },
+    op: "create",
+    expected: {
+      kind: "address",
+      code: "address_refused",
+      message: `DHL Express: ${RECEIVER_POSTCODE}`,
+    },
+  },
+  {
+    name: "5556 pickup account mismatch (Y:155) is not an account refusal (B-1)",
+    answer: { status: 400, body: problem(PICKUP_5556) },
+    op: "create",
+    expected: { kind: "validation", code: "carrier_invalid", message: /^DHL Express: 5556:/ },
+  },
+  {
+    name: "8007 'The Shipper Account is invalid' -> account (B-1)",
+    answer: { status: 400, body: problem("8007: The Shipper Account is invalid.") },
+    op: "quote",
+    expected: { kind: "account", code: "carrier_account_invalid", message: /8007/ },
+  },
+  {
+    name: "'The account number is not found or invalid' (Y:449) -> account (B-1)",
+    answer: { status: 400, body: problem(ACCOUNT_NOT_FOUND) },
+    op: "quote",
+    expected: { kind: "account", code: "carrier_account_invalid", message: /not found or invalid/ },
+  },
+  {
+    name: "a lone WY 7008 repeated in detail and details is still alone (B-6)",
+    answer: { status: 400, body: problem(WY_7008, [WY_7008]) },
+    op: "create",
+    expected: { kind: "validation", code: "plt_lane_refused", message: `DHL Express: ${WY_7008}` },
+  },
+  {
     name: "a detail naming the account never reaches the message",
     answer: { status: 400, body: problem(`998: bad value ${ACCOUNT} in request`) },
     op: "create",
@@ -382,7 +434,7 @@ describe("classifyDhlError", () => {
       expect(got?.code).toBe(row.expected.code)
       if (typeof row.expected.message === "string") expect(got?.message).toBe(row.expected.message)
       else expect(got?.message ?? "").toMatch(row.expected.message)
-      expect(got?.message ?? "").not.toContain(ACCOUNT)
+      expect(got?.message ?? "").not.toMatch(ACCOUNT_RUN)
       expect((got?.message ?? "").length).toBeLessThanOrEqual("DHL Express: ".length + 300)
     })
   }

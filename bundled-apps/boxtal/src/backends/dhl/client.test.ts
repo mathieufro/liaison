@@ -25,7 +25,9 @@ interface Recorded {
   opts: FetchOpts
 }
 
-type Reply = { status: number; body: string } | { throws: unknown }
+type Reply =
+  | { status: number; body: string; headers?: Record<string, string> }
+  | { throws: unknown }
 
 function recordingFetch(replies: Reply[] = []): { fetch: HostFetch; calls: Recorded[] } {
   const calls: Recorded[] = []
@@ -34,7 +36,7 @@ function recordingFetch(replies: Reply[] = []): { fetch: HostFetch; calls: Recor
     calls.push({ url, opts: opts ?? {} })
     const next = queue.shift() ?? { status: 200, body: "{}" }
     if ("throws" in next) throw next.throws
-    return { status: next.status, headers: {}, body: next.body }
+    return { status: next.status, headers: next.headers ?? {}, body: next.body }
   }
   return { fetch, calls }
 }
@@ -42,20 +44,24 @@ function recordingFetch(replies: Reply[] = []): { fetch: HostFetch; calls: Recor
 function meter(opts: { refuse?: string; throws?: unknown } = {}) {
   const seen: DhlCallKind[] = []
   let exhausted = 0
+  const untils: Array<number | undefined> = []
   const m: QuotaMeter = {
     before: async (kind) => {
       seen.push(kind)
       if (opts.throws) throw opts.throws
       return opts.refuse ? { allowed: false, message: opts.refuse } : { allowed: true }
     },
-    exhausted: async () => {
+    exhausted: async (untilMs) => {
       exhausted++
+      untils.push(untilMs)
     },
   }
-  return { meter: m, seen, exhaustedCount: () => exhausted }
+  return { meter: m, seen, exhaustedCount: () => exhausted, untils }
 }
 
 const ACCOUNT = "123456789"
+/** The account as a whole number (B-8: a longer number that contains its digits is another number). */
+const ACCOUNT_RUN = new RegExp(`(?<!\\d)${ACCOUNT}(?!\\d)`)
 
 function client(
   fetch: HostFetch,
@@ -274,7 +280,7 @@ describe("DHL client: quota meter", () => {
       DhlNotSentError,
       client(fetch, m.meter).request({ method: "GET", path: "/x" }),
     )
-    expect(String(err.cause)).not.toContain(ACCOUNT)
+    expect(String(err.cause)).not.toMatch(ACCOUNT_RUN)
     expect(calls).toHaveLength(0)
   })
 
@@ -287,6 +293,32 @@ describe("DHL client: quota meter", () => {
     )
     expect(err.status).toBe(429)
     expect(m.exhaustedCount()).toBe(1)
+    expect(m.untils).toEqual([undefined])
+  })
+
+  it("429 with Retry-After (seconds or a date) tells the meter when to resume (B-5)", async () => {
+    const now = Date.UTC(2026, 11, 16, 9, 0, 0)
+    for (const [value, until] of [
+      ["120", now + 120_000],
+      [new Date(now + 600_000).toUTCString(), now + 600_000],
+      ["soon", undefined],
+    ] as const) {
+      const m = meter()
+      const { fetch } = recordingFetch([
+        { status: 429, body: "", headers: { "Retry-After": value } },
+      ])
+      const c = createDhlClient({
+        fetch,
+        environment: "test",
+        accountNumber: ACCOUNT,
+        meter: m.meter,
+        appVersion: "1",
+        sourcePlatform: null,
+        now: () => now,
+      })
+      await rejects(DhlApiError, c.request({ method: "POST", path: "/rates" }))
+      expect(m.untils).toEqual([until])
+    }
   })
 })
 
@@ -350,7 +382,8 @@ describe("DHL client: answers", () => {
         code: "500",
         title: "Internal Server Error",
         // The process id happens to contain the test account digits: redacted all the same.
-        detail: "999: Process failure occurred. Process ID associated for that transaction (***0)",
+        detail:
+          "999: Process failure occurred. Process ID associated for that transaction (1234567890)",
         instance: "/expressapi/shipments",
         additionalDetails: [],
       },
@@ -422,41 +455,70 @@ describe("DHL client: the account number never reaches an error text", () => {
       }),
     )
     for (const text of [String(err), err.message, err.url, String(err.cause)]) {
-      expect(text).not.toContain(ACCOUNT)
+      expect(text).not.toMatch(ACCOUNT_RUN)
     }
     expect(err.url).toContain("shipperAccountNumber=***")
   })
 
-  it("an API error naming the account is redacted in message, detail, instance and details", async () => {
+  it("an API error naming the account is redacted in message, detail, title, url, instance and details", async () => {
     const body = JSON.stringify({
       instance: `/expressapi/shipments?shipperAccountNumber=${ACCOUNT}`,
       detail: `Account ${ACCOUNT} is invalid`,
-      title: "Bad request",
+      title: `Bad request for ${ACCOUNT}`,
       additionalDetails: [`#/accounts/0/number ${ACCOUNT} not found`],
       status: "400",
     })
     const { fetch } = recordingFetch([{ status: 400, body }])
     const err = await rejects(
       DhlApiError,
-      client(fetch).request({ method: "POST", path: "/shipments" }),
+      client(fetch).request({
+        method: "POST",
+        path: "/shipments",
+        query: { shipperAccountNumber: ACCOUNT },
+      }),
     )
+    expect(err.url).toContain("shipperAccountNumber=***")
+    expect(err.title).toBe("Bad request for ***")
     for (const text of [
       String(err),
       err.message,
       err.detail,
+      err.title ?? "",
       err.instance ?? "",
       err.url,
       ...err.additionalDetails,
     ]) {
-      expect(text).not.toContain(ACCOUNT)
+      expect(text).not.toMatch(ACCOUNT_RUN)
     }
     expect(err.detail).toBe("Account *** is invalid")
   })
 
   it("redactAccount replaces every run of the digits", () => {
     expect(redactAccount(`${ACCOUNT}/${ACCOUNT}`, ACCOUNT)).toBe("***/***")
+    expect(redactAccount(`?shipperAccountNumber=${ACCOUNT}&x=1`, ACCOUNT)).toBe(
+      "?shipperAccountNumber=***&x=1",
+    )
     expect(redactAccount("nothing here", ACCOUNT)).toBe("nothing here")
     expect(redactAccount("123", "")).toBe("123")
+  })
+
+  it("redactAccount matches the account as a whole number only (B-8)", () => {
+    expect(redactAccount("process 1234567890 failed", ACCOUNT)).toBe("process 1234567890 failed")
+    expect(redactAccount("pieces 1203, 31, 312", "31")).toBe("pieces 1203, ***, 312")
+  })
+
+  it("a detail with the account across the 300-character cut leaks no digit of it (B-2)", async () => {
+    const detail = `${"x".repeat(295)}${ACCOUNT} trailing`
+    const { fetch } = recordingFetch([
+      { status: 400, body: JSON.stringify({ title: "Bad request", detail, status: "400" }) },
+    ])
+    const err = await rejects(
+      DhlApiError,
+      client(fetch).request({ method: "POST", path: "/shipments" }),
+    )
+    expect(err.detail.length).toBeLessThanOrEqual(300)
+    expect(err.detail).not.toMatch(/\d/)
+    expect(err.message).not.toMatch(/x\d/)
   })
 })
 

@@ -40,10 +40,27 @@ export const DHL_TIMEOUTS = {
 
 const DETAIL_MAX = 300
 
-/** Replace every occurrence of the account number in `text` with `***`. */
+/**
+ * Replace the account number in `text` with `***`, wherever it stands as a whole number (in a
+ * URL query too): never inside a longer digit run, so a short account mangles no other number.
+ */
 export function redactAccount(text: string, accountNumber: string): string {
   if (!accountNumber) return text
-  return text.split(accountNumber).join("***")
+  const escaped = accountNumber.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+  return text.replace(new RegExp(`(?<!\\d)${escaped}(?!\\d)`, "g"), "***")
+}
+
+/**
+ * When a 429's `Retry-After` (seconds, or an HTTP date) says to resume, as epoch ms; undefined
+ * when absent or unreadable (the meter then waits for the next UTC midnight).
+ */
+export function retryAfterMs(headers: Record<string, string>, nowMs: number): number | undefined {
+  const entry = Object.entries(headers).find(([k]) => k.toLowerCase() === "retry-after")
+  const value = entry?.[1]?.trim() ?? ""
+  if (value === "") return undefined
+  if (/^\d+$/.test(value)) return nowMs + Number(value) * 1000
+  const at = Date.parse(value)
+  return Number.isNaN(at) ? undefined : at
 }
 
 /** DHL answered with a non-2xx status (problem+json when it could be parsed). */
@@ -75,13 +92,13 @@ export class DhlApiError extends Error {
   ) {
     const r = (s: string) => redactAccount(s, accountNumber)
     const url = r(init.url)
-    super(
-      r(`DHL Express ${init.method} ${pathOf(init.url)} failed (${init.status}): ${init.detail}`),
-    )
+    // Redacted first, cut after: an account straddling the cut leaves no prefix behind.
+    const detail = r(init.detail).slice(0, DETAIL_MAX)
+    super(r(`DHL Express ${init.method} ${pathOf(init.url)} failed (${init.status}): `) + detail)
     this.name = "DhlApiError"
     this.status = init.status
     this.title = init.title === null ? null : r(init.title)
-    this.detail = r(init.detail)
+    this.detail = detail
     this.code = init.code
     this.additionalDetails = init.additionalDetails.map(r)
     this.instance = init.instance === null ? null : r(init.instance)
@@ -309,7 +326,7 @@ export function createDhlClient(opts: DhlClientOptions): DhlClient {
 
       if (res.status === 429) {
         try {
-          await opts.meter.exhausted()
+          await opts.meter.exhausted(retryAfterMs(res.headers, now()))
         } catch {
           // The 429 itself is the hard stop; a meter that cannot record it changes nothing here.
         }
@@ -319,7 +336,7 @@ export function createDhlClient(opts: DhlClientOptions): DhlClient {
         {
           status: res.status,
           title: problem?.title ?? null,
-          detail: (problem?.detail ?? res.body).slice(0, DETAIL_MAX),
+          detail: problem?.detail ?? res.body,
           code: problem?.code ?? null,
           additionalDetails: problem?.additionalDetails ?? [],
           instance: problem?.instance ?? null,

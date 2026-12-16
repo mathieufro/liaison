@@ -9,8 +9,10 @@
 // After a 429 the row's `exhausted_until` (next 00:00 UTC; DHL's reset time is unverified,
 // OPEN-4) refuses every call.
 //
-// CAVEAT: the app db bridge has no atomic increment, so two concurrent runs can both read N and
-// both write N+1: the counter is approximate under concurrency. DHL's own 429 is the hard stop.
+// CAVEAT: the app db bridge has no atomic increment (no UPDATE ... RETURNING for apps). Inside
+// one run every meter over the same db handle reads and writes one call at a time, so parallel
+// calls of a fan-out lose no count; two concurrent runs can still both read N and both write
+// N+1: the counter is approximate across runs. DHL's own 429 is the hard stop.
 
 import type { BackendId, CarrierCtx } from "../types"
 
@@ -22,8 +24,11 @@ export type QuotaDecision = { allowed: true } | { allowed: false; message: strin
 export interface QuotaMeter {
   /** Count one call of `kind`, or refuse it. A throw (the row could not be read) means unknown. */
   before(kind: DhlCallKind): Promise<QuotaDecision>
-  /** DHL answered 429: refuse every call until the quota resets. */
-  exhausted(): Promise<void>
+  /**
+   * DHL answered 429: refuse every call until `untilMs` (DHL's Retry-After) when given, else
+   * until the next UTC midnight (the daily reset, unverified: OPEN-4).
+   */
+  exhausted(untilMs?: number): Promise<void>
 }
 
 const TABLE = "carrier_quota_usage"
@@ -73,6 +78,12 @@ function nextUtcMidnight(ms: number): string {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1)).toISOString()
 }
 
+/**
+ * The read-then-write chain per run (keyed by the run's db handle): parallel DHL calls inside
+ * one run (a quote fan-out, quote_batch) count one after the other and lose no update.
+ */
+const queues = new WeakMap<object, Promise<void>>()
+
 export function quotaMeterFor(
   ctx: CarrierCtx,
   backendId: BackendId,
@@ -109,28 +120,52 @@ export function quotaMeterFor(
     }
   }
 
+  async function countOne(kind: DhlCallKind): Promise<QuotaDecision> {
+    const t = now()
+    const day = utcDay(t)
+    const row = await today(day)
+    if (row?.exhausted_until && Date.parse(row.exhausted_until) > t) {
+      return { allowed: false, message: REFUSED[kind] }
+    }
+    const used = (row?.calls_rates ?? 0) + (row?.calls_other ?? 0)
+    const cap = kind === "rates" ? RATES_SHARE * perDay : perDay
+    if (used >= cap) return { allowed: false, message: REFUSED[kind] }
+    const field = kind === "rates" ? "calls_rates" : "calls_other"
+    await upsert(day, row, (r) => ({
+      [field]: ((kind === "rates" ? r?.calls_rates : r?.calls_other) ?? 0) + 1,
+    }))
+    return { allowed: true }
+  }
+
+  /** One read-then-write at a time over this run's rows, whichever meter asks. */
+  function serial<T>(step: () => Promise<T>): Promise<T> {
+    const key = ctx.db ?? ctx
+    const previous = queues.get(key) ?? Promise.resolve()
+    const run = previous.then(step, step)
+    queues.set(
+      key,
+      run.then(
+        () => undefined,
+        () => undefined,
+      ),
+    )
+    return run
+  }
+
   return {
-    async before(kind) {
-      const t = now()
-      const day = utcDay(t)
-      const row = await today(day)
-      if (row?.exhausted_until && Date.parse(row.exhausted_until) > t) {
-        return { allowed: false, message: REFUSED[kind] }
-      }
-      const used = (row?.calls_rates ?? 0) + (row?.calls_other ?? 0)
-      const cap = kind === "rates" ? RATES_SHARE * perDay : perDay
-      if (used >= cap) return { allowed: false, message: REFUSED[kind] }
-      const field = kind === "rates" ? "calls_rates" : "calls_other"
-      await upsert(day, row, (r) => ({
-        [field]: ((kind === "rates" ? r?.calls_rates : r?.calls_other) ?? 0) + 1,
-      }))
-      return { allowed: true }
+    before(kind) {
+      return serial(() => countOne(kind))
     },
-    async exhausted() {
-      const t = now()
-      const day = utcDay(t)
-      const until = nextUtcMidnight(t)
-      await upsert(day, await today(day), () => ({ exhausted_until: until }))
+    exhausted(untilMs) {
+      return serial(async () => {
+        const t = now()
+        const day = utcDay(t)
+        const until =
+          untilMs !== undefined && untilMs > t
+            ? new Date(untilMs).toISOString()
+            : nextUtcMidnight(t)
+        await upsert(day, await today(day), () => ({ exhausted_until: until }))
+      })
     },
   }
 }

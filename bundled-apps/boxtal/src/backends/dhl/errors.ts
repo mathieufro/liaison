@@ -66,9 +66,28 @@ function answer(
   return status === undefined ? { kind, code, message } : { kind, code, message, status }
 }
 
-/** One signal predicate for an account refusal (UNVERIFIED, pinned by the live run). */
+/** DHL codes that refuse the shipper account itself (`Y:9286`). */
+const ACCOUNT_CODES = new Set(["8007"])
+/** DHL's account-refusal sentences that come without a code (`Y:449`). */
+const ACCOUNT_TEXTS = [
+  /\baccount number is not found or invalid\b/i,
+  /\bshipper account is invalid\b/i,
+]
+
+/**
+ * An account refusal: a pointer into `#/accounts`, a known account code, or DHL's known
+ * account sentence. An entry pointing anywhere else (`#/content/exportDeclaration/...` in 7099)
+ * is about that field, whatever words it uses; the word "account" alone (5556 on a pickup) is
+ * not enough. UNVERIFIED beyond the YAML examples, pinned by the live run.
+ */
 export function isAccountRefusal(entry: string): boolean {
-  return /#?\/accounts\b/.test(entry) || /\baccount\b/i.test(entry)
+  // A JSON pointer, with or without its `#` (never a word/word slash inside prose).
+  const pointers = entry.match(/(?:#|\B)\/[A-Za-z][\w/]*/g) ?? []
+  if (pointers.some((p) => /^#?\/accounts\b/.test(p))) return true
+  if (pointers.length > 0) return false
+  const leading = /^\s*(\d+)\s*:/.exec(entry)?.[1] ?? null
+  if (leading !== null && ACCOUNT_CODES.has(leading)) return true
+  return ACCOUNT_TEXTS.some((t) => t.test(entry))
 }
 
 function partyName(details: string): string {
@@ -105,13 +124,24 @@ function classifyEntry(entry: string): Category {
   return { kind: "other" }
 }
 
-/** The problem entries of a 4xx: each listed detail, else the detail itself. */
+/**
+ * The problem entries of a 4xx: each listed detail, else the detail itself. One problem DHL
+ * repeats (in the detail and the details) counts once, so a lone WY refusal stays alone.
+ */
 function entriesOf(err: DhlApiError): string[] {
-  if (err.additionalDetails.length > 0 && (GENERIC_MULTI.test(err.detail) || !err.detail)) {
-    return err.additionalDetails
-  }
-  if (err.additionalDetails.length > 0) return [err.detail, ...err.additionalDetails]
-  return [err.detail]
+  const raw =
+    err.additionalDetails.length > 0 && (GENERIC_MULTI.test(err.detail) || !err.detail)
+      ? err.additionalDetails
+      : err.additionalDetails.length > 0
+        ? [err.detail, ...err.additionalDetails]
+        : [err.detail]
+  const seen = new Set<string>()
+  return raw.filter((entry) => {
+    const key = entry.trim()
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
 }
 
 /** DHL's own words for the message: the detail, or the details joined when it is generic. */
