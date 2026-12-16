@@ -34,7 +34,13 @@ import {
   onMount,
   Show,
 } from "solid-js"
+// A named import: the bundler drops the rest of the manifest (instructions, tool schemas).
+import { version } from "../../app.manifest.json"
 import { Button } from "./kit"
+
+/** The footer's build stamp, read from the manifest so it names the bundle actually running.
+ *  The app keeps its id and name until the rename lands; only the version was hand-typed. */
+export const SIDEBAR_FOOTER_LABEL = `Boxtal v${version}`
 
 // ─────────────────────────────────────────────────────────────────────────
 // URL reactivity (same pattern as InvoicingSidebar — bundled plugins cannot
@@ -518,7 +524,7 @@ export const BoxtalSidebar: Component = () => {
         <div class="flex items-center justify-between text-[10.5px] text-text-tertiary">
           <span class="flex items-center gap-1.5">
             <BoxIcon />
-            <span>Boxtal v0.1</span>
+            <span data-testid="boxtal-sidebar-version">{SIDEBAR_FOOTER_LABEL}</span>
           </span>
           <span
             class="h-1.5 w-1.5 rounded-full bg-success"
