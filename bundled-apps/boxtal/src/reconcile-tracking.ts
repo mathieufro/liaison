@@ -45,6 +45,7 @@ import { sourceTrackingFromLabel } from "./label-tracking"
 import {
   ABANDONED_LINK_STATE,
   isStaleReservation,
+  readStash,
   STALE_RESERVATION_MS,
   UNFINISHED_LINK_STATES,
 } from "./link-store"
@@ -383,6 +384,21 @@ async function planSettle(
         `Shipment ${id} already carries Boxtal order ${held}, so a label may exist. Adopt it (outcome 'adopt' with that id), or cancel it in Boxtal first.`,
         { code: "has_order_id" },
       )
+    }
+    // Another backend's create may have bought the label with its AWB only on the row or only in
+    // the document stash (B2 M1): releasing would let the next create buy a second label. A
+    // Boxtal row is never read further (its calls stay as they were).
+    const backendId = typeof row.carrier_backend === "string" ? row.carrier_backend : ""
+    if (backendId && backendId !== "boxtal") {
+      const awb = carrierOrderIdOf(row) ?? (await readStash(ctx, String(row.id)))?.carrier_order_id
+      if (awb) {
+        const backend = backendOf(row)
+        const seller = backend.ok ? backend.value.sellerLabel : backendId
+        throw new ToolError(
+          `Shipment ${id} already holds ${seller} shipment ${awb}, so a label was bought. Do not release it: void ${awb} with the carrier first, or wait for it to be adopted.`,
+          { code: "has_order_id" },
+        )
+      }
     }
     return {
       row,

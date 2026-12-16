@@ -160,9 +160,7 @@ export async function reserveCreate(
       ...(nonBoxtal ? { carrier_backend: input.carrier_backend } : {}),
     })
     if (nonBoxtal && input.carrier_reference_of) {
-      await committedNow(ctx, "updateNow")("shipment", id, {
-        carrier_details: { reference: input.carrier_reference_of(id) },
-      })
+      await writeReference(ctx, id, input.carrier_reference_of(id))
     }
     return { ok: true, id }
   } catch (err) {
@@ -173,6 +171,34 @@ export async function reserveCreate(
     if (isUniqueViolation(err)) return { ok: false, reason: "duplicate" }
     throw err
   }
+}
+
+/**
+ * The reservation's carrier reference, committed at once with one retry (B2 L4). When it cannot
+ * be written, nothing has been sent yet: the row is released (committed) so it does not block the
+ * slot without a reference to settle it by, and the error propagates.
+ */
+async function writeReference(ctx: LinkStoreCtx, id: string, reference: string): Promise<void> {
+  const updateNow = committedNow(ctx, "updateNow")
+  let last: unknown = null
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      await updateNow("shipment", id, { carrier_details: { reference } })
+      return
+    } catch (err) {
+      last = err
+    }
+  }
+  try {
+    await updateNow("shipment", id, {
+      link_state: ABANDONED_LINK_STATE,
+      orphan_settled_at: new Date().toISOString(),
+      orphan_settle_note: "carrier reference not written; nothing was sent",
+    })
+  } catch {
+    // The row stays create_in_flight: stuck_list reports it after 15 minutes.
+  }
+  throw last
 }
 
 /** Flip a reserved row to created with the live Boxtal order id. */
@@ -240,6 +266,8 @@ export interface CarrierDetails {
   reference?: string | null
   planned_shipping_date?: string | null
   charges?: { value: number; currency: string } | null
+  /** The label format bought, so a label recovered later is recorded as it is (B2 L3). */
+  label_format?: string | null
 }
 
 /** One document a carrier returned at create, as the stash keeps it until it is a kernel file. */
@@ -293,7 +321,14 @@ export async function stashCreatedDocuments(
     documents: StashedDocument[]
   },
 ): Promise<void> {
-  await committedNow(ctx, "insertNow")(DOCUMENT_STASH, { ...row })
+  try {
+    await committedNow(ctx, "insertNow")(DOCUMENT_STASH, { ...row })
+  } catch (err) {
+    // An earlier attempt committed and lost its reply (B2 M2): the unique [shipment_id] refuses
+    // the retry, and the bytes are already safe.
+    if (isUniqueViolation(err) && (await readStash(ctx, row.shipment_id))) return
+    throw err
+  }
 }
 
 /** Step 3 (A31): the stored file ids (and anything step 1 could not commit), at once. */
@@ -399,6 +434,8 @@ export function carrierDetailsOf(row: { carrier_details?: unknown }): CarrierDet
   if (reference !== undefined) out.reference = reference
   const planned = optString(get("planned_shipping_date"))
   if (planned !== undefined) out.planned_shipping_date = planned
+  const labelFormat = optString(get("label_format"))
+  if (labelFormat !== undefined) out.label_format = labelFormat
   return out
 }
 

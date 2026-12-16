@@ -10,7 +10,14 @@ import { afterEach, describe, expect, it } from "bun:test"
 import { printPack } from "../print-pack"
 import { CreateBudgetTestAccess, createShipment } from "../shipment"
 import { DhlBackendTestAccess, dhlBackend } from "./dhl/index"
-import { DHL_INPUT, detailsOf, dhlHarness, shipmentRow } from "./dhl-create-test-kit"
+import {
+  created,
+  DHL_INPUT,
+  detailsOf,
+  dhlHarness,
+  type HarnessOptions,
+  shipmentRow,
+} from "./dhl-create-test-kit"
 import { BackendsTestAccess } from "./index"
 
 afterEach(() => {
@@ -140,6 +147,62 @@ describe("A31: the label survives every failure after the purchase", () => {
     })
     expect(h.writes.filter((w) => w.method === "delete" && w.entity === "shipment")).toHaveLength(0)
     expect(h.calls.shipments).toHaveLength(1)
+  })
+
+  it("(d5) the stash insert commits then throws, imports fail: no label_lost, print_pack drains it (B2 M2)", async () => {
+    BackendsTestAccess.set([dhlBackend])
+    const opts: HarnessOptions = { stashCommitsThenThrows: true, importsAlwaysFail: true }
+    const h = dhlHarness(opts)
+    const res = await createShipment(h.ctx, DHL_INPUT)
+    expect(res.error).toBeUndefined()
+    expect(h.events.filter((e) => e.action === "label_lost")).toHaveLength(0)
+    expect(stashRows(h)).toHaveLength(1)
+    const row = shipmentRow(h.db)
+    expect(String(detailsOf(row).label_missing_reason)).not.toContain("void it")
+    opts.importsAlwaysFail = false
+    const pack = await printPack(h.ctx, { shipment_id: String(row?.id) })
+    expect(pack.error).toBeUndefined()
+    expect(pack.label?.file_id ?? null).not.toBeNull()
+    expect(h.calls.shipments).toHaveLength(1)
+  })
+
+  it("a waybill left in the stash is imported from it, never fetched from DHL (B2 L1)", async () => {
+    BackendsTestAccess.set([dhlBackend])
+    const pdf = "JVBERi0xLjQKJSVFT0YK"
+    const h = dhlHarness({
+      shipments: [
+        created({
+          documents: [
+            { imageFormat: "PDF", content: pdf, typeCode: "label" },
+            { imageFormat: "PDF", content: pdf, typeCode: "waybillDoc" },
+          ],
+        }),
+      ],
+      // The label imports; the waybill import fails twice (one retry).
+      imports: ["ok", "throw", "throw"],
+    })
+    const res = await createShipment(h.ctx, DHL_INPUT)
+    expect(res.error).toBeUndefined()
+    expect(stashRows(h)).toHaveLength(1)
+    const row = shipmentRow(h.db)
+    await printPack(h.ctx, { shipment_id: String(row?.id) })
+    expect(h.calls.getImage).toHaveLength(0)
+    expect(
+      (detailsOf(shipmentRow(h.db)).document_file_ids as { waybill?: unknown[] }).waybill,
+    ).toHaveLength(1)
+    expect(stashRows(h)).toHaveLength(0)
+  })
+
+  it("a label recovered from the stash keeps the format it was bought in (B2 L3)", async () => {
+    BackendsTestAccess.set([dhlBackend])
+    const opts: HarnessOptions = { importsAlwaysFail: true }
+    const h = dhlHarness(opts)
+    const res = await createShipment(h.ctx, { ...DHL_INPUT, label_format: "PDF_10x15" })
+    expect(res.error).toBeUndefined()
+    opts.importsAlwaysFail = false
+    const row = shipmentRow(h.db)
+    await printPack(h.ctx, { shipment_id: String(row?.id) })
+    expect(shipmentRow(h.db)?.documents).toEqual([{ type: "LABEL", format: "PDF_10x15" }])
   })
 
   it("(d3) the AWB write fails twice: the stored-files write carries the AWB, the row CONFIRMED", async () => {

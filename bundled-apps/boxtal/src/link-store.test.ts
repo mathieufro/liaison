@@ -51,6 +51,49 @@ describe("link-store", () => {
     expect(db.__all("shipment")).toHaveLength(1)
   })
 
+  it("another backend's reference write fails twice: the row is released, the slot free (B2 L4)", async () => {
+    const { ctx, db } = makeCtx()
+    const updateNow = db.updateNow.bind(db)
+    let refusals = 2
+    db.updateNow = async (entity, id, data) => {
+      if ("carrier_details" in data && refusals > 0) {
+        refusals--
+        throw new Error("connection reset")
+      }
+      return updateNow(entity, id, data)
+    }
+    const input = {
+      ...reserveInput,
+      carrier_backend: "dhl_express",
+      carrier_reference_of: (id: string) => `ref-${id}`,
+    }
+    await expect(reserveCreate(ctx, input)).rejects.toThrow("connection reset")
+    expect(db.__all("shipment")[0]?.link_state).toBe("create_abandoned")
+    const again = await reserveCreate(ctx, input)
+    expect(again.ok).toBe(true)
+  })
+
+  it("one failed reference write is retried: the row keeps its reference (B2 L4)", async () => {
+    const { ctx, db } = makeCtx()
+    const updateNow = db.updateNow.bind(db)
+    let refusals = 1
+    db.updateNow = async (entity, id, data) => {
+      if ("carrier_details" in data && refusals > 0) {
+        refusals--
+        throw new Error("connection reset")
+      }
+      return updateNow(entity, id, data)
+    }
+    const res = await reserveCreate(ctx, {
+      ...reserveInput,
+      carrier_backend: "dhl_express",
+      carrier_reference_of: (id: string) => `ref-${id}`,
+    })
+    expect(res.ok).toBe(true)
+    const row = db.__all("shipment")[0]
+    expect(row?.carrier_details).toEqual({ reference: `ref-${String(row?.id)}` })
+  })
+
   it("finalizeCreated flips link_state→created, order_status→PENDING, backfills boxtal_order_id", async () => {
     const { ctx, db } = makeCtx()
     const res = await reserveCreate(ctx, reserveInput)

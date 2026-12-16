@@ -3621,7 +3621,6 @@ async function importStashedDocuments(
 
 const LABEL_IMPORT_PENDING = "label stored, file import pending"
 
-/** Where an operator voids a bought label by hand. */
 /** Best effort: a throw leaves a `requesting` row, which the 15-minute rule settles (A35). */
 async function settlePickupSafely(
   ctx: ShipmentCtx,
@@ -3639,6 +3638,7 @@ async function settlePickupSafely(
   }
 }
 
+/** Where an operator voids a bought label by hand. */
 function portalOf(backend: CarrierBackend): string {
   return backend.id === "dhl_express" ? "MyDHL+" : `the ${backend.sellerLabel} portal`
 }
@@ -3698,6 +3698,7 @@ async function completeSynchronousCreate(
     reference: c.createRequest.carrier_reference ?? null,
     planned_shipping_date: new Date(createClock()).toISOString().slice(0, 10),
     charges: order.charges ?? null,
+    label_format: c.createRequest.label_format,
     label_missing_reason: hasLabel
       ? null
       : `${backend.sellerLabel} returned no label: void and re-create`,
@@ -3723,7 +3724,7 @@ async function completeSynchronousCreate(
     }),
   )
   // 2. The bytes, committed at once.
-  const stashed =
+  let stashed =
     docs.length === 0
       ? false
       : await durably(ctx, "stashing the carrier documents", awb, () =>
@@ -3751,7 +3752,15 @@ async function completeSynchronousCreate(
   }
   if (stored && stored.waybillIds.length > 0)
     details.document_file_ids = { waybill: stored.waybillIds }
-  // Neither the stash nor the files hold the label: the bytes are gone, the row says so.
+  // Neither the stash nor the files hold the label: the bytes are gone, the row says so. A stash
+  // write whose reply was lost may still have committed: look before declaring a loss (B2 M2).
+  if (hasLabel && !stored?.labelIds && !stashed) {
+    try {
+      stashed = (await readStash(ctx, rowId)) !== null
+    } catch {
+      // unreadable: the loss stands
+    }
+  }
   const lost = hasLabel && !stored?.labelIds && !stashed
   if (hasLabel && !stored?.labelIds) {
     details.label_missing_reason = stashed
@@ -3917,7 +3926,7 @@ async function storedLabelOf(
       }
       await recordStoredFiles(ctx, rowId, {
         carrier_details: mergeCarrierDetails(row, patch),
-        documents: [{ type: "LABEL", format: "PDF_A4" }],
+        documents: [{ type: "LABEL", format: details.label_format ?? "PDF_A4" }],
       })
       if (stored.complete) await dropStash(ctx, stash.id)
       return { ids: stored.labelIds }
@@ -3930,6 +3939,41 @@ async function storedLabelOf(
         details.label_missing_reason ??
         `${backend.sellerLabel} keeps no copy of this label to fetch again: void the shipment and re-create it.`,
     },
+  }
+}
+
+/**
+ * The stashed waybill of a row whose labels are stored, imported as kernel files; the stash is
+ * dropped once everything in it is stored. True when the waybill is now stored.
+ */
+async function importStashedWaybill(
+  ctx: ShipmentCtx,
+  row: { carrier_details?: unknown },
+  rowId: string,
+  awb: string,
+): Promise<boolean> {
+  try {
+    const stash = await readStash(ctx, rowId)
+    const waybills = stash?.documents.filter((d) => d.kind === "waybill") ?? []
+    if (!stash || waybills.length === 0) return false
+    const ids: string[] = []
+    for (const doc of waybills) {
+      const id = await importDocumentFile(ctx, doc, rowId, stash.carrier_order_id || awb)
+      if (id) ids.push(id)
+    }
+    if (ids.length !== waybills.length) return false
+    await recordStoredFiles(ctx, rowId, {
+      carrier_details: mergeCarrierDetails(row, { document_file_ids: { waybill: ids } }),
+    })
+    const labelsStored = (carrierDetailsOf(row).label_file_ids ?? []).length > 0
+    if (labelsStored) await dropStash(ctx, stash.id)
+    return true
+  } catch (err) {
+    ctx.logger?.warn?.("stashed waybill not imported", {
+      carrier_order_id: awb,
+      reason: err instanceof Error ? err.message : String(err),
+    })
+    return false
   }
 }
 
@@ -3975,6 +4019,9 @@ export async function ensureRequestedDocuments(
   const awb = carrierOrderIdOf(row)
   if (!awb) return
   const rowId = String(row.id)
+  // A waybill whose import failed at create is still in the stash: import it from there, never
+  // spend a carrier call on bytes we hold (B2 L1).
+  if (await importStashedWaybill(ctx, row, rowId, awb)) return
   const month = (details.planned_shipping_date ?? new Date(createClock()).toISOString()).slice(0, 7)
   try {
     const docs = await fetchMissing.call(backend.value, ctx, { id: awb }, wanted, month)

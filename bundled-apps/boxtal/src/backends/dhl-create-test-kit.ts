@@ -39,6 +39,8 @@ export interface HarnessOptions {
   mergeFails?: boolean
   /** How many times the stash insert throws. */
   stashInsertFails?: number
+  /** The first stash insert commits, then throws (a reply lost after the commit). */
+  stashCommitsThenThrows?: boolean
   /** How many times the AWB write (`updateNow` carrying carrier_order_id) throws. */
   awbWriteFails?: number
   getImage?: { status: number; body: string }
@@ -171,6 +173,7 @@ export function dhlHarness(opts: HarnessOptions = {}) {
 function recordWrites(db: MockDb, opts: HarnessOptions): Write[] {
   const writes: Write[] = []
   let stashFails = opts.stashInsertFails ?? 0
+  let commitThenThrow = opts.stashCommitsThenThrows === true
   let awbFails = opts.awbWriteFails ?? 0
   const insert = db.insert.bind(db)
   const update = db.update.bind(db)
@@ -199,7 +202,21 @@ function recordWrites(db: MockDb, opts: HarnessOptions): Write[] {
         stashFails--
         throw new Error("connection reset")
       }
-      return insertNow(entity, data)
+      // The manifest's unique [shipment_id] on the stash.
+      if (
+        entity === "carrier_document_stash" &&
+        db.__all(entity).some((r) => r.shipment_id === data.shipment_id)
+      ) {
+        throw new Error(
+          'pg: duplicate key value violates unique constraint "carrier_document_stash_org_id_shipment_id_key" (23505)',
+        )
+      }
+      const out = await insertNow(entity, data)
+      if (entity === "carrier_document_stash" && commitThenThrow) {
+        commitThenThrow = false
+        throw new Error("connection reset after commit")
+      }
+      return out
     })
   db.updateNow = async (entity, id, data) =>
     outer({ method: "updateNow", entity, keys: Object.keys(data) }, async () => {
