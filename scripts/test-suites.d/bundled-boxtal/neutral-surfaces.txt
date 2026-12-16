@@ -19,3 +19,5 @@ src/carrier-policy.test.ts
 src/reads-dhl-view.test.ts
 # Import by DHL waybill number: tracking and the waybill copy, never the label (pure).
 src/import-dhl.test.ts
+# Claims by seller: a DHL claim is recorded and filed by the operator, Boxtal unchanged (pure).
+src/claims-backend.test.ts

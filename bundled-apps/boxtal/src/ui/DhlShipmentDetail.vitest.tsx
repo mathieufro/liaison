@@ -358,3 +358,21 @@ describe("B2 fixes in the DHL pane", () => {
     expect(line).not.toContain("ago")
   })
 })
+
+describe("a DHL claim (S44)", () => {
+  it("sent for approval says the operator files it with DHL Express", async () => {
+    await mount()
+    fireEvent.click(screen.getByTestId("boxtal-dhl-claim"))
+    await flush()
+    fireEvent.input(screen.getByTestId("boxtal-dhl-claim-amount"), { target: { value: "120" } })
+    fireEvent.submit(screen.getByTestId("boxtal-dhl-claim-form"))
+    await flush()
+    expect(calls.tools.find((c) => c.name === "claim_open")?.args).toMatchObject({
+      shipment_id: "row-1",
+      amount: 120,
+    })
+    expect(screen.getByTestId("boxtal-dhl-note").textContent).toBe(
+      "Claim sent for approval. Once approved it is recorded in Liaison, and you file it with DHL Express.",
+    )
+  })
+})

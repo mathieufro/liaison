@@ -658,6 +658,10 @@ export function summarizeClaimOpen(
   if (trackingStatus) lines.push(`Live tracking status: ${trackingStatus}`)
   const shipmentCreatedAt = dateOnly(shipment?.created_at)
   if (shipmentCreatedAt) lines.push(`Shipment created: ${shipmentCreatedAt}`)
+  // DHL Express has no claims API for us: the approver learns who files it (HB-P4-3).
+  if (shipment?.carrier_backend === "dhl_express") {
+    lines.push("Recorded in Liaison; you file it with DHL Express")
+  }
 
   return Promise.resolve({
     kind: "claim_open",

@@ -214,9 +214,9 @@ export const FR: Record<string, string> = {
   "DHL Express options": "Options DHL Express",
   "(AWB)": "(LTA)",
   "Asking DHL…": "Demande à DHL…",
-  "Claim recorded.": "Réclamation enregistrée.",
-  "Claim sent for approval. Nothing is filed with DHL until it is approved.":
-    "Réclamation envoyée pour approbation. Rien n'est déposé chez DHL avant l'approbation.",
+  "Claim recorded in Liaison.": "Réclamation enregistrée dans Liaison.",
+  "Claim sent for approval. Once approved it is recorded in Liaison, and you file it with DHL Express.":
+    "Réclamation envoyée pour approbation. Une fois approuvée, elle est enregistrée dans Liaison et vous la déposez auprès de DHL Express.",
   Copied: "Copié",
   Copy: "Copier",
   Customs: "Douane",

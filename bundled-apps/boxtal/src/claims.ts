@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
-// Boxtal claims — open a carrier claim against a shipment stuck in an exception
-// state. Gated (money). RECORD-AND-DEGRADE: when the carrier claims API is
+// Claims — open a carrier claim against a shipment stuck in an exception
+// state. A DHL Express claim is recorded here and filed by the operator with DHL. Gated (money). RECORD-AND-DEGRADE: when the carrier claims API is
 // unavailable we still record the claim locally and report
 // `submitted_to_carrier:false` rather than fabricating a carrier filing.
+import { backendIdOfRow, carrierOrderIdOf } from "./backends/rows"
 import type { BoxtalToolCtx } from "./ctx"
 import { EXCEPTION_STATES } from "./queues"
 
@@ -17,11 +18,22 @@ export interface ClaimOpenResult {
   claim_id: string
   status: "open"
   submitted_to_carrier: boolean
+  /** A seller with no claims API (DHL Express): how the operator files it (HB-P4-3). */
+  filing_guide?: string
 }
 
 interface ShipmentRowLike {
   id?: string | number
   tracking_status?: string | null
+  carrier_backend?: string | null
+  carrier_order_id?: string | null
+  boxtal_order_id?: string | null
+  tracking_number?: string | null
+}
+
+/** How a DHL Express claim is filed: by the operator, with DHL, quoting the waybill. */
+function dhlFilingGuide(awb: string | null): string {
+  return `File this claim with DHL Express customer service (MyDHL+ or your DHL contact), quoting waybill ${awb ?? "(see the shipment)"}. Keep the packaging and photos of the damage.`
 }
 
 /**
@@ -32,7 +44,7 @@ interface ShipmentRowLike {
 async function claimTargetEligibility(
   ctx: BoxtalToolCtx,
   shipmentId: string,
-): Promise<{ ok: true } | { error: { code: string; message: string } }> {
+): Promise<{ ok: true; shipment: ShipmentRowLike } | { error: { code: string; message: string } }> {
   const shipment = (await ctx.db.findOne("shipment", shipmentId)) as ShipmentRowLike | null
   if (!shipment) {
     return {
@@ -48,7 +60,7 @@ async function claimTargetEligibility(
       },
     }
   }
-  return { ok: true }
+  return { ok: true, shipment }
 }
 
 /**
@@ -63,7 +75,8 @@ export async function claimOpenPreflight(
   ctx: BoxtalToolCtx,
   input: { shipment_id: string },
 ): Promise<{ ok: true } | { error: { code: string; message: string } }> {
-  return claimTargetEligibility(ctx, input.shipment_id)
+  const eligibility = await claimTargetEligibility(ctx, input.shipment_id)
+  return "error" in eligibility ? eligibility : { ok: true }
 }
 
 /**
@@ -83,7 +96,10 @@ export async function claimOpen(
   // The carrier claims API is only attempted when the Mission-0 probe recorded
   // it as available. Absent that, we record the claim locally and report it was
   // not submitted to the carrier — no fabricated filing.
-  const submittedToCarrier = ctx.claimsApiAvailable === true
+  // A DHL Express row: DHL has no claims API for us, so the claim is never reported as lodged,
+  // whatever the flag says; the operator files it (HB-P4-3). A Boxtal row: today's path.
+  const dhl = backendIdOfRow(eligibility.shipment) === "dhl_express"
+  const submittedToCarrier = !dhl && ctx.claimsApiAvailable === true
   // `created_at` is a framework-managed system column (auto-injected into the
   // table DDL and stamped DEFAULT NOW()); it must NOT be declared in the manifest
   // `fields` nor passed through db_insert (validateFields rejects non-field keys).
@@ -95,6 +111,16 @@ export async function claimOpen(
     evidence_file_ids: input.evidence_file_ids,
     submitted_to_carrier: submittedToCarrier,
   })) as { id: string }
+  if (dhl) {
+    const awb =
+      carrierOrderIdOf(eligibility.shipment) ?? eligibility.shipment.tracking_number ?? null
+    return {
+      claim_id: inserted.id,
+      status: "open",
+      submitted_to_carrier: false,
+      filing_guide: dhlFilingGuide(awb),
+    }
+  }
   return { claim_id: inserted.id, status: "open", submitted_to_carrier: submittedToCarrier }
 }
 

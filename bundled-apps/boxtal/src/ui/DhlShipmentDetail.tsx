@@ -251,10 +251,11 @@ export const DhlShipmentDetail: Component<DhlShipmentDetailProps> = (props) => {
     }
     setNote(null)
     try {
-      const res = await app.invokeTool<{ status?: string; error?: { message?: string } }>(
-        "claim_open",
-        { shipment_id: props.shipment.id, type: claimType(), amount },
-      )
+      const res = await app.invokeTool<{
+        status?: string
+        filing_guide?: string
+        error?: { message?: string }
+      }>("claim_open", { shipment_id: props.shipment.id, type: claimType(), amount })
       if (res?.error) {
         setNote({ text: res.error.message ?? tr("The claim was refused."), error: true })
         return
@@ -263,8 +264,11 @@ export const DhlShipmentDetail: Component<DhlShipmentDetailProps> = (props) => {
       setNote({
         text:
           res?.status === "pending_approval"
-            ? tr("Claim sent for approval. Nothing is filed with DHL until it is approved.")
-            : tr("Claim recorded."),
+            ? tr(
+                "Claim sent for approval. Once approved it is recorded in Liaison, and you file it with DHL Express.",
+              )
+            : // Recorded: the result says how to file it with DHL (waybill, packaging, photos).
+              `${tr("Claim recorded in Liaison.")} ${res?.filing_guide ?? ""}`.trim(),
         error: false,
       })
     } catch (err) {
