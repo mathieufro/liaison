@@ -39,6 +39,15 @@ export function isRenamedAwayId(id: string, renames: readonly AppRename[] = acti
   return sharedIsRenamedAwayId(id, renames)
 }
 
+/**
+ * The app a webhook path's app segment addresses: a renamed app's old id keeps
+ * reaching it when its entry keeps the webhook alias (providers hold the old
+ * URL), any other id unchanged.
+ */
+export function webhookAppId(id: string, renames: readonly AppRename[] = active): string {
+  return renames.find((r) => r.from === id && r.webhookAlias)?.to ?? id
+}
+
 /** The entry that renamed `id` away, if any. */
 export function renameOf(id: string, renames: readonly AppRename[] = active): AppRename | null {
   return renames.find((r) => r.from === id) ?? null

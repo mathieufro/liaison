@@ -23,6 +23,7 @@ import {
   type ManifestHandlerRef,
   webhookHandlers,
 } from "~/modules/apps/app-registries"
+import { webhookAppId } from "~/modules/apps/app-renames"
 import {
   type ConnectionSecretKeySource,
   decryptConnectionConfigValue,
@@ -240,7 +241,8 @@ webhookRoutes.use("/:orgId/:appName/:endpointName", async (c, next) => {
 
 webhookRoutes.post("/:orgId/:appName/:endpointName", async (c) => {
   const webhookOrgId = c.req.param("orgId")
-  const appName = c.req.param("appName")
+  // A renamed app's old id keeps reaching it (app-renames.ts `webhookAlias`).
+  const appName = webhookAppId(c.req.param("appName"))
   const endpointName = c.req.param("endpointName")
   const handlerKey: [string, string, string] = [webhookOrgId, appName, endpointName]
 
@@ -756,22 +758,23 @@ webhookRoutes.get("/:orgId/:appName/:endpointName", async (c) => {
   const mode = q.get("hub.mode")
   const challenge = q.get("hub.challenge")
   const presented = q.get("hub.verify_token")
+  const appName = webhookAppId(c.req.param("appName"))
   if (mode !== "subscribe" || challenge === null) {
     return c.json({ error: { message: "Method not allowed", code: "METHOD_NOT_ALLOWED" } }, 405)
   }
-  if (!(await appVisibleToOrg(c.req.param("appName"), c.req.param("orgId")))) {
+  if (!(await appVisibleToOrg(appName, c.req.param("orgId")))) {
     throw new HTTPException(404, { message: "Unknown webhook endpoint" })
   }
   const droppedChallenge = await dropIfAppOff(
     c,
     c.req.param("orgId"),
-    c.req.param("appName"),
+    appName,
     c.req.param("endpointName"),
   )
   if (droppedChallenge) return droppedChallenge
   const registration = webhookHandlers.get([
     c.req.param("orgId"),
-    c.req.param("appName"),
+    appName,
     c.req.param("endpointName"),
   ])
   if (!registration) throw new HTTPException(404, { message: "Unknown webhook endpoint" })
@@ -779,7 +782,7 @@ webhookRoutes.get("/:orgId/:appName/:endpointName", async (c) => {
     db
       .select()
       .from(apps)
-      .where(and(eq(apps.name, c.req.param("appName")), eq(apps.orgId, registration.orgId)))
+      .where(and(eq(apps.name, appName), eq(apps.orgId, registration.orgId)))
       .limit(1),
   )
   const rawConfig = appRecord?.config
@@ -792,7 +795,7 @@ webhookRoutes.get("/:orgId/:appName/:endpointName", async (c) => {
   // verifier's `config_get` does. A plaintext token (not a declared secret) passes verbatim.
   const expected = decryptConnectionConfigValue(
     registration.orgId,
-    c.req.param("appName"),
+    appName,
     "webhookVerifyToken",
     config?.webhookVerifyToken,
     undefined,
