@@ -23,7 +23,12 @@ import { dhlPreflight } from "./preflight"
 import { quotaMeterFor } from "./quota-meter"
 import { dhlRates } from "./rates"
 import { readDhlDdpMarkets, readDhlInsurance, readDhlQuotaPerDay } from "./settings"
-import { dhlTrackChunk } from "./tracking"
+import {
+  DhlAmbiguousReferenceError,
+  dhlShipmentsByReference,
+  dhlTrackChunk,
+  dhlTrackMany,
+} from "./tracking"
 
 /** The app version sent in DHL's 3PV headers (kept equal to the manifest's, a test pins it). */
 export const DHL_PLUGIN_VERSION = "0.26.0"
@@ -85,6 +90,13 @@ function unsupported(what: string): never {
 function classify(err: unknown, op: Parameters<CarrierBackend["classifyError"]>[1]) {
   if (err instanceof DhlNotConnectedError) {
     return { kind: "not_ready" as const, code: "dhl_not_connected", message: err.message }
+  }
+  if (err instanceof DhlAmbiguousReferenceError) {
+    return {
+      kind: "validation" as const,
+      code: "carrier_reference_ambiguous",
+      message: err.message,
+    }
   }
   if (err instanceof DhlUnsupportedError) {
     return { kind: "validation" as const, code: "not_supported_by_backend", message: err.message }
@@ -168,6 +180,19 @@ async function validateConnection(
   return { ok: false, error: noPrice }
 }
 
+/** A DHL shipment as a neutral order: it exists once DHL answered, so it is CONFIRMED. */
+function confirmed(awb: string) {
+  return {
+    id: awb,
+    order_status: "CONFIRMED" as const,
+    deliveryPriceExclTax: null,
+    insurancePriceExclTax: null,
+    expectedTakingOverDate: null,
+    estimatedDeliveryDate: null,
+    tracking_number: awb,
+  }
+}
+
 export const dhlBackend: CarrierBackend = {
   id: "dhl_express",
   sellerLabel: "DHL Express",
@@ -232,11 +257,65 @@ export const dhlBackend: CarrierBackend = {
   async trackMany(ctx, refs) {
     if (refs.length === 0) return []
     const { client } = await dhlSession(ctx)
-    return dhlTrackChunk(
+    return dhlTrackMany(
       client,
       refs.map((r) => r.id),
-      { view: "last-checkpoint", logger: ctx.logger },
+      { logger: ctx.logger },
     )
+  },
+  /**
+   * The shipment an uncertain create bought, found by its unique reference (A33) around the day
+   * it was made; AWBs another shipment row already holds are not candidates. One left = adopted;
+   * several = never adopted (M3: `carrier_reference_ambiguous`); none = null.
+   */
+  async findByExternalRef(ctx, reference, since) {
+    const { client, connection } = await dhlSession(ctx)
+    const found = await dhlShipmentsByReference(client, reference, {
+      accountNumber: connection.accountNumber,
+      since: since ?? new Date(clock()).toISOString(),
+      logger: ctx.logger,
+    })
+    if (found.length === 0) return null
+    const held = new Set<string>()
+    if (ctx.db) {
+      const rows = await ctx.db.findMany("shipment", {
+        where: { carrier_order_id: { in: found } },
+        limit: found.length,
+      })
+      for (const r of rows) {
+        const awb =
+          typeof r === "object" && r !== null && "carrier_order_id" in r ? r.carrier_order_id : null
+        if (typeof awb === "string") held.add(awb)
+      }
+    }
+    const free = found.filter((awb) => !held.has(awb))
+    if (free.length > 1) throw new DhlAmbiguousReferenceError()
+    const [awb] = free
+    if (!awb) return null
+    return confirmed(awb)
+  },
+  /**
+   * A shipment made outside Liaison, by AWB (parity row 32): its tracking (all checkpoints: the
+   * first event dates the waybill) and the waybill copy. The label is never served again (A8).
+   */
+  async importByRef(ctx, ref) {
+    const { client, connection } = await dhlSession(ctx)
+    const [read] = await dhlTrackChunk(client, [ref.id], {
+      view: "all-checkpoints",
+      logger: ctx.logger,
+    })
+    const month = (read?.first_event_at ?? new Date(clock()).toISOString()).slice(0, 7)
+    const documents = await dhlFetchDocuments(client, ref.id, ["waybill"], {
+      accountNumber: connection.accountNumber,
+      pickupYearAndMonth: month,
+      logger: ctx.logger,
+    })
+    return {
+      ...confirmed(ref.id),
+      documents,
+      import_note:
+        "DHL Express does not serve a shipment's label again: the label is not retrievable, print it from MyDHL+",
+    }
   },
   // A8: the label stored at create is the only label source.
   listDocuments: async () => [],

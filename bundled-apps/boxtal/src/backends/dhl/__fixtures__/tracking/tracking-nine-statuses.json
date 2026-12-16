@@ -1,0 +1,180 @@
+{
+  "shipments": [
+    {
+      "shipmentTrackingNumber": "9356579890",
+      "status": "Success",
+      "productCode": "P",
+      "description": "Hand-built from the tracking response schema",
+      "events": []
+    },
+    {
+      "shipmentTrackingNumber": "9356579891",
+      "status": "Success",
+      "productCode": "P",
+      "description": "Hand-built from the tracking response schema",
+      "events": [
+        {
+          "date": "2026-12-16",
+          "time": "08:00:00",
+          "GMTOffset": "+01:00",
+          "typeCode": "PU",
+          "description": "Shipment picked up"
+        }
+      ]
+    },
+    {
+      "shipmentTrackingNumber": "9356579892",
+      "status": "Success",
+      "productCode": "P",
+      "description": "Hand-built from the tracking response schema",
+      "events": [
+        {
+          "date": "2026-12-16",
+          "time": "08:00:00",
+          "GMTOffset": "+01:00",
+          "typeCode": "PU",
+          "description": "Shipment picked up"
+        },
+        {
+          "date": "2026-12-17",
+          "time": "09:02:00",
+          "GMTOffset": "+01:00",
+          "typeCode": "AF",
+          "description": "Checkpoint AF"
+        }
+      ]
+    },
+    {
+      "shipmentTrackingNumber": "9356579893",
+      "status": "Success",
+      "productCode": "P",
+      "description": "Hand-built from the tracking response schema",
+      "events": [
+        {
+          "date": "2026-12-16",
+          "time": "08:00:00",
+          "GMTOffset": "+01:00",
+          "typeCode": "PU",
+          "description": "Shipment picked up"
+        },
+        {
+          "date": "2026-12-17",
+          "time": "09:03:00",
+          "GMTOffset": "+01:00",
+          "typeCode": "WC",
+          "description": "Checkpoint WC"
+        }
+      ]
+    },
+    {
+      "shipmentTrackingNumber": "9356579894",
+      "status": "Success",
+      "productCode": "P",
+      "description": "Hand-built from the tracking response schema",
+      "events": [
+        {
+          "date": "2026-12-16",
+          "time": "08:00:00",
+          "GMTOffset": "+01:00",
+          "typeCode": "PU",
+          "description": "Shipment picked up"
+        },
+        {
+          "date": "2026-12-17",
+          "time": "09:04:00",
+          "GMTOffset": "+01:00",
+          "typeCode": "NH",
+          "description": "Checkpoint NH"
+        }
+      ]
+    },
+    {
+      "shipmentTrackingNumber": "9356579895",
+      "status": "Success",
+      "productCode": "P",
+      "description": "Hand-built from the tracking response schema",
+      "events": [
+        {
+          "date": "2026-12-16",
+          "time": "08:00:00",
+          "GMTOffset": "+01:00",
+          "typeCode": "PU",
+          "description": "Shipment picked up"
+        },
+        {
+          "date": "2026-12-17",
+          "time": "09:05:00",
+          "GMTOffset": "+01:00",
+          "typeCode": "CC",
+          "description": "Checkpoint CC"
+        }
+      ]
+    },
+    {
+      "shipmentTrackingNumber": "9356579896",
+      "status": "Success",
+      "productCode": "P",
+      "description": "Hand-built from the tracking response schema",
+      "events": [
+        {
+          "date": "2026-12-16",
+          "time": "08:00:00",
+          "GMTOffset": "+01:00",
+          "typeCode": "PU",
+          "description": "Shipment picked up"
+        },
+        {
+          "date": "2026-12-17",
+          "time": "09:06:00",
+          "GMTOffset": "+01:00",
+          "typeCode": "OK",
+          "description": "Checkpoint OK"
+        }
+      ]
+    },
+    {
+      "shipmentTrackingNumber": "9356579897",
+      "status": "Success",
+      "productCode": "P",
+      "description": "Hand-built from the tracking response schema",
+      "events": [
+        {
+          "date": "2026-12-16",
+          "time": "08:00:00",
+          "GMTOffset": "+01:00",
+          "typeCode": "PU",
+          "description": "Shipment picked up"
+        },
+        {
+          "date": "2026-12-17",
+          "time": "09:07:00",
+          "GMTOffset": "+01:00",
+          "typeCode": "RT",
+          "description": "Checkpoint RT"
+        }
+      ]
+    },
+    {
+      "shipmentTrackingNumber": "9356579898",
+      "status": "Success",
+      "productCode": "P",
+      "description": "Hand-built from the tracking response schema",
+      "events": [
+        {
+          "date": "2026-12-16",
+          "time": "08:00:00",
+          "GMTOffset": "+01:00",
+          "typeCode": "PU",
+          "description": "Shipment picked up"
+        },
+        {
+          "date": "2026-12-17",
+          "time": "09:08:00",
+          "GMTOffset": "+01:00",
+          "typeCode": "OH",
+          "description": "Checkpoint OH"
+        }
+      ]
+    }
+  ]
+}

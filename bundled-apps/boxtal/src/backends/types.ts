@@ -250,6 +250,10 @@ export interface NormalizedOrder {
   tracking_number: string | null
   /** The carrier's own shipment reference when the backend returns one (absent for Boxtal). */
   carrier_shipment_ref?: string | null
+  /** An import by reference: the documents the carrier still serves (DHL: the waybill copy). */
+  documents?: CreatedDocument[]
+  /** An import by reference: what could not be imported and why (DHL: the label, A8). */
+  import_note?: string
 }
 
 export interface NormalizedTracking {

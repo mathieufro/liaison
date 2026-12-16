@@ -37,6 +37,7 @@ import {
   resolveDrafts,
 } from "./draft-cache"
 import {
+  carrierDetailsOf,
   isLiveShipment,
   isOperatorVisibleRef,
   isStaleReservation,
@@ -225,6 +226,8 @@ interface ShipmentRow {
   carrier_order_id?: string | null
   /** The row's backend; absent = boxtal. */
   carrier_backend?: string | null
+  /** A synchronous-label row's create facts (an orphan's unsettled reason). */
+  carrier_details?: unknown
   order_status?: string | null
   tracking_status?: string | null
   offer_code?: string | null
@@ -1076,7 +1079,9 @@ export async function stuckList(ctx: BoxtalToolCtx): Promise<{ rows: StuckRow[] 
       reason:
         family === "fulfillment_failed" && r.fulfillment_error
           ? `${FAMILY_REASON[family]} Reason: ${r.fulfillment_error}`
-          : FAMILY_REASON[family],
+          : family === "create_orphan" && carrierDetailsOf(r).orphan_reason
+            ? `${FAMILY_REASON[family]} ${carrierDetailsOf(r).orphan_reason}`
+            : FAMILY_REASON[family],
     })
   }
   return { rows: out }

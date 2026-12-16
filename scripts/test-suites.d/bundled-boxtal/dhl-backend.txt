@@ -40,3 +40,7 @@ src/backends/dhl/vas.test.ts
 src/pickup.test.ts
 # A DHL row found by its AWB in every tool; cancel = local void, no /shipments call; reads from stored files (pure).
 src/backends/dhl-row-routing.test.ts
+# DHL tracking: chunks of 200, size refusal halved to 25 then skipped, nine statuses, import by AWB (pure).
+src/backends/dhl/tracking.test.ts
+# DHL poll through reconcile: 1 h/3 h cadence, quota stop, orphan settled by reference or stash, ambiguity never adopted, stash drain (pure).
+src/backends/dhl-poll-flow.test.ts

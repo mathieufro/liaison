@@ -8,7 +8,7 @@
 // data (`trackingEventCode`) is read with real credentials.
 
 import type { CarrierLogger, NormalizedTracking, PackageTrackingStatus } from "../types"
-import type { DhlClient } from "./client"
+import { DhlApiError, type DhlClient, DhlTransportError } from "./client"
 
 /** Event codes DHL flags as exceptions (provisional, OPEN-8: shipment on hold, misrouted, damaged). */
 export const DHL_EXCEPTION_CODES: ReadonlySet<string> = new Set(["OH", "MS", "DM"])
@@ -146,4 +146,111 @@ export async function dhlTrackChunk(
   })
   const byAwb = readTrackingAnswer(res.json, opts.logger)
   return awbs.map((awb) => byAwb.get(awb) ?? untracked(awb))
+}
+
+/** AWBs per tracking call (DHL's schema maximum, `Y:9589-9597`). */
+export const DHL_TRACKING_CHUNK = 200
+/** A chunk refused for its size is halved down to this, then left for the next run. */
+export const DHL_TRACKING_MIN_CHUNK = 25
+
+/** The read of an AWB whose chunk could not be fetched this run (asked again next run). */
+export interface DhlSkippedTracking extends DhlShipmentTracking {
+  skipped: true
+}
+
+function skipped(awb: string): DhlSkippedTracking {
+  return { ...untracked(awb), skipped: true }
+}
+
+/** DHL refused the request for its size: URL too long (414, or a 400 naming it), or an answer
+ *  over the bridge's response cap. */
+function refusedForSize(err: unknown): boolean {
+  if (err instanceof DhlTransportError) return err.responseTooLarge
+  if (!(err instanceof DhlApiError)) return false
+  if (err.status === 414) return true
+  return err.status === 400 && /\b(ur[il]|length|too long)\b/i.test(err.detail)
+}
+
+/**
+ * Track many AWBs: chunks of DHL_TRACKING_CHUNK, a chunk refused for its size halved and retried
+ * down to DHL_TRACKING_MIN_CHUNK, then left for the next run (its reads are `skipped`). Results
+ * per AWB in order. Any other error (quota included) is thrown: the caller's pass stops there.
+ */
+export async function dhlTrackMany(
+  client: DhlClient,
+  awbs: string[],
+  opts: { logger?: CarrierLogger } = {},
+): Promise<DhlShipmentTracking[]> {
+  const out = new Map<string, DhlShipmentTracking>()
+  const queue: string[][] = []
+  for (let i = 0; i < awbs.length; i += DHL_TRACKING_CHUNK) {
+    queue.push(awbs.slice(i, i + DHL_TRACKING_CHUNK))
+  }
+  for (let chunk = queue.shift(); chunk; chunk = queue.shift()) {
+    try {
+      const reads = await dhlTrackChunk(client, chunk, {
+        view: "last-checkpoint",
+        logger: opts.logger,
+      })
+      for (const r of reads) if (r.tracking_number) out.set(r.tracking_number, r)
+    } catch (err) {
+      if (!refusedForSize(err)) throw err
+      if (chunk.length > DHL_TRACKING_MIN_CHUNK) {
+        const half = Math.ceil(chunk.length / 2)
+        queue.unshift(chunk.slice(0, half), chunk.slice(half))
+        continue
+      }
+      opts.logger?.warn?.("dhl tracking: chunk refused for its size, left for the next run", {
+        awbs: chunk.length,
+      })
+      for (const awb of chunk) out.set(awb, skipped(awb))
+    }
+  }
+  return awbs.map((awb) => out.get(awb) ?? untracked(awb))
+}
+
+/** Several DHL shipments carry one reference and none can be told apart (never adopted, M3). */
+export class DhlAmbiguousReferenceError extends Error {
+  constructor() {
+    super("DHL Express: several DHL shipments carry this reference: check MyDHL+")
+    this.name = "DhlAmbiguousReferenceError"
+  }
+}
+
+function dayShift(iso: string, days: number): string {
+  const ms = Date.parse(iso)
+  const base = Number.isFinite(ms) ? ms : Date.now()
+  return new Date(base + days * 86_400_000).toISOString().slice(0, 10)
+}
+
+/**
+ * The AWBs DHL holds under our unique reference (`customerReferences` CU, A33) around the day the
+ * create was made (`since` -1/+1 day). An empty answer (404) is no shipment.
+ */
+export async function dhlShipmentsByReference(
+  client: DhlClient,
+  reference: string,
+  opts: { accountNumber: string; since: string; logger?: CarrierLogger },
+): Promise<string[]> {
+  let json: unknown
+  try {
+    const res = await client.request({
+      method: "GET",
+      path: "/tracking",
+      query: {
+        shipmentReference: reference,
+        shipmentReferenceType: "CU",
+        shipperAccountNumber: opts.accountNumber,
+        dateRangeFrom: dayShift(opts.since, -1),
+        dateRangeTo: dayShift(opts.since, 1),
+        trackingView: "last-checkpoint",
+        levelOfDetail: "shipment",
+      },
+    })
+    json = res.json
+  } catch (err) {
+    if (err instanceof DhlApiError && err.status === 404) return []
+    throw err
+  }
+  return [...readTrackingAnswer(json, opts.logger).keys()]
 }

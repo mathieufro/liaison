@@ -495,7 +495,12 @@ async function defaultContentCode(ctx: ShipmentCtx): Promise<string | null> {
   }
   let best: string | null = null
   let bestCount = 0
-  for (const [c, n] of counts) if (n > bestCount) (best = c), (bestCount = n)
+  for (const [c, n] of counts) {
+    if (n > bestCount) {
+      best = c
+      bestCount = n
+    }
+  }
   return best ? contentCategoryNumeric(best) : null
 }
 
@@ -3963,6 +3968,34 @@ export async function storedLabelOf(
         `${backend.sellerLabel} keeps no copy of this label to fetch again: void the shipment and re-create it.`,
     },
   }
+}
+
+/**
+ * Drain the document stash of a created synchronous-label row (A31 step 3 left undone): labels not
+ * stored yet are imported from it; labels already stored leave only a waybill to import, else the
+ * stash is a leftover and is dropped (B2 L2). True when the stash is gone.
+ */
+export async function drainStash(
+  ctx: ShipmentCtx,
+  row: Record<string, unknown>,
+  backend: CarrierBackend,
+): Promise<boolean> {
+  const rowId = String(row.id)
+  const details = carrierDetailsOf(row)
+  if (!details.label_file_ids || details.label_file_ids.length === 0) {
+    const stored = await storedLabelOf(ctx, row, backend)
+    if ("error" in stored) return false
+    return (await readStash(ctx, rowId)) === null
+  }
+  const stash = await readStash(ctx, rowId)
+  if (!stash) return true
+  const waybillStored = (details.document_file_ids?.waybill ?? []).length > 0
+  const hasWaybill = stash.documents.some((d) => d.kind === "waybill")
+  if (hasWaybill && !waybillStored) {
+    return importStashedWaybill(ctx, row, rowId, carrierOrderIdOf(row) ?? "")
+  }
+  await dropStash(ctx, stash.id)
+  return true
 }
 
 /**
