@@ -10,6 +10,8 @@ import {
   matchForms,
   type RenameClass,
   rewrite,
+  rowFilterColumns,
+  withoutRowFilters,
 } from "~/modules/apps/app-rename-classes"
 
 const A = "rename-alpha"
@@ -324,4 +326,62 @@ describe("the kernel files SELECT policy", () => {
     expect(kernelObjectClass("object:policy:kernel.other.files_select", A)).toBeNull()
     expect(kernelObjectClass("object:comment:kernel.files.files_select", A)).toBeNull()
   })
+})
+
+describe("approval payload scopes (pending only)", () => {
+  const ids = { from: A, to: B }
+  const pending = { row: { status: "pending" } }
+  const decided = { row: { status: "approved" } }
+  const params = {
+    skillId: "s1",
+    requiredScopes: [`${A}:items:read`, "kernel:threads:read", A],
+    nested: { scopeCeiling: [`${A}:items:write`] },
+    grantScopes: [`${A}:approve`],
+    revokeScopes: [`${A}:items:write`],
+    grant: [`${A}:items:read`],
+    revoke: [`${A}:x:read`],
+    scopes: [`${A}:items:read`],
+    requiresScope: `${A}:items:write`,
+    note: `${A}:items:read stays in free text`,
+  }
+  const moved = {
+    skillId: "s1",
+    requiredScopes: [`${B}:items:read`, "kernel:threads:read", B],
+    nested: { scopeCeiling: [`${B}:items:write`] },
+    grantScopes: [`${B}:approve`],
+    revokeScopes: [`${B}:items:write`],
+    grant: [`${B}:items:read`],
+    revoke: [`${B}:x:read`],
+    scopes: [`${B}:items:read`],
+    requiresScope: `${B}:items:write`,
+    note: `${A}:items:read stays in free text`,
+  }
+
+  for (const col of ["tool_params", "current_payload"]) {
+    const cls = locationClass(`kernel.approval_requests.${col}`, ids)
+    if (!cls) throw new Error(`${col} is classified`)
+
+    it(`${col}: a pending approval's scope fields move, and move back`, () => {
+      const forward = rewrite(cls, params, A, B, pending)
+      expect(forward).toEqual(moved)
+      expect(rewrite(inverse(cls), forward, B, A, pending)).toEqual(params)
+      expect(classMatches(cls, params, A, pending)).toBe(true)
+      expect(classMatches(cls, forward, A, pending)).toBe(false)
+    })
+
+    it(`${col}: a decided approval keeps its scopes (history); its tool keys still move`, () => {
+      expect(rewrite(cls, params, A, B, decided)).toBe(params)
+      expect(classMatches(cls, params, A, decided)).toBe(false)
+      // With no row read, a row-limited path never applies.
+      expect(rewrite(cls, params, A, B)).toBe(params)
+      const withTool = { tool: `${A}:ping`, requiredScopes: [`${A}:items:read`] }
+      expect(rewrite(cls, withTool, A, B, decided)).toEqual({
+        tool: `${B}:ping`,
+        requiredScopes: [`${A}:items:read`],
+      })
+      // Lifting the row filter is what tells a settled row's scopes from an unclassified residue.
+      expect(classMatches(withoutRowFilters(cls), params, A)).toBe(true)
+      expect(rowFilterColumns(cls)).toEqual(["status"])
+    })
+  }
 })

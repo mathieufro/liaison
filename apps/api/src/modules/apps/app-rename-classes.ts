@@ -26,6 +26,24 @@ export type KeepReason = "history" | "opaque" | "backend-value" | "free-text" | 
 
 export type JsonPathRule = "exact" | "prefix"
 
+/**
+ * Rows a json path applies to: those whose `column` holds one of `in` (e.g.
+ * pending approvals). Other rows keep the value at that path as history.
+ */
+export interface RowFilter {
+  column: string
+  in: string[]
+}
+
+export interface JsonPathEntry {
+  path: string
+  rule: JsonPathRule
+  seps?: PrefixSep[]
+  bare?: boolean
+  /** Only rows matching this filter (the rewrite context's `row`); absent = every row. */
+  rows?: RowFilter
+}
+
 export type RenameClass =
   /** The whole value is the id. */
   | { kind: "exact" }
@@ -40,10 +58,7 @@ export type RenameClass =
   | { kind: "array"; element: "exact" }
   | { kind: "array"; element: "prefix"; seps: PrefixSep[]; bare?: boolean }
   /** A json value, only at the listed paths (`$`, `.key`, `[*]`, `..key`). */
-  | {
-      kind: "jsonpath"
-      paths: { path: string; rule: JsonPathRule; seps?: PrefixSep[]; bare?: boolean }[]
-    }
+  | { kind: "jsonpath"; paths: JsonPathEntry[] }
   /** Free text where only `X__<tool>` / `X:<tool>` of a known tool is rewritten. */
   | { kind: "tool-tokens" }
   /** The app's catalog rows: deleted, the catalog then installs the new id. */
@@ -135,6 +150,45 @@ export function formRegex(id: string): RegExp {
 export interface RewriteContext {
   /** Tool names (without the app prefix) a `tool-tokens` rewrite may touch. */
   tools?: ReadonlySet<string>
+  /** The row's filter columns (`RowFilter.column`), for json paths limited to some rows. */
+  row?: Readonly<Record<string, unknown>>
+}
+
+function rowIn(filter: RowFilter, row: RewriteContext["row"]): boolean {
+  const v = row?.[filter.column]
+  return typeof v === "string" && filter.in.includes(v)
+}
+
+/** The columns a class's row filters read (selected beside the value). */
+export function rowFilterColumns(cls: RenameClass): string[] {
+  if (cls.kind !== "jsonpath") return []
+  return [...new Set(cls.paths.flatMap((p) => (p.rows ? [p.rows.column] : [])))]
+}
+
+/** The class with its row filters lifted: what it would change in a row of any state. */
+export function withoutRowFilters(cls: RenameClass): RenameClass {
+  if (cls.kind !== "jsonpath") return cls
+  return { kind: "jsonpath", paths: cls.paths.map(({ rows: _, ...p }) => p) }
+}
+
+function rewriteJsonPaths(
+  value: unknown,
+  paths: readonly JsonPathEntry[],
+  from: string,
+  to: string,
+  row: RewriteContext["row"],
+): unknown {
+  let out = value
+  for (const p of paths) {
+    if (p.rows && !rowIn(p.rows, row)) continue
+    const seps = p.seps ?? [":", "__"]
+    const leaf =
+      p.rule === "exact"
+        ? (s: string) => (s === from ? to : s)
+        : (s: string) => rewritePrefix(s, from, to, seps, p.bare === true)
+    out = mapAtPath(out, parsePath(p.path), leaf)
+  }
+  return out
 }
 
 function rewritePrefix(
@@ -286,18 +340,8 @@ export function rewrite(
       })
       return changed ? out : value
     }
-    case "jsonpath": {
-      let out = value
-      for (const p of cls.paths) {
-        const seps = p.seps ?? [":", "__"]
-        const leaf =
-          p.rule === "exact"
-            ? (s: string) => (s === from ? to : s)
-            : (s: string) => rewritePrefix(s, from, to, seps, p.bare === true)
-        out = mapAtPath(out, parsePath(p.path), leaf)
-      }
-      return out
-    }
+    case "jsonpath":
+      return rewriteJsonPaths(value, cls.paths, from, to, ctx.row)
     case "job-data": {
       let out = value
       for (const path of cls.paths) {
@@ -422,6 +466,41 @@ const TOOL_FIELDS: RenameClass = {
 }
 const keep = (why: KeepReason): RenameClass => ({ kind: "keep", why })
 
+/** Approvals not decided yet: their payload is what an approver will still act on. */
+const PENDING_APPROVALS: RowFilter = { column: "status", in: ["pending"] }
+/**
+ * Scope-valued fields of gated tools' params (skills' `requiredScopes`, roles'
+ * `scopes` / `grantScopes` / `revokeScopes`, a member's `grant` / `revoke`,
+ * sub-agents' `scopeCeiling`, policies' `requiresScope`). Rewritten in pending
+ * approvals only: a decided approval's payload is what was decided (history).
+ */
+const PENDING_SCOPE_FIELDS: JsonPathEntry[] = [
+  "$..requiredScopes[*]",
+  "$..scopes[*]",
+  "$..grantScopes[*]",
+  "$..revokeScopes[*]",
+  "$..grant[*]",
+  "$..revoke[*]",
+  "$..scopeCeiling[*]",
+  "$..requiresScope",
+].map(
+  (path): JsonPathEntry => ({
+    path,
+    rule: "prefix",
+    seps: [":"],
+    bare: true,
+    rows: PENDING_APPROVALS,
+  }),
+)
+const APPROVAL_PAYLOAD: RenameClass = {
+  kind: "jsonpath",
+  paths: [
+    { path: "$..tool", rule: "prefix" },
+    { path: "$..toolName", rule: "prefix" },
+    ...PENDING_SCOPE_FIELDS,
+  ],
+}
+
 /**
  * Every kernel place an app id can live, by location key. Grounding: the
  * kernel's app-keyed families (registry rows, access, catalog, scope grants,
@@ -484,8 +563,8 @@ export const KERNEL_LOCATIONS: Readonly<Record<string, RenameClass>> = {
       { path: "$..app", rule: "exact" },
     ],
   },
-  "kernel.approval_requests.tool_params": TOOL_FIELDS,
-  "kernel.approval_requests.current_payload": TOOL_FIELDS,
+  "kernel.approval_requests.tool_params": APPROVAL_PAYLOAD,
+  "kernel.approval_requests.current_payload": APPROVAL_PAYLOAD,
   "kernel.routine_runs.steps": TOOL_FIELDS,
   // Scope-bearing columns (they gate visibility and authority).
   "kernel.role_scope_grants.scope": SCOPE,

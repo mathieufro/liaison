@@ -44,6 +44,7 @@ import {
   discover,
   type Hit,
   processDiscoverDeps,
+  rowFilterSelect,
 } from "~/modules/apps/app-rename-discover"
 import {
   forwardAppliedSince,
@@ -241,15 +242,21 @@ async function rewriteColumn(
   if (!col) return 0
   const ref = sql`${sql.identifier(col.schema)}.${sql.identifier(col.table)}`
   const c = sql.identifier(col.column)
-  const found = await rowsOf<{ t: string; c: string; v: unknown }>(
+  const found = await rowsOf<{
+    t: string
+    c: string
+    v: unknown
+    r: Record<string, unknown> | null
+  }>(
     db,
-    sql`SELECT tableoid::oid::text AS t, ctid::text AS c, to_jsonb(${c}) AS v
+    sql`SELECT tableoid::oid::text AS t, ctid::text AS c, to_jsonb(${c}) AS v,
+               ${rowFilterSelect(cls)} AS r
           FROM ${ref} WHERE ${c}::text ~ ${formRegexSource(src)}`,
   )
   const type = apply ? await columnType(db, col) : null
   let n = 0
   for (const row of found) {
-    const next = rewrite(cls, row.v, src, dst, ctx)
+    const next = rewrite(cls, row.v, src, dst, { ...ctx, ...(row.r ? { row: row.r } : {}) })
     if (JSON.stringify(next) === JSON.stringify(row.v)) continue
     n++
     if (!type) continue
@@ -273,12 +280,13 @@ async function residualAt(
   if (!col) return 0
   const ref = sql`${sql.identifier(col.schema)}.${sql.identifier(col.table)}`
   const c = sql.identifier(col.column)
-  const found = await rowsOf<{ v: unknown }>(
+  const found = await rowsOf<{ v: unknown; r: Record<string, unknown> | null }>(
     db,
-    sql`SELECT to_jsonb(${c}) AS v FROM ${ref}
+    sql`SELECT to_jsonb(${c}) AS v, ${rowFilterSelect(cls)} AS r FROM ${ref}
          WHERE ${c}::text ~ ${formRegexSource(id)}`,
   )
-  return found.filter((r) => classMatches(cls, r.v, id, ctx)).length
+  return found.filter((f) => classMatches(cls, f.v, id, { ...ctx, ...(f.r ? { row: f.r } : {}) }))
+    .length
 }
 
 /** The index names the target manifest declares under `schema`. */

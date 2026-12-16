@@ -40,6 +40,7 @@ import { appIndexName, partialUniqueIndexName } from "~/modules/apps/ddl"
 import { type AppDescriptor, registerApps } from "~/modules/apps/runtime"
 import { seedOrgRow, seedUserRow } from "~/seed/factories/org/rows"
 import { insertSql, jsonValue, textArray } from "~/seed/factories/org/test-rows"
+import { seedThreadRow } from "~/seed/factories/threads/rows"
 
 const tag = randomUUID().replace(/-/g, "").slice(0, 6)
 const FROM = `rename-alpha-${tag}`
@@ -50,6 +51,7 @@ const ORG = randomUUID()
 const OWNER = randomUUID()
 const TMP = `tmp_rename_run_${tag}`
 const PREFIX = `t5${tag}:`
+const THREAD = randomUUID()
 const LONG = "delivery_document_reference_links"
 
 const entities = {
@@ -135,7 +137,9 @@ async function seededValues() {
   const [tmp] = await priv.unsafe(`SELECT extra FROM kernel.${TMP}`)
   const apps = await priv`SELECT name FROM kernel.apps WHERE org_id = ${ORG}
                            AND name IN (${FROM}, ${TO}) ORDER BY name`
-  return { skill, routine, dash, org, tmp, apps: apps.map((a) => a.name) }
+  const approvals = await priv`SELECT handle, status, tool_params, current_payload
+                                 FROM kernel.approval_requests WHERE org_id = ${ORG} ORDER BY handle`
+  return { skill, routine, dash, org, tmp, apps: apps.map((a) => a.name), approvals }
 }
 
 beforeAll(async () => {
@@ -145,6 +149,13 @@ beforeAll(async () => {
     orgId: ORG,
     email: `rename-run-${tag}@example.test`,
     name: "Owner",
+  })
+  await seedThreadRow({
+    id: THREAD,
+    orgId: ORG,
+    handle: `rename-run-${tag}`,
+    type: "agent_chat",
+    createdBy: OWNER,
   })
 }, 60_000)
 
@@ -164,6 +175,8 @@ afterAll(async () => {
       "agents",
       "apps",
       "org_app_access",
+      "approval_requests",
+      "threads",
       "users",
     ]) {
       await tx.unsafe(`DELETE FROM kernel.${t} WHERE org_id = $1`, [ORG])
@@ -236,6 +249,31 @@ describe("runAppRename (forward)", () => {
           }),
         }),
       )
+      // A71: a pending and a decided approval of a skill edit whose params carry
+      // the app's scopes.
+      for (const [handle, status] of [
+        ["A-1", "pending"],
+        ["A-2", "approved"],
+      ] as const) {
+        const params = jsonValue({
+          skillId: "s1",
+          requiredScopes: [`${FROM}:items:read`, "mail:read"],
+        })
+        await tx.unsafe(
+          insertSql("kernel.approval_requests", {
+            org_id: ORG,
+            handle,
+            thread_id: THREAD,
+            originating_thread_id: THREAD,
+            tool_name: "kernel:update_skill",
+            tool_params: params,
+            current_payload: params,
+            expires_at: { raw: "now() + interval '1 day'" },
+            requested_by: OWNER,
+            status,
+          }),
+        )
+      }
       await tx`UPDATE kernel.organizations SET settings = settings || ${tx.json({ enabledApps: ["mail", FROM] })}
                 WHERE id = ${ORG}`
       await tx.unsafe(`CREATE TABLE kernel.${TMP} (extra text)`)
@@ -333,6 +371,13 @@ describe("runAppRename (forward)", () => {
     expect(v.org?.enabled).toEqual(["mail", TO])
     expect(v.tmp?.extra).toBe(`${TO}:x`)
     expect(v.apps).toEqual([TO])
+    // A71: the pending approval's scopes move; the decided one stays as decided.
+    const moved = { skillId: "s1", requiredScopes: [`${TO}:items:read`, "mail:read"] }
+    const kept = { skillId: "s1", requiredScopes: [`${FROM}:items:read`, "mail:read"] }
+    expect(v.approvals.map((a) => [a.handle, a.status, a.tool_params, a.current_payload])).toEqual([
+      ["A-1", "pending", moved, moved],
+      ["A-2", "approved", kept, kept],
+    ])
     const [count] = await priv.unsafe(`SELECT count(*)::int AS n FROM ${DST}.items`)
     expect(count?.n).toBe(2)
 
@@ -368,6 +413,12 @@ describe("runAppRename (forward)", () => {
     )
     const kinds = new Set(report.hits.map((h) => h.class?.kind ?? "unclassified"))
     for (const k of kinds) expect(["keep", "regenerated", "tool-tokens", "queue"]).toContain(k)
+    // The decided approval's scopes are reported as kept history, not a residue.
+    const settled = report.hits.filter((h) => h.location.startsWith("kernel.approval_requests."))
+    expect(settled.map((h) => [h.location, h.class, h.count])).toEqual([
+      ["kernel.approval_requests.current_payload#settled", { kind: "keep", why: "history" }, 1],
+      ["kernel.approval_requests.tool_params#settled", { kind: "keep", why: "history" }, 1],
+    ])
   }, 180_000)
 
   it("S7: a second run finds nothing to do and records nothing", async () => {
@@ -742,6 +793,12 @@ describe("runAppRename reverse", () => {
     expect(v.org?.enabled).toEqual(["mail", FROM])
     expect(v.tmp?.extra).toBe(`${FROM}:x`)
     expect(v.apps).toEqual([FROM])
+    // A71 reverse: the pending approval's scopes move back; the decided one never moved.
+    const original = { skillId: "s1", requiredScopes: [`${FROM}:items:read`, "mail:read"] }
+    expect(v.approvals.map((a) => [a.handle, a.tool_params, a.current_payload])).toEqual([
+      ["A-1", original, original],
+      ["A-2", original, original],
+    ])
     // Tool set of the app: only its own tool token moves back.
     expect(v.routine?.prompt).toBe(`Call ${FROM}__ping and ${TO}__other`)
     const [skill] = await priv`SELECT domain FROM kernel.skills WHERE org_id = ${ORG}`

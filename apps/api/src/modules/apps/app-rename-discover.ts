@@ -31,6 +31,8 @@ import {
   locationClass,
   NAMED_CLASSES,
   type RenameClass,
+  rowFilterColumns,
+  withoutRowFilters,
 } from "~/modules/apps/app-rename-classes"
 import { NO_APP_ID_COLUMNS } from "~/modules/apps/app-rename-reviewed-columns"
 import { appIndexName, partialUniqueIndexName } from "~/modules/apps/ddl"
@@ -224,6 +226,21 @@ const SYSTEM_SCHEMAS = sql`n.nspname NOT IN ('pg_catalog', 'information_schema')
 
 /** The suffix of the place where a value-classed column holds the id in a shape its rule leaves. */
 export const RESIDUAL = "#residual"
+/**
+ * The suffix of the place where a column's row-limited json paths hold the id
+ * in rows outside their filter (a decided approval's scopes): kept as history.
+ */
+export const SETTLED = "#settled"
+
+/** The row's filter columns as one json object (`r`), or `NULL` when the class has none. */
+export function rowFilterSelect(cls: RenameClass) {
+  const cols = rowFilterColumns(cls)
+  if (cols.length === 0) return sql`NULL::jsonb`
+  return sql`jsonb_build_object(${sql.join(
+    cols.map((c) => sql`${c}::text, ${sql.identifier(c)}`),
+    sql`, `,
+  )})`
+}
 
 /**
  * Every text-like column of every schema, one scan per table (a count per
@@ -314,19 +331,28 @@ async function columnHit(
     out.add(location, n, r?.samples ?? [], cls)
     return
   }
-  const values = await rows<{ v: unknown }>(
+  const values = await rows<{ v: unknown; r: Record<string, unknown> | null }>(
     deps.db,
-    sql`SELECT to_jsonb(${c}) AS v FROM ${ref} WHERE ${c}::text ~ ${re}`,
+    sql`SELECT to_jsonb(${c}) AS v, ${rowFilterSelect(cls)} AS r FROM ${ref} WHERE ${c}::text ~ ${re}`,
   )
-  const ctx = { tools: new Set(deps.rename.tools ?? []) }
+  const tools = new Set(deps.rename.tools ?? [])
+  const anyRow = withoutRowFilters(cls)
   const rule: string[] = []
+  const settled: string[] = []
   const rest: string[] = []
-  for (const { v } of values) {
+  for (const { v, r } of values) {
     const sample = sampleValue(v, cls, id, deps.samples)
-    if (classMatches(cls, v, id, ctx)) rule.push(sample)
+    if (classMatches(cls, v, id, { tools, ...(r ? { row: r } : {}) })) rule.push(sample)
+    else if (anyRow !== cls && classMatches(anyRow, v, id, { tools })) settled.push(sample)
     else rest.push(sample)
   }
   if (rule.length > 0) out.add(location, rule.length, [...new Set(rule)].slice(0, MAX_SAMPLES), cls)
+  if (settled.length > 0) {
+    out.add(`${location}${SETTLED}`, settled.length, [...new Set(settled)].slice(0, MAX_SAMPLES), {
+      kind: "keep",
+      why: "history",
+    })
+  }
   if (rest.length > 0) {
     const residual = `${location}${RESIDUAL}`
     const named = deps.rename.classes?.[residual]
