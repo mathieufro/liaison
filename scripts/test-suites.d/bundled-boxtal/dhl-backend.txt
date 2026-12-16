@@ -6,3 +6,5 @@ src/backends/dhl-boundary.test.ts
 src/boxtal-call-sequence.guard.test.ts
 # The DHL HTTP client: host basic auth, headers, budgets, quota hook, problem+json, account redaction (pure).
 src/backends/dhl/client.test.ts
+# DHL answers as neutral errors: party-aware address refusals, priority, WY lane alone, uncertain create (pure).
+src/backends/dhl/errors.test.ts

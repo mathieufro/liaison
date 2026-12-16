@@ -123,6 +123,32 @@ export const APP_TOOL_ERROR_STATUS: Readonly<Record<string, number>> = {
   backend_unavailable: 503,
   auth: 422,
 
+  // ── dhl backend ───────────────────────────────────────────────────────────
+  // The shipping app's DHL Express backend (bundled-apps/boxtal/src/backends/dhl). The
+  // connection, the org's settings or the order must change.
+  carrier_auth: 422,
+  carrier_account_invalid: 422,
+  address_refused: 422,
+  sender_address_refused: 422,
+  dhl_return_needs_import_express: 422,
+  shipper_eori_required: 422,
+  customs_override_currency: 422,
+  ddp_unavailable: 422,
+  // Returned only when the retry without Paperless Trade is itself refused with it.
+  plt_lane_refused: 422,
+  dhl_too_many_pieces: 422,
+  carrier_no_account_price: 422,
+  not_supported_by_backend: 422,
+  dhl_field_invalid: 400,
+  carrier_invalid: 400,
+  // The offer or its date is gone: quote again.
+  offer_unavailable: 409,
+  label_not_retrievable: 409,
+  // Too little of the tool's time budget left to buy safely: nothing was sent.
+  create_budget_low: 503,
+  carrier_quota: 503,
+  carrier_unavailable: 503,
+
   // ── kernel admin tools ────────────────────────────────────────────────────
   // A role, scope or dimension grant aimed at a client's portal account: the
   // target's kind, not a fault (admin-tools.ts EXTERNAL_USER_REFUSAL).
