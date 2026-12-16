@@ -6,6 +6,7 @@
 // re-fetch a fresh signed URL on every read; only url-stripped descriptors are
 // persisted by the webhook/link store).
 
+import { ToolError } from "@liaison/app-sdk"
 import { isBoxtalNotReady } from "./backends/boxtal/errors"
 import { backendOf, backendOfOffer, backendsFor, shipmentRefOfDocuments } from "./backends/index"
 import { carrierOrderIdOf } from "./backends/rows"
@@ -478,10 +479,16 @@ export async function listContentCategories(
   if (!ready.ok) {
     return { categories: [], error: ready.error }
   }
-  // The content categories are Boxtal's (the backend that has them).
+  // The content categories are Boxtal's (the backend that has them). Without it (a DHL-only org)
+  // the refusal says so, never an empty list that reads as "no category exists" (parity row 11).
   const backend = ready.value.find((b) => b.contentCategories)
-  const categories = backend?.contentCategories ? await backend.contentCategories(ctx) : []
-  return { categories }
+  if (!backend?.contentCategories) {
+    throw new ToolError(
+      "Content categories are Boxtal's customs classification: connect Boxtal to list them. DHL Express shipments do not use them.",
+      { code: "not_supported_by_backend", retryable: false },
+    )
+  }
+  return { categories: await backend.contentCategories(ctx) }
 }
 
 /** One tracking read through a backend (its batch read with one ref). */

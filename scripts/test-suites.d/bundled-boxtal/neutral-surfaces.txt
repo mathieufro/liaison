@@ -21,3 +21,5 @@ src/reads-dhl-view.test.ts
 src/import-dhl.test.ts
 # Claims by seller: a DHL claim is recorded and filed by the operator, Boxtal unchanged (pure).
 src/claims-backend.test.ts
+# The agent surface names sellers, not Boxtal, except Boxtal's own behaviour (pure).
+src/agent-surface-neutral.test.ts

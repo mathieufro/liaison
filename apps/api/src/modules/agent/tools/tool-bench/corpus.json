@@ -4410,5 +4410,58 @@
     "typed": ["créer une expédition", "expédier colis"],
     "any": ["boxtal__create_shipment"],
     "mayWrite": ["boxtal__create_shipment"]
+  },
+  {
+    "id": "C213",
+    "set": "seed",
+    "lang": "en",
+    "say": "the DHL Express parcel arrived damaged, open a claim for it",
+    "typed": ["open claim", "damaged parcel claim"],
+    "any": ["boxtal__claim_open"],
+    "mayWrite": ["boxtal__claim_open"]
+  },
+  {
+    "id": "C214",
+    "set": "seed",
+    "lang": "fr",
+    "say": "le colis DHL Express est arrivé abîmé, ouvre une réclamation",
+    "typed": ["réclamation colis", "colis endommagé"],
+    "any": ["boxtal__claim_open"],
+    "mayWrite": ["boxtal__claim_open"]
+  },
+  {
+    "id": "C215",
+    "set": "seed",
+    "lang": "en",
+    "say": "import the DHL Express shipment with waybill 1234567890 we made in MyDHL+",
+    "typed": ["import shipment", "import waybill"],
+    "any": ["boxtal__import_shipments"],
+    "mayWrite": ["boxtal__import_shipments"]
+  },
+  {
+    "id": "C216",
+    "set": "seed",
+    "lang": "fr",
+    "say": "importe l'envoi DHL Express fait dans MyDHL+, lettre de transport 1234567890",
+    "typed": ["importer expédition", "importer lettre de transport"],
+    "any": ["boxtal__import_shipments"],
+    "mayWrite": ["boxtal__import_shipments"]
+  },
+  {
+    "id": "C217",
+    "set": "seed",
+    "lang": "en",
+    "say": "send our DHL shipments to Norway as DDP from now on",
+    "typed": ["dhl settings", "ddp country"],
+    "any": ["boxtal__settings_dhl_set"],
+    "mayWrite": ["boxtal__settings_dhl_set"]
+  },
+  {
+    "id": "C218",
+    "set": "seed",
+    "lang": "fr",
+    "say": "quel numéro EORI envoie-t-on à DHL pour les exports ?",
+    "typed": ["réglages dhl", "numéro eori"],
+    "any": ["boxtal__settings_dhl_get"]
   }
 ]
