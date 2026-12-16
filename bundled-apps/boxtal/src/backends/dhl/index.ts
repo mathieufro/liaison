@@ -32,7 +32,7 @@ import {
 } from "./tracking"
 
 /** The app version sent in DHL's 3PV headers (kept equal to the manifest's, a test pins it). */
-export const DHL_PLUGIN_VERSION = "0.29.0"
+export const DHL_PLUGIN_VERSION = "0.29.1"
 
 /** Test seam: the clock the DHL backend plans shipping times with. */
 let clock: () => number = () => Date.now()
