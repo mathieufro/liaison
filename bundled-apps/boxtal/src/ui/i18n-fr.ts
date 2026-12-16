@@ -297,6 +297,11 @@ export const FR: Record<string, string> = {
   "What happened": "Ce qui s'est passé",
   "Boxtal order ids": "Identifiants de commande Boxtal",
   Seller: "Vendeur",
+  Import: "Importer",
+  "Importing…": "Import en cours…",
+  "Imported {{imported}}, updated {{updated}}, failed {{failed}}.":
+    "{{imported}} importé(s), {{updated}} mis à jour, {{failed}} en échec.",
+  "Import failed: {{reason}}": "Échec de l'import : {{reason}}",
   "DHL Express waybill numbers": "Numéros de lettre de transport DHL Express",
   "Paste Boxtal order ids (comma or newline separated). Only orders created through this API application are fetchable. Boxtal has no API to list web-interface orders.":
     "Collez des identifiants de commande Boxtal (séparés par des virgules ou des retours à la ligne). Seules les commandes créées par cette application API peuvent être récupérées. Boxtal n'a pas d'API pour lister les commandes de l'interface web.",

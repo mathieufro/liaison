@@ -256,12 +256,19 @@ const ImportBox: Component<{ onDone: () => void }> = (props) => {
       const res = await app.invokeTool<ImportSummary>("import_shipments", args)
       const firstProblem = res.rows.find((r) => r.message)
       setResult(
-        `Imported ${res.imported}, updated ${res.updated}, failed ${res.failed}.` +
-          (firstProblem ? ` ${firstProblem.id}: ${firstProblem.message}` : ""),
+        tr("Imported {{imported}}, updated {{updated}}, failed {{failed}}.", {
+          imported: res.imported,
+          updated: res.updated,
+          failed: res.failed,
+        }) + (firstProblem ? ` ${firstProblem.id}: ${firstProblem.message}` : ""),
       )
       if (res.imported + res.updated > 0) props.onDone()
     } catch (err) {
-      setResult(`Import failed: ${err instanceof Error ? err.message : String(err)}`)
+      setResult(
+        tr("Import failed: {{reason}}", {
+          reason: err instanceof Error ? err.message : String(err),
+        }),
+      )
     } finally {
       setBusy(false)
     }
@@ -306,7 +313,7 @@ const ImportBox: Component<{ onDone: () => void }> = (props) => {
           disabled={busy()}
           onClick={() => void run()}
         >
-          {busy() ? "Importing…" : "Import"}
+          {busy() ? tr("Importing…") : tr("Import")}
         </Button>
       </div>
       <Show when={result()}>
@@ -395,7 +402,7 @@ export const Shipments: Component = () => {
                 testid="boxtal-import-toggle"
                 onClick={() => setShowImport((v) => !v)}
               >
-                Import
+                {tr("Import")}
               </Button>
             </div>
           }

@@ -1,9 +1,9 @@
 ---
 title: Ship orders with Boxtal
-description: "Connect Boxtal, prepare and ship Shopify orders from the To prepare queue, print labels, follow returns and see which agent tools wait for approval."
+description: "Connect Boxtal or your own DHL Express account, prepare and ship Shopify orders from the To prepare queue, print labels, follow returns and see which agent tools wait for approval."
 ---
 
-The Boxtal app ships parcels over the Boxtal carrier network: carrier quotes, shipments and prepaid return labels, tracking, and customs documents. This page shows how to connect Boxtal, work the order queue, and what agents can do.
+The Boxtal app ships parcels through two sellers: the Boxtal carrier network, and DHL Express on your own DHL account. It handles carrier quotes, shipments and prepaid return labels, tracking, and customs documents, with either seller or both. This page shows how to connect them, work the order queue, and what agents can do.
 
 ## Connect Boxtal
 
@@ -11,7 +11,7 @@ Boxtal has two API generations and the app needs a key pair for each.
 
 1. Create a free account at boxtal.com: a test account for the sandbox, a normal account for live shipping.
 2. In your Boxtal account's API / developer area, generate the v3 access key and secret, then the legacy v1 (EnvoiMoinsCher) key and secret.
-3. In Liaison, open **Settings › Boxtal › Boxtal account** and click **Connect**.
+3. In Liaison, open **Settings › Boxtal › Carriers** and click **Connect** next to Boxtal.
 4. Fill in **v1 API key**, **v1 API secret**, **v3 API key**, **v3 API secret**, and **Environment (sandbox|production)** (`sandbox` or `production`).
 
 The four keys stay with the server: Liaison adds them to each Boxtal request itself, so the app's code never reads them. Only **Environment** is readable by the app, to pick the sandbox or production API.
@@ -29,18 +29,49 @@ The API keys never reach the app's code: Liaison adds them to each Boxtal reques
 DHL Express labels are bought on your own DHL Express account through the MyDHL API, next to Boxtal or on their own.
 
 1. On the DHL developer portal, create an app with access to the MyDHL API and copy its API key and secret.
-2. In Liaison, open **Settings › Boxtal › Boxtal account** and click **Connect** next to DHL Express.
+2. In Liaison, open **Settings › Boxtal › Carriers** and click **Connect** next to DHL Express.
 3. Fill in **API key**, **API secret**, **DHL Express account number** and **Environment (test|production)** (`test` or `production`).
 
-Connecting checks the key, the secret and the account number with one DHL rate request from the ship-from address; a refusal says which one is wrong and the connection is not activated. Without a ship-from address the check waits and the connection is kept. Requests go only to `express.api.dhl.com`. The key and secret stay with the server, like Boxtal's; the account number and the environment are readable by the app.
+Saving checks the key, the secret and the account number with a DHL rate request from the ship-from address before anything is stored. When DHL refuses them the form stays open with the reason ("DHL refused these credentials. Check the API key and secret." or "DHL refused this account number."), and an environment other than `test` or `production`, or an account number that is not 1 to 12 digits, is refused naming that field. When DHL does not answer, or today's DHL allowance is used, nothing is stored either: try again later. Without a ship-from address the key is stored unchecked, and the first quote checks it. Requests go only to `express.api.dhl.com`. The key and secret stay with the server, like Boxtal's; the account number and the environment are readable by the app.
 
-With both connected, quotes list Boxtal and DHL Express offers together, and the backend that priced an offer buys it. With only DHL Express connected, the app works without Boxtal.
+Once connected, the **Carriers** section shows the DHL Express account below its **Connect** row:
+
+- a **Test** or **Production** badge, and the account's last digits ("Account ending 6789"; a short number is never shown whole);
+- whether the key was checked when saved, or **Not checked yet** until a ship-from address is set, or **Needs attention** with DHL's reason;
+- the day's DHL API use ("120 of 500 DHL API calls today"), and while today's allowance is used, until when DHL rates are paused (they resume at 00:00 UTC);
+- **Enabled for quotes**, shown only while Boxtal is connected too: off, quotes come from Boxtal only and DHL shipments already bought stay tracked;
+- before you disconnect, how many DHL shipments are still in transit: disconnecting pauses their tracking and deletes nothing.
+
+With both connected, quotes list Boxtal and DHL Express offers together, and the seller that priced an offer buys it (see [Choose between sellers](#choose-between-sellers)). With only DHL Express connected, the app works without Boxtal.
 
 DHL Express sends no tracking events: the app asks DHL for the latest checkpoint of each shipment in transit every two hours. Disconnecting DHL Express calls nothing at DHL; its shipments stay listed and stop updating.
 
 Cancelling a DHL Express label does not call DHL (an unused DHL label is not billed): the shipment is marked cancelled in Liaison, and when it was the last parcel booked for that day's courier collection, the collection is cancelled at DHL. Once DHL holds the parcel (any tracking event after the label was created, such as a pickup, a failed delivery attempt or an exception), it cannot be cancelled here: contact DHL. A shipment whose label purchase was interrupted has no DHL label number yet and cannot be cancelled either: check MyDHL+, then settle it (adopt the label number DHL shows, or release it when none was bought).
 
-A return label from outside the ship-from country needs DHL Import Express on your account: ask DHL to enable it, then turn on `dhl_import_express_enabled` in the shipping settings. Until then such a return is refused before anything is bought. A return never books a courier collection.
+A return label from outside the ship-from country needs DHL Import Express on your account: ask DHL to enable it, then tick **Import Express is enabled on our DHL account** under **DHL Express options** (`dhl_import_express_enabled`). Until then such a return is refused before anything is bought. A return never books a courier collection. A return from a country with no DHL time-zone rule in the app (the United States, for example) is planned for the next business day at 12:00 UTC.
+
+## Choose between sellers
+
+With Boxtal and DHL Express both connected, a row's offer list (the **Carrier and offer** cell of the worklist, and a draft's offers) is one list, cheapest first, with each offer's carrier, price, delivery estimate and seller: **via Boxtal** or **DHL Express direct**. With one seller connected the list looks as before, with no seller tag. Pick an offer with the mouse or the keyboard; **Ship** buys exactly the offer the cell shows, from its seller. If the choice moved to the other seller after the purchase was sent for approval, approving buys nothing and says so (`offer_selection_changed`).
+
+When a seller gave no offer, the list ends with **Sellers with no offer** and the reason: today's DHL API allowance is used, the seller refused the address or the account, did not answer, or has no price for this shipment. An offer whose seller has since been disconnected, or turned off for quotes, says so on the row and cannot be shipped until you pick another.
+
+While DHL Express direct is connected, Boxtal's own DHL Express offers are hidden, so the list shows DHL once, on your account. Tick **Show DHL Express offers sold by Boxtal** under **DHL Express options** to list both (changing it needs `boxtal:catalog:write`).
+
+## DHL Express options
+
+**Settings › Boxtal › Carriers** has a **DHL Express options** block while DHL Express is connected. It needs `boxtal:admin:connection`; anyone else sees "An admin manages the DHL Express options." Each part has its own **Save**.
+
+| Part | What it sets |
+| --- | --- |
+| **Duties and taxes** | The countries where you pay duties and taxes (DDP). Everywhere else the recipient pays on delivery (DAP). DDP needs DHL to bill duties and taxes to your DHL account: ask your DHL account manager. |
+| **Insurance** | Off by default. **Insure shipments worth at least** an amount in one currency: a shipment declared at or above it, in that currency, is insured. Each draft can still change it for its own shipment. |
+| **Pickup** | By default a DHL pickup is booked with the first label of the day, with a closing time and where the driver collects. Tick **We have a regular daily DHL pickup** to book none. |
+| **Customs identity** | The **Shipper EORI number** printed on your export customs documents (**Use it** fills it from your invoicing profile), and simplified duty and tax numbers (SDT, such as a UK VAT or an IOSS number) per destination country. |
+| **Returns** | **Import Express is enabled on our DHL account**: return labels can then be bought from DHL Express. |
+| **Carriers in quotes** | **Show DHL Express offers sold by Boxtal** (see above). |
+
+The label's approval card shows the seller, the incoterm (DAP or DDP, with "Duties billed to your DHL account" for DDP) and the insured value, the same terms the label is bought with. Agents read and change these settings with `settings_dhl_get` and `settings_dhl_set`; they never invent an EORI or SDT number and ask for it instead.
 
 ## Set the ship-from address and label format
 
@@ -135,8 +166,17 @@ When a document rule matches a parcel (by SKU, destination country or carrier), 
 
 ## Follow shipments and returns
 
+### A DHL Express shipment
+
+A DHL Express shipment opens its own detail: the waybill number (AWB) with **Copy** and **Track on dhl.com**, the tracking events (**No DHL scan yet** before the first scan; DHL's scan times are shown in the place's local time and say so), when tracking was last checked and when it is checked next, the pieces, the incoterm, duties and insurance, and the pickup booked for the day (with DHL's reference) or why none was. The documents are the **Label**, the **Waybill** and the **Customs invoice (ours)**, with a line saying whether the invoice went to DHL electronically (Paperless Trade) or how many paper copies the print pack holds. **Re-fetch waybill** asks DHL once for a waybill the purchase did not bring back.
+
+- **Void label** voids an unused label in Liaison after a person approves it. DHL has no cancel: destroy the printed label, and DHL bills per your contract for labels that were not used. There is no refund through Liaison.
+- **Open claim** (on a shipment whose tracking shows an exception: lost, damaged or late) records the claim in Liaison. DHL Express claims are not sent to DHL: you file it with DHL Express customer service (MyDHL+ or your DHL contact), quoting the waybill, and keep the packaging and photos of the damage. The detail and the agent's result say so. A Boxtal shipment's claim is unchanged.
+
+While today's DHL allowance is used, tracking is paused until 00:00 UTC and the detail says so; while DHL Express is disconnected, it says tracking is paused.
+
 - **In transit**, **Delivered** and **All shipments** in the sidebar list shipments by state. A shipment's detail shows its tracking and documents; **Download** next to **Shipping label** opens the label upright, as the print pack does.
-- **Returns** lists inbound return parcels, with **Download return label** and the number of the document each return is linked to (**Document**). Return labels are created by an agent with `create_shipment` and `is_return: true`, which waits for approval.
+- **Returns** lists inbound return parcels (a DHL Express waybill imported by its number counts as a return when DHL says it was shipped from abroad to your ship-from country), with **Download return label** and the number of the document each return is linked to (**Document**). Return labels are created by an agent with `create_shipment` and `is_return: true`, which waits for approval.
 - **Packages & products** (the **Catalog**) shows **Product shipping profiles**, **Packs (compound)** and **Local products**. **+ New pack** opens a form: the pack's name, gross weight, carton size and the products it holds (**+ Add a product**); **Create the pack** saves it, or says what is missing first. Agents edit them with `product_profile_upsert`, `pack_upsert`, `pack_delete` and `local_product_upsert`. Each edit saves in one piece: a pack with its whole list of components, a profile with the variants it links, so a failed save changes nothing.
 
 ### Share one shipping profile between variants
@@ -170,6 +210,15 @@ Release is refused when the row already holds a Boxtal order id. Both are refuse
 A shipment is refused, not silently created, when a product has no shipping profile (`no_profile`), a parcel has no weight (`missing_weight`), or an export line lacks an HS code, origin or customs value.
 
 The order prep list and the label use the same rule for which invoice lines are parcels, so a row shows ready only when its label can be bought. A line with no product link that is a shipping charge ("Shipping", "Frais de port", "Versandkosten" and the like), a shipping or software line, or a line with no quantity packs nothing and never blocks. Any other line with no product link is a product whose link is missing: the row shows **Unresolved pack** and the label is refused until it is resolved or the carton is set by hand. On an export, the customs declaration lists the same lines: a shipping charge is not declared as goods, and every product line is. A partial shipment (some of an order's lines or quantities) declares only its own lines and quantities, and its approval card shows that declared value, not the whole invoice's. Its parcels and their weight are the batch's own as well: the card's package, the quote (`quote` with the same `lines`) and the label are priced and bought at the batch's weight. A package set by hand on the draft (`shipment_draft_set_package`) still wins over the computed one.
+
+## Import existing shipments
+
+The shipments list has an **Import** button for shipments bought outside Liaison. With DHL Express connected, pick the seller first: the box starts on DHL Express waybill numbers when DHL is the only seller, and someone who may not read the DHL connection still gets the choice.
+
+- **Boxtal order ids**: only orders created through your Boxtal API application can be fetched; Boxtal has no API to list orders made in its web interface.
+- **DHL Express waybill numbers**: Liaison imports each shipment's tracking and its waybill copy (two DHL calls per number). DHL does not serve a label again, so an imported DHL shipment has no label: print it from MyDHL+. A waybill already in Liaison is updated, never duplicated, and keeps its label, its void and its documents; one already in Liaison through Boxtal is left to Boxtal and reported as already there. A number DHL does not know is reported as not found.
+
+Agents use `import_shipments` with `backend: "dhl_express"` for waybill numbers.
 
 ## Import products, packs and shipping profiles
 
@@ -217,26 +266,26 @@ Tools marked "Always" file an approval and nothing happens until a person approv
 
 | Tool | What it does | Approval |
 | --- | --- | --- |
-| `quote`, `quote_batch` | Carrier quotes for one draft or route, or a whole batch of orders | No |
+| `quote`, `quote_batch` | Carrier quotes for one draft or route, or a whole batch of orders, from every connected seller; a seller that gave no offer is listed in `backend_errors` | No |
 | `shipment_draft_create` | Start a shipment draft from an invoicing document | No |
 | `shipment_draft_get` | Read a shipment draft | No |
 | `shipment_draft_set_package`, `shipment_draft_set_customs` | Change a draft's cartons or a customs line | No |
-| `create_shipment` | Buy the label for a draft (`is_return: true` for a prepaid return) | Always |
-| `cancel_shipment` | Cancel a shipment not yet dispatched | Always |
-| `claim_open` | Open a carrier claim on a lost or damaged parcel | Always |
+| `create_shipment` | Buy the label for a draft from the seller that quoted the offer (`backend` with `offer_code` when both sellers are connected; `is_return: true` for a prepaid return) | Always |
+| `cancel_shipment` | Cancel a shipment not yet dispatched (a DHL Express label is voided in Liaison, with no refund) | Always |
+| `claim_open` | Open a carrier claim on a lost or damaged parcel (a DHL Express claim is recorded in Liaison and filed with DHL by a person) | Always |
 | `settle_orphan_create` | Settle an unfinished label purchase: link the Boxtal order, or release it when no label was bought | Always |
 | `track`, `get_shipment`, `get_documents` | Tracking, live status, labels and customs documents | No |
 | `search`, `queue_counts`, `to_prepare_list`, `ready_list`, `returns_list`, `exceptions_list`, `stuck_list` | Find shipments and read the queues | No |
 | `prep_list`, `prep_sync`, `prep_unlinked_list`, `prep_order_prefill`, `prep_document_pdf` | Read and refresh the To prepare queue | No |
 | `to_ship_by_product` | Units still to ship per product code, read from the To prepare queue | No |
-| `prep_set_status`, `prep_set_category`, `prep_select_offer`, `prep_set_note`, `prep_exclude`, `prep_restore`, `prep_add_shipment` | Work queue rows. A row given by `document_ref` must name an existing invoicing document (id or number), else the call is refused as `document_not_found` | No |
+| `prep_set_status`, `prep_set_category`, `prep_select_offer` (with the offer's `backend` when both sellers are connected), `prep_set_note`, `prep_exclude`, `prep_restore`, `prep_add_shipment` | Work queue rows. A row given by `document_ref` must name an existing invoicing document (id or number), else the call is refused as `document_not_found` | No |
 | `prep_set_address_choice` | Pick the order's address or the verified one when they differ | Always for an agent |
 | `prep_propose_address_fix` | Propose a corrected address after Boxtal refused the quote for it | Always for an agent |
 | `ready_set_packed` | Tick a parcel packed, which fulfils the Shopify order | No |
 | `print_pack`, `print_pack_batch` | Prepare print documents (label, invoice and the order's generated papers) | No |
 | `order_print_record_get` | Read an order as the record its paper templates fill | No |
 | `print_record_get` | Read a shipment as the data its document templates fill | No |
-| `import_shipments`, `import_label_document` | Import existing Boxtal orders and labels | No |
+| `import_shipments`, `import_label_document` | Import existing Boxtal orders and labels, or DHL Express shipments by waybill number | No |
 | `attention_rules_list`, `attention_rule_upsert`, `attention_rule_delete` | Rules that flag shipments needing extra paperwork | No |
 | `list_content_categories` | Boxtal customs content categories | No |
 | `packages_list`, `product_profile_upsert`, `product_profile_link`, `product_profile_unlink`, `product_profile_merge`, `product_profile_delete`, `pack_upsert`, `pack_delete`, `local_product_upsert` | Read and edit the shipping catalog | No |
