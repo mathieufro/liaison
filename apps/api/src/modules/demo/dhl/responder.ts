@@ -4,24 +4,30 @@
 //
 // The sandbox fetch bridge asks this once per outbound call, after the demo
 // Boxtal responder. On a deployment that is not the demo instance the whole
-// cost is one boolean read. On the demo instance, for an org carrying the demo
-// marker, the DHL Express host is a closed door: rates, a label purchase (a
-// specimen label marked DEMO), the waybill copy, tracking (no checkpoint yet)
-// and a pickup cancel are answered here; anything else is refused. Nothing is
-// forwarded, so no DHL label is ever bought and no courier is ever booked.
+// cost is one boolean read and a string compare per header. On the demo
+// instance, for an org carrying the demo marker, the DHL Express host is a
+// closed door: a request made with the seeded connection's sentinel key gets
+// rates, a label purchase (a specimen label marked DEMO), the waybill copy,
+// tracking (checkpoints for the canned waybills) and a pickup cancel; anything
+// else, and any other key, is refused. Nothing is forwarded, so no DHL label
+// is ever bought and no courier is ever booked.
 //
-// Anything that is not a demo org's DHL request declines (null), and the bridge
-// goes on exactly as before.
+// The sentinel never leaves any box (fixture-credential.ts): out of demo mode
+// it is answered for an org holding the demo world and refused for any other.
+// Anything else declines (null), and the bridge goes on exactly as before.
 import { isDemoModeEnabled } from "~/modules/demo/demo-mode"
 import { loadDemoOrg } from "~/modules/demo/demo-org"
+import { fixtureConnectionOf, fixtureRefusal } from "~/modules/demo/fixture-credential"
 import { demoLabelPdf } from "../boxtal/responder"
-import { isDhlHost } from "./sentinel"
+import { DEMO_DHL_AWBS, isDhlHost } from "./sentinel"
 
 export interface DemoDhlRequest {
   orgId: string
   url: string
   method: string
   body: string | undefined
+  /** The request's headers after the host wrote the connection's credential. */
+  headers?: Record<string, string>
 }
 
 /** The MyDHL API base paths (test and production environments). */
@@ -101,6 +107,56 @@ function base64(bytes: Uint8Array): string {
   return Buffer.from(bytes).toString("base64")
 }
 
+/** One checkpoint as DHL's tracking answer carries it, `hoursAgo` before now (UTC). */
+function checkpoint(now: Date, hoursAgo: number, typeCode: string, description: string) {
+  const at = new Date(now.getTime() - hoursAgo * 3_600_000).toISOString()
+  return {
+    date: at.slice(0, 10),
+    time: at.slice(11, 19),
+    GMTOffset: "+00:00",
+    typeCode,
+    description,
+    serviceArea: [{ code: "CDG", description: "Paris-FR" }],
+  }
+}
+
+/** The canned waybills' checkpoints, oldest first; none for any other waybill. */
+function cannedEvents(awb: string, now: Date) {
+  const picked = [
+    checkpoint(now, 50, "PU", "Shipment picked up"),
+    checkpoint(now, 40, "PL", "Processed at Paris, France"),
+    checkpoint(now, 30, "AF", "Arrived at DHL facility in Leipzig, Germany"),
+  ]
+  if (awb === DEMO_DHL_AWBS.inTransit) {
+    return [...picked, checkpoint(now, 3, "WC", "Shipment is out with courier for delivery")]
+  }
+  if (awb === DEMO_DHL_AWBS.exception) {
+    return [...picked, checkpoint(now, 20, "DM", "Shipment damaged, the sender will be contacted")]
+  }
+  if (awb === DEMO_DHL_AWBS.delivered) {
+    return [
+      ...picked,
+      checkpoint(now, 8, "WC", "Shipment is out with courier for delivery"),
+      checkpoint(now, 4, "OK", "Delivered"),
+    ]
+  }
+  return []
+}
+
+/** A demo org's DHL request made with any key but the seeded sentinel: refused, never sent. */
+function foreignKeyRefusal(url: URL): Response {
+  return json(
+    {
+      instance: url.pathname,
+      title: "Not available in the demo",
+      status: 403,
+      detail:
+        "On the demo, DHL Express answers the demo's own connection only: this key is never sent to DHL.",
+    },
+    403,
+  )
+}
+
 /** Answer one request to the DHL Express host for a demo org. Never forwards it. */
 export function answerDemoDhl(
   method: string,
@@ -158,11 +214,13 @@ export function answerDemoDhl(
     })
   }
   if (m === "GET" && path === "/tracking") {
-    // Booked, never handed to a courier: no checkpoint yet.
+    // A canned waybill has checkpoints; any other is booked and not yet handed to a courier.
     return json({
-      shipments: url.searchParams
-        .getAll("shipmentTrackingNumber")
-        .map((awb) => ({ shipmentTrackingNumber: awb, status: "Success", events: [] })),
+      shipments: url.searchParams.getAll("shipmentTrackingNumber").map((awb) => ({
+        shipmentTrackingNumber: awb,
+        status: "Success",
+        events: cannedEvents(awb, now),
+      })),
     })
   }
   if (m === "DELETE" && /^\/pickups\/[^/]+$/.test(path)) {
@@ -185,7 +243,8 @@ export function answerDemoDhl(
  * host is none of the demo's business.
  */
 export async function maybeDemoDhlResponse(request: DemoDhlRequest): Promise<Response | null> {
-  if (!isDemoModeEnabled()) return null
+  const fixture = fixtureConnectionOf(request.url, request.headers) === "dhl"
+  if (!isDemoModeEnabled() && !fixture) return null
   let url: URL
   try {
     url = new URL(request.url)
@@ -194,6 +253,7 @@ export async function maybeDemoDhlResponse(request: DemoDhlRequest): Promise<Res
   }
   if (!isDhlHost(url.hostname)) return null
   const { marker } = await loadDemoOrg(request.orgId)
-  if (!marker) return null
+  if (!marker) return fixture ? fixtureRefusal("dhl") : null
+  if (!fixture) return foreignKeyRefusal(url)
   return answerDemoDhl(request.method, url, request.body)
 }

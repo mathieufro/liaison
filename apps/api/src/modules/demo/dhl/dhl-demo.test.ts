@@ -1,27 +1,52 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// The demo's DHL Express answers (P3 T17, S28): a demo org's rates, label purchase, waybill copy,
-// tracking and pickup cancel are answered in-process with a label marked DEMO; any other DHL
-// request of a demo org is refused, never forwarded. Any other org, another host or a box out of
-// demo mode is untouched.
+// The demo's DHL Express answers (P3 T17, S28; P4 T13): a demo org's rates, label purchase,
+// waybill copy, tracking and pickup cancel are answered in-process with a label marked DEMO, but
+// only for the seeded connection's sentinel key; any other key, and any other DHL request of a
+// demo org, is refused, never forwarded. Any other org, another host or a box out of demo mode
+// is untouched, except that the sentinel itself never leaves the box on any box. The seeder
+// installs the sentinel connection, and the shipping app then sees two ready sellers.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test"
+import { readdirSync, readFileSync } from "node:fs"
+import path from "node:path"
+import { and, eq } from "drizzle-orm"
+import { withPrivilegedDb } from "~/db/privileged"
+import { connectedAccounts } from "~/db/schema/kernel"
+import { CryptoContext, decryptSecret } from "~/lib/crypto"
+import { demoBoxtalCredentials } from "~/modules/demo/boxtal/connection"
 import { DemoModeTestAccess } from "~/modules/demo/demo-mode"
 import { invalidateDemoMarker, visitorMarker } from "~/modules/demo/demo-org"
-import { seedOrgRow } from "~/seed/factories/org/rows"
+import { fixtureConnectionOf } from "~/modules/demo/fixture-credential"
+import { seedOrgRow, seedUserRow } from "~/seed/factories/org/rows"
 import { markDemoOrgForTest } from "~/tests/helpers/demo-org"
 import { offersFromRates } from "../../../../../../bundled-apps/boxtal/src/backends/dhl/rates"
-import { maybeDemoDhlResponse } from "./index"
+import { readTrackingAnswer } from "../../../../../../bundled-apps/boxtal/src/backends/dhl/tracking"
+import { backendsFor } from "../../../../../../bundled-apps/boxtal/src/backends/index"
+import { installDemoDhlConnection, maybeDemoDhlResponse } from "./index"
+import { DEMO_DHL_AWBS, DEMO_DHL_SENTINEL_KEY } from "./sentinel"
 
 const DEMO_ORG = crypto.randomUUID()
 const NORMAL_ORG = crypto.randomUUID()
 const BASE = "https://express.api.dhl.com/mydhlapi/test"
 
-const ask = (orgId: string, url: string, method = "GET", body?: unknown) =>
+const basic = (key: string, secret: string) =>
+  `Basic ${Buffer.from(`${key}:${secret}`).toString("base64")}`
+const SENTINEL = basic(DEMO_DHL_SENTINEL_KEY, DEMO_DHL_SENTINEL_KEY)
+const REAL = basic("a-real-dhl-key", "a-real-dhl-secret")
+
+const ask = (
+  orgId: string,
+  url: string,
+  method = "GET",
+  body?: unknown,
+  authorization: string | null = SENTINEL,
+) =>
   maybeDemoDhlResponse({
     orgId,
     url,
     method,
     body: body === undefined ? undefined : JSON.stringify(body),
+    headers: authorization ? { Authorization: authorization } : {},
   })
 
 const rateBody = (country: string) => ({
@@ -102,11 +127,144 @@ describe("the demo's DHL Express answers", () => {
     expect(await res?.text()).toContain("This demo answers DHL Express")
   })
 
-  it("leaves a normal org, another host, and a box out of demo mode alone", async () => {
+  it("refuses, never forwards, a demo org's request made with any key but the sentinel", async () => {
     DemoModeTestAccess.set(true)
-    expect(await ask(NORMAL_ORG, `${BASE}/rates`, "POST", rateBody("US"))).toBeNull()
-    expect(await ask(DEMO_ORG, "https://api.example.com/rates", "POST")).toBeNull()
+    for (const auth of [REAL, null]) {
+      const res = await ask(DEMO_ORG, `${BASE}/rates`, "POST", rateBody("US"), auth)
+      // Not null: null would let the bridge put the request on the wire.
+      expect(res?.status).toBe(403)
+      expect(await res?.text()).toContain("never sent to DHL")
+    }
+  })
+
+  it("leaves a normal org's real key, another host, and a box out of demo mode alone", async () => {
+    DemoModeTestAccess.set(true)
+    expect(await ask(NORMAL_ORG, `${BASE}/rates`, "POST", rateBody("US"), REAL)).toBeNull()
+    expect(await ask(DEMO_ORG, "https://api.example.com/rates", "POST", undefined, REAL)).toBeNull()
     DemoModeTestAccess.set(false)
-    expect(await ask(DEMO_ORG, `${BASE}/rates`, "POST", rateBody("US"))).toBeNull()
+    expect(await ask(DEMO_ORG, `${BASE}/rates`, "POST", rateBody("US"), REAL)).toBeNull()
+  })
+
+  it("never lets the sentinel leave the box, demo mode or not", async () => {
+    expect(fixtureConnectionOf(`${BASE}/rates`, { Authorization: SENTINEL })).toBe("dhl")
+    expect(fixtureConnectionOf(`${BASE}/rates`, { Authorization: REAL })).toBeNull()
+    DemoModeTestAccess.set(false)
+    const world = await ask(DEMO_ORG, `${BASE}/rates`, "POST", rateBody("US"))
+    expect(world?.status).toBe(200)
+    const stranger = await ask(NORMAL_ORG, `${BASE}/rates`, "POST", rateBody("US"))
+    expect(stranger?.status).toBe(403)
+    expect(await stranger?.text()).toContain("never sent to DHL")
+  })
+
+  it("tracks the canned waybills with checkpoints the app's own reader maps", async () => {
+    DemoModeTestAccess.set(true)
+    const awbs = [DEMO_DHL_AWBS.inTransit, DEMO_DHL_AWBS.exception, DEMO_DHL_AWBS.delivered]
+    const q = awbs.map((a) => `shipmentTrackingNumber=${a}`).join("&")
+    const res = await ask(DEMO_ORG, `${BASE}/tracking?${q}&trackingView=all-checkpoints`)
+    expect(res?.status).toBe(200)
+    const reads = readTrackingAnswer(await res?.json())
+    expect(awbs.map((a) => reads.get(a)?.tracking_status)).toEqual([
+      "OUT_FOR_DELIVERY",
+      "EXCEPTION",
+      "DELIVERED",
+    ])
+    for (const a of awbs) {
+      const read = reads.get(a)
+      expect(read?.events.length).toBeGreaterThan(1)
+      // A month the waybill copy can be asked with (the import reads it from the first event).
+      expect(read?.first_event_at).toMatch(/^\d{4}-\d{2}-\d{2}T/)
+    }
+  })
+})
+
+describe("the demo's DHL Express connection", () => {
+  let orgId: string
+  let adminId: string
+
+  beforeAll(async () => {
+    orgId = crypto.randomUUID()
+    const slug = `dhl-conn-${orgId.slice(0, 8)}`
+    await seedOrgRow({ id: orgId, name: "DHL Conn Org", slug })
+    adminId = await seedUserRow({ orgId, email: `a@${slug}.test`, name: "A", passwordHash: "x" })
+  })
+
+  async function storedCredentials(): Promise<Record<string, string>[]> {
+    const rows = await withPrivilegedDb(orgId, "dhl-demo-test-read", (tx) =>
+      tx
+        .select({ enc: connectedAccounts.credentialsEncrypted })
+        .from(connectedAccounts)
+        .where(
+          and(
+            eq(connectedAccounts.orgId, orgId),
+            eq(connectedAccounts.appName, "boxtal"),
+            eq(connectedAccounts.connectionName, "dhl_express"),
+          ),
+        ),
+    )
+    return rows.map((r) =>
+      JSON.parse(
+        decryptSecret(
+          r.enc ?? "",
+          process.env.ENCRYPTION_KEY ?? "",
+          CryptoContext.connectedAccountCredentials,
+        ),
+      ),
+    )
+  }
+
+  it("stores the sentinel, the placeholder account and the test environment, once", async () => {
+    await installDemoDhlConnection({ orgId, createdByUserId: adminId })
+    await installDemoDhlConnection({ orgId, createdByUserId: adminId })
+    const creds = await storedCredentials()
+    expect(creds).toEqual([
+      {
+        apiKey: DEMO_DHL_SENTINEL_KEY,
+        apiSecret: DEMO_DHL_SENTINEL_KEY,
+        accountNumber: "123456789",
+        environment: "test",
+      },
+    ])
+  })
+
+  it("makes both sellers ready for the shipping app, beside the demo Boxtal connection", async () => {
+    const [dhl] = await storedCredentials()
+    const settings = (values: Record<string, string>) => ({
+      getSettings: async () => ({ values, missing: [] }),
+    })
+    const ready = await backendsFor({
+      fetch: async () => {
+        throw new Error("no upstream call expected")
+      },
+      connections: { boxtal: settings(demoBoxtalCredentials()), dhl_express: settings(dhl ?? {}) },
+    })
+    expect(ready.ok && ready.value.map((b) => b.id)).toEqual(["boxtal", "dhl_express"])
+  })
+
+  it("only the demo module and the demo seeder install the connection", () => {
+    const src = path.resolve(import.meta.dir, "..", "..", "..")
+    const repo = path.resolve(src, "..", "..", "..")
+    const hits: string[] = []
+    const walk = (dir: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        if (e.name === "node_modules" || e.name === "dist") continue
+        const full = path.join(dir, e.name)
+        if (e.isDirectory()) walk(full)
+        else if (e.name.endsWith(".ts") && !e.name.endsWith(".test.ts")) {
+          if (/\binstallDemoDhlConnection\s*\(/.test(readFileSync(full, "utf8"))) {
+            hits.push(path.relative(repo, full))
+          }
+        }
+      }
+    }
+    walk(src)
+    walk(path.join(repo, "scripts"))
+    expect(hits.length).toBeGreaterThan(0)
+    for (const hit of hits) {
+      expect(
+        hit.startsWith("apps/api/src/modules/demo/dhl/") ||
+          hit.startsWith("apps/api/src/seed/tiers/demo/"),
+        hit,
+      ).toBe(true)
+    }
   })
 })

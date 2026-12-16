@@ -582,6 +582,7 @@ export function createEgressMethods(ctx: BridgeContext): Record<string, any> {
             method,
             body: typeof body === "string" ? body : undefined,
             orgId,
+            headers: headersWithActor,
           })))
 
       // DEMO INSTANCE ONLY, the same gate for card payments: a demo org's

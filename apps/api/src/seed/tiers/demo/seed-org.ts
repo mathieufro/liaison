@@ -1048,6 +1048,15 @@ async function seedDemoOrgPeople(input: {
     const { installDemoBoxtalConnection } = await import("~/modules/demo/boxtal")
     await installDemoBoxtalConnection({ orgId, createdByUserId: admin.userId })
     log("app 'boxtal': demo fixture connection installed")
+    // DHL Express beside it, on the demo instance only: the shipping app then
+    // quotes both sellers, and a walk can buy, track and import a DHL shipment.
+    // Its key is a sentinel the demo responder answers and every other box
+    // refuses; off the demo instance the org keeps one seller, as before.
+    if (isDemoModeEnabled()) {
+      const { installDemoDhlConnection } = await import("~/modules/demo/dhl")
+      await installDemoDhlConnection({ orgId, createdByUserId: admin.userId })
+      log("app 'boxtal': demo DHL Express fixture connection installed")
+    }
   }
 
   // Saved views the manifests declare, the same post-bootstrap step a first
