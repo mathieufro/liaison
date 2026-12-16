@@ -7,7 +7,7 @@
 // persisted by the webhook/link store).
 
 import { isBoxtalNotReady } from "./backends/boxtal/errors"
-import { backendOf, backendsFor, shipmentRefOfDocuments } from "./backends/index"
+import { backendOf, backendOfOffer, backendsFor, shipmentRefOfDocuments } from "./backends/index"
 import { carrierOrderIdOf } from "./backends/rows"
 import type { CarrierBackend, NormalizedTracking, ShippingDocument } from "./backends/types"
 import type { BoxtalToolCtx } from "./ctx"
@@ -18,7 +18,13 @@ import {
   carrierDetailsOf,
   isOperatorVisibleRef,
 } from "./link-store"
-import { ensureRequestedDocuments, storedLabelOf } from "./shipment"
+import {
+  type CreateShipmentInput,
+  createTermsPreview,
+  ensureRequestedDocuments,
+  shipmentDraftCreate,
+  storedLabelOf,
+} from "./shipment"
 import { isShipmentRowId } from "./shipment-lookup"
 
 // Moved to the Boxtal backend; re-exported under its historical home.
@@ -453,4 +459,37 @@ async function trackOne(
 ): Promise<NormalizedTracking> {
   const [tracking] = await backend.trackMany(ctx, [{ id: orderId }])
   return tracking ?? { ...EMPTY_TRACKING, events: [] }
+}
+
+// — create_card_context (the create_shipment approval card's context) —
+
+export interface CreateCardContextInput {
+  draft_id: string
+  lines?: Array<{ line_id: string; quantity: number }>
+  is_return?: boolean
+  /** The seller the buy names (create_shipment `backend`). */
+  backend?: string
+  /** The per-shipment insurance choice (create_shipment `insured`). */
+  insured?: boolean
+  offer_code?: string
+  recipient_address?: CreateShipmentInput["recipient_address"]
+}
+
+/**
+ * Exactly shipment_draft_get's result, plus `terms_preview` when the buy names a seller other
+ * than Boxtal: the seller, incoterm, who pays duties and the insured value the create would buy
+ * (HB-P4-5). A Boxtal card reads what it read before.
+ */
+export async function createCardContext(ctx: BoxtalToolCtx, input: CreateCardContextInput) {
+  const draft = await shipmentDraftCreate(ctx, {
+    document_ref: input.draft_id,
+    ...(input.lines && input.lines.length > 0 && input.is_return !== true
+      ? { lines: input.lines }
+      : {}),
+  })
+  if (!input.backend || input.backend === "boxtal") return draft
+  const backend = backendOfOffer({ offer_code: "", backend: input.backend })
+  if (!backend.ok) return draft
+  const preview = await createTermsPreview(ctx, draft, input, backend.value)
+  return preview ? { ...draft, terms_preview: preview } : draft
 }

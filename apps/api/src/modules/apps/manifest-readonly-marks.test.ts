@@ -232,8 +232,9 @@ const READ_ONLY: Record<string, string[]> = {
     "settings_label_format_get",
     "settings_product_codes_get",
     "settings_packaging_policy_get",
-    // The DHL Express settings (app config only).
+    // The DHL Express settings and the carrier policy (app config only).
     "settings_dhl_get",
+    "settings_carrier_policy_get",
     // The settings page's own reads of the settings above.
     "settings_sender_form_get",
     "settings_form_get",
@@ -248,6 +249,8 @@ const READ_ONLY: Record<string, string[]> = {
     // documents_get/documents_search/documents_for_orders, kernel contacts_read).
     "quote",
     "shipment_draft_get",
+    // shipment_draft_get plus the DHL terms preview (app_config reads), for the create card.
+    "create_card_context",
     "prep_unlinked_list",
     "prep_order_prefill",
     // A shipment's print record, the data document templates fill.

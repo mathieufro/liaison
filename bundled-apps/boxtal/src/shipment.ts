@@ -34,7 +34,14 @@ import {
   type VerifiedAddress,
 } from "./address-check"
 import { cotationErrorCode, summarizeBoxtalError } from "./backends/boxtal/errors"
-import { readDhlSdtNumbers, readShipperEori } from "./backends/dhl/settings"
+import { dhlTermsPreview } from "./backends/dhl/create"
+import { DHL_SELLER_LABEL } from "./backends/dhl/rates"
+import {
+  readDhlDdpMarkets,
+  readDhlInsurance,
+  readDhlSdtNumbers,
+  readShipperEori,
+} from "./backends/dhl/settings"
 import { backendById, backendOf, backendOfOffer, backendsFor } from "./backends/index"
 import { carrierOrderIdOf, carrierReferenceOf } from "./backends/rows"
 import type {
@@ -3835,6 +3842,8 @@ async function completeSynchronousCreate(
     planned_shipping_date: new Date(createClock()).toISOString().slice(0, 10),
     charges: order.charges ?? null,
     label_format: c.createRequest.label_format,
+    // Merged only when the backend returns terms (HB-P4-5): no key for Boxtal.
+    ...(order.terms ? { terms: order.terms } : {}),
     label_missing_reason: hasLabel
       ? null
       : `${backend.sellerLabel} returned no label: void and re-create`,
@@ -4710,6 +4719,42 @@ export async function createShipmentPreflight(
     }
   }
   return { ok: true }
+}
+
+/** What an approval card shows of a non-Boxtal buy's terms (HB-P4-5, S19, S20). */
+export interface TermsPreview {
+  seller: string
+  incoterm: "DAP" | "DDP"
+  /** Duties and taxes billed to the org's carrier account (DDP). */
+  duties_account: boolean
+  insured_value: { value: number; currency: string } | null
+}
+
+/**
+ * The terms the buy of `draft` would carry with `backend`, built from the request execution would
+ * build and the same settings the backend's create reads; no carrier call. Null when the backend
+ * decides no terms here or the request cannot be built yet (no sender: execution refuses).
+ */
+export async function createTermsPreview(
+  ctx: ShipmentCtx,
+  draft: ShipmentDraft,
+  input: CreateShipmentInput,
+  backend: CarrierBackend,
+): Promise<TermsPreview | null> {
+  if (backend.id !== "dhl_express") return null
+  const sender = await loadSenderParty(ctx)
+  if (!sender) return null
+  const recipient = buildRecipientParty(draft, input)
+  const request = createRequestOf(
+    draft,
+    { org: assembleAddress(sender), counterparty: assembleAddress(recipient) },
+    input,
+    { offerCode: input.offer_code ?? "", externalId: draft.document_ref, labelFormat: "PDF_A4" },
+  )
+  await declareInInvoiceCurrency(ctx, draft, request)
+  request.insured = typeof input.insured === "boolean" ? input.insured : null
+  const [ddpMarkets, insurance] = await Promise.all([readDhlDdpMarkets(ctx), readDhlInsurance(ctx)])
+  return { seller: DHL_SELLER_LABEL, ...dhlTermsPreview(request, { ddpMarkets, insurance }) }
 }
 
 /** The backend's own create preflight on the request execution would build (stage time). */

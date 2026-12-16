@@ -86,7 +86,14 @@ import {
   toPrepareList,
 } from "./queues"
 import { type QuoteBatchInput, quoteBatch } from "./quote-batch"
-import { getDocuments, getShipment, listContentCategories, track } from "./reads"
+import {
+  type CreateCardContextInput,
+  createCardContext,
+  getDocuments,
+  getShipment,
+  listContentCategories,
+  track,
+} from "./reads"
 /** Reads-only handlers take a narrower ctx; widen via the shared tool ctx. */
 import {
   type SettleOrphanInput,
@@ -319,6 +326,10 @@ export const importShipmentsHandler = (params: ImportShipmentsInput, ctx: Ctx) =
 // — free reads —
 export const trackHandler = (params: { id: string }, ctx: Ctx) => track(ctx, params)
 export const getShipmentHandler = (params: { id: string }, ctx: Ctx) => getShipment(ctx, params)
+// The create_shipment approval card's context: shipment_draft_get's result, plus the terms a
+// non-Boxtal buy would carry (manifest summarizerContext).
+export const createCardContextHandler = (params: CreateCardContextInput, ctx: Ctx) =>
+  createCardContext(ctx, params)
 export const getDocumentsHandler = (params: { id: string }, ctx: Ctx) => getDocuments(ctx, params)
 export const listContentCategoriesHandler = (_params: Record<string, never>, ctx: Ctx) =>
   listContentCategories(ctx, {})

@@ -4392,5 +4392,23 @@
     "typed": ["choisir offre", "offre transporteur"],
     "any": ["boxtal__prep_select_offer"],
     "mayWrite": ["boxtal__prep_select_offer"]
+  },
+  {
+    "id": "C211",
+    "set": "seed",
+    "lang": "en",
+    "say": "ship this order with DHL Express direct and insure the parcel",
+    "typed": ["create shipment", "shipping label"],
+    "any": ["boxtal__create_shipment"],
+    "mayWrite": ["boxtal__create_shipment"]
+  },
+  {
+    "id": "C212",
+    "set": "seed",
+    "lang": "fr",
+    "say": "expédie cette commande en DHL Express direct sans assurance",
+    "typed": ["créer une expédition", "expédier colis"],
+    "any": ["boxtal__create_shipment"],
+    "mayWrite": ["boxtal__create_shipment"]
   }
 ]

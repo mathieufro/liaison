@@ -42,6 +42,13 @@ interface SummarizerMeta {
 // Shape of the shipment_draft_get read result (see src/shipment.ts ShipmentDraft),
 // narrowed to the fields the create_shipment card needs.
 interface DraftContext {
+  /** create_card_context: the terms a non-Boxtal buy would carry (HB-P4-5). */
+  terms_preview?: {
+    seller?: string | null
+    incoterm?: string | null
+    duties_account?: boolean | null
+    insured_value?: { value?: number | null; currency?: string | null } | null
+  } | null
   draft_id?: string
   document_ref?: string
   recipient?: string
@@ -187,6 +194,12 @@ export function addressProvenanceLine(check: unknown): string | null {
   return `Address: ${where}, ${proof}${held}${fixedSuffix(check)}`
 }
 
+/** Who sells a label, by the backend a create_shipment call names (the quote's seller labels). */
+const SELLER_LABELS: Record<string, string> = {
+  boxtal: "via Boxtal",
+  dhl_express: "DHL Express direct",
+}
+
 // The Shipments tab is a singleton list surface (`referenceable: false`), so a
 // link points at the list, not a specific shipment row.
 const SHIPMENTS_LINK: ApprovalSummaryLinkShape = {
@@ -202,7 +215,8 @@ const SHIPMENTS_LINK: ApprovalSummaryLinkShape = {
  * supplied (never fabricating a full address the human still needs to confirm), and
  * whether this is an outbound shipment or a reverse/return label.
  *
- * Hydrated via manifest `summarizerContext` (shipment_draft_get on `draft_id`):
+ * Hydrated via manifest `summarizerContext` (create_card_context on `draft_id`, which is
+ * shipment_draft_get plus `terms_preview` for a non-Boxtal seller):
  * when the read succeeds, `meta.context` names the recipient + destination from the
  * draft itself (not just whatever `recipient_address` fields the call happened to
  * pass), and surfaces package count/weight + whether customs is required. Falls
@@ -282,6 +296,28 @@ export function summarizeCreateShipment(
   } else {
     lines.push(`Carrier: ${offerCode}`)
     lines.push("Price: NOT PROVIDED. Deny and ask for a re-stage with quoted_price_ttc")
+  }
+
+  // SELLER and TERMS (S19, S20): only when the call names the seller, so a card staged without
+  // `backend` is today's, byte for byte. Early, so the line cap never drops them.
+  const backend = str(p.backend)
+  if (backend) {
+    const terms = draft && isRec(draft.terms_preview) ? draft.terms_preview : null
+    const seller = str(terms?.seller) ?? SELLER_LABELS[backend] ?? backend
+    lines.push(`Seller: ${seller}`)
+    if (terms && backend !== "boxtal") {
+      lines.push(
+        terms.incoterm === "DDP"
+          ? `Duties and taxes: paid by you (DDP)${terms.duties_account === true ? ", billed to your DHL account" : ""}`
+          : "Duties and taxes: paid by the recipient (DAP)",
+      )
+      const cover = isRec(terms.insured_value) ? terms.insured_value : null
+      lines.push(
+        cover && typeof cover.value === "number"
+          ? `Insurance: ${cover.value.toFixed(2)} ${str(cover.currency) ?? ""}`.trimEnd()
+          : "Insurance: not insured",
+      )
+    }
   }
 
   // REVERSE label warning goes early so it always survives the 8-line cap.

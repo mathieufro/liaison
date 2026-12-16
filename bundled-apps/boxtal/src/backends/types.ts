@@ -386,6 +386,8 @@ export interface CreateOutcome {
   paperless_trade?: { requested: boolean; accepted: boolean }
   /** What the carrier charged, when it says. */
   charges?: Money | null
+  /** The terms bought (HB-P4-5): incoterm and insured value, when the backend decides them. */
+  terms?: { incoterm: "DAP" | "DDP"; insured_value: Money | null }
 }
 
 /** A non-label document returned at create. */

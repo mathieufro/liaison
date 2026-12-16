@@ -2233,6 +2233,26 @@
         ]
       }
     },
+    "create_card_context": {
+      "agentVisible": false,
+      "description": "The create_shipment approval card's context: the draft as shipment_draft_get reads it, plus the seller, incoterm, duties and insured value a non-Boxtal buy would carry.",
+      "requiredScopes": ["boxtal:shipments:read"],
+      "handler": "createCardContextHandler",
+      "params": {
+        "type": "object",
+        "properties": {
+          "draft_id": { "type": "string" },
+          "lines": { "type": "array", "items": { "type": "object" } },
+          "is_return": { "type": "boolean" },
+          "backend": { "type": "string" },
+          "insured": { "type": "boolean" },
+          "offer_code": { "type": "string" },
+          "recipient_address": { "type": "object" }
+        },
+        "required": ["draft_id"]
+      },
+      "readOnly": true
+    },
     "shipment_draft_get": {
       "taintSource": true,
       "description": "Read the current draft for a draft/invoice id — returns its parcels and customsArticles (each line's index, tariffNumber/HS code, customs description, declared value, country of origin, and an `incomplete` flag). Use this to VERIFY a draft's customs lines from a real tool result before reporting them as prepped — never claim a line's HS code is set unless this read (or the set_customs result) shows that line's tariffNumber. (get_shipment is for a DISPATCHED shipment's live order/tracking and does NOT return customs articles — use this for draft state.)",
@@ -2333,11 +2353,15 @@
       "handler": "create_shipment",
       "summarizer": "summarizeCreateShipment",
       "summarizerContext": {
-        "tool": "shipment_draft_get",
+        "tool": "create_card_context",
         "params": {
           "draft_id": "draft_id",
           "lines": "lines",
-          "is_return": "is_return"
+          "is_return": "is_return",
+          "backend": "backend",
+          "insured": "insured",
+          "offer_code": "offer_code",
+          "recipient_address": "recipient_address"
         }
       },
       "preflight": "create_shipment_preflight",
@@ -2359,6 +2383,10 @@
             "type": "string",
             "enum": ["boxtal", "dhl_express"],
             "description": "Seller of the offer (quote offers[].backend); omit when only one seller quoted it."
+          },
+          "insured": {
+            "type": "boolean",
+            "description": "DHL Express only: insure or not; omit to follow the setting."
           },
           "recipient_phone": {
             "type": "string"
@@ -2400,7 +2428,7 @@
           },
           "return_reason": {
             "type": "string",
-            "description": "Free-text reason for the return (e.g. 'wrong item shipped — received Windscreen Pack instead of Studio Bundle'); shown on the return row in returns_list."
+            "description": "Free-text reason for the return, shown on the return row in returns_list."
           },
           "created_by": {
             "type": "string",
@@ -2415,7 +2443,7 @@
           },
           "quoted_currency": {
             "type": "string",
-            "description": "Currency of quoted_price_ttc (defaults to EUR; Boxtal quotes in EUR)."
+            "description": "Currency of quoted_price_ttc (default EUR)."
           },
           "collection_date": {
             "type": "string",

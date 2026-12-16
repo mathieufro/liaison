@@ -273,6 +273,8 @@ export interface CarrierDetails {
   charges?: { value: number; currency: string } | null
   /** The label format bought, so a label recovered later is recorded as it is (B2 L3). */
   label_format?: string | null
+  /** The terms bought (incoterm, insured value), when the backend returns them (HB-P4-5). */
+  terms?: { incoterm: "DAP" | "DDP"; insured_value: { value: number; currency: string } | null }
 }
 
 /** One document a carrier returned at create, as the stash keeps it until it is a kernel file. */
