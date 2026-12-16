@@ -644,7 +644,8 @@ describe("runAppRename reverse", () => {
     const [fwd] = await priv`SELECT stats FROM kernel.app_rename_runs
       WHERE from_name = ${FROM} AND direction = 'forward' AND status = 'applied'
       ORDER BY started_at DESC LIMIT 1`
-    const manifest = (fwd?.stats as { manifest: { location: string }[] }).manifest
+    const manifest =
+      (fwd?.stats as { manifest?: { location: string }[] } | undefined)?.manifest ?? []
     expect(manifest.length).toBeGreaterThan(0)
     const changed = Object.entries(back.stats?.locations ?? {})
       .filter(([, n]) => n > 0)
@@ -653,9 +654,9 @@ describe("runAppRename reverse", () => {
     const [rev] = await priv`SELECT stats FROM kernel.app_rename_runs
       WHERE from_name = ${FROM} AND direction = 'reverse' AND status = 'applied'
       ORDER BY started_at DESC LIMIT 1`
-    expect((rev?.stats as { unclassifiedReported?: string[] }).unclassifiedReported).toContain(
-      `kernel.${prose}.note`,
-    )
+    expect(
+      (rev?.stats as { unclassifiedReported?: string[] } | undefined)?.unclassifiedReported,
+    ).toContain(`kernel.${prose}.note`)
     expect(await schemaExists(SRC)).toBe(true)
     expect(await schemaExists(DST)).toBe(false)
     let v = await seededValues()
