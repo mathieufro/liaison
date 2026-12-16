@@ -1496,6 +1496,19 @@
         },
         "knowledge_ref": "string?"
       }
+    },
+    "carrier_quota_usage": {
+      "rlsScope": "internal",
+      "fields": {
+        "backend": "string",
+        "day": "string",
+        "calls_rates": "number?",
+        "calls_other": "number?",
+        "exhausted_until": "string?"
+      },
+      "constraints": {
+        "unique": [["backend", "day"]]
+      }
     }
   },
   "outsideTextFields": ["recipient", "recipient_summary", "ship_to", "street", "city", "message"],

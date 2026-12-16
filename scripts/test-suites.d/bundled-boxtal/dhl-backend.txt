@@ -8,3 +8,5 @@ src/boxtal-call-sequence.guard.test.ts
 src/backends/dhl/client.test.ts
 # DHL answers as neutral errors: party-aware address refusals, priority, WY lane alone, uncertain create (pure).
 src/backends/dhl/errors.test.ts
+# DHL daily quota: rates capped at 60 percent, 429 stop until UTC midnight, per-day rows, the quota setting (pure).
+src/backends/dhl/quota-meter.test.ts
