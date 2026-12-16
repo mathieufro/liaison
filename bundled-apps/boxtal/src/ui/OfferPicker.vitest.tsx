@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const invoked: Array<{ name: string; args: Record<string, unknown> }> = []
 let listResult: () => Record<string, unknown> = () => ({ rows: [] })
+let locale = "en"
 
 vi.mock("@liaison/host", () => ({
   currentPath: () => "/boxtal/queue/worklist",
@@ -18,7 +19,7 @@ vi.mock("@liaison/host", () => ({
   accessToken: () => null,
   getContext: () => ({ orgId: "org-test" }),
   fetch: () => Promise.reject(new Error("no fetch")),
-  hostLocale: () => "en",
+  hostLocale: () => locale,
   fetchBlob: () => Promise.reject(new Error("no blob")),
   openFile: () => {},
   app: {
@@ -178,6 +179,7 @@ const optionLabels = (list: HTMLElement) =>
 
 beforeEach(() => {
   invoked.length = 0
+  locale = "en"
   try {
     localStorage.clear()
   } catch {
@@ -191,9 +193,9 @@ describe("two sellers: one list, cheapest first, the seller named", () => {
     await grid([prepRow("1", [via(BOXTAL_RELAY), via(BOXTAL_UPS), DHL()])])
     const list = await openList("1")
     expect(optionLabels(list)).toEqual([
-      "Mondial Relay Point Relais: 5.40 EUR, 3d, Relay, via Boxtal",
-      "UPS Standard: 12.40 EUR, 2d, Home, via Boxtal",
-      "DHL Express Express Worldwide: 18.90 EUR, 1d, Home, DHL Express direct",
+      "Mondial Relay Point Relais: 5.40 EUR, in 3 days, Relay, via Boxtal",
+      "UPS Standard: 12.40 EUR, in 2 days, Home, via Boxtal",
+      "DHL Express Express Worldwide: 18.90 EUR, in 1 day, Home, DHL Express direct",
     ])
     expect(screen.getByTestId(`${est("1")}-offer-list-seller-dhl_express:P`).textContent).toBe(
       "DHL Express direct",
@@ -245,9 +247,46 @@ describe("DHL product names", () => {
     expect(name.textContent).toBe("Express Worldwide EU")
     expect(name.getAttribute("title")).toBe("DHL Express EXPRESS WORLDWIDE EU")
     expect(option.getAttribute("aria-label")).toBe(
-      "DHL Express Express Worldwide EU: 18.90 EUR, 1d, Home, DHL Express direct",
+      "DHL Express Express Worldwide EU: 18.90 EUR, in 1 day, Home, DHL Express direct",
     )
-    expect(optionLabels(list)).toContain("UPS Standard: 12.40 EUR, 2d, Home, via Boxtal")
+    expect(optionLabels(list)).toContain("UPS Standard: 12.40 EUR, in 2 days, Home, via Boxtal")
+  })
+})
+
+describe("an offer's accessible name speaks the delivery the line shows", () => {
+  // A day far enough ahead to read as a weekday and a date, never "today" or "tomorrow".
+  const ahead = new Date()
+  ahead.setDate(ahead.getDate() + 9)
+  const iso = `${ahead.getFullYear()}-${String(ahead.getMonth() + 1).padStart(2, "0")}-${String(ahead.getDate()).padStart(2, "0")}`
+  const dayWords = (loc: string) =>
+    `${ahead.toLocaleDateString(loc, { weekday: "short" })}, ${ahead.toLocaleDateString(loc, { day: "numeric", month: "short" })}`
+  /** The line's visible delivery words: the option's text minus the name, price and tags. */
+  const visibleEta = (option: Element) =>
+    option.querySelector("span.flex-wrap > span.whitespace-nowrap")?.textContent ?? null
+
+  it("in English: the delivery day, not the transit days", async () => {
+    await grid([prepRow("20", [DHL({ delivery_date: iso }), via(BOXTAL_UPS)])])
+    const list = await openList("20")
+    const option = screen.getByTestId(`${est("20")}-offer-list-option-dhl_express:P`)
+    expect(visibleEta(option)).toBe(dayWords("en"))
+    expect(option.getAttribute("aria-label")).toBe(
+      `DHL Express Express Worldwide: 18.90 EUR, ${dayWords("en")}, Home, DHL Express direct`,
+    )
+    for (const label of optionLabels(list)) expect(label).not.toMatch(/\b\d+d\b/)
+  })
+
+  it("in French: the same words as the line, in French", async () => {
+    locale = "fr"
+    await grid([prepRow("21", [DHL({ delivery_date: iso }), via(BOXTAL_UPS)])])
+    const list = await openList("21")
+    const option = screen.getByTestId(`${est("21")}-offer-list-option-dhl_express:P`)
+    expect(visibleEta(option)).toBe(dayWords("fr"))
+    expect(option.getAttribute("aria-label")).toBe(
+      `DHL Express Express Worldwide: 18.90 EUR, ${dayWords("fr")}, Domicile, DHL Express en direct`,
+    )
+    expect(optionLabels(list)).toContain(
+      "UPS Standard: 12.40 EUR, en 2 jours, Domicile, via Boxtal",
+    )
   })
 })
 
@@ -255,10 +294,10 @@ describe("one seller (Boxtal only): today's words, order and calls", () => {
   it("no seller chip, no tag after the mark, and the pick sends no backend", async () => {
     await grid([prepRow("10", [BOXTAL_RELAY, BOXTAL_UPS])])
     const list = await openList("10")
-    // Today's option words (formatOfferOption), in the cached order.
+    // The option words, in the cached order, with no seller.
     expect(optionLabels(list)).toEqual([
-      "Mondial Relay Point Relais: 5.40 EUR, 3d, Relay",
-      "UPS Standard: 12.40 EUR, 2d, Home",
+      "Mondial Relay Point Relais: 5.40 EUR, in 3 days, Relay",
+      "UPS Standard: 12.40 EUR, in 2 days, Home",
     ])
     expect(list.querySelector('[data-testid*="-seller-"]')).toBeNull()
     expect(screen.queryByTestId(`${est("10")}-seller-tag`)).toBeNull()

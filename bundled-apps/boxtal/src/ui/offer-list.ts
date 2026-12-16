@@ -43,7 +43,8 @@ export interface OfferLine<T extends OfferLike = OfferLike> {
   title: string
   /** The service name as a person reads it (readableService), the option's visible name. */
   name: string
-  /** The option's accessible name: today's words, plus the seller while the list spans sellers. */
+  /** The option's accessible name: the line's words (name, price, delivery, Home or Relay), plus
+   *  the seller while the list spans sellers. */
   label: string
   /** "DHL Express direct" / "via Boxtal", only while the list spans more than one seller. */
   seller: string | null
@@ -124,6 +125,20 @@ export function formatOfferOption(
   const tail: string[] = [formatMoneyMinor(offer.price_ht_minor, offer.currency)]
   if (offer.eta_business_days != null) tail.push(`${offer.eta_business_days}d`)
   tail.push(offer.is_pickup_point ? "Relay" : "Home")
+  return `${head}: ${tail.join(", ")}`
+}
+
+/**
+ * An option's accessible name: the words its line shows, so a screen reader hears the promise the
+ * eye reads. Carrier + service, price HT, the delivery estimate as the line words it ("Fri, 18
+ * Dec", "in 2 days"), Home or Relay, in the reader's language.
+ */
+function offerAccessibleName(offer: OfferLike, eta: string | null): string {
+  const service = readableService(offer)
+  const head = service ? `${offer.carrier} ${service}` : offer.carrier
+  const tail: string[] = [formatMoneyMinor(offer.price_ht_minor, offer.currency)]
+  if (eta) tail.push(eta)
+  tail.push(offer.is_pickup_point ? tr("Relay") : tr("Home"))
   return `${head}: ${tail.join(", ")}`
 }
 
@@ -210,7 +225,8 @@ export function buildOfferLines<T extends OfferLike>(
   const fasterThanSome = fastest != null && speeds.some((s) => s != null && s > fastest)
   return offers.map((offer, i) => {
     const seller = multi ? sellerLabel(offer) : null
-    const words = formatOfferOption(offer)
+    const eta = deliveryEstimate(offer, now, locale)
+    const words = offerAccessibleName(offer, eta)
     const tags: OfferTag[] = []
     if (choice && i === cheapestAt) tags.push("cheapest")
     if (choice && fasterThanSome && i === fastestAt) tags.push("fastest")
@@ -221,7 +237,7 @@ export function buildOfferLines<T extends OfferLike>(
       name: readableService(offer) || offer.carrier,
       label: seller ? `${words}, ${seller}` : words,
       seller,
-      eta: deliveryEstimate(offer, now, locale),
+      eta,
       tags,
       price: formatMoneyMinor(offer.price_ht_minor, offer.currency),
     }
