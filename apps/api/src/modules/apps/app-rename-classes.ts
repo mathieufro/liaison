@@ -86,6 +86,12 @@ export type RenameClass =
   | { kind: "index-recompute" }
   /** Recreated by app registration from the manifest. */
   | { kind: "regenerated"; by: "registration" }
+  /**
+   * The kernel files SELECT policy: only its exact `files.app = '<id>'`
+   * literals are rewritten (ALTER POLICY, in the transaction); any other
+   * mention of the id aborts the rename (`rewriteFilesPolicyApp`).
+   */
+  | { kind: "files-policy-app" }
   /** An env app list: resolved through `currentAppId` at read, reported, never rewritten. */
   | { kind: "env-list" }
   | { kind: "keep"; why: KeepReason }
@@ -405,14 +411,60 @@ export function classMatches(
 // ── Database objects ───────────────────────────────────────────────────────
 
 /**
- * Kernel objects built from what the registered apps declare, rebuilt by the
- * boot whenever that changes: the files SELECT policy has one branch per
- * registered fileParent, naming its app (`infra/boot-phase10.ts`, stamped by
- * the statement it ran, so a renamed app's branch is rebuilt under the new id).
+ * The kernel files SELECT policy has one branch per registered fileParent,
+ * naming its app as `files.app = '<id>'` (`modules/files/rls-builder.ts`). The
+ * boot rebuilds it from the catalog, but an older release refuses to rebuild a
+ * policy written from a newer catalog (`infra/boot-phase10.ts`), so the rename
+ * rewrites those literals itself, in both directions: the policy then names
+ * the id each release reads, whichever boot runs next.
  */
-const REGENERATED_KERNEL_OBJECTS: ReadonlySet<string> = new Set([
-  "policy:kernel.files.files_select",
-])
+const FILES_POLICY_KEY = "policy:kernel.files.files_select"
+
+function escapeSqlLiteral(s: string): string {
+  return s.replace(/'/g, "''")
+}
+
+/** `files.app = '<id>'::text`, the deparsed form of the policy's app literal. */
+function filesAppLiteralRe(id: string): RegExp {
+  return new RegExp(
+    `(?<!["${IDENT_OR_DOT}])files\\.app = '${escapeRe(escapeSqlLiteral(id))}'::text`,
+    "g",
+  )
+}
+
+export type FilesPolicyRewrite =
+  | { ok: true; expr: string; literals: number }
+  | { ok: false; reason: string }
+
+/**
+ * The files SELECT policy's USING expression (as `pg_get_expr` deparses it)
+ * with every `files.app = '<from>'` literal set to `<to>`. Refused when the
+ * expression already names `<to>` that way, or names `<from>` anywhere else
+ * (a scope, a table, any other text): the rename then aborts rather than edit
+ * a policy it does not recognize. The app's schema qualifier `app_<from>.` is
+ * allowed only because the transaction renames that schema itself (a dry run
+ * reads the policy before the schema moves; after it, Postgres deparses the
+ * new name).
+ */
+export function rewriteFilesPolicyApp(expr: string, from: string, to: string): FilesPolicyRewrite {
+  if (filesAppLiteralRe(to).test(expr)) {
+    return { ok: false, reason: `files_policy: already names files.app = '${to}'` }
+  }
+  let literals = 0
+  const out = expr.replace(filesAppLiteralRe(from), () => {
+    literals++
+    return `files.app = '${escapeSqlLiteral(to)}'::text`
+  })
+  const schema = escapeRe(appSchemaOf(from))
+  const rest = out.replace(new RegExp(`(?<!["${IDENT_OR_DOT}])("?)${schema}\\1\\.`, "g"), "")
+  if (new RegExp(formRegexSource(from)).test(rest)) {
+    return {
+      ok: false,
+      reason: `files_policy: names ${from} outside its files.app literals; not rewritten`,
+    }
+  }
+  return { ok: true, expr: out, literals }
+}
 
 const OBJECT_KEY =
   /^object:(schema|index|constraint|sequence|trigger|policy|function|view|comment):(.+)$/
@@ -422,8 +474,8 @@ const OBJECT_KEY =
  * app's own schema: the schema (and its sequences) moves, indexes and
  * constraints named after it are recomputed, policies, trigger functions,
  * triggers and the schema's DDL-stamp comment are regenerated at registration.
- * Outside it, only kernel objects the boot rebuilds from the registered
- * manifests (`REGENERATED_KERNEL_OBJECTS`) are regenerated. Anything else
+ * Outside it, only the kernel files SELECT policy is classified: its app
+ * literals are rewritten (`FILES_POLICY_KEY`). Anything else
  * naming the id (a policy, function, view or comment outside the app's schema)
  * is unclassified: null.
  */
@@ -432,9 +484,7 @@ export function kernelObjectClass(key: string, id: string): RenameClass | null {
   if (!m?.[1] || !m[2]) return null
   const kind = m[1]
   const target = m[2]
-  if (REGENERATED_KERNEL_OBJECTS.has(`${kind}:${target}`)) {
-    return { kind: "regenerated", by: "registration" }
-  }
+  if (`${kind}:${target}` === FILES_POLICY_KEY) return { kind: "files-policy-app" }
   const schema = appSchemaOf(id)
   if (kind === "schema") return target === schema ? { kind: "schema-rename" } : null
   if (kind === "comment")

@@ -486,6 +486,88 @@ async function applyFilesSelectPolicyOnce(
   }
 }
 
+/** A transaction the files SELECT policy is read or edited in. */
+export type FilesSelectPolicyTx = Pick<SystemDb, "execute">
+
+/** Runs `fn` with `search_path` set to `pg_catalog` alone, then puts the caller's back. */
+async function withQualifiedNames<T>(db: FilesSelectPolicyTx, fn: () => Promise<T>): Promise<T> {
+  const [saved] = extractRowsOf<{ sp: string }>(
+    await db.execute(drizzleSql`SELECT current_setting('search_path') AS sp`),
+  )
+  // Every name outside pg_catalog deparses schema-qualified, so the expression
+  // reads back the same under any search_path.
+  await db.execute(drizzleSql`SELECT set_config('search_path', 'pg_catalog', true)`)
+  const out = await fn()
+  await db.execute(drizzleSql`SELECT set_config('search_path', ${saved?.sp ?? ""}, true)`)
+  return out
+}
+
+async function filesSelectQual(db: FilesSelectPolicyTx, kernelSchema: string) {
+  const rel = `${quoteIdent(kernelSchema)}.files`
+  const [row] = extractRowsOf<{ qual: string | null }>(
+    await db.execute(
+      drizzleSql.raw(
+        "SELECT pg_get_expr(p.polqual, p.polrelid) AS qual FROM pg_policy p " +
+          `WHERE p.polrelid = to_regclass(${quoteLiteral(rel)}) AND p.polname = 'files_select'`,
+      ),
+    ),
+  )
+  return row?.qual ?? null
+}
+
+/**
+ * The live files SELECT policy's USING expression, deparsed with every name
+ * schema-qualified, read in the caller's transaction; null when there is no
+ * policy. The input of `alterFilesSelectPolicyUsing`.
+ */
+export async function readFilesSelectPolicyUsing(db: FilesSelectPolicyTx): Promise<string | null> {
+  return withQualifiedNames(db, () => filesSelectQual(db, schemaRef("kernel")))
+}
+
+/**
+ * Sets the files SELECT policy's USING expression to `expr` (a deparsed
+ * expression from `readFilesSelectPolicyUsing`, edited) inside the caller's
+ * transaction, so it commits or rolls back with the caller's work. Command,
+ * roles and the stored stamp stay: with the stamp no longer matching the
+ * policy, the next rebuild from the same or a newer catalog applies its own
+ * statement, and one from an older catalog ("superseded") leaves this one. Under the rebuild's
+ * advisory lock, as `liaison_app` (the owner of a cloned `kernel.files`), else
+ * as the caller's role, like the rebuild. Returns the expression read back,
+ * which must be `expr`: anything else throws and the caller rolls back.
+ */
+export async function alterFilesSelectPolicyUsing(
+  db: FilesSelectPolicyTx,
+  expr: string,
+): Promise<string> {
+  const kernelSchema = schemaRef("kernel")
+  await db.execute(advisoryXactLock(`files-select-policy:${kernelSchema}`))
+  const [me] = extractRowsOf<{ role: string }>(
+    await db.execute(drizzleSql`SELECT current_user::text AS role`),
+  )
+  const back = me?.role
+  if (!back) throw new Error("files SELECT policy: no current role")
+  const alter = `ALTER POLICY files_select ON ${quoteIdent(kernelSchema)}.files USING (${expr})`
+  return withQualifiedNames(db, async () => {
+    await db.execute(drizzleSql.raw("SAVEPOINT files_select_using"))
+    try {
+      await db.execute(drizzleSql.raw("SET LOCAL ROLE liaison_app"))
+      await db.execute(drizzleSql.raw(alter))
+      await db.execute(drizzleSql.raw(`SET LOCAL ROLE ${quoteIdent(back)}`))
+      await db.execute(drizzleSql.raw("RELEASE SAVEPOINT files_select_using"))
+    } catch (err: unknown) {
+      if (pgErrorCode(err) !== "42501") throw err
+      // Back to the caller's role with the savepoint; its own ownership may do.
+      await db.execute(drizzleSql.raw("ROLLBACK TO SAVEPOINT files_select_using"))
+      await db.execute(drizzleSql.raw(alter))
+    }
+    const after = await filesSelectQual(db, kernelSchema)
+    if (after !== expr) {
+      throw new Error("files SELECT policy: the rewritten expression did not read back as written")
+    }
+    return after
+  })
+}
+
 /**
  * The leader's check of the files SELECT policy against the catalog, on each
  * lease acquire. The setup step applies it once per deploy; this catches a
