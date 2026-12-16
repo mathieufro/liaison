@@ -9,10 +9,12 @@
 // run changes nothing.
 import { afterAll, beforeAll, describe, expect, it } from "bun:test"
 import { randomUUID } from "node:crypto"
+import { type Job, Worker } from "bullmq"
 import postgres from "postgres"
 import { withSystemDb } from "~/db/privileged"
+import { getPhysicalQueue } from "~/infra/jobs/jobs"
 import { getMeili } from "~/infra/search/client"
-import { redisBullMQ } from "~/lib/redis"
+import { bullPrefix, redisBullMQ } from "~/lib/redis"
 import { resetAppRegistries } from "~/modules/apps/app-registries"
 import { AppRenameTestAccess, type RenameDeps, runAppRename } from "~/modules/apps/app-rename"
 import { appSchemaOf } from "~/modules/apps/app-rename-classes"
@@ -21,6 +23,13 @@ import {
   meiliSearchCounter,
   processDiscoverDeps,
 } from "~/modules/apps/app-rename-discover"
+import {
+  AppRenamePostStepsTestAccess,
+  meiliSearchOps,
+  POST_STEPS,
+  postStepRunner,
+  processPostStepDeps,
+} from "~/modules/apps/app-rename-post-steps"
 import type { AppRename } from "~/modules/apps/app-renames"
 import { appIndexName, partialUniqueIndexName } from "~/modules/apps/ddl"
 import { type AppDescriptor, registerApps } from "~/modules/apps/runtime"
@@ -134,6 +143,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   AppRenameTestAccess.failAfter(null)
+  AppRenamePostStepsTestAccess.failStep(null)
+  await post.cleanup()
   resetAppRegistries()
   await priv.begin(async (tx) => {
     await tx.unsafe(`DROP TABLE IF EXISTS kernel.${TMP}`)
@@ -142,7 +153,9 @@ afterAll(async () => {
     for (const t of ["skills", "dashboards", "routines", "apps", "org_app_access", "users"]) {
       await tx.unsafe(`DELETE FROM kernel.${t} WHERE org_id = $1`, [ORG])
     }
-    await tx`DELETE FROM kernel.app_rename_runs WHERE from_name = ${FROM}`
+    await tx`DELETE FROM kernel.app_rename_runs WHERE from_name IN (${FROM}, ${post.FROM})`
+    await tx.unsafe(`DROP SCHEMA IF EXISTS ${appSchemaOf(post.FROM)} CASCADE`)
+    await tx.unsafe(`DROP SCHEMA IF EXISTS ${appSchemaOf(post.TO)} CASCADE`)
   })
   await priv`DELETE FROM kernel.organizations WHERE id = ${ORG}`
   await priv.end()
@@ -317,4 +330,229 @@ describe("runAppRename (forward)", () => {
       await priv.unsafe(`DROP SCHEMA ${SRC} CASCADE`)
     }
   }, 120_000)
+})
+
+// ── Post steps (S40): queues, kernel job payloads, schedulers, search, Redis ──
+
+const post = (() => {
+  const FROM = `rename-gamma-${tag}`
+  const TO = `rename-delta-${tag}`
+  const PREFIX = `t0${tag}:`
+  const FOREIGN = `t1${tag}:`
+  const INDEX = `test_rename_post_${tag}`
+  const keys = {
+    flushed: `${PREFIX}fanout:pending:${FROM}:sync:${ORG}`,
+    foreign: `${FOREIGN}fanout:pending:${FROM}:sync:${ORG}`,
+    guard: `${PREFIX}app_idem:${ORG}:${FROM}__ping:k1`,
+  }
+  const reindexed: string[][] = []
+  const legacy = getPhysicalQueue("app-kernel")
+  let retryJobId: string | undefined
+  const withTx: RenameDeps["withTx"] = (fn) => withSystemDb("app-rename-test", (db) => fn(db))
+  const discoverDeps: RenameDeps["discoverDeps"] = (tx, rename) => ({
+    ...processDiscoverDeps(tx, rename, "values"),
+    redisPrefix: PREFIX,
+    search: meiliSearchCounter(getMeili(), INDEX),
+    env: {},
+    store: { countPackages: async () => 0 },
+  })
+  const renameDeps: RenameDeps = {
+    withTx,
+    discoverDeps,
+    postSteps: postStepRunner({
+      ...processPostStepDeps(withTx),
+      discoverDeps,
+      search: meiliSearchOps(getMeili(), INDEX, async (_reason, orgs) => {
+        reindexed.push(orgs)
+      }),
+      redisPrefix: PREFIX,
+    }),
+    release: "test",
+  }
+  const renames: AppRename[] = [{ from: FROM, to: TO, webhookAlias: false, toolAliasDays: 30 }]
+  return {
+    FROM,
+    TO,
+    PREFIX,
+    INDEX,
+    keys,
+    reindexed,
+    legacy,
+    renameDeps,
+    renames,
+    setRetryJob(id: string | undefined) {
+      retryJobId = id
+    },
+    retryJob: () => (retryJobId ? legacy.getJob(retryJobId) : Promise.resolve(undefined)),
+    async cleanup() {
+      for (const k of Object.values(keys)) await redisBullMQ.del(k)
+      for (const q of [`app-${FROM}`, `app-${TO}`])
+        await getPhysicalQueue(q).obliterate({ force: true })
+      if (retryJobId) await (await legacy.getJob(retryJobId))?.remove()
+      await getMeili()
+        .deleteIndex(INDEX)
+        .catch(() => undefined)
+    },
+  }
+})()
+
+const runPost = () =>
+  runAppRename(
+    { from: post.FROM, to: post.TO, direction: "forward", renames: post.renames, tools: ["ping"] },
+    post.renameDeps,
+  )
+
+async function bullKeys(queue: string): Promise<string[]> {
+  const out: string[] = []
+  let cursor = "0"
+  do {
+    const [next, batch] = await redisBullMQ.scan(
+      cursor,
+      "MATCH",
+      `${bullPrefix}:${queue}:*`,
+      "COUNT",
+      500,
+    )
+    out.push(...batch)
+    cursor = next
+  } while (cursor !== "0")
+  return out
+}
+
+async function postSteps(): Promise<{ step: string; outcome: string }[]> {
+  const rows = await priv`SELECT post_steps, finished_at FROM kernel.app_rename_runs
+                           WHERE from_name = ${post.FROM} AND status = 'applied'`
+  expect(rows.length).toBe(1)
+  const steps = (rows[0]?.post_steps ?? []) as { step: string; outcome: string }[]
+  return steps.map((s) => ({
+    step: s.step,
+    outcome: s.outcome,
+  }))
+}
+
+describe("runAppRename post steps (S40)", () => {
+  let delayedId: string | undefined
+
+  beforeAll(async () => {
+    await registerApps([manifestOf(post.FROM)], ORG)
+    const from = getPhysicalQueue(`app-${post.FROM}`)
+    // One finished and one failed job left on the old queue.
+    const worker = new Worker(
+      `app-${post.FROM}`,
+      async (job: Job) => {
+        if (job.name === "boom") throw new Error("boom")
+      },
+      { connection: redisBullMQ, prefix: bullPrefix, concurrency: 1 },
+    )
+    const settled = new Promise<void>((resolve) => {
+      let n = 0
+      const tick = () => {
+        n++
+        if (n === 2) resolve()
+      }
+      worker.on("completed", tick)
+      worker.on("failed", tick)
+    })
+    await from.add("ok", { orgId: ORG }, { attempts: 1 })
+    await from.add("boom", { orgId: ORG }, { attempts: 1 })
+    await settled
+    await worker.close()
+    const delayed = await from.add(
+      "sync",
+      { orgId: ORG, app: post.FROM, note: `${post.FROM} stays in free text` },
+      { delay: 4_000, attempts: 3 },
+    )
+    delayedId = delayed.id
+    const retry = await post.legacy.add(
+      "retry-webhook",
+      { orgId: ORG, appName: post.FROM, endpointName: "push", deliveryId: randomUUID() },
+      { delay: 3_600_000 },
+    )
+    post.setRetryJob(retry.id)
+
+    const meili = getMeili()
+    const created = await meili.createIndex(post.INDEX, { primaryKey: "id" })
+    await meili.tasks.waitForTask(created.taskUid)
+    const settings = await meili.index(post.INDEX).updateFilterableAttributes(["app", "org_id"])
+    await meili.tasks.waitForTask(settings.taskUid)
+    const added = await meili
+      .index(post.INDEX)
+      .addDocuments([{ id: `doc_${tag}`, app: post.FROM, org_id: ORG, title: "x" }])
+    await meili.tasks.waitForTask(added.taskUid)
+
+    for (const k of Object.values(post.keys)) await redisBullMQ.set(k, "1", "EX", 600)
+  }, 120_000)
+
+  it("a step cut short is recorded and the others wait", async () => {
+    AppRenamePostStepsTestAccess.failStep("job-data")
+    const out = await runPost()
+    expect(out.action).toBe("renamed")
+    expect(out.postStepsFailed).toEqual(["job-data"])
+    const steps = await postSteps()
+    expect(steps.map((s) => s.step)).toEqual([...POST_STEPS])
+    expect(steps.find((s) => s.step === "queue-move")?.outcome).toBe("done")
+    expect(steps.find((s) => s.step === "job-data")?.outcome).toBe("failed")
+    expect(steps.filter((s) => s.outcome === "pending").length).toBe(4)
+  }, 120_000)
+
+  it("the next run resumes the post steps without a new ledger row", async () => {
+    const out = await runPost()
+    expect(out.action).toBe("resumed-post-steps")
+    expect(out.postStepsFailed).toEqual([])
+    expect((await postSteps()).every((s) => s.outcome === "done")).toBe(true)
+    const rows =
+      await priv`SELECT status, finished_at FROM kernel.app_rename_runs WHERE from_name = ${post.FROM}`
+    expect(rows.length).toBe(1)
+    expect(rows[0]?.finished_at).not.toBeNull()
+    // A third run: nothing left to do.
+    expect((await runPost()).action).toBe("nothing")
+  }, 120_000)
+
+  it("the delayed job is now a delayed job of the new queue, same data and attempts", async () => {
+    const to = getPhysicalQueue(`app-${post.TO}`)
+    const delayed = await to.getJobs(["delayed"])
+    expect(delayed.length).toBe(1)
+    const job = delayed[0] as Job
+    expect(job.name).toBe("sync")
+    expect(job.data).toEqual({ orgId: ORG, app: post.TO, note: `${post.FROM} stays in free text` })
+    expect(job.opts.attempts).toBe(3)
+    expect(job.id).not.toBe(undefined)
+    expect(delayedId).not.toBe(undefined)
+    // It runs on a worker bound to the new queue.
+    const ran = new Promise<unknown>((resolve) => {
+      const w = new Worker(
+        `app-${post.TO}`,
+        async (j: Job) => {
+          resolve(j.data)
+          await w.close()
+        },
+        { connection: redisBullMQ, prefix: bullPrefix },
+      )
+    })
+    expect(await ran).toEqual({ orgId: ORG, app: post.TO, note: `${post.FROM} stays in free text` })
+  }, 60_000)
+
+  it("the old queue is gone, finished jobs and bookkeeping keys included", async () => {
+    expect(await bullKeys(`app-${post.FROM}`)).toEqual([])
+  })
+
+  it("a delayed kernel retry job names the new id, same id and still delayed", async () => {
+    const job = await post.retryJob()
+    expect(job?.data.appName).toBe(post.TO)
+    expect(await job?.getState()).toBe("delayed")
+  })
+
+  it("search documents of the old id are gone and a rebuild was asked for its orgs", async () => {
+    const r = await getMeili()
+      .index(post.INDEX)
+      .search("", { filter: `app = ${JSON.stringify(post.FROM)}`, limit: 0 })
+    expect(r.estimatedTotalHits ?? 0).toBe(0)
+    expect(post.reindexed).toEqual([[ORG]])
+  })
+
+  it("flush-class Redis keys under this prefix go; another prefix and idempotency guards stay", async () => {
+    expect(await redisBullMQ.exists(post.keys.flushed)).toBe(0)
+    expect(await redisBullMQ.exists(post.keys.foreign)).toBe(1)
+    expect(await redisBullMQ.exists(post.keys.guard)).toBe(1)
+  })
 })

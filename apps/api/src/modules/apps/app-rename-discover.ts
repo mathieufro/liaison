@@ -164,8 +164,35 @@ class Collector {
   }
 }
 
-/** Every place `id` occurs. */
-export async function discover(id: string, deps: DiscoverDeps): Promise<DiscoveryReport> {
+/** The families of places discovery reads. */
+export type DiscoverPart =
+  | "columns"
+  | "objects"
+  | "queues"
+  | "jobs"
+  | "search"
+  | "redis"
+  | "env"
+  | "store"
+
+const ALL_PARTS: readonly DiscoverPart[] = [
+  "columns",
+  "objects",
+  "queues",
+  "jobs",
+  "search",
+  "redis",
+  "env",
+  "store",
+]
+
+/** Every place `id` occurs (in the given families only, with `only`). */
+export async function discover(
+  id: string,
+  deps: DiscoverDeps,
+  only: readonly DiscoverPart[] = ALL_PARTS,
+): Promise<DiscoveryReport> {
+  const part = new Set(only)
   const started = Date.now()
   const ids = { from: deps.rename.from, to: deps.rename.to }
   const other = id === deps.rename.from ? deps.rename.to : deps.rename.from
@@ -173,15 +200,15 @@ export async function discover(id: string, deps: DiscoverDeps): Promise<Discover
     (location) => locationClass(location, ids, deps.rename.classes),
     deps.samples,
   )
-  await discoverColumns(id, deps, out)
-  await discoverObjects(id, deps.db, out)
-  const collisions = await indexCollisions(id, other, deps.db)
-  await discoverQueues(id, deps, out)
-  await discoverJobPayloads(id, deps, out)
-  await discoverSearch(id, deps, out)
-  await discoverRedis(id, deps, out)
-  discoverEnv(id, deps, out)
-  if (deps.store) {
+  if (part.has("columns")) await discoverColumns(id, deps, out)
+  if (part.has("objects")) await discoverObjects(id, deps.db, out)
+  const collisions = part.has("objects") ? await indexCollisions(id, other, deps.db) : []
+  if (part.has("queues")) await discoverQueues(id, deps, out)
+  if (part.has("jobs")) await discoverJobPayloads(id, deps, out)
+  if (part.has("search")) await discoverSearch(id, deps, out)
+  if (part.has("redis")) await discoverRedis(id, deps, out)
+  if (part.has("env")) discoverEnv(id, deps, out)
+  if (deps.store && part.has("store")) {
     const n = await deps.store.countPackages(id)
     if (n > 0) out.add(`store:instance/apps/${id}/`, n, [`instance/apps/${id}/`])
   }
@@ -623,7 +650,7 @@ function processAppListEnv(): Record<string, string | undefined> {
 }
 
 /** The kernel queues whose pending payloads discovery reads: every class queue and the legacy one. */
-function kernelQueueNames(): string[] {
+export function kernelQueueNames(): string[] {
   return [...Object.values(KERNEL_QUEUE_CLASSES).map((c) => c.queueName), LEGACY_KERNEL_QUEUE]
 }
 

@@ -45,6 +45,11 @@ import {
   processDiscoverDeps,
 } from "~/modules/apps/app-rename-discover"
 import { insertRun, type LedgerDb, latestApplied } from "~/modules/apps/app-rename-ledger"
+import {
+  POST_STEPS,
+  postStepRunner,
+  processPostStepDeps,
+} from "~/modules/apps/app-rename-post-steps"
 import { type AppRename, activeAppRenames } from "~/modules/apps/app-renames"
 import {
   appIndexName,
@@ -125,9 +130,6 @@ export interface RenameOutcome {
   /** Post steps that failed (resumed by the next run). */
   postStepsFailed?: string[]
 }
-
-/** The post steps a run records, in order (`app-rename-post-steps.ts`). */
-export const POST_STEPS: readonly string[] = []
 
 class Refusal extends Error {
   constructor(
@@ -349,9 +351,11 @@ function describeHits(hits: Hit[]): string {
 
 /** Default wiring: this process's privileged pool and infrastructure. */
 export function processRenameDeps(): RenameDeps {
+  const withTx: RenameDeps["withTx"] = (fn) => withSystemDb("app-rename", (db) => fn(db))
   return {
-    withTx: (fn) => withSystemDb("app-rename", (db) => fn(db)),
+    withTx,
     discoverDeps: (tx, rename) => processDiscoverDeps(tx, rename, "redacted"),
+    postSteps: postStepRunner(processPostStepDeps(withTx)),
     release: env.LIAISON_VERSION,
   }
 }
