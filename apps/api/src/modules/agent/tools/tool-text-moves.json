@@ -1842,7 +1842,7 @@
     {
       "tool": "shipping:create_shipment",
       "field": "description",
-      "sentence": "Stage the follow-up in the SAME turn by copying the @ref token from this call's blocked envelope `outputs` into the next gated call (e.g. tickets__reply attachments=[<label_file_id token>]) — the human then sees and approves ALL stacked actions in one decision, and each step executes with the real values after approval. label_file_id can be null if Boxtal has not generated the label yet at execution (it is produced asynchronously); recover with import_label_document (standalone, or as the sequenced middle step between create_shipment and the reply so the chain carries the real file id).",
+      "sentence": "Stage the follow-up in the SAME turn by copying the @ref token from this call's blocked envelope `outputs` into the next gated call (e.g. tickets__reply attachments=[<label_file_id token>]) — the human then sees and approves ALL stacked actions in one decision, and each step executes with the real values after approval. Boxtal only: label_file_id can be null if Boxtal has not generated the label yet at execution (it is produced asynchronously); recover with import_label_document (standalone, or as the sequenced middle step between create_shipment and the reply so the chain carries the real file id).",
       "to": "guide:shipping"
     },
     {
@@ -2052,7 +2052,7 @@
     {
       "tool": "shipping:search",
       "field": "description",
-      "sentence": "(2) Each hit's `declared_value` is the declared parcel VALUE (customs/insurance), NOT the carrier shipping spend — Boxtal persists NO shipping-price/label-cost field, so shipping SPEND by carrier CANNOT be computed or summed from this index.",
+      "sentence": "(2) Each hit's `declared_value` is the declared parcel VALUE (customs/insurance), NOT the carrier shipping spend — no shipping-price/label-cost field is stored, so shipping SPEND by carrier CANNOT be computed or summed from this index.",
       "to": "guide:shipping"
     },
     {
@@ -2160,13 +2160,13 @@
     {
       "tool": "shipping:stuck_list",
       "field": "description",
-      "sentence": "Report them for a human to check in the Boxtal dashboard: never buy, re-buy or cancel anything in response.",
+      "sentence": "Report them for a human to check in the seller's portal (the Boxtal dashboard; MyDHL+ by the row's reference for DHL Express): never buy, re-buy or cancel anything in response.",
       "to": "guide:shipping"
     },
     {
       "tool": "shipping:stuck_list",
       "field": "description",
-      "sentence": "Once the person says what the dashboard shows, settle the row with settle_orphan_create (adopt with the Boxtal order id, or release when no label was bought).",
+      "sentence": "Once the person says what the dashboard shows, settle the row with settle_orphan_create (adopt with the Boxtal order id or the DHL waybill number, or release when no label was bought).",
       "to": "guide:shipping"
     },
     {
