@@ -20,7 +20,7 @@
  * registration gate (`app-rename-gate.ts`) keeps the new id unregistered while
  * the old schema exists.
  */
-import { and, eq, sql } from "drizzle-orm"
+import { and, eq, ne, sql } from "drizzle-orm"
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js"
 import { extractRows } from "~/db"
 import { advisoryXactLock } from "~/db/advisory-lock"
@@ -366,6 +366,16 @@ export function processRenameDeps(): RenameDeps {
   }
 }
 
+/** How long the rename transaction waits for a row or table lock. */
+const RENAME_LOCK_TIMEOUT = "10s"
+
+function isLockTimeout(err: unknown): boolean {
+  for (let e: unknown = err; e instanceof Error; e = e.cause) {
+    if ("code" in e && e.code === "55P03") return true
+  }
+  return false
+}
+
 /** Rename (or reverse) one registry entry; see the file header for the state table. */
 export async function runAppRename(
   opts: RenameRunOptions,
@@ -397,11 +407,20 @@ export async function runAppRename(
     | { kind: "resume" }
     | { kind: "refused"; reason: string; report?: DiscoveryReport; runId: string }
     | { kind: "dry-run"; report: DiscoveryReport; stats: RenameStats }
-    | { kind: "renamed"; runId: string; report: DiscoveryReport; stats: RenameStats }
+    | {
+        kind: "renamed"
+        runId: string
+        report: DiscoveryReport
+        stats: RenameStats
+        rewritten: ManifestEntry[]
+      }
 
   let result: TxResult
   try {
     result = await deps.withTx(async (tx): Promise<TxResult> => {
+      // A row still locked means the previous release is still running (the run
+      // needs it stopped): fail fast with that reason, not at the deploy's health deadline.
+      await tx.execute(sql.raw(`SET LOCAL lock_timeout = '${RENAME_LOCK_TIMEOUT}'`))
       await tx.execute(advisoryXactLock(`app-rename:${opts.from}`))
       const [hasSrc, hasDst] = [
         await schemaExists(tx, srcSchema),
@@ -416,12 +435,29 @@ export async function runAppRename(
         return { kind: "refused", reason, runId }
       }
 
+      // The new id's app rows that may be replaced are the registration gate's
+      // errored placeholders only (the gate keeps the new id off while the old
+      // schema exists); a live row of it means something else installed it.
+      const liveDst = await tx
+        .select({ orgId: apps.orgId })
+        .from(apps)
+        .where(and(eq(apps.name, dst), ne(apps.status, "error")))
+      if (liveDst.length > 0) {
+        const reason = `live_rows: ${liveDst.length} app row(s) of ${dst} not in error`
+        if (opts.dryRun) throw new Refusal(reason)
+        const runId = await insertRun(tx, { ...ledgerRow, status: "refused", reason })
+        return { kind: "refused", reason, runId }
+      }
+
       const report = await discover(src, deps.discoverDeps(tx, rename))
-      if (report.unclassified.length > 0 || report.collisions.length > 0) {
+      // Forward refuses on any place it cannot classify. Reverse is driven by
+      // what the forward changed (its manifest), so a place holding the new id
+      // that no class covers (a common word in prose) is reported, never a
+      // reason to keep the previous release from starting (A25).
+      const blocking = forward ? report.unclassified : []
+      if (blocking.length > 0 || report.collisions.length > 0) {
         const parts = [
-          report.unclassified.length > 0
-            ? `unclassified: ${describeHits(report.unclassified)}`
-            : "",
+          blocking.length > 0 ? `unclassified: ${describeHits(blocking)}` : "",
           report.collisions.length > 0 ? `collisions: ${report.collisions.join("; ")}` : "",
         ].filter(Boolean)
         const reason = parts.join(" | ")
@@ -429,12 +465,31 @@ export async function runAppRename(
         const runId = await insertRun(tx, { ...ledgerRow, status: "refused", reason })
         return { kind: "refused", reason, report, runId }
       }
+      if (!forward && report.unclassified.length > 0) {
+        log.warn(
+          {
+            alert: "app_rename_reverse_unclassified",
+            from: opts.from,
+            to: opts.to,
+            unclassified: describeHits(report.unclassified),
+          },
+          "App rename reverse: places outside every class hold the new id; left as they are",
+        )
+      }
 
       const stats = emptyStats(report)
-      const columnHits = report.hits.filter((h) => rewritesInTx(h.class) && columnOf(h.location))
+      const discovered: ManifestEntry[] = report.hits.flatMap((h) =>
+        rewritesInTx(h.class) && columnOf(h.location)
+          ? [{ location: h.location, class: h.class }]
+          : [],
+      )
+      // Reverse rewrites back exactly the places the forward run changed.
+      const columnHits = forward
+        ? discovered
+        : (manifestOf(await latestApplied(tx, opts.from, opts.to, "forward")) ?? discovered)
       if (opts.dryRun) {
         for (const h of columnHits) {
-          const cls = forward ? (h.class as RenameClass) : inverse(h.class as RenameClass)
+          const cls = forward ? h.class : inverse(h.class)
           stats.locations[h.location] = await rewriteColumn(
             tx,
             h.location,
@@ -449,9 +504,10 @@ export async function runAppRename(
       }
 
       // The registration gate's errored rows for the new id (app-rename-gate.ts):
-      // placeholders saying why it did not load, which the old id's own rows
-      // replace (an org's app row is unique by name).
-      await tx.delete(apps).where(and(eq(apps.name, dst), eq(apps.problemCode, "rename_pending")))
+      // placeholders saying why it did not load (rename_pending, or an error
+      // persisted before the gate ran), which the old id's own rows replace (an
+      // org's app row is unique by name).
+      await tx.delete(apps).where(and(eq(apps.name, dst), eq(apps.status, "error")))
       await tx.execute(
         sql.raw(`ALTER SCHEMA ${quoteIdent(srcSchema)} RENAME TO ${quoteIdent(dstSchema)}`),
       )
@@ -464,7 +520,7 @@ export async function runAppRename(
 
       let rewritten = 0
       for (const h of columnHits) {
-        const cls = forward ? (h.class as RenameClass) : inverse(h.class as RenameClass)
+        const cls = forward ? h.class : inverse(h.class)
         stats.locations[h.location] = await rewriteColumn(tx, h.location, cls, src, dst, ctx, true)
         rewritten++
         if (failAfterRewrites !== null && rewritten >= failAfterRewrites) {
@@ -487,13 +543,24 @@ export async function runAppRename(
         stats.catalog[table] = deleted[0]?.n ?? 0
       }
 
+      // The places this run changed, with their classes: a later reverse
+      // rewrites exactly these back (A25).
+      const manifest: ManifestEntry[] = columnHits.filter(
+        (h) => (stats.locations[h.location] ?? 0) > 0,
+      )
       const runId = await insertRun(tx, {
         ...ledgerRow,
         status: "applied",
-        stats: { ...stats },
+        stats: {
+          ...stats,
+          manifest,
+          ...(!forward && report.unclassified.length > 0
+            ? { unclassifiedReported: report.unclassified.map((h) => h.location) }
+            : {}),
+        },
         postSteps: deps.postSteps ? [...POST_STEPS] : [],
       })
-      return { kind: "renamed", runId, report, stats }
+      return { kind: "renamed", runId, report, stats, rewritten: columnHits }
     })
   } catch (err) {
     if (err instanceof Refusal) {
@@ -515,7 +582,11 @@ export async function runAppRename(
       )
       return { action: "refused", reason: err.reason, ...(runId ? { runId } : {}) }
     }
-    const reason = err instanceof Error ? err.message : String(err)
+    const reason = isLockTimeout(err)
+      ? `rows locked past ${RENAME_LOCK_TIMEOUT}: is the previous release still running?`
+      : err instanceof Error
+        ? err.message
+        : String(err)
     log.error(
       { alert: "app_rename_failed", from: opts.from, to: opts.to, direction: opts.direction, err },
       "App rename failed: rolled back",
@@ -552,7 +623,7 @@ export async function runAppRename(
     case "resume":
       return resumePostSteps(opts, deps, rename, src, dst)
     case "renamed": {
-      const residualRewriteHits = await residualAfter(src, rename, ctx, deps)
+      const residualRewriteHits = await residualAfter(src, result.rewritten, ctx, deps)
       if (residualRewriteHits > 0) {
         log.error(
           { alert: "app_rename_residue", from: opts.from, to: opts.to, residualRewriteHits },
@@ -588,22 +659,60 @@ function emptyStats(report: DiscoveryReport): RenameStats {
   return { locations: {}, indexes: [], catalog: {}, discoveryMs: report.durationMs }
 }
 
-/** Discovery for `src` again after commit: rows a rewrite class would still change. */
+/**
+ * After commit, at the places the run rewrote: rows a rewrite class would still
+ * change (a row written between the rewrite and the commit). Only those places,
+ * not a second full discovery: it runs inside the deploy's health window.
+ */
 async function residualAfter(
   src: string,
-  rename: DiscoverDeps["rename"],
+  rewritten: readonly ManifestEntry[],
   ctx: RewriteContext,
   deps: RenameDeps,
 ): Promise<number> {
   return deps.withTx(async (tx) => {
-    const report = await discover(src, { ...deps.discoverDeps(tx, rename), redis: null })
     let n = 0
-    for (const h of report.hits) {
-      if (!rewritesInTx(h.class) || !columnOf(h.location)) continue
-      n += await residualAt(tx, h.location, h.class, src, ctx)
-    }
+    for (const h of rewritten) n += await residualAt(tx, h.location, h.class, src, ctx)
     return n
   })
+}
+
+/** A place a rename rewrites in its transaction, with the class it rewrites by. */
+export interface ManifestEntry {
+  location: string
+  class: RenameClass
+}
+
+/** The value classes a transaction rewrites at a column (`rewritesInTx`). */
+const CLASS_KINDS: ReadonlySet<string> = new Set([
+  "exact",
+  "prefix",
+  "words",
+  "array",
+  "jsonpath",
+  "tool-tokens",
+])
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v)
+}
+
+/** A class read back from the ledger (written by `runAppRename` itself). */
+function isRewriteClass(v: unknown): v is RenameClass {
+  return isRecord(v) && typeof v.kind === "string" && CLASS_KINDS.has(v.kind)
+}
+
+/** The manifest a forward run recorded, or null when the row has none. */
+function manifestOf(row: { stats: unknown } | null): ManifestEntry[] | null {
+  if (!row || !isRecord(row.stats) || !Array.isArray(row.stats.manifest)) return null
+  const out: ManifestEntry[] = []
+  for (const e of row.stats.manifest) {
+    if (!isRecord(e) || typeof e.location !== "string" || !isRewriteClass(e.class)) {
+      throw new Error(`app rename: the forward run's manifest has an unreadable entry`)
+    }
+    if (columnOf(e.location)) out.push({ location: e.location, class: e.class })
+  }
+  return out
 }
 
 /** The target schema already exists: finish the latest applied run's post steps, if any. */
@@ -629,8 +738,8 @@ export interface ReverseSinceResult {
 }
 
 /**
- * Reverse every rename whose latest ledger row is a forward `applied` run
- * started at or after `since`: the hook a deploy tool's rollback calls before
+ * Reverse every rename whose latest `applied` ledger row is a forward run
+ * started at or after `since` (a failed or refused row after it changed nothing): the hook a deploy tool's rollback calls before
  * it starts an older release on this database. Each is a normal reverse run.
  * Nothing matched: both lists empty.
  */

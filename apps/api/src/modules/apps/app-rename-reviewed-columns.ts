@@ -10,7 +10,10 @@
  * neither. An entry here is NOT a class: a value that turns out to hold an app
  * id in a listed column is still unclassified and refuses the rename, so a
  * wrong entry fails closed. A column that can hold an app id gets a class
- * instead (`app-rename-classes.ts`).
+ * instead (`app-rename-classes.ts`). A column whose content is produced from
+ * app, tool or database error text (errors, failure messages, summaries,
+ * reasons written by the system) is never listed here: it is classified
+ * `keep("free-text")`, since it will echo an app id on a used instance.
  */
 export const NO_APP_ID_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   agent_local_claims: ["holder_key"],
@@ -19,16 +22,9 @@ export const NO_APP_ID_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   agents: ["avatar_url", "display_name", "handle", "kind", "model_preference"],
   api_adapter_versions: ["adapter", "adapter_version", "identifier"],
   api_adapters: ["adapter", "adapter_version", "identifier"],
-  app_activation_events: [
-    "actor_kind",
-    "from_version",
-    "outcome",
-    "reason_code",
-    "reason_message",
-    "to_version",
-  ],
+  app_activation_events: ["actor_kind", "from_version", "outcome", "reason_code", "to_version"],
   app_adoptions: ["report", "step_id"],
-  app_attention_items: ["error", "items"],
+  app_attention_items: ["items"],
   app_build_artifacts: ["kind", "sha256"],
   app_code_modules: ["origin", "sha256", "source_key"],
   app_documents: ["doc_id"],
@@ -108,12 +104,10 @@ export const NO_APP_ID_COLUMNS: Readonly<Record<string, readonly string[]>> = {
     "provider_type",
     "refresh_token_encrypted",
     "status",
-    "status_message",
   ],
   connection_teardowns: [
     "access_token_encrypted",
     "identifier",
-    "last_error",
     "oauth_client_id",
     "oauth_client_source",
     "refresh_token_encrypted",
@@ -157,7 +151,7 @@ export const NO_APP_ID_COLUMNS: Readonly<Record<string, readonly string[]>> = {
     "recipient_country",
     "tags",
   ],
-  control_plane_outbox: ["last_error", "status", "type"],
+  control_plane_outbox: ["status", "type"],
   credit_balances: ["currency"],
   credit_transactions: ["cycle_id", "description", "external_payment_ref", "model", "type"],
   dashboard_tables: [
@@ -201,10 +195,8 @@ export const NO_APP_ID_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   file_upload_sessions: ["target_entity_id", "target_entity_type"],
   files: [
     "analysis_context_hash",
-    "analysis_error",
     "analysis_model",
     "analysis_status",
-    "analysis_summary",
     "content_id",
     "disposition",
     "entity_id",
@@ -231,7 +223,6 @@ export const NO_APP_ID_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   node_capabilities: ["level_pins", "models", "shared_folders"],
   node_connections: ["close_reason", "conn_id"],
   node_jobs: [
-    "error",
     "error_code",
     "kind",
     "permission_mode",
@@ -246,7 +237,7 @@ export const NO_APP_ID_COLUMNS: Readonly<Record<string, readonly string[]>> = {
     "usage",
   ],
   node_level_confirmations: ["level", "purpose"],
-  node_permission_prompts: ["status", "summary"],
+  node_permission_prompts: ["status"],
   node_profiles: ["level"],
   node_sessions: [
     "atelier",
@@ -257,7 +248,6 @@ export const NO_APP_ID_COLUMNS: Readonly<Record<string, readonly string[]>> = {
     "config_kind",
     "cwd_subdir",
     "effort",
-    "error",
     "finish_with",
     "folder_name",
     "folder_path",
@@ -271,7 +261,6 @@ export const NO_APP_ID_COLUMNS: Readonly<Record<string, readonly string[]>> = {
     "pr_url",
     "reason_code",
     "repo",
-    "result_summary",
     "sdk_session_id",
     "source",
     "status",
@@ -308,7 +297,6 @@ export const NO_APP_ID_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   org_deletions: [
     "archive_key",
     "counts",
-    "error",
     "export",
     "legal_archive_recipient",
     "operator",
@@ -318,7 +306,7 @@ export const NO_APP_ID_COLUMNS: Readonly<Record<string, readonly string[]>> = {
     "steps_done",
     "waivers",
   ],
-  org_exports: ["error", "manifest", "object_key", "requested_via", "status"],
+  org_exports: ["manifest", "object_key", "requested_via", "status"],
   org_transfer_ledger: ["direction"],
   organizations: [
     "app_setup_stamp",
@@ -344,7 +332,6 @@ export const NO_APP_ID_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   role_dimension_grants: ["dimension_key", "dimension_values"],
   roles: ["description", "name"],
   routine_runs: [
-    "error",
     "event_entity_id",
     "mailbox_wait",
     "pause_state",
@@ -362,7 +349,6 @@ export const NO_APP_ID_COLUMNS: Readonly<Record<string, readonly string[]>> = {
     "event_filter",
     "folder",
     "kind",
-    "last_run_error",
     "last_run_status",
     "model",
     "name",
@@ -376,7 +362,7 @@ export const NO_APP_ID_COLUMNS: Readonly<Record<string, readonly string[]>> = {
     "visibility",
   ],
   saved_views: ["manifest_key", "name", "payload", "view_id"],
-  scope_requests: ["decision_reason", "reason", "requested_by_type", "status", "summary"],
+  scope_requests: ["requested_by_type", "status"],
   search_document_clusters: ["canonical_id", "entity_id", "entity_type"],
   secret_requests: ["baseline", "hint", "kind", "status", "target", "target_key"],
   sessions: ["device_info", "refresh_token_hash", "rotated_ua_hash"],
@@ -428,5 +414,5 @@ export const NO_APP_ID_COLUMNS: Readonly<Record<string, readonly string[]>> = {
     "totp_secret",
     "user_type",
   ],
-  webhook_inbox: ["delivery_hash", "endpoint_name", "last_error", "status"],
+  webhook_inbox: ["delivery_hash", "endpoint_name", "status"],
 }

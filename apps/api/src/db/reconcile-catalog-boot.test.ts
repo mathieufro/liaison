@@ -13,6 +13,7 @@ import { filesSelectPolicyRebuildStats, rebuildFilesSelectPolicy } from "~/infra
 import { getJobQueue } from "~/infra/jobs/jobs"
 import { effectiveIndexName, getMeili } from "~/infra/search/client"
 import { resetAppRegistries } from "~/modules/apps/app-registries"
+import { RenameLedgerUnreadableError, runRenamesAtBoot } from "~/modules/apps/app-rename-gate"
 import { catalogFileParents, currentCatalog } from "~/modules/apps/catalog-derivations"
 import type { AppDescriptor } from "~/modules/apps/runtime"
 import { REBUILD_JOB } from "~/modules/search/reindex"
@@ -174,5 +175,23 @@ describe("the setup step's exit code", () => {
   it("the older-release rename guard stops the step in both modes", () => {
     expect(reconcileExitCode(false, false, true)).toBe(1)
     expect(reconcileExitCode(false, true, true)).toBe(1)
+  })
+
+  it("an unreadable rename ledger fails the guard closed, before any rename runs", async () => {
+    let ran = false
+    const entry = { from: "rename-alpha", to: "rename-beta", webhookAlias: true, toolAliasDays: 60 }
+    const out = runRenamesAtBoot([entry], {
+      readLedger: async () => {
+        throw new Error("connection refused")
+      },
+      describe: async () => ({}),
+      run: async () => {
+        ran = true
+        return { action: "nothing" }
+      },
+    })
+    await expect(out).rejects.toBeInstanceOf(RenameLedgerUnreadableError)
+    await expect(out).rejects.toThrow("rename_ledger_unreadable")
+    expect(ran).toBe(false)
   })
 })

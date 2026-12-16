@@ -32,7 +32,7 @@ import {
   runRenamesAtBoot,
   UnknownForwardRenameError,
 } from "~/modules/apps/app-rename-gate"
-import { insertRun, latestRowPerPair } from "~/modules/apps/app-rename-ledger"
+import { insertRun, latestAppliedPerPair } from "~/modules/apps/app-rename-ledger"
 import { type AppRename, AppRenamesTestAccess } from "~/modules/apps/app-renames"
 import { reconcileCatalogApps, resetCatalogCache } from "~/modules/apps/catalog"
 import { type AppDescriptor, registerApps } from "~/modules/apps/runtime"
@@ -98,7 +98,7 @@ const bootDeps: BootRenameDeps = {
  * the registry a passing case injects, so only this file's pairs decide it.
  */
 async function othersApplied(): Promise<AppRename[]> {
-  const rows = await withSystemDb("app-rename-gate-test", (db) => latestRowPerPair(db))
+  const rows = await withSystemDb("app-rename-gate-test", (db) => latestAppliedPerPair(db))
   return rows
     .filter(
       (r) =>
@@ -288,6 +288,27 @@ describe("the older-release guard (A23)", () => {
         status: "applied",
       }),
     )
+    // A failed reverse and a refused forward after it changed no data: the pair stays renamed.
+    await withSystemDb("app-rename-gate-test", async (db) => {
+      await insertRun(db, {
+        fromName: GHOST_FROM,
+        toName: GHOST_TO,
+        direction: "reverse",
+        release: "newer",
+        status: "failed",
+        reason: "boom",
+        startedAt: new Date(Date.now() + 100),
+      })
+      await insertRun(db, {
+        fromName: GHOST_FROM,
+        toName: GHOST_TO,
+        direction: "forward",
+        release: "newer",
+        status: "refused",
+        reason: "both_schemas",
+        startedAt: new Date(Date.now() + 200),
+      })
+    })
     const others = await othersApplied()
     const known = [...TOY, ...others]
     await expect(runRenamesAtBoot(known, bootDeps)).rejects.toBeInstanceOf(

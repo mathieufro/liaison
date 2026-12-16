@@ -98,9 +98,15 @@ function rewriteIdLeaves(value: unknown, src: string, dst: string): unknown {
   return value
 }
 
-/** A moved job's id: a fan-out id is rewritten, a BullMQ counter id is left to BullMQ. */
+/**
+ * A moved job's id, the same on every attempt so the move is idempotent (an add
+ * whose id exists in the new queue is a no-op): a fan-out id names the new id,
+ * a BullMQ counter id becomes `rn-<old id>-<n>`, any other custom id is kept.
+ * A move cut between the add and the remove then never runs a job twice.
+ */
 function movedJobId(id: string | undefined, src: string, dst: string): string | undefined {
-  if (!id || /^\d+$/.test(id)) return undefined
+  if (!id) return undefined
+  if (/^\d+$/.test(id)) return `rn-${src}-${id}`
   return id.startsWith(`fo.${src}.`) ? `fo.${dst}.${id.slice(`fo.${src}.`.length)}` : id
 }
 
@@ -121,11 +127,18 @@ async function queueMove(deps: PostStepDeps, src: string, dst: string): Promise<
     throw new Error(`${active} active job(s) on app-${src}: stop the old release first`)
   let moved = 0
   await eachPending(from, async (job) => {
+    // A flow's parent or child cannot be re-added alone (removing a parent
+    // removes its children): refused, the step fails and says which.
+    if (job.parent || job.parentKey || (await job.getState()) === "waiting-children") {
+      throw new Error(`job ${job.id} on app-${src} is part of a flow: move it by hand, then rerun`)
+    }
     const now = Date.now()
     const remaining = Math.max(0, job.timestamp + (job.delay ?? 0) - now)
     const jobId = movedJobId(job.id, src, dst)
     await to.add(job.name, rewriteIdLeaves(job.data, src, dst), {
       ...(jobId ? { jobId } : {}),
+      // Later enqueues of the same work keep deduplicating against it.
+      ...(job.opts.deduplication?.id ? { deduplication: { id: job.opts.deduplication.id } } : {}),
       ...(job.opts.attempts !== undefined ? { attempts: job.opts.attempts } : {}),
       ...(job.opts.backoff !== undefined ? { backoff: job.opts.backoff } : {}),
       ...(job.opts.priority ? { priority: job.opts.priority } : {}),

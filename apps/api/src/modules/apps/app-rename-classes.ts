@@ -553,6 +553,27 @@ export const KERNEL_LOCATIONS: Readonly<Record<string, RenameClass>> = {
   // Why an app did not load, for the admin (the registration gate's own
   // `rename_pending` message names the old id; the runner deletes those rows).
   "kernel.apps.problem_message": keep("free-text"),
+  // System-written error, failure and summary text: it echoes app ids, tool
+  // names and `app_<id>.<table>` database errors as they were when written.
+  "kernel.app_activation_events.reason_message": keep("free-text"),
+  "kernel.app_attention_items.error": keep("free-text"),
+  "kernel.connected_accounts.status_message": keep("free-text"),
+  "kernel.connection_teardowns.last_error": keep("free-text"),
+  "kernel.control_plane_outbox.last_error": keep("free-text"),
+  "kernel.files.analysis_error": keep("free-text"),
+  "kernel.files.analysis_summary": keep("free-text"),
+  "kernel.node_jobs.error": keep("free-text"),
+  "kernel.node_sessions.error": keep("free-text"),
+  "kernel.node_sessions.result_summary": keep("free-text"),
+  "kernel.node_permission_prompts.summary": keep("free-text"),
+  "kernel.org_deletions.error": keep("free-text"),
+  "kernel.org_exports.error": keep("free-text"),
+  "kernel.routine_runs.error": keep("free-text"),
+  "kernel.routines.last_run_error": keep("free-text"),
+  "kernel.scope_requests.reason": keep("free-text"),
+  "kernel.scope_requests.summary": keep("free-text"),
+  "kernel.scope_requests.decision_reason": keep("free-text"),
+  "kernel.webhook_inbox.last_error": keep("free-text"),
   "kernel.connection_teardowns.connection_name": keep("backend-value"),
   "kernel.api_adapters.connection_name": keep("backend-value"),
   "kernel.api_adapter_versions.connection_name": keep("backend-value"),

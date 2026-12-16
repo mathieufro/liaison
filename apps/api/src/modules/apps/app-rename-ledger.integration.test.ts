@@ -15,7 +15,7 @@ import {
   forwardAppliedSince,
   insertRun,
   latestApplied,
-  latestRowPerPair,
+  latestAppliedPerPair,
   markPostStep,
 } from "~/modules/apps/app-rename-ledger"
 
@@ -89,7 +89,7 @@ describe("app_rename_runs", () => {
       "forwardAppliedSince",
       "insertRun",
       "latestApplied",
-      "latestRowPerPair",
+      "latestAppliedPerPair",
       "markPostStep",
     ])
   })
@@ -140,20 +140,20 @@ describe("app_rename_runs", () => {
     expect(refused).toMatch(/permission denied/)
   })
 
-  it("latestRowPerPair returns nothing on a database without the table", async () => {
+  it("latestAppliedPerPair returns nothing on a database without the table", async () => {
     // One connection, so the rename and the read share the transaction.
     const one = postgres(privilegedUrl(), { max: 1, onnotice: () => {} })
     try {
       await one.unsafe("BEGIN")
       await one.unsafe("ALTER TABLE kernel.app_rename_runs RENAME TO app_rename_runs_gone")
-      expect(await latestRowPerPair(drizzle(one))).toEqual([])
+      expect(await latestAppliedPerPair(drizzle(one))).toEqual([])
     } finally {
       await one.unsafe("ROLLBACK")
       await one.end()
     }
   })
 
-  it("forwardAppliedSince names a pair whose latest row is a forward applied run since t", async () => {
+  it("forwardAppliedSince names a pair whose latest applied run is a forward one since t", async () => {
     const t = new Date("2026-06-01T00:00:00Z")
     const at = (iso: string) => new Date(iso)
     await withSystemDb("t", async (db) => {
@@ -189,6 +189,38 @@ describe("app_rename_runs", () => {
         startedAt: at("2026-06-02T00:00:00Z"),
         reason: "boom",
       })
+      // 7: forward applied after t, then a failed reverse (changed nothing) -> named.
+      await insertRun(db, {
+        ...pair(7),
+        direction: "forward",
+        release: "test",
+        status: "applied",
+        startedAt: at("2026-06-02T00:00:00Z"),
+      })
+      await insertRun(db, {
+        ...pair(7),
+        direction: "reverse",
+        release: "test",
+        status: "failed",
+        startedAt: at("2026-06-03T00:00:00Z"),
+        reason: "boom",
+      })
+      // 8: forward applied after t, then a refused forward (both schemas) -> named.
+      await insertRun(db, {
+        ...pair(8),
+        direction: "forward",
+        release: "test",
+        status: "applied",
+        startedAt: at("2026-06-02T00:00:00Z"),
+      })
+      await insertRun(db, {
+        ...pair(8),
+        direction: "forward",
+        release: "test",
+        status: "refused",
+        startedAt: at("2026-06-04T00:00:00Z"),
+        reason: "both_schemas",
+      })
       // 6: forward applied before t -> not named.
       await insertRun(db, {
         ...pair(6),
@@ -199,10 +231,10 @@ describe("app_rename_runs", () => {
       })
     })
     const named = await withSystemDb("t", (db) => forwardAppliedSince(db, t))
-    const candidates = [3, 4, 5, 6].map((n) => pair(n).fromName)
+    const candidates = [3, 4, 5, 6, 7, 8].map((n) => pair(n).fromName)
     const mine = named.filter((p) => candidates.includes(p.fromName)).map((p) => p.fromName)
-    expect(mine).toEqual([pair(3).fromName])
-    const latest = await withSystemDb("t", (db) => latestRowPerPair(db))
+    expect(mine.sort()).toEqual([pair(3).fromName, pair(7).fromName, pair(8).fromName].sort())
+    const latest = await withSystemDb("t", (db) => latestAppliedPerPair(db))
     const four = latest.find((r) => r.fromName === pair(4).fromName)
     expect(four?.direction).toBe("reverse")
   })

@@ -251,6 +251,21 @@ describe("runAppRename (forward)", () => {
     expect((await ledger()).map((r) => r.status)).toEqual(["refused", "failed"])
   }, 120_000)
 
+  it("a live row of the new id refuses the run; an errored one is replaced by the old id's row", async () => {
+    await priv`INSERT INTO kernel.apps (id, org_id, name, version, status)
+               VALUES (gen_random_uuid(), ${ORG}, ${TO}, '1.0.0', 'active')`
+    const before = await seededValues()
+    const out = await run(classified)
+    expect(out.action).toBe("refused")
+    expect(out.reason).toStartWith("live_rows")
+    expect(await schemaExists(SRC)).toBe(true)
+    expect(await seededValues()).toEqual(before)
+    // An error persisted for the new id before the registration gate ran (not
+    // rename_pending): the next test's run replaces it, no unique-key collision.
+    await priv`UPDATE kernel.apps SET status = 'error', problem_code = 'manifest_invalid'
+               WHERE org_id = ${ORG} AND name = ${TO}`
+  }, 120_000)
+
   it("S6/S9: the run moves the schema, every classified place and the index names", async () => {
     const indexesBefore = await indexNames(SRC)
     const out = await run(classified)
@@ -302,6 +317,7 @@ describe("runAppRename (forward)", () => {
     expect(rows.map((r) => [r.status, r.direction])).toEqual([
       ["refused", "forward"],
       ["failed", "forward"],
+      ["refused", "forward"],
       ["applied", "forward"],
     ])
 
@@ -475,6 +491,13 @@ describe("runAppRename post steps (S40)", () => {
       { delay: 4_000, attempts: 3 },
     )
     delayedId = delayed.id
+    // A move cut between its add and its remove (a killed setup step): the job
+    // is already in the new queue under its move id. The rerun must not add it twice.
+    await getPhysicalQueue(`app-${post.TO}`).add(
+      "sync",
+      { orgId: ORG, app: post.TO, note: `${post.FROM} stays in free text` },
+      { delay: 4_000, attempts: 3, jobId: `rn-${post.FROM}-${delayed.id}` },
+    )
     const retry = await post.legacy.add(
       "retry-webhook",
       { orgId: ORG, appName: post.FROM, endpointName: "push", deliveryId: randomUUID() },
@@ -528,8 +551,8 @@ describe("runAppRename post steps (S40)", () => {
     expect(job.name).toBe("sync")
     expect(job.data).toEqual({ orgId: ORG, app: post.TO, note: `${post.FROM} stays in free text` })
     expect(job.opts.attempts).toBe(3)
-    expect(job.id).not.toBe(undefined)
     expect(delayedId).not.toBe(undefined)
+    expect(job.id).toBe(`rn-${post.FROM}-${delayedId}`)
     // It runs on a worker bound to the new queue.
     const ran = new Promise<unknown>((resolve) => {
       const w = new Worker(
@@ -571,13 +594,13 @@ describe("runAppRename post steps (S40)", () => {
 
 // ── Reverse (S7 convergence, A23 --reverse-since) ──────────────────────────
 
-const runPair1 = (direction: "forward" | "reverse") =>
+const runPair1 = (direction: "forward" | "reverse", renames: AppRename[] = classified) =>
   runAppRename(
     {
       from: FROM,
       to: TO,
       direction,
-      renames: classified,
+      renames,
       tools: ["ping"],
       target: { schema: entities },
     },
@@ -598,14 +621,47 @@ describe("runAppRename reverse", () => {
     await priv`UPDATE kernel.skills SET domain = ${TO} WHERE org_id = ${ORG}`
     await priv`UPDATE kernel.routines SET prompt = ${`Call ${TO}__ping and ${TO}__other`} WHERE org_id = ${ORG}`
 
-    const back = await runPair1("reverse")
+    // A place outside every class holding the new id (prose of another feature,
+    // the new id a common word): the reverse reports it and leaves it (A25).
+    const prose = `${TMP}_prose`
+    await priv.unsafe(`CREATE TABLE kernel.${prose} (note text)`)
+    await priv.unsafe(`INSERT INTO kernel.${prose} (note) VALUES ('${TO}:x')`)
+    await priv.unsafe(`GRANT SELECT, UPDATE ON kernel.${prose} TO liaison_admin`)
+    let back: Awaited<ReturnType<typeof runPair1>>
+    try {
+      // A registry without the override that classified `kernel.<tmp>.extra`:
+      // the reverse still puts it back, from the forward run's manifest.
+      back = await runPair1("reverse", plain)
+      const [left] = await priv.unsafe(`SELECT note FROM kernel.${prose}`)
+      expect(left?.note).toBe(`${TO}:x`)
+    } finally {
+      await priv.unsafe(`DROP TABLE kernel.${prose}`)
+    }
     expect(back.action).toBe("renamed")
     expect(back.residualRewriteHits).toBe(0)
+    expect(back.report?.unclassified.map((h) => h.location)).toContain(`kernel.${prose}.note`)
+    // It rewrote back exactly the places the forward run recorded.
+    const [fwd] = await priv`SELECT stats FROM kernel.app_rename_runs
+      WHERE from_name = ${FROM} AND direction = 'forward' AND status = 'applied'
+      ORDER BY started_at DESC LIMIT 1`
+    const manifest = (fwd?.stats as { manifest: { location: string }[] }).manifest
+    expect(manifest.length).toBeGreaterThan(0)
+    const changed = Object.entries(back.stats?.locations ?? {})
+      .filter(([, n]) => n > 0)
+      .map(([l]) => l)
+    expect(changed.sort()).toEqual(manifest.map((m) => m.location).sort())
+    const [rev] = await priv`SELECT stats FROM kernel.app_rename_runs
+      WHERE from_name = ${FROM} AND direction = 'reverse' AND status = 'applied'
+      ORDER BY started_at DESC LIMIT 1`
+    expect((rev?.stats as { unclassifiedReported?: string[] }).unclassifiedReported).toContain(
+      `kernel.${prose}.note`,
+    )
     expect(await schemaExists(SRC)).toBe(true)
     expect(await schemaExists(DST)).toBe(false)
     let v = await seededValues()
     expect(v.skill?.required_scopes).toEqual([`${FROM}:items:read`, "mail:read"])
     expect(v.org?.enabled).toEqual(["mail", FROM])
+    expect(v.tmp?.extra).toBe(`${FROM}:x`)
     expect(v.apps).toEqual([FROM])
     // Tool set of the app: only its own tool token moves back.
     expect(v.routine?.prompt).toBe(`Call ${FROM}__ping and ${TO}__other`)

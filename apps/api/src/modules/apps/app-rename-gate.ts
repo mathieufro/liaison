@@ -21,7 +21,7 @@ import { schemaRef } from "~/db/schema-ref"
 import { appsLogger as log } from "~/lib/logger"
 import type { RenameOutcome, RenameRunOptions } from "~/modules/apps/app-rename"
 import { appSchemaOf } from "~/modules/apps/app-rename-classes"
-import { type LedgerDb, latestRowPerPair } from "~/modules/apps/app-rename-ledger"
+import { type LedgerDb, latestAppliedPerPair } from "~/modules/apps/app-rename-ledger"
 import type { AppRename } from "~/modules/apps/app-renames"
 
 /** The new id of a registry entry whose old id's schema still exists. */
@@ -51,6 +51,22 @@ export class UnknownForwardRenameError extends Error {
         .join("\n"),
     )
     this.name = "UnknownForwardRenameError"
+  }
+}
+
+/**
+ * The ledger could not be read, so the older-release guard cannot tell whether
+ * this database was renamed by a newer release: the guard fails closed (the
+ * setup step exits 1 like on an unknown rename). A database without the table
+ * is not this: it reads as empty.
+ */
+export class RenameLedgerUnreadableError extends Error {
+  readonly code = "rename_ledger_unreadable"
+  constructor(readonly cause: unknown) {
+    super(
+      `rename_ledger_unreadable: the app-id rename ledger could not be read (${cause instanceof Error ? cause.message : String(cause)}); the older-release guard fails closed`,
+    )
+    this.name = "RenameLedgerUnreadableError"
   }
 }
 
@@ -90,7 +106,8 @@ export interface BootRenameResult {
 
 /**
  * The setup step's rename pass. Throws `UnknownForwardRenameError` when a
- * pair's latest ledger row is a forward `applied` run and `renames` has no such
+ * pair's latest `applied` ledger row is a forward run (a failed or refused row
+ * after it changed nothing) and `renames` has no such
  * entry (this release is older than that rename: registry entries are
  * permanent, so a newer release always knows it). Otherwise runs each entry
  * forward and returns the outcomes; a refused or failed one is logged, never
@@ -100,7 +117,12 @@ export async function runRenamesAtBoot(
   renames: readonly AppRename[],
   deps: BootRenameDeps,
 ): Promise<BootRenameResult[]> {
-  const latest = await deps.readLedger((db) => latestRowPerPair(db))
+  let latest: Awaited<ReturnType<typeof latestAppliedPerPair>>
+  try {
+    latest = await deps.readLedger((db) => latestAppliedPerPair(db))
+  } catch (err) {
+    throw new RenameLedgerUnreadableError(err)
+  }
   const unknown = latest
     .filter(
       (r) =>

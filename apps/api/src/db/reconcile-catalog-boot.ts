@@ -47,6 +47,7 @@ import { appsLogger as log } from "~/lib/logger"
 import { runAgentBaseCeilingReconcile } from "~/modules/agent/directory/reconcile-base-ceilings"
 import {
   type BootRenameResult,
+  RenameLedgerUnreadableError,
   runRenamesAtBoot,
   UnknownForwardRenameError,
 } from "~/modules/apps/app-rename-gate"
@@ -228,6 +229,13 @@ export async function runReconcileCatalogBoot(): Promise<ReconcileBootOutcome> {
       log.fatal(
         { err, pairs: err.pairs, alert: "unknown_forward_rename" },
         "Setup step: the database holds an app rename this release does not know",
+      )
+      return { ok: false, failed: [], derivationsOk: false, threw: null, renameGuard: err.message }
+    }
+    if (err instanceof RenameLedgerUnreadableError) {
+      log.fatal(
+        { err, alert: "rename_ledger_unreadable" },
+        "Setup step: the app rename ledger is unreadable; the older-release guard fails closed",
       )
       return { ok: false, failed: [], derivationsOk: false, threw: null, renameGuard: err.message }
     }

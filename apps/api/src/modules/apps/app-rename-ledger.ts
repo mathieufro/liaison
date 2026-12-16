@@ -121,29 +121,27 @@ async function ledgerExists(db: LedgerDb): Promise<boolean> {
 }
 
 /**
- * The latest row (by `started_at`) of every `(from_name, to_name)` pair, any
- * direction or status. `[]` on a database without the table (migrated by an
+ * The latest `applied` row (by `started_at`) of every `(from_name, to_name)`
+ * pair, either direction: where the data of each pair stands. A `failed` or
+ * `refused` row changed no data, so it never hides an applied one (it is a
+ * diagnostic only). `[]` on a database without the table (migrated by an
  * older release), so a caller there does not throw.
  */
-export async function latestRowPerPair(db: LedgerDb): Promise<AppRenameRunRow[]> {
+export async function latestAppliedPerPair(db: LedgerDb): Promise<AppRenameRunRow[]> {
   if (!(await ledgerExists(db))) return []
   return db
     .selectDistinctOn([appRenameRuns.fromName, appRenameRuns.toName])
     .from(appRenameRuns)
+    .where(eq(appRenameRuns.status, "applied"))
     .orderBy(appRenameRuns.fromName, appRenameRuns.toName, desc(appRenameRuns.startedAt))
 }
 
-/** Pairs whose latest row is a forward `applied` run started at or after `since`. */
+/** Pairs whose latest `applied` run is a forward one started at or after `since`. */
 export async function forwardAppliedSince(
   db: LedgerDb,
   since: Date,
 ): Promise<{ fromName: string; toName: string; startedAt: Date }[]> {
-  return (await latestRowPerPair(db))
-    .filter(
-      (r) =>
-        r.direction === "forward" &&
-        r.status === "applied" &&
-        r.startedAt.getTime() >= since.getTime(),
-    )
+  return (await latestAppliedPerPair(db))
+    .filter((r) => r.direction === "forward" && r.startedAt.getTime() >= since.getTime())
     .map((r) => ({ fromName: r.fromName, toName: r.toName, startedAt: r.startedAt }))
 }
