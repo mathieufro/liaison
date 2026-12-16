@@ -3,7 +3,6 @@
 import type { Component } from "solid-js"
 import { createSignal } from "solid-js"
 import { createStore, produce, reconcile } from "solid-js/store"
-import { renamedFrom } from "~/framework/app-renames"
 import { notifyEntityChange } from "~/framework/entity-changes"
 import { isFeatureOff } from "~/framework/org-features"
 import { isAppUnavailable } from "~/framework/unavailable-apps"
@@ -938,11 +937,6 @@ export function normalizeAppRoute(path: string): string {
 export function registerAppRoutes(appId: string, aliases: string[] = []): void {
   unregisterAppRoutes(appId)
   appRoutes.set(normalizeAppRoute(`/${appId}`), appId)
-  // A renamed app keeps answering its old id's bare route (bookmarks, links).
-  const former = renamedFrom(appId)
-  if (former && !appRoutes.has(normalizeAppRoute(`/${former}`))) {
-    appRoutes.set(normalizeAppRoute(`/${former}`), appId)
-  }
   for (const alias of aliases) {
     const normalized = normalizeAppRoute(alias)
     if (normalized === "/") continue
