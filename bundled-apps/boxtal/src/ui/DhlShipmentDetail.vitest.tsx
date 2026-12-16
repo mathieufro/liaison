@@ -420,3 +420,32 @@ describe("a DHL claim", () => {
     expect(note).not.toContain("File this claim")
   })
 })
+
+describe("server-worded text reads in French", () => {
+  it("an imported DHL row's waybill title and the import outcomes", async () => {
+    calls.locale = "fr"
+    const { shipmentTitle, importRowMessage } = await import("./Shipments")
+    const dhlAttrs = { ...DHL_ROW.attributes }
+    expect(shipmentTitle({ title: `Waybill ${AWB}`, attributes: dhlAttrs })).toBe(
+      `Lettre de transport ${AWB}`,
+    )
+    // A Boxtal row's title is a name: as it is, even one that reads like a waybill.
+    const { carrier_backend: _, ...boxtalAttrs } = dhlAttrs
+    expect(shipmentTitle({ title: "Waybill 1", attributes: boxtalAttrs })).toBe("Waybill 1")
+    expect(
+      importRowMessage({
+        outcome: "exists",
+        message: "already in Liaison, bought through Boxtal: Boxtal follows its tracking",
+      }),
+    ).toBe("déjà dans Liaison, acheté via Boxtal : Boxtal en assure le suivi")
+    expect(
+      importRowMessage({
+        outcome: "not_found",
+        message: "DHL Express does not know this waybill number.",
+      }),
+    ).toBe("DHL Express ne connaît pas ce numéro de lettre de transport.")
+    expect(importRowMessage({ outcome: "error", message: "HTTP 500 from DHL" })).toBe(
+      "HTTP 500 from DHL",
+    )
+  })
+})

@@ -23,6 +23,8 @@ import { markDemoOrgForTest } from "~/tests/helpers/demo-org"
 import { offersFromRates } from "../../../../../../bundled-apps/boxtal/src/backends/dhl/rates"
 import { readTrackingAnswer } from "../../../../../../bundled-apps/boxtal/src/backends/dhl/tracking"
 import { backendsFor } from "../../../../../../bundled-apps/boxtal/src/backends/index"
+import { DHL_CHECKED_AT_KEY } from "../../../../../../bundled-apps/boxtal/src/connection"
+import { DEMO_DHL_CHECKED_AT_KEY } from "./connection"
 import { installDemoDhlConnection, maybeDemoDhlResponse } from "./index"
 import { DEMO_DHL_AWBS, DEMO_DHL_SENTINEL_KEY } from "./sentinel"
 
@@ -232,7 +234,7 @@ describe("the demo's DHL Express connection", () => {
     const rows = await withPrivilegedDb(orgId, "test-read-dhl-checked", (tx) =>
       tx.execute(
         sql`SELECT value FROM ${sql.identifier(schemaRef("app_boxtal"))}.app_config
-            WHERE org_id = ${orgId} AND key = 'dhl_connection_checked_at'`,
+            WHERE org_id = ${orgId} AND key = ${DHL_CHECKED_AT_KEY}`,
       ),
     )
     const list = (Array.isArray(rows) ? rows : (rows as { rows: unknown[] }).rows) as Array<{
@@ -283,5 +285,11 @@ describe("the demo's DHL Express connection", () => {
         hit,
       ).toBe(true)
     }
+  })
+})
+
+describe("the demo's checked-at key", () => {
+  it("is the key the shipping app reads, so a rename in the app turns this red", () => {
+    expect(DEMO_DHL_CHECKED_AT_KEY).toBe(DHL_CHECKED_AT_KEY)
   })
 })

@@ -260,7 +260,7 @@ const ImportBox: Component<{ onDone: () => void }> = (props) => {
           imported: res.imported,
           updated: res.updated,
           failed: res.failed,
-        }) + (firstProblem ? ` ${firstProblem.id}: ${firstProblem.message}` : ""),
+        }) + (firstProblem ? ` ${firstProblem.id}: ${importRowMessage(firstProblem)}` : ""),
       )
       if (res.imported + res.updated > 0) props.onDone()
     } catch (err) {
@@ -490,13 +490,45 @@ export const Shipments: Component = () => {
  * without a DOM: which columns exist, and which of them must take their own
  * content width instead of being squeezed with the rest.
  */
+/**
+ * The row's title in the reader's language. A DHL row imported by its waybill knows no recipient,
+ * and the search read titles it "Waybill <AWB>" in English (the agent reads that); the UI says it
+ * in the reader's words. Every other title is a name and shows as it is.
+ */
+export function shipmentTitle(row: Pick<ShipmentRow, "title" | "attributes">): string {
+  const waybill = /^Waybill (\S+)$/.exec(row.title)
+  if (waybill && row.attributes.carrier_backend === "dhl_express") {
+    return tr("Waybill {{awb}}", { awb: waybill[1] ?? "" })
+  }
+  return row.title
+}
+
+/** An import row's message in the reader's language: the fixed outcomes the app words itself are
+ *  translated, a carrier's own error text shows as the carrier sent it. */
+export function importRowMessage(row: { outcome: string; message?: string }): string | null {
+  if (!row.message) return null
+  if (row.outcome === "exists") {
+    return tr("already in Liaison, bought through Boxtal: Boxtal follows its tracking")
+  }
+  if (
+    row.outcome === "not_found" &&
+    row.message === "DHL Express does not know this waybill number."
+  ) {
+    return tr("DHL Express does not know this waybill number.")
+  }
+  if (row.message === "label not retrievable from DHL: print it from MyDHL+") {
+    return tr("label not retrievable from DHL: print it from MyDHL+")
+  }
+  return row.message
+}
+
 export function shipmentColumns(): Array<CardTableColumn<ShipmentRow>> {
   return [
     {
       key: "recipient",
       header: "Recipient",
       role: "anchor",
-      cell: (row) => <span class="truncate">{row.title}</span>,
+      cell: (row) => <span class="truncate">{shipmentTitle(row)}</span>,
     },
     {
       key: "carrier",
@@ -655,7 +687,7 @@ const ShipmentDetailBody: Component<{ shipment: ShipmentRow }> = (props) => {
   return (
     <div data-testid="boxtal-shipment-detail" class="flex min-h-0 flex-col">
       <header class="border-b border-border-subtle px-5 py-4">
-        <h2 class="text-[15px] font-semibold text-text">{props.shipment.title}</h2>
+        <h2 class="text-[15px] font-semibold text-text">{shipmentTitle(props.shipment)}</h2>
         <div class="mt-2 flex flex-wrap items-center gap-2">
           <OrderStatusBadge
             status={props.shipment.attributes.order_status}

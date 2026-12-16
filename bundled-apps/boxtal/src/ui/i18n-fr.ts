@@ -297,6 +297,13 @@ export const FR: Record<string, string> = {
   "Voided in Liaison. Destroy the printed label. DHL bills per your contract for labels that were not used.":
     "Annulée dans Liaison. Détruisez l'étiquette imprimée. DHL facture selon votre contrat les étiquettes non utilisées.",
   Waybill: "Lettre de transport",
+  "Waybill {{awb}}": "Lettre de transport {{awb}}",
+  "already in Liaison, bought through Boxtal: Boxtal follows its tracking":
+    "déjà dans Liaison, acheté via Boxtal : Boxtal en assure le suivi",
+  "DHL Express does not know this waybill number.":
+    "DHL Express ne connaît pas ce numéro de lettre de transport.",
+  "label not retrievable from DHL: print it from MyDHL+":
+    "étiquette non récupérable auprès de DHL : imprimez-la depuis MyDHL+",
   Weight: "Poids",
   "What happened": "Ce qui s'est passé",
   "Boxtal order ids": "Identifiants de commande Boxtal",

@@ -37,7 +37,9 @@ const APP_NAME = "boxtal"
  * it the DHL card asks a demo visitor to set a ship-from address the demo
  * company already has.
  */
-const CHECKED_AT_KEY = "dhl_connection_checked_at"
+/** The shipping app's own key (bundled-apps/boxtal/src/connection.ts `DHL_CHECKED_AT_KEY`);
+ *  dhl-demo.test.ts fails if the two drift apart. */
+export const DEMO_DHL_CHECKED_AT_KEY = "dhl_connection_checked_at"
 
 /** The four fields the shipping app reads (backends/dhl/client.ts `readDhlConnection`). */
 export function demoDhlCredentials(): Record<string, string> {
@@ -109,9 +111,9 @@ export async function installDemoDhlConnection(opts: {
   })
   await withPrivilegedDb(opts.orgId, "install-demo-dhl-checked", (tx) =>
     upsertAppRow(tx, APP_NAME, "app_config", {
-      id: demoId(opts.orgId, "app_config", CHECKED_AT_KEY),
+      id: demoId(opts.orgId, "app_config", DEMO_DHL_CHECKED_AT_KEY),
       org_id: opts.orgId,
-      key: CHECKED_AT_KEY,
+      key: DEMO_DHL_CHECKED_AT_KEY,
       value: jsonCell(new Date().toISOString()),
     }),
   )
