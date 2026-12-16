@@ -226,7 +226,7 @@
       }
     ]
   },
-  "version": "0.26.0",
+  "version": "0.27.0",
   "iconName": "box",
   "description": "Boxtal shipping integration: carrier quotes, tracking, shipments, customs documents",
   "listing": {
@@ -381,7 +381,8 @@
           {
             "block": "connections",
             "names": [
-              "boxtal"
+              "boxtal",
+              "dhl_express"
             ]
           }
         ]
@@ -728,6 +729,54 @@
         ],
         "docsUrl": "https://developer.boxtal.com/"
       }
+    },
+    "dhl_express": {
+      "adminScope": "boxtal:admin:connection",
+      "purpose": "DHL Express API key",
+      "type": "credentials",
+      "allowedDomains": ["express.api.dhl.com"],
+      "credentialFields": [
+        {
+          "name": "apiKey",
+          "type": "password",
+          "label": "API key"
+        },
+        {
+          "name": "apiSecret",
+          "type": "password",
+          "label": "API secret"
+        },
+        {
+          "name": "accountNumber",
+          "type": "text",
+          "label": "DHL Express account number",
+          "readable": true
+        },
+        {
+          "name": "environment",
+          "type": "text",
+          "label": "Environment (test|production)",
+          "readable": true
+        }
+      ],
+      "setupGuide": {
+        "summary": "DHL Express labels are bought on your own DHL Express account through the MyDHL API. You need an API key and secret from the DHL developer portal and your DHL Express account number.",
+        "steps": [
+          {
+            "who": "human",
+            "minutes": 5,
+            "text": "On the DHL developer portal, create an app with access to the **MyDHL API** and copy its API key and secret.",
+            "url": "https://developer.dhl.com/"
+          },
+          {
+            "who": "human",
+            "minutes": 1,
+            "text": "Paste the key and secret, your DHL Express **account number**, and set **environment** to `test` or `production`.",
+            "place": "liaison"
+          }
+        ],
+        "docsUrl": "https://developer.dhl.com/api-reference/dhl-express-mydhl-api"
+      }
     }
   },
   "import": {
@@ -861,7 +910,7 @@
     "generate-order-documents": {
       "handler": "generateOrderDocumentsJobHandler",
       "runsFor": {
-        "connection": "boxtal"
+        "connection": ["boxtal", "dhl_express"]
       },
       "schedule": "*/10 * * * *",
       "timeoutMs": 120000
@@ -874,7 +923,7 @@
     },
     "reconcile-tracking": {
       "handler": "reconcileTrackingJobHandler",
-      "runsFor": {"connection": "boxtal"},
+      "runsFor": {"connection": ["boxtal", "dhl_express"]},
       "schedule": "*/15 * * * *",
       "timeoutMs": 120000
     },

@@ -24,6 +24,24 @@ Boxtal posts tracking and document events back to Liaison through two webhooks, 
 
 The API keys never reach the app's code: Liaison adds them to each Boxtal request itself.
 
+## Connect DHL Express
+
+DHL Express labels are bought on your own DHL Express account through the MyDHL API, next to Boxtal or on their own.
+
+1. On the DHL developer portal, create an app with access to the MyDHL API and copy its API key and secret.
+2. In Liaison, open **Settings › Boxtal › Boxtal account** and click **Connect** next to DHL Express.
+3. Fill in **API key**, **API secret**, **DHL Express account number** and **Environment (test|production)** (`test` or `production`).
+
+Connecting checks the key, the secret and the account number with one DHL rate request from the ship-from address; a refusal says which one is wrong and the connection is not activated. Without a ship-from address the check waits and the connection is kept. Requests go only to `express.api.dhl.com`. The key and secret stay with the server, like Boxtal's; the account number and the environment are readable by the app.
+
+With both connected, quotes list Boxtal and DHL Express offers together, and the backend that priced an offer buys it. With only DHL Express connected, the app works without Boxtal.
+
+DHL Express sends no tracking events: the app asks DHL for the latest checkpoint of each shipment in transit every two hours. Disconnecting DHL Express calls nothing at DHL; its shipments stay listed and stop updating.
+
+Cancelling a DHL Express label does not call DHL (an unused DHL label is not billed): the shipment is marked cancelled in Liaison, and when it was the last parcel booked for that day's courier collection, the collection is cancelled at DHL. A shipment DHL already collected cannot be cancelled.
+
+A return label from outside the ship-from country needs DHL Import Express on your account: ask DHL to enable it, then turn on `dhl_import_express_enabled` in the shipping settings. Until then such a return is refused before anything is bought. A return never books a courier collection.
+
 ## Set the ship-from address and label format
 
 Open **Settings › Boxtal**. Editing these sections needs `boxtal:catalog:write`.

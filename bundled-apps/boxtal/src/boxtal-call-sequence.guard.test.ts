@@ -103,6 +103,7 @@ const seedRow = (db: MockDb) => db.__seed("shipment", [BOXTAL_ROW])
 const FROZEN = {
   create_success: [
     'connections_getSettings ["boxtal"]',
+    'connections_getSettings ["dhl_express"]', // A28
     'executeTool ["invoicing:documents_get",{"id":"doc-1"}]',
     'db.findMany ["product_profile_link",{"limit":1000}]',
     'db.findMany ["product_profile",{"limit":1000}]',
@@ -122,6 +123,7 @@ const FROZEN = {
     'db.findMany ["prep_order_state",{"where":{"order_key":"doc:doc-1"},"limit":1}]',
     'db.findMany ["prep_meta",{"where":{"document_ref":"doc-1"},"limit":1}]',
     'executeTool ["invoicing:documents_get",{"id":"doc-1"}]',
+    'connections_getSettings ["dhl_express"]', // A28
     'executeTool ["invoicing:documents_get",{"id":"doc-1"}]',
     'db.findMany ["product_profile_link",{"limit":1000}]',
     'db.findMany ["product_profile",{"limit":1000}]',
@@ -160,6 +162,7 @@ const FROZEN = {
   ],
   create_uncertain: [
     'connections_getSettings ["boxtal"]',
+    'connections_getSettings ["dhl_express"]', // A28
     'executeTool ["invoicing:documents_get",{"id":"doc-1"}]',
     'db.findMany ["product_profile_link",{"limit":1000}]',
     'db.findMany ["product_profile",{"limit":1000}]',
@@ -179,6 +182,7 @@ const FROZEN = {
     'db.findMany ["prep_order_state",{"where":{"order_key":"doc:doc-1"},"limit":1}]',
     'db.findMany ["prep_meta",{"where":{"document_ref":"doc-1"},"limit":1}]',
     'executeTool ["invoicing:documents_get",{"id":"doc-1"}]',
+    'connections_getSettings ["dhl_express"]', // A28
     'executeTool ["invoicing:documents_get",{"id":"doc-1"}]',
     'db.findMany ["product_profile_link",{"limit":1000}]',
     'db.findMany ["product_profile",{"limit":1000}]',
@@ -228,6 +232,7 @@ const FROZEN = {
     'db.findMany ["prep_order_state",{"where":{"order_key":"doc:doc-1"},"limit":1}]',
     'db.findMany ["shipment",{"where":{"document_ref":"doc-1"},"limit":100}]',
     'connections_getSettings ["boxtal"]',
+    'connections_getSettings ["dhl_express"]', // A28
     'executeTool ["invoicing:documents_get",{"id":"doc-1"}]',
     'db.findMany ["product_profile_link",{"limit":1000}]',
     'db.findMany ["product_profile",{"limit":1000}]',
@@ -250,6 +255,7 @@ const FROZEN = {
   ],
   quote: [
     'connections_getSettings ["boxtal"]',
+    'connections_getSettings ["dhl_express"]', // A28
     'executeTool ["invoicing:documents_get",{"id":"doc-1"}]',
     'db.findMany ["product_profile_link",{"limit":1000}]',
     'db.findMany ["product_profile",{"limit":1000}]',
@@ -273,6 +279,7 @@ const FROZEN = {
   ],
   cancel: [
     'connections_getSettings ["boxtal"]',
+    'connections_getSettings ["dhl_express"]', // A28
     'db.findMany ["shipment",{"where":{"boxtal_order_id":"ord-9"},"limit":1}]', // A28
     'db.findMany ["shipment",{"where":{"boxtal_order_id":"ord-9"},"limit":1}]',
     'db.update ["shipment","<uuid>",{"order_status":"CANCELLED"}]',
@@ -280,6 +287,7 @@ const FROZEN = {
   print_pack: [
     'db.findMany ["shipment",{"where":{"id":"<uuid>"},"limit":1}]',
     'connections_getSettings ["boxtal"]',
+    'connections_getSettings ["dhl_express"]', // A28
     'db.findMany ["shipment",{"where":{"boxtal_order_id":"<uuid>"},"limit":1}]',
     'db.findMany ["shipment",{"where":{"id":"<uuid>"},"limit":1}]',
     'executeTool ["invoicing:documents_get",{"id":"doc-1"}]',
