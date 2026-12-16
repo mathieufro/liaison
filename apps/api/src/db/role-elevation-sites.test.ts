@@ -23,6 +23,8 @@ import { elevatesRole as elevates } from "../../test-support/security/role-switc
 const SRC = join(import.meta.dir, "..")
 
 const ELEVATION_SITES: Record<string, string> = {
+  "cli/app-rename.ts":
+    "the operator's app-rename CLI, on its own pool over the migration login (MIGRATION_DATABASE_URL), acts as liaison_admin (the app schemas' owner) only when that login is a member; no request reaches it",
   "db/privileged.ts":
     "withPrivilegedDb / withSystemDb / withSchemaAdmin on the privileged pool; privilegedFrom elevating in place only when the transaction's login can",
   "infra/boot-phase10.ts":
