@@ -226,7 +226,7 @@
       }
     ]
   },
-  "version": "0.27.0",
+  "version": "0.28.0",
   "iconName": "box",
   "description": "Boxtal shipping integration: carrier quotes, tracking, shipments, customs documents",
   "listing": {
@@ -3338,7 +3338,7 @@
       "readOnly": true
     },
     "settings_carrier_allowlist_set": {
-      "description": "Set the org's carrier allowlist -- the shipping companies (brands) surfaced in ROUTINE quoting (an advisory guideline for the default carrier set, NOT a buy-time gate: create_shipment still ships a non-allowlisted carrier an operator explicitly picked once a human approves). Pass `carriers` as brand keys or names (e.g. [\"ups\",\"fedex\",\"dhl\"]); each is validated against the known brands (settings_carrier_allowlist_get returns them) and an unknown name is REJECTED with the valid list. A brand covers EVERY service variant of that company (all FedEx/DHL/UPS services), so you never list individual services. Pass an EMPTY list to LIFT the restriction (all carriers allowed again). Note: cached prep-dashboard quotes keep their previously-chosen carrier until a prep_sync re-quotes them. You can also flip `exclude_pickup_point_services` here (relay / pickup-point exclusion, default true) without passing `carriers`.",
+      "description": "Set the org's carrier allowlist -- the shipping companies (brands) surfaced in ROUTINE quoting (an advisory guideline, NOT a buy-time gate: create_shipment still ships a non-allowlisted carrier an operator explicitly picked once a human approves). Pass `carriers` as brand keys or names (e.g. [\"ups\",\"fedex\",\"dhl\"]); an unknown name is REJECTED with the valid list. A brand covers EVERY service variant of that company, so you never list individual services. Pass an EMPTY list to LIFT the restriction. Cached prep-dashboard quotes keep their carrier until a prep_sync re-quotes them. Each other param is optional: `exclude_pickup_point_services` (relay exclusion, default true), `reenable_boxtal_dhl` (show DHL sold by Boxtal beside DHL Express direct).",
       "searchKeywords": ["transporteur", "transporteurs"],
       "requiredScopes": ["boxtal:catalog:write"],
       "handler": "settingsCarrierAllowlistSetHandler",
@@ -3351,11 +3351,15 @@
             "items": {
               "type": "string"
             },
-            "description": "Brand keys or names to allow, e.g. [\"ups\",\"fedex\",\"dhl\"]. Empty list = allow all carriers. OMIT to leave the allowlist unchanged (e.g. when only toggling exclude_pickup_point_services)."
+            "description": "Brand keys or names to allow. Empty = all carriers. Omit to keep the list."
           },
           "exclude_pickup_point_services": {
             "type": "boolean",
-            "description": "Exclude relay / pickup-point delivery services (UPS Access Point, point relais, drop-off points) from quotes and shipments. Defaults to true. Set false to let relay offers be quoted and shipped. Omit to leave the policy unchanged."
+            "description": "Drop relay / pickup-point services from quotes and shipments (default true). Omit to keep."
+          },
+          "reenable_boxtal_dhl": {
+            "type": "boolean",
+            "description": "true shows DHL offers sold by Boxtal while DHL Express direct is connected. Omit to keep."
           }
         },
         "required": []
@@ -3424,8 +3428,39 @@
         ]
       }
     },
+    "settings_carrier_policy_get": {
+      "agentVisible": false,
+      "description": "Settings page: whether DHL Express offers sold by Boxtal show beside DHL Express direct.",
+      "searchKeywords": ["transporteur", "dhl"],
+      "requiredScopes": ["boxtal:catalog:read"],
+      "handler": "settingsCarrierPolicyGetHandler",
+      "params": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "readOnly": true
+    },
+    "settings_carrier_policy_set": {
+      "agentVisible": false,
+      "description": "Settings page: show or hide DHL Express offers sold by Boxtal while DHL Express direct is connected.",
+      "searchKeywords": ["transporteur", "dhl"],
+      "requiredScopes": ["boxtal:catalog:write"],
+      "handler": "settingsCarrierPolicySetHandler",
+      "writesToTable": "app_boxtal.app_config",
+      "params": {
+        "type": "object",
+        "properties": {
+          "show_boxtal_dhl": {
+            "type": "boolean",
+            "description": "true shows them, false hides them."
+          }
+        },
+        "required": ["show_boxtal_dhl"]
+      }
+    },
     "settings_dhl_get": {
-      "description": "Read the DHL Express settings: pickup mode, close time and location, DDP destinations, insurance, Import Express, daily API quota, shipper EORI, SDT numbers per destination and the shipping backends used for quotes. Also proposes an EORI (FR + SIRET) for a French issuer when none is set; the proposal is not saved.",
+      "description": "Read the DHL Express settings: pickup mode, close time and location, DDP destinations, insurance, Import Express, daily API quota, shipper EORI, SDT numbers per destination and the shipping backends used for quotes. `show_boxtal_dhl` says whether DHL offers sold by Boxtal show beside DHL Express direct (change it with settings_carrier_allowlist_set). Also proposes an EORI (FR + SIRET) for a French issuer when none is set; the proposal is not saved.",
       "searchKeywords": ["dhl", "eori", "ddp", "enlèvement"],
       "requiredScopes": ["boxtal:admin:connection"],
       "handler": "settingsDhlGetHandler",

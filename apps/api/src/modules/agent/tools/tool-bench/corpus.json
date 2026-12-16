@@ -4356,5 +4356,23 @@
     "typed": ["dhl ddp", "réglages dhl"],
     "any": ["boxtal__settings_dhl_set"],
     "mayWrite": ["boxtal__settings_dhl_set"]
+  },
+  {
+    "id": "C207",
+    "set": "seed",
+    "lang": "en",
+    "say": "show the DHL offers Boxtal sells again next to our own DHL account",
+    "typed": ["carrier allowlist", "boxtal dhl offers"],
+    "any": ["boxtal__settings_carrier_allowlist_set"],
+    "mayWrite": ["boxtal__settings_carrier_allowlist_set"]
+  },
+  {
+    "id": "C208",
+    "set": "seed",
+    "lang": "fr",
+    "say": "réaffiche les offres DHL vendues par Boxtal à côté de DHL Express en direct",
+    "typed": ["transporteurs autorisés", "offres dhl boxtal"],
+    "any": ["boxtal__settings_carrier_allowlist_set", "boxtal__settings_dhl_get"],
+    "mayWrite": ["boxtal__settings_carrier_allowlist_set"]
   }
 ]

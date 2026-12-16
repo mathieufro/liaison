@@ -38,6 +38,7 @@ import { readDhlSdtNumbers, readShipperEori } from "./backends/dhl/settings"
 import { backendById, backendOf, backendOfOffer, backendsFor } from "./backends/index"
 import { carrierOrderIdOf, carrierReferenceOf } from "./backends/rows"
 import type {
+  BackendId,
   CarrierAddress,
   CarrierBackend,
   CreatedLabel,
@@ -86,6 +87,7 @@ import {
   stashCreatedDocuments,
 } from "./link-store"
 import { currencyExponent, grossOfExcludedTax } from "./money"
+import { type BackendAnswer, type BackendError, combineOffers } from "./offers/combine"
 import {
   type ShopifyOrderShippabilitySource,
   shippabilityFactsFromOrder,
@@ -126,6 +128,7 @@ import {
   type LabelFormat,
   loadBackendsEnabled,
   loadCarrierAllowlist,
+  loadCarrierAllowlistEntries,
   loadExcludePickupPointServices,
   loadLabelFormat,
   loadPackagingPolicy,
@@ -308,6 +311,8 @@ export interface QuoteResult {
    *  invalid postal code) — carries the verbatim Boxtal message so the UI/agent
    *  can surface the real reason rather than a generic tool failure. */
   error?: { code: string; message: string }
+  /** The backends that gave no offer, and why (several ready backends only; absent when none). */
+  backend_errors?: BackendError[]
 }
 
 /** An offer enriched with a normalized, opt-in insurance cost. */
@@ -504,7 +509,11 @@ async function defaultContentCode(ctx: ShipmentCtx): Promise<string | null> {
   return best ? contentCategoryNumeric(best) : null
 }
 
-export async function quote(ctx: ShipmentCtx, input: QuoteRequest): Promise<QuoteResult> {
+export async function quote(
+  ctx: ShipmentCtx,
+  input: QuoteRequest,
+  opts: QuoteOptions = {},
+): Promise<QuoteResult> {
   const ready = await backendsFor(ctx)
   if (!ready.ok) {
     return { offers: [], error: ready.error }
@@ -525,6 +534,31 @@ export async function quote(ctx: ShipmentCtx, input: QuoteRequest): Promise<Quot
               "Every connected shipping backend is turned off in the shipping settings (backends_enabled).",
           },
         }
+      }
+    }
+  }
+  // Whether Boxtal's resold DHL services are hidden (A12, A56): DHL Express direct is in the
+  // enabled list, the org has not re-enabled them, and this is not a buy-time re-quote. Read only
+  // when DHL is enabled, so a Boxtal-only org reads nothing new.
+  const dhlEnabled = backends.some((b) => b.id === "dhl_express")
+  const hideBoxtalDhl =
+    dhlEnabled &&
+    input.ignore_allowlist !== true &&
+    !(await loadCarrierAllowlistEntries(ctx)).some(
+      (e) => e.backend === "boxtal" && e.family === "dhl",
+    )
+  // A buy-time re-quote of a known seller asks that seller only (edge 6): a Boxtal buy spends no
+  // DHL rate call. Not a tool param.
+  if (opts.only_backend) {
+    const only = opts.only_backend
+    backends = backends.filter((b) => b.id === only)
+    if (backends.length === 0) {
+      return {
+        offers: [],
+        error: {
+          code: "backend_unavailable",
+          message: `The shipping backend "${only}" is not connected.`,
+        },
       }
     }
   }
@@ -553,35 +587,33 @@ export async function quote(ctx: ShipmentCtx, input: QuoteRequest): Promise<Quot
   // "particulier", the org "entreprise"). Parcels/content/value are the same
   // goods travelling back and stay untouched.
   const routed = input.is_return ? { ...enriched, from: enriched.to, to: enriched.from } : enriched
-  // Every ready backend prices the same routed request; the answers are concatenated in registry
-  // order (no re-sort). A failure the backend recognises as its own answer (`classifyError`) is
-  // dropped when another backend priced the route, and returned when every backend failed. The v1
-  // cotation `<error>` path throws a BoxtalApiError carrying the verbatim French `<message>`:
-  // surfaced as a typed failure (empty offers + the message) instead of bubbling into the kernel's
-  // generic `tool_error` wrapper, which drops the message (spec §C.2 failure modes). Anything a
-  // backend does not recognise propagates unchanged.
+  // Every ready backend prices the same routed request; combineOffers merges the answers (one
+  // backend: its offers as they came; several: cheapest first, seller on each offer, a failed
+  // backend disclosed in `backend_errors`). A failure the backend recognises as its own answer
+  // (`classifyError`) is an answer; the v1 cotation `<error>` path throws a BoxtalApiError carrying
+  // the verbatim French `<message>`: surfaced as a typed failure (empty offers + the message)
+  // instead of bubbling into the kernel's generic `tool_error` wrapper, which drops the message
+  // (spec §C.2 failure modes). Anything a backend does not recognise propagates unchanged.
   const answers = await Promise.all(
     backends.map((backend) =>
       backend.quote(ctx, routed).then(
-        (offers): QuoteAnswer => ({ ok: true, offers }),
-        (err: unknown): QuoteAnswer => ({ ok: false, err, backend }),
+        (offers): BackendAnswer => ({ backend: backend.id, seller: backend.sellerLabel, offers }),
+        (err: unknown): BackendAnswer => {
+          const classified = backend.classifyError(err, "quote")
+          if (!classified) throw err
+          return {
+            backend: backend.id,
+            seller: backend.sellerLabel,
+            error: { code: classified.code, message: classified.message, kind: classified.kind },
+          }
+        },
       ),
     ),
   )
-  const offers: NeutralOffer[] = []
-  let firstError: { code: string; message: string } | null = null
-  let priced = false
-  for (const answer of answers) {
-    if (answer.ok) {
-      priced = true
-      offers.push(...answer.offers)
-      continue
-    }
-    const classified = answer.backend.classifyError(answer.err, "quote")
-    if (!classified) throw answer.err
-    firstError ??= { code: classified.code, message: classified.message }
-  }
-  if (!priced && firstError) return { offers: [], error: firstError }
+  const combined = combineOffers(answers, { multi: backends.length > 1, hideBoxtalDhl })
+  const disclosure =
+    combined.backend_errors.length > 0 ? { backend_errors: combined.backend_errors } : {}
+  if (combined.error) return { offers: [], error: combined.error, ...disclosure }
   // Two org offer policies applied at THIS single chokepoint so they cover the
   // quote tool, quote_batch, the prep-dashboard cheapest, AND create_shipment's
   // execution/stage-time offer_code re-validation — a policy-excluded offer can be
@@ -600,14 +632,15 @@ export async function quote(ctx: ShipmentCtx, input: QuoteRequest): Promise<Quot
   const allow = input.ignore_allowlist === true ? [] : await loadCarrierAllowlist(ctx)
   const excludePickup =
     (await loadExcludePickupPointServices(ctx)) && input.include_pickup_point !== true
-  const allowed = filterOffersByAllowlist(offers, allow)
-  return { offers: filterOffersByPickupPoint(allowed, excludePickup) }
+  const allowed = filterOffersByAllowlist(combined.offers, allow)
+  return { offers: filterOffersByPickupPoint(allowed, excludePickup), ...disclosure }
 }
 
-/** One backend's quote answer: its offers, or the error it threw (classified by the caller). */
-type QuoteAnswer =
-  | { ok: true; offers: NeutralOffer[] }
-  | { ok: false; err: unknown; backend: CarrierBackend }
+/** Internal options of a quote (never tool params). */
+export interface QuoteOptions {
+  /** Price with this backend only (a buy-time re-quote of a known seller, edge 6). */
+  only_backend?: BackendId
+}
 
 // — draft —
 

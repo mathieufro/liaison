@@ -91,6 +91,87 @@ export async function loadCarrierAllowlist(ctx: SettingsCtx): Promise<string[]> 
   return v.filter((x): x is string => typeof x === "string")
 }
 
+export const CARRIER_ALLOWLIST_ENTRIES_KEY = "carrier_allowlist_entries"
+
+/** A structured allowlist entry: one carrier family sold by one backend (A12: `{backend:
+ *  "boxtal", family: "dhl"}` re-enables Boxtal's resold DHL while DHL Express direct is ready). */
+export interface CarrierAllowlistEntry {
+  backend: string
+  family: string
+}
+
+function isAllowlistEntry(v: unknown): v is CarrierAllowlistEntry {
+  return (
+    typeof v === "object" &&
+    v !== null &&
+    "backend" in v &&
+    "family" in v &&
+    typeof v.backend === "string" &&
+    typeof v.family === "string"
+  )
+}
+
+/** The structured allowlist entries, junk dropped; unset or junk = none. */
+export function allowlistEntriesOf(value: unknown): CarrierAllowlistEntry[] {
+  if (!Array.isArray(value)) return []
+  return value.filter(isAllowlistEntry).map((e) => ({ backend: e.backend, family: e.family }))
+}
+
+async function allowlistEntriesRow(
+  ctx: SettingsCtx,
+): Promise<{ id: string; value: unknown } | null> {
+  const rows = (await ctx.db.findMany("app_config", {
+    where: { key: CARRIER_ALLOWLIST_ENTRIES_KEY },
+    limit: 1,
+  })) as Array<{ id: string; value: unknown }>
+  return rows[0] ?? null
+}
+
+/** The org's structured allowlist entries (A56). Read only while DHL Express direct is enabled. */
+export async function loadCarrierAllowlistEntries(
+  ctx: SettingsCtx,
+): Promise<CarrierAllowlistEntry[]> {
+  return allowlistEntriesOf((await allowlistEntriesRow(ctx))?.value)
+}
+
+const BOXTAL_DHL: CarrierAllowlistEntry = { backend: "boxtal", family: "dhl" }
+
+function showsBoxtalDhl(entries: CarrierAllowlistEntry[]): boolean {
+  return entries.some((e) => e.backend === BOXTAL_DHL.backend && e.family === BOXTAL_DHL.family)
+}
+
+/** Add or remove the "Boxtal's resold DHL" entry; returns whether it is now present. */
+async function setBoxtalDhlShown(ctx: SettingsCtx, show: boolean): Promise<boolean> {
+  const row = await allowlistEntriesRow(ctx)
+  const rest = allowlistEntriesOf(row?.value).filter(
+    (e) => !(e.backend === BOXTAL_DHL.backend && e.family === BOXTAL_DHL.family),
+  )
+  const value = show ? [...rest, BOXTAL_DHL] : rest
+  if (row) await ctx.db.update("app_config", row.id, { value })
+  else await ctx.db.insert("app_config", { key: CARRIER_ALLOWLIST_ENTRIES_KEY, value })
+  return show
+}
+
+/** Settings page only: whether Boxtal's resold DHL offers show beside DHL Express direct. */
+export async function settingsCarrierPolicyGet(
+  ctx: SettingsCtx,
+): Promise<{ show_boxtal_dhl: boolean }> {
+  return { show_boxtal_dhl: showsBoxtalDhl(await loadCarrierAllowlistEntries(ctx)) }
+}
+
+export async function settingsCarrierPolicySet(
+  ctx: SettingsCtx,
+  input: { show_boxtal_dhl?: unknown },
+): Promise<{ show_boxtal_dhl: boolean }> {
+  if (typeof input.show_boxtal_dhl !== "boolean") {
+    throw new ToolError("show_boxtal_dhl must be true or false.", {
+      code: "validation",
+      retryable: false,
+    })
+  }
+  return { show_boxtal_dhl: await setBoxtalDhlShown(ctx, input.show_boxtal_dhl) }
+}
+
 export const BACKENDS_ENABLED_KEY = "backends_enabled"
 
 /** The shipping backends the org quotes with (`backends_enabled`), or null = every connected
@@ -195,6 +276,9 @@ export interface CarrierAllowlistInput {
   /** Exclude relay / pickup-point delivery services from quotes and shipments.
    *  Omit to leave the policy unchanged. */
   exclude_pickup_point_services?: boolean
+  /** Show Boxtal's resold DHL offers while DHL Express direct is connected (A12). Omit to leave
+   *  it unchanged. */
+  reenable_boxtal_dhl?: boolean
 }
 
 /** Persist (upsert) the carrier allowlist and/or the pickup-point policy. Only the
@@ -206,7 +290,15 @@ export interface CarrierAllowlistInput {
 export async function settingsCarrierAllowlistSet(
   ctx: SettingsCtx,
   input: CarrierAllowlistInput,
-): Promise<{ ok: true; allowed: string[]; exclude_pickup_point_services: boolean }> {
+): Promise<{
+  ok: true
+  allowed: string[]
+  exclude_pickup_point_services: boolean
+  reenable_boxtal_dhl?: boolean
+}> {
+  if (input.reenable_boxtal_dhl !== undefined && typeof input.reenable_boxtal_dhl !== "boolean") {
+    throw new Error("reenable_boxtal_dhl must be true or false.")
+  }
   if (Array.isArray(input.carriers)) {
     const normalized: string[] = []
     const unknown: string[] = []
@@ -237,10 +329,17 @@ export async function settingsCarrierAllowlistSet(
         value: input.exclude_pickup_point_services,
       })
   }
+  // The structured entries are read or written only when the param is present: without it the
+  // tool's calls are today's, byte for byte (A55).
+  const reenabled =
+    typeof input.reenable_boxtal_dhl === "boolean"
+      ? { reenable_boxtal_dhl: await setBoxtalDhlShown(ctx, input.reenable_boxtal_dhl) }
+      : {}
   return {
     ok: true,
     allowed: await loadCarrierAllowlist(ctx),
     exclude_pickup_point_services: await loadExcludePickupPointServices(ctx),
+    ...reenabled,
   }
 }
 
@@ -477,12 +576,17 @@ async function eoriProposal(read: IssuerRead | undefined): Promise<string | null
 }
 
 /** The DHL Express settings, every key with its effective value (defaults filled in). */
-export async function settingsDhlGet(
-  ctx: SettingsCtx & { executeTool?: IssuerRead },
-): Promise<{ values: DhlSettingValues; shipper_eori_proposal: string | null }> {
-  const values = dhlValues(await configByKey(ctx))
+export async function settingsDhlGet(ctx: SettingsCtx & { executeTool?: IssuerRead }): Promise<{
+  values: DhlSettingValues
+  shipper_eori_proposal: string | null
+  show_boxtal_dhl: boolean
+}> {
+  const byKey = await configByKey(ctx)
+  const values = dhlValues(byKey)
   const proposal = values.shipper_eori === null ? await eoriProposal(ctx.executeTool) : null
-  return { values, shipper_eori_proposal: proposal }
+  // From the same read: whether Boxtal's resold DHL shows beside DHL direct (A56).
+  const shown = showsBoxtalDhl(allowlistEntriesOf(byKey.get(CARRIER_ALLOWLIST_ENTRIES_KEY)?.value))
+  return { values, shipper_eori_proposal: proposal, show_boxtal_dhl: shown }
 }
 
 /** Set any of the DHL Express settings: every field is checked before anything is written;

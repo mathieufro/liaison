@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// `quote` fans out over every ready backend: offers are concatenated in registry order, the org
-// offer policies (carrier allowlist, pickup-point exclusion) run once over the merged list, a
-// backend failure the backend classifies is dropped when another backend answered, and when
-// every backend failed the first classified error is returned. An unclassified throw propagates.
+// `quote` fans out over every ready backend. With several, the offers are combined cheapest first
+// with the seller on each (P4 S29), the org offer policies (carrier allowlist, pickup-point
+// exclusion) run once over the merged list, a backend failure the backend classifies is disclosed
+// in `backend_errors` when another backend answered, and when every backend failed the first
+// classified error is returned with both disclosed. An unclassified throw propagates.
 import { afterEach, describe, expect, it } from "bun:test"
 import type { BoxtalToolCtx } from "../ctx"
 import { quote } from "../shipment"
@@ -120,13 +121,13 @@ function makeCtx(allowlist?: string[]) {
 }
 
 describe("quote fans out over the ready backends", () => {
-  it("two fake backends: offers concatenated, filters applied once", async () => {
+  it("two fake backends: offers combined cheapest first with their seller, filters applied once", async () => {
     const aCalls: QuoteRequest[] = []
     const bCalls: QuoteRequest[] = []
     BackendsTestAccess.set([
       fakeBackend(
         "boxtal",
-        [offer("UPSE-Standard", "UPS", "UPSE", 10), offer("MONR-Relay", "Mondial", "MONR", 4)],
+        [offer("UPSE-Standard", "UPS", "UPSE", 40), offer("MONR-Relay", "Mondial", "MONR", 4)],
         aCalls,
       ),
       fakeBackend("dhl_express", [offer("DHLE-Express", "DHL Express", "DHLE", 30)], bCalls),
@@ -134,17 +135,20 @@ describe("quote fans out over the ready backends", () => {
     const { ctx, reads } = makeCtx(["ups", "dhl"])
     const res = await quote(ctx, INPUT)
     expect(res.error).toBeUndefined()
-    // Registry order, no re-sort, the non-allowlisted offer dropped by the one filter pass.
-    expect(res.offers.map((o) => o.offer_code)).toEqual(["UPSE-Standard", "DHLE-Express"])
+    expect("backend_errors" in res).toBe(false)
+    // Cheapest first across backends (registry order was Boxtal first), the non-allowlisted
+    // offer dropped by the one filter pass.
+    expect(res.offers.map((o) => [o.offer_code, o.backend, o.seller_label])).toEqual([
+      ["DHLE-Express", "dhl_express", "dhl_express"],
+      ["UPSE-Standard", "boxtal", "via Boxtal"],
+    ])
     // Each backend saw the same routed request; the policies were read once for the merged list.
     expect(aCalls).toHaveLength(1)
     expect(bCalls).toEqual(aCalls)
     expect(reads.filter((r) => r === "app_config:carrier_allowlist")).toHaveLength(1)
-    // No backend key is added to an offer (A6).
-    expect(res.offers.every((o) => !("backend" in o))).toBe(true)
   })
 
-  it("one fake fails with a classified error, the other's offers returned without error", async () => {
+  it("one fake fails with a classified error: the other's offers, the failure disclosed", async () => {
     BackendsTestAccess.set([
       fakeBackend("boxtal", new FakeCarrierFailure("route refused")),
       fakeBackend("dhl_express", [offer("DHLE-Express", "DHL Express", "DHLE", 30)]),
@@ -153,9 +157,12 @@ describe("quote fans out over the ready backends", () => {
     const res = await quote(ctx, INPUT)
     expect(res.error).toBeUndefined()
     expect(res.offers.map((o) => o.offer_code)).toEqual(["DHLE-Express"])
+    expect(res.backend_errors).toEqual([
+      { backend: "boxtal", code: "boxtal_refused", message: "route refused" },
+    ])
   })
 
-  it("both fail: the first error is returned", async () => {
+  it("both fail: the first error is returned, both disclosed", async () => {
     BackendsTestAccess.set([
       fakeBackend("boxtal", new FakeCarrierFailure("first refusal")),
       fakeBackend("dhl_express", new FakeCarrierFailure("second refusal")),
@@ -165,6 +172,10 @@ describe("quote fans out over the ready backends", () => {
     expect(res).toEqual({
       offers: [],
       error: { code: "boxtal_refused", message: "first refusal" },
+      backend_errors: [
+        { backend: "boxtal", code: "boxtal_refused", message: "first refusal" },
+        { backend: "dhl_express", code: "dhl_express_refused", message: "second refusal" },
+      ],
     })
   })
 

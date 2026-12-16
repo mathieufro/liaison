@@ -461,8 +461,8 @@
       "schema": 9
     },
     "boxtal__settings_carrier_allowlist_set": {
-      "desc": 917,
-      "schema": 152
+      "desc": 754,
+      "schema": 124
     },
     "boxtal__settings_form_get": {
       "desc": 201,
@@ -3186,6 +3186,10 @@
     "C205|dhl settings": "15tl",
     "C206|dhl ddp": "5tl",
     "C206|réglages dhl": "5tl",
+    "C207|boxtal dhl offers": "5t",
+    "C207|carrier allowlist": "5tl",
+    "C208|offres dhl boxtal": "5t",
+    "C208|transporteurs autorisés": "5",
     "C21|close deal": "5t",
     "C21|deal won": "15tl",
     "C21|mark won": "15t",

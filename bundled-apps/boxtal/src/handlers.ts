@@ -100,6 +100,8 @@ import {
   type SettingsFormInput,
   settingsCarrierAllowlistGet,
   settingsCarrierAllowlistSet,
+  settingsCarrierPolicyGet,
+  settingsCarrierPolicySet,
   settingsDhlGet,
   settingsDhlSet,
   settingsFormGet,
@@ -284,6 +286,10 @@ export const settingsLabelFormatGetHandler = (_params: Record<string, never>, ct
   settingsLabelFormatGet(ctx)
 export const settingsLabelFormatSetHandler = (params: { format: string }, ctx: Ctx) =>
   settingsLabelFormatSet(ctx, params)
+export const settingsCarrierPolicyGetHandler = (_params: Record<string, never>, ctx: Ctx) =>
+  settingsCarrierPolicyGet(ctx)
+export const settingsCarrierPolicySetHandler = (params: { show_boxtal_dhl?: unknown }, ctx: Ctx) =>
+  settingsCarrierPolicySet(ctx, params)
 export const settingsDhlGetHandler = (_params: Record<string, never>, ctx: Ctx) =>
   settingsDhlGet(ctx)
 export const settingsDhlSetHandler = (params: Record<string, unknown>, ctx: Ctx) =>
