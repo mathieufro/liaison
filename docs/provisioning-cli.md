@@ -103,6 +103,9 @@ liaison erase-user <userId>
 - **`config apply`**: non-interactive, idempotent "ensure" over the whole
   config file (details below). Never prompts. Connections that need a browser
   consent are reported as `pending`, not as errors.
+  A config that still names an app by an id it was renamed away from (for
+  example `boxtal`, now `shipping`) is applied to the renamed app, with a
+  notice naming the new id, so update the file when convenient.
 - **`config verify`**: read only. For each connector app in the config (or
   only `--app <name>`), runs the app's own `provisioning.verify` handler: one
   cheap authenticated call through the app's connection, the credential STORED
@@ -659,7 +662,7 @@ Settings > Tickets.
 `config_apps`, an app that is already on (registered and active) is not
 enabled again: the plan leaves it out, and the result lists for each app what
 changed (`apps[].changed`). First-party catalog apps
-(baked into the image, for example `pennylane`, `boxtal`, `invoicing`,
+(baked into the image, for example `pennylane`, `shipping`, `invoicing`,
 `shopify`, `social`) are installed on `enable: true` and registered in the same
 run; in-tree apps are enabled only. A `credentials` connection is created
 headlessly from `connection.credentials`. A re-run compares every declared
@@ -1050,7 +1053,7 @@ setup:
 
 Ids: `email`, `support`, `import`, `calendar`, `drive`, `shopify`, `social`
 (Facebook Pages and Instagram), `youtube`, `google-ads`, `merchant`,
-`meta-ads`, `gitlab`, `boxtal`, `pennylane`, `database`, `api-connector`,
+`meta-ads`, `gitlab`, `shipping`, `pennylane`, `database`, `api-connector`,
 `monitoring-alerts`, `ci-status`.
 
 ### `roles`

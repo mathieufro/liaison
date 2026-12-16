@@ -28,7 +28,7 @@ platform trusts them, and how they get installed:
   faster in-process sandbox. `mail`, `contacts`, `tickets` are in-tree kernel
   apps.
 - **Bundled apps** live at `bundled-apps/<name>/` (for example `shopify`,
-  `invoicing`, `boxtal`, `ads`, `social`, `calls`, `monitoring`,
+  `invoicing`, `shipping`, `ads`, `social`, `calls`, `monitoring`,
   `pennylane`). They may only import `@liaison/app-sdk`, are frozen into
   `.liaisonapp` packages baked into the image's app catalog at build time, and
   install through the same route as a third-party package. Each one commits its

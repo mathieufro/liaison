@@ -112,7 +112,7 @@ An approved gated call shares one transaction for claim, handler and approved ma
 The commit-now transaction is a fresh RLS transaction under the run's actor (session run, or the run's actor) -> apps/api/src/modules/apps/execute-tool.ts:3103 ; apps/api/src/modules/apps/sandbox/rpc-bridge.ts:540
 Refused on a read-only run and in a run with no commit-now channel (webhook, job) -> apps/api/src/modules/apps/sandbox/bridge/db.ts:56 ; apps/api/src/modules/apps/sandbox/bridge/db.ts:61
 A commit-now write waits at most 5 s for a row lock -> apps/api/src/modules/apps/sandbox/bridge/db.ts:39
-Boxtal's label reservation and finalize commit at once -> bundled-apps/boxtal/src/link-store.ts:131 ; bundled-apps/boxtal/src/link-store.ts:182
+Boxtal's label reservation and finalize commit at once -> bundled-apps/shipping/src/link-store.ts:131 ; bundled-apps/shipping/src/link-store.ts:182
 The effect ledger claim commits on its own connection -> apps/api/src/lib/effect-once.ts:1
 A write may ask for up to 30 s; reads keep the default -> apps/api/src/modules/apps/sandbox/bridge/egress.ts:75 ; apps/api/src/modules/apps/sandbox/bridge/egress.ts:280
 reconcileHandler declared per tool, called by the approvals reaper -> apps/api/src/modules/apps/manifest-schema.ts:590 ; apps/api/src/modules/apps/runtime.ts:3289 ; apps/api/src/modules/approvals/approving-reaper.ts:282

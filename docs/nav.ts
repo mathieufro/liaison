@@ -80,7 +80,7 @@ export const NAV: NavSection[] = [
       { id: "apps/agreements", url: "apps/agreements" },
       { id: "apps/client-portal", url: "apps/client-portal" },
       { id: "apps/recurring", url: "apps/recurring" },
-      { id: "apps/boxtal", url: "apps/boxtal" },
+      { id: "apps/shipping", url: "apps/shipping" },
       { id: "apps/store", url: "apps/store" },
       { id: "apps/pennylane", url: "apps/pennylane" },
       { id: "apps/stripe", url: "apps/stripe" },

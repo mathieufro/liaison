@@ -142,7 +142,7 @@ export const DOCS_MAP: { glob: string; pages: string[] }[] = [
   { glob: "bundled-apps/invoicing/src/recurring/**", pages: ["apps/recurring", "getting-started/what-liaison-covers"] },
   { glob: "bundled-apps/invoicing/src/{streams,ui/IssuerStreams}*", pages: ["money/who-issues-what", "money/turn-off-stripe-emails", "apps/invoicing"] },
   { glob: "bundled-apps/invoicing/**", pages: ["apps/invoicing", "sales/quotes"] },
-  { glob: "bundled-apps/shipping/**", pages: ["apps/boxtal"] },
+  { glob: "bundled-apps/shipping/**", pages: ["apps/shipping"] },
   { glob: "bundled-apps/shipping/src/{customs-documents,print-pack,needed-documents}.ts", pages: ["admin/shipping-documents"] },
   { glob: "bundled-apps/shopify/**", pages: ["apps/store"] },
   { glob: "bundled-apps/pennylane/**", pages: ["apps/pennylane"] },

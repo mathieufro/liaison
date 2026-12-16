@@ -510,4 +510,4 @@ Your own website can list a signed-in buyer's invoices and credit notes and let 
 
 `einvoice_send`, `einvoice_book_batch`, `received_einvoice_set_status`, `einvoicing_settings_values` and `einvoicing_provider_options` are not offered to agents. They run after an approval or back the settings page.
 
-Related: [Store](store.md), [Boxtal](boxtal.md), [Pennylane](pennylane.md), [Agent tools](../reference/agent-tools.md), [App settings](../reference/app-settings.md), [Scopes](../reference/scopes.md).
+Related: [Store](store.md), [Shipping](shipping.md), [Pennylane](pennylane.md), [Agent tools](../reference/agent-tools.md), [App settings](../reference/app-settings.md), [Scopes](../reference/scopes.md).

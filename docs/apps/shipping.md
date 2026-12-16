@@ -1,9 +1,11 @@
 ---
-title: Ship orders with Boxtal
+title: Ship orders with Boxtal or DHL Express
 description: "Connect Boxtal or your own DHL Express account, prepare and ship Shopify orders from the To prepare queue, print labels, follow returns and see which agent tools wait for approval."
 ---
 
-The Boxtal app ships parcels through two sellers: the Boxtal carrier network, and DHL Express on your own DHL account. It handles carrier quotes, shipments and prepaid return labels, tracking, and customs documents, with either seller or both. This page shows how to connect them, work the order queue, and what agents can do.
+The Shipping app ships parcels through two sellers: the Boxtal carrier network, and DHL Express on your own DHL account. It handles carrier quotes, shipments and prepaid return labels, tracking, and customs documents, with either seller or both. This page shows how to connect them, work the order queue, and what agents can do.
+
+Until version 0.30.0 the app's id was `boxtal`. Upgrading renames it to `shipping` in place, with its data, settings and connections. Old links and routes that name `boxtal` open the Shipping app, Boxtal's webhooks keep their callback address, and an outside caller can still call a tool by its old `boxtal__` name for 60 days after the upgrade.
 
 ## Connect Boxtal
 
@@ -11,14 +13,14 @@ Boxtal has two API generations and the app needs a key pair for each.
 
 1. Create a free account at boxtal.com: a test account for the sandbox, a normal account for live shipping.
 2. In your Boxtal account's API / developer area, generate the v3 access key and secret, then the legacy v1 (EnvoiMoinsCher) key and secret.
-3. In Liaison, open **Settings › Boxtal › Carriers** and click **Connect** next to Boxtal.
+3. In Liaison, open **Settings › Shipping › Carriers** and click **Connect** next to Boxtal.
 4. Fill in **v1 API key**, **v1 API secret**, **v3 API key**, **v3 API secret**, and **Environment (sandbox|production)** (`sandbox` or `production`).
 
 The four keys stay with the server: Liaison adds them to each Boxtal request itself, so the app's code never reads them. Only **Environment** is readable by the app, to pick the sandbox or production API.
 
 Labels are fetched from Boxtal's document host, `document.boxtal.com` in production and `document.boxtal.build` in the sandbox. Both are among the outbound domains an admin approves when installing or upgrading the app.
 
-Connecting needs `boxtal:admin:connection`. Connect a shared company account as an organization connection, or other people and agents get `not_connected`. See [Connect apps](../connecting-apps.md).
+Connecting needs `shipping:admin:connection`. Connect a shared company account as an organization connection, or other people and agents get `not_connected`. See [Connect apps](../connecting-apps.md).
 
 Boxtal posts tracking and document events back to Liaison through two webhooks, signed with a secret Liaison generates (`boxtalWebhookSecret`). If tracking stops updating, an agent can re-register them with `webhooks_repair`. Each event is applied once: a repeat of an event already applied is acknowledged and ignored, and an event whose processing was interrupted is answered as not done yet, so it is delivered again and applied on a later attempt.
 
@@ -29,7 +31,7 @@ The API keys never reach the app's code: Liaison adds them to each Boxtal reques
 DHL Express labels are bought on your own DHL Express account through the MyDHL API, next to Boxtal or on their own.
 
 1. On the DHL developer portal, create an app with access to the MyDHL API and copy its API key and secret.
-2. In Liaison, open **Settings › Boxtal › Carriers** and click **Connect** next to DHL Express.
+2. In Liaison, open **Settings › Shipping › Carriers** and click **Connect** next to DHL Express.
 3. Fill in **API key**, **API secret**, **DHL Express account number** and **Environment (test|production)** (`test` or `production`).
 
 Saving checks the key, the secret and the account number with a DHL rate request from the ship-from address before anything is stored. When DHL refuses them the form stays open with the reason ("DHL refused these credentials. Check the API key and secret." or "DHL refused this account number."), and an environment other than `test` or `production`, or an account number that is not 1 to 12 digits, is refused naming that field. When DHL does not answer, or today's DHL allowance is used, nothing is stored either: try again later. Without a ship-from address the key is stored unchecked, and the first quote checks it. Requests go only to `express.api.dhl.com`. The key and secret stay with the server, like Boxtal's; the account number and the environment are readable by the app.
@@ -56,11 +58,11 @@ With Boxtal and DHL Express both connected, a row's offer list (the **Carrier an
 
 When a seller gave no offer, the list ends with **Sellers with no offer** and the reason: today's DHL API allowance is used, the seller refused the address or the account, did not answer, or has no price for this shipment. An offer whose seller has since been disconnected, or turned off for quotes, says so on the row and cannot be shipped until you pick another.
 
-While DHL Express direct is connected, Boxtal's own DHL Express offers are hidden, so the list shows DHL once, on your account. Tick **Show DHL Express offers sold by Boxtal** under **DHL Express options** to list both (changing it needs `boxtal:catalog:write`).
+While DHL Express direct is connected, Boxtal's own DHL Express offers are hidden, so the list shows DHL once, on your account. Tick **Show DHL Express offers sold by Boxtal** under **DHL Express options** to list both (changing it needs `shipping:catalog:write`).
 
 ## DHL Express options
 
-**Settings › Boxtal › Carriers** has a **DHL Express options** block while DHL Express is connected. It needs `boxtal:admin:connection`; anyone else sees "An admin manages the DHL Express options." Each part has its own **Save**.
+**Settings › Shipping › Carriers** has a **DHL Express options** block while DHL Express is connected. It needs `shipping:admin:connection`; anyone else sees "An admin manages the DHL Express options." Each part has its own **Save**.
 
 | Part | What it sets |
 | --- | --- |
@@ -75,7 +77,7 @@ The label's approval card shows the seller, the incoterm (DAP or DDP, with "Duti
 
 ## Set the ship-from address and label format
 
-Open **Settings › Boxtal**. Editing these sections needs `boxtal:catalog:write`.
+Open **Settings › Shipping**. Editing these sections needs `shipping:catalog:write`.
 
 | Section | Fields |
 | --- | --- |
@@ -89,13 +91,13 @@ A new label format applies to shipments created after the change.
 
 ## Prepare and ship orders
 
-Orders are prepared and shipped from one page, the **Shipping worklist**: the **Boxtal** icon opens it, and so does **Shipping worklist** in the sidebar (the shipped history stays under **All shipments**). It is one table: every order still to prepare and every bought label, each row with its **State** (**To prepare**, **Label bought**, **Packed**, **Packed, fulfilled**, **Fulfilled, not packed**, **Fulfillment awaiting approval**, **Fulfillment failed**). The orders to prepare come first, then the bought labels, oldest request first. Its filters at the top are **All**, **To prepare**, **Ready to ship**, **To pack** and **Packed**, each with its count, and they filter that one table. The search, **All countries** and product filters and the column sorts apply to it too (a bought label has no order tags, so a tag filter hides the bought labels; **Country** is the one sort the bought labels follow). The sidebar badge counts the orders still to prepare plus the labels ready to ship, tinted while some orders still need a label.
+Orders are prepared and shipped from one page, the **Shipping worklist**: the **Shipping** icon opens it, and so does **Shipping worklist** in the sidebar (the shipped history stays under **All shipments**). It is one table: every order still to prepare and every bought label, each row with its **State** (**To prepare**, **Label bought**, **Packed**, **Packed, fulfilled**, **Fulfilled, not packed**, **Fulfillment awaiting approval**, **Fulfillment failed**). The orders to prepare come first, then the bought labels, oldest request first. Its filters at the top are **All**, **To prepare**, **Ready to ship**, **To pack** and **Packed**, each with its count, and they filter that one table. The search, **All countries** and product filters and the column sorts apply to it too (a bought label has no order tags, so a tag filter hides the bought labels; **Country** is the one sort the bought labels follow). The sidebar badge counts the orders still to prepare plus the labels ready to ship, tinted while some orders still need a label.
 
 The worklist refreshes in the background (when you come back to it, once a minute, after a reconnection). Rows update in place: nothing blanks and the page keeps its scroll.
 
 **To prepare** has one row per open, unfulfilled Shopify order with physical goods. An order of digital goods only (software, a gift card) is not listed; an order with both is. A cancelled or refunded order is not listed either, except a partly refunded order that still has goods to ship: it stays until they ship. A row leaves the queue when Shopify reports the order fulfilled or when you exclude it.
 
-1. Open **Boxtal**, click **Shipping worklist** in the sidebar and pick **To prepare**.
+1. Open **Shipping**, click **Shipping worklist** in the sidebar and pick **To prepare**.
 2. Click **Pull orders** to fetch new orders and refresh quotes. **Refresh stale** re-quotes only the rows whose estimate is out of date.
 3. On each row, set the status: **To prepare**, **Validated** or **On hold** (waiting on stock, a customer or a repair). An agent's call names the row by its `order_key` or its invoice's `document_ref`: one that names no row, order or document is refused and writes nothing, and so are two that name different rows.
 4. Set the category, which decides the shipping document: **Sale** ships on the order's issued invoice. **Repair** and **Sample** ship on a proforma the app issues through [Invoicing](invoicing.md). That proforma may wait for approval, and the category is locked until it is decided. An order another sales channel took and the merchant ships (a marketplace order mirrored into the shop, see [Shopify](store.md)) has no invoice when that channel invoices its buyer: the next sync issues it a proforma at the price the buyer paid, worded "SOLD ON <CHANNEL> - INVOICED BY <CHANNEL>", and the row ships on it. An order the marketplace ships itself never reaches the worklist.
@@ -150,11 +152,11 @@ The **Country** column, its **Country** sort and the **All countries** filter ar
 
 **Tracking numbers.** Boxtal's own number is used when it gives one at purchase. A carrier that issues its number only at the first scan prints it on the label, so the app reads it there once the label exists: FedEx from the label text, UPS and DHL Express from the label text, or from the label image through the workspace's media analysis. A number read from a label is kept only when it has the carrier's format and check digit and the label shows the recipient's postcode. Ticking the row then fulfils the order with it; a number read from a label never fulfils an order by itself. When no number can be confirmed (media analysis off, no model key, no recipient postcode on file to check the read against, or the read did not pass the checks), the row says **Tracking to confirm** until the carrier's first scan brings the number. A read that fails for a passing reason (a timeout, a model or storage error) is tried again on the next pass, up to three times. On a FedEx label the number is the one printed in groups of four next to **TRK#**; other digit runs on the label (the recipient's phone, account numbers) are not taken for it. When ticking a row is refused with "No tracking number yet", or the row says **Tracking to confirm**, the row offers a field for the number printed on the label: **Pack with this number** checks it has the carrier's format and fulfils the order with it. A typed number never replaces one the row already has, and the carrier's own number replaces it at the first scan.
 
-**Missing labels.** When a bought label still has no label document 15 minutes after purchase, the people who can ship (`boxtal:shipments:write`) get one attention item naming the orders. It is updated as labels arrive and clears itself once they all have. Labels bought more than 3 days ago are left out.
+**Missing labels.** When a bought label still has no label document 15 minutes after purchase, the people who can ship (`shipping:shipments:write`) get one attention item naming the orders. It is updated as labels arrive and clears itself once they all have. Labels bought more than 3 days ago are left out.
 
 You can also attach the label to a ticket reply from the row.
 
-Unticking a fulfilled row asks first (**Untick this order?**): it cancels the Shopify fulfillment. On an invoice's **Boxtal** tab, the **Label** document opens the label PDF; other documents are listed only.
+Unticking a fulfilled row asks first (**Untick this order?**): it cancels the Shopify fulfillment. On an invoice's **Shipment** tab, the **Label** document opens the label PDF; other documents are listed only.
 
 ### Print your own documents for a parcel
 
@@ -162,7 +164,7 @@ Each row also has **Print documents**: the organisation's document templates for
 
 The invoice, customer, address, carrier and lines come from the moment the label was bought, so a later change to the invoice does not change them. The tracking number is the row's current one, and stays blank until the carrier issues it. For FedEx it is labelled AWB. Labels bought before this existed print those fields as blanks.
 
-When a document rule matches a parcel (by SKU, destination country or carrier), the row's **Paperwork** mark lists the templates it asks for, and **Print documents** opens with them ticked and marked **Needed**. Document rules are kept under the workspace's document templates. Rules for the record type `boxtal:order` go further: their papers are generated on their own when the order enters **To prepare**, printed again with the tracking number after the label buy, and returned by **Print pack** with the invoice ([Generate shipping papers automatically](../admin/shipping-documents.md)).
+When a document rule matches a parcel (by SKU, destination country or carrier), the row's **Paperwork** mark lists the templates it asks for, and **Print documents** opens with them ticked and marked **Needed**. Document rules are kept under the workspace's document templates. Rules for the record type `shipping:order` go further: their papers are generated on their own when the order enters **To prepare**, printed again with the tracking number after the label buy, and returned by **Print pack** with the invoice ([Generate shipping papers automatically](../admin/shipping-documents.md)).
 
 ## Follow shipments and returns
 
@@ -205,7 +207,7 @@ Look the invoice up in the Boxtal dashboard, then settle the row with `settle_or
 - **A label exists:** `outcome: "adopt"` with the Boxtal order id from the dashboard. Liaison reads that order back from Boxtal and links it to the row, which then tracks like any other shipment.
 - **No label was bought:** `outcome: "release"`. The row is closed in Liaison only (it tells Boxtal nothing), leaves `stuck_list`, and the invoice can get a new label.
 
-Release is refused when the row already holds a Boxtal order id. Both are refused on a row that is not an unfinished purchase. Anyone with `boxtal:shipments:write` can settle a row; an agent's call waits for approval. An unsettled row is logged once, then once a day.
+Release is refused when the row already holds a Boxtal order id. Both are refused on a row that is not an unfinished purchase. Anyone with `shipping:shipments:write` can settle a row; an agent's call waits for approval. An unsettled row is logged once, then once a day.
 
 A shipment is refused, not silently created, when a product has no shipping profile (`no_profile`), a parcel has no weight (`missing_weight`), or an export line lacks an HS code, origin or customs value.
 
@@ -222,7 +224,7 @@ Agents use `import_shipments` with `backend: "dhl_express"` for waybill numbers.
 
 ## Import products, packs and shipping profiles
 
-An import (`POST /api/imports`, see [Settings](../admin/settings.md#undo-an-import)) can bring your shipping catalog from another tool. It needs `boxtal:catalog:write`.
+An import (`POST /api/imports`, see [Settings](../admin/settings.md#undo-an-import)) can bring your shipping catalog from another tool. It needs `shipping:catalog:write`.
 
 - **Local products** (`boxtal.local-product`): a SKU and a label. A SKU that already exists is skipped.
 - **Packs** (`boxtal.pack`): a name, dimensions, gross weight and the products inside, each named by SKU or Shopify product id. Local products are imported first, so a pack can name one from the same file. A pack whose products cannot all be found is not imported.
@@ -234,15 +236,15 @@ An import never changes a row that is already there. The run can be undone under
 
 | Scope | What it allows |
 | --- | --- |
-| `boxtal:quotes:read` | Get carrier quotes |
-| `boxtal:shipments:read` | Read shipments, drafts, queues and tracking |
-| `boxtal:shipments:write` | Create, cancel and manage shipments and queue rows |
-| `boxtal:documents:read` | Fetch labels and customs documents |
-| `boxtal:catalog:read` | Read profiles, packs, products and shipping settings |
-| `boxtal:catalog:write` | Edit profiles, packs, products and shipping settings |
-| `boxtal:admin:connection` | Connect the Boxtal account |
-| `boxtal:approve` | Decide shipping approvals, such as label purchases |
-| `boxtal:internal` | Used by the app itself |
+| `shipping:quotes:read` | Get carrier quotes |
+| `shipping:shipments:read` | Read shipments, drafts, queues and tracking |
+| `shipping:shipments:write` | Create, cancel and manage shipments and queue rows |
+| `shipping:documents:read` | Fetch labels and customs documents |
+| `shipping:catalog:read` | Read profiles, packs, products and shipping settings |
+| `shipping:catalog:write` | Edit profiles, packs, products and shipping settings |
+| `shipping:admin:connection` | Connect the Boxtal account |
+| `shipping:approve` | Decide shipping approvals, such as label purchases |
+| `shipping:internal` | Used by the app itself |
 
 ## Link shipments in a table
 
@@ -250,7 +252,7 @@ A dashboard table's link cell can point at a Boxtal shipment: the picker searche
 
 ## Short product codes
 
-The products column and `to_ship_by_product` show each SKU under its short product code. The rules (house prefixes and channel suffixes to strip, aliases, display ranks) are the organisation's own, kept by Liaison and shared by every app and dashboard: `settings_product_codes_get` and `settings_product_codes_set` read and change them. Changing them needs `kernel:products:write` as well as `boxtal:catalog:write`; a change an agent asks for waits for a person's approval.
+The products column and `to_ship_by_product` show each SKU under its short product code. The rules (house prefixes and channel suffixes to strip, aliases, display ranks) are the organisation's own, kept by Liaison and shared by every app and dashboard: `settings_product_codes_get` and `settings_product_codes_set` read and change them. Changing them needs `kernel:products:write` as well as `shipping:catalog:write`; a change an agent asks for waits for a person's approval.
 
 Rules an older version of Boxtal kept on its own are moved there once, within a minute of the upgrade, and merged entry by entry: an alias, rank, prefix or suffix set since in the organisation's rules keeps its value, and every other old entry is added. Until then the settings read shows the merge, and a change made through the settings includes it. If the old rules cannot be moved (Liaison refuses them, or 30 tries fail), they are kept aside and the settings read says so in `migration_problem`; setting the rules replaces them.
 
@@ -258,7 +260,7 @@ Rules an older version of Boxtal kept on its own are moved there once, within a 
 
 `to_ship_by_product` adds up the To prepare queue by product: one row per short product code, with the units still to ship (`units`) and how many orders need it (`orders`), plus `total_units` and the time it read the queue (`as_of`). It uses your short product codes (`settings_product_codes_get`), the same codes as the products column, so a wholesale variant counts under its retail code. A partially shipped order counts only what it still has to ship, and excluded rows are left out. Rows follow your code ranks. It never calls Boxtal.
 
-It works as a dashboard source. A table's lookup column reads it with the source `boxtal:to_ship_by_product` and `rowsPath: "rows"`, matching the field `code` against a column of product codes and showing `units` ([Keep data in tables](../agents/dashboard-tables.md)). A code with nothing left to ship has no row, so its cell stays empty.
+It works as a dashboard source. A table's lookup column reads it with the source `shipping:to_ship_by_product` and `rowsPath: "rows"`, matching the field `code` against a column of product codes and showing `units` ([Keep data in tables](../agents/dashboard-tables.md)). A code with nothing left to ship has no row, so its cell stays empty.
 
 ## What agents can do
 
@@ -293,7 +295,7 @@ Tools marked "Always" file an approval and nothing happens until a person approv
 | `settings_sender_address_set` | Set the ship-from address | Always |
 | `settings_carrier_allowlist_get`, `settings_carrier_allowlist_set` | Carriers used in routine quoting | No |
 | `settings_label_format_get`, `settings_label_format_set` | Default label format | No |
-| `settings_dhl_get`, `settings_dhl_set` | DHL Express settings: pickup, DDP destinations, insurance, shipper EORI, SDT numbers (needs `boxtal:admin:connection`) | No |
+| `settings_dhl_get`, `settings_dhl_set` | DHL Express settings: pickup, DDP destinations, insurance, shipper EORI, SDT numbers (needs `shipping:admin:connection`) | No |
 | `settings_product_codes_get` | Read the organisation's product code rules, the short codes in the To prepare grid | No |
 | `settings_product_codes_set` | Change the organisation's product code rules (also needs `kernel:products:write`) | For an agent |
 | `settings_packaging_policy_get`, `settings_packaging_policy_set` | How leftover items are boxed, nominal proforma value | No |

@@ -1,0 +1,4 @@
+settings_dhl_get, settings_dhl_set -> bundled-apps/shipping/app.manifest.json (tools.settings_dhl_get, tools.settings_dhl_set)
+DHL Express settings: pickup, DDP destinations, insurance, shipper EORI, SDT numbers -> bundled-apps/shipping/src/backends/dhl/settings.ts (DHL_SETTING_DEFAULTS, validateDhlSetting)
+needs shipping:admin:connection -> bundled-apps/shipping/app.manifest.json (tools.settings_dhl_get.requiredScopes)
+No approval -> bundled-apps/shipping/app.manifest.json (tools.settings_dhl_set has no gated flag)
