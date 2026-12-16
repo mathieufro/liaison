@@ -36,3 +36,5 @@ src/backends/dhl-plt-flow.test.ts
 src/backends/dhl/settings.test.ts
 # DDP per destination (DD + duties account) and the insurance table (pure).
 src/backends/dhl/vas.test.ts
+# Pickup booked inline with the day's first DHL label, linked, failed, cancelled on the last void (pure).
+src/pickup.test.ts

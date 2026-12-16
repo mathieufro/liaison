@@ -94,6 +94,7 @@ import {
   unshippableReason,
 } from "./order-shippability"
 import { numericOrderId, orderKeyForDocument, orderKeyForShopifyOrder } from "./order-state"
+import { type CreateEnd, type PickupSlot, planPickup, settlePickup } from "./pickup"
 import {
   type CachedShipTo,
   type ShipToCacheEntry,
@@ -3252,6 +3253,7 @@ export async function createShipment(
   // A backend whose label comes back with the create buys only when the POST and the durable
   // steps after it still fit in this call's budget (A31): else nothing is sent.
   const synchronous = !backend.capabilities.asyncLabel
+  let pickupSlot: PickupSlot | null = null
   if (synchronous) {
     const grant = syncCreateGrantMs(startedAtMs, createClock())
     if (grant === null) {
@@ -3278,6 +3280,24 @@ export async function createShipment(
     if (anchor && !(input.lines && !input.is_return)) {
       anchor.pdfBase64 = anchorPdfLoader(ctx, draft.document_ref, reserve.id)
     }
+    // The day's first create books the carrier pickup; later ones link to it (S21). Never on a
+    // return: the parcels are at the customer's address, not ours.
+    if (backend.capabilities.pickup && input.is_return !== true) {
+      try {
+        pickupSlot = await planPickup(ctx, backend, {
+          senderCountry: createRequest.from.location.countryIsoCode,
+          cutoff: selectedOffer?.pickup_cutoff ?? null,
+          shipmentId: reserve.id,
+          portal: portalOf(backend),
+          nowMs: createClock(),
+        })
+        createRequest.pickup = pickupSlot.plan
+      } catch (err) {
+        ctx.logger?.warn?.("create_shipment: pickup not planned, none asked", {
+          reason: err instanceof Error ? err.message : String(err),
+        })
+      }
+    }
   }
 
   let order: CreateOutcome
@@ -3294,6 +3314,14 @@ export async function createShipment(
       kind: "uncertain",
       code: "unknown",
       message: err instanceof Error ? err.message : String(err),
+    }
+    if (pickupSlot) {
+      await settlePickupSafely(
+        ctx,
+        pickupSlot,
+        refusal.kind === "uncertain" ? { kind: "uncertain" } : { kind: "refused" },
+        reserve.id,
+      )
     }
     if (refusal.kind === "uncertain") {
       await markUncertain(ctx, reserve.id)
@@ -3319,6 +3347,7 @@ export async function createShipment(
       counterpartyAddress,
       createRequest,
       batchLineQuantities,
+      pickupSlot,
     })
   }
 
@@ -3593,6 +3622,23 @@ async function importStashedDocuments(
 const LABEL_IMPORT_PENDING = "label stored, file import pending"
 
 /** Where an operator voids a bought label by hand. */
+/** Best effort: a throw leaves a `requesting` row, which the 15-minute rule settles (A35). */
+async function settlePickupSafely(
+  ctx: ShipmentCtx,
+  slot: PickupSlot,
+  end: CreateEnd,
+  rowId: string,
+): Promise<void> {
+  try {
+    await settlePickup(ctx, slot, end, rowId)
+  } catch (err) {
+    ctx.logger?.warn?.("create_shipment: pickup not settled", {
+      pickup_id: slot.rowId,
+      reason: err instanceof Error ? err.message : String(err),
+    })
+  }
+}
+
 function portalOf(backend: CarrierBackend): string {
   return backend.id === "dhl_express" ? "MyDHL+" : `the ${backend.sellerLabel} portal`
 }
@@ -3634,6 +3680,7 @@ async function completeSynchronousCreate(
       external_id: string | null
       quantity: number
     }> | null
+    pickupSlot: PickupSlot | null
   },
 ): Promise<CreateResult> {
   const { backend, order, rowId, draft, input } = c
@@ -3646,7 +3693,7 @@ async function completeSynchronousCreate(
     document_file_ids: {},
     requested_documents: order.requested_documents ?? [],
     warnings: order.warnings ?? [],
-    pickup_id: order.pickup?.dispatch_confirmation_number ?? null,
+    pickup_id: c.pickupSlot?.rowId ?? null,
     plt: order.paperless_trade ?? null,
     reference: c.createRequest.carrier_reference ?? null,
     planned_shipping_date: new Date(createClock()).toISOString().slice(0, 10),
@@ -3791,6 +3838,17 @@ async function completeSynchronousCreate(
       },
     }),
   )
+  if (c.pickupSlot) {
+    await settlePickupSafely(
+      ctx,
+      c.pickupSlot,
+      {
+        kind: "created",
+        dispatch_confirmation_number: order.pickup?.dispatch_confirmation_number ?? null,
+      },
+      rowId,
+    )
+  }
   await bestEffort("draft override", () => clearDraftOverride(ctx, draft.document_ref))
   if (!input.is_return) {
     await bestEffort("order documents", () => generateOrderDocuments(ctx, [draft.document_ref]))

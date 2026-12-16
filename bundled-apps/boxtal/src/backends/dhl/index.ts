@@ -18,6 +18,7 @@ import { dhlCreate } from "./create"
 import { dhlFetchDocuments } from "./documents"
 import { classifyDhlError } from "./errors"
 import { DhlNoAccountPriceError } from "./local-errors"
+import { dhlCancelPickup } from "./pickup"
 import { dhlPreflight } from "./preflight"
 import { quotaMeterFor } from "./quota-meter"
 import { dhlRates } from "./rates"
@@ -229,4 +230,8 @@ export const dhlBackend: CarrierBackend = {
   },
   // Async (A34) so the backend can read its own settings for setting-driven checks.
   preflight: async (_ctx, req) => dhlPreflight(req),
+  async cancelPickup(ctx, dcn, requestorName) {
+    const { client } = await dhlSession(ctx)
+    await dhlCancelPickup(client, dcn, requestorName)
+  },
 }
