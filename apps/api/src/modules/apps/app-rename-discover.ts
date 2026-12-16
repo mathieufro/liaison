@@ -575,7 +575,9 @@ async function discoverJobPayloads(id: string, deps: DiscoverDeps, out: Collecto
         if (matches.length === 0) continue
         const location = `job:${queue.name}:${job.name}`
         const cls = locationClass(location, deps.rename)
+        // A keep class covers the whole payload (a job whose payload is free text).
         const covered =
+          cls?.kind === "keep" ||
           (cls?.kind === "job-data" && matches.every((m) => cls.paths.includes(m.path))) ||
           (cls?.kind === "job-resync" &&
             matches.every((m) => cls.match.some((p) => p.path === m.path)))

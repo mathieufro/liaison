@@ -73,6 +73,7 @@ const redisKeys = [
   `${FOREIGN}fanout:pending:${APP}:sync:${ORG}`,
 ]
 let legacyJobId: string | undefined
+let rebuildJobId: string | undefined
 let scopeGuardBefore: string[] = []
 let reviewGuardBefore: string[] = []
 let values: DiscoveryReport
@@ -186,6 +187,14 @@ beforeAll(async () => {
     { delay: 3_600_000 },
   )
   legacyJobId = legacy.id
+  // A search rebuild the rename's own search step asked for: its payload is
+  // only a free-text reason naming the ids (delayed, so no worker runs it).
+  const rebuild = await legacyKernel.add(
+    "search-reindex-full",
+    { reason: `app rename ${APP} -> ${APP}-next` },
+    { delay: 3_600_000 },
+  )
+  rebuildJobId = rebuild.id
 
   const created = await meili.createIndex(INDEX, { primaryKey: "id" })
   await meili.tasks.waitForTask(created.taskUid)
@@ -208,6 +217,7 @@ afterAll(async () => {
   for (const k of redisKeys) await redisBullMQ.del(k)
   await appQueue.obliterate({ force: true })
   if (legacyJobId) await (await legacyKernel.getJob(legacyJobId))?.remove()
+  if (rebuildJobId) await (await legacyKernel.getJob(rebuildJobId))?.remove()
   await meili.deleteIndex(INDEX).catch(() => undefined)
   resetAppRegistries()
   await priv.begin(async (tx) => {
@@ -271,6 +281,13 @@ describe("discover", () => {
   it("reports the app queue's pending job and the legacy kernel retry job naming the app", () => {
     expect(hit(values, `queue:app-${APP}`)?.class).toEqual({ kind: "queue" })
     expect(hit(values, "job:app-kernel:retry-webhook")?.class?.kind).toBe("job-data")
+  })
+
+  it("keeps a pending search rebuild whose free-text reason names the app", () => {
+    expect(hit(values, "job:app-kernel:search-reindex-full")?.class).toEqual({
+      kind: "keep",
+      why: "free-text",
+    })
   })
 
   it("reports the search document, and a document read with one of the app's scopes", () => {
