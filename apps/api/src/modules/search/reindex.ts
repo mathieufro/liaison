@@ -63,7 +63,7 @@
 import { sql } from "drizzle-orm"
 import { withPrivilegedDb } from "~/db/privileged"
 import { schemaRef } from "~/db/schema-ref"
-import { enqueueAppJob } from "~/infra/jobs/jobs"
+import { enqueueAppJob, enqueueAppJobForServer } from "~/infra/jobs/jobs"
 import { effectiveIndexName, getMeili } from "~/infra/search/client"
 import { searchLogger as log } from "~/lib/logger"
 import { redis } from "~/lib/redis"
@@ -849,6 +849,18 @@ export async function requestIndexRebuild(
   } catch (err) {
     log.warn({ err, reason }, "Could not request a search index rebuild")
   }
+}
+
+/**
+ * Record a rebuild request durably, for a caller that must know it was
+ * recorded (a step marked done only once it is). The job waits in Redis for
+ * whichever process hosts the kernel workers, so it holds when no handler is
+ * registered here yet: a boot step before the workers register, or the CLI.
+ * Throws when the request could not be recorded.
+ */
+export async function enqueueIndexRebuild(reason: string): Promise<void> {
+  await enqueueAppJobForServer("kernel", REBUILD_JOB, { reason }, REBUILD_JOB_OPTIONS)
+  log.info({ reason }, "Search index rebuild requested")
 }
 
 /**

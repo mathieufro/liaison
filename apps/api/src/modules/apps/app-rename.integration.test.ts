@@ -7,15 +7,16 @@
 // unclassified place, a fault rolls everything back, index names are
 // recomputed (never string-swapped past the 63-character cut), and a second
 // run changes nothing.
-import { afterAll, beforeAll, describe, expect, it } from "bun:test"
+import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test"
 import { randomUUID } from "node:crypto"
 import { type Job, Worker } from "bullmq"
 import postgres from "postgres"
 import { withSystemDb } from "~/db/privileged"
 import { fanoutSchedulerId } from "~/infra/jobs/fanout"
 import { upsertFanoutTemplate } from "~/infra/jobs/fanout-runtime"
-import { getPhysicalQueue } from "~/infra/jobs/jobs"
-import { KERNEL_QUEUE_CLASSES } from "~/infra/jobs/queue-classes"
+import * as jobsModule from "~/infra/jobs/jobs"
+import { getPhysicalQueue, isJobWorkerRegistered } from "~/infra/jobs/jobs"
+import { KERNEL_QUEUE_CLASSES, resolveJobQueue } from "~/infra/jobs/queue-classes"
 import { getMeili } from "~/infra/search/client"
 import { bullPrefix, redisBullMQ } from "~/lib/redis"
 import { resetAppRegistries } from "~/modules/apps/app-registries"
@@ -41,6 +42,7 @@ import {
 import type { AppRename } from "~/modules/apps/app-renames"
 import { appIndexName, partialUniqueIndexName } from "~/modules/apps/ddl"
 import { type AppDescriptor, registerApps } from "~/modules/apps/runtime"
+import { REBUILD_JOB, REBUILD_JOB_OPTIONS } from "~/modules/search/reindex"
 import { seedOrgRow, seedUserRow } from "~/seed/factories/org/rows"
 import { insertSql, jsonValue, textArray } from "~/seed/factories/org/test-rows"
 import { seedThreadRow } from "~/seed/factories/threads/rows"
@@ -775,6 +777,70 @@ describe("runAppRename post steps (S40)", () => {
     expect(await redisBullMQ.exists(post.keys.flushed)).toBe(0)
     expect(await redisBullMQ.exists(post.keys.foreign)).toBe(1)
     expect(await redisBullMQ.exists(post.keys.guard)).toBe(1)
+  })
+})
+
+// ── The search step's rebuild request, as a boot or the CLI wires it ───────
+//
+// A rename runs at boot before the job workers register (and from the CLI,
+// which hosts none): the request must still be recorded for the worker that
+// comes later, and a request that could not be recorded must fail the step so
+// a later run asks again, never be reported as done.
+
+describe("runAppRename search step: the rebuild request", () => {
+  const rebuildQueue = () => getPhysicalQueue(resolveJobQueue("kernel", REBUILD_JOB).queueName)
+  // The rebuild's job id option is a deduplication id: the job is found by name.
+  const pendingRebuilds = async () =>
+    (await rebuildQueue().getJobs(["waiting", "prioritized", "delayed"])).filter(
+      (j): j is Job => j?.name === REBUILD_JOB,
+    )
+  const removeRebuild = async () => {
+    for (const job of await pendingRebuilds()) await job.remove()
+  }
+  const withTx: RenameDeps["withTx"] = (fn) => withSystemDb("app-rename-test", (db) => fn(db))
+
+  beforeAll(removeRebuild)
+  afterAll(removeRebuild)
+
+  it("is queued for the worker even though no rebuild handler is registered yet", async () => {
+    expect(isJobWorkerRegistered("kernel", REBUILD_JOB)).toBe(false)
+    const reason = `app rename request ${tag}`
+    const real = jobsModule.enqueueAppJobForServer
+    const adds: unknown[][] = []
+    const spy = spyOn(jobsModule, "enqueueAppJobForServer").mockImplementation(
+      async (...args: Parameters<typeof real>) => {
+        adds.push(args)
+        return real(...args)
+      },
+    )
+    try {
+      await processPostStepDeps(withTx).search?.reindex(reason, [ORG])
+    } finally {
+      spy.mockRestore()
+    }
+    expect(adds).toEqual([["kernel", REBUILD_JOB, { reason }, REBUILD_JOB_OPTIONS]])
+    // The add reached Redis: a rebuild is waiting, or one already running in
+    // this namespace (another file's) holds the deduplication id and serves it.
+    const holder = await rebuildQueue().getDeduplicationJobId(REBUILD_JOB)
+    const job = holder ? await rebuildQueue().getJob(holder) : undefined
+    expect(job?.name).toBe(REBUILD_JOB)
+    const state = job ? await job.getState() : "missing"
+    expect(["waiting", "prioritized", "delayed", "active"]).toContain(state)
+  })
+
+  it("fails when the request cannot be recorded", async () => {
+    await removeRebuild()
+    const refused = spyOn(jobsModule, "enqueueAppJobForServer").mockImplementation(async () => {
+      throw new Error("redis refused the add")
+    })
+    try {
+      await expect(
+        processPostStepDeps(withTx).search?.reindex(`app rename refused ${tag}`, [ORG]),
+      ).rejects.toThrow("redis refused the add")
+    } finally {
+      refused.mockRestore()
+    }
+    expect(await pendingRebuilds()).toEqual([])
   })
 })
 

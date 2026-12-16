@@ -443,8 +443,10 @@ export function processPostStepDeps(
       return (await syncAppCronFanoutForApp(app, null)).removed
     },
     search: meiliSearchOps(getMeili(), effectiveIndexName(), async (reason) => {
-      const { requestIndexRebuild } = await import("~/modules/search/reindex")
-      await requestIndexRebuild(reason)
+      // Recorded for the worker even before it registers; a refused request
+      // throws, so the step stays failed and the next run asks again.
+      const { enqueueIndexRebuild } = await import("~/modules/search/reindex")
+      await enqueueIndexRebuild(reason)
     }),
     redis: redisBullMQ,
     redisPrefix: REDIS_PREFIX,
