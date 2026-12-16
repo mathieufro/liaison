@@ -53,11 +53,11 @@ const answer = (text: string): Run => ({
 /** A run that calls one tool returning `output`, then writes `text`. */
 const toolThenAnswer = (output: unknown, text: string): Run => ({
   chunks: [
-    { type: "tool-call", toolCallId: "call-fa-0", toolName: "boxtal__create_shipment", input: {} },
+    { type: "tool-call", toolCallId: "call-fa-0", toolName: "shipping__create_shipment", input: {} },
     {
       type: "tool-result",
       toolCallId: "call-fa-0",
-      toolName: "boxtal__create_shipment",
+      toolName: "shipping__create_shipment",
       input: {},
       output,
     },
@@ -117,7 +117,7 @@ describe("a false approval claim gets one correction", () => {
   async function insertApproval(threadId: string, handle: string): Promise<void> {
     await sql`INSERT INTO kernel.approval_requests
       (org_id, handle, thread_id, originating_thread_id, tool_name, tool_params, current_payload, expires_at, requested_by)
-      VALUES (${orgId}, ${handle}, ${threadId}, ${threadId}, 'boxtal:create_shipment', '{}'::jsonb, '{}'::jsonb,
+      VALUES (${orgId}, ${handle}, ${threadId}, ${threadId}, 'shipping:create_shipment', '{}'::jsonb, '{}'::jsonb,
         now() + interval '1 day', ${userId})`
   }
 

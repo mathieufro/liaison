@@ -43,7 +43,7 @@ export const LIVELY_DASHBOARD_SPEC = {
       id: "queue",
       type: "metric",
       title: "Orders to prepare",
-      source: { kind: "tool", tool: "boxtal:queue_counts", params: {}, rowsPath: "rows" },
+      source: { kind: "tool", tool: "shipping:queue_counts", params: {}, rowsPath: "rows" },
       timeRange: "fixed",
       width: 1,
       map: {

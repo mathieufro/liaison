@@ -36,12 +36,12 @@ const PINS: Array<[app: string, tool: string, words: string]> = [
   ["shopify", "returns_refund", "moves money on the order"],
   ["shopify", "order_update", "through approval"],
   ["shopify", "order_note_set", "applied at once"],
-  ["boxtal", "prep_list", "worklist people see, with offers and status"],
-  ["boxtal", "to_prepare_list", "Exact counts of what is left to ship"],
-  ["boxtal", "track", "Where a parcel is now, for the person"],
-  ["boxtal", "get_shipment", "The shipment record, refreshed"],
-  ["boxtal", "search", "Find a shipment by name, order or number"],
-  ["boxtal", "print_pack", "labels and shipping papers"],
+  ["shipping", "prep_list", "worklist people see, with offers and status"],
+  ["shipping", "to_prepare_list", "Exact counts of what is left to ship"],
+  ["shipping", "track", "Where a parcel is now, for the person"],
+  ["shipping", "get_shipment", "The shipment record, refreshed"],
+  ["shipping", "search", "Find a shipment by name, order or number"],
+  ["shipping", "print_pack", "labels and shipping papers"],
 ]
 
 describe("first words of tools a model confuses", () => {

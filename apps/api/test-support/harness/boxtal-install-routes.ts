@@ -11,7 +11,7 @@
 // `POST /install-for-test`:
 //   1. Resolve installer = first real user in the org (FK to kernel.users).
 //   2. Clean-slate reset: drop the boxtal apps_installed row, TRUNCATE its
-//      app_boxtal tables, clear its approvals — so every scenario starts fresh
+//      app_shipping tables, clear its approvals — so every scenario starts fresh
 //      (workers:1 shares the schema).
 //   3. installAppFromTarball + reloadInstalledApps (same flow a 3rd-party app
 //      uses). The re-frozen bundle declares `cross_app_calls:[invoicing:documents_get]`,
@@ -228,17 +228,17 @@ boxtalTestInstallRoutes.post(
 
     // 2. Clean-slate reset.
     {
-      const boxSchema = schemaRef("app_boxtal")
+      const boxSchema = schemaRef("app_shipping")
       const kerSchema = schemaRef("kernel")
       await withSystemDb("boxtal-test-install:reset", async (db) => {
         // Disconnect any prior active boxtal connection so the unique active
         // (org, app, connection, identifier) index does not collide.
         await db.execute(
           sql.raw(
-            `DELETE FROM ${kerSchema}.connected_accounts WHERE org_id = '${body.orgId}' AND app_name = 'boxtal'`,
+            `DELETE FROM ${kerSchema}.connected_accounts WHERE org_id = '${body.orgId}' AND app_name = 'shipping'`,
           ),
         )
-        await db.execute(sql.raw(`DELETE FROM ${kerSchema}.apps_installed WHERE name = 'boxtal'`))
+        await db.execute(sql.raw(`DELETE FROM ${kerSchema}.apps_installed WHERE name = 'shipping'`))
         // Clear ONLY the minted webhook secret from `kernel.apps.config` so the
         // mint re-runs fresh — but KEEP the `kernel.apps` row. The mint
         // (createCredentialConnection) only UPDATEs an existing apps row; deleting
@@ -246,17 +246,17 @@ boxtalTestInstallRoutes.post(
         // and does not recreate it (S0-after-prior-installs flaked on a null secret).
         await db.execute(
           sql.raw(
-            `UPDATE ${kerSchema}.apps SET config = coalesce(config, '{}'::jsonb) - 'boxtalWebhookSecret', updated_at = now() WHERE org_id = '${body.orgId}' AND name = 'boxtal'`,
+            `UPDATE ${kerSchema}.apps SET config = coalesce(config, '{}'::jsonb) - 'boxtalWebhookSecret', updated_at = now() WHERE org_id = '${body.orgId}' AND name = 'shipping'`,
           ),
         )
         await db.execute(
           sql.raw(`DELETE FROM ${kerSchema}.approved_handler_executions
                  WHERE approval_request_id IN (
                    SELECT id FROM ${kerSchema}.approval_requests
-                   WHERE tool_name LIKE 'boxtal:%')`),
+                   WHERE tool_name LIKE 'shipping:%')`),
         )
         await db.execute(
-          sql.raw(`DELETE FROM ${kerSchema}.approval_requests WHERE tool_name LIKE 'boxtal:%'`),
+          sql.raw(`DELETE FROM ${kerSchema}.approval_requests WHERE tool_name LIKE 'shipping:%'`),
         )
         await db.execute(
           sql.raw(`DO $$
@@ -284,7 +284,7 @@ boxtalTestInstallRoutes.post(
     await reloadInstalledApps(body.orgId)
 
     // Defensive: confirm the runtime registry created the shipment table.
-    const boxSchema = schemaRef("app_boxtal")
+    const boxSchema = schemaRef("app_shipping")
     const kerSchema = schemaRef("kernel")
     await withSystemDb("boxtal-test-install:verify-schema", async (db) => {
       const r = await db.execute(
@@ -303,7 +303,7 @@ boxtalTestInstallRoutes.post(
         const status = await withSystemDb("boxtal-test-install:verify-schema-diag", async (d) => {
           const r2 = await d.execute(
             sql.raw(
-              `SELECT status FROM ${kerSchema}.apps WHERE org_id = '${body.orgId}' AND name = 'boxtal'`,
+              `SELECT status FROM ${kerSchema}.apps WHERE org_id = '${body.orgId}' AND name = 'shipping'`,
             ),
           )
           const rs =
@@ -330,7 +330,7 @@ boxtalTestInstallRoutes.post(
         // Privileged (BYPASSRLS) tx — mirrors the production org-connection path
         // in connections/routes.ts:138 which casts to satisfy the RlsClient param.
         // biome-ignore lint/suspicious/noExplicitAny: privileged-tx bridge (prod parity)
-        createCredentialConnection(tx as any, body.orgId, installedBy, "boxtal", "boxtal", {
+        createCredentialConnection(tx as any, body.orgId, installedBy, "shipping", "boxtal", {
           identifier: "boxtal-sandbox",
           credentials,
           displayName: "Boxtal (sandbox)",
@@ -433,7 +433,7 @@ boxtalTestInstallRoutes.post(
     }
 
     return c.json({
-      appName: "boxtal",
+      appName: "shipping",
       connectionId: connection.id,
       webhookSecret,
       webhookStatus,
@@ -459,7 +459,7 @@ boxtalTestInstallRoutes.post(
       const r = await db.execute(
         sql.raw(
           `SELECT id, created_by FROM ${kerSchema}.connected_accounts
-             WHERE org_id = '${orgId}' AND app_name = 'boxtal' AND status = 'active' LIMIT 1`,
+             WHERE org_id = '${orgId}' AND app_name = 'shipping' AND status = 'active' LIMIT 1`,
         ),
       )
       const rows =
@@ -527,7 +527,7 @@ async function pollWebhookSecret(orgId: string, kerSchema: string): Promise<stri
     const secret = await withSystemDb("boxtal-test-install:poll-webhook-secret", async (db) => {
       const r = await db.execute(
         sql.raw(
-          `SELECT config->>'boxtalWebhookSecret' AS secret FROM ${kerSchema}.apps WHERE org_id = '${orgId}' AND name = 'boxtal' LIMIT 1`,
+          `SELECT config->>'boxtalWebhookSecret' AS secret FROM ${kerSchema}.apps WHERE org_id = '${orgId}' AND name = 'shipping' LIMIT 1`,
         ),
       )
       const rows =
@@ -544,7 +544,7 @@ async function pollWebhookSecret(orgId: string, kerSchema: string): Promise<stri
       // harness that hands back the ciphertext instead of the plaintext makes
       // every dispatched webhook fail `signature_mismatch` no matter how
       // correctly it signs, because it is signing with the wrong bytes.
-      return decryptConnectionConfigValue(orgId, "boxtal", "boxtalWebhookSecret", secret) as string
+      return decryptConnectionConfigValue(orgId, "shipping", "boxtalWebhookSecret", secret) as string
     }
     await new Promise((r) => setTimeout(r, 100))
   }
@@ -596,26 +596,41 @@ async function pollWebhookStatus(boxSchema: string): Promise<string | null> {
  *  again. */
 function resolveDefaultBundlePath(): string {
   const liaisonRoot = join(import.meta.dir, "..", "..", "..", "..")
-  const appDir = join(liaisonRoot, "bundled-apps", "boxtal")
+  const appDir = join(liaisonRoot, "bundled-apps", "shipping")
   const distDir = join(appDir, "dist")
-  const manifestVersion = (() => {
+  const manifest = (() => {
     try {
-      return (
-        JSON.parse(readFileSync(join(appDir, "app.manifest.json"), "utf8")) as { version?: string }
-      ).version
+      return JSON.parse(readFileSync(join(appDir, "app.manifest.json"), "utf8")) as {
+        name?: string
+        version?: string
+      }
     } catch {
-      return undefined
+      return {}
     }
   })()
-  if (manifestVersion) {
-    const exact = join(distDir, `boxtal-${manifestVersion}.liaisonapp`)
-    if (existsSync(exact)) return exact
+  return pickBundle(distDir, manifest.name ?? "shipping", manifest.version, readdirSync(distDir), existsSync)
+}
+
+/** The tarball for `<name>-<version>.liaisonapp` (packages are named after the manifest `name`),
+ *  else the highest `<name>-x.y.z.liaisonapp` present. The name comes from the manifest, so a
+ *  renamed app or a version bump never orphans the lookup. Exported for its unit test. */
+export function pickBundle(
+  distDir: string,
+  name: string,
+  version: string | undefined,
+  files: string[],
+  exists: (path: string) => boolean,
+): string {
+  if (version) {
+    const exact = join(distDir, `${name}-${version}.liaisonapp`)
+    if (exists(exact)) return exact
   }
   // Fall back to the highest version on disk so a not-yet-rebuilt bump still
   // installs something real rather than failing on a missing path.
-  const parse = (name: string): number[] =>
-    (name.match(/^boxtal-(\d+)\.(\d+)\.(\d+)\.liaisonapp$/)?.slice(1) ?? []).map(Number)
-  const newest = readdirSync(distDir)
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+  const pattern = new RegExp(`^${escaped}-(\\d+)\\.(\\d+)\\.(\\d+)\\.liaisonapp$`)
+  const parse = (file: string): number[] => (file.match(pattern)?.slice(1) ?? []).map(Number)
+  const newest = files
     .filter((f) => parse(f).length === 3)
     .sort((a, b) => {
       const [x, y] = [parse(a), parse(b)]
@@ -624,7 +639,7 @@ function resolveDefaultBundlePath(): string {
     .pop()
   if (!newest) {
     throw new Error(
-      `No boxtal bundle found in ${distDir}. Build the app before running the boxtal e2e cases.`,
+      `No ${name} bundle found in ${distDir}. Build the app before running its e2e cases.`,
     )
   }
   return join(distDir, newest)

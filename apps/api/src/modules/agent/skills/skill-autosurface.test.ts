@@ -199,12 +199,12 @@ describe("selectAutoSurfacedSkills -- app-source skill via resolveAllSkills wiri
     const orgId = org.id
     const userId = crypto.randomUUID()
 
-    skillRegistry.set([orgId, "boxtal", "rush-parcel"], {
+    skillRegistry.set([orgId, "shipping", "rush-parcel"], {
       name: "rush-parcel",
       description: "Boxtal automation for outbound parcel labels",
       body: "x",
       requiredScopes: [],
-      autoAttach: { keywords: ["hurry the courier"], apps: ["boxtal"] },
+      autoAttach: { keywords: ["hurry the courier"], apps: ["shipping"] },
     })
     const OTHER: AutoSurfaceCandidate = {
       name: "tessera-orders-shipping",
@@ -240,7 +240,7 @@ describe("selectAppAnchoredSkills", () => {
   const SHIPPING: AutoSurfaceCandidate = {
     name: "shipping-playbook",
     description: "Prepare shipments",
-    apps: ["boxtal"],
+    apps: ["shipping"],
   }
   const UNANCHORED: AutoSurfaceCandidate = {
     name: "plain-skill",
@@ -258,11 +258,11 @@ describe("selectAppAnchoredSkills", () => {
   })
 
   it("unanchored skills never surface via the app anchor path", () => {
-    expect(selectAppAnchoredSkills([UNANCHORED], new Set(["tickets", "boxtal"]))).toEqual([])
+    expect(selectAppAnchoredSkills([UNANCHORED], new Set(["tickets", "shipping"]))).toEqual([])
   })
 
   it("several anchored skills all surface up to the cap", () => {
-    expect(selectAppAnchoredSkills([VOICE, SHIPPING], new Set(["tickets", "boxtal"]))).toEqual([
+    expect(selectAppAnchoredSkills([VOICE, SHIPPING], new Set(["tickets", "shipping"]))).toEqual([
       "support-voice",
       "shipping-playbook",
     ])

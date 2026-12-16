@@ -5,8 +5,8 @@
 // The real warranty-return-label flow stages four tools in one approval; the
 // middle boxtal step is NON-GATED but still defers on its @ref (Fix D):
 //   invoicing:proforma_create_and_issue  (gated;     produces a document id)
-//     -> boxtal:create_shipment          (gated;     draft_id = @ref proforma document id, is_return)
-//       -> boxtal:import_label_document  (NON-gated; id = @ref boxtal_order_id — defers anyway)
+//     -> shipping:create_shipment          (gated;     draft_id = @ref proforma document id, is_return)
+//       -> shipping:import_label_document  (NON-gated; id = @ref boxtal_order_id — defers anyway)
 //         -> tickets:reply               (gated;     attachments = [@ref label_file_id])
 //
 // A live round trip through those four bundled apps needs Boxtal + invoicing +

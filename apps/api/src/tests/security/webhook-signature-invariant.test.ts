@@ -99,7 +99,7 @@ const VERIFIERS: Record<string, VerifierCase> = {
     unsignedHeader: "x-shopify-webhook-id",
     body: () => JSON.stringify({ id: 1, updated_at: "2026-01-01T00:00:00Z" }),
   },
-  "boxtal/*": {
+  "shipping/*": {
     verify: (r) => boxtalWebhookVerifier(r, bridge("boxtalWebhookSecret") as never),
     sign: (body) => ({ "x-bxt-signature": b64(body), "x-bxt-delivery-id": "d-1" }),
     sigHeaders: ["x-bxt-signature"],

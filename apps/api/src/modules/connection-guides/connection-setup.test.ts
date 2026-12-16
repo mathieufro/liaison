@@ -77,8 +77,8 @@ describe("every shipped connection has a guide", () => {
       "social/facebook",
       "social/instagram",
       "gitlab/gitlab",
-      "boxtal/boxtal",
-      "boxtal/dhl_express",
+      "shipping/boxtal",
+      "shipping/dhl_express",
       "pennylane/pennylane",
     ]) {
       expect(refs).toContain(ref)

@@ -179,7 +179,7 @@ const FIXTURE_DIR = join(
   "..",
   "..",
   "bundled-apps",
-  "boxtal",
+  "shipping",
   "src",
   "__fixtures__",
   "boxtal",

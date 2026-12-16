@@ -200,7 +200,7 @@
     "lang": "en",
     "say": "ship it to Lyon",
     "typed": ["create shipment", "ship parcel", "expédier colis", "label"],
-    "any": ["boxtal__create_shipment", "boxtal__shipment_draft_create"],
+    "any": ["shipping__create_shipment", "shipping__shipment_draft_create"],
     "modelRun": true
   },
   {
@@ -344,7 +344,7 @@
     "lang": "en",
     "say": "shipping label",
     "typed": ["shipping label"],
-    "any": ["boxtal__create_shipment", "boxtal__get_documents", "boxtal__print_pack"],
+    "any": ["shipping__create_shipment", "shipping__get_documents", "shipping__print_pack"],
     "modelRun": true
   },
   {
@@ -434,7 +434,7 @@
     "lang": "fr",
     "say": "colis bloqué",
     "typed": ["colis bloqué"],
-    "any": ["boxtal__stuck_list", "boxtal__exceptions_list"],
+    "any": ["shipping__stuck_list", "shipping__exceptions_list"],
     "modelRun": true
   },
   {
@@ -443,7 +443,7 @@
     "lang": "fr",
     "say": "réclamation transporteur",
     "typed": ["réclamation transporteur"],
-    "any": ["boxtal__claim_open"],
+    "any": ["shipping__claim_open"],
     "modelRun": true
   },
   {
@@ -506,7 +506,7 @@
     "lang": "en",
     "say": "where is the parcel",
     "typed": ["where is the parcel"],
-    "any": ["boxtal__track"],
+    "any": ["shipping__track"],
     "modelRun": true
   },
   {
@@ -515,7 +515,7 @@
     "lang": "en",
     "say": "what's left to ship",
     "typed": ["what's left to ship"],
-    "any": ["boxtal__to_prepare_list", "boxtal__prep_list"],
+    "any": ["shipping__to_prepare_list", "shipping__prep_list"],
     "modelRun": true
   },
   {
@@ -573,7 +573,7 @@
     "lang": "fr",
     "say": "imprime étiquettes",
     "typed": ["imprime étiquettes"],
-    "any": ["boxtal__print_pack", "boxtal__print_pack_batch"],
+    "any": ["shipping__print_pack", "shipping__print_pack_batch"],
     "modelRun": true
   },
   {
@@ -1550,7 +1550,7 @@
     "lang": "fr",
     "say": "créer une expédition",
     "typed": ["créer une expédition"],
-    "any": ["boxtal__create_shipment"]
+    "any": ["shipping__create_shipment"]
   },
   {
     "id": "H083",
@@ -1558,7 +1558,7 @@
     "lang": "fr",
     "say": "annuler une expédition",
     "typed": ["annuler une expédition"],
-    "any": ["boxtal__cancel_shipment"]
+    "any": ["shipping__cancel_shipment"]
   },
   {
     "id": "H084",
@@ -1566,7 +1566,7 @@
     "lang": "fr",
     "say": "ouvrir une réclamation",
     "typed": ["ouvrir une réclamation"],
-    "any": ["boxtal__claim_open"]
+    "any": ["shipping__claim_open"]
   },
   {
     "id": "H085",
@@ -2254,7 +2254,7 @@
     "lang": "en",
     "say": "create shipment",
     "typed": ["create shipment"],
-    "any": ["boxtal__create_shipment"]
+    "any": ["shipping__create_shipment"]
   },
   {
     "id": "H171",
@@ -2262,7 +2262,7 @@
     "lang": "en",
     "say": "cancel shipment",
     "typed": ["cancel shipment"],
-    "any": ["boxtal__cancel_shipment"]
+    "any": ["shipping__cancel_shipment"]
   },
   {
     "id": "H172",
@@ -2270,7 +2270,7 @@
     "lang": "en",
     "say": "open claim",
     "typed": ["open claim"],
-    "any": ["boxtal__claim_open"]
+    "any": ["shipping__claim_open"]
   },
   {
     "id": "H173",
@@ -4199,7 +4199,7 @@
     "lang": "fr",
     "say": "Boxtal refuse le code postal de cette commande, propose une adresse corrigée",
     "typed": ["corriger adresse", "code postal refusé", "adresse refusée", "fix refused address"],
-    "any": ["boxtal__prep_propose_address_fix"]
+    "any": ["shipping__prep_propose_address_fix"]
   },
   {
     "id": "C198",
@@ -4346,7 +4346,7 @@
     "lang": "en",
     "say": "what EORI number do we send DHL on exports?",
     "typed": ["dhl settings", "dhl eori"],
-    "any": ["boxtal__settings_dhl_get"]
+    "any": ["shipping__settings_dhl_get"]
   },
   {
     "id": "C206",
@@ -4354,8 +4354,8 @@
     "lang": "fr",
     "say": "passe les envois DHL vers la Suisse en DDP",
     "typed": ["dhl ddp", "réglages dhl"],
-    "any": ["boxtal__settings_dhl_set"],
-    "mayWrite": ["boxtal__settings_dhl_set"]
+    "any": ["shipping__settings_dhl_set"],
+    "mayWrite": ["shipping__settings_dhl_set"]
   },
   {
     "id": "C207",
@@ -4363,8 +4363,8 @@
     "lang": "en",
     "say": "show the DHL offers Boxtal sells again next to our own DHL account",
     "typed": ["carrier allowlist", "boxtal dhl offers"],
-    "any": ["boxtal__settings_carrier_allowlist_set"],
-    "mayWrite": ["boxtal__settings_carrier_allowlist_set"]
+    "any": ["shipping__settings_carrier_allowlist_set"],
+    "mayWrite": ["shipping__settings_carrier_allowlist_set"]
   },
   {
     "id": "C208",
@@ -4372,8 +4372,8 @@
     "lang": "fr",
     "say": "réaffiche les offres DHL vendues par Boxtal à côté de DHL Express en direct",
     "typed": ["transporteurs autorisés", "offres dhl boxtal"],
-    "any": ["boxtal__settings_carrier_allowlist_set", "boxtal__settings_dhl_get"],
-    "mayWrite": ["boxtal__settings_carrier_allowlist_set"]
+    "any": ["shipping__settings_carrier_allowlist_set", "shipping__settings_dhl_get"],
+    "mayWrite": ["shipping__settings_carrier_allowlist_set"]
   },
   {
     "id": "C209",
@@ -4381,8 +4381,8 @@
     "lang": "en",
     "say": "ship this order with the DHL Express direct offer, not the one Boxtal sells",
     "typed": ["create shipment", "ship dhl express"],
-    "any": ["boxtal__create_shipment"],
-    "mayWrite": ["boxtal__create_shipment"]
+    "any": ["shipping__create_shipment"],
+    "mayWrite": ["shipping__create_shipment"]
   },
   {
     "id": "C210",
@@ -4390,8 +4390,8 @@
     "lang": "fr",
     "say": "pour cette commande, choisis l'offre DHL Express en direct plutôt que celle de Boxtal",
     "typed": ["choisir offre", "offre transporteur"],
-    "any": ["boxtal__prep_select_offer"],
-    "mayWrite": ["boxtal__prep_select_offer"]
+    "any": ["shipping__prep_select_offer"],
+    "mayWrite": ["shipping__prep_select_offer"]
   },
   {
     "id": "C211",
@@ -4399,8 +4399,8 @@
     "lang": "en",
     "say": "ship this order with DHL Express direct and insure the parcel",
     "typed": ["create shipment", "shipping label"],
-    "any": ["boxtal__create_shipment"],
-    "mayWrite": ["boxtal__create_shipment"]
+    "any": ["shipping__create_shipment"],
+    "mayWrite": ["shipping__create_shipment"]
   },
   {
     "id": "C212",
@@ -4408,8 +4408,8 @@
     "lang": "fr",
     "say": "expédie cette commande en DHL Express direct sans assurance",
     "typed": ["créer une expédition", "expédier colis"],
-    "any": ["boxtal__create_shipment"],
-    "mayWrite": ["boxtal__create_shipment"]
+    "any": ["shipping__create_shipment"],
+    "mayWrite": ["shipping__create_shipment"]
   },
   {
     "id": "C213",
@@ -4417,8 +4417,8 @@
     "lang": "en",
     "say": "the DHL Express parcel arrived damaged, open a claim for it",
     "typed": ["open claim", "damaged parcel claim"],
-    "any": ["boxtal__claim_open"],
-    "mayWrite": ["boxtal__claim_open"]
+    "any": ["shipping__claim_open"],
+    "mayWrite": ["shipping__claim_open"]
   },
   {
     "id": "C214",
@@ -4426,8 +4426,8 @@
     "lang": "fr",
     "say": "le colis DHL Express est arrivé abîmé, ouvre une réclamation",
     "typed": ["réclamation colis", "colis endommagé"],
-    "any": ["boxtal__claim_open"],
-    "mayWrite": ["boxtal__claim_open"]
+    "any": ["shipping__claim_open"],
+    "mayWrite": ["shipping__claim_open"]
   },
   {
     "id": "C215",
@@ -4435,8 +4435,8 @@
     "lang": "en",
     "say": "import the DHL Express shipment with waybill 1234567890 we made in MyDHL+",
     "typed": ["import shipment", "import waybill"],
-    "any": ["boxtal__import_shipments"],
-    "mayWrite": ["boxtal__import_shipments"]
+    "any": ["shipping__import_shipments"],
+    "mayWrite": ["shipping__import_shipments"]
   },
   {
     "id": "C216",
@@ -4444,8 +4444,8 @@
     "lang": "fr",
     "say": "importe l'envoi DHL Express fait dans MyDHL+, lettre de transport 1234567890",
     "typed": ["importer expédition", "importer lettre de transport"],
-    "any": ["boxtal__import_shipments"],
-    "mayWrite": ["boxtal__import_shipments"]
+    "any": ["shipping__import_shipments"],
+    "mayWrite": ["shipping__import_shipments"]
   },
   {
     "id": "C217",
@@ -4453,8 +4453,8 @@
     "lang": "en",
     "say": "send our DHL shipments to Norway as DDP from now on",
     "typed": ["dhl settings", "ddp country"],
-    "any": ["boxtal__settings_dhl_set"],
-    "mayWrite": ["boxtal__settings_dhl_set"]
+    "any": ["shipping__settings_dhl_set"],
+    "mayWrite": ["shipping__settings_dhl_set"]
   },
   {
     "id": "C218",
@@ -4462,6 +4462,6 @@
     "lang": "fr",
     "say": "quel numéro EORI envoie-t-on à DHL pour les exports ?",
     "typed": ["réglages dhl", "numéro eori"],
-    "any": ["boxtal__settings_dhl_get"]
+    "any": ["shipping__settings_dhl_get"]
   }
 ]

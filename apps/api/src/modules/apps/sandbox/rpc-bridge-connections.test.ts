@@ -66,7 +66,7 @@ describe("RPC bridge — connections_getCredentials (K-CREDS)", () => {
   })
 
   const boxtalManifest = {
-    name: "boxtal",
+    name: "shipping",
     schema: {},
     events: {},
     connections: {
@@ -109,7 +109,7 @@ describe("RPC bridge — connections_getCredentials (K-CREDS)", () => {
   }
 
   it("bridge exposes connections_getCredentials", () => {
-    const bridge = createRpcBridge("boxtal", "u1", "o1", makeEmptyDbMock(), boxtalManifest as any)
+    const bridge = createRpcBridge("shipping", "u1", "o1", makeEmptyDbMock(), boxtalManifest as any)
     expect(typeof bridge.connections_getCredentials).toBe("function")
   })
 
@@ -123,7 +123,7 @@ describe("RPC bridge — connections_getCredentials (K-CREDS)", () => {
       // an undeclared key the host happened to store — must be filtered out:
       internalSecret: "leak",
     })
-    const bridge = createRpcBridge("boxtal", "u1", "o1", makeEmptyDbMock(), boxtalManifest as any)
+    const bridge = createRpcBridge("shipping", "u1", "o1", makeEmptyDbMock(), boxtalManifest as any)
     const result = JSON.parse(await bridge.connections_getCredentials("boxtal"))
     expect(result).toEqual({
       v1Key: "k1",
@@ -141,13 +141,13 @@ describe("RPC bridge — connections_getCredentials (K-CREDS)", () => {
       ...boxtalManifest,
       connections: { boxtal: { type: "credentials", allowedDomains: ["api.boxtal.build"] } },
     }
-    const bridge = createRpcBridge("boxtal", "u1", "o1", makeEmptyDbMock(), noFields as any)
+    const bridge = createRpcBridge("shipping", "u1", "o1", makeEmptyDbMock(), noFields as any)
     const result = JSON.parse(await bridge.connections_getCredentials("boxtal"))
     expect(result).toEqual({})
   })
 
   it("throws when the connection is not declared in the manifest", async () => {
-    const bridge = createRpcBridge("boxtal", "u1", "o1", makeEmptyDbMock(), boxtalManifest as any)
+    const bridge = createRpcBridge("shipping", "u1", "o1", makeEmptyDbMock(), boxtalManifest as any)
     await expect(bridge.connections_getCredentials("nope")).rejects.toThrow(
       "not declared in app manifest",
     )
@@ -155,7 +155,7 @@ describe("RPC bridge — connections_getCredentials (K-CREDS)", () => {
 })
 
 describe("RPC bridge — config_get (K-WEBHOOK-SECRET)", () => {
-  const manifest = { name: "boxtal", schema: {}, events: {}, connections: {}, network: {} }
+  const manifest = { name: "shipping", schema: {}, events: {}, connections: {}, network: {} }
 
   /** DB mock whose `execute` returns a single apps row with the given config. */
   function makeDbWithConfig(config: Record<string, unknown> | null) {
@@ -165,13 +165,13 @@ describe("RPC bridge — config_get (K-WEBHOOK-SECRET)", () => {
   }
 
   it("bridge exposes config_get", () => {
-    const bridge = createRpcBridge("boxtal", "u1", "o1", makeDbWithConfig({}), manifest as any)
+    const bridge = createRpcBridge("shipping", "u1", "o1", makeDbWithConfig({}), manifest as any)
     expect(typeof bridge.config_get).toBe("function")
   })
 
   it("returns the stored value for a present key", async () => {
     const bridge = createRpcBridge(
-      "boxtal",
+      "shipping",
       "u1",
       "o1",
       makeDbWithConfig({ boxtalWebhookSecret: "abc123" }),
@@ -181,12 +181,12 @@ describe("RPC bridge — config_get (K-WEBHOOK-SECRET)", () => {
   })
 
   it("returns null for an absent key", async () => {
-    const bridge = createRpcBridge("boxtal", "u1", "o1", makeDbWithConfig({}), manifest as any)
+    const bridge = createRpcBridge("shipping", "u1", "o1", makeDbWithConfig({}), manifest as any)
     expect(await bridge.config_get("missing")).toBeNull()
   })
 
   it("returns null when the app has no config row", async () => {
-    const bridge = createRpcBridge("boxtal", "u1", "o1", makeDbWithConfig(null), manifest as any)
+    const bridge = createRpcBridge("shipping", "u1", "o1", makeDbWithConfig(null), manifest as any)
     expect(await bridge.config_get("anything")).toBeNull()
   })
 })
@@ -209,7 +209,7 @@ describe("RPC bridge — config_get decrypts secret keys, passes non-secret keys
   // are encrypted" from, so the test must carry it on the manifest (not depend on
   // the in-memory registry, which can be empty after a restart).
   const manifestWithSecretKey = {
-    name: "boxtal",
+    name: "shipping",
     schema: {},
     events: {},
     connections: {
@@ -240,7 +240,7 @@ describe("RPC bridge — config_get decrypts secret keys, passes non-secret keys
       apiBaseUrl: "https://api.boxtal.build",
     }
     const bridge = createRpcBridge(
-      "boxtal",
+      "shipping",
       "u1",
       "o1",
       makeDbWithConfig(config),
@@ -257,8 +257,8 @@ describe("RPC bridge — config_get decrypts secret keys, passes non-secret keys
     process.env.ENCRYPTION_KEY = ENCRYPTION_KEY
     // A manifest with no connection declarations (legacy / in-process caller) —
     // the registry remains a valid fallback source for secret-key identification.
-    const emptyManifest = { name: "boxtal", schema: {}, events: {}, connections: {}, network: {} }
-    connectionConfigRegistry.set(["o1", "boxtal", "boxtal"], {
+    const emptyManifest = { name: "shipping", schema: {}, events: {}, connections: {}, network: {} }
+    connectionConfigRegistry.set(["o1", "shipping", "boxtal"], {
       type: "credentials",
       allowedDomains: ["api.boxtal.build"],
       webhookSecretConfigKey: "boxtalWebhookSecret",
@@ -273,7 +273,7 @@ describe("RPC bridge — config_get decrypts secret keys, passes non-secret keys
       ),
     }
     const bridge = createRpcBridge(
-      "boxtal",
+      "shipping",
       "u1",
       "o1",
       makeDbWithConfig(config),
@@ -285,7 +285,7 @@ describe("RPC bridge — config_get decrypts secret keys, passes non-secret keys
 
 describe("RPC bridge — config_get falls back to an instance default (Mail's Gmail push topic)", () => {
   const mail = { name: "mail", schema: {}, events: {}, connections: {}, network: {} }
-  const other = { name: "boxtal", schema: {}, events: {}, connections: {}, network: {} }
+  const other = { name: "shipping", schema: {}, events: {}, connections: {}, network: {} }
   const mutableEnv = env as { GMAIL_PUBSUB_TOPIC?: string }
   const saved = mutableEnv.GMAIL_PUBSUB_TOPIC
   afterEach(() => {
@@ -320,7 +320,7 @@ describe("RPC bridge — config_get falls back to an instance default (Mail's Gm
 
   it("another app's key of the same name gets no instance default", async () => {
     mutableEnv.GMAIL_PUBSUB_TOPIC = "projects/p/topics/shared-push"
-    const bridge = createRpcBridge("boxtal", "u1", "o1", db({}), other as never)
+    const bridge = createRpcBridge("shipping", "u1", "o1", db({}), other as never)
     expect(await bridge.config_get("gmailPushTopic")).toBeNull()
   })
 })

@@ -310,13 +310,13 @@ export async function prepareCommerceWorldShipment(event: AppEvent): Promise<voi
     if (!(await isVisitorDemoOrgId(orgId))) return
     const { executeTool } = await import("~/modules/apps/execute-tool")
     const result = await executeTool<{ rows?: Array<{ requoted?: boolean; error?: string }> }>({
-      toolName: "boxtal:prep_sync",
+      toolName: "shipping:prep_sync",
       orgId,
       actor: {
         actorType: "system",
         orgId,
         purpose: "job",
-        scopes: ["boxtal:*", "shopify:*", "invoicing:*"],
+        scopes: ["shipping:*", "shopify:*", "invoicing:*"],
       },
       params: { order_keys: orders.map((o) => `so:${o.numericId}`) },
       origin: "system",

@@ -91,7 +91,7 @@ function wireTokens(name: string, def: ToolDef): number {
 const LARGE_APPS = [
   { app: "invoicing", manifest: "bundled-apps/invoicing/app.manifest.json", entity: "document" },
   { app: "shopify", manifest: "bundled-apps/shopify/app.manifest.json", entity: "order" },
-  { app: "boxtal", manifest: "bundled-apps/shipping/app.manifest.json", entity: "shipment" },
+  { app: "shipping", manifest: "bundled-apps/shipping/app.manifest.json", entity: "shipment" },
   { app: "tickets", manifest: "apps/api/src/apps/tickets/app.manifest.json", entity: "ticket" },
   { app: "projects", manifest: "apps/api/src/apps/projects/app.manifest.json", entity: "task" },
 ]
@@ -508,7 +508,7 @@ describe("a hard focus on an app with a core list", () => {
     { app: "projects", tool: "delete", args: { taskId: "3f2b8c1e-6a4d-4e9b-8f10-2c7d5e9a1b34" } },
     { app: "tickets", tool: "create", args: { subject: "The printer jams on page two" } },
     { app: "shopify", tool: "customers_get", args: { id: "gid://shopify/Customer/1001" } },
-    { app: "boxtal", tool: "packages_list", args: {} },
+    { app: "shipping", tool: "packages_list", args: {} },
   ]
 
   for (const { app, tool: bare, args } of INDEXED_CALLS) {

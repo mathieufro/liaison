@@ -26,8 +26,8 @@ import {
   DEMO_DHL_SENTINEL_KEY,
 } from "./sentinel"
 
-/** The shipping app (its id is still `boxtal`). */
-const APP_NAME = "boxtal"
+/** The shipping app. */
+const APP_NAME = "shipping"
 
 /**
  * The shipping app's record of when the stored DHL key was checked (its

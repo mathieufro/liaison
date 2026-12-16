@@ -64,10 +64,10 @@ describe("evaluateAutoApprove", () => {
   test("gates when no policy matches the tool (fail-closed)", async () => {
     const r = await evaluateAutoApprove({
       orgId,
-      toolName: "boxtal:label_create",
+      toolName: "shipping:label_create",
       params: {},
       actor: actor(),
-      appName: "boxtal",
+      appName: "shipping",
     })
     expect(r.decision).toBe("gate")
   })

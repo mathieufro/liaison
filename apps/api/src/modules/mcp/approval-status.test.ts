@@ -43,7 +43,7 @@ describe("liaison_approval_status meta-tool", () => {
     await sql`
       INSERT INTO kernel.approved_handler_executions
         (org_id, approval_request_id, tool_name, status, actor_id, attempts, last_attempt_at, finished_at, error)
-      VALUES (${orgId}, ${approvalRequestId}, 'boxtal:create_shipment', 'failed_no_effect', ${ownerId}, 1, now(), now(),
+      VALUES (${orgId}, ${approvalRequestId}, 'shipping:create_shipment', 'failed_no_effect', ${ownerId}, 1, now(), now(),
         ${JSON.stringify({ code: "carrier_rejected", message: "A valid North American phone number is required" })}::jsonb)`
     const status = await getApprovalStatus(orgId, approvalRequestId)
     expect(status.state).toBe("pending")

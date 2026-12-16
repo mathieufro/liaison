@@ -53,14 +53,14 @@ describe("scope taint holds no write or action scope", () => {
 
   test("an abnormal end after a tool call stamps what the turn read, never the ceiling", () => {
     const accumulator = createTurnScopeAccumulator()
-    accumulator.record({ requiredScopes: ["boxtal:shipments:write"] })
+    accumulator.record({ requiredScopes: ["shipping:shipments:write"] })
     const stamp = turnEndRequiredScopes({
       accumulator,
       fullEffectiveScope: REQUESTER_EFFECTIVE_SCOPE,
       requesterScopes: REQUESTER_EFFECTIVE_SCOPE,
     })
     // The tool's write scope lands on its read sibling; nothing of the ceiling is added.
-    expect(stamp).toEqual(["boxtal:shipments:read"])
+    expect(stamp).toEqual(["shipping:shipments:read"])
     expect(writeOrAction(stamp)).toEqual([])
     expect(writeOrAction(accumulator.snapshot())).toEqual([])
   })
@@ -69,7 +69,7 @@ describe("scope taint holds no write or action scope", () => {
     const stamp = turnEndRequiredScopes({
       accumulator: undefined,
       fullEffectiveScope: REQUESTER_EFFECTIVE_SCOPE,
-      requesterScopes: ["boxtal:shipments:read"],
+      requesterScopes: ["shipping:shipments:read"],
     })
     expect(stamp).toEqual(REQUESTER_TAINT_PROJECTION)
     expect(writeOrAction(stamp)).toEqual([])
@@ -137,7 +137,7 @@ describe("scope taint holds no write or action scope", () => {
   test("an abnormal end on a `*` ceiling stamps no `*`, and neither does any message stamp", () => {
     const ceiling = ["*", "clevel", "kernel:agent:memory", "kernel:routines:run"]
     const acc = createTurnScopeAccumulator()
-    acc.recordInjected(["boxtal:shipments:read"])
+    acc.recordInjected(["shipping:shipments:read"])
     // The turn's record survived: exactly what it read, none of the `*` ceiling.
     expect(
       turnEndRequiredScopes({
@@ -145,7 +145,7 @@ describe("scope taint holds no write or action scope", () => {
         fullEffectiveScope: ceiling,
         requesterScopes: ["*"],
       }),
-    ).toEqual(["boxtal:shipments:read"])
+    ).toEqual(["shipping:shipments:read"])
     // The record was lost: the ceiling, its `*` expanded onto every catalogued read scope.
     const lost = turnEndRequiredScopes({ fullEffectiveScope: ceiling, requesterScopes: ["*"] })
     expect(lost.filter(isWildcardScope)).toEqual([])
@@ -171,7 +171,7 @@ describe("scope taint holds no write or action scope", () => {
   test("a compaction summary of such history holds no write or action scope", () => {
     const summary = summaryRequiredScopes([
       { requiredScopes: REQUESTER_EFFECTIVE_SCOPE },
-      { requiredScopes: ["boxtal:shipments:read"] },
+      { requiredScopes: ["shipping:shipments:read"] },
     ])
     expect(summary).toEqual(REQUESTER_TAINT_PROJECTION)
   })
@@ -196,10 +196,10 @@ describe("a failure notice's stamp holds no grant wildcard (rule 10b)", () => {
 
 describe("the refusal names what is missing and the only real remedies", () => {
   const message = SCOPE_TAINT_BLOCKED_MESSAGE(
-    "app_boxtal.app_config",
-    ["boxtal:shipments:read", "tickets:tickets:read"],
+    "app_shipping.app_config",
+    ["shipping:shipments:read", "tickets:tickets:read"],
     "readers",
-    "boxtal:internal:read",
+    "shipping:internal:read",
     { missingScopes: ["tickets:tickets:read"], lacking: 2 },
   )
 

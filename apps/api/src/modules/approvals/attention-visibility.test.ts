@@ -70,6 +70,6 @@ describe("attention feed approval visibility", () => {
     }
     const plainNotified = { ...plain, notify_user_ids: ["u"] }
     expect(canSeeApprovalInFeed(plainNotified, "u", ["tickets:approve"])).toBe(true)
-    expect(canSeeApprovalInFeed(plainNotified, "u", ["boxtal:approve"])).toBe(false)
+    expect(canSeeApprovalInFeed(plainNotified, "u", ["shipping:approve"])).toBe(false)
   })
 })

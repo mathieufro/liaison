@@ -57,7 +57,7 @@ describe("Long-tail per-app E2E — projects + boxtal + contacts (Module J)", ()
     return prefix ? `"${prefix}app_projects"` : "app_projects"
   }
   function boxtalSchema(): string {
-    return prefix ? `"${prefix}app_boxtal"` : "app_boxtal"
+    return prefix ? `"${prefix}app_shipping"` : "app_shipping"
   }
 
   async function callTool(
@@ -133,7 +133,7 @@ describe("Long-tail per-app E2E — projects + boxtal + contacts (Module J)", ()
   // artifact (the harness installs from dist/, not from source).
   function buildBoxtalBundle(): void {
     const liaisonRoot = `${import.meta.dir}/../../../../..`
-    const r = spawnSync("bash", ["scripts/build-bundled-app.sh", "boxtal", "--skip-sign"], {
+    const r = spawnSync("bash", ["scripts/build-bundled-app.sh", "shipping", "--skip-sign"], {
       cwd: liaisonRoot,
       stdio: "pipe",
       encoding: "utf8",
@@ -526,7 +526,7 @@ describe("Long-tail per-app E2E — projects + boxtal + contacts (Module J)", ()
   // BOXTAL — exception triage + gated claim (RECORD-AND-DEGRADE)
   // ════════════════════════════════════════════════════════════════════════
 
-  describe("boxtal", () => {
+  describe("shipping", () => {
     it("J-B1: exceptions_list filters to EXCEPTION / RETURNED states (delivered + in-transit excluded)", async () => {
       // Install with a mixed fleet: only the exception-state shipments should
       // surface; DELIVERED and IN_TRANSIT are healthy/normal. The shipment table's
@@ -562,7 +562,7 @@ describe("Long-tail per-app E2E — projects + boxtal + contacts (Module J)", ()
         },
       ])
 
-      const res = await callTool(world.admin.token, "boxtal:exceptions_list", {})
+      const res = await callTool(world.admin.token, "shipping:exceptions_list", {})
       expect(res.status).toBe(200)
       expect(res.body.error).toBeUndefined()
       const rows = res.body.data.rows as Array<{
@@ -598,7 +598,7 @@ describe("Long-tail per-app E2E — projects + boxtal + contacts (Module J)", ()
         },
       ])
 
-      const res = await callTool(world.admin.token, "boxtal:exceptions_list", {})
+      const res = await callTool(world.admin.token, "shipping:exceptions_list", {})
       expect(res.status).toBe(200)
       expect(res.body.error).toBeUndefined()
       // A healthy fleet is a NORMAL state — empty, never an error.
@@ -626,9 +626,9 @@ describe("Long-tail per-app E2E — projects + boxtal + contacts (Module J)", ()
       const deliveredId = seededShipmentIds[0]
       expect(deliveredId).toBeTruthy()
 
-      // Org owner (`*` → boxtal:approve) auto-executes past the gate, so the
+      // Org owner (`*` → shipping:approve) auto-executes past the gate, so the
       // handler runs inline and the eligibility guard fires.
-      const res = await callTool(world.admin.token, "boxtal:claim_open", {
+      const res = await callTool(world.admin.token, "shipping:claim_open", {
         shipment_id: deliveredId,
         type: "lost",
         amount: 100,
@@ -664,7 +664,7 @@ describe("Long-tail per-app E2E — projects + boxtal + contacts (Module J)", ()
       const lostId = seededShipmentIds[0]
       expect(lostId).toBeTruthy()
 
-      const res = await callTool(world.admin.token, "boxtal:claim_open", {
+      const res = await callTool(world.admin.token, "shipping:claim_open", {
         shipment_id: lostId,
         type: "lost",
         amount: 800,
@@ -709,9 +709,9 @@ describe("Long-tail per-app E2E — projects + boxtal + contacts (Module J)", ()
       const lostId = seededShipmentIds[0]
       expect(lostId).toBeTruthy()
 
-      // A user with boxtal:shipments:write but NOT boxtal:approve → PROPOSES.
+      // A user with shipping:shipments:write but NOT shipping:approve → PROPOSES.
       const shipper = await createUserWithScopes(url, env.db.sql, world.admin.token, world.org.id, {
-        scopes: ["boxtal:shipments:read", "boxtal:shipments:write", "kernel:threads:write"],
+        scopes: ["shipping:shipments:read", "shipping:shipments:write", "kernel:threads:write"],
         dimensions: { "*": ["*"] },
         schemaPrefix: env.schemaPrefix,
       })
@@ -722,7 +722,7 @@ describe("Long-tail per-app E2E — projects + boxtal + contacts (Module J)", ()
 
       const res = await callTool(
         shipper.token,
-        "boxtal:claim_open",
+        "shipping:claim_open",
         { shipment_id: lostId, type: "lost", amount: 500, evidence_file_ids: [] },
         { threadId: thread.id, asAgent: true },
       )
@@ -735,7 +735,7 @@ describe("Long-tail per-app E2E — projects + boxtal + contacts (Module J)", ()
       const ks = kernelSchema()
       const approvals = (await env.db.sql.unsafe(
         `SELECT status, summary FROM ${ks}.approval_requests
-           WHERE tool_name = 'boxtal:claim_open' AND requested_by = $1`,
+           WHERE tool_name = 'shipping:claim_open' AND requested_by = $1`,
         [shipper.id],
       )) as unknown as Array<{ status: string; summary: unknown }>
       expect(approvals.length).toBeGreaterThanOrEqual(1)

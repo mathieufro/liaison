@@ -86,7 +86,7 @@ describe("event-routine authoring is reachable end to end", () => {
         kind: "event",
         event: "shopify:order:fulfilled",
         prompt: "Prepare a Boxtal shipment for the fulfilled order.",
-        scopes: ["boxtal:shipments:write"],
+        scopes: ["shipping:shipments:write"],
         visibility: "personal",
         enabled: true,
       },
@@ -94,7 +94,7 @@ describe("event-routine authoring is reachable end to end", () => {
         orgId,
         userId,
         actorType: "user",
-        scopes: ["boxtal:shipments:write", "kernel:routines:write"],
+        scopes: ["shipping:shipments:write", "kernel:routines:write"],
         approverUserId: userId,
       } as never, // AppContext shape — mirror existing routine-tool tests' ctx
     )

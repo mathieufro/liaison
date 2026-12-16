@@ -9,6 +9,7 @@
 import { describe, expect, it } from "bun:test"
 import {
   type BoxtalInstallCredentials,
+  pickBundle,
   resolveBoxtalInstallCredentials,
 } from "./boxtal-install-routes"
 
@@ -67,5 +68,25 @@ describe("resolveBoxtalInstallCredentials (credential selection)", () => {
     expect(() =>
       resolveBoxtalInstallCredentials({ BOXTAL_E2E_LIVE: "1", BOXTAL_V1_KEY: "k1" }),
     ).toThrow(/missing creds/)
+  })
+})
+
+describe("pickBundle (the e2e tarball follows the manifest name)", () => {
+  const dist = "/dist"
+  it("picks <name>-<version>.liaisonapp when it exists", () => {
+    const files = ["shipping-0.30.0.liaisonapp", "shipping-0.29.1.liaisonapp"]
+    const has = (p: string) => files.some((f) => `${dist}/${f}` === p)
+    expect(pickBundle(dist, "shipping", "0.30.0", files, has)).toBe("/dist/shipping-0.30.0.liaisonapp")
+  })
+
+  it("falls back to the highest version of the same name, never another name", () => {
+    const files = ["boxtal-0.99.0.liaisonapp", "shipping-0.9.0.liaisonapp", "shipping-0.10.1.liaisonapp"]
+    expect(pickBundle(dist, "shipping", "0.30.0", files, () => false)).toBe("/dist/shipping-0.10.1.liaisonapp")
+  })
+
+  it("names the app when no tarball of that name exists", () => {
+    expect(() => pickBundle(dist, "shipping", "0.30.0", ["boxtal-0.29.1.liaisonapp"], () => false)).toThrow(
+      "No shipping bundle found",
+    )
   })
 })

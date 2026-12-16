@@ -117,7 +117,7 @@ const NO_PREFLIGHT_NEEDED: Record<string, string> = {
 
   // Never refuses after approval: it saves what it is given and reports the
   // address fields still missing in its result.
-  "boxtal:settings_sender_address_set": "reports missing fields, never refuses",
+  "shipping:settings_sender_address_set": "reports missing fields, never refuses",
 
   // Recorded gaps, not a clean bill of health: admin settings writes gated by
   // the security pass whose handlers still refuse knowable input only at

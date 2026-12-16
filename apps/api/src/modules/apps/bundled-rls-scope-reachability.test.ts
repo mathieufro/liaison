@@ -68,7 +68,7 @@ describe("bundled app RLS-scope reachability", () => {
 
   it("discovers at least the known governed apps", () => {
     // Guards against the glob silently matching nothing (a green-by-vacuity bug).
-    expect(appDirs).toEqual(expect.arrayContaining(["invoicing", "shopify", "boxtal"]))
+    expect(appDirs).toEqual(expect.arrayContaining(["invoicing", "shopify", "shipping"]))
   })
 
   for (const appDir of appDirs) {

@@ -833,7 +833,7 @@ export const SCOPE_TAINT_NO_SOURCE_DECIDER_MESSAGE = (
     `an admin grants ${approveScope} to someone who may read it, or the user asks for ${approveScope} (offer to request it with kernel__request_scope) and then asks again.`,
   )
 
-/** The apps a taint's data came from, in plain words ("shopify, boxtal, contacts"). */
+/** The apps a taint's data came from, in plain words ("shopify, shipping, contacts"). */
 export function taintSourceApps(taintScopes: readonly string[]): string[] {
   const apps = new Set<string>()
   for (const scope of taintScopes) {

@@ -36,7 +36,7 @@ const DB_URL = process.env.DATABASE_URL ?? ""
 const BASE_TIME = new Date("2026-09-16T09:00:00.000Z")
 const NEEDS = ["support", "sales"] as const
 /** The demo apps shipped as catalog bundles; the others are in-tree. */
-const CATALOG_DEMO_APPS = ["invoicing", "social", "pennylane", "boxtal", "shopify", "monitoring"]
+const CATALOG_DEMO_APPS = ["invoicing", "social", "pennylane", "shipping", "shopify", "monitoring"]
 
 async function rows<T>(orgId: string, query: ReturnType<typeof sql>): Promise<T[]> {
   return withPrivilegedDb(orgId, "demo-tailored-test", async (tx) => {
@@ -142,7 +142,7 @@ describe("seedDemoWorld with needs [support, sales]", () => {
     // invoicing, so it is not one of them.
     const unpicked = demoSeedPlan([...NEEDS], { warehouse: false }).offApps
     expect([...unpicked]).toEqual(
-      expect.arrayContaining(["shopify", "boxtal", "monitoring", "social", "projects"]),
+      expect.arrayContaining(["shopify", "shipping", "monitoring", "social", "projects"]),
     )
     for (const app of unpicked) {
       expect({ app, status: status.get(app) ?? "absent" }).toEqual({

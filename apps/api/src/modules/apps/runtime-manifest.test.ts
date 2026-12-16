@@ -611,7 +611,7 @@ describe("registerApps — manifest format", () => {
         "rush-parcel": {
           description: "Boxtal automation for outbound parcel labels",
           body: "x",
-          autoAttach: { keywords: ["hurry the courier"], apps: ["boxtal"] },
+          autoAttach: { keywords: ["hurry the courier"], apps: ["shipping"] },
         },
       },
     }
@@ -620,13 +620,13 @@ describe("registerApps — manifest format", () => {
 
     try {
       const entry = skillRegistry.get([TEST_ORG, "autoattach-app", "rush-parcel"])
-      expect(entry?.autoAttach).toEqual({ keywords: ["hurry the courier"], apps: ["boxtal"] })
+      expect(entry?.autoAttach).toEqual({ keywords: ["hurry the courier"], apps: ["shipping"] })
 
       const userId = crypto.randomUUID()
       const resolved = await resolveAllSkills(TEST_ORG, userId, ["*"])
       const skill = resolved.find((r) => r.name === "rush-parcel")
       expect(skill?.autoAttachKeywords).toEqual(["hurry the courier"])
-      expect(skill?.autoAttachApps).toEqual(["boxtal"])
+      expect(skill?.autoAttachApps).toEqual(["shipping"])
     } finally {
       await sql`DELETE FROM kernel.apps WHERE name = 'autoattach-app' AND org_id = ${TEST_ORG}`
     }

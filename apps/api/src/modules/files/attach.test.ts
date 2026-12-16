@@ -358,12 +358,12 @@ describe("describeFileOrigin", () => {
     // draft-rma-reply-with-return-label-attach: the prepared Boxtal return label is a kernel.files row
     // parented to (boxtal, shipment, …). It is deliberately-fetched shipping material, never a customer
     // conversation, so it must resolve as a `source` origin (never ⚠-flagged when attached to a reply)
-    // and read "from a Boxtal shipment" — not the bare app string "boxtal".
+    // and read "from a Boxtal shipment" — not the bare app string "shipping".
     const origin = await describeFileOrigin(
       "f1",
       rlsWith({
         filename: "Return-Label-RMA-Mason-Reed.pdf",
-        app: "boxtal",
+        app: "shipping",
         entityType: "shipment",
         entityId: "ship-1",
         sessionApp: null,
@@ -481,7 +481,7 @@ describe("buildAttachmentSummaryLines", () => {
     const lines = await buildAttachmentSummaryLines(["f1"], {
       rlsTx: rlsWith({
         filename: "Return-Label-RMA-Mason-Reed.pdf",
-        app: "boxtal",
+        app: "shipping",
         entityType: "shipment",
         entityId: "ship-1",
         sessionApp: null,

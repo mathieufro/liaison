@@ -585,7 +585,7 @@ describe("context-assembler", () => {
       threadId: THREAD_ID,
       orgId: ORG_ID,
       actor,
-      currentView: { tabType: "boxtal:shipments", entityId: "boxtal/shipments" },
+      currentView: { tabType: "shipping:shipments", entityId: "shipping/shipments" },
     })
     expect(fullText(result)).not.toContain("currently viewing")
   })

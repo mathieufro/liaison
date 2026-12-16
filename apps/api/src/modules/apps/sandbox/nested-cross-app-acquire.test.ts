@@ -109,13 +109,13 @@ afterAll(async () => {
 
 describe("cross-app dispatch tells the sandbox pool it is nested", () => {
   it("marks a dispatch whose call chain already holds a caller as nested", async () => {
-    expect(await dispatchWithCallChain(["boxtal:to_prepare_list", "invoicing:documents_get"])).toBe(
+    expect(await dispatchWithCallChain(["shipping:to_prepare_list", "invoicing:documents_get"])).toBe(
       true,
     )
   })
 
   it("does not mark a top level dispatch as nested", async () => {
-    expect(await dispatchWithCallChain(["boxtal:to_prepare_list"])).toBe(false)
+    expect(await dispatchWithCallChain(["shipping:to_prepare_list"])).toBe(false)
   })
 })
 
@@ -149,7 +149,7 @@ describe("a run entered with no call chain still nests the hops it opens", () =>
 // shared one budget: the second one's first hop was demoted to queued work
 // behind the first one's, with no caller in common between them.
 describe("the nested breadth key names the parent execution, not the chain", () => {
-  const CHAIN = ["boxtal:to_prepare_list", "invoicing:documents_get"]
+  const CHAIN = ["shipping:to_prepare_list", "invoicing:documents_get"]
 
   it("gives two concurrent executions of the same chain a key each", async () => {
     const [first, second] = await dispatchConcurrently([
@@ -163,11 +163,11 @@ describe("the nested breadth key names the parent execution, not the chain", () 
 
   it("gives two hops of ONE execution the same key, whatever tools they are", async () => {
     const left = await dispatchOptions({
-      callChain: ["boxtal:to_prepare_list", "invoicing:documents_get"],
+      callChain: ["shipping:to_prepare_list", "invoicing:documents_get"],
       parentExecutionToken: "execution-one",
     })
     const right = await dispatchOptions({
-      callChain: ["boxtal:to_prepare_list", "shopify:orders_get"],
+      callChain: ["shipping:to_prepare_list", "shopify:orders_get"],
       parentExecutionToken: "execution-one",
     })
     expect(left.nestedParentKey).toBe("execution-one")
@@ -176,11 +176,11 @@ describe("the nested breadth key names the parent execution, not the chain", () 
 
   it("gives a grandchild the key of the execution that opened it", async () => {
     const child = await dispatchOptions({
-      callChain: ["boxtal:to_prepare_list", "invoicing:documents_get"],
+      callChain: ["shipping:to_prepare_list", "invoicing:documents_get"],
       parentExecutionToken: "execution-one",
     })
     const grandchild = await dispatchOptions({
-      callChain: ["boxtal:to_prepare_list", "invoicing:documents_get", "shopify:orders_get"],
+      callChain: ["shipping:to_prepare_list", "invoicing:documents_get", "shopify:orders_get"],
       parentExecutionToken: "execution-two",
     })
     expect(grandchild.nestedParentKey).toBe("execution-two")
@@ -188,7 +188,7 @@ describe("the nested breadth key names the parent execution, not the chain", () 
   })
 
   it("leaves a top level dispatch unkeyed, since it has no parent execution", async () => {
-    const top = await dispatchOptions({ callChain: ["boxtal:to_prepare_list"] })
+    const top = await dispatchOptions({ callChain: ["shipping:to_prepare_list"] })
     expect(top.nestedParentKey).toBeUndefined()
   })
 

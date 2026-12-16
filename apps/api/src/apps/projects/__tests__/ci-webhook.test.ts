@@ -288,7 +288,7 @@ describe("ciStatusWebhookHandler — real DB, webhook actor shape", () => {
    * entry sets it): resolveWebhookUserActorId(orgId) resolves the org's
    * oldest active user, then withRlsContext + createRpcBridge run with a REAL
    * `UserContext` (actorType:"user", that resolved userId) instead of the
-   * `SystemContext` every other webhook (monitoring/tickets/shopify/boxtal/
+   * `SystemContext` every other webhook (monitoring/tickets/shopify/shipping/
    * invoicing) still uses. Without this, projects_createTask's kernel.threads
    * + kernel.thread_participants inserts hit `WITH CHECK (user_id =
    * current_setting('app.current_user_id')::uuid OR ...)` RLS denial — a

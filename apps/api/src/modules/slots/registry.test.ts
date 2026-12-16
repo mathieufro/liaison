@@ -26,12 +26,12 @@ describe("slot registry — listSlotPanels (B9)", () => {
     slotRegistry.set([ORG, "shopify", "contact_detail"], {
       panels: [{ id: "shopify-orders", label: "Orders", component: "ContactOrdersPanel" }],
     })
-    slotRegistry.set([ORG, "boxtal", "invoicing"], {
+    slotRegistry.set([ORG, "shipping", "invoicing"], {
       document_detail: { tabs: [{ id: "boxtal-shipping", label: "Shipping", component: "Tab" }] },
     })
     rememberOrgAppStates(ORG, [
       { app: "invoicing", status: "disabled" },
-      { app: "boxtal", status: "removed" },
+      { app: "shipping", status: "removed" },
     ])
     try {
       const top = listSlotPanels({ orgId: ORG, scopes: ["*"], slot: "contact_detail" })
@@ -246,7 +246,7 @@ describe("slot registry — listSlotPanels (B9)", () => {
         tabs: [{ id: "overview", label: "Overview", component: "OverviewTab", order: 10 }],
       },
     })
-    slotRegistry.set([ORG, "boxtal", "invoicing"], {
+    slotRegistry.set([ORG, "shipping", "invoicing"], {
       document_detail: {
         tabs: [{ id: "shipment", label: "Shipment", component: "BoxtalShipmentTab", order: 25 }],
       },
@@ -259,12 +259,12 @@ describe("slot registry — listSlotPanels (B9)", () => {
     expect(tabs.map((t) => t.id)).toEqual(["overview", "shipment"])
     const shipment = tabs.find((t) => t.id === "shipment")!
     expect(shipment.component).toBe("BoxtalShipmentTab")
-    expect(shipment.app).toBe("boxtal")
+    expect(shipment.app).toBe("shipping")
     expect(shipment.order).toBe(25)
   })
 
   test("nested tabs are cross-org isolated", () => {
-    slotRegistry.set([OTHER, "boxtal", "invoicing"], {
+    slotRegistry.set([OTHER, "shipping", "invoicing"], {
       document_detail: {
         tabs: [{ id: "shipment", label: "Shipment", component: "BoxtalShipmentTab", order: 25 }],
       },
@@ -275,7 +275,7 @@ describe("slot registry — listSlotPanels (B9)", () => {
   })
 
   test("nested tabs honor visibility_scope filtering", () => {
-    slotRegistry.set([ORG, "boxtal", "invoicing"], {
+    slotRegistry.set([ORG, "shipping", "invoicing"], {
       document_detail: {
         tabs: [
           {
@@ -283,7 +283,7 @@ describe("slot registry — listSlotPanels (B9)", () => {
             label: "Shipment",
             component: "BoxtalShipmentTab",
             order: 25,
-            visibility_scope: "boxtal:shipments:read",
+            visibility_scope: "shipping:shipments:read",
           },
         ],
       },
@@ -297,7 +297,7 @@ describe("slot registry — listSlotPanels (B9)", () => {
     ).toEqual([])
     const granted = listSlotPanels({
       orgId: ORG,
-      scopes: ["boxtal:shipments:read"],
+      scopes: ["shipping:shipments:read"],
       slot: "invoicing.document_detail.tabs",
     })
     expect(granted.map((t) => t.id)).toEqual(["shipment"])
@@ -310,7 +310,7 @@ describe("slot registry — listSlotPanels (B9)", () => {
   })
 
   test("a malformed slot string (two-part / four-part) → [] gracefully", () => {
-    slotRegistry.set([ORG, "boxtal", "invoicing"], {
+    slotRegistry.set([ORG, "shipping", "invoicing"], {
       document_detail: {
         tabs: [{ id: "shipment", label: "Shipment", component: "BoxtalShipmentTab", order: 25 }],
       },

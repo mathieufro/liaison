@@ -75,9 +75,9 @@ export const SETUP_FEATURES: readonly SetupFeature[] = [
   { id: "gitlab", label: "GitLab", steps: [{ refs: ["gitlab/gitlab"] }] },
   { id: "github", label: "GitHub", steps: [{ refs: ["github/github"] }] },
   {
-    id: "boxtal",
+    id: "shipping",
     label: "Shipping (Boxtal, DHL Express)",
-    steps: [{ refs: ["boxtal/boxtal"] }, { refs: ["boxtal/dhl_express"], optional: true }],
+    steps: [{ refs: ["shipping/boxtal"] }, { refs: ["shipping/dhl_express"], optional: true }],
   },
   { id: "pennylane", label: "Pennylane accounting", steps: [{ refs: ["pennylane/pennylane"] }] },
   { id: "stripe", label: "Stripe payments", steps: [{ refs: ["stripe/stripe"] }] },

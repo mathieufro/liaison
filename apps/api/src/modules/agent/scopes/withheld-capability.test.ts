@@ -9,10 +9,10 @@ import { WITHHELD_CAPABILITY_LABELS } from "./withheld-capability-labels"
 
 describe("describeWithheldCapabilities", () => {
   test("describeWithheldCapabilities maps scope prefixes to category labels, never the raw scope string", () => {
-    const withheld = ["pennylane:payouts:read", "boxtal:shipments:write"]
+    const withheld = ["pennylane:payouts:read", "shipping:shipments:write"]
     const out = describeWithheldCapabilities(withheld, {
       pennylane: "finance data",
-      boxtal: "shipping data",
+      shipping: "shipping data",
     })
     expect([...out].sort()).toEqual(["finance data", "shipping data"])
     for (const element of out) {
@@ -50,7 +50,7 @@ describe("the shipped labels are what a card actually says", () => {
     // to the generic label and every card in the product read "a capability".
     expect(describeWithheldCapabilities(["pennylane:payouts:read"])).toEqual(["finance data"])
     expect(describeWithheldCapabilities(["tickets:tickets:write"])).toEqual(["support tickets"])
-    expect(buildWithheldItems(["boxtal:shipments:write"]).map((i) => i.label)).toEqual(["shipping"])
+    expect(buildWithheldItems(["shipping:shipments:write"]).map((i) => i.label)).toEqual(["shipping"])
   })
 
   test("an app with no curated label still says nothing about itself", () => {

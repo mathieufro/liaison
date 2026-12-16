@@ -77,7 +77,7 @@ const KERNEL_CASES: Case[] = [
   { tool: "kernel:document_rules_list", expect: "reaches" },
   {
     tool: "kernel:document_rules_match",
-    params: { recordType: "boxtal:shipment", records: [] },
+    params: { recordType: "shipping:shipment", records: [] },
     expect: "reaches",
   },
   { tool: "kernel:document_record_types_list", expect: "reaches" },
@@ -124,13 +124,13 @@ const IN_TREE_CASES: Case[] = [
 const BUNDLED: Array<{ app: string; tool: string; result: unknown; expect: "rows" | "object" }> = [
   { app: "ads", tool: "counts", result: { active: 2, paused: 1, total: 3 }, expect: "object" },
   {
-    app: "boxtal",
+    app: "shipping",
     tool: "settings_form_get",
     result: { pickup_policy: "allow", label_format: "A4" },
     expect: "object",
   },
   {
-    app: "boxtal",
+    app: "shipping",
     tool: "settings_sender_form_get",
     result: { name: "Warehouse", city: "Lyon", country: "FR" },
     expect: "object",

@@ -19,60 +19,60 @@ describe("withAppDimensionAliases — per-app scope aliases", () => {
     expect(aliased.scopes).not.toContain("shopify:internal:write") // writes stay gated
   })
 
-  it("boxtal: a granular boxtal-scoped actor gains boxtal:internal:read (install_metadata readable)", () => {
+  it("shipping: a granular shipping-scoped actor gains shipping:internal:read (install_metadata readable)", () => {
     // Same family as shopify: every boxtal tool resolves the connection via the internal infra rows
     // (rlsScope:"internal"). Without the alias a fulfillment user holding only granular boxtal scopes
     // failed closed; aliasing the READ-only internal scope fixes the whole boxtal/shipping class.
-    const aliased = withAppDimensionAliases(user(["boxtal:quotes:read"]), "boxtal")
-    expect(aliased.scopes).toContain("boxtal:quotes:read") // original retained
-    expect(aliased.scopes).toContain("boxtal:internal:read") // infra read aliased in
-    expect(aliased.scopes).not.toContain("boxtal:internal:write") // a pure READ actor never gains write
+    const aliased = withAppDimensionAliases(user(["shipping:quotes:read"]), "shipping")
+    expect(aliased.scopes).toContain("shipping:quotes:read") // original retained
+    expect(aliased.scopes).toContain("shipping:internal:read") // infra read aliased in
+    expect(aliased.scopes).not.toContain("shipping:internal:write") // a pure READ actor never gains write
   })
 
-  it("boxtal: a shipments-only actor gains boxtal:catalog:read (shipping_profile/pack templates readable)", () => {
+  it("shipping: a shipments-only actor gains shipping:catalog:read (shipping_profile/pack templates readable)", () => {
     // The shipping CATALOG (`shipping_profile` / `pack` / `pack_component`, rlsScope:"catalog") is shipping
     // INFRA the resolver `findMany`s on EVERY draft/quote/to_prepare/create_shipment to pack each line into a
-    // parcel. An actor holding only `boxtal:shipments:read`/`:write` (e.g. ops_lead Nadia, who AUTHORS+OWNS
+    // parcel. An actor holding only `shipping:shipments:read`/`:write` (e.g. ops_lead Nadia, who AUTHORS+OWNS
     // the fulfillment-prep routines that RUN AS HER) could NOT read those rows, so the resolver saw ZERO
     // profiles and reported every shippable line `no_profile` ("Unresolved pack") — a degenerate prepare
     // queue (the end-of-day-handoff runtime gate's intermittent FAIL). Aliasing the READ-only catalog scope
     // (reference data, like internal infra) fixes the whole prepare-queue/draft-resolution class; catalog
     // WRITE stays gated. WITHOUT the alias this assertion fails (shipments:read alone never resolves a profile).
-    const ro = withAppDimensionAliases(user(["boxtal:shipments:read"]), "boxtal")
-    expect(ro.scopes).toContain("boxtal:shipments:read") // original retained
-    expect(ro.scopes).toContain("boxtal:catalog:read") // catalog read aliased in (profiles readable)
-    expect(ro.scopes).not.toContain("boxtal:catalog:write") // catalog WRITE stays gated
+    const ro = withAppDimensionAliases(user(["shipping:shipments:read"]), "shipping")
+    expect(ro.scopes).toContain("shipping:shipments:read") // original retained
+    expect(ro.scopes).toContain("shipping:catalog:read") // catalog read aliased in (profiles readable)
+    expect(ro.scopes).not.toContain("shipping:catalog:write") // catalog WRITE stays gated
     // The aliasing applies to ANY boxtal-scoped actor (quotes-only too), not just shipments.
-    const q = withAppDimensionAliases(user(["boxtal:quotes:read"]), "boxtal")
-    expect(q.scopes).toContain("boxtal:catalog:read")
-    expect(q.scopes).not.toContain("boxtal:catalog:write")
+    const q = withAppDimensionAliases(user(["shipping:quotes:read"]), "shipping")
+    expect(q.scopes).toContain("shipping:catalog:read")
+    expect(q.scopes).not.toContain("shipping:catalog:write")
   })
 
-  it("boxtal: a shipments:write actor gains boxtal:internal:write (draft_override persist for set_package/set_customs)", () => {
+  it("shipping: a shipments:write actor gains shipping:internal:write (draft_override persist for set_package/set_customs)", () => {
     // The `draft_override:*` rows on app_config (rlsScope:internal) are SHIPMENT-DRAFT state:
     // shipment_draft_set_package (ad-hoc carton/parcel dims) and shipment_draft_set_customs (per-line HS-code
     // edits) persist deltas the GATED create_shipment re-merges. That flow is authorized by shipments:write
     // (the scope gating create_shipment), so a SUPPORT agent staging a warranty RETURN label — holding
-    // boxtal:shipments:write but NOT catalog:write (mason-reed-rma-firmware-warranty-flow) — must also get
+    // shipping:shipments:write but NOT catalog:write (mason-reed-rma-firmware-warranty-flow) — must also get
     // internal:write. Without it set_package 42501'd ("new row violates RLS for app_config") and the draft's
     // missing_weight block could never be lifted, dead-ending the return-label staging.
-    const aliased = withAppDimensionAliases(user(["boxtal:shipments:write"]), "boxtal")
-    expect(aliased.scopes).toContain("boxtal:shipments:write") // original retained
-    expect(aliased.scopes).toContain("boxtal:internal:read") // infra read aliased in
-    expect(aliased.scopes).toContain("boxtal:internal:write") // draft-override write authorized
+    const aliased = withAppDimensionAliases(user(["shipping:shipments:write"]), "shipping")
+    expect(aliased.scopes).toContain("shipping:shipments:write") // original retained
+    expect(aliased.scopes).toContain("shipping:internal:read") // infra read aliased in
+    expect(aliased.scopes).toContain("shipping:internal:write") // draft-override write authorized
   })
 
-  it("boxtal: a catalog:write actor ALSO gains boxtal:internal:write (settings/sender_address persist) — l378", () => {
+  it("shipping: a catalog:write actor ALSO gains shipping:internal:write (settings/sender_address persist) — l378", () => {
     // boxtal's only agent-writable `internal` entity is `app_config`, which stores USER CONFIG (the ship-from
     // `sender_address` set via settings_sender_address_set [scope catalog:write] + `draft_override:*`), NOT
     // connection infra. Without this alias the settings write failed closed ("new row violates RLS for
     // app_config (42501)") and onboarding the ship-from address was impossible. catalog:write → internal:write.
-    const aliased = withAppDimensionAliases(user(["boxtal:catalog:write"]), "boxtal")
-    expect(aliased.scopes).toContain("boxtal:internal:read")
-    expect(aliased.scopes).toContain("boxtal:internal:write")
+    const aliased = withAppDimensionAliases(user(["shipping:catalog:write"]), "shipping")
+    expect(aliased.scopes).toContain("shipping:internal:read")
+    expect(aliased.scopes).toContain("shipping:internal:write")
     // A read-only catalog actor does NOT gain the internal write.
-    const ro = withAppDimensionAliases(user(["boxtal:catalog:read"]), "boxtal")
-    expect(ro.scopes).not.toContain("boxtal:internal:write")
+    const ro = withAppDimensionAliases(user(["shipping:catalog:read"]), "shipping")
+    expect(ro.scopes).not.toContain("shipping:internal:write")
   })
 
   it("pennylane: a granular pennylane-scoped actor gains pennylane:internal:read (app_config readable) — BL-189", () => {

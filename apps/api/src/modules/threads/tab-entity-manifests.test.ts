@@ -52,7 +52,7 @@ describe("every tab whose id is a record resolves to an entity", () => {
   test("the walk found the apps it is about", () => {
     expect(byName.has("invoicing")).toBe(true)
     expect(byName.has("contacts")).toBe(true)
-    expect(byName.has("boxtal")).toBe(true)
+    expect(byName.has("shipping")).toBe(true)
   })
 
   for (const m of all) {

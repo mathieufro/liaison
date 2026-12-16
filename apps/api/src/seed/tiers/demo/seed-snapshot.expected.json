@@ -1,45 +1,45 @@
 {
-  "app_boxtal.app_config": {
+  "app_shipping.app_config": {
     "rows": 2,
     "digest": "1251c09f4bc8735a"
   },
-  "app_boxtal.attention_rule": {
+  "app_shipping.attention_rule": {
     "rows": 2,
     "digest": "2ab6fa304b39469e"
   },
-  "app_boxtal.claim": {
+  "app_shipping.claim": {
     "rows": 2,
     "digest": "354cbb33bdcf91f0"
   },
-  "app_boxtal.local_product": {
+  "app_shipping.local_product": {
     "rows": 11,
     "digest": "bbfb759a51f9ac6d"
   },
-  "app_boxtal.pack": {
+  "app_shipping.pack": {
     "rows": 4,
     "digest": "bc32f6a61956d55f"
   },
-  "app_boxtal.pack_component": {
+  "app_shipping.pack_component": {
     "rows": 6,
     "digest": "cb1b0aa9fe0e1ac2"
   },
-  "app_boxtal.prep_meta": {
+  "app_shipping.prep_meta": {
     "rows": 14,
     "digest": "5d583fa78ec4e798"
   },
-  "app_boxtal.product_profile": {
+  "app_shipping.product_profile": {
     "rows": 11,
     "digest": "f28457c1e7f5050b"
   },
-  "app_boxtal.product_profile_link": {
+  "app_shipping.product_profile_link": {
     "rows": 11,
     "digest": "4ee3c86761297b40"
   },
-  "app_boxtal.shipment": {
+  "app_shipping.shipment": {
     "rows": 14,
     "digest": "5507e99c73ff93f5"
   },
-  "app_boxtal.shipping_profile": {
+  "app_shipping.shipping_profile": {
     "rows": 11,
     "digest": "8bac5bf5d3cbf6f6"
   },

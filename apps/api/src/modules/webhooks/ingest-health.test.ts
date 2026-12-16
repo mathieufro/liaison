@@ -37,12 +37,12 @@ describe("webhook ingest health", () => {
     const t = bootedAt + HOUR
     // A live sender keeps being refused over time: five rejections across 12 minutes.
     for (let i = 0; i < 5; i++) {
-      recordWebhookRejected("boxtal", "signature_mismatch", t + i * 3 * 60_000)
+      recordWebhookRejected("shipping", "signature_mismatch", t + i * 3 * 60_000)
     }
     const end = t + 4 * 3 * 60_000
     const d = webhookIngestDiag(end + 1000)
 
-    expect(d.rejectingApps.map((a) => a.app)).toEqual(["boxtal"])
+    expect(d.rejectingApps.map((a) => a.app)).toEqual(["shipping"])
     const boxtal = d.rejectingApps[0]!
     expect(boxtal.rejectedTotal).toBe(5)
     expect(boxtal.acceptedTotal).toBe(0)
@@ -59,7 +59,7 @@ describe("webhook ingest health", () => {
     const bootedAt = Date.now() - 2 * HOUR
     resetWebhookIngestHealth(bootedAt)
     const t = bootedAt + HOUR
-    for (let i = 0; i < 200; i++) recordWebhookRejected("boxtal", "signature_mismatch", t + i * 100)
+    for (let i = 0; i < 200; i++) recordWebhookRejected("shipping", "signature_mismatch", t + i * 100)
     const d = webhookIngestDiag(t + 30_000)
     expect(d.perApp[0]!.rejectedTotal).toBe(200)
     expect(d.perApp[0]!.rejectingWithoutSuccess).toBe(false)
@@ -72,7 +72,7 @@ describe("webhook ingest health", () => {
   it("a rejection in the first minutes after start does not claim rejecting-without-success", () => {
     const bootedAt = Date.now() - 60_000
     resetWebhookIngestHealth(bootedAt)
-    recordWebhookRejected("boxtal", "signature_mismatch", bootedAt + 60_000)
+    recordWebhookRejected("shipping", "signature_mismatch", bootedAt + 60_000)
     const d = webhookIngestDiag(bootedAt + 60_000)
     expect(d.rejectingApps.every((a) => !a.rejectingWithoutSuccess)).toBe(true)
   })
@@ -81,7 +81,7 @@ describe("webhook ingest health", () => {
     const bootedAt = Date.now() - 20 * 60_000
     resetWebhookIngestHealth(bootedAt)
     for (let i = 0; i < 5; i++) {
-      recordWebhookRejected("boxtal", "signature_mismatch", bootedAt + i * 3 * 60_000)
+      recordWebhookRejected("shipping", "signature_mismatch", bootedAt + i * 3 * 60_000)
     }
     expect(webhookIngestDiag(bootedAt + 13 * 60_000).perApp[0]!.rejectingWithoutSuccess).toBe(false)
     // The same run read once the warm-up has passed does qualify.
@@ -95,9 +95,9 @@ describe("webhook ingest health", () => {
     resetWebhookIngestHealth(bootedAt)
     const t = bootedAt + HOUR
     for (let i = 0; i < 5; i++) {
-      recordWebhookRejected("boxtal", "signature_mismatch", t + i * 3 * 60_000)
+      recordWebhookRejected("shipping", "signature_mismatch", t + i * 3 * 60_000)
     }
-    recordWebhookAccepted("boxtal", t + 13 * 60_000)
+    recordWebhookAccepted("shipping", t + 13 * 60_000)
     const boxtal = webhookIngestDiag(t + 14 * 60_000).perApp[0]!
     // Still worth surfacing (a partial failure), but not the total-outage shape.
     expect(boxtal.rejectedTotal).toBe(5)
@@ -107,11 +107,11 @@ describe("webhook ingest health", () => {
 
   it("keeps apps independent", () => {
     const t = Date.now()
-    recordWebhookRejected("boxtal", "signature_mismatch", t)
+    recordWebhookRejected("shipping", "signature_mismatch", t)
     recordWebhookAccepted("shopify", t)
     const d = webhookIngestDiag(t + 1000)
-    expect(d.rejectingApps.map((a) => a.app)).toEqual(["boxtal"])
-    expect(d.perApp.map((a) => a.app)).toEqual(["boxtal", "shopify"])
+    expect(d.rejectingApps.map((a) => a.app)).toEqual(["shipping"])
+    expect(d.perApp.map((a) => a.app)).toEqual(["shipping", "shopify"])
   })
 
   it("does not report quiet apps through any field: there is no silence window", () => {

@@ -214,8 +214,8 @@ beforeAll(async () => {
   await mk("ticket-reader", ["tickets:tickets:read"])
   await mk("mail-reader", ["mail:conversations:read"])
   // 0167: surface readers who also hold a tainted draft's taint (a parent grant covers it).
-  await mk("ticket-reader-tainted", ["tickets:tickets:read", "boxtal:shipments:read"])
-  await mk("mail-reader-tainted", ["mail:conversations:read", "boxtal"])
+  await mk("ticket-reader-tainted", ["tickets:tickets:read", "shipping:shipments:read"])
+  await mk("mail-reader-tainted", ["mail:conversations:read", "shipping"])
   await mk("bystander", [])
 
   threadId = await withPrivilegedDb(orgId, "parity-thread", async (tx) => {
@@ -297,7 +297,7 @@ beforeAll(async () => {
     resourceOwnerId: null,
     requestedBy: requester.id,
     notifyUserIds: [requester.id],
-    taintAudienceMustHold: ["boxtal:shipments:read"],
+    taintAudienceMustHold: ["shipping:shipments:read"],
   })
   await insertApproval({
     name: "mail-shared-tainted",
@@ -306,7 +306,7 @@ beforeAll(async () => {
     resourceOwnerId: null,
     requestedBy: requester.id,
     notifyUserIds: [requester.id],
-    taintAudienceMustHold: ["boxtal:shipments:read"],
+    taintAudienceMustHold: ["shipping:shipments:read"],
   })
   // 0381: staged after a read of a restricted record nobody is listed on (an unknown one).
   await insertApproval({

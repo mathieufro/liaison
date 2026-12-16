@@ -613,7 +613,7 @@ async function assertIndexWithinCaps(ctx: MemoryContext, content: string): Promi
  * deleted or rewritten. The index is injected into EVERY turn, so every reply
  * inherited the whole history of the tree: one `approvals_list` turn was
  * stored with seven scopes, `tickets:tickets:reply` and
- * `boxtal:shipments:read` among them, and hid from far more readers than its
+ * `shipping:shipments:read` among them, and hid from far more readers than its
  * data warranted (spec-security.md D3: the tag is what the turn READ).
  */
 async function writeIndex(

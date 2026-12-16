@@ -56,7 +56,7 @@ dhlTestInstallRoutes.post("/connect-for-test", zValidator("json", connectBodySch
   if (!installer) throw new HTTPException(400, { message: "the org has no user to connect as" })
   // Org-owned: a privileged handle, as the production org-connection path.
   const connection = await withPrivilegedDb(orgId, "dhl-test-connect", (tx) =>
-    createCredentialConnection(tx, orgId, installer, "boxtal", "dhl_express", {
+    createCredentialConnection(tx, orgId, installer, "shipping", "dhl_express", {
       identifier: DHL_TEST_CREDENTIALS.accountNumber,
       credentials: { ...DHL_TEST_CREDENTIALS },
       displayName: "DHL Express (test)",

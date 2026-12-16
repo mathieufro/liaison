@@ -23,7 +23,7 @@ import {
   DEMO_BOXTAL_SENTINEL_KEY,
 } from "./sentinel"
 
-const APP_NAME = "boxtal"
+const APP_NAME = "shipping"
 
 /** The five keys the Boxtal app reads (bundled-apps/shipping/src/lib/get-client.ts). */
 export function demoBoxtalCredentials(): Record<string, string> {

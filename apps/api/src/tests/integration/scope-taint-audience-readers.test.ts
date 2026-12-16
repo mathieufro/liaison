@@ -68,7 +68,7 @@ const DM = "00000000-0000-4000-8000-0000000e7b05"
 
 const REPO = join(import.meta.dir, "..", "..", "..", "..", "..")
 const BOXTAL_MANIFEST = JSON.parse(
-  readFileSync(join(REPO, "bundled-apps", "boxtal", "app.manifest.json"), "utf8"),
+  readFileSync(join(REPO, "bundled-apps", "shipping", "app.manifest.json"), "utf8"),
 ) as {
   name: string
   version: string
@@ -77,7 +77,7 @@ const BOXTAL_MANIFEST = JSON.parse(
   tools: Record<string, Record<string, unknown>>
 }
 const DRAFT_TOOL = "shipment_draft_set_package"
-const DRAFT_TABLE = "app_boxtal.app_config"
+const DRAFT_TABLE = "app_shipping.app_config"
 /** The same draft write declared `conditionalGate`: a tool whose handler parks some calls itself. */
 const SELF_GATING_TOOL = "shipment_draft_set_package_self_gating"
 /** What the stub draft handler returns, so a run is told apart from a refusal. */
@@ -216,7 +216,7 @@ describe("scope taint: one audience rule, judged by who can read what the write 
   it("the history stamp carries write scopes; every draft-table reader holds every read scope: the draft write runs", async () => {
     ran.length = 0
     const frame = turnFrame(REQUESTER_EFFECTIVE_SCOPE)
-    const r = await call(frame, `boxtal__${DRAFT_TOOL}`, {
+    const r = await call(frame, `shipping__${DRAFT_TOOL}`, {
       draft_id: "d1",
       override: { pack: "STUDIO-BOX" },
     })
@@ -235,10 +235,10 @@ describe("scope taint: one audience rule, judged by who can read what the write 
     )
     const taint = [...REQUESTER_TAINT_PROJECTION].sort()
     try {
-      // Nobody holds boxtal:approve, and nobody needs to: the call would have run inline on a
+      // Nobody holds shipping:approve, and nobody needs to: the call would have run inline on a
       // clean turn, so its approval is the disclosure alone, and the requester (who may make the
       // write and read what the turn read) decides it alone.
-      const parked = await call(turnFrame(REQUESTER_EFFECTIVE_SCOPE), `boxtal__${DRAFT_TOOL}`, {
+      const parked = await call(turnFrame(REQUESTER_EFFECTIVE_SCOPE), `shipping__${DRAFT_TOOL}`, {
         draft_id: "d1",
         override: { pack: "STUDIO-BOX" },
       })
@@ -258,7 +258,7 @@ describe("scope taint: one audience rule, judged by who can read what the write 
         resource_owner_id: string | null
       }>
       expect(row?.status).toBe("pending")
-      expect(row?.approve_scope).not.toBe("boxtal:approve")
+      expect(row?.approve_scope).not.toBe("shipping:approve")
       expect(row?.dimension_constraint).toBeNull()
       expect([...(row?.metadata.taintAudienceMustHold ?? [])].sort()).toEqual(taint)
       // The requester alone: no org-wide audience, not even the reader holding the whole taint.
@@ -324,7 +324,7 @@ describe("scope taint: one audience rule, judged by who can read what the write 
       expect(revokedApprove).toBeInstanceOf(ApprovalDecisionError)
       expect((revokedApprove as ApprovalDecisionError).status).toBe(403)
 
-      // Holding it again, she decides her own card, without boxtal:approve.
+      // Holding it again, she decides her own card, without shipping:approve.
       await decideApproval({
         orgId: ORG,
         requestId: parked.approvalRequestId as string,
@@ -349,11 +349,11 @@ describe("scope taint: one audience rule, judged by who can read what the write 
       REQUESTER_TAINT_PROJECTION.filter((s) => s !== "tickets:tickets:read"),
     )
     // Someone holding the whole taint AND the app's deciding scope decides it.
-    await grant(READER, ["boxtal:approve"])
+    await grant(READER, ["shipping:approve"])
     try {
       const parked = await call(
         turnFrame(REQUESTER_EFFECTIVE_SCOPE),
-        `boxtal__${SELF_GATING_TOOL}`,
+        `shipping__${SELF_GATING_TOOL}`,
         { draft_id: "d1", override: { pack: "STUDIO-BOX" } },
       )
       expect({ refused: refused(parked), parked }).toEqual({ refused: false, parked })
@@ -369,13 +369,13 @@ describe("scope taint: one audience rule, judged by who can read what the write 
       expect(row?.status).toBe("pending")
       // Its handler would run on any approval of the call: the taint narrows who among the
       // app's deciders decides, it never replaces them with a read scope.
-      expect(row?.approve_scope).toBe("boxtal:approve")
+      expect(row?.approve_scope).toBe("shipping:approve")
       expect([...(row?.metadata.taintAudienceMustHold ?? [])].sort()).toEqual(
         [...REQUESTER_TAINT_PROJECTION].sort(),
       )
       expect(row?.notify_user_ids).toContain(READER)
 
-      // The requester holds every taint scope but not boxtal:approve: she cannot decide it.
+      // The requester holds every taint scope but not shipping:approve: she cannot decide it.
       const ownDecision = await decideApproval({
         orgId: ORG,
         requestId: parked.approvalRequestId as string,
@@ -392,7 +392,7 @@ describe("scope taint: one audience rule, judged by who can read what the write 
     } finally {
       await revokeAll(LACKER)
       await sql`DELETE FROM kernel.user_scope_grants
-        WHERE org_id = ${ORG} AND user_id = ${READER} AND scope = 'boxtal:approve'`
+        WHERE org_id = ${ORG} AND user_id = ${READER} AND scope = 'shipping:approve'`
     }
   })
 

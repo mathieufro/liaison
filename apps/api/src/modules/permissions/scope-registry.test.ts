@@ -129,12 +129,12 @@ describe("scope registry: the shipped bundle decides", () => {
       tools: { probe: { requiredScopes: ["probeapp:thing:read"] } },
     })
     invalidateScopeUniverse()
-    const sourceOnly = [...sourceAppScopes("boxtal")]
+    const sourceOnly = [...sourceAppScopes("shipping")]
     expect(sourceOnly.length).toBeGreaterThan(0)
     expect(unknownScopes(sourceOnly)).toEqual([])
     // ... and the fallback is the ONLY reason it resolves: a name no manifest
     // anywhere declares is still refused under the same catalog.
-    expect(unknownScopes(["boxtal:nothing:atall"])).toEqual(["boxtal:nothing:atall"])
+    expect(unknownScopes(["shipping:nothing:atall"])).toEqual(["shipping:nothing:atall"])
   })
 
   it("still refuses a string no manifest anywhere declares", () => {

@@ -96,7 +96,7 @@ beforeAll(async () => {
       (org_id, owner_agent_id, name, description, body, required_scopes, auto_attach,
        created_by_actor_type)
     VALUES (${ORG}, ${ORACLE}, 'anchored-scoped', 'anchored scoped', 'ANCHORED_SCOPED_BODY',
-            '{pennylane:payouts:read}'::text[], '{"apps":["boxtal"]}'::jsonb, 'user')`
+            '{pennylane:payouts:read}'::text[], '{"apps":["shipping"]}'::jsonb, 'user')`
 
   await skill({
     owner: ORACLE,
@@ -127,7 +127,7 @@ beforeAll(async () => {
     owner: ORACLE,
     name: "boxtal-anchored",
     body: "ORACLE_BOXTAL_ANCHORED_BODY",
-    autoAttach: { apps: ["boxtal"] },
+    autoAttach: { apps: ["shipping"] },
   })
 })
 
@@ -197,10 +197,10 @@ describe("owner skills in the owner's context", () => {
     const surface = result.skillSurface
     expect(surface).toBeDefined()
     const anchored = surface!.anchorable.find((s) => s.name === "boxtal-anchored")
-    expect(anchored?.apps).toEqual(["boxtal"])
+    expect(anchored?.apps).toEqual(["shipping"])
     expect(anchored?.body).toContain("ORACLE_BOXTAL_ANCHORED_BODY")
     expect(surface!.inContext).toContain("warehouse-procedure")
-    expect(surface!.activeApps).not.toContain("boxtal")
+    expect(surface!.activeApps).not.toContain("shipping")
   })
 
   it("a personal skill on a shared agent reaches only its author (security PoC F2)", async () => {

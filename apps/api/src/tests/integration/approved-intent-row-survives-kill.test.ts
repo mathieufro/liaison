@@ -16,7 +16,7 @@
 // sandbox kills the handler, and then:
 //   - the label reservation Boxtal committed before the POST is still there
 //     (link_state create_in_flight), although the run rolled back;
-//   - boxtal:stuck_list, called like any tool, names it as a create orphan.
+//   - shipping:stuck_list, called like any tool, names it as a create orphan.
 //
 // Run it from apps/api:
 //   bun run scripts/test-run.ts integration --file src/tests/integration/approved-intent-row-survives-kill.test.ts
@@ -70,11 +70,11 @@ const THREAD = randomUUID()
 const ORDER_NAME = "#4120"
 
 const SCOPES = [
-  "boxtal:shipments:read",
-  "boxtal:shipments:write",
-  "boxtal:quotes:read",
-  "boxtal:catalog:read",
-  "boxtal:approve",
+  "shipping:shipments:read",
+  "shipping:shipments:write",
+  "shipping:quotes:read",
+  "shipping:catalog:read",
+  "shipping:approve",
   "invoicing:documents:read",
   "invoicing:documents:write",
   "invoicing:settings:read",
@@ -182,13 +182,13 @@ describe("an approved call's commit-now row survives the sandbox kill (real appr
     await initWorkerPool()
     await ensureAppsForOrg(ORG)
     await registerApps(
-      [bundledDescriptor("invoicing") as never, bundledDescriptor("boxtal") as never],
+      [bundledDescriptor("invoicing") as never, bundledDescriptor("shipping") as never],
       ORG,
     )
     await withSystemDb("intent-row-test-connection", (db) =>
       db.insert(connectedAccounts).values({
         orgId: ORG,
-        appName: "boxtal",
+        appName: "shipping",
         connectionName: "boxtal",
         ownerType: "org",
         ownerId: null,
@@ -259,12 +259,12 @@ describe("an approved call's commit-now row survives the sandbox kill (real appr
     documentId = draft?.id ?? draft?.document?.id ?? ""
     if (!documentId) throw new Error(`drafts_create gave no document: ${JSON.stringify(created)}`)
     await withSystemDb("intent-row-test-boxtal", async (db) => {
-      await insertAppRow(db, "boxtal", "app_config", {
+      await insertAppRow(db, "shipping", "app_config", {
         org_id: ORG,
         key: "sender_address",
         value: jsonCell(SENDER),
       })
-      await insertAppRow(db, "boxtal", "shipping_profile", {
+      await insertAppRow(db, "shipping", "shipping_profile", {
         org_id: ORG,
         product_source: "shopify",
         product_id: "V1",
@@ -274,7 +274,7 @@ describe("an approved call's commit-now row survives the sandbox kill (real appr
         solo_height: 10,
         content_category: "content:v1:10120",
       })
-      await insertAppRow(db, "boxtal", "prep_meta", {
+      await insertAppRow(db, "shipping", "prep_meta", {
         org_id: ORG,
         document_ref: documentId,
         order_name: ORDER_NAME,
@@ -297,7 +297,7 @@ describe("an approved call's commit-now row survives the sandbox kill (real appr
 
   it("approving a label buy killed after the paid POST leaves the reservation, and stuck_list names it", async () => {
     const staged = await executeTool({
-      toolName: "boxtal:create_shipment",
+      toolName: "shipping:create_shipment",
       orgId: ORG,
       actor,
       params: {
@@ -337,7 +337,7 @@ describe("an approved call's commit-now row survives the sandbox kill (real appr
         external_id: string | null
         boxtal_order_id: string | null
       }>
-    >`SELECT id, link_state, external_id, boxtal_order_id FROM app_boxtal.shipment
+    >`SELECT id, link_state, external_id, boxtal_order_id FROM app_shipping.shipment
       WHERE org_id = ${ORG} AND document_ref = ${documentId}`
     expect(rows).toHaveLength(1)
     expect(rows[0]).toMatchObject({
@@ -347,10 +347,10 @@ describe("an approved call's commit-now row survives the sandbox kill (real appr
     })
 
     // Twenty minutes on it is an orphan, and stuck_list, called like any tool, names it.
-    await sql`UPDATE app_boxtal.shipment SET created_at = now() - interval '20 minutes'
+    await sql`UPDATE app_shipping.shipment SET created_at = now() - interval '20 minutes'
       WHERE id = ${rows[0]!.id}`
     const stuck = await executeTool({
-      toolName: "boxtal:stuck_list",
+      toolName: "shipping:stuck_list",
       orgId: ORG,
       actor,
       params: {},

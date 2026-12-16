@@ -86,7 +86,7 @@ describe("demoSeedPlan", () => {
     expect(support.apps).not.toContain("shopify")
     expect(support.apps).not.toContain("projects")
     const commerce = demoSeedPlan(["commerce"], ON)
-    for (const app of ["shopify", "invoicing", "boxtal", "pennylane", "monitoring"]) {
+    for (const app of ["shopify", "invoicing", "shipping", "pennylane", "monitoring"]) {
       expect(commerce.apps).toContain(app)
     }
     expect(commerce.apps).not.toContain("tickets")
@@ -97,7 +97,7 @@ describe("demoSeedPlan", () => {
     expect([...plan.offApps].sort()).toEqual(
       DEMO_WORLD_APPS.products.filter((a) => !plan.apps.includes(a)).sort(),
     )
-    for (const app of ["shopify", "boxtal", "monitoring", "social", "pennylane"]) {
+    for (const app of ["shopify", "shipping", "monitoring", "social", "pennylane"]) {
       expect(plan.offApps).toContain(app)
     }
     // Sales quotes from invoicing (its routine's one request: record, quote, reply).
@@ -304,7 +304,7 @@ describe("demoSeedPlan per world", () => {
   it("a world installs only its own apps and turns Off every other demo app", () => {
     const saas = demoSeedPlan(undefined, ON, "saas")
     expect(saas.apps).toEqual(DEMO_WORLD_APPS.saas)
-    for (const app of ["shopify", "boxtal", "pennylane", "monitoring", "social", "api-connector"]) {
+    for (const app of ["shopify", "shipping", "pennylane", "monitoring", "social", "api-connector"]) {
       expect(saas.apps).not.toContain(app)
       expect(saas.offApps).toContain(app)
     }

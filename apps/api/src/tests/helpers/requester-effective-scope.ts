@@ -6,11 +6,11 @@
 
 /** A support requester's full effective scope, the shape the abnormal turn stamped. */
 export const REQUESTER_EFFECTIVE_SCOPE = [
-  "boxtal:catalog:read",
-  "boxtal:documents:read",
-  "boxtal:quotes:read",
-  "boxtal:shipments:read",
-  "boxtal:shipments:write",
+  "shipping:catalog:read",
+  "shipping:documents:read",
+  "shipping:quotes:read",
+  "shipping:shipments:read",
+  "shipping:shipments:write",
   "kernel:agent:memory:read",
   "kernel:agent:memory:write",
   "kernel:agent:web",
@@ -51,10 +51,10 @@ export const REQUESTER_EFFECTIVE_SCOPE = [
  * projection rather than repeating it.
  */
 export const REQUESTER_TAINT_PROJECTION = [
-  "boxtal:catalog:read",
-  "boxtal:documents:read",
-  "boxtal:quotes:read",
-  "boxtal:shipments:read",
+  "shipping:catalog:read",
+  "shipping:documents:read",
+  "shipping:quotes:read",
+  "shipping:shipments:read",
   "kernel:agent:memory:read",
   "kernel:agent:web",
   "kernel:agents:read",

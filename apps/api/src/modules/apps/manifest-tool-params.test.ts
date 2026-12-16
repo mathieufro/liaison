@@ -19,7 +19,7 @@ function manifestPaths(): string[] {
     const p = join(inTree, name.name, "app.manifest.json")
     if (existsSync(p)) out.push(p)
   }
-  // bundled apps (shopify/invoicing/boxtal/…) — manifest at root or under src/
+  // bundled apps (shopify/invoicing/shipping/…) — manifest at root or under src/
   const bundled = join(import.meta.dir, "../../../../../bundled-apps")
   if (existsSync(bundled)) {
     for (const name of readdirSync(bundled, { withFileTypes: true })) {

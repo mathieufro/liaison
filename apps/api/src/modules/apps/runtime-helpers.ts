@@ -59,39 +59,39 @@ appScopeAliasProviders.set("shopify", (scopes: string[]): string[] => {
 
 // Built-in boxtal scope alias — same shape as shopify above. Every boxtal tool resolves the app's
 // connection via the `install_metadata` / internal infra rows (`rlsScope: "internal"` → the RLS read
-// policy gates on `boxtal:internal` / `:internal:read` / `boxtal:*`). A user holding only granular
-// boxtal scopes (e.g. `boxtal:shipments:write`) could not read that infra row, so every boxtal tool
+// policy gates on `shipping:internal` / `:internal:read` / `shipping:*`). A user holding only granular
+// shipping scopes (e.g. `shipping:shipments:write`) could not read that infra row, so every shipping tool
 // failed closed. Aliasing READ is safe (app infrastructure); writes stay gated.
-appScopeAliasProviders.set("boxtal", (scopes: string[]): string[] => {
+appScopeAliasProviders.set("shipping", (scopes: string[]): string[] => {
   const out = [...scopes]
-  const hasAnyBoxtal = out.some((s) => s === "*" || s === "boxtal" || s.startsWith("boxtal:"))
-  if (hasAnyBoxtal && !hasScope("boxtal:internal:read", out)) {
-    out.push("boxtal:internal:read")
+  const hasAnyBoxtal = out.some((s) => s === "*" || s === "shipping" || s.startsWith("shipping:"))
+  if (hasAnyBoxtal && !hasScope("shipping:internal:read", out)) {
+    out.push("shipping:internal:read")
   }
   // Alias the CATALOG READ to any boxtal-scoped actor, same rationale as internal:read above. The
   // shipping catalog (`shipping_profile` / `pack` / `pack_component`, `rlsScope: "catalog"`) is shipping
   // INFRA the resolver consults on EVERY draft/quote/to_prepare/create_shipment: shipment_draft_create,
   // quote, and to_prepare_list all `findMany("shipping_profile")` to pack each line into a parcel. An
-  // actor holding only `boxtal:shipments:read`/`:write` (e.g. ops_lead Nadia, who AUTHORS+OWNS the
+  // actor holding only `shipping:shipments:read`/`:write` (e.g. ops_lead Nadia, who AUTHORS+OWNS the
   // fulfillment-prep routines — a routine runs as its owner, so the tick reads the catalog under her
   // scopes) could NOT read those rows, so the resolver saw ZERO profiles and reported EVERY shippable
   // line as `no_profile` ("Unresolved pack") — a degenerate prepare queue (the end-of-day-handoff
   // runtime gate's intermittent FAIL). Reading the pack-template catalog is required to ship at all;
   // aliasing READ is safe (it's reference data, like internal infra), while catalog WRITE
-  // (`settings_*`/profile edits) stays gated on `boxtal:catalog:write`.
-  if (hasAnyBoxtal && !hasScope("boxtal:catalog:read", out)) {
-    out.push("boxtal:catalog:read")
+  // (`settings_*`/profile edits) stays gated on `shipping:catalog:write`.
+  if (hasAnyBoxtal && !hasScope("shipping:catalog:read", out)) {
+    out.push("shipping:catalog:read")
   }
-  // boxtal:catalog:write OR boxtal:shipments:write grants boxtal:internal:write. Unlike shopify/pennylane
+  // shipping:catalog:write OR shipping:shipments:write grants shipping:internal:write. Unlike shopify/pennylane
   // (whose `internal` tables are connection INFRA — install_metadata/credentials, host-managed, never
   // agent-writable), boxtal's only agent-writable `internal` entity is `app_config` (rlsScope:internal),
   // which stores USER CONFIG: the ship-from `sender_address` (set via `settings_sender_address_set`, scope
-  // boxtal:catalog:write) and the `draft_override:*` rows. Without this, those INSERT/UPDATEs on app_config
+  // shipping:catalog:write) and the `draft_override:*` rows. Without this, those INSERT/UPDATEs on app_config
   // fail closed — "new row violates row-level security policy for app_config (42501)".
   //
   // The `draft_override:*` rows are SHIPMENT-DRAFT state: `shipment_draft_set_package` (ad-hoc carton /
   // parcel dims) and `shipment_draft_set_customs` (per-line HS-code edits) persist deltas that the GATED
-  // create_shipment re-merges onto the re-derived draft. That flow is authorized by boxtal:shipments:write
+  // create_shipment re-merges onto the re-derived draft. That flow is authorized by shipping:shipments:write
   // (the scope that gates create_shipment), so an actor holding shipments:write but NOT catalog:write — e.g.
   // a SUPPORT agent staging a warranty RETURN label (mason-reed-rma-firmware-warranty-flow) — must also get
   // internal:write, else set_package 42501s and the draft can never resolve (the missing_weight block can
@@ -101,10 +101,10 @@ appScopeAliasProviders.set("boxtal", (scopes: string[]): string[] => {
   // webhook_delivery/subscription, so this only authorizes the user-config + draft-override writes the
   // settings/draft tools legitimately make.
   if (
-    (hasScope("boxtal:catalog:write", out) || hasScope("boxtal:shipments:write", out)) &&
-    !hasScope("boxtal:internal:write", out)
+    (hasScope("shipping:catalog:write", out) || hasScope("shipping:shipments:write", out)) &&
+    !hasScope("shipping:internal:write", out)
   ) {
-    out.push("boxtal:internal:write")
+    out.push("shipping:internal:write")
   }
   return out
 })

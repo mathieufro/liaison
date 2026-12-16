@@ -86,7 +86,7 @@ describe("secret fields are refused with a message naming request_secret", () =>
       {
         section: "apps",
         data: [
-          { name: "boxtal", enable: true, connection: { name: "api", credentials: { k: "v" } } },
+          { name: "shipping", enable: true, connection: { name: "api", credentials: { k: "v" } } },
         ],
         path: "apps[0].connection.credentials",
       },
@@ -323,8 +323,8 @@ describe("required scopes per section and entry", () => {
     { section: "apps", data: [{ name: "projects", enable: true }], scopes: ["kernel:apps:admin"] },
     {
       section: "apps",
-      data: [{ name: "boxtal", enable: true, connection: { name: "api" } }],
-      scopes: ["kernel:apps:admin", "boxtal:accounts:admin"],
+      data: [{ name: "shipping", enable: true, connection: { name: "api" } }],
+      scopes: ["kernel:apps:admin", "shipping:accounts:admin"],
     },
     {
       section: "apps",

@@ -7,7 +7,7 @@ import { ensureBundledAppBuilt } from "~/tests/helpers/bundled-app-build"
 
 /** The demo's catalog apps: the ones `bundled-apps/` ships as `.liaisonapp` bundles. */
 export const DEMO_CATALOG_APPS = DEMO_APPS.filter((name) =>
-  ["invoicing", "social", "pennylane", "boxtal", "shopify", "monitoring"].includes(name),
+  ["invoicing", "social", "pennylane", "shipping", "shopify", "monitoring"].includes(name),
 )
 
 /**

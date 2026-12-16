@@ -277,7 +277,7 @@ describe("POST /api/apps/run-tool", () => {
   // — K1b: `kernel:slots.list` host-route shim (Phase 18) —
 
   it("POST /api/apps/<app>/tools/kernel:slots.list returns live tab panels from listSlotPanels", async () => {
-    slotRegistry.set([ORG, "boxtal", "invoicing"], {
+    slotRegistry.set([ORG, "shipping", "invoicing"], {
       document_detail: {
         tabs: [{ id: "shipment", label: "Shipment", component: "BoxtalShipmentTab", order: 25 }],
       },
@@ -295,10 +295,10 @@ describe("POST /api/apps/run-tool", () => {
       expect(body.data.panels[0]).toMatchObject({
         id: "shipment",
         component: "BoxtalShipmentTab",
-        app: "boxtal",
+        app: "shipping",
       })
     } finally {
-      slotRegistry.deleteByPrefix([ORG, "boxtal"])
+      slotRegistry.deleteByPrefix([ORG, "shipping"])
     }
   })
 

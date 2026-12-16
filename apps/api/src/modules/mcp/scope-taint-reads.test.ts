@@ -92,7 +92,7 @@ const BOXTAL_MANIFEST = JSON.parse(
       "..",
       "..",
       "bundled-apps",
-      "boxtal",
+      "shipping",
       "app.manifest.json",
     ),
     "utf8",

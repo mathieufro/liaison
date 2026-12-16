@@ -35,12 +35,12 @@ interface Allowed {
 
 const ALLOWED: readonly Allowed[] = [
   {
-    app: "boxtal",
+    app: "shipping",
     text: "a >10% drift rejects the buy",
     reason: "product guard enforced in code: the label buy re-checks the quoted price at execution",
   },
   {
-    app: "boxtal",
+    app: "shipping",
     text: "threshold (e.g. >7 days)",
     reason: "an example of the N the user states ('flag any RMA over N days old'), not a default",
   },

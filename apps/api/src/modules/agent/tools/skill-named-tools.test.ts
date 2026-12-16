@@ -3,7 +3,7 @@
 // A skill_read of a large app's skill unlocks the tools the skill names, not
 // the whole app (skills-routines-tools.ts). That only works if the matcher
 // reads the names the way the shipped skills write them: the SDK name
-// (`boxtal__shipments_create`), the bare name (`campaigns_list`, `addNote`),
+// (`shipping__shipments_create`), the bare name (`campaigns_list`, `addNote`),
 // in backticks or not. Checked here against every skill the repo ships, read
 // from the manifests themselves.
 import { describe, expect, it } from "bun:test"
@@ -83,14 +83,14 @@ const appOf = (name: string) => {
 describe("the tools a shipped skill names", () => {
   it("covers the large apps", () => {
     expect(large.map((a) => a.app).sort()).toEqual(
-      expect.arrayContaining(["ads", "boxtal", "invoicing", "pennylane", "shopify", "tickets"]),
+      expect.arrayContaining(["ads", "shipping", "invoicing", "pennylane", "shopify", "tickets"]),
     )
   })
 
   it("each large app's main skill loads the tools it names, in the form it names them", () => {
     // SDK names.
     expect(named(appOf("tickets"), "draft-ticket-reply").length).toBeGreaterThanOrEqual(3)
-    expect(named(appOf("boxtal"), "warranty-return-label").length).toBeGreaterThanOrEqual(9)
+    expect(named(appOf("shipping"), "warranty-return-label").length).toBeGreaterThanOrEqual(9)
     // Bare names, in backticks.
     expect(named(appOf("ads"), "ads-playbook")).toEqual(
       expect.arrayContaining([

@@ -49,7 +49,7 @@ const CATALOG_DEMO_APPS = [
   "invoicing",
   "social",
   "pennylane",
-  "boxtal",
+  "shipping",
   "shopify",
   "monitoring",
   // The lively tier's add-on layer (`seed/tiers/lively/addons.ts`).

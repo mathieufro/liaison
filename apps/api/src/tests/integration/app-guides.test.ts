@@ -37,7 +37,7 @@ let orgId: string
 let userId: string
 
 const guideNames: Array<[string, string]> = [
-  ["boxtal", "boxtal-overview"],
+  ["shipping", "boxtal-overview"],
   ["shopify", "shopify-overview"],
   ["invoicing", "invoicing-overview"],
   ["mail", "mail-overview"],
@@ -65,7 +65,7 @@ describe("app guides (A11)", () => {
     // Register the three bundled apps from source so their guides are seeded.
     await registerApps(
       [
-        bundledDescriptor("boxtal"),
+        bundledDescriptor("shipping"),
         bundledDescriptor("shopify"),
         bundledDescriptor("invoicing"),
       ] as never,

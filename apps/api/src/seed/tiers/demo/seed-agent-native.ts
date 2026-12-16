@@ -29,7 +29,7 @@
 //     return it") lands on the playbook. French forms are included because the
 //     company is French and the matcher is accent folded and stem tolerant.
 //   * `auto_attach.apps` — the app anchors. When the thread is already working
-//     in `boxtal` or `invoicing`, the anchored playbook surfaces on app
+//     in `shipping` or `invoicing`, the anchored playbook surfaces on app
 //     evidence alone, with no vocabulary match needed at all.
 //   * `domain` — the routing slug a scoped skill approval is decided against.
 // `description` is capped at 100 characters by a check constraint and is ALSO
@@ -271,7 +271,7 @@ export const SKILL_SPECS: SkillSpec[] = [
     description: "Deciding return, repair or replacement, and raising the RMA and the label.",
     domain: "support",
     ownerHandle: "@support",
-    requiredScopes: ["shopify:returns:write", "boxtal:shipments:write", "tickets:tickets:write"],
+    requiredScopes: ["shopify:returns:write", "shipping:shipments:write", "tickets:tickets:write"],
     keywords: [
       "return",
       "returns",
@@ -287,7 +287,7 @@ export const SKILL_SPECS: SkillSpec[] = [
       "panne",
       "remboursement",
     ],
-    apps: ["tickets", "shopify", "boxtal", "knowledge"],
+    apps: ["tickets", "shopify", "shipping", "knowledge"],
     body:
       "# Returns, warranty and replacements\n\n" +
       "Read the Warranty policy and the Return procedure in the knowledge base before you decide " +
@@ -431,8 +431,8 @@ export const SKILL_SPECS: SkillSpec[] = [
     domain: "shipping",
     ownerHandle: "@operations",
     requiredScopes: [
-      "boxtal:shipments:read",
-      "boxtal:shipments:write",
+      "shipping:shipments:read",
+      "shipping:shipments:write",
       "shopify:fulfillments:read",
     ],
     keywords: [
@@ -452,7 +452,7 @@ export const SKILL_SPECS: SkillSpec[] = [
       "retard",
       "bloque",
     ],
-    apps: ["boxtal", "shopify", "tickets"],
+    apps: ["shipping", "shopify", "tickets"],
     body:
       "# A shipment that is not moving\n\n" +
       "The Shipping timelines article carries what we promise. This is what the operations desk " +
@@ -791,7 +791,7 @@ const ROUTINE_SPECS: RoutineSpec[] = [
       "invoicing:contacts:read",
       "shopify:orders:read",
       "shopify:fulfillments:read",
-      "boxtal:shipments:read",
+      "shipping:shipments:read",
       "projects:tasks:read",
       "projects:projects:read",
       "kernel:contacts:read",
@@ -849,9 +849,9 @@ const ROUTINE_SPECS: RoutineSpec[] = [
     ownerKey: "tobias",
     ownerHandle: "@operations",
     scopes: [
-      "boxtal:shipments:read",
-      "boxtal:documents:read",
-      "boxtal:quotes:read",
+      "shipping:shipments:read",
+      "shipping:documents:read",
+      "shipping:quotes:read",
       "shopify:orders:read",
       "shopify:fulfillments:read",
       "shopify:inventory:read",
@@ -937,8 +937,8 @@ const SUB_AGENT_SPECS: SubAgentSpec[] = [
       "You never buy a label, never refund and never message a customer. Quote the tracking, do " +
       "not paraphrase it, and say plainly when the carrier has told us nothing.",
     scopeCeiling: [
-      "boxtal:shipments:read",
-      "boxtal:documents:read",
+      "shipping:shipments:read",
+      "shipping:documents:read",
       "shopify:orders:read",
       "shopify:fulfillments:read",
     ],

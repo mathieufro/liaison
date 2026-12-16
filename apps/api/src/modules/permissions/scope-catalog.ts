@@ -358,7 +358,7 @@ export function getScopeCatalog(orgId: string): ScopeCatalogEntry[] {
   // decide/edit/list paths all derive it as `${appName}:approve` (with the
   // tool's optional `approveScope` overriding it). Nothing else contributes
   // those strings, so without this pass the catalog silently omitted
-  // shopify:approve, boxtal:approve, invoicing:approve, projects:approve,
+  // shopify:approve, shipping:approve, invoicing:approve, projects:approve,
   // mail:approve, pennylane:approve, social:approve — real, grantable scopes
   // held by real roles. An admin (or an agent) reading list_scopes as "the
   // AUTHORITATIVE universe of permissions" therefore concluded the scope did

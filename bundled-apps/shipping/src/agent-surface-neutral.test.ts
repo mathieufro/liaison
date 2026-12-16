@@ -4,7 +4,7 @@
 // tool descriptions name Boxtal only where the behaviour is Boxtal's own, each listed here with its
 // reason; the tools that buy or pick an offer, and the import, take the seller (`backend`); the
 // guide tells the agent how two sellers' offers read; Boxtal's content categories refuse plainly
-// on an org without Boxtal. Identifiers (`boxtal:` scopes, `boxtal_order_id`) are not names.
+// on an org without Boxtal. Identifiers (`shipping:` scopes, `boxtal_order_id`) are not names.
 import { describe, expect, it } from "bun:test"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"

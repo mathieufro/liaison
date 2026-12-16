@@ -399,7 +399,7 @@ export function grantableScopes(
  * create_routine card; or the owner picks them in the routine editor), capped at the scopes the
  * creator holds. Nothing is inferred from the prompt's words any more: the keyword hints (BL-209),
  * the hand-off detection and the inferred_scopes bookkeeping (P6-fix9) are gone, because a word like "returns" handed a routine
- * boxtal:shipments:read nobody asked for. The column `routines.inferred_scopes` stays in the database
+ * shipping:shipments:read nobody asked for. The column `routines.inferred_scopes` stays in the database
  * (migrations only go forward) and is neither read nor written. A routine's own output post needs no
  * scope at all: the runtime delivers it into the routine's thread.
  */
@@ -914,7 +914,7 @@ const PAID_UNFULFILLED_PROMPT =
 const PAID_FACET = /\bpaid\b/i
 const UNFULFILLED_FACET = /\bunfulfilled\b/i
 // WRONG READ SOURCE (the runtime-tick failure mode): a flash-lite routine sometimes sources its order set
-// from boxtal:to_prepare_list / `prep_status:'ready_to_prepare'` (the Boxtal PREP QUEUE) instead of
+// from shipping:to_prepare_list / `prep_status:'ready_to_prepare'` (the Boxtal PREP QUEUE) instead of
 // orders_search (the Shopify paid+unfulfilled set). The prep queue lists drafts ALREADY opened — it is NOT
 // the set of paid+unfulfilled ORDERS the routine must prepare, so the tick reads the wrong/empty set and
 // produces nothing. The deliverable MUST be sourced from orders_search. We detect this shape so the steer
@@ -955,7 +955,7 @@ export function routineShipmentPrepCoverageSteer(prompt: string | null | undefin
   const hasPagingSpine = HAS_TOTALCOUNT_ANCHOR.test(p) && HAS_PAGING_MECHANISM.test(p)
   if (readsFromOrdersSearch && hasPagingSpine && !sourcesFromPrepQueue) return null
   const wrongSourceNote = sourcesFromPrepQueue
-    ? "⛔ WRONG READ SOURCE — your prompt sources the order set from boxtal__to_prepare_list / " +
+    ? "⛔ WRONG READ SOURCE — your prompt sources the order set from shipping__to_prepare_list / " +
       "prep_status:'ready_to_prepare' (the Boxtal PREP QUEUE). That is NOT the set of paid+unfulfilled " +
       "ORDERS to prepare — the prep queue only lists drafts ALREADY opened, so at tick time it reads the " +
       "wrong/empty set and prepares nothing. The order set MUST come from Shopify orders_search " +
@@ -972,10 +972,10 @@ export function routineShipmentPrepCoverageSteer(prompt: string | null | undefin
     "each run: call orders_search for financial_status:paid fulfillment_status:unfulfilled <destination " +
     "filter, e.g. EU, if the user scoped it>, READ totalCount, and PAGE the cursor (nextCursor) to " +
     "EXHAUSTION so you load the WHOLE ready set — do NOT stop at the first page, and do NOT read from " +
-    "boxtal__to_prepare_list. Then, for EACH order, DO THESE CALLS NOW (a direct serial loop, NOT " +
+    "shipping__to_prepare_list. Then, for EACH order, DO THESE CALLS NOW (a direct serial loop, NOT " +
     "kernel__spawn_agent): find its issued invoice by the customer name (invoicing documents_search by the " +
-    "customer name — NOT the order number), boxtal__shipment_draft_create from that invoice id (ungated), " +
-    "set package + customs, then boxtal__create_shipment with the draft id (GATED) so each order leaves " +
+    "customer name — NOT the order number), shipping__shipment_draft_create from that invoice id (ungated), " +
+    "set package + customs, then shipping__create_shipment with the draft id (GATED) so each order leaves " +
     "ONE pending label approval. Then post a summary: prepared N of totalCount ready orders, each a real " +
     "pending approval.' ⛔ DO NOT author a 'fan out via kernel__spawn_agent' loop — an unattended tick told to fan " +
     "out ANNOUNCES the plan ('I am proceeding to fan out these N shipments') and STOPS, staging ZERO " +
@@ -1019,7 +1019,7 @@ const RECENCY_WINDOW_PROMPT =
  * The UPSTREAM machine-enforced coverage gate for a prepare-shipments SWEEP routine. Returns a typed
  * CreateRoutineError (rejecting the create before anything persists) when the prompt is the
  * prepare-shipments SWEEP shape AND is self-contradictory: it bakes a RECENCY WINDOW or LACKS the
- * totalCount+cursor paging spine (or sources from boxtal:to_prepare_list instead of orders_search). The
+ * totalCount+cursor paging spine (or sources from shipping:to_prepare_list instead of orders_search). The
  * error names the EXACT fix so the flash-lite agent re-authors a correct prompt the same turn. `null`
  * when the prompt is not a prepare-shipments sweep, or already correct, or a legitimately-bounded recent
  * slice (so it never false-rejects a non-sweep recent routine).
@@ -1044,7 +1044,7 @@ export function validatePrepareShipmentsCoverage(
       "for a 'prepare the whole ready set' sweep — any paid+unfulfilled order older than that window is " +
       "permanently skipped, so the set never drives toward zero. DROP the recency window."
     : "Your prompt asks to prepare the WHOLE ready set but does NOT PAGE it: it lacks the orders_search " +
-      "totalCount + cursor-to-exhaustion loop (or it sources the order set from boxtal__to_prepare_list, " +
+      "totalCount + cursor-to-exhaustion loop (or it sources the order set from shipping__to_prepare_list, " +
       "the prep queue, instead of orders_search). Either way the tick covers only the first page / wrong " +
       "set and silently caps."
   return {
@@ -1056,15 +1056,15 @@ export function validatePrepareShipmentsCoverage(
         `do NOT search unfulfilled alone and filter paid in-context, or totalCount becomes the ` +
         `all-unfulfilled count and the coverage report is wrong; EU is the one in-context filter), ` +
         `READS totalCount (the paid+unfulfilled count = the honest denominator), and PAGES the cursor ` +
-        `(nextCursor) to EXHAUSTION (NO recency window, and do NOT read from boxtal__to_prepare_list); ` +
+        `(nextCursor) to EXHAUSTION (NO recency window, and do NOT read from shipping__to_prepare_list); ` +
         `keeps ONLY the orders whose SERVER-COMPUTED hit field euDestination===true (do NOT judge EU ` +
         `membership from your own geography — a tick mis-classifies members like Germany/DE; euDestination ` +
         `is the fact), and prepares EVERY one of them (not just the first country's); ` +
         `(2) for EACH EU order, in a DIRECT serial loop the tick PERFORMS ` +
         `(NOT a kernel__spawn_agent fan-out — that makes the unattended tick announce a plan and stop), resolves ` +
         `the issued invoice by the CUSTOMER NAME (invoicing__documents_search by name, not the order ` +
-        `number), boxtal__shipment_draft_create from that invoice id, sets package + customs, then ` +
-        `boxtal__create_shipment with the draft id (GATED) so each order leaves ONE pending label ` +
+        `number), shipping__shipment_draft_create from that invoice id, sets package + customs, then ` +
+        `shipping__create_shipment with the draft id (GATED) so each order leaves ONE pending label ` +
         `approval; (3) posts an HONEST summary that GROUNDS every number in what THIS run actually did — ` +
         `the count it STAGED (create_shipment calls made) and the EU orders it FOUND in the read — e.g. ` +
         `'prepared all 6 ready EU orders (paid+unfulfilled); the non-EU order was skipped'. ⛔ NEVER write ` +
@@ -1330,8 +1330,8 @@ const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
 /**
  * True when a skill body names the tool, whole word, in one of the forms the
- * shipped skills use: the SDK name (`boxtal__shipments_create`), the app
- * qualified name (`boxtal:shipments_create`, `boxtal.shipments_create`), or
+ * shipped skills use: the SDK name (`shipping__shipments_create`), the app
+ * qualified name (`shipping:shipments_create`, `shipping.shipments_create`), or
  * the bare tool name. A bare name counts when it cannot be an ordinary word:
  * it carries a separator or a camel hump (`create_and_issue`, `addNote`), or
  * it stands in backticks (`` `reply` ``).
@@ -3128,7 +3128,7 @@ export function validateRoutineEvent(
           `DOWNSTREAM action with NO built-in auto-flow — e.g. 'when an INVOICE is marked PAID, prepare ` +
           `the matching Boxtal SHIPMENT draft + label for Marco' — there is no app flow to configure, so ` +
           `author a kind:'recurring' POLLING CRON whose prompt scans the paid / to_prepare_list invoices ` +
-          `each tick and prepares the shipment, CHAINING through to the GATED boxtal__create_shipment ` +
+          `each tick and prepares the shipment, CHAINING through to the GATED shipping__create_shipment ` +
           `(one per-fire approval for Marco). Disclose it polls (detection = cron interval, not the ` +
           `instant of payment) and that each create_shipment stays a per-fire gate. Do NOT mis-route ` +
           `case B to the order-paid auto-flow (that only ISSUES invoices, it does not prepare shipments).`,

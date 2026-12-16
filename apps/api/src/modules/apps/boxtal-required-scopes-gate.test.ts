@@ -22,7 +22,7 @@ const MANIFEST_PATH = join(
   "..",
   "..",
   "bundled-apps",
-  "boxtal",
+  "shipping",
   "app.manifest.json",
 )
 
@@ -43,8 +43,8 @@ const catalog = (scopes: string[]) =>
 describe("boxtal create_shipment: requiredScopes gate the agent catalog", () => {
   beforeAll(() => {
     // The same fields registerSingleApp projects from a manifest tool.
-    toolRegistry.set([ORG, "boxtal", "create_shipment"], {
-      appName: "boxtal",
+    toolRegistry.set([ORG, "shipping", "create_shipment"], {
+      appName: "shipping",
       name: "create_shipment",
       description: tool.description,
       requiredScopes: tool.requiredScopes,
@@ -63,13 +63,13 @@ describe("boxtal create_shipment: requiredScopes gate the agent catalog", () => 
   })
 
   it("excludes create_shipment for an actor holding only one of its two scopes", () => {
-    expect(catalog(["boxtal:shipments:write"])).not.toContain("boxtal__create_shipment")
-    expect(catalog(["boxtal:quotes:read"])).not.toContain("boxtal__create_shipment")
+    expect(catalog(["shipping:shipments:write"])).not.toContain("shipping__create_shipment")
+    expect(catalog(["shipping:quotes:read"])).not.toContain("shipping__create_shipment")
   })
 
   it("includes create_shipment for an actor holding both scopes", () => {
-    expect(catalog(["boxtal:shipments:write", "boxtal:quotes:read"])).toContain(
-      "boxtal__create_shipment",
+    expect(catalog(["shipping:shipments:write", "shipping:quotes:read"])).toContain(
+      "shipping__create_shipment",
     )
   })
 })

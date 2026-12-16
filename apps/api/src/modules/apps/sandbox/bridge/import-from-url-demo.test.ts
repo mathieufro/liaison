@@ -29,22 +29,22 @@ const PARENT = {
   tableName: "organizations",
   schemaRef: "kernel",
   joinOn: "id",
-  readScope: "boxtal:read",
-  writeScope: "boxtal:write",
+  readScope: "shipping:read",
+  writeScope: "shipping:write",
 }
 
 function files(orgId: string, txDb: unknown) {
   return createFilesMethods({
     orgId,
     userId: "system",
-    appName: "boxtal",
+    appName: "shipping",
     egress: async () => ({
       allowedDomains: [HOST, PAYMENTS_HOST],
-      manifest: { name: "boxtal", network: { allowPrivateHostsInTest: false } },
+      manifest: { name: "shipping", network: { allowPrivateHostsInTest: false } },
     }),
-    manifest: { name: "boxtal", network: { allowPrivateHostsInTest: false } },
+    manifest: { name: "shipping", network: { allowPrivateHostsInTest: false } },
     bridgeOptions: {},
-    schemaName: "app_boxtal",
+    schemaName: "app_shipping",
     txDb,
     assertMailboxNotResetMidRun: async () => {},
   } as unknown as BridgeContext) as Record<string, (json: string) => Promise<string>>
@@ -59,7 +59,7 @@ const importLabel = (orgId: string, url = LABEL) =>
     (tx) =>
       files(orgId, tx).files_importFromUrl!(
         JSON.stringify({
-          targetApp: "boxtal",
+          targetApp: "shipping",
           targetEntityType: "shipment",
           targetEntityId: orgId,
           url,
@@ -85,7 +85,7 @@ beforeAll(async () => {
   for (const id of [DEMO_ORG, NORMAL_ORG]) {
     await sql`INSERT INTO kernel.organizations (id, name, slug)
       VALUES (${id}, 'Import Demo Org', ${`idemo-${id.slice(0, 8)}`})`
-    manifestFileParentRegistry.set([id, "boxtal", "shipment"], PARENT)
+    manifestFileParentRegistry.set([id, "shipping", "shipment"], PARENT)
   }
   await markDemoOrgForTest(DEMO_ORG, visitorMarker(24))
   invalidateDemoMarker()
@@ -111,7 +111,7 @@ describe("files_importFromUrl on the demo instance", () => {
     expect(out.sizeBytes).toBeGreaterThan(0)
     const [row] = await sql<Array<{ app: string; mime_type: string }>>`SELECT app, mime_type
       FROM kernel.files WHERE id = ${out.id}`
-    expect(row).toMatchObject({ app: "boxtal", mime_type: "application/pdf" })
+    expect(row).toMatchObject({ app: "shipping", mime_type: "application/pdf" })
   })
 
   it("downloads as before for a normal org, and for any org out of demo mode", async () => {

@@ -199,7 +199,7 @@ describe("the demo's DHL Express connection", () => {
         .where(
           and(
             eq(connectedAccounts.orgId, orgId),
-            eq(connectedAccounts.appName, "boxtal"),
+            eq(connectedAccounts.appName, "shipping"),
             eq(connectedAccounts.connectionName, "dhl_express"),
           ),
         ),
@@ -233,7 +233,7 @@ describe("the demo's DHL Express connection", () => {
     await installDemoDhlConnection({ orgId, createdByUserId: adminId })
     const rows = await withPrivilegedDb(orgId, "test-read-dhl-checked", (tx) =>
       tx.execute(
-        sql`SELECT value FROM ${sql.identifier(schemaRef("app_boxtal"))}.app_config
+        sql`SELECT value FROM ${sql.identifier(schemaRef("app_shipping"))}.app_config
             WHERE org_id = ${orgId} AND key = ${DHL_CHECKED_AT_KEY}`,
       ),
     )

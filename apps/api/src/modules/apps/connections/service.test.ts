@@ -384,7 +384,7 @@ describe("createCredentialConnection — kernelPublicBaseUrl (K3) + webhook-secr
   // 2026-08-02).
   it("REPLACES an existing connection's credentials instead of inserting a duplicate", async () => {
     const { tx, inserts, updates } = makeTx({ existingAccount: "acc-existing" })
-    await createCredentialConnection(tx, "org-1", "user-1", "boxtal", "boxtal", baseInput)
+    await createCredentialConnection(tx, "org-1", "user-1", "shipping", "boxtal", baseInput)
     expect(inserts.length).toBe(0)
     const credUpdate = updates.find((u) => "credentialsEncrypted" in (u ?? {}))
     expect(credUpdate).toBeDefined()
@@ -396,21 +396,21 @@ describe("createCredentialConnection — kernelPublicBaseUrl (K3) + webhook-secr
 
   it("still inserts when the connection does not exist yet", async () => {
     const { tx, inserts } = makeTx()
-    await createCredentialConnection(tx, "org-1", "user-1", "boxtal", "boxtal", baseInput)
+    await createCredentialConnection(tx, "org-1", "user-1", "shipping", "boxtal", baseInput)
     expect(inserts.length).toBe(1)
     expect(inserts[0].status).toBe("active")
   })
 
   it("emits kernelPublicBaseUrl on the connected_account:create event", async () => {
     const { tx, events } = makeTx()
-    await createCredentialConnection(tx, "org-1", "user-1", "boxtal", "boxtal", baseInput)
+    await createCredentialConnection(tx, "org-1", "user-1", "shipping", "boxtal", baseInput)
     const ev = events.find((e) => e.entity === "connected_account" && e.action === "create")
     expect(ev).toBeDefined()
     expect("kernelPublicBaseUrl" in ev.data).toBe(true)
   })
 
   it("mints a webhook secret into apps.config when webhookSecretConfigKey is declared", async () => {
-    connectionConfigRegistry.set(["org-1", "boxtal", "boxtal"], {
+    connectionConfigRegistry.set(["org-1", "shipping", "boxtal"], {
       type: "credentials",
       allowedDomains: ["api.boxtal.build"],
       webhookSecretConfigKey: "boxtalWebhookSecret",
@@ -423,7 +423,7 @@ describe("createCredentialConnection — kernelPublicBaseUrl (K3) + webhook-secr
       ],
     })
     const { tx, overlays } = makeTx({ existingConfig: {} })
-    await createCredentialConnection(tx, "org-1", "user-1", "boxtal", "boxtal", baseInput)
+    await createCredentialConnection(tx, "org-1", "user-1", "shipping", "boxtal", baseInput)
     // one config overlay write occurred (the mint)
     expect(overlays.length).toBe(1)
     expect(overlays[0]).toContain("config")
@@ -431,14 +431,14 @@ describe("createCredentialConnection — kernelPublicBaseUrl (K3) + webhook-secr
 
   it("stores the minted webhook secret ENCRYPTED (ciphertext, not plaintext) and it round-trips", async () => {
     process.env.ENCRYPTION_KEY = ENCRYPTION_KEY
-    connectionConfigRegistry.set(["org-1", "boxtal", "boxtal"], {
+    connectionConfigRegistry.set(["org-1", "shipping", "boxtal"], {
       type: "credentials",
       allowedDomains: ["api.boxtal.build"],
       webhookSecretConfigKey: "boxtalWebhookSecret",
       credentialFields: [{ name: "v1Key", label: "v1", type: "text" }],
     })
     const { tx, overlayJson } = makeTx({ existingConfig: {} })
-    await createCredentialConnection(tx, "org-1", "user-1", "boxtal", "boxtal", baseInput)
+    await createCredentialConnection(tx, "org-1", "user-1", "shipping", "boxtal", baseInput)
 
     // The overlay carries the secret under the declared key.
     const overlay = overlayJson.find((o) => "boxtalWebhookSecret" in o)
@@ -456,21 +456,21 @@ describe("createCredentialConnection — kernelPublicBaseUrl (K3) + webhook-secr
   })
 
   it("does NOT re-mint when apps.config already holds the secret (stable across re-connect)", async () => {
-    connectionConfigRegistry.set(["org-1", "boxtal", "boxtal"], {
+    connectionConfigRegistry.set(["org-1", "shipping", "boxtal"], {
       type: "credentials",
       allowedDomains: ["api.boxtal.build"],
       webhookSecretConfigKey: "boxtalWebhookSecret",
       credentialFields: [{ name: "v1Key", label: "v1", type: "text" }],
     })
     const { tx, overlays } = makeTx({ existingConfig: { boxtalWebhookSecret: "existing-secret" } })
-    await createCredentialConnection(tx, "org-1", "user-1", "boxtal", "boxtal", baseInput)
+    await createCredentialConnection(tx, "org-1", "user-1", "shipping", "boxtal", baseInput)
     // existing secret reused → no overlay write
     expect(overlays.length).toBe(0)
   })
 
   it("does NOT mint when no webhookSecretConfigKey is declared", async () => {
     const { tx, overlays } = makeTx()
-    await createCredentialConnection(tx, "org-1", "user-1", "boxtal", "boxtal", baseInput)
+    await createCredentialConnection(tx, "org-1", "user-1", "shipping", "boxtal", baseInput)
     expect(overlays.length).toBe(0)
   })
 })
@@ -488,7 +488,7 @@ describe("connection secret config-key resolution + apps.config decrypt-at-bridg
       clientSecretConfigKey: "shopifyWebhookSecret",
     })
     // Boxtal (different app): minted webhook secret. Must NOT leak into shopify's set.
-    connectionConfigRegistry.set(["org-1", "boxtal", "boxtal"], {
+    connectionConfigRegistry.set(["org-1", "shipping", "boxtal"], {
       type: "credentials",
       allowedDomains: ["api.boxtal.build"],
       webhookSecretConfigKey: "boxtalWebhookSecret",
@@ -497,7 +497,7 @@ describe("connection secret config-key resolution + apps.config decrypt-at-bridg
     expect(resolveConnectionSecretConfigKeys("org-1", "shopify")).toEqual(
       new Set(["shopifyWebhookSecret"]),
     )
-    expect(resolveConnectionSecretConfigKeys("org-1", "boxtal")).toEqual(
+    expect(resolveConnectionSecretConfigKeys("org-1", "shipping")).toEqual(
       new Set(["boxtalWebhookSecret"]),
     )
     // Cross-org isolation: a different org sees nothing.

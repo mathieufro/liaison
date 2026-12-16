@@ -179,7 +179,7 @@ describe("agent-service", () => {
         steps: [
           {
             toolCalls: [
-              { toolCallId: "tcErr", toolName: "boxtal__create_shipment", args: { orderId: "1" } },
+              { toolCallId: "tcErr", toolName: "shipping__create_shipment", args: { orderId: "1" } },
             ],
             toolResults: [],
             toolErrors: [{ toolCallId: "tcErr", error: failure }],

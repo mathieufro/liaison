@@ -2,7 +2,7 @@
 /**
  * Apps provisioner (Task 11). For each `apps[]` entry with `enable: true`:
  *
- *  - First-party CATALOG apps (pennylane, boxtal, shopify, ... — baked into the
+ *  - First-party CATALOG apps (pennylane, shipping, shopify, ... — baked into the
  *    image) are INSTALLED via `installCatalogApp` (idempotent; skipped when the
  *    app already has an active version). This installs the `.liaisonapp` from
  *    the image catalog and hot-registers it, so a declared `connection` resolves

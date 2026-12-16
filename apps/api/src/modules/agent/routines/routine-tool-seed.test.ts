@@ -13,8 +13,8 @@ import { appsFromRoutineScopes, filterSeedTools } from "~/modules/agent/routines
 const catalog = [
   { sdkName: "tickets__get", appName: "tickets", locked: false },
   { sdkName: "tickets__reply", appName: "tickets", locked: false },
-  { sdkName: "boxtal__quote", appName: "boxtal", locked: false },
-  { sdkName: "boxtal__create_shipment", appName: "boxtal", locked: true },
+  { sdkName: "shipping__quote", appName: "shipping", locked: false },
+  { sdkName: "shipping__create_shipment", appName: "shipping", locked: true },
   { sdkName: "shopify__orders_get", appName: "shopify", locked: false },
   { sdkName: "kernel__skill_read", appName: "kernel", locked: false },
 ]
@@ -22,8 +22,8 @@ const catalog = [
 describe("appsFromRoutineScopes", () => {
   test("derives app names from scope prefixes, deduped", () => {
     expect(
-      appsFromRoutineScopes(["tickets:read", "tickets:write", "boxtal:shipments:create"]),
-    ).toEqual(new Set(["tickets", "boxtal"]))
+      appsFromRoutineScopes(["tickets:read", "tickets:write", "shipping:shipments:create"]),
+    ).toEqual(new Set(["tickets", "shipping"]))
   })
 
   test("ignores empty and malformed scopes", () => {
@@ -33,13 +33,13 @@ describe("appsFromRoutineScopes", () => {
 
 describe("filterSeedTools", () => {
   test("seeds every unlocked deferred tool of the routine's scope apps", () => {
-    const seed = filterSeedTools(catalog, ["tickets:read", "boxtal:shipments"])
-    expect(seed).toEqual(new Set(["tickets__get", "tickets__reply", "boxtal__quote"]))
+    const seed = filterSeedTools(catalog, ["tickets:read", "shipping:shipments"])
+    expect(seed).toEqual(new Set(["tickets__get", "tickets__reply", "shipping__quote"]))
   })
 
   test("locked tools are never seeded (scope the actor lacks stays a discovery)", () => {
-    const seed = filterSeedTools(catalog, ["boxtal:shipments"])
-    expect(seed.has("boxtal__create_shipment")).toBe(false)
+    const seed = filterSeedTools(catalog, ["shipping:shipments"])
+    expect(seed.has("shipping__create_shipment")).toBe(false)
   })
 
   test("apps outside the routine's declared scopes stay deferred (lean start preserved)", () => {

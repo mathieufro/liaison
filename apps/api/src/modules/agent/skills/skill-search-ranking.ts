@@ -87,7 +87,7 @@ export interface SearchCandidate {
   description: string
   /** auto_attach.keywords — the author's explicit trigger vocabulary. */
   keywords?: readonly string[] | null
-  /** auto_attach.apps — app anchors, matched so "boxtal" finds the boxtal playbook. */
+  /** auto_attach.apps — app anchors, matched so "shipping" finds the shipping playbook. */
   apps?: readonly string[] | null
   /** Owning app for app-shipped skills (null for DB skills). */
   appName?: string | null
