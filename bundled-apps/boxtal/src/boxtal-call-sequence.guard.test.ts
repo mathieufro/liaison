@@ -273,6 +273,7 @@ const FROZEN = {
   ],
   cancel: [
     'connections_getSettings ["boxtal"]',
+    'db.findMany ["shipment",{"where":{"boxtal_order_id":"ord-9"},"limit":1}]', // A28
     'db.findMany ["shipment",{"where":{"boxtal_order_id":"ord-9"},"limit":1}]',
     'db.update ["shipment","<uuid>",{"order_status":"CANCELLED"}]',
   ],

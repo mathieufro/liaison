@@ -23,6 +23,7 @@ import { dhlPreflight } from "./preflight"
 import { quotaMeterFor } from "./quota-meter"
 import { dhlRates } from "./rates"
 import { readDhlDdpMarkets, readDhlInsurance, readDhlQuotaPerDay } from "./settings"
+import { dhlTrackChunk } from "./tracking"
 
 /** The app version sent in DHL's 3PV headers (kept equal to the manifest's, a test pins it). */
 export const DHL_PLUGIN_VERSION = "0.26.0"
@@ -210,8 +211,33 @@ export const dhlBackend: CarrierBackend = {
       insurance,
     })
   },
-  getShipment: async () => unsupported("reading a shipment"),
-  trackMany: async () => unsupported("tracking"),
+  // A DHL shipment exists once its create answered: the order is CONFIRMED (a void is local, the
+  // row says CANCELLED); one tracking read gives its latest status.
+  async getShipment(ctx, ref) {
+    const { client } = await dhlSession(ctx)
+    const [read] = await dhlTrackChunk(client, [ref.id], {
+      view: "last-checkpoint",
+      logger: ctx.logger,
+    })
+    return {
+      id: ref.id,
+      order_status: "CONFIRMED",
+      deliveryPriceExclTax: null,
+      insurancePriceExclTax: null,
+      expectedTakingOverDate: null,
+      estimatedDeliveryDate: null,
+      tracking_number: read?.tracking_number ?? ref.id,
+    }
+  },
+  async trackMany(ctx, refs) {
+    if (refs.length === 0) return []
+    const { client } = await dhlSession(ctx)
+    return dhlTrackChunk(
+      client,
+      refs.map((r) => r.id),
+      { view: "last-checkpoint", logger: ctx.logger },
+    )
+  },
   // A8: the label stored at create is the only label source.
   listDocuments: async () => [],
   fetchDocument: async () => unsupported("fetching a document"),

@@ -11,6 +11,10 @@
 // `boxtal_order_id` never ran and the tool failed on a database error instead
 // of finding the row. The `id` column is now only asked for a UUID-shaped
 // reference; any other reference goes straight to the carrier order id.
+//
+// A row of another backend (DHL Express) keeps its carrier id in `carrier_order_id` (the AWB). It
+// is asked last, only after both reads above missed, so a Boxtal row is found with the same reads
+// as before.
 
 import type { BoxtalToolCtx } from "./ctx"
 
@@ -23,8 +27,9 @@ export function isShipmentRowId(ref: string): boolean {
 
 /**
  * The shipment row `ref` names: by local row id when `ref` is a UUID, then by
- * carrier order id. `orderIdFirst` asks the carrier order id first (for tools
- * whose callers mostly hold the carrier's id). Null when no row matches.
+ * Boxtal order id, then (both missed) by the neutral carrier order id. `orderIdFirst` asks the
+ * Boxtal order id first (for tools whose callers mostly hold the carrier's id). Null when no row
+ * matches.
  */
 export async function findShipmentByRef<T = Record<string, unknown>>(
   ctx: Pick<BoxtalToolCtx, "db">,
@@ -40,5 +45,11 @@ export async function findShipmentByRef<T = Record<string, unknown>>(
   const [first, second] = opts.orderIdFirst ? [byOrderId, byId] : [byId, byOrderId]
   const rows = await first()
   if (rows.length > 0) return rows[0] ?? null
-  return (await second())[0] ?? null
+  const next = await second()
+  if (next.length > 0) return next[0] ?? null
+  const byCarrierId = (await ctx.db.findMany("shipment", {
+    where: { carrier_order_id: ref },
+    limit: 1,
+  })) as T[]
+  return byCarrierId[0] ?? null
 }

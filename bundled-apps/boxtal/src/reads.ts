@@ -12,7 +12,14 @@ import { carrierOrderIdOf } from "./backends/rows"
 import type { CarrierBackend, NormalizedTracking, ShippingDocument } from "./backends/types"
 import type { BoxtalToolCtx } from "./ctx"
 import { sourceTrackingFromLabel } from "./label-tracking"
-import { applyTrackingChanged, isOperatorVisibleRef } from "./link-store"
+import {
+  applyTrackingChanged,
+  applyTrackingToRow,
+  carrierDetailsOf,
+  isOperatorVisibleRef,
+} from "./link-store"
+import { ensureRequestedDocuments, storedLabelOf } from "./shipment"
+import { isShipmentRowId } from "./shipment-lookup"
 
 // Moved to the Boxtal backend; re-exported under its historical home.
 export { isBoxtalNotReady }
@@ -46,15 +53,25 @@ function assertNotRefToken(id: string): void {
   }
 }
 
-/** Resolve a shipment row by EITHER its Boxtal order id OR its local row id.
- *  ready_list / search surface the local `id`, and the read tools' docs say both
- *  are accepted, so match on both (Boxtal order id first, then the local id). */
+/** Resolve a shipment row by EITHER its Boxtal order id OR its local row id (or another
+ *  backend's carrier id: a DHL AWB). ready_list / search surface the local `id`, and the read
+ *  tools' docs say both are accepted, so match on both (Boxtal order id first, then the local
+ *  id). A reference that is not a row id asks the neutral carrier id before the `id` column (a
+ *  non-UUID never matches a row id, and the database refuses it there): every reference that
+ *  resolved before resolves with the same reads. */
 async function findRowByOrderId(ctx: ReadsCtx, id: string) {
   const byOrder = (await ctx.db.findMany("shipment", {
     where: { boxtal_order_id: id },
     limit: 1,
   })) as Array<Record<string, unknown>>
   if (byOrder[0]) return byOrder[0]
+  if (!isShipmentRowId(id)) {
+    const byCarrierId = (await ctx.db.findMany("shipment", {
+      where: { carrier_order_id: id },
+      limit: 1,
+    })) as Array<Record<string, unknown>>
+    if (byCarrierId[0]) return byCarrierId[0]
+  }
   const byRowId = (await ctx.db.findMany("shipment", { where: { id }, limit: 1 })) as Array<
     Record<string, unknown>
   >
@@ -147,11 +164,14 @@ export async function track(ctx: ReadsCtx, input: { id: string }): Promise<Track
       // status, never the caller's data, so a write that fails (or a run that may not write)
       // never fails the read. The TRACKING_CHANGED webhook or the next read writes it.
       try {
-        await applyTrackingChanged(ctx, orderId, {
+        const evt = {
           tracking_status: tracking.tracking_status,
           tracking_number: tracking.tracking_number,
           at,
-        })
+        }
+        // Another backend's row is keyed by its own carrier id: write it by the row found above.
+        if (row && backend.value.id !== "boxtal") await applyTrackingToRow(ctx, row, evt)
+        else await applyTrackingChanged(ctx, orderId, evt)
       } catch (err) {
         ctx.logger?.warn?.("boxtal: track could not refresh the shipment snapshot", {
           orderId,
@@ -213,6 +233,8 @@ export interface ShipmentView {
   created_at: string | null
   /** Set when there is no tracking number yet: says why, and where the real one is. */
   tracking_note?: string
+  /** The backend of a row that is not Boxtal's (the cancel card reads it); absent for Boxtal. */
+  carrier_backend?: string
   /** Present when Boxtal is not connected — see getClientOrError. */
   error?: { code: string; message: string }
 }
@@ -245,7 +267,12 @@ export async function getShipment(ctx: ReadsCtx, input: { id: string }): Promise
   const resolved = backendOf(row ?? {})
   if (!resolved.ok) return unavailable(resolved.error)
   const backend = resolved.value
-  const order = await backend.getShipment(ctx, { id: orderId })
+  // A synchronous-label backend's order is settled by its create (CONFIRMED) and voided here only
+  // (DHL: no cancel API): the row holds its order status, and the carrier is read for tracking.
+  const order =
+    row && !backend.capabilities.asyncLabel && typeof row.order_status === "string"
+      ? { order_status: row.order_status }
+      : await backend.getShipment(ctx, { id: orderId })
   let tracking: NormalizedTracking
   try {
     tracking = await trackOne(ctx, backend, orderId)
@@ -306,12 +333,17 @@ export async function getShipment(ctx: ReadsCtx, input: { id: string }): Promise
     offer_code: (row?.offer_code as string | null) ?? null,
     created_at: (row?.created_at as string | null) ?? null,
     ...(trackingNumber ? {} : { tracking_note: TRACKING_NOT_SCANNED_NOTE }),
+    ...(backend.id !== "boxtal" ? { carrier_backend: backend.id } : {}),
   }
 }
 
 export interface DocumentsResult {
   documents: ShippingDocument[]
   generating: boolean
+  /** A synchronous-label row's stored kernel files (DHL Express): the only copy of its label (A8). */
+  files?: Array<{ kind: "label" | "waybill"; file_id: string }>
+  /** Why a synchronous-label row has no label file. */
+  label_missing_reason?: string
   /** Present when Boxtal is not connected — see getClientOrError. */
   error?: { code: string; message: string }
 }
@@ -327,6 +359,7 @@ export async function getDocuments(ctx: ReadsCtx, input: { id: string }): Promis
   }
   const backend = backendOf(row)
   if (!backend.ok) return { documents: [], generating: false, error: backend.error }
+  if (!backend.value.capabilities.asyncLabel) return storedDocuments(ctx, row, backend.value)
   let documents: ShippingDocument[]
   try {
     documents = await backend.value.listDocuments(ctx, { id: orderId })
@@ -355,6 +388,41 @@ export async function getDocuments(ctx: ReadsCtx, input: { id: string }): Promis
     }
   }
   return { documents, generating }
+}
+
+/**
+ * The documents of a synchronous-label row: its stored files, never a carrier read of the label
+ * (A8). A leftover stash is imported first and a requested waybill the create did not return is
+ * fetched once (best effort: a read never fails on either).
+ */
+async function storedDocuments(
+  ctx: ReadsCtx,
+  row: Record<string, unknown>,
+  backend: CarrierBackend,
+): Promise<DocumentsResult> {
+  let missing: string | undefined
+  try {
+    const stored = await storedLabelOf(ctx, row, backend)
+    if ("error" in stored) missing = stored.error.message
+  } catch (err) {
+    ctx.logger?.warn?.("get_documents: stored label not read", { err: String(err) })
+  }
+  await ensureRequestedDocuments(ctx, { ...row, id: String(row.id) })
+  const current = await ctx.db.findOne("shipment", String(row.id))
+  const details = carrierDetailsOf(typeof current === "object" && current !== null ? current : row)
+  const files = [
+    ...(details.label_file_ids ?? []).map((file_id) => ({ kind: "label" as const, file_id })),
+    ...(details.document_file_ids?.waybill ?? []).map((file_id) => ({
+      kind: "waybill" as const,
+      file_id,
+    })),
+  ]
+  return {
+    documents: [],
+    generating: false,
+    files,
+    ...(files.some((f) => f.kind === "label") || !missing ? {} : { label_missing_reason: missing }),
+  }
 }
 
 export interface ContentCategoriesResult {

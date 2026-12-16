@@ -94,7 +94,13 @@ import {
   unshippableReason,
 } from "./order-shippability"
 import { numericOrderId, orderKeyForDocument, orderKeyForShopifyOrder } from "./order-state"
-import { type CreateEnd, type PickupSlot, planPickup, settlePickup } from "./pickup"
+import {
+  type CreateEnd,
+  type PickupSlot,
+  planPickup,
+  releasePickupFor,
+  settlePickup,
+} from "./pickup"
 import {
   type CachedShipTo,
   type ShipToCacheEntry,
@@ -3915,7 +3921,7 @@ async function completeSynchronousCreate(
 }
 
 /** The stored label of a synchronous-label row: its files, else its stash imported now. */
-async function storedLabelOf(
+export async function storedLabelOf(
   ctx: ShipmentCtx,
   row: Record<string, unknown>,
   backend: CarrierBackend,
@@ -4659,8 +4665,17 @@ const NON_CANCELLABLE_TRACKING = new Set([
 
 export interface CancelResult {
   order_status?: string
+  /** A backend with no cancel API: the label is voided here only (S23). */
+  local_void?: boolean
+  /** The local void released the last shipment on a booked pickup and cancelled it. */
+  pickup_cancelled?: boolean
   error?: { code: string; message: string }
 }
+
+type CancelTarget =
+  | { error: { code: string; message: string } }
+  | { kind: "upstream"; backend: CarrierBackend; orderStatus: string | null }
+  | { kind: "local"; backend: CarrierBackend; row: Record<string, unknown> }
 
 /**
  * Read-only load of a cancel target: the backend plus the live order
@@ -4668,22 +4683,35 @@ export interface CancelResult {
  * the connection and order-status reads can never drift apart. A Boxtal API
  * failure still throws here exactly as before; only the preflight classifies a
  * not-found into a typed refusal.
+ *
+ * The row is read first (B2-5) and routes the cancel: a row of a backend with no cancel API
+ * (DHL Express) is a local void that reads nothing upstream; no row, or a Boxtal row, is today's
+ * Boxtal path with the id as given.
  */
-async function loadCancelTarget(
-  ctx: ShipmentCtx,
-  id: string,
-): Promise<
-  | { error: { code: string; message: string } }
-  | { backend: CarrierBackend; orderStatus: string | null }
-> {
+async function loadCancelTarget(ctx: ShipmentCtx, id: string): Promise<CancelTarget> {
   const ready = await backendsFor(ctx)
   if (!ready.ok) {
     return { error: ready.error }
   }
-  // A cancel names a Boxtal order id (no row is read here: the id is what the tool takes).
+  const row = await findShipmentByRef(ctx, id, { orderIdFirst: true })
+  const routed = row ? backendOf(row) : null
+  if (routed && !routed.ok) return { error: routed.error }
+  if (row && routed?.ok && routed.value.id !== "boxtal") {
+    return { kind: "local", backend: routed.value, row }
+  }
+  if (!row && !ready.value.some((b) => b.id === "boxtal")) {
+    return {
+      error: {
+        code: "shipment_not_found",
+        message:
+          `No shipment ${id} is recorded here, so there is nothing to cancel. ` +
+          "Re-check the id with boxtal__search or boxtal__get_shipment before staging a cancellation.",
+      },
+    }
+  }
   const backend = backendById("boxtal")
   const order = await backend.getShipment(ctx, { id })
-  return { backend, orderStatus: order.order_status ?? null }
+  return { kind: "upstream", backend, orderStatus: order.order_status ?? null }
 }
 
 /**
@@ -4704,7 +4732,7 @@ export async function cancelShipmentPreflight(
   ctx: ShipmentCtx,
   input: { id: string },
 ): Promise<{ ok: true } | { error: { code: string; message: string } }> {
-  let target: Awaited<ReturnType<typeof loadCancelTarget>>
+  let target: CancelTarget
   try {
     target = await loadCancelTarget(ctx, input.id)
   } catch (err) {
@@ -4737,6 +4765,7 @@ export async function cancelShipment(
   if ("error" in target) {
     return { error: target.error }
   }
+  if (target.kind === "local") return voidLocally(ctx, target.row)
   const { backend } = target
   if (target.orderStatus === "CANCELLED") {
     return { order_status: "CANCELLED" }
@@ -4759,4 +4788,37 @@ export async function cancelShipment(
     await ctx.db.update("shipment", rows[0].id, { order_status: "CANCELLED" })
   }
   return { order_status: "CANCELLED" }
+}
+
+/**
+ * The local void of a row whose carrier has no cancel API (S23, D9): nothing is asked upstream
+ * for the shipment; the stored tracking status decides dispatch; the row is CANCELLED with its
+ * label file kept and marked void; the last shipment on a booked pickup cancels it.
+ */
+async function voidLocally(ctx: ShipmentCtx, row: Record<string, unknown>): Promise<CancelResult> {
+  if (row.order_status === "CANCELLED") {
+    return { order_status: "CANCELLED", local_void: true, pickup_cancelled: false }
+  }
+  const status = typeof row.tracking_status === "string" ? row.tracking_status : null
+  if (status && NON_CANCELLABLE_TRACKING.has(status)) {
+    return {
+      error: {
+        code: "already_dispatched",
+        message: "Shipment already dispatched/delivered, cannot cancel.",
+      },
+    }
+  }
+  const rowId = String(row.id)
+  await ctx.db.update("shipment", rowId, {
+    order_status: "CANCELLED",
+    carrier_details: mergeCarrierDetails(row, { label_void: true }),
+  })
+  let pickupCancelled = false
+  const pickupId = carrierDetailsOf(row).pickup_id
+  if (pickupId) {
+    const sender = await loadSenderParty(ctx)
+    const requestor = sender?.name?.trim() || sender?.company?.trim() || "Liaison"
+    pickupCancelled = (await releasePickupFor(ctx, pickupId, rowId, requestor)).cancelled
+  }
+  return { order_status: "CANCELLED", local_void: true, pickup_cancelled: pickupCancelled }
 }

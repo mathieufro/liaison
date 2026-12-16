@@ -38,3 +38,5 @@ src/backends/dhl/settings.test.ts
 src/backends/dhl/vas.test.ts
 # Pickup booked inline with the day's first DHL label, linked, failed, cancelled on the last void (pure).
 src/pickup.test.ts
+# A DHL row found by its AWB in every tool; cancel = local void, no /shipments call; reads from stored files (pure).
+src/backends/dhl-row-routing.test.ts

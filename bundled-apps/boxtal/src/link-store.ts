@@ -528,6 +528,15 @@ export async function applyTrackingChanged(
 ): Promise<{ applied: boolean }> {
   const row = await findByOrderId(ctx, boxtalOrderId)
   if (!row) return { applied: false }
+  return applyTrackingToRow(ctx, row, evt)
+}
+
+/** `applyTrackingChanged` on a row already read (another backend's row, keyed by its own id). */
+export async function applyTrackingToRow(
+  ctx: LinkStoreCtx,
+  row: Record<string, unknown>,
+  evt: { tracking_status: string; tracking_number: string | null; at: string },
+): Promise<{ applied: boolean }> {
   const storedAt = row.status_fetched_at as string | null
   // Compare by parsed epoch, not lexicographically — Boxtal timestamps may carry
   // timezone offsets (`+02:00` vs `Z`) or differing precision that break string
