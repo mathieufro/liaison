@@ -386,7 +386,9 @@ export async function dhlCreate(
   })
   return {
     ...outcome,
-    paperless_trade: { requested: plt.requested, accepted },
+    // Paperless Trade is a customs question: a shipment that declares no customs (within the EU,
+    // domestic) records none, so nothing downstream reads it as paper copies owed.
+    ...(req.customs.attach ? { paperless_trade: { requested: plt.requested, accepted } } : {}),
     terms: boughtTermsOf(plt.body),
   }
 }
