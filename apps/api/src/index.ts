@@ -4,6 +4,7 @@ import { app } from "~/app"
 import { registerKnowledgeJobs } from "~/apps/knowledge/knowledge-jobs"
 import { sql } from "~/db"
 import { checkServerLimit, readServerLimit, reportPoolPlan } from "~/db/pool-boot"
+import { withSystemDb } from "~/db/privileged"
 import { poolPlan } from "~/db/process-pool-plan"
 import { runPhase10Boot } from "~/infra/boot-phase10"
 import { initEmailProvider, initSystemEmailProvider, registerDemoAlertChannel } from "~/infra/email"
@@ -64,6 +65,8 @@ import {
 } from "~/lib/shutdown"
 import { registerProcessShutdownPhases } from "~/lib/shutdown-phases"
 import { startInternalListener } from "~/modules/agent/mailbox-plaintext/mailbox-forward"
+import { renamePendingFor } from "~/modules/apps/app-rename-gate"
+import { activeAppRenames } from "~/modules/apps/app-renames"
 import { registerConnectionTeardownSweep } from "~/modules/apps/connections/revoke"
 import { awaitOrgApps, getDefaultApps, loadOrgSetupModules } from "~/modules/apps/init"
 import { startAppUsageRecorder, stopAppUsageRecorder } from "~/modules/apps/usage/app-usage"
@@ -232,6 +235,25 @@ await startEventRoutineSync()
 // job or turns ready, so the first org's setup does not block the event loop
 // evaluating them (modules/apps/init.ts loadOrgSetupModules).
 await loadOrgSetupModules()
+
+// App-id renames the setup step has not applied (app-rename-gate.ts): detection
+// only, the server runs no rename. The registration gate keeps the new id off
+// until the setup step (or app:rename) runs. No query with an empty registry.
+for (const rename of activeAppRenames()) {
+  try {
+    const pending = await withSystemDb("app-rename-detect", (db) =>
+      renamePendingFor(rename.to, [rename], db),
+    )
+    if (pending) {
+      rootLogger.error(
+        { from: rename.from, to: rename.to, alert: "app_rename_pending" },
+        `app rename pending: ${rename.from} -> ${rename.to} (run the setup step or app:rename)`,
+      )
+    }
+  } catch (err) {
+    rootLogger.warn({ err, from: rename.from, to: rename.to }, "app rename detection failed")
+  }
+}
 
 // Register kernel scheduled jobs + webhook retry worker. Phase 10 register*
 // happens after app manifests are loaded (post createServer block), then the

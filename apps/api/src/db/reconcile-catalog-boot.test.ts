@@ -8,7 +8,7 @@
 // parent, not a kernel-only policy (S23).
 import { afterAll, describe, expect, it } from "bun:test"
 import { sql } from "~/db/connection"
-import { applyCatalogDerivations } from "~/db/reconcile-catalog-boot"
+import { applyCatalogDerivations, reconcileExitCode } from "~/db/reconcile-catalog-boot"
 import { filesSelectPolicyRebuildStats, rebuildFilesSelectPolicy } from "~/infra/boot-phase10"
 import { getJobQueue } from "~/infra/jobs/jobs"
 import { effectiveIndexName, getMeili } from "~/infra/search/client"
@@ -161,4 +161,18 @@ describe("the setup step's catalog derivations", () => {
       expect(qual).toContain(`'${p.entityType}'`)
     }
   }, 60_000)
+})
+
+describe("the setup step's exit code", () => {
+  it("a failed app (a pending app-id rename included) stops only a strict step", () => {
+    expect(reconcileExitCode(true, false)).toBe(0)
+    expect(reconcileExitCode(true, true)).toBe(0)
+    expect(reconcileExitCode(false, false)).toBe(0)
+    expect(reconcileExitCode(false, true)).toBe(1)
+  })
+
+  it("the older-release rename guard stops the step in both modes", () => {
+    expect(reconcileExitCode(false, false, true)).toBe(1)
+    expect(reconcileExitCode(false, true, true)).toBe(1)
+  })
 })

@@ -27,6 +27,8 @@ import { appsActiveVersion, appsInstalled } from "~/db/schema/kernel/apps-instal
 import { organizations } from "~/db/schema/kernel/organizations"
 import { appsLogger as log } from "~/lib/logger"
 import { type ActivationActor, compareVersions, isNewerVersion } from "~/modules/apps/activation"
+import { AppRenamePendingError, renamePendingFor } from "~/modules/apps/app-rename-gate"
+import { activeAppRenames } from "~/modules/apps/app-renames"
 import { bumpCatalogGeneration } from "~/modules/apps/catalog-generation"
 import { getInstallRoot } from "~/modules/apps/discover-apps"
 import { reloadInstalledApps } from "~/modules/apps/init"
@@ -565,13 +567,32 @@ async function reconcileCatalogAppsUnbatched(opts: {
     if (entries.some((e) => e.name === row.name)) reconcileTargets.add(row.name)
   }
   for (const name of usedMoved) reconcileTargets.add(name)
+  // The app-id rename gate (app-rename-gate.ts): the new id of a registry entry
+  // whose old schema still exists is not installed (no row, no files); it is a
+  // failed app, so a strict setup step stops the deploy.
+  const renamePending: ReconcileCatalogAppsResult["failed"] = []
+  const renames = activeAppRenames()
+  for (const name of [...reconcileTargets]) {
+    if (!renames.some((r) => r.to === name)) continue
+    const from = await withSystemDb("reconcile-catalog-rename-gate", (db) =>
+      renamePendingFor(name, renames, db),
+    )
+    if (!from) continue
+    reconcileTargets.delete(name)
+    renamePending.push({
+      name,
+      version: entries.find((e) => e.name === name)?.version ?? "",
+      kind: "rename_pending",
+      error: new AppRenamePendingError(from, name).message,
+    })
+  }
   const installedRows = await withSystemDb("reconcile-catalog-installed", (db) =>
     db.select().from(appsInstalled),
   )
 
   const repaired: string[] = []
   const ok: string[] = []
-  const failed: ReconcileCatalogAppsResult["failed"] = [...missingMoved]
+  const failed: ReconcileCatalogAppsResult["failed"] = [...missingMoved, ...renamePending]
   const ahead: ReconcileCatalogAppsResult["ahead"] = []
   // Every install lands first, the registration runs once after the last. A
   // registration validates EVERY installed app against this image's contract,

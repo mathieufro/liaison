@@ -550,6 +550,9 @@ export const KERNEL_LOCATIONS: Readonly<Record<string, RenameClass>> = {
   "kernel.connected_accounts.connection_name": keep("backend-value"),
   // An app's own settings values (backend names, accounts), not references to the app.
   "kernel.apps.config": keep("backend-value"),
+  // Why an app did not load, for the admin (the registration gate's own
+  // `rename_pending` message names the old id; the runner deletes those rows).
+  "kernel.apps.problem_message": keep("free-text"),
   "kernel.connection_teardowns.connection_name": keep("backend-value"),
   "kernel.api_adapters.connection_name": keep("backend-value"),
   "kernel.api_adapter_versions.connection_name": keep("backend-value"),

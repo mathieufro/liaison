@@ -20,11 +20,12 @@
  * registration gate (`app-rename-gate.ts`) keeps the new id unregistered while
  * the old schema exists.
  */
-import { sql } from "drizzle-orm"
+import { and, eq, sql } from "drizzle-orm"
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js"
 import { extractRows } from "~/db"
 import { advisoryXactLock } from "~/db/advisory-lock"
 import { withSystemDb } from "~/db/privileged"
+import { apps } from "~/db/schema/kernel"
 import { env } from "~/lib/env"
 import { appsLogger as log } from "~/lib/logger"
 import {
@@ -447,6 +448,10 @@ export async function runAppRename(
         return { kind: "dry-run", report, stats }
       }
 
+      // The registration gate's errored rows for the new id (app-rename-gate.ts):
+      // placeholders saying why it did not load, which the old id's own rows
+      // replace (an org's app row is unique by name).
+      await tx.delete(apps).where(and(eq(apps.name, dst), eq(apps.problemCode, "rename_pending")))
       await tx.execute(
         sql.raw(`ALTER SCHEMA ${quoteIdent(srcSchema)} RENAME TO ${quoteIdent(dstSchema)}`),
       )

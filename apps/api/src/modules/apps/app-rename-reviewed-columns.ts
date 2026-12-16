@@ -38,7 +38,7 @@ export const NO_APP_ID_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   approval_policies: ["conditions"],
   approval_requests: ["dimension_constraint", "handle", "metadata", "status"],
   approved_handler_executions: ["external_ref", "status"],
-  apps: ["access_mode", "problem_code", "problem_message", "schema_hash", "status", "version"],
+  apps: ["access_mode", "problem_code", "schema_hash", "status", "version"],
   attention_events: [
     "actor_type",
     "digest_state",

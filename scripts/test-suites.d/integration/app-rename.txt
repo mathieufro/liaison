@@ -2,3 +2,4 @@
 src/modules/apps/app-rename-ledger.integration.test.ts
 src/modules/apps/app-rename-discover.integration.test.ts
 src/modules/apps/app-rename.integration.test.ts
+src/modules/apps/app-rename-gate.integration.test.ts

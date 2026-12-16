@@ -38,12 +38,19 @@
 // hostJobWorkers): app registration records handlers but creates no BullMQ
 // worker, so it never consumes the server's queue jobs.
 import { withMigrationLease } from "~/db/migrate"
+import { withSystemDb } from "~/db/privileged"
 import {
   type FilesSelectPolicyRebuildOptions,
   rebuildFilesSelectPolicy,
 } from "~/infra/boot-phase10"
 import { appsLogger as log } from "~/lib/logger"
 import { runAgentBaseCeilingReconcile } from "~/modules/agent/directory/reconcile-base-ceilings"
+import {
+  type BootRenameResult,
+  runRenamesAtBoot,
+  UnknownForwardRenameError,
+} from "~/modules/apps/app-rename-gate"
+import { activeAppRenames } from "~/modules/apps/app-renames"
 import { reconcileCatalogApps } from "~/modules/apps/catalog"
 import {
   catalogFileParents,
@@ -113,6 +120,35 @@ export interface ReconcileBootOutcome {
   derivationsOk: boolean
   /** The reconcile itself threw, with its cause classified. */
   threw: { kind: InstallFailureKind; error: string } | null
+  /**
+   * The older-release guard refused (app-rename-gate.ts): the database holds an
+   * app-id rename a newer release applied. The step exits 1 in every mode.
+   */
+  renameGuard: string | null
+}
+
+/**
+ * The registry's app-id renames, run first (app-rename-gate.ts): a run that is
+ * refused or fails is logged and the registration gate keeps the new id off;
+ * only the older-release guard throws.
+ */
+async function runBootRenames(): Promise<BootRenameResult[]> {
+  const renames = activeAppRenames()
+  return runRenamesAtBoot(renames, {
+    readLedger: (fn) => withSystemDb("app-rename-ledger", (db) => fn(db)),
+    describe: async (to) => {
+      const desc = (await currentCatalog()).find((d) => d.name === to)
+      if (!desc) return {}
+      return {
+        tools: Object.keys((desc.tools ?? {}) as Record<string, unknown>),
+        ...(desc.schema ? { target: { schema: desc.schema } } : {}),
+      }
+    },
+    run: async (opts) => {
+      const { processRenameDeps, runAppRename } = await import("~/modules/apps/app-rename")
+      return runAppRename(opts, processRenameDeps())
+    },
+  })
 }
 
 /**
@@ -124,6 +160,8 @@ export interface ReconcileBootOutcome {
 export async function runReconcileCatalogBoot(): Promise<ReconcileBootOutcome> {
   try {
     const { result, derivationsOk } = await underMigrationLease(async () => {
+      // App-id renames before anything reads an app's files or rows.
+      await runBootRenames()
       // A fresh container's install root is empty: every active version this
       // release runs comes back from the package store first (package-store.ts),
       // uploaded apps and versions ahead of this image's catalog included.
@@ -172,9 +210,10 @@ export async function runReconcileCatalogBoot(): Promise<ReconcileBootOutcome> {
           "Boot catalog reconcile: version conflict(s) already reported stay on the installed files",
         )
       }
-      return { ok: false, failed: result.failed, derivationsOk, threw: null }
+      return { ok: false, failed: result.failed, derivationsOk, threw: null, renameGuard: null }
     }
-    if (!derivationsOk) return { ok: false, failed: [], derivationsOk, threw: null }
+    if (!derivationsOk)
+      return { ok: false, failed: [], derivationsOk, threw: null, renameGuard: null }
     if (result.repaired.length > 0) {
       log.warn(
         { repaired: result.repaired, ok: result.ok },
@@ -183,10 +222,23 @@ export async function runReconcileCatalogBoot(): Promise<ReconcileBootOutcome> {
     } else {
       log.info({ ok: result.ok }, "Boot catalog reconcile: all enabled catalog apps consistent")
     }
-    return { ok: true, failed: [], derivationsOk, threw: null }
+    return { ok: true, failed: [], derivationsOk, threw: null, renameGuard: null }
   } catch (err) {
+    if (err instanceof UnknownForwardRenameError) {
+      log.fatal(
+        { err, pairs: err.pairs, alert: "unknown_forward_rename" },
+        "Setup step: the database holds an app rename this release does not know",
+      )
+      return { ok: false, failed: [], derivationsOk: false, threw: null, renameGuard: err.message }
+    }
     log.error({ err }, "Boot catalog reconcile failed — continuing startup without it")
-    return { ok: false, failed: [], derivationsOk: false, threw: describeInstallError(err) }
+    return {
+      ok: false,
+      failed: [],
+      derivationsOk: false,
+      threw: describeInstallError(err),
+      renameGuard: null,
+    }
   }
 }
 
@@ -266,8 +318,12 @@ export async function applyCatalogDerivations(
  * image whose apps stay on files the new kernel may refuse. What it prints names
  * each cause (install-failure.ts): only a bundled app rebuilt with other files
  * under a version already installed is fixed by raising the app's version.
+ *
+ * The older-release guard (`renameGuard`) exits 1 in both modes: this release
+ * would run on data a newer release renamed, so the server must not start.
  */
-export function reconcileExitCode(ok: boolean, strict: boolean): number {
+export function reconcileExitCode(ok: boolean, strict: boolean, renameGuard = false): number {
+  if (renameGuard) return 1
   return ok || !strict ? 0 : 1
 }
 
@@ -276,6 +332,10 @@ export function reconcileExitCode(ok: boolean, strict: boolean): number {
 if (import.meta.main) {
   const strict = process.argv.includes("--strict")
   const outcome = await runReconcileCatalogBoot()
+  if (outcome.renameGuard) {
+    console.error(`[reconcile-catalog-boot] ${outcome.renameGuard}`)
+    process.exit(reconcileExitCode(false, strict, true))
+  }
   // Stored copies of the common agent base catch up with the constant on every
   // start (reconcile-base-ceilings.ts). Fail-soft in both modes: a stale
   // ceiling narrows an agent, it breaks nothing, so it never stops a deploy.
