@@ -17,6 +17,8 @@ import { and, eq } from "drizzle-orm"
 import { withPrivilegedDb } from "~/db/privileged"
 import { connectedAccounts } from "~/db/schema/kernel"
 import { CryptoContext, encryptSecret } from "~/lib/crypto"
+import { demoId } from "~/seed/context"
+import { jsonCell, upsertAppRow } from "~/seed/factories/app-tables"
 import {
   DEMO_DHL_ACCOUNT_NUMBER,
   DEMO_DHL_CONNECTION,
@@ -26,6 +28,16 @@ import {
 
 /** The shipping app (its id is still `boxtal`). */
 const APP_NAME = "boxtal"
+
+/**
+ * The shipping app's record of when the stored DHL key was checked (its
+ * connection.ts `DHL_CHECKED_AT_KEY`). A connect through the app checks the
+ * key and writes it; this row is installed directly, and the demo responder
+ * answers its key, so it is recorded as checked when it is installed. Without
+ * it the DHL card asks a demo visitor to set a ship-from address the demo
+ * company already has.
+ */
+const CHECKED_AT_KEY = "dhl_connection_checked_at"
 
 /** The four fields the shipping app reads (backends/dhl/client.ts `readDhlConnection`). */
 export function demoDhlCredentials(): Record<string, string> {
@@ -95,5 +107,13 @@ export async function installDemoDhlConnection(opts: {
     if (!row) throw new Error("demo DHL Express connection was not written")
     return row.id
   })
+  await withPrivilegedDb(opts.orgId, "install-demo-dhl-checked", (tx) =>
+    upsertAppRow(tx, APP_NAME, "app_config", {
+      id: demoId(opts.orgId, "app_config", CHECKED_AT_KEY),
+      org_id: opts.orgId,
+      key: CHECKED_AT_KEY,
+      value: jsonCell(new Date().toISOString()),
+    }),
+  )
   return { connectionId }
 }

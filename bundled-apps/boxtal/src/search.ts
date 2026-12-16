@@ -87,6 +87,20 @@ const MAX_LIMIT = 100
 // `document_ref` (the linked invoice id) is searchable so the invoice-detail
 // `BoxtalShipmentTab` can look up its linked shipment by the document id, and so
 // the invoice-back-reference flow resolves the row from the invoice.
+/** What a DHL Express row's carrier reads: its offer_code is DHL's one-letter product code. */
+const DHL_CARRIER_NAME = "DHL Express"
+
+function isDhlRow(r: Record<string, unknown>): boolean {
+  return r.carrier_backend === "dhl_express"
+}
+
+/** A DHL row imported by waybill knows no recipient: it is titled by its waybill number. */
+function waybillTitle(r: Record<string, unknown>): string | null {
+  return isDhlRow(r) && typeof r.carrier_order_id === "string" && r.carrier_order_id !== ""
+    ? `Waybill ${r.carrier_order_id}`
+    : null
+}
+
 const SEARCH_FIELDS = [
   "recipient_summary",
   "external_id",
@@ -227,7 +241,9 @@ export async function searchHandler(
   const results: SearchHit[] = page.map((r) => ({
     id: String(r.id),
     entity: "shipment",
-    title: String(r.recipient_summary ?? r.external_id ?? r.boxtal_order_id ?? r.id),
+    title: String(
+      r.recipient_summary ?? r.external_id ?? r.boxtal_order_id ?? waybillTitle(r) ?? r.id,
+    ),
     attributes: {
       order_status: (r.order_status as string | null) ?? null,
       tracking_status: (r.tracking_status as string | null) ?? null,
@@ -237,7 +253,7 @@ export async function searchHandler(
       // to reporting the internal row id as if it were the tracking number).
       tracking_number: (r.tracking_number as string | null) ?? null,
       ...(r.tracking_number ? {} : { tracking_note: TRACKING_NOT_SCANNED_NOTE }),
-      carrier: (r.offer_code as string | null) ?? null,
+      carrier: isDhlRow(r) ? DHL_CARRIER_NAME : ((r.offer_code as string | null) ?? null),
       declared_value: r.declared_total != null ? Number(r.declared_total) : null,
       currency: (r.currency as string | null) ?? null,
       document_ref: (r.document_ref as string | null) ?? null,

@@ -9,9 +9,10 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test"
 import { readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
-import { and, eq } from "drizzle-orm"
+import { and, eq, sql } from "drizzle-orm"
 import { withPrivilegedDb } from "~/db/privileged"
 import { connectedAccounts } from "~/db/schema/kernel"
+import { schemaRef } from "~/db/schema-ref"
 import { CryptoContext, decryptSecret } from "~/lib/crypto"
 import { demoBoxtalCredentials } from "~/modules/demo/boxtal/connection"
 import { DemoModeTestAccess } from "~/modules/demo/demo-mode"
@@ -224,6 +225,22 @@ describe("the demo's DHL Express connection", () => {
         environment: "test",
       },
     ])
+  })
+
+  it("records the demo key as checked, so the DHL card asks nothing of a demo visitor", async () => {
+    await installDemoDhlConnection({ orgId, createdByUserId: adminId })
+    const rows = await withPrivilegedDb(orgId, "test-read-dhl-checked", (tx) =>
+      tx.execute(
+        sql`SELECT value FROM ${sql.identifier(schemaRef("app_boxtal"))}.app_config
+            WHERE org_id = ${orgId} AND key = 'dhl_connection_checked_at'`,
+      ),
+    )
+    const list = (Array.isArray(rows) ? rows : (rows as { rows: unknown[] }).rows) as Array<{
+      value: unknown
+    }>
+    expect(list).toHaveLength(1)
+    expect(typeof list[0]?.value).toBe("string")
+    expect(Number.isNaN(Date.parse(String(list[0]?.value)))).toBe(false)
   })
 
   it("makes both sellers ready for the shipping app, beside the demo Boxtal connection", async () => {
