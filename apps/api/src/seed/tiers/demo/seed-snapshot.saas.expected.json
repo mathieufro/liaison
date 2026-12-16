@@ -149,11 +149,11 @@
   },
   "kernel.agents": {
     "rows": 18,
-    "digest": "ba8d0a9110e147fb"
+    "digest": "245fc252afe3d08e"
   },
   "kernel.app_seeded_assets": {
     "rows": 9,
-    "digest": "524db101cc33e4a6"
+    "digest": "6248971e7b204fc6"
   },
   "kernel.app_sequences": {
     "rows": 1,
@@ -165,7 +165,7 @@
   },
   "kernel.apps": {
     "rows": 21,
-    "digest": "864aff6d35407e0d"
+    "digest": "724ebc2f35a8ff00"
   },
   "kernel.away_ranges": {
     "rows": 2,
@@ -213,7 +213,7 @@
   },
   "kernel.pending_events": {
     "rows": 520,
-    "digest": "14f95fbd5c4bbd04"
+    "digest": "c6a81344de1ff7df"
   },
   "kernel.roles": {
     "rows": 38,
