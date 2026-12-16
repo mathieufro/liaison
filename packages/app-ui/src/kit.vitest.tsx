@@ -10,7 +10,7 @@
 // here, so this is where the phone rule is pinned.
 import { cleanup, render, screen } from "@solidjs/testing-library"
 import { afterEach, describe, expect, it } from "vitest"
-import { PageHeader, Segmented } from "./kit"
+import { Button, PageHeader, Segmented } from "./kit"
 
 /** The shell's phone tier is `max-sm` (below 640px) in the same Tailwind
  *  scale the kernel builds these classes from. */
@@ -89,5 +89,36 @@ describe("Segmented at phone width", () => {
     const option = screen.getByTestId("f-dispute")
     expect(option.className).toContain("whitespace-nowrap")
     expect(option.className).toContain("shrink-0")
+  })
+})
+
+describe("Button disabled state", () => {
+  // A disabled primary only faded to 50%: on the dark theme's light accent that still read as an
+  // active filled button. It now drops the accent fill for the theme's muted surface and text.
+  it("a disabled primary drops the accent fill for muted tokens, and does not light up on hover", () => {
+    render(() => (
+      <Button variant="primary" disabled testid="p">
+        Ship
+      </Button>
+    ))
+    const cls = screen.getByTestId("p").className
+    expect(cls).toContain("disabled:bg-surface-active")
+    expect(cls).toContain("disabled:text-text-tertiary")
+    expect(cls).toContain("enabled:hover:bg-accent-hover")
+    expect(cls).not.toMatch(/(^|\s)hover:bg-accent-hover/)
+    expect(cls).not.toContain("disabled:opacity-50")
+  })
+
+  it("the other variants keep their faded disabled state", () => {
+    for (const variant of ["secondary", "ghost", "danger"] as const) {
+      render(() => (
+        <Button variant={variant} disabled testid={variant}>
+          x
+        </Button>
+      ))
+      const cls = screen.getByTestId(variant).className
+      expect(cls).toContain("disabled:opacity-50")
+      expect(cls).not.toContain("disabled:bg-surface-active")
+    }
   })
 })

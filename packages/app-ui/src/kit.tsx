@@ -110,12 +110,18 @@ export const Field: Component<{
 // ── Button ────────────────────────────────────────────────────────────────────
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger"
 
+// A disabled primary leaves the accent fill for the theme's muted surface and text: faded alone,
+// the dark theme's light accent still read as a live button. The others fade, as before.
 const BUTTON_VARIANT: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-bg hover:bg-accent-hover border border-transparent",
+  primary:
+    "bg-accent text-bg enabled:hover:bg-accent-hover border border-transparent " +
+    "disabled:border-border disabled:bg-surface-active disabled:text-text-tertiary",
   secondary:
-    "border border-border bg-surface text-text hover:bg-surface-hover hover:border-border-strong",
-  ghost: "border border-transparent text-text-secondary hover:bg-surface-hover hover:text-text",
-  danger: "border border-error-border bg-transparent text-error hover:bg-error-glow",
+    "border border-border bg-surface text-text hover:bg-surface-hover hover:border-border-strong disabled:opacity-50",
+  ghost:
+    "border border-transparent text-text-secondary hover:bg-surface-hover hover:text-text disabled:opacity-50",
+  danger:
+    "border border-error-border bg-transparent text-error hover:bg-error-glow disabled:opacity-50",
 }
 
 export const Button: Component<{
@@ -139,7 +145,7 @@ export const Button: Component<{
     class={cx(
       "inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-[12.5px] font-medium",
       "transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent-tint",
-      "disabled:cursor-not-allowed disabled:opacity-50",
+      "disabled:cursor-not-allowed",
       BUTTON_VARIANT[props.variant ?? "secondary"],
       props.class,
     )}
