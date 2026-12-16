@@ -11,6 +11,7 @@
 //     honest covered/total bound when the wall exceeds the cap.
 import { describe, expect, it } from "bun:test"
 import { makeOrderScanStub } from "./__fixtures__/order-scan"
+import { dhlOffer } from "./backends/dhl/rates.testutil"
 import type { Offer } from "./lib/boxtal-v1-client"
 import { businessDaysBetween, pickCheapestWithinEta, quoteBatch } from "./quote-batch"
 import { createMockDb } from "./test-db"
@@ -429,5 +430,21 @@ describe("quoteBatch (end-to-end fan-out)", () => {
     expect(usdRow?.reason).toMatch(/USD/)
     expect(usdRow?.reason).toMatch(/EUR/)
     expect(usdRow?.reason).toMatch(/across currencies/i)
+  })
+})
+
+describe("pickCheapestWithinEta ranks a DHL offer pre-tax (S16, A10)", () => {
+  it("DHL ttc 120 / ht 100 beats a Boxtal offer at ht 110", () => {
+    const dhl = dhlOffer(120, 20)
+    const boxtal = offer({
+      offer_code: "UPSE-Standard",
+      carrier: "UPS",
+      price_ht: 110,
+      collection_date: dhl.collection_date ?? "",
+      delivery_date: dhl.delivery_date ?? "",
+    })
+    const sel = pickCheapestWithinEta([boxtal, dhl], 5)
+    expect(sel?.offer_code).toBe(dhl.offer_code)
+    expect(sel?.price_ht).toBe(100)
   })
 })

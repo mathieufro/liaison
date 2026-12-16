@@ -54,6 +54,13 @@ export interface BoxtalToolCtx {
    *  targetEntityId, filename, mimeType, bytesBase64 }` -> `{ id }`. Optional, JSON strings
    *  (bridge convention, as `files_importFromUrl`). */
   files_importAttachment?: (argsJson: string) => Promise<string>
+  /** Host bridge: copy a file the caller can read (another app's invoice PDF) onto one of THIS
+   *  app's parents. `{ sourceFileId, targetApp, targetEntityType, targetEntityId }` -> `{ id }`.
+   *  Optional, JSON strings (bridge convention). */
+  files_attachToParent?: (argsJson: string) => Promise<string>
+  /** Host bridge: the bytes of one of this app's files whose parent is in `allowedParents`.
+   *  `{ fileId, allowedParents }` -> `{ bytesBase64, mimeType, encVersion }`. Optional, JSON strings. */
+  files_getAttachmentBytes?: (argsJson: string) => Promise<string>
   /** Host bridge: list this app's files on one parent (`{ app, entityType, entityId }`). */
   files_listAttachments?: (parentJson: string) => Promise<string>
   /** Host bridge (capability `files.analyzeDocument`): read one of this app's own files with the

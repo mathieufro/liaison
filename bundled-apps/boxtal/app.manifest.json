@@ -226,7 +226,7 @@
       }
     ]
   },
-  "version": "0.26.0",
+  "version": "0.27.0",
   "iconName": "box",
   "description": "Boxtal shipping integration: carrier quotes, tracking, shipments, customs documents",
   "listing": {
@@ -381,7 +381,8 @@
           {
             "block": "connections",
             "names": [
-              "boxtal"
+              "boxtal",
+              "dhl_express"
             ]
           }
         ]
@@ -728,6 +729,54 @@
         ],
         "docsUrl": "https://developer.boxtal.com/"
       }
+    },
+    "dhl_express": {
+      "adminScope": "boxtal:admin:connection",
+      "purpose": "DHL Express API key",
+      "type": "credentials",
+      "allowedDomains": ["express.api.dhl.com"],
+      "credentialFields": [
+        {
+          "name": "apiKey",
+          "type": "password",
+          "label": "API key"
+        },
+        {
+          "name": "apiSecret",
+          "type": "password",
+          "label": "API secret"
+        },
+        {
+          "name": "accountNumber",
+          "type": "text",
+          "label": "DHL Express account number",
+          "readable": true
+        },
+        {
+          "name": "environment",
+          "type": "text",
+          "label": "Environment (test|production)",
+          "readable": true
+        }
+      ],
+      "setupGuide": {
+        "summary": "DHL Express labels are bought on your own DHL Express account through the MyDHL API. You need an API key and secret from the DHL developer portal and your DHL Express account number.",
+        "steps": [
+          {
+            "who": "human",
+            "minutes": 5,
+            "text": "On the DHL developer portal, create an app with access to the **MyDHL API** and copy its API key and secret.",
+            "url": "https://developer.dhl.com/"
+          },
+          {
+            "who": "human",
+            "minutes": 1,
+            "text": "Paste the key and secret, your DHL Express **account number**, and set **environment** to `test` or `production`.",
+            "place": "liaison"
+          }
+        ],
+        "docsUrl": "https://developer.dhl.com/api-reference/dhl-express-mydhl-api"
+      }
     }
   },
   "import": {
@@ -814,10 +863,26 @@
       "kernel/connected_account:create": "onConnectionEstablished",
       "kernel/connected_account:disconnect": "onConnectionDisconnected"
     },
-    "emits": ["queue:labels_missing"]
+    "emits": ["queue:labels_missing", "shipment:label_lost", "pickup:failed"]
   },
   "attention": {
     "translations": [
+      {
+        "event": "shipment:label_lost",
+        "kind": "boxtal:label.lost",
+        "urgency": 80,
+        "summary": "The {{data.carrier}} label {{data.awb}} was bought but not stored: void it in {{data.carrier_portal}} and create the shipment again.",
+        "recipients": { "kind": "scope_holders", "scope": "boxtal:shipments:write" },
+        "resolveWhen": { "field": "resolved", "equals": true }
+      },
+      {
+        "event": "pickup:failed",
+        "kind": "boxtal:pickup.failed",
+        "urgency": 70,
+        "summary": "{{data.message}}.",
+        "recipients": { "kind": "scope_holders", "scope": "boxtal:shipments:write" },
+        "resolveWhen": { "field": "resolved", "equals": true }
+      },
       {
         "event": "queue:labels_missing",
         "kind": "boxtal:label.missing",
@@ -845,7 +910,7 @@
     "generate-order-documents": {
       "handler": "generateOrderDocumentsJobHandler",
       "runsFor": {
-        "connection": "boxtal"
+        "connection": ["boxtal", "dhl_express"]
       },
       "schedule": "*/10 * * * *",
       "timeoutMs": 120000
@@ -858,7 +923,7 @@
     },
     "reconcile-tracking": {
       "handler": "reconcileTrackingJobHandler",
-      "runsFor": {"connection": "boxtal"},
+      "runsFor": {"connection": ["boxtal", "dhl_express"]},
       "schedule": "*/15 * * * *",
       "timeoutMs": 120000
     },
@@ -1145,7 +1210,8 @@
         "orphan_settle_note": "string?",
         "carrier_backend": "string?",
         "carrier_order_id": "string?",
-        "carrier_shipment_ref": "string?"
+        "carrier_shipment_ref": "string?",
+        "carrier_details": "json?"
       },
       "constraints": {
         "unique": [
@@ -1165,6 +1231,55 @@
         ],
         [
           "document_ref"
+        ],
+        [
+          "carrier_order_id"
+        ]
+      ]
+    },
+    "carrier_pickup": {
+      "rlsScope": "shipments",
+      "fields": {
+        "backend": "string",
+        "pickup_date": "string",
+        "dispatch_confirmation_number": "string?",
+        "status": {
+          "type": "string",
+          "enum": ["requesting", "requested", "cancelling", "cancelled", "failed"]
+        },
+        "shipment_ids": "json?",
+        "released_ids": "json?",
+        "close_time": "string?",
+        "cancelling_at": "string?"
+      },
+      "constraints": {
+        "unique": [
+          {
+            "columns": ["backend", "pickup_date"],
+            "where": "status = 'requesting' OR status = 'requested'"
+          }
+        ]
+      }
+    },
+    "carrier_document_stash": {
+      "rlsScope": "shipments",
+      "fields": {
+        "shipment_id": "string",
+        "backend": "string",
+        "carrier_order_id": "string",
+        "piece_ids": "json?",
+        "documents": "json"
+      },
+      "constraints": {
+        "unique": [
+          [
+            "shipment_id"
+          ]
+        ]
+      },
+      "indexes": [
+        [
+          "carrier_order_id"
         ]
       ]
     },
@@ -1495,6 +1610,19 @@
           "default": []
         },
         "knowledge_ref": "string?"
+      }
+    },
+    "carrier_quota_usage": {
+      "rlsScope": "internal",
+      "fields": {
+        "backend": "string",
+        "day": "string",
+        "calls_rates": "number?",
+        "calls_other": "number?",
+        "exhausted_until": "string?"
+      },
+      "constraints": {
+        "unique": [["backend", "day"]]
       }
     }
   },
@@ -3294,6 +3422,80 @@
         "required": [
           "format"
         ]
+      }
+    },
+    "settings_dhl_get": {
+      "description": "Read the DHL Express settings: pickup mode, close time and location, DDP destinations, insurance, Import Express, daily API quota, shipper EORI, SDT numbers per destination and the shipping backends used for quotes. Also proposes an EORI (FR + SIRET) for a French issuer when none is set; the proposal is not saved.",
+      "searchKeywords": ["dhl", "eori", "ddp", "enlèvement"],
+      "requiredScopes": ["boxtal:admin:connection"],
+      "handler": "settingsDhlGetHandler",
+      "params": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "readOnly": true
+    },
+    "settings_dhl_set": {
+      "description": "Set one or more DHL Express settings. Every field is checked before anything is saved; an empty string clears a setting.",
+      "searchKeywords": ["dhl", "eori", "ddp", "enlèvement"],
+      "requiredScopes": ["boxtal:admin:connection"],
+      "handler": "settingsDhlSetHandler",
+      "writesToTable": "app_boxtal.app_config",
+      "params": {
+        "type": "object",
+        "properties": {
+          "dhl_pickup_mode": {
+            "type": "string",
+            "enum": ["book_automatically", "regular_daily", ""],
+            "description": "book_automatically books a pickup with the day's first label; regular_daily means DHL already collects daily."
+          },
+          "dhl_pickup_close_time": {
+            "type": "string",
+            "description": "Latest collection time, local HH:MM (default 18:00)."
+          },
+          "dhl_pickup_location": {
+            "type": "string",
+            "description": "Where the courier finds the parcels, at most 80 characters."
+          },
+          "dhl_ddp_markets": {
+            "type": ["array", "string"],
+            "items": { "type": "string" },
+            "description": "2-letter destination country codes shipped DDP (duties paid by the shipper)."
+          },
+          "dhl_insurance": {
+            "type": ["object", "string"],
+            "properties": {
+              "mode": { "type": "string", "enum": ["off", "above_threshold"] },
+              "threshold": { "type": "number" },
+              "currency": { "type": "string" }
+            },
+            "description": "Cover: off, or above_threshold with a threshold and its 3-letter currency."
+          },
+          "dhl_import_express_enabled": {
+            "type": ["boolean", "string"],
+            "description": "Whether the DHL account has Import Express (returns from abroad)."
+          },
+          "dhl_quota_per_day": {
+            "type": ["integer", "string"],
+            "description": "The DHL API key's daily call quota (default 250)."
+          },
+          "shipper_eori": {
+            "type": "string",
+            "description": "The shipper's EORI number, at most 35 characters. Needed for customs declarations."
+          },
+          "dhl_sdt_numbers": {
+            "type": ["object", "string"],
+            "additionalProperties": { "type": "string" },
+            "description": "SDT registration numbers by 2-letter destination code (GB VAT, IOSS, VOEC, ...)."
+          },
+          "backends_enabled": {
+            "type": ["array", "string"],
+            "items": { "type": "string", "enum": ["boxtal", "dhl_express"] },
+            "description": "The shipping backends used for quotes; empty = every connected one."
+          }
+        },
+        "required": []
       }
     },
     "settings_sender_form_get": {

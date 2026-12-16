@@ -99,6 +99,8 @@ interface ShipmentContext {
   offer_code?: string | null
   /** When the local shipment record was created (see reads.ts ShipmentView.created_at). */
   created_at?: string | null
+  /** Present for a row of another backend than Boxtal (reads.ts ShipmentView.carrier_backend). */
+  carrier_backend?: string | null
 }
 
 function isRec(v: unknown): v is Record<string, unknown> {
@@ -654,6 +656,12 @@ export function summarizeCancelShipment(
   if (orderStatus) lines.push(`Current status: ${orderStatus}`)
   const shipmentCreatedAt = dateOnly(shipment?.created_at)
   if (shipmentCreatedAt) lines.push(`Shipment created: ${shipmentCreatedAt}`)
+  // A DHL Express shipment has no cancel API (S23): the void is local, the label stays billable.
+  if (str(shipment?.carrier_backend) === "dhl_express") {
+    lines.push(
+      "DHL has no cancel API: this voids the label here only. Destroy the printed label; unused-label billing follows your DHL contract.",
+    )
+  }
 
   return Promise.resolve({
     kind: "cancel_shipment",

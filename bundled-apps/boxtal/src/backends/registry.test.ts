@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { BackendsTestAccess, backendById, backendOf, backendOfOffer, backendsFor } from "./index"
 import { backendIdOfOffer, backendIdOfRow, carrierOrderIdOf } from "./rows"
-import type { CarrierBackend, HostFetch } from "./types"
+import type { CarrierAdminCtx, CarrierBackend, HostFetch } from "./types"
 
 afterEach(() => BackendsTestAccess.reset())
 
@@ -19,15 +19,20 @@ const noFetch: HostFetch = async () => {
 /** A ctx counting every bridge it touches: connections reads and db reads. */
 function countingCtx(connected: boolean) {
   const counts = { settings: 0, db: 0 }
-  const db = new Proxy(
-    {},
-    {
-      get() {
-        counts.db++
-        return async () => null
-      },
+  // Typed as the seam's db (A27 made `CarrierCtx.db` optional, so a ctx's `db` must fit it);
+  // the trap still counts every property read, whatever the method.
+  const target: CarrierAdminCtx["db"] = {
+    findMany: async () => [],
+    insert: async () => ({ id: "" }),
+    update: async () => {},
+    delete: async () => {},
+  }
+  const db = new Proxy(target, {
+    get() {
+      counts.db++
+      return async () => null
     },
-  )
+  })
   const ctx = {
     fetch: noFetch,
     db,
@@ -119,5 +124,51 @@ describe("manifest", () => {
     expect(shipment.carrier_order_id).toBe("string?")
     expect(shipment.carrier_shipment_ref).toBe("string?")
     expect(prep.selected_backend).toBe("string?")
+  })
+})
+
+describe("DHL registered beside Boxtal (T16, A9)", () => {
+  function ctxOf(boxtal: boolean, dhl: boolean) {
+    return {
+      fetch: noFetch,
+      connections: {
+        boxtal: {
+          getSettings: async () =>
+            boxtal ? { values: { environment: "sandbox" }, missing: [] as string[] } : null,
+        },
+        dhl_express: {
+          getSettings: async () =>
+            dhl
+              ? { values: { environment: "test", accountNumber: "123456789" }, missing: [] }
+              : null,
+        },
+      },
+    }
+  }
+  const ids = async (boxtal: boolean, dhl: boolean) => {
+    const r = await backendsFor(ctxOf(boxtal, dhl))
+    return r.ok ? r.value.map((b) => b.id) : r.error.code
+  }
+
+  it("DHL not connected: Boxtal only", async () => {
+    expect(await ids(true, false)).toEqual(["boxtal"])
+  })
+
+  it("both connected: both, Boxtal first", async () => {
+    expect(await ids(true, true)).toEqual(["boxtal", "dhl_express"])
+  })
+
+  it("Boxtal not connected, DHL connected: DHL only, no 'connect Boxtal' envelope", async () => {
+    expect(await ids(false, true)).toEqual(["dhl_express"])
+  })
+
+  it("neither connected: still today's Boxtal envelope", async () => {
+    const r = await backendsFor(ctxOf(false, false))
+    expect(r.ok ? null : r.error.code).toBe("boxtal_not_connected")
+  })
+
+  it("a DHL row resolves to the DHL backend", () => {
+    const b = backendOf({ carrier_backend: "dhl_express" })
+    expect(b.ok ? b.value.id : null).toBe("dhl_express")
   })
 })

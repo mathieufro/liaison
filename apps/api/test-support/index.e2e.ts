@@ -56,6 +56,7 @@ import {
   makeBoxtalMockFetch,
   shouldInstallBoxtalMock,
 } from "./harness/boxtal-mock-fetch"
+import { dhlMockHandlesHost, makeDhlMockFetch } from "./harness/dhl-mock-fetch"
 import { einvoicingMockHandlesHost, makeEinvoicingMockFetch } from "./harness/einvoicing-mock-fetch"
 import { gmailFixtureHandlesHost, makeGmailFixtureFetch } from "./harness/gmail-fixture-fetch"
 import { makeMetaMockFetch, metaMockHandlesHost } from "./harness/meta-mock-fetch"
@@ -188,11 +189,12 @@ if (shouldInstallBoxtalMock()) {
   if (shouldInstallPennylaneMock()) inner = makePennylaneMockFetch(inner)
   if (shouldInstallShopifyMock()) inner = makeShopifyMockFetch(inner)
   inner = makeStripeMockFetch(inner)
-  const chain = makeMetaMockFetch(makeSocialMockFetch(makeBoxtalMockFetch(inner)))
+  const chain = makeMetaMockFetch(makeSocialMockFetch(makeBoxtalMockFetch(makeDhlMockFetch(inner))))
   SandboxBridgeTestAccess.setFetch(chain)
   SandboxBridgeTestAccess.setFetchInterceptsHost(
     (host) =>
       boxtalMockHandlesHost(host) ||
+      dhlMockHandlesHost(host) ||
       einvoicingMockHandlesHost(host) ||
       gmailFixtureHandlesHost(host) ||
       socialMockHandlesHost(host) ||

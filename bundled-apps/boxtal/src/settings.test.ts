@@ -11,6 +11,8 @@ import {
   loadPackagingPolicy,
   settingsCarrierAllowlistGet,
   settingsCarrierAllowlistSet,
+  settingsDhlGet,
+  settingsDhlSet,
   settingsFormGet,
   settingsFormSet,
   settingsLabelFormatGet,
@@ -459,5 +461,80 @@ describe("settingsForm (the settings page pair)", () => {
     await expect(settingsFormSet(ctx, { ...form, label_format: "ZPL" })).rejects.toThrow(
       "format must be one of",
     )
+  })
+})
+
+describe("settings_dhl_get / settings_dhl_set (A29, C8, A15)", () => {
+  const issuer = (profile: Record<string, unknown>) => async (target: string) =>
+    target === "invoicing:settings_issuer_profile_list"
+      ? { status: "completed" as const, result: { items: [profile] } }
+      : { status: "completed" as const, result: null }
+
+  it("get returns every key with its default and proposes FR + SIRET for a French issuer", async () => {
+    const db = createMockDb()
+    const got = await settingsDhlGet({
+      db,
+      executeTool: issuer({ id: "ip-1", country: "FR", siret: "12345678900012" }),
+    })
+    expect(got.values).toMatchObject({
+      dhl_pickup_mode: "book_automatically",
+      dhl_pickup_close_time: "18:00",
+      dhl_pickup_location: null,
+      dhl_ddp_markets: [],
+      dhl_insurance: { mode: "off", threshold: 0, currency: "EUR" },
+      dhl_import_express_enabled: false,
+      dhl_quota_per_day: 250,
+      shipper_eori: null,
+      dhl_sdt_numbers: {},
+      backends_enabled: null,
+    })
+    expect(got.shipper_eori_proposal).toBe("FR12345678900012")
+    // A proposal is never saved without a set.
+    expect(db.__all("app_config")).toHaveLength(0)
+  })
+
+  it("no proposal for a non-French issuer, nor once the EORI is set", async () => {
+    const foreign = await settingsDhlGet({
+      db: createMockDb(),
+      executeTool: issuer({ id: "ip-1", country: "DE", siret: "12345678900012" }),
+    })
+    expect(foreign.shipper_eori_proposal).toBeNull()
+    let asked = 0
+    const set = await settingsDhlGet({
+      db: createMockDb({ seed: { app_config: [{ id: "c1", key: "shipper_eori", value: "FR1" }] } }),
+      executeTool: async () => {
+        asked++
+        return { status: "completed" as const, result: null }
+      },
+    })
+    expect(set.values.shipper_eori).toBe("FR1")
+    expect(set.shipper_eori_proposal).toBeNull()
+    expect(asked).toBe(0)
+  })
+
+  it("set validates every field in one pass before writing, the refusal names the field", async () => {
+    const { ctx, db } = makeCtx()
+    await expect(
+      settingsDhlSet(ctx, { dhl_pickup_close_time: "17:00", dhl_pickup_location: "L".repeat(81) }),
+    ).rejects.toThrow(/dhl_pickup_location/)
+    expect(db.__all("app_config")).toHaveLength(0)
+  })
+
+  it('set writes normalised values and "" clears a key', async () => {
+    const { ctx, db } = makeCtx([{ id: "c1", key: "shipper_eori", value: "FR1" }])
+    const out = await settingsDhlSet(ctx, {
+      dhl_ddp_markets: ["gb", "us"],
+      dhl_pickup_close_time: "17:15",
+      shipper_eori: "",
+    })
+    expect(out.values.dhl_ddp_markets).toEqual(["GB", "US"])
+    expect(out.values.dhl_pickup_close_time).toBe("17:15")
+    expect(out.values.shipper_eori).toBeNull()
+    const byKey = Object.fromEntries(db.__all("app_config").map((r) => [r.key, r.value]))
+    expect(byKey).toMatchObject({
+      dhl_ddp_markets: ["GB", "US"],
+      dhl_pickup_close_time: "17:15",
+      shipper_eori: "",
+    })
   })
 })

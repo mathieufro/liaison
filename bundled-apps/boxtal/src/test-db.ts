@@ -10,6 +10,11 @@ import {
 
 export type { MockDb, MockDbOptions }
 
-export function createMockDb(opts: MockDbOptions = {}): MockDb {
-  return createSharedMockDb(opts, { countHonorsSearch: true, bridgeWhereOperators: true })
+/** `uuidIds`: row ids shaped like prod's (tools that accept a row id check for a UUID). */
+export function createMockDb(opts: MockDbOptions = {}, more: { uuidIds?: boolean } = {}): MockDb {
+  return createSharedMockDb(opts, {
+    countHonorsSearch: true,
+    bridgeWhereOperators: true,
+    ...(more.uuidIds ? { ids: "uuid" as const } : {}),
+  })
 }

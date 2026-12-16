@@ -1,0 +1,7 @@
+{
+  "instance": "/expressapi/shipments",
+  "detail": "999: Process failure occurred. Process ID associated for that transaction (1234567890)",
+  "title": "Internal Server Error",
+  "message": "Internal Server Error",
+  "code": "500"
+}

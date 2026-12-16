@@ -61,7 +61,15 @@ describe("reconcile through the row's backend", () => {
   it("reconcile reads a fake-backend row through the fake", async () => {
     const boxtalSeen: string[] = []
     const dhlSeen: string[] = []
-    BackendsTestAccess.set([jobBackend("boxtal", boxtalSeen), jobBackend("dhl_express", dhlSeen)])
+    // A pushing backend's rows take the per-row loop (a polled one: dhl-poll-flow.test.ts).
+    const pushing = (b: CarrierBackend): CarrierBackend => ({
+      ...b,
+      capabilities: { ...b.capabilities, pushTracking: true },
+    })
+    BackendsTestAccess.set([
+      jobBackend("boxtal", boxtalSeen),
+      pushing(jobBackend("dhl_express", dhlSeen)),
+    ])
     const { ctx, db } = makeCtx()
     await db.insert("shipment", {
       id: "s-dhl",

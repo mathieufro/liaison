@@ -263,6 +263,7 @@ const LISTED = new Map<string, string>([
   ["boxtal:attention_rules_list", `rules the org wrote: ${NONE}`],
   ["boxtal:settings_carrier_allowlist_get", `an org setting: ${NONE}`],
   ["boxtal:settings_label_format_get", `an org setting: ${NONE}`],
+  ["boxtal:settings_dhl_get", `an org setting: ${NONE}`],
   ["boxtal:settings_product_codes_get", `codes the org set: ${NONE}`],
   ["boxtal:settings_packaging_policy_get", `an org setting: ${NONE}`],
   ["monitoring:incidents_summary", `counts per severity and per configured source: ${NONE}`],

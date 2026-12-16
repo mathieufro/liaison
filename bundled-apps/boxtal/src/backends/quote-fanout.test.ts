@@ -177,3 +177,48 @@ describe("quote fans out over the ready backends", () => {
     await expect(quote(ctx, INPUT)).rejects.toThrow("socket hang up")
   })
 })
+
+describe("quote with DHL beside Boxtal (S16, P3)", () => {
+  const { content_code: _omit, ...NO_CODE } = INPUT
+
+  it("Boxtal alone: no backends_enabled read", async () => {
+    BackendsTestAccess.set([fakeBackend("boxtal", [offer("UPSE-Standard", "UPS", "UPSE", 10)])])
+    const { ctx, reads } = makeCtx()
+    await quote(ctx, INPUT)
+    expect(reads.filter((r) => r === "app_config:backends_enabled")).toHaveLength(0)
+  })
+
+  it("Boxtal alone without a content code: the content_code_required refusal stands", async () => {
+    BackendsTestAccess.set([fakeBackend("boxtal", [offer("UPSE-Standard", "UPS", "UPSE", 10)])])
+    const { ctx } = makeCtx()
+    const res = await quote(ctx, NO_CODE)
+    expect(res.error?.code).toBe("content_code_required")
+  })
+
+  it("Boxtal + DHL without a content code: DHL prices alone, no refusal", async () => {
+    const boxtalCalls: QuoteRequest[] = []
+    BackendsTestAccess.set([
+      fakeBackend("boxtal", [offer("UPSE-Standard", "UPS", "UPSE", 10)], boxtalCalls),
+      fakeBackend("dhl_express", [offer("P", "DHL Express", "DHL", 30)]),
+    ])
+    const { ctx } = makeCtx()
+    const res = await quote(ctx, NO_CODE)
+    expect(res.error).toBeUndefined()
+    expect(res.offers.map((o) => o.offer_code)).toEqual(["P"])
+    expect(boxtalCalls).toHaveLength(0)
+  })
+
+  it("backends_enabled narrows the fan-out when several backends are ready", async () => {
+    const dhlCalls: QuoteRequest[] = []
+    BackendsTestAccess.set([
+      fakeBackend("boxtal", [offer("UPSE-Standard", "UPS", "UPSE", 10)]),
+      fakeBackend("dhl_express", [offer("P", "DHL Express", "DHL", 30)], dhlCalls),
+    ])
+    const { ctx, reads } = makeCtx()
+    await ctx.db.insert("app_config", { key: "backends_enabled", value: ["boxtal"] })
+    const res = await quote(ctx, INPUT)
+    expect(res.offers.map((o) => o.offer_code)).toEqual(["UPSE-Standard"])
+    expect(dhlCalls).toHaveLength(0)
+    expect(reads.filter((r) => r === "app_config:backends_enabled")).toHaveLength(1)
+  })
+})

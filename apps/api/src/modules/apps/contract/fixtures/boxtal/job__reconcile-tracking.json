@@ -9,6 +9,11 @@
       "reply": "{\"values\":{\"environment\":\"sandbox\"},\"missing\":[]}"
     },
     {
+      "method": "connections_getSettings",
+      "args": ["dhl_express"],
+      "reply": "{\"values\":{},\"missing\":[\"apiKey\",\"apiSecret\",\"accountNumber\",\"environment\"]}"
+    },
+    {
       "method": "db_findMany",
       "args": [
         "shipment",

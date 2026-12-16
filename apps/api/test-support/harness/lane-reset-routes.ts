@@ -27,6 +27,7 @@ import { forgetOrgApps } from "~/modules/apps/org-apps"
 import { invalidateAuthCache } from "~/modules/auth/auth-state"
 import { invalidateDemoMarker } from "~/modules/demo/demo-org"
 import { resetBoxtalMockMode } from "./boxtal-mock-fetch"
+import { resetDhlMock } from "./dhl-mock-fetch"
 import { resetMetaMockState } from "./meta-mock-fetch"
 import { pennylaneMockClearRequests, resetPennylaneMockMode } from "./pennylane-mock-fetch"
 import { clearShopifyMockOrders, resetShopifyMockMode } from "./shopify-mock-fetch"
@@ -44,6 +45,7 @@ laneResetTestRoutes.post("/reset", async (c) => {
   invalidateDemoMarker()
   await clearScriptedTurns()
   resetBoxtalMockMode()
+  resetDhlMock()
   resetMetaMockState()
   resetPennylaneMockMode()
   pennylaneMockClearRequests()

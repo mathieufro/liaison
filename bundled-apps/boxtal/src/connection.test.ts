@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { describe, expect, it } from "bun:test"
+import { SENDER_PARTY } from "./backends/create-test-kit"
+import RATES_200 from "./backends/dhl/__fixtures__/rates/rates-200-nondoc.json"
+import type { CarrierAdminCtx, HostFetch } from "./backends/types"
 import { onConnectionDisconnected, onConnectionEstablished } from "./connection"
 import { createMockDb } from "./test-db"
 
@@ -181,5 +184,110 @@ describe("onConnectionDisconnected", () => {
     expect(deletes).toHaveLength(2)
     expect(db.__all("subscription")).toHaveLength(0)
     expect(db.__all("app_config").find((r) => r.key === "webhook_status")).toBeUndefined()
+  })
+})
+
+describe("the DHL Express connection (T16, A9, C9)", () => {
+  type Reply = { status: number; body: string }
+
+  function dhlCtx(opts: { sender?: boolean; rates?: Reply[] } = {}) {
+    const db = createMockDb()
+    if (opts.sender !== false) {
+      db.__seed("app_config", [{ id: "cfg-sender", key: "sender_address", value: SENDER_PARTY }])
+    }
+    const urls: string[] = []
+    const rates = [...(opts.rates ?? [{ status: 200, body: JSON.stringify(RATES_200) }])]
+    const fetch: HostFetch = async (url) => {
+      urls.push(url)
+      const r = rates.shift() ?? { status: 500, body: "{}" }
+      return { status: r.status, headers: {}, body: r.body }
+    }
+    const ctx: CarrierAdminCtx = {
+      orgId: "org-1",
+      db,
+      fetch,
+      connections: {
+        boxtal: {
+          getSettings: async () => ({ values: { environment: "sandbox" }, missing: [] }),
+        },
+        dhl_express: {
+          getSettings: async () => ({
+            values: { environment: "test", accountNumber: "123456789" },
+            missing: [],
+          }),
+        },
+      },
+      config: { get: async () => "whsecret", has: async () => true },
+    }
+    return { ctx, db, urls }
+  }
+
+  const connect = (connectionName: string) => ({
+    app: "kernel" as const,
+    entity: "connected_account" as const,
+    action: "create" as const,
+    orgId: "org-1",
+    data: {
+      id: "acc-2",
+      appName: "boxtal",
+      connectionName,
+      identifier: "123456789",
+      kernelPublicBaseUrl: "https://kernel.example.com",
+    },
+  })
+
+  it("with a sender: one POST /rates, no Boxtal token exchange, no webhook work", async () => {
+    const { ctx, db, urls } = dhlCtx()
+    await onConnectionEstablished(connect("dhl_express"), ctx)
+    expect(urls).toHaveLength(1)
+    expect(urls[0]).toContain("express.api.dhl.com")
+    expect(urls[0]).toContain("/rates")
+    expect(db.__all("subscription")).toHaveLength(0)
+    expect(db.__all("app_config").find((r) => r.key === "webhook_status")).toBeUndefined()
+  })
+
+  it("without a sender: zero DHL calls, the connection stays (check deferred)", async () => {
+    const { ctx, urls } = dhlCtx({ sender: false })
+    await onConnectionEstablished(connect("dhl_express"), ctx)
+    expect(urls).toHaveLength(0)
+  })
+
+  it("a bad account: throws carrier_account_invalid with DHL's neutral message", async () => {
+    const { ctx } = dhlCtx({
+      rates: [
+        {
+          status: 400,
+          body: JSON.stringify({
+            instance: "/rates",
+            detail: "#/accounts/0/number: The account number is not found or invalid",
+            title: "Bad request",
+            status: "400",
+          }),
+        },
+      ],
+    })
+    const err = await onConnectionEstablished(connect("dhl_express"), ctx).then(
+      () => null,
+      (e: unknown) => e,
+    )
+    expect(err).toBeInstanceOf(Error)
+    expect(err instanceof Error && "code" in err ? err.code : null).toBe("carrier_account_invalid")
+  })
+
+  it("disconnect: nothing upstream, the Boxtal subscriptions kept", async () => {
+    const { ctx, db, urls } = dhlCtx()
+    db.__seed("subscription", [{ id: "s1", event_type: "TRACKING_CHANGED", subscription_id: "x" }])
+    await onConnectionDisconnected(
+      {
+        app: "kernel",
+        entity: "connected_account",
+        action: "disconnect",
+        orgId: "org-1",
+        data: { id: "acc-2", appName: "boxtal", connectionName: "dhl_express" },
+      },
+      ctx,
+    )
+    expect(urls).toHaveLength(0)
+    expect(db.__all("subscription")).toHaveLength(1)
   })
 })

@@ -10,7 +10,7 @@
 // straight-line body (reserve → POST → finalize/markUncertain) with NO
 // first-call/re-entry branch — the kernel guarantees it only runs post-approval.
 
-import { ToolError } from "@liaison/app-sdk"
+import { batchPreconditionFailure, ToolError } from "@liaison/app-sdk"
 import {
   assembleAddress,
   boxtalText,
@@ -34,9 +34,11 @@ import {
   type VerifiedAddress,
 } from "./address-check"
 import { cotationErrorCode, summarizeBoxtalError } from "./backends/boxtal/errors"
+import { readDhlSdtNumbers, readShipperEori } from "./backends/dhl/settings"
 import { backendById, backendOf, backendOfOffer, backendsFor } from "./backends/index"
-import { carrierOrderIdOf } from "./backends/rows"
+import { carrierOrderIdOf, carrierReferenceOf } from "./backends/rows"
 import type {
+  CarrierAddress,
   CarrierBackend,
   CreatedLabel,
   CreateOutcome,
@@ -45,6 +47,7 @@ import type {
   QuoteParty,
   QuoteRequest,
   ShippingDocument,
+  ShippingDocumentFormat,
 } from "./backends/types"
 import { filterOffersByAllowlist, filterOffersByPickupPoint } from "./carriers"
 import { countryIsoFromName, namesCountry } from "./country-names"
@@ -67,8 +70,22 @@ import { generateOrderDocuments } from "./customs-documents"
 import { summarizeProducts } from "./draft-cache"
 import { clearDraftOverride, loadDraftOverride, saveDraftOverride } from "./draft-store"
 import { DECLARED_CURRENCY, deriveShopifyOrderRate, type FxConversion } from "./fx"
-import { finalizeCreated, isLiveShipment, markUncertain, reserveCreate } from "./link-store"
-import { grossOfExcludedTax } from "./money"
+import {
+  type CarrierDetails,
+  carrierDetailsOf,
+  dropStash,
+  finalizeCreated,
+  isLiveShipment,
+  markUncertain,
+  mergeCarrierDetails,
+  readStash,
+  recordCreatedAwb,
+  recordStoredFiles,
+  reserveCreate,
+  type StashedDocument,
+  stashCreatedDocuments,
+} from "./link-store"
+import { currencyExponent, grossOfExcludedTax } from "./money"
 import {
   type ShopifyOrderShippabilitySource,
   shippabilityFactsFromOrder,
@@ -77,6 +94,13 @@ import {
   unshippableReason,
 } from "./order-shippability"
 import { numericOrderId, orderKeyForDocument, orderKeyForShopifyOrder } from "./order-state"
+import {
+  type CreateEnd,
+  type PickupSlot,
+  planPickup,
+  releasePickupFor,
+  settlePickup,
+} from "./pickup"
 import {
   type CachedShipTo,
   type ShipToCacheEntry,
@@ -100,6 +124,7 @@ import {
 } from "./resolver"
 import {
   type LabelFormat,
+  loadBackendsEnabled,
   loadCarrierAllowlist,
   loadExcludePickupPointServices,
   loadLabelFormat,
@@ -409,6 +434,7 @@ async function enrichFromDraft(ctx: ShipmentCtx, input: QuoteRequest): Promise<Q
           width: p.width,
           height: p.height,
         }))
+  const declared = input.declared_invoice ?? declaredInvoiceOf(draft)
   return {
     ...input,
     to: filledTo,
@@ -419,7 +445,22 @@ async function enrichFromDraft(ctx: ShipmentCtx, input: QuoteRequest): Promise<Q
       (draft.customsArticles.length > 0
         ? draft.customsArticles.reduce((s, a) => s + a.quantity * a.unitValue.value, 0)
         : undefined),
+    // Read by backends that declare in the invoice currency (DHL); never sent to Boxtal.
+    // The same flag the create sends (B2 L5): a route needs a declaration when it has goods.
+    customs_declarable:
+      input.customs_declarable ?? (draft.customs_required && draft.customsArticles.length > 0),
+    ...(declared ? { declared_invoice: declared } : {}),
   }
+}
+
+/** The draft's goods value in the invoice currency (its lines, never converted), or null. */
+function declaredInvoiceOf(draft: ShipmentDraft): { value: number; currency: string } | null {
+  const goods = draft.lineSummaries.filter((l) => l.line_kind !== "shipping")
+  const currency = goods[0]?.currency
+  if (!currency || goods.some((l) => l.currency !== currency)) return null
+  const minor = goods.reduce((sum, l) => sum + l.quantity * l.unit_price_minor, 0)
+  if (!(minor > 0)) return null
+  return { value: minor / 10 ** currencyExponent(currency), currency }
 }
 
 /** Expand `{quantity: N, ...dims}` parcel entries into N identical parcels (cap
@@ -454,7 +495,12 @@ async function defaultContentCode(ctx: ShipmentCtx): Promise<string | null> {
   }
   let best: string | null = null
   let bestCount = 0
-  for (const [c, n] of counts) if (n > bestCount) (best = c), (bestCount = n)
+  for (const [c, n] of counts) {
+    if (n > bestCount) {
+      best = c
+      bestCount = n
+    }
+  }
   return best ? contentCategoryNumeric(best) : null
 }
 
@@ -463,12 +509,34 @@ export async function quote(ctx: ShipmentCtx, input: QuoteRequest): Promise<Quot
   if (!ready.ok) {
     return { offers: [], error: ready.error }
   }
+  // With several backends ready, the org's `backends_enabled` narrows the fan-out; a single
+  // ready backend (every Boxtal-only org) reads nothing more.
+  let backends = ready.value
+  if (backends.length > 1) {
+    const enabled = await loadBackendsEnabled(ctx)
+    if (enabled) {
+      backends = backends.filter((b) => enabled.includes(b.id))
+      if (backends.length === 0) {
+        return {
+          offers: [],
+          error: {
+            code: "backend_unavailable",
+            message:
+              "Every connected shipping backend is turned off in the shipping settings (backends_enabled).",
+          },
+        }
+      }
+    }
+  }
   const fromDraft = await enrichFromDraft(ctx, input)
   fromDraft.parcels = expandParcelQuantities(fromDraft.parcels)
   if (!fromDraft.content_code) {
     const fallback = await defaultContentCode(ctx)
     if (fallback) fromDraft.content_code = fallback
-    else
+    else if (backends.some((b) => b.id !== "boxtal")) {
+      // Only Boxtal needs a content category: the other backends price this route alone.
+      backends = backends.filter((b) => b.id !== "boxtal")
+    } else
       return {
         offers: [],
         error: {
@@ -493,7 +561,7 @@ export async function quote(ctx: ShipmentCtx, input: QuoteRequest): Promise<Quot
   // generic `tool_error` wrapper, which drops the message (spec §C.2 failure modes). Anything a
   // backend does not recognise propagates unchanged.
   const answers = await Promise.all(
-    ready.value.map((backend) =>
+    backends.map((backend) =>
       backend.quote(ctx, routed).then(
         (offers): QuoteAnswer => ({ ok: true, offers }),
         (err: unknown): QuoteAnswer => ({ ok: false, err, backend }),
@@ -545,6 +613,12 @@ type QuoteAnswer =
 
 interface InvoiceResult {
   id: string
+  /** The document kind (`invoice`, `proforma`, ...): the customs anchor kind. */
+  type?: string | null
+  /** The buyer's VAT number snapshotted on the document, when known. */
+  counterparty_vat_id?: string | null
+  /** The issuer profile the document was issued under. */
+  issuer_profile_id?: string | null
   /** The document's display number (INV-2026-0042), when issued. */
   number?: string | null
   currency: string
@@ -694,7 +768,10 @@ export async function shipmentDraftCreate(
     const doc = input.lines
       ? applyLineSubset(input.preloaded_document, input.lines)
       : input.preloaded_document
-    return buildDraftFromDoc(ctx, doc, input.lines ? input.preloaded_document : undefined, build)
+    return rememberSource(
+      await buildDraftFromDoc(ctx, doc, input.lines ? input.preloaded_document : undefined, build),
+      doc,
+    )
   }
   const looksLikeUuid = UUID_RE.test(input.document_ref)
   // TRY documents_get with the ref as-is first (the common, fast path: a UUID resolves directly). If that
@@ -768,12 +845,46 @@ export async function shipmentDraftCreate(
     )
   }
   const doc = env.result as InvoiceResult
-  return buildDraftFromDoc(
-    ctx,
-    input.lines ? applyLineSubset(doc, input.lines) : doc,
-    input.lines ? doc : undefined,
-    build,
+  return rememberSource(
+    await buildDraftFromDoc(
+      ctx,
+      input.lines ? applyLineSubset(doc, input.lines) : doc,
+      input.lines ? doc : undefined,
+      build,
+    ),
+    doc,
   )
+}
+
+/**
+ * Where each built draft's order came from, kept beside the draft (never on it): the create path
+ * tells a carrier that wants to know (DHL's webstore header) without a new read and without a
+ * byte added to any tool output that returns the draft.
+ */
+const draftSourcePlatform = new WeakMap<ShipmentDraft, "shopify">()
+
+/** What the customs declaration of a carrier that declares in the invoice currency reads off
+ *  the invoice the draft was built from (no new read, no byte added to any tool output). */
+interface AnchorFacts {
+  kind: "invoice" | "proforma"
+  buyerVat: string | null
+  issuerProfileId: string | null
+}
+const draftAnchorFacts = new WeakMap<ShipmentDraft, AnchorFacts>()
+
+function rememberSource(draft: ShipmentDraft, doc: InvoiceResult): ShipmentDraft {
+  if (doc.shopify_order_id) draftSourcePlatform.set(draft, "shopify")
+  draftAnchorFacts.set(draft, {
+    kind: doc.type === "proforma" ? "proforma" : "invoice",
+    buyerVat: doc.counterparty_vat_id?.trim() || null,
+    issuerProfileId: doc.issuer_profile_id ?? null,
+  })
+  return draft
+}
+
+/** The platform the draft's order came from, when known. */
+export function sourcePlatformOf(draft: ShipmentDraft): "shopify" | null {
+  return draftSourcePlatform.get(draft) ?? null
 }
 
 /**
@@ -828,8 +939,8 @@ async function resolveFxToDeclared(
  * the right one: telling an operator to "resolve the weight" on a US invoice
  * whose value could not be converted sends them looking in the wrong place.
  */
-function blockedArticlesMessage(draft: ShipmentDraft): string {
-  if (draft.customsArticles.some((a) => a.blocked && a.reason === "fx_unavailable")) {
+function blockedArticlesMessage(draft: ShipmentDraft, opts: { fxDeferred?: boolean } = {}): string {
+  if (!opts.fxDeferred && hasFxBlock(draft)) {
     const from = draft.fx?.from ?? "the invoice currency"
     return (
       `This invoice is in ${from} and Boxtal declares in ${DECLARED_CURRENCY}, but no conversion rate ` +
@@ -839,6 +950,173 @@ function blockedArticlesMessage(draft: ShipmentDraft): string {
     )
   }
   return "Some customs articles are missing a weight; resolve them before creating a shipment."
+}
+
+function hasFxBlock(draft: ShipmentDraft): boolean {
+  return draft.customsArticles.some((a) => a.blocked && a.reason === "fx_unavailable")
+}
+
+/**
+ * A30: the missing EUR rate blocks only a carrier that declares in EUR (Boxtal). With only Boxtal
+ * ready the refusal stays where it always was; with another backend ready it waits until the
+ * offer's backend is known. A blocked line refuses now unless it is an FX block being deferred.
+ */
+function blockedNow(draft: ShipmentDraft, fxDeferred: boolean): boolean {
+  return draft.customsArticles.some(
+    (a) => a.blocked && !(fxDeferred && a.reason === "fx_unavailable"),
+  )
+}
+
+/** Whether an FX block waits for the offer's backend: only when a non-Boxtal backend is ready. */
+function fxRefusalDeferred(draft: ShipmentDraft, ready: CarrierBackend[]): boolean {
+  return hasFxBlock(draft) && ready.some((b) => b.id !== "boxtal")
+}
+
+/** An operator value entered in EUR on a foreign-currency invoice cannot be declared by a
+ *  carrier that declares in the invoice currency (A30). */
+function overrideCurrencyRefusal(
+  draft: ShipmentDraft,
+  backend: CarrierBackend,
+): { code: string; message: string } | null {
+  const line = draft.customsArticles.find((a) => a.valueEnteredInEur)
+  if (!line) return null
+  return {
+    code: "customs_override_currency",
+    message:
+      `${backend.sellerLabel} declares customs in the invoice currency (${line.invoiceUnitValue.currency}), ` +
+      `but the customs value of "${line.description}" was entered in ${DECLARED_CURRENCY} with shipment_draft_set_customs. ` +
+      `Ship it with a carrier that declares in ${DECLARED_CURRENCY}, or have that line's value entered on the invoice instead.`,
+  }
+}
+
+/** The org's VAT number from its issuer profile (the document's own, else the first active). */
+async function loadIssuerVat(ctx: ShipmentCtx, profileId: string | null): Promise<string | null> {
+  try {
+    const env = await ctx.executeTool("invoicing:settings_issuer_profile_list", {})
+    if (env.status !== "completed" || env.result == null) return null
+    const raw: unknown = env.result
+    const list: unknown[] = Array.isArray(raw)
+      ? raw
+      : typeof raw === "object" && raw !== null && "items" in raw && Array.isArray(raw.items)
+        ? raw.items
+        : []
+    const profiles = list.filter(
+      (p): p is Record<string, unknown> => typeof p === "object" && p !== null,
+    )
+    const chosen =
+      profiles.find((p) => profileId !== null && p.id === profileId) ??
+      profiles.find((p) => p.active !== false && p.is_active !== false && !p.archived_at)
+    const vat = chosen?.vat_id ?? chosen?.vat_number
+    return typeof vat === "string" && vat.trim() !== "" ? vat.trim() : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The customs facts a backend that declares in the invoice currency reads (S18, S27, A11, A30):
+ * the declared value in the invoice currency (the goods value on a lane without customs, B2 H1),
+ * the anchor document and, on a customs-declarable route, the registration numbers. Called only
+ * once the offer's backend is known not to be Boxtal (M4): Boxtal makes none of these reads.
+ */
+async function declareInInvoiceCurrency(
+  ctx: ShipmentCtx,
+  draft: ShipmentDraft,
+  req: CreateRequest,
+): Promise<void> {
+  const facts = draftAnchorFacts.get(draft) ?? null
+  const articles = req.customs.articles
+  if (req.customs.attach && articles.length > 0) {
+    const currency = articles[0]?.invoiceUnitValue?.currency ?? req.declared.currency
+    const total = articles.reduce(
+      (sum, a) => sum + a.quantity * (a.invoiceUnitValue ?? a.unitValue).value,
+      0,
+    )
+    req.declared = { total, currency }
+  } else {
+    const goods = declaredInvoiceOf(draft)
+    if (goods) req.declared = { total: goods.value, currency: goods.currency }
+  }
+  req.customs.anchor = {
+    kind: facts?.kind ?? "invoice",
+    number: draft.document_number,
+    date: draft.invoice_issued_at,
+    // Paperless Trade loads the PDF (T10); until then no document is uploaded.
+    pdfBase64: async () => null,
+  }
+  if (!req.customs.attach) return
+  const destination = req.to.location.countryIsoCode.toUpperCase()
+  const [shipperVat, eori, sdt] = await Promise.all([
+    loadIssuerVat(ctx, facts?.issuerProfileId ?? null),
+    readShipperEori(ctx),
+    readDhlSdtNumbers(ctx),
+  ])
+  req.registration = {
+    shipper_vat: shipperVat,
+    shipper_eori: eori,
+    sdt: sdt[destination] ?? null,
+    receiver_vat: facts?.buyerVat ?? null,
+  }
+}
+
+/**
+ * Our invoicing PDF as base64, loaded once and only when a backend asks (DHL Paperless Trade,
+ * D3, DT-6): the invoice's file is attached onto the reserved shipment row, then its bytes are
+ * read back under that parent. Any failure answers null (no Paperless Trade, the copies print).
+ */
+function anchorPdfLoader(
+  ctx: ShipmentCtx,
+  documentRef: string,
+  rowId: string,
+): () => Promise<string | null> {
+  let loaded: Promise<string | null> | null = null
+  const load = async (): Promise<string | null> => {
+    const attach = ctx.files_attachToParent
+    const readBytes = ctx.files_getAttachmentBytes
+    if (!attach || !readBytes) return null
+    const pdf = await ctx.executeTool("invoicing:documents_download_pdf", { id: documentRef })
+    const fileId =
+      pdf.status === "completed" &&
+      typeof pdf.result === "object" &&
+      pdf.result !== null &&
+      "file_id" in pdf.result &&
+      typeof pdf.result.file_id === "string"
+        ? pdf.result.file_id
+        : null
+    if (!fileId) return null
+    const parent = { app: "boxtal", entityType: "shipment", entityId: rowId }
+    const attached: unknown = JSON.parse(
+      await attach(
+        JSON.stringify({
+          sourceFileId: fileId,
+          targetApp: parent.app,
+          targetEntityType: parent.entityType,
+          targetEntityId: parent.entityId,
+        }),
+      ),
+    )
+    const copyId =
+      typeof attached === "object" && attached !== null && "id" in attached ? attached.id : null
+    if (typeof copyId !== "string" || copyId === "") return null
+    const read: unknown = JSON.parse(
+      await readBytes(JSON.stringify({ fileId: copyId, allowedParents: [parent] })),
+    )
+    if (typeof read !== "object" || read === null) return null
+    // Encrypted bytes are unreadable to the carrier: no upload.
+    if ("encVersion" in read && Number(read.encVersion) > 0) return null
+    const bytes = "bytesBase64" in read ? read.bytesBase64 : null
+    return typeof bytes === "string" && bytes !== "" ? bytes : null
+  }
+  return () => {
+    loaded ??= load().catch((err: unknown) => {
+      ctx.logger?.warn?.("invoice pdf for paperless trade unavailable", {
+        document_ref: documentRef,
+        err: err instanceof Error ? err.message : String(err),
+      })
+      return null
+    })
+    return loaded
+  }
 }
 
 async function buildDraftFromDoc(
@@ -1992,6 +2270,9 @@ export function normalizePostalCode(
 }
 
 export interface CreateShipmentInput {
+  /** Buy carrier cover for this shipment (true/false); absent = the carrier's settings decide.
+   *  Read by backends that insure on create (DHL `II`); no tool param carries it yet (P4). */
+  insured?: boolean
   draft_id: string
   /**
    * The carrier offer to buy. OPTIONAL for an outbound shipment: when omitted, the
@@ -2172,6 +2453,27 @@ export async function importLabelDocument(
         message: `No local shipment row matches "${ref}" (need a created shipment to parent the file on): check the id via boxtal search.`,
       },
     }
+  }
+  // A label that came back with the create is stored then (or held in the stash until it is):
+  // it is never fetched again from the carrier (A8).
+  const rowBackend = backendOf(row)
+  if (rowBackend.ok && !rowBackend.value.capabilities.asyncLabel) {
+    const stored = await storedLabelOf(ctx, row, rowBackend.value)
+    if ("error" in stored) return { error: stored.error }
+    const ids = stored.ids
+    if (opts.mergeParcels === false || ids.length === 1)
+      return { label_file_id: ids[0], label_file_ids: ids }
+    const mergedIds = await mergeParcelLabels(ctx, ids, boxtalOrderId)
+    if ("error" in mergedIds) {
+      return {
+        label_file_ids: ids,
+        error: {
+          code: "label_merge_failed",
+          message: `The ${ids.length} parcel labels could not be combined into one PDF (${mergedIds.error}). Retry in a minute.`,
+        },
+      }
+    }
+    return { label_file_id: mergedIds.file_id, label_file_ids: ids }
   }
   if (!ctx.files_importFromUrl) {
     return {
@@ -2488,10 +2790,86 @@ async function loadOrderName(ctx: ShipmentCtx, documentRef: string): Promise<str
   }
 }
 
+/**
+ * The create request for a draft, its two parties and the chosen offer (pure). Outbound ships
+ * us→customer (from = org, to = counterparty); a return ships customer→us.
+ */
+export function createRequestOf(
+  draft: ShipmentDraft,
+  parties: { org: CarrierAddress; counterparty: CarrierAddress },
+  input: Pick<CreateShipmentInput, "is_return">,
+  extras: {
+    offerCode: string
+    externalId: string
+    labelFormat: ShippingDocumentFormat
+    collectionDate?: string
+  },
+): CreateRequest {
+  const orgAddress = parties.org
+  const counterpartyAddress = parties.counterparty
+  // The declared customs reason: is_return is the PHYSICAL direction of the parcel (customer -> us)
+  // and always wins over the row's prep-grid category — a return ships back regardless of what
+  // category the operator left set on the row (e.g. an operator who forgot to flip the category to
+  // "return" before staging a reverse shipment must not have it declared SALE/GIFT/REPAIR at
+  // customs). When is_return is false, the row's category (repair/gift/return/sale) decides the
+  // basis via customs_basis, defaulting to SALE for an untouched row.
+  const reason: CustomsBasis = input.is_return
+    ? "RETURN"
+    : draft.category !== "sale"
+      ? draft.customs_basis
+      : "SALE"
+  const expectedTakingOverDate = extras.collectionDate
+  const declaredCurrency = draft.customsArticles[0]?.unitValue.currency ?? "EUR"
+  return {
+    offer_code: extras.offerCode,
+    from: input.is_return ? counterpartyAddress : orgAddress,
+    to: input.is_return ? orgAddress : counterpartyAddress,
+    // Set here, not after the reservation: the backend preflight reads it (S24 Import Express).
+    is_return: input.is_return === true,
+    parcels: draft.parcels.map((p) => ({
+      weight: p.weight,
+      length: p.length,
+      width: p.width,
+      height: p.height,
+    })),
+    declared: {
+      total: draft.customsArticles.reduce((s, a) => s + a.quantity * a.unitValue.value, 0),
+      currency: declaredCurrency,
+    },
+    // Only attach customs when the route requires it AND there are articles.
+    customs: {
+      attach: draft.customs_required && draft.customsArticles.length > 0,
+      reason,
+      articles: draft.customsArticles.map((a) => ({
+        description: a.description,
+        quantity: a.quantity,
+        unitWeight: a.unitWeight ?? 0,
+        unitValue: a.unitValue,
+        invoiceUnitValue: a.invoiceUnitValue,
+        originCountry: a.originCountry ?? "",
+        tariffNumber: a.tariffNumber ?? undefined,
+      })),
+    },
+    content_code: draft.content_code ?? null,
+    // The ORDER reference, not the invoice UUID. Boxtal echoes `externalId` back
+    // as `external_id` on search/track, and every read tool documents it as "the
+    // order this shipment is for" -- so pointing it at the invoicing document id
+    // meant the one field built to carry the order number carried something no
+    // operator, carrier dispute or support ticket ever quotes (ticket-10202).
+    // Falls back to the document_ref when the invoice has no linked order, which
+    // keeps a stable, resolvable reference rather than an empty field.
+    external_id: extras.externalId,
+    label_format: extras.labelFormat,
+    ...(expectedTakingOverDate ? { collection_date: expectedTakingOverDate } : {}),
+  }
+}
+
 export async function createShipment(
   ctx: ShipmentCtx,
   rawInput: CreateShipmentInput,
 ): Promise<CreateResult> {
+  // The tool's own clock: a synchronous-label buy checks the time left before its POST (A31).
+  const startedAtMs = createClock()
   // Alias-tolerant address intake (zip/address1/countryCode dialects) — see
   // normalizeRecipientAddress.
   const input: CreateShipmentInput = {
@@ -2553,8 +2931,11 @@ export async function createShipment(
   if (unresolvedBlocks) {
     return { error: { code: "unresolved_lines", message: unresolvedBlocks } }
   }
-  if (draft.customsArticles.some((a) => a.blocked)) {
-    return { error: { code: "unresolved_lines", message: blockedArticlesMessage(draft) } }
+  const fxDeferred = fxRefusalDeferred(draft, ready.value)
+  if (blockedNow(draft, fxDeferred)) {
+    return {
+      error: { code: "unresolved_lines", message: blockedArticlesMessage(draft, { fxDeferred }) },
+    }
   }
   {
     const held = addressPickBlock(draft, { isReturn: input.is_return === true })
@@ -2706,6 +3087,15 @@ export async function createShipment(
     }
   }
 
+  // A30: the deferred FX refusal, now that the offer's backend is known (no read: the offer is
+  // in hand). Boxtal declares in EUR and keeps today's refusal verbatim.
+  if (fxDeferred) {
+    const deferredBackend = backendOfOffer(selectedOffer ?? { offer_code: offerCode })
+    if (!deferredBackend.ok || deferredBackend.value.id === "boxtal") {
+      return { error: { code: "unresolved_lines", message: blockedArticlesMessage(draft) } }
+    }
+  }
+
   // Assemble the real sender + recipient addresses and HARD-FAIL before any
   // outbound POST when a required structured field is missing — never POST
   // empty addresses (which Boxtal 422s).
@@ -2809,6 +3199,44 @@ export async function createShipment(
   if (!offerBackend.ok) return { error: offerBackend.error }
   const backend = offerBackend.value
 
+  // Outbound ships us→customer (from=org sender, to=counterparty). A return ships
+  // customer→us, so swap: from=counterparty, to=org sender. `recipient` here is
+  // always the counterparty (customer); `sender` is always the org ship-from.
+  const counterpartyAddress = assembleAddress(recipient)
+  // Explicit override wins; otherwise the offer's proposed collection date.
+  const createRequest: CreateRequest = createRequestOf(
+    draft,
+    { org: assembleAddress(sender), counterparty: counterpartyAddress },
+    input,
+    {
+      offerCode,
+      externalId: resolvedExternalId ?? draft.document_ref,
+      labelFormat: labelFormat ?? "PDF_A4",
+      collectionDate: explicitCollectionDate ?? quotedCollectionDate,
+    },
+  )
+
+  // A backend that declares in the invoice currency reads its customs facts now (M4: never
+  // for Boxtal, whose path makes none of these reads).
+  if (backend.id !== "boxtal") {
+    const currencyRefusal = overrideCurrencyRefusal(draft, backend)
+    if (currencyRefusal) return { error: currencyRefusal }
+    await declareInInvoiceCurrency(ctx, draft, createRequest)
+  }
+
+  // A backend that can refuse a create before anything is reserved does so here: nothing is
+  // written and nothing is sent (Boxtal has no preflight, so its path gains no call).
+  if (backend.preflight) {
+    const refused = await backend.preflight(ctx, createRequest)
+    if (!refused.ok) {
+      // A15: the prep row's actionable line names the missing setting.
+      if (refused.error.code === "shipper_eori_required") {
+        await recordAddressRefusal(ctx, draft.document_ref, refused.error.message)
+      }
+      return { error: { code: refused.error.code, message: refused.error.message } }
+    }
+  }
+
   // 1. Reserve the document_ref slot BEFORE any outbound POST.
   const reserve = await reserveCreate(ctx, {
     document_ref: draft.document_ref,
@@ -2817,12 +3245,25 @@ export async function createShipment(
     offer_code: offerCode,
     recipient_summary: draft.recipient,
     route_summary: draft.route,
-    currency: draft.customsArticles[0]?.unitValue.currency ?? "EUR",
-    declared_total: draft.customsArticles.reduce((s, a) => s + a.quantity * a.unitValue.value, 0),
+    // Another backend declared in the invoice currency: the row keeps what was declared (B3 L5).
+    ...(backend.id !== "boxtal"
+      ? { currency: createRequest.declared.currency, declared_total: createRequest.declared.total }
+      : {
+          currency: draft.customsArticles[0]?.unitValue.currency ?? "EUR",
+          declared_total: draft.customsArticles.reduce(
+            (s, a) => s + a.quantity * a.unitValue.value,
+            0,
+          ),
+        }),
     kind: input.is_return ? "return" : "outbound",
     return_reason: input.is_return ? (input.return_reason ?? null) : null,
     created_by: input.is_return ? (input.created_by ?? "agent") : null,
     line_quantities: batchLineQuantities,
+    // Another backend's row names its backend and its unique carrier reference from the start,
+    // so an uncertain create is probed through that backend by that reference (A33).
+    carrier_backend: backend.id,
+    carrier_reference_of: (rowId) =>
+      carrierReferenceOf(resolvedExternalId ?? draft.document_ref, rowId),
   })
   if (!reserve.ok) {
     return {
@@ -2830,63 +3271,56 @@ export async function createShipment(
     }
   }
 
-  // Outbound ships us→customer (from=org sender, to=counterparty). A return ships
-  // customer→us, so swap: from=counterparty, to=org sender. `recipient` here is
-  // always the counterparty (customer); `sender` is always the org ship-from.
-  const orgAddress = assembleAddress(sender)
-  const counterpartyAddress = assembleAddress(recipient)
-  // The declared customs reason: is_return is the PHYSICAL direction of the parcel (customer -> us)
-  // and always wins over the row's prep-grid category — a return ships back regardless of what
-  // category the operator left set on the row (e.g. an operator who forgot to flip the category to
-  // "return" before staging a reverse shipment must not have it declared SALE/GIFT/REPAIR at
-  // customs). When is_return is false, the row's category (repair/gift/return/sale) decides the
-  // basis via customs_basis, defaulting to SALE for an untouched row.
-  const reason: CustomsBasis = input.is_return
-    ? "RETURN"
-    : draft.category !== "sale"
-      ? draft.customs_basis
-      : "SALE"
-  // Explicit override wins; otherwise use Boxtal's proposed date for the offer.
-  const expectedTakingOverDate = explicitCollectionDate ?? quotedCollectionDate
-  const declaredCurrency = draft.customsArticles[0]?.unitValue.currency ?? "EUR"
-  const createRequest: CreateRequest = {
-    offer_code: offerCode,
-    from: input.is_return ? counterpartyAddress : orgAddress,
-    to: input.is_return ? orgAddress : counterpartyAddress,
-    parcels: draft.parcels.map((p) => ({
-      weight: p.weight,
-      length: p.length,
-      width: p.width,
-      height: p.height,
-    })),
-    declared: {
-      total: draft.customsArticles.reduce((s, a) => s + a.quantity * a.unitValue.value, 0),
-      currency: declaredCurrency,
-    },
-    // Only attach customs when the route requires it AND there are articles.
-    customs: {
-      attach: draft.customs_required && draft.customsArticles.length > 0,
-      reason,
-      articles: draft.customsArticles.map((a) => ({
-        description: a.description,
-        quantity: a.quantity,
-        unitWeight: a.unitWeight ?? 0,
-        unitValue: a.unitValue,
-        originCountry: a.originCountry ?? "",
-        tariffNumber: a.tariffNumber ?? undefined,
-      })),
-    },
-    content_code: draft.content_code ?? null,
-    // The ORDER reference, not the invoice UUID. Boxtal echoes `externalId` back
-    // as `external_id` on search/track, and every read tool documents it as "the
-    // order this shipment is for" -- so pointing it at the invoicing document id
-    // meant the one field built to carry the order number carried something no
-    // operator, carrier dispute or support ticket ever quotes (ticket-10202).
-    // Falls back to the document_ref when the invoice has no linked order, which
-    // keeps a stable, resolvable reference rather than an empty field.
-    external_id: resolvedExternalId ?? draft.document_ref,
-    label_format: labelFormat ?? "PDF_A4",
-    ...(expectedTakingOverDate ? { collection_date: expectedTakingOverDate } : {}),
+  // A backend whose label comes back with the create buys only when the POST and the durable
+  // steps after it still fit in this call's budget (A31): else nothing is sent.
+  const synchronous = !backend.capabilities.asyncLabel
+  let pickupSlot: PickupSlot | null = null
+  if (synchronous) {
+    const grantedAtMs = createClock()
+    const grant = syncCreateGrantMs(startedAtMs, grantedAtMs)
+    if (grant === null) {
+      await releaseReservation(ctx, reserve.id)
+      return {
+        error: {
+          code: "create_budget_low",
+          message: `${backend.sellerLabel}: not enough time left in this call to buy the label safely; nothing was sent. Run it again.`,
+        },
+      }
+    }
+    createRequest.deadline_ms = grant
+    createRequest.carrier_reference = carrierReferenceOf(
+      resolvedExternalId ?? draft.document_ref,
+      reserve.id,
+    )
+    createRequest.source_platform = sourcePlatformOf(draft)
+    createRequest.insured = typeof input.insured === "boolean" ? input.insured : null
+    if (selectedOffer) createRequest.offer = selectedOffer
+    // Our invoicing PDF, read only if the backend uploads it. A partial batch's proforma is issued
+    // after the create, so a batch uploads nothing (GAP-P3-PLT-BATCH: its copies print).
+    const anchor = createRequest.customs.anchor
+    if (anchor && !(input.lines && !input.is_return)) {
+      anchor.pdfBase64 = anchorPdfLoader(ctx, draft.document_ref, reserve.id)
+    }
+    // The day's first create books the carrier pickup; later ones link to it (S21). Never on a
+    // return: the parcels are at the customer's address, not ours.
+    if (backend.capabilities.pickup && input.is_return !== true) {
+      try {
+        pickupSlot = await planPickup(ctx, backend, {
+          senderCountry: createRequest.from.location.countryIsoCode,
+          cutoff: selectedOffer?.pickup_cutoff ?? null,
+          shipmentId: reserve.id,
+          portal: portalOf(backend),
+          nowMs: createClock(),
+        })
+        createRequest.pickup = pickupSlot.plan
+      } catch (err) {
+        ctx.logger?.warn?.("create_shipment: pickup not planned, none asked", {
+          reason: err instanceof Error ? err.message : String(err),
+        })
+      }
+    }
+    // The pickup planning spent part of the grant: the POST gets only what is left (B3 L1).
+    createRequest.deadline_ms = Math.max(0, grant - (createClock() - grantedAtMs))
   }
 
   let order: CreateOutcome
@@ -2904,6 +3338,14 @@ export async function createShipment(
       code: "unknown",
       message: err instanceof Error ? err.message : String(err),
     }
+    if (pickupSlot) {
+      await settlePickupSafely(
+        ctx,
+        pickupSlot,
+        refusal.kind === "uncertain" ? { kind: "uncertain" } : { kind: "refused" },
+        reserve.id,
+      )
+    }
     if (refusal.kind === "uncertain") {
       await markUncertain(ctx, reserve.id)
     } else {
@@ -2913,6 +3355,23 @@ export async function createShipment(
       }
     }
     return { error: { code: refusal.code, message: refusal.message } }
+  }
+
+  if (synchronous) {
+    return completeSynchronousCreate(ctx, {
+      backend,
+      order,
+      rowId: reserve.id,
+      draft,
+      input,
+      offerCode,
+      quotedCarrierName,
+      liveLabelCost,
+      counterpartyAddress,
+      createRequest,
+      batchLineQuantities,
+      pickupSlot,
+    })
   }
 
   // 2. Finalize + backfill the tracking number: Boxtal's own answer first (the order response,
@@ -3057,6 +3516,601 @@ export async function createShipment(
   }
 
   return result
+}
+
+// — synchronous-label create (A31: durable label first) —
+
+/** The manifest's create_shipment budget, and what the host keeps for itself. */
+export const CREATE_TOOL_BUDGET_MS = 60_000
+const HOST_MARGIN_MS = 3_000
+/** Kept for the durable steps after the POST (AWB, stash, file import). */
+const PERSIST_RESERVE_MS = 8_000
+/** The longest a create POST is granted, and the least it may be granted to start. */
+const SYNC_CREATE_MAX_MS = 30_000
+export const SYNC_CREATE_MIN_MS = 15_000
+
+let createClock: () => number = () => Date.now()
+
+/** Tests only: the clock create_shipment measures its own budget with. */
+export const CreateBudgetTestAccess = {
+  setClock(clock: () => number): void {
+    createClock = clock
+  },
+  reset(): void {
+    createClock = () => Date.now()
+  },
+}
+
+/** The time (ms) a synchronous create POST may take, or null when too little is left to start. */
+export function syncCreateGrantMs(startedAtMs: number, nowMs: number): number | null {
+  const remaining = CREATE_TOOL_BUDGET_MS - (nowMs - startedAtMs) - HOST_MARGIN_MS
+  const grant = Math.min(SYNC_CREATE_MAX_MS, remaining - PERSIST_RESERVE_MS)
+  return grant >= SYNC_CREATE_MIN_MS ? grant : null
+}
+
+/** Run a committed write, once more on a throw; false when both attempts threw. */
+async function durably(
+  ctx: ShipmentCtx,
+  what: string,
+  awb: string,
+  write: () => Promise<void>,
+): Promise<boolean> {
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      await write()
+      return true
+    } catch (err) {
+      ctx.logger?.warn?.(`create_shipment: ${what} failed`, {
+        carrier_order_id: awb,
+        attempt,
+        reason: err instanceof Error ? err.message : String(err),
+      })
+    }
+  }
+  return false
+}
+
+/** Import one document as a kernel file on the shipment row (one retry); null when it failed. */
+async function importDocumentFile(
+  ctx: ShipmentCtx,
+  doc: StashedDocument,
+  rowId: string,
+  awb: string,
+): Promise<string | null> {
+  const importAttachment = ctx.files_importAttachment
+  if (!importAttachment) return null
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const res: unknown = JSON.parse(
+        await importAttachment(
+          JSON.stringify({
+            targetApp: "boxtal",
+            targetEntityType: "shipment",
+            targetEntityId: rowId,
+            filename: doc.filename,
+            mimeType: doc.mimeType,
+            bytesBase64: doc.bytesBase64,
+          }),
+        ),
+      )
+      const id = typeof res === "object" && res !== null && "id" in res ? res.id : null
+      if (typeof id === "string" && id !== "") return id
+    } catch (err) {
+      ctx.logger?.warn?.("document import failed", {
+        carrier_order_id: awb,
+        file: doc.filename,
+        attempt,
+        reason: err instanceof Error ? err.message : String(err),
+      })
+    }
+  }
+  return null
+}
+
+/** The outcome of storing a create's documents as kernel files. */
+interface StoredDocuments {
+  /** Every label stored, in answer order; null when any label failed (never a partial set). */
+  labelIds: string[] | null
+  waybillIds: string[]
+  /** Every document stored. */
+  complete: boolean
+}
+
+async function importStashedDocuments(
+  ctx: ShipmentCtx,
+  docs: StashedDocument[],
+  rowId: string,
+  awb: string,
+): Promise<StoredDocuments> {
+  const labelIds: string[] = []
+  const waybillIds: string[] = []
+  let complete = true
+  for (const doc of docs) {
+    const id = await importDocumentFile(ctx, doc, rowId, awb)
+    if (id === null) {
+      complete = false
+      continue
+    }
+    if (doc.kind === "label") labelIds.push(id)
+    else waybillIds.push(id)
+  }
+  const labelCount = docs.filter((d) => d.kind === "label").length
+  return {
+    labelIds: labelIds.length === labelCount && labelCount > 0 ? labelIds : null,
+    waybillIds,
+    complete,
+  }
+}
+
+const LABEL_IMPORT_PENDING = "label stored, file import pending"
+
+/** Best effort: a throw leaves a `requesting` row, which the 15-minute rule settles (A35). */
+async function settlePickupSafely(
+  ctx: ShipmentCtx,
+  slot: PickupSlot,
+  end: CreateEnd,
+  rowId: string,
+): Promise<void> {
+  try {
+    await settlePickup(ctx, slot, end, rowId)
+  } catch (err) {
+    ctx.logger?.warn?.("create_shipment: pickup not settled", {
+      pickup_id: slot.rowId,
+      reason: err instanceof Error ? err.message : String(err),
+    })
+  }
+}
+
+/** Where an operator voids a bought label by hand. */
+function portalOf(backend: CarrierBackend): string {
+  return backend.id === "dhl_express" ? "MyDHL+" : `the ${backend.sellerLabel} portal`
+}
+
+function stashedDocumentsOf(order: CreateOutcome): StashedDocument[] {
+  return [
+    ...(order.label ?? []).map((l) => ({ kind: "label" as const, ...l })),
+    ...(order.documents ?? [])
+      .filter((d) => d.kind === "waybill")
+      .map((d) => ({
+        kind: "waybill" as const,
+        filename: d.filename,
+        mimeType: d.mimeType,
+        bytesBase64: d.bytesBase64,
+      })),
+  ]
+}
+
+/**
+ * After a synchronous-label backend bought the label: commit the AWB, commit the bytes, store
+ * them as files, and only then run the steps that may fail (A31). No step after the purchase
+ * releases the row or buys again; a total loss raises an attention item naming the AWB.
+ */
+async function completeSynchronousCreate(
+  ctx: ShipmentCtx,
+  c: {
+    backend: CarrierBackend
+    order: CreateOutcome
+    rowId: string
+    draft: ShipmentDraft
+    input: CreateShipmentInput
+    offerCode: string
+    quotedCarrierName: string | null
+    liveLabelCost: number | null
+    counterpartyAddress: CarrierAddress
+    createRequest: CreateRequest
+    batchLineQuantities: Array<{
+      line_id: string
+      external_id: string | null
+      quantity: number
+    }> | null
+    pickupSlot: PickupSlot | null
+  },
+): Promise<CreateResult> {
+  const { backend, order, rowId, draft, input } = c
+  const awb = order.carrier_order_id
+  const docs = stashedDocumentsOf(order)
+  const hasLabel = (order.label ?? []).length > 0
+  const details: CarrierDetails = {
+    piece_ids: order.piece_ids ?? [],
+    label_file_ids: [],
+    document_file_ids: {},
+    requested_documents: order.requested_documents ?? [],
+    warnings: order.warnings ?? [],
+    pickup_id: c.pickupSlot?.rowId ?? null,
+    // The booking's number lives on the shipment from step 1: a run killed before the pickup row
+    // is settled leaves it to the 15-minute rule, which settles from here (B3 M1).
+    ...(c.pickupSlot?.plan.requested && order.pickup?.dispatch_confirmation_number
+      ? { pickup_dcn: order.pickup.dispatch_confirmation_number }
+      : {}),
+    plt: order.paperless_trade ?? null,
+    reference: c.createRequest.carrier_reference ?? null,
+    planned_shipping_date: new Date(createClock()).toISOString().slice(0, 10),
+    charges: order.charges ?? null,
+    label_format: c.createRequest.label_format,
+    label_missing_reason: hasLabel
+      ? null
+      : `${backend.sellerLabel} returned no label: void and re-create`,
+  }
+  const awbFields = {
+    link_state: "created",
+    carrier_backend: backend.id,
+    carrier_order_id: awb,
+    tracking_number: order.tracking_number,
+    order_status: order.order_status,
+    tracking_status: order.tracking_status ?? null,
+  }
+
+  // 1. The AWB, committed at once.
+  const awbRecorded = await durably(ctx, "recording the carrier order", awb, () =>
+    recordCreatedAwb(ctx, rowId, {
+      carrier_backend: backend.id,
+      carrier_order_id: awb,
+      tracking_number: order.tracking_number,
+      order_status: order.order_status,
+      tracking_status: order.tracking_status ?? null,
+      carrier_details: details,
+    }),
+  )
+  // The pickup row settles right after the AWB, before any step that may stall (B3 M1).
+  if (c.pickupSlot) {
+    await settlePickupSafely(
+      ctx,
+      c.pickupSlot,
+      {
+        kind: "created",
+        dispatch_confirmation_number: order.pickup?.dispatch_confirmation_number ?? null,
+      },
+      rowId,
+    )
+  }
+  // 2. The bytes, committed at once.
+  let stashed =
+    docs.length === 0
+      ? false
+      : await durably(ctx, "stashing the carrier documents", awb, () =>
+          stashCreatedDocuments(ctx, {
+            shipment_id: rowId,
+            backend: backend.id,
+            carrier_order_id: awb,
+            piece_ids: order.piece_ids ?? [],
+            documents: docs,
+          }),
+        )
+  // 3. Kernel files (from the stash's copy, which is the bytes in memory).
+  const stored = docs.length > 0 ? await importStashedDocuments(ctx, docs, rowId, awb) : null
+  let labelFileId: string | null = null
+  if (stored?.labelIds) {
+    details.label_file_ids = stored.labelIds
+    const merged = await mergeParcelLabels(ctx, stored.labelIds, awb)
+    if ("file_id" in merged) labelFileId = merged.file_id
+    else
+      ctx.logger?.warn?.("parcel labels not merged", {
+        carrier_order_id: awb,
+        parcels: stored.labelIds.length,
+        reason: merged.error,
+      })
+  }
+  if (stored && stored.waybillIds.length > 0)
+    details.document_file_ids = { waybill: stored.waybillIds }
+  // Neither the stash nor the files hold the label: the bytes are gone, the row says so. A stash
+  // write whose reply was lost may still have committed: look before declaring a loss (B2 M2).
+  if (hasLabel && !stored?.labelIds && !stashed) {
+    try {
+      stashed = (await readStash(ctx, rowId)) !== null
+    } catch {
+      // unreadable: the loss stands
+    }
+  }
+  const lost = hasLabel && !stored?.labelIds && !stashed
+  if (hasLabel && !stored?.labelIds) {
+    details.label_missing_reason = stashed
+      ? LABEL_IMPORT_PENDING
+      : `${backend.sellerLabel} label ${awb} bought but not stored: void it in ${portalOf(backend)} and re-create`
+  }
+  const storedWrite = await durably(ctx, "recording the stored files", awb, () =>
+    recordStoredFiles(ctx, rowId, {
+      // What step 1 could not commit rides along with the file ids.
+      ...(awbRecorded ? {} : awbFields),
+      carrier_details: { ...details },
+      ...(stored?.labelIds
+        ? { documents: [{ type: "LABEL", format: c.createRequest.label_format }] }
+        : {}),
+    }),
+  )
+  if (stashed && stored?.complete && storedWrite) {
+    try {
+      const stash = await readStash(ctx, rowId)
+      if (stash) await dropStash(ctx, stash.id)
+    } catch (err) {
+      ctx.logger?.warn?.("create_shipment: stash not dropped", {
+        carrier_order_id: awb,
+        err: String(err),
+      })
+    }
+  }
+  if (lost) {
+    try {
+      await ctx.emit?.({
+        entity: "shipment",
+        action: "label_lost",
+        entityId: rowId,
+        data: {
+          awb,
+          carrier: backend.sellerLabel,
+          carrier_portal: portalOf(backend),
+          resolved: false,
+        },
+      })
+    } catch (err) {
+      ctx.logger?.error?.("create_shipment: label lost and not reported", {
+        carrier_order_id: awb,
+        err: String(err),
+      })
+    }
+  }
+
+  // 4. Best effort, each on its own: the label is bought and its bytes are safe.
+  const bestEffort = async (what: string, step: () => Promise<unknown>) => {
+    try {
+      await step()
+    } catch (err) {
+      ctx.logger?.warn?.(`create_shipment: ${what} failed`, {
+        carrier_order_id: awb,
+        reason: err instanceof Error ? err.message : String(err),
+      })
+    }
+  }
+  await bestEffort("queue facts", async () =>
+    finalizeCreated(ctx, rowId, {
+      already_recorded: true,
+      label_cost_ttc: order.charges?.value ?? c.liveLabelCost,
+      queue_facts: {
+        ...buildQueueFacts(
+          { ...draft, products: summarizeProducts(draft) },
+          await loadOrderFacts(ctx, draft.document_ref),
+          {
+            kind: input.is_return ? "return" : "outbound",
+            carrierFamily: backend.carrierFamilyOf({
+              offer_code: c.offerCode,
+              carrier_name: c.quotedCarrierName,
+            }),
+          },
+        ),
+        print: buildPrintSnapshot(draft, {
+          offerCode: c.offerCode,
+          carrierName: c.quotedCarrierName,
+          backend: backend.id,
+          customer: c.counterpartyAddress,
+        }),
+        to_postcode: c.createRequest.to.location.postalCode || null,
+        to_country: c.createRequest.to.location.countryIsoCode || null,
+      },
+    }),
+  )
+  await bestEffort("draft override", () => clearDraftOverride(ctx, draft.document_ref))
+  if (!input.is_return) {
+    await bestEffort("order documents", () => generateOrderDocuments(ctx, [draft.document_ref]))
+  }
+  let batchProformaId: string | null = null
+  let issue: Exclude<BatchProformaOutcome, { status: "completed" }> | null = null
+  if (c.batchLineQuantities && draft.customs_required && draft.batch_lines) {
+    let outcome: BatchProformaOutcome | null = null
+    try {
+      outcome = await issueBatchProforma(ctx, draft, String(rowId))
+    } catch (err) {
+      ctx.logger?.warn?.("create_shipment: batch proforma failed", {
+        carrier_order_id: awb,
+        reason: err instanceof Error ? err.message : String(err),
+      })
+    }
+    if (outcome?.status === "completed") batchProformaId = outcome.document_id
+    else if (outcome) issue = outcome
+  }
+  return {
+    boxtal_order_id: awb,
+    order_status: order.order_status,
+    tracking_number: order.tracking_number,
+    label_file_id: labelFileId,
+    ...(c.batchLineQuantities ? { partial_batch: true, batch_proforma_id: batchProformaId } : {}),
+    ...(issue
+      ? {
+          batch_proforma_error:
+            issue.status === "pending_approval"
+              ? {
+                  code: "pending_approval",
+                  message: `The batch proforma is waiting for approval (${issue.approval_id}).`,
+                }
+              : { code: issue.code, message: issue.message },
+        }
+      : {}),
+  }
+}
+
+/** The stored label of a synchronous-label row: its files, else its stash imported now. */
+export async function storedLabelOf(
+  ctx: ShipmentCtx,
+  row: Record<string, unknown>,
+  backend: CarrierBackend,
+): Promise<{ ids: string[] } | { error: { code: string; message: string } }> {
+  const details = carrierDetailsOf(row)
+  if (details.label_file_ids && details.label_file_ids.length > 0)
+    return { ids: details.label_file_ids }
+  const rowId = String(row.id)
+  const awb = carrierOrderIdOf(row) ?? ""
+  const stash = await readStash(ctx, rowId)
+  if (stash) {
+    const stored = await importStashedDocuments(
+      ctx,
+      stash.documents,
+      rowId,
+      stash.carrier_order_id || awb,
+    )
+    if (stored.labelIds) {
+      const patch: CarrierDetails = {
+        label_file_ids: stored.labelIds,
+        ...(stored.waybillIds.length > 0
+          ? { document_file_ids: { waybill: stored.waybillIds } }
+          : {}),
+        label_missing_reason: null,
+      }
+      await recordStoredFiles(ctx, rowId, {
+        carrier_details: mergeCarrierDetails(row, patch),
+        documents: [{ type: "LABEL", format: details.label_format ?? "PDF_A4" }],
+      })
+      if (stored.complete) await dropStash(ctx, stash.id)
+      return { ids: stored.labelIds }
+    }
+  }
+  return {
+    error: {
+      code: "label_not_retrievable",
+      message:
+        details.label_missing_reason ??
+        `${backend.sellerLabel} keeps no copy of this label to fetch again: void the shipment and re-create it.`,
+    },
+  }
+}
+
+/**
+ * Drain the document stash of a created synchronous-label row (A31 step 3 left undone): labels not
+ * stored yet are imported from it; labels already stored leave only a waybill to import, else the
+ * stash is a leftover and is dropped (B2 L2). True when the stash is gone.
+ */
+export async function drainStash(
+  ctx: ShipmentCtx,
+  row: Record<string, unknown>,
+  backend: CarrierBackend,
+): Promise<boolean> {
+  const rowId = String(row.id)
+  const details = carrierDetailsOf(row)
+  if (!details.label_file_ids || details.label_file_ids.length === 0) {
+    const stored = await storedLabelOf(ctx, row, backend)
+    if ("error" in stored) return false
+    return (await readStash(ctx, rowId)) === null
+  }
+  const stash = await readStash(ctx, rowId)
+  if (!stash) return true
+  const waybillStored = (details.document_file_ids?.waybill ?? []).length > 0
+  const hasWaybill = stash.documents.some((d) => d.kind === "waybill")
+  if (hasWaybill && !waybillStored) {
+    return importStashedWaybill(ctx, row, rowId, carrierOrderIdOf(row) ?? "")
+  }
+  await dropStash(ctx, stash.id)
+  return true
+}
+
+/**
+ * The stashed waybill of a row whose labels are stored, imported as kernel files; the stash is
+ * dropped once everything in it is stored. True when the waybill is now stored.
+ */
+async function importStashedWaybill(
+  ctx: ShipmentCtx,
+  row: { carrier_details?: unknown },
+  rowId: string,
+  awb: string,
+): Promise<boolean> {
+  try {
+    const stash = await readStash(ctx, rowId)
+    const waybills = stash?.documents.filter((d) => d.kind === "waybill") ?? []
+    if (!stash || waybills.length === 0) return false
+    const ids: string[] = []
+    for (const doc of waybills) {
+      const id = await importDocumentFile(ctx, doc, rowId, stash.carrier_order_id || awb)
+      if (id) ids.push(id)
+    }
+    if (ids.length !== waybills.length) return false
+    await recordStoredFiles(ctx, rowId, {
+      carrier_details: mergeCarrierDetails(row, { document_file_ids: { waybill: ids } }),
+    })
+    const labelsStored = (carrierDetailsOf(row).label_file_ids ?? []).length > 0
+    if (labelsStored) await dropStash(ctx, stash.id)
+    return true
+  } catch (err) {
+    ctx.logger?.warn?.("stashed waybill not imported", {
+      carrier_order_id: awb,
+      reason: err instanceof Error ? err.message : String(err),
+    })
+    return false
+  }
+}
+
+/**
+ * The optional documents a synchronous create asked for but did not get (the waybill copy),
+ * fetched once after the create, never inside it (A31). Best effort; never throws.
+ */
+export async function ensureRequestedDocuments(
+  ctx: ShipmentCtx,
+  staleRow: {
+    id: string | number
+    carrier_backend?: unknown
+    carrier_order_id?: unknown
+    boxtal_order_id?: unknown
+    carrier_details?: unknown
+  },
+): Promise<void> {
+  const backend = backendOf(staleRow)
+  if (!backend.ok || backend.value.capabilities.asyncLabel) return
+  // The caller's copy predates the label job (which may just have drained the stash): merge
+  // into the details as they are now, never over them.
+  const current = await ctx.db.findOne("shipment", String(staleRow.id))
+  const row =
+    typeof current === "object" && current !== null && "carrier_details" in current
+      ? { ...staleRow, carrier_details: current.carrier_details }
+      : staleRow
+  const fetchMissing = backend.value.fetchMissingDocuments
+  const details = carrierDetailsOf(row)
+  const wanted: Array<"waybill"> = details.requested_documents ?? []
+  const have = details.document_file_ids?.waybill ?? []
+  // A label-less create is voided and re-created: its waybill is never worth a call (a label
+  // only waiting for its file import is not label-less).
+  const labelLess =
+    details.label_missing_reason != null && details.label_missing_reason !== LABEL_IMPORT_PENDING
+  if (
+    !fetchMissing ||
+    wanted.length === 0 ||
+    have.length > 0 ||
+    details.missing_documents_fetched ||
+    labelLess
+  )
+    return
+  const awb = carrierOrderIdOf(row)
+  if (!awb) return
+  const rowId = String(row.id)
+  // A waybill whose import failed at create is still in the stash: import it from there, never
+  // spend a carrier call on bytes we hold (B2 L1).
+  if (await importStashedWaybill(ctx, row, rowId, awb)) return
+  const month = (details.planned_shipping_date ?? new Date(createClock()).toISOString()).slice(0, 7)
+  try {
+    const docs = await fetchMissing.call(backend.value, ctx, { id: awb }, wanted, month)
+    const ids: string[] = []
+    for (const d of docs) {
+      const id = await importDocumentFile(
+        ctx,
+        { kind: "waybill", filename: d.filename, mimeType: d.mimeType, bytesBase64: d.bytesBase64 },
+        rowId,
+        awb,
+      )
+      if (id) ids.push(id)
+    }
+    await recordStoredFiles(ctx, rowId, {
+      carrier_details: mergeCarrierDetails(row, {
+        missing_documents_fetched: true,
+        ...(ids.length > 0 ? { document_file_ids: { waybill: ids } } : {}),
+      }),
+    })
+  } catch (err) {
+    ctx.logger?.warn?.("requested documents not fetched", {
+      carrier_order_id: awb,
+      reason: err instanceof Error ? err.message : String(err),
+    })
+    try {
+      await recordStoredFiles(ctx, rowId, {
+        carrier_details: mergeCarrierDetails(row, { missing_documents_fetched: true }),
+      })
+    } catch {
+      // Asked once more on the next print at worst.
+    }
+  }
 }
 
 /**
@@ -3358,8 +4412,20 @@ export async function createShipmentPreflight(
   if (unresolvedBlocks) {
     return { error: { code: "unresolved_lines", message: unresolvedBlocks } }
   }
-  if (draft.customsArticles.some((a) => a.blocked)) {
-    return { error: { code: "unresolved_lines", message: blockedArticlesMessage(draft) } }
+  // A30: an FX block waits for the chosen offer's backend only when another backend is ready
+  // (the readiness read happens only for a draft that has an FX block).
+  let stageFxDeferred = false
+  if (hasFxBlock(draft)) {
+    const ready = await backendsFor(ctx)
+    stageFxDeferred = ready.ok && fxRefusalDeferred(draft, ready.value)
+  }
+  if (blockedNow(draft, stageFxDeferred)) {
+    return {
+      error: {
+        code: "unresolved_lines",
+        message: blockedArticlesMessage(draft, { fxDeferred: stageFxDeferred }),
+      },
+    }
   }
   {
     const held = addressPickBlock(draft, { isReturn: input.is_return === true })
@@ -3495,9 +4561,66 @@ export async function createShipmentPreflight(
           },
         }
       }
+      // A backend that refuses a create before any call refuses it at stage time too, so no
+      // approval is parked for a buy that cannot run. Boxtal has none: its path reads nothing more.
+      const chosen = quoted.offers.find((o) => o.offer_code === input.offer_code)
+      const chosenBackend = chosen ? backendOfOffer(chosen) : null
+      if (stageFxDeferred && (!chosenBackend?.ok || chosenBackend.value.id === "boxtal")) {
+        return { error: { code: "unresolved_lines", message: blockedArticlesMessage(draft) } }
+      }
+      if (chosenBackend?.ok && chosenBackend.value.id !== "boxtal") {
+        const currencyRefusal = overrideCurrencyRefusal(draft, chosenBackend.value)
+        if (currencyRefusal) return { error: currencyRefusal }
+      }
+      if (chosenBackend?.ok && chosenBackend.value.preflight) {
+        const refused = await stageBackendPreflight(ctx, draft, input, chosenBackend.value)
+        if (refused?.code === "shipper_eori_required") {
+          // A15: the prep row's actionable line names the missing setting at stage too (B3 L6).
+          try {
+            await recordAddressRefusal(ctx, draft.document_ref, refused.message)
+          } catch (err) {
+            ctx.logger?.warn?.("create_shipment: refusal not recorded on the prep row", {
+              reason: err instanceof Error ? err.message : String(err),
+            })
+          }
+        }
+        if (refused) return { error: refused }
+      }
     }
   }
   return { ok: true }
+}
+
+/** The backend's own create preflight on the request execution would build (stage time). */
+async function stageBackendPreflight(
+  ctx: ShipmentCtx,
+  draft: ShipmentDraft,
+  input: CreateShipmentInput,
+  backend: CarrierBackend,
+): Promise<{ code: string; message: string } | null> {
+  if (!backend.preflight) return null
+  const sender = await loadSenderParty(ctx)
+  // No sender yet: execution refuses with its own message (sender_address_required).
+  if (!sender || validateParty(sender).length > 0) return null
+  const recipient = buildRecipientParty(draft, input)
+  if (!recipient.email || recipient.email.trim() === "") {
+    recipient.email =
+      (await loadContactEmail(ctx, draft.recipient_contact_id)) ?? sender.email ?? null
+  }
+  const labelFormat = input.label_format ?? (await loadLabelFormat(ctx))
+  const request = createRequestOf(
+    draft,
+    { org: assembleAddress(sender), counterparty: assembleAddress(recipient) },
+    input,
+    {
+      offerCode: input.offer_code ?? "",
+      externalId: input.external_id?.trim() || draft.document_ref,
+      labelFormat,
+    },
+  )
+  if (backend.id !== "boxtal") await declareInInvoiceCurrency(ctx, draft, request)
+  const refused = await backend.preflight(ctx, request)
+  return refused.ok ? null : { code: refused.error.code, message: refused.error.message }
 }
 
 /**
@@ -3574,10 +4697,24 @@ const NON_CANCELLABLE_TRACKING = new Set([
   "RETURNED",
 ])
 
+/** The only tracking states a local void accepts (P3 final L2): the carrier has not taken the
+ *  parcel. A backend with no cancel API gives no upstream refusal, so any later state (a failed
+ *  attempt, a pickup point, an exception) means the parcel is in the carrier's network. */
+const LOCAL_VOID_TRACKING: ReadonlySet<string | null> = new Set([null, "ANNOUNCED"])
+
 export interface CancelResult {
   order_status?: string
+  /** A backend with no cancel API: the label is voided here only (S23). */
+  local_void?: boolean
+  /** The local void released the last shipment on a booked pickup and cancelled it. */
+  pickup_cancelled?: boolean
   error?: { code: string; message: string }
 }
+
+type CancelTarget =
+  | { error: { code: string; message: string } }
+  | { kind: "upstream"; backend: CarrierBackend; orderStatus: string | null }
+  | { kind: "local"; backend: CarrierBackend; row: Record<string, unknown> }
 
 /**
  * Read-only load of a cancel target: the backend plus the live order
@@ -3585,22 +4722,61 @@ export interface CancelResult {
  * the connection and order-status reads can never drift apart. A Boxtal API
  * failure still throws here exactly as before; only the preflight classifies a
  * not-found into a typed refusal.
+ *
+ * The row is read first (B2-5) and routes the cancel: a row of a backend with no cancel API
+ * (DHL Express) is a local void that reads nothing upstream; no row, or a Boxtal row, is today's
+ * Boxtal path with the id as given.
  */
-async function loadCancelTarget(
-  ctx: ShipmentCtx,
-  id: string,
-): Promise<
-  | { error: { code: string; message: string } }
-  | { backend: CarrierBackend; orderStatus: string | null }
-> {
+async function loadCancelTarget(ctx: ShipmentCtx, id: string): Promise<CancelTarget> {
   const ready = await backendsFor(ctx)
   if (!ready.ok) {
     return { error: ready.error }
   }
-  // A cancel names a Boxtal order id (no row is read here: the id is what the tool takes).
+  const row = await findShipmentByRef(ctx, id, { orderIdFirst: true })
+  const routed = row ? backendOf(row) : null
+  if (routed && !routed.ok) return { error: routed.error }
+  if (row && routed?.ok && routed.value.id !== "boxtal") {
+    const notCreated = notCreatedRefusal(routed.value, row, id)
+    if (notCreated) return { error: notCreated }
+    return { kind: "local", backend: routed.value, row }
+  }
+  if (!row && !ready.value.some((b) => b.id === "boxtal")) {
+    return {
+      error: {
+        code: "shipment_not_found",
+        message:
+          `No shipment ${id} is recorded here, so there is nothing to cancel. ` +
+          "Re-check the id with boxtal__search or boxtal__get_shipment before staging a cancellation.",
+      },
+    }
+  }
   const backend = backendById("boxtal")
   const order = await backend.getShipment(ctx, { id })
-  return { backend, orderStatus: order.order_status ?? null }
+  return { kind: "upstream", backend, orderStatus: order.order_status ?? null }
+}
+
+/**
+ * A local void needs a bought label: a row whose create is still running or was interrupted
+ * (`create_in_flight`, `create_uncertain`) has no AWB yet, and voiding it would free the invoice
+ * for a second label while the first may exist at the carrier, and hide the row from the orphan
+ * sweep (P3 final H1). Such a row is settled with `settle_orphan_create`, never cancelled. An
+ * already voided row passes (the void is an idempotent no-op).
+ */
+function notCreatedRefusal(
+  backend: CarrierBackend,
+  row: Record<string, unknown>,
+  ref: string,
+): { code: string; message: string } | null {
+  const awb = carrierOrderIdOf(row)
+  if (row.link_state === "created" && awb) return null
+  const state = typeof row.link_state === "string" ? row.link_state : "unknown"
+  return {
+    code: "shipment_not_created",
+    message:
+      `Shipment ${ref} has no ${backend.sellerLabel} label recorded (its create is ${state}), so there is nothing to cancel here. ` +
+      `A label may still exist at ${backend.sellerLabel}: check ${portalOf(backend)}, then settle the row with boxtal__settle_orphan_create ` +
+      "(outcome adopt with the label's number if one is there, outcome release if none was bought).",
+  }
 }
 
 /**
@@ -3621,7 +4797,7 @@ export async function cancelShipmentPreflight(
   ctx: ShipmentCtx,
   input: { id: string },
 ): Promise<{ ok: true } | { error: { code: string; message: string } }> {
-  let target: Awaited<ReturnType<typeof loadCancelTarget>>
+  let target: CancelTarget
   try {
     target = await loadCancelTarget(ctx, input.id)
   } catch (err) {
@@ -3654,6 +4830,7 @@ export async function cancelShipment(
   if ("error" in target) {
     return { error: target.error }
   }
+  if (target.kind === "local") return voidLocally(ctx, target.backend, target.row)
   const { backend } = target
   if (target.orderStatus === "CANCELLED") {
     return { order_status: "CANCELLED" }
@@ -3676,4 +4853,84 @@ export async function cancelShipment(
     await ctx.db.update("shipment", rows[0].id, { order_status: "CANCELLED" })
   }
   return { order_status: "CANCELLED" }
+}
+
+/**
+ * The local void of a row whose carrier has no cancel API (S23, D9): nothing is asked upstream
+ * for the shipment; the stored tracking status decides dispatch; the row is CANCELLED with its
+ * label file kept and marked void; the last shipment on a booked pickup cancels it.
+ *
+ * The write is guarded on the row as it was read (backend, AWB, created, order and tracking
+ * status) and merges `label_void` into `carrier_details` at commit, so a concurrent poll, void or
+ * file-id write is neither overwritten nor lost (P3 final L5); a row that moved is read again once.
+ */
+async function voidLocally(
+  ctx: ShipmentCtx,
+  backend: CarrierBackend,
+  first: Record<string, unknown>,
+): Promise<CancelResult> {
+  let row = first
+  for (let attempt = 1; ; attempt++) {
+    if (row.order_status === "CANCELLED") {
+      return { order_status: "CANCELLED", local_void: true, pickup_cancelled: false }
+    }
+    const status = typeof row.tracking_status === "string" ? row.tracking_status : null
+    if (!LOCAL_VOID_TRACKING.has(status)) {
+      return {
+        error: {
+          code: "already_dispatched",
+          message:
+            `${backend.sellerLabel} already holds this parcel (tracking ${status}), so its label cannot be voided here. ` +
+            `Contact ${backend.sellerLabel} to stop or return the shipment.`,
+        },
+      }
+    }
+    const awb = carrierOrderIdOf(row)
+    try {
+      await ctx.db.batch({
+        ops: [
+          {
+            updateMany: "shipment",
+            where: {
+              carrier_backend: backend.id,
+              carrier_order_id: awb,
+              link_state: "created",
+              order_status: row.order_status ?? null,
+              tracking_status: status,
+            },
+            data: { order_status: "CANCELLED" },
+            expect: { minRows: 1, maxRows: 1 },
+          },
+          {
+            update: "shipment",
+            id: String(row.id),
+            merge: { carrier_details: { label_void: true } },
+          },
+        ],
+      })
+      break
+    } catch (err) {
+      if (batchPreconditionFailure(err) === null || attempt >= 2) throw err
+      const again = (await ctx.db.findOne("shipment", String(row.id))) as Record<
+        string,
+        unknown
+      > | null
+      const refused = again ? notCreatedRefusal(backend, again, String(row.id)) : null
+      if (!again || refused) {
+        return {
+          error: refused ?? { code: "shipment_not_found", message: "The shipment row is gone." },
+        }
+      }
+      row = again
+    }
+  }
+  const rowId = String(row.id)
+  let pickupCancelled = false
+  const pickupId = carrierDetailsOf(row).pickup_id
+  if (pickupId) {
+    const sender = await loadSenderParty(ctx)
+    const requestor = sender?.name?.trim() || sender?.company?.trim() || "Liaison"
+    pickupCancelled = (await releasePickupFor(ctx, pickupId, rowId, requestor)).cancelled
+  }
+  return { order_status: "CANCELLED", local_void: true, pickup_cancelled: pickupCancelled }
 }

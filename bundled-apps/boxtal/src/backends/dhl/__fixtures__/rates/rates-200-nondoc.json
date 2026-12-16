@@ -1,0 +1,291 @@
+{
+  "products": [
+    {
+      "productName": "EXPRESS WORLDWIDE NONDOC",
+      "productCode": "P",
+      "localProductCode": "P",
+      "localProductCountryCode": "SG",
+      "networkTypeCode": "TD",
+      "isCustomerAgreement": false,
+      "weight": {
+        "volumetric": 1.2,
+        "provided": 1.5,
+        "unitOfMeasurement": "metric"
+      },
+      "totalPrice": [
+        {
+          "currencyType": "BILLC",
+          "priceCurrency": "GBP",
+          "price": 157.95
+        },
+        {
+          "currencyType": "PULCL",
+          "priceCurrency": "GBP",
+          "price": 157.95
+        },
+        {
+          "currencyType": "BASEC",
+          "priceCurrency": "EUR",
+          "price": 182.84
+        }
+      ],
+      "totalPriceBreakdown": [
+        {
+          "currencyType": "BILLC",
+          "priceCurrency": "GBP",
+          "priceBreakdown": [
+            {
+              "typeCode": "STTXA",
+              "price": 0
+            },
+            {
+              "typeCode": "SPRQT",
+              "price": 130
+            }
+          ]
+        },
+        {
+          "currencyType": "PULCL",
+          "priceCurrency": "GBP",
+          "priceBreakdown": [
+            {
+              "typeCode": "STTXA",
+              "price": 0
+            },
+            {
+              "typeCode": "SPRQT",
+              "price": 130
+            }
+          ]
+        },
+        {
+          "currencyType": "BASEC",
+          "priceCurrency": "EUR",
+          "priceBreakdown": [
+            {
+              "typeCode": "STTXA",
+              "price": 0
+            },
+            {
+              "typeCode": "SPRQT",
+              "price": 150.49
+            }
+          ]
+        }
+      ],
+      "detailedPriceBreakdown": [
+        {
+          "currencyType": "BILLC",
+          "priceCurrency": "GBP",
+          "breakdown": [
+            {
+              "name": "EXPRESS WORLDWIDE",
+              "price": 130,
+              "priceBreakdown": [
+                {
+                  "priceType": "TAX",
+                  "typeCode": "All Bu",
+                  "price": 0,
+                  "rate": 0,
+                  "basePrice": 130
+                }
+              ]
+            },
+            {
+              "name": "FUEL SURCHARGE",
+              "serviceCode": "FF",
+              "localServiceCode": "FF",
+              "serviceTypeCode": "SCH",
+              "price": 27.68,
+              "isCustomerAgreement": false,
+              "isMarketedService": false,
+              "priceBreakdown": [
+                {
+                  "priceType": "TAX",
+                  "typeCode": "All Bu",
+                  "price": 0,
+                  "rate": 0,
+                  "basePrice": 27.68
+                }
+              ]
+            },
+            {
+              "name": "DUTY TAX PAID",
+              "serviceCode": "DD",
+              "localServiceCode": "DD",
+              "serviceTypeCode": "XCH",
+              "isCustomerAgreement": false,
+              "isMarketedService": false
+            },
+            {
+              "name": "SHIPMENT INSURANCE",
+              "serviceCode": "II",
+              "localServiceCode": "II",
+              "serviceTypeCode": "XCH",
+              "isCustomerAgreement": false,
+              "isMarketedService": true
+            },
+            {
+              "name": "PAPERLESS TRADE",
+              "serviceCode": "WY",
+              "localServiceCode": "WY",
+              "serviceTypeCode": "XCH",
+              "isCustomerAgreement": false,
+              "isMarketedService": false
+            }
+          ]
+        },
+        {
+          "currencyType": "PULCL",
+          "priceCurrency": "GBP",
+          "breakdown": [
+            {
+              "name": "EXPRESS WORLDWIDE",
+              "price": 130,
+              "priceBreakdown": [
+                {
+                  "priceType": "TAX",
+                  "typeCode": "All Bu",
+                  "price": 0,
+                  "rate": 0,
+                  "basePrice": 130
+                }
+              ]
+            },
+            {
+              "name": "FUEL SURCHARGE",
+              "serviceCode": "FF",
+              "localServiceCode": "FF",
+              "serviceTypeCode": "SCH",
+              "price": 27.68,
+              "isCustomerAgreement": false,
+              "isMarketedService": false,
+              "priceBreakdown": [
+                {
+                  "priceType": "TAX",
+                  "typeCode": "All Bu",
+                  "price": 0,
+                  "rate": 0,
+                  "basePrice": 27.68
+                }
+              ]
+            },
+            {
+              "name": "DUTY TAX PAID",
+              "serviceCode": "DD",
+              "localServiceCode": "DD",
+              "serviceTypeCode": "XCH",
+              "isCustomerAgreement": false,
+              "isMarketedService": false
+            },
+            {
+              "name": "SHIPMENT INSURANCE",
+              "serviceCode": "II",
+              "localServiceCode": "II",
+              "serviceTypeCode": "XCH",
+              "isCustomerAgreement": false,
+              "isMarketedService": true
+            },
+            {
+              "name": "PAPERLESS TRADE",
+              "serviceCode": "WY",
+              "localServiceCode": "WY",
+              "serviceTypeCode": "XCH",
+              "isCustomerAgreement": false,
+              "isMarketedService": false
+            }
+          ]
+        },
+        {
+          "currencyType": "BASEC",
+          "priceCurrency": "EUR",
+          "breakdown": [
+            {
+              "name": "EXPRESS WORLDWIDE",
+              "price": 150.49,
+              "priceBreakdown": [
+                {
+                  "priceType": "TAX",
+                  "typeCode": "All Bu",
+                  "price": 0,
+                  "rate": 0,
+                  "basePrice": 150.49
+                }
+              ]
+            },
+            {
+              "name": "FUEL SURCHARGE",
+              "serviceCode": "FF",
+              "localServiceCode": "FF",
+              "serviceTypeCode": "SCH",
+              "price": 32.04,
+              "isCustomerAgreement": false,
+              "isMarketedService": false,
+              "priceBreakdown": [
+                {
+                  "priceType": "TAX",
+                  "typeCode": "All Bu",
+                  "price": 0,
+                  "rate": 0,
+                  "basePrice": 32.04
+                }
+              ]
+            },
+            {
+              "name": "DUTY TAX PAID",
+              "serviceCode": "DD",
+              "localServiceCode": "DD",
+              "serviceTypeCode": "XCH",
+              "isCustomerAgreement": false,
+              "isMarketedService": false
+            },
+            {
+              "name": "SHIPMENT INSURANCE",
+              "serviceCode": "II",
+              "localServiceCode": "II",
+              "serviceTypeCode": "XCH",
+              "isCustomerAgreement": false,
+              "isMarketedService": true
+            },
+            {
+              "name": "PAPERLESS TRADE",
+              "serviceCode": "WY",
+              "localServiceCode": "WY",
+              "serviceTypeCode": "XCH",
+              "isCustomerAgreement": false,
+              "isMarketedService": false
+            }
+          ]
+        }
+      ],
+      "pickupCapabilities": {
+        "nextBusinessDay": true,
+        "localCutoffDateAndTime": "2022-11-21T19:00:00",
+        "pickupEarliest": "09:30:00",
+        "pickupLatest": "21:00:00",
+        "pickupCutoffSameDayOutboundProcessing": "21:00:00",
+        "originServiceAreaCode": "SIN",
+        "originFacilityAreaCode": "ESC",
+        "pickupAdditionalDays": 0,
+        "pickupDayOfWeek": 1
+      },
+      "deliveryCapabilities": {
+        "deliveryTypeCode": "QDDC",
+        "estimatedDeliveryDateAndTime": "2022-11-24T23:59:00",
+        "destinationServiceAreaCode": "CDG",
+        "destinationFacilityAreaCode": "GVL",
+        "deliveryAdditionalDays": 0,
+        "deliveryDayOfWeek": 4,
+        "totalTransitDays": 3
+      },
+      "pricingDate": "2022-12-21"
+    }
+  ],
+  "exchangeRates": [
+    {
+      "currentExchangeRate": 1.157608,
+      "currency": "GBP",
+      "baseCurrency": "EUR"
+    }
+  ]
+}

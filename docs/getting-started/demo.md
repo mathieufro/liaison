@@ -103,7 +103,7 @@ You land, still signed in, in a fresh copy of the company, with your scenarios b
 Click **What this demo cannot do** in the banner for the full list. The banner shows in demo workspaces only: a workspace of your own on the same server shows none of the demo's banner and help, and its setup card does not offer the demo it already runs on. In short:
 
 - No mail leaves the instance except your verification code. Replies to the fictional customers are recorded as delivered and go nowhere.
-- Connectors are fixtures, not live accounts. The store, shipping and books read seeded data, and connecting a real account is refused. The CRM keeps what you approve writing to it (a new contact shows on the customer card and in later lookups) until the end of the day (UTC), in your workspace only.
+- Connectors are fixtures, not live accounts. The store, shipping and books read seeded data, and connecting a real account is refused. Shipping quotes and labels, from Boxtal or DHL Express, are answered inside the demo: no carrier is reached. The CRM keeps what you approve writing to it (a new contact shows on the customer card and in later lookups) until the end of the day (UTC), in your workspace only.
 - Ads is not part of the demo.
 - Agents search the web and read public pages as in any workspace, within the demo's budget: a few searches per turn and per day (`LIAISON_DEMO_WEB_SEARCH_PER_TURN`, `LIAISON_DEMO_WEB_SEARCH_PER_EMAIL_PER_DAY`), and the agent steps that read pages are paid from the same budget as its answers, with a cap on pages read per turn and per hour. Private and internal network addresses are always refused.
 

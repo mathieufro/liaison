@@ -24,6 +24,7 @@
 
 import { type AttentionMark, evaluateAttention, mergeTemplateNeed } from "./attention"
 import { loadAttentionRules } from "./attention-store"
+import { carrierOrderIdOf } from "./backends/rows"
 import type { BoxtalToolCtx } from "./ctx"
 import { ORDER_RECORD_TYPE, type OrderDocument, orderDocumentsByRef } from "./customs-documents"
 import { documentNumbersById } from "./document-numbers"
@@ -36,6 +37,7 @@ import {
   resolveDrafts,
 } from "./draft-cache"
 import {
+  carrierDetailsOf,
   isLiveShipment,
   isOperatorVisibleRef,
   isStaleReservation,
@@ -220,6 +222,12 @@ interface ShipmentRow {
   id: string | number
   external_id?: string | null
   boxtal_order_id?: string | null
+  /** Another backend's carrier id (a DHL AWB); null on a Boxtal row. */
+  carrier_order_id?: string | null
+  /** The row's backend; absent = boxtal. */
+  carrier_backend?: string | null
+  /** A synchronous-label row's create facts (an orphan's unsettled reason). */
+  carrier_details?: unknown
   order_status?: string | null
   tracking_status?: string | null
   offer_code?: string | null
@@ -439,7 +447,8 @@ export async function readyList(ctx: BoxtalToolCtx): Promise<{ rows: ReadyRow[] 
       skus: facts.skus,
       // The country the PARCEL ships to (frozen at buy time), not the billed counterparty's.
       countryIso2: shipToCountry(r.queue_facts) ?? facts.destination,
-      carrier_family: facts.carrier_family ?? carrierFamilyOf(r.offer_code),
+      carrier_family:
+        facts.carrier_family ?? carrierFamilyOf(r.offer_code, null, r.carrier_backend),
     })),
   )
   // The ORDER's document rules (record type boxtal:order: the papers generated at To prepare and
@@ -452,7 +461,8 @@ export async function readyList(ctx: BoxtalToolCtx): Promise<{ rows: ReadyRow[] 
         id: String(r.document_ref),
         skus: facts.skus,
         countryIso2: shipToCountry(r.queue_facts) ?? facts.destination,
-        carrier_family: facts.carrier_family ?? carrierFamilyOf(r.offer_code),
+        carrier_family:
+          facts.carrier_family ?? carrierFamilyOf(r.offer_code, null, r.carrier_backend),
       })),
     ORDER_RECORD_TYPE,
   )
@@ -1048,7 +1058,8 @@ export async function stuckList(ctx: BoxtalToolCtx): Promise<{ rows: StuckRow[] 
         (r.fulfillment_state === "failed" ? "fulfillment_failed" : null))
     if (family == null) continue
     const externalId = r.external_id ?? null
-    const boxtalOrderId = r.boxtal_order_id ?? null
+    // The carrier's own id: Boxtal's order id, or another backend's (a DHL AWB).
+    const boxtalOrderId = carrierOrderIdOf(r)
     out.push({
       ...readQueueFacts(r.queue_facts, productCodes),
       id: String(r.id),
@@ -1068,7 +1079,9 @@ export async function stuckList(ctx: BoxtalToolCtx): Promise<{ rows: StuckRow[] 
       reason:
         family === "fulfillment_failed" && r.fulfillment_error
           ? `${FAMILY_REASON[family]} Reason: ${r.fulfillment_error}`
-          : FAMILY_REASON[family],
+          : family === "create_orphan" && carrierDetailsOf(r).orphan_reason
+            ? `${FAMILY_REASON[family]} ${carrierDetailsOf(r).orphan_reason}`
+            : FAMILY_REASON[family],
     })
   }
   return { rows: out }

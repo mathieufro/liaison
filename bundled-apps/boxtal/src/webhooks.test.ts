@@ -287,6 +287,28 @@ describe("delivery claim lease", () => {
 })
 
 describe("documentCreatedHandler", () => {
+  it("an id only a DHL row carries is an unknown order: 200, nothing read or written (Boxtal-only)", async () => {
+    const { ctx, db } = makeCtx()
+    db.__seed("shipment", [
+      {
+        id: "s-dhl",
+        carrier_backend: "dhl_express",
+        carrier_order_id: "1234567890",
+        tracking_number: "1234567890",
+        order_status: "CONFIRMED",
+        documents: [],
+      },
+    ])
+    const before = JSON.stringify(db.__all("shipment"))
+    const r = await documentCreatedHandler(
+      { eventType: "DOCUMENT_CREATED", orderId: "1234567890" },
+      ctx,
+      { "x-bxt-delivery-id": "del-dhl-1" },
+    )
+    expect(r.status).toBe(200)
+    expect(JSON.stringify(db.__all("shipment"))).toBe(before)
+  })
+
   it("fetches documents, persists url-stripped descriptors, bumps order_status", async () => {
     const { ctx, db } = makeCtx()
     const r = await documentCreatedHandler(

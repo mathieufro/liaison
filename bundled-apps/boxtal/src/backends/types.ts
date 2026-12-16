@@ -144,6 +144,11 @@ export interface QuoteRequest {
   service?: string
   /** Request insurance. */
   insured?: boolean
+  /** Whether the route needs a customs declaration (DHL `isCustomsDeclarable`). Never sent to Boxtal. */
+  customs_declarable?: boolean
+  /** The declared value in the invoice currency (D11), for backends that declare in it. Never sent
+   *  to Boxtal (its cotation takes `value`). */
+  declared_invoice?: Money
 }
 
 export interface NeutralOffer {
@@ -179,6 +184,18 @@ export interface NeutralOffer {
   pickup_at_sender: boolean | null
   /** The backend that priced this offer. Absent = boxtal (legacy rows and every P1 offer). */
   backend?: BackendId
+  /** The backend's own product code when it differs from `offer_code` (DHL `localProductCode`). */
+  local_offer_code?: string | null
+  /** Value-added service codes the backend offers on this product (DHL `WY`, `DD`, `II`, ...). */
+  vas_available?: string[]
+  /** Transit time in days, when the backend gives it. */
+  transit_days?: number | null
+  /** The local pickup cutoff time (HH:MM) for the collection date, when the backend gives it. */
+  pickup_cutoff?: string | null
+  /** Who sells the label (DHL Express direct, Boxtal). */
+  seller_label?: string
+  /** How the parcel reaches the carrier, when the backend knows (absent on Boxtal offers). */
+  pickup_mode?: "pickup" | "dropoff"
 }
 
 // — orders, tracking, documents —
@@ -233,6 +250,10 @@ export interface NormalizedOrder {
   tracking_number: string | null
   /** The carrier's own shipment reference when the backend returns one (absent for Boxtal). */
   carrier_shipment_ref?: string | null
+  /** An import by reference: the documents the carrier still serves (DHL: the waybill copy). */
+  documents?: CreatedDocument[]
+  /** An import by reference: what could not be imported and why (DHL: the label, A8). */
+  import_note?: string
 }
 
 export interface NormalizedTracking {
@@ -261,6 +282,23 @@ export interface ContentCategory {
 /** Neutral label paper size. */
 export type LabelFormat = "A4" | "10x15"
 
+/** The document a customs declaration rests on (DHL Paperless Trade uploads its PDF). */
+export interface CustomsAnchor {
+  kind: "invoice" | "proforma"
+  number: string | null
+  date: string | null
+  /** The PDF as base64, read on demand (null = not available). */
+  pdfBase64: () => Promise<string | null>
+}
+
+/** Whether to book a carrier pickup with this create, and where the courier finds the parcels. */
+export interface PickupPlan {
+  requested: boolean
+  /** Latest collection time (HH:MM, local). */
+  close_time: string
+  location: string | null
+}
+
 /** A reference to one upstream order/shipment: the backend's own order id. */
 export interface CarrierRef {
   id: string
@@ -285,7 +323,11 @@ export interface CreateRequest {
       unitValue: Money
       originCountry: string
       tariffNumber?: string
+      /** The invoice line's unit price in the invoice currency, never converted (A30). */
+      invoiceUnitValue?: Money
     }>
+    /** The invoice or proforma the declaration rests on (DHL Paperless Trade). */
+    anchor?: CustomsAnchor
   }
   /** Boxtal content category numeric code, or null when none. */
   content_code: string | null
@@ -294,6 +336,26 @@ export interface CreateRequest {
   label_format: ShippingDocumentFormat
   /** Desired collection date (YYYY-MM-DD); absent = the carrier's proposal. */
   collection_date?: string
+  // Optional fields read by backends other than Boxtal (A27); the Boxtal body ignores them.
+  /** The reference the carrier stores, unique per reservation (A33). */
+  carrier_reference?: string
+  /** The time budget (ms) the app grants the create POST (A31). */
+  deadline_ms?: number
+  is_return?: boolean
+  /** Buy cover; null = the backend's settings decide. */
+  insured?: boolean | null
+  /** The offer as re-quoted before the buy. */
+  offer?: NeutralOffer
+  /** Where the order came from, when the carrier wants to know. */
+  source_platform?: "shopify" | null
+  pickup?: PickupPlan
+  /** Registration numbers for the customs declaration. */
+  registration?: {
+    shipper_vat: string | null
+    shipper_eori: string | null
+    sdt: string | null
+    receiver_vat: string | null
+  }
 }
 
 /** A label the backend returns at create (synchronous-label backends only). */
@@ -310,7 +372,24 @@ export interface CreateOutcome {
   carrier_shipment_ref: string | null
   /** Null for async-label backends (the label arrives later). */
   label: CreatedLabel[] | null
+  // Optional results of synchronous backends (A27, A31); absent for Boxtal.
+  tracking_status?: PackageTrackingStatus
+  /** The carrier's id of each parcel, in parcel order. */
+  piece_ids?: string[]
+  /** The other documents the create returned (waybill, invoice, receipt). */
+  documents?: CreatedDocument[]
+  /** The optional documents the create asked for, so a missing one is known (A31). */
+  requested_documents?: Array<"waybill">
+  /** Carrier warnings on an accepted create. */
+  warnings?: string[]
+  pickup?: { requested: boolean; dispatch_confirmation_number: string | null }
+  paperless_trade?: { requested: boolean; accepted: boolean }
+  /** What the carrier charged, when it says. */
+  charges?: Money | null
 }
+
+/** A non-label document returned at create. */
+export type CreatedDocument = CreatedLabel & { kind: "waybill" | "invoice" | "receipt" }
 
 export interface CancelOutcome {
   kind: "carrier_cancelled" | "local_void"
@@ -328,6 +407,7 @@ export type CarrierOp =
   | "connect"
   | "import_order"
   | "settle_order"
+  | "pickup_cancel"
 
 export type CarrierErrorKind =
   | "uncertain"
@@ -357,6 +437,12 @@ export type Result<T, E> = { ok: true; value: T } | { ok: false; error: E }
 export interface CarrierCtx {
   fetch: HostFetch
   connections: unknown
+  // Optional (A27): the app rows, config and logger, for backends that count quota or read their
+  // own settings. Every real call-site ctx carries them; Boxtal reads none.
+  db?: CarrierAdminCtx["db"]
+  config?: CarrierAdminCtx["config"]
+  orgId?: string
+  logger?: CarrierLogger
 }
 
 export interface CarrierLogger {
@@ -508,8 +594,23 @@ export interface CarrierBackend {
     since?: string,
   ): Promise<NormalizedOrder | null>
   importByRef?(ctx: CarrierCtx, ref: CarrierRef): Promise<NormalizedOrder>
-  /** Check the credentials of a new connection (`auth` = refused); other failures pass. */
-  validateConnection?(ctx: CarrierCtx): Promise<Result<void, NeutralCarrierError>>
+  /** Check the credentials of a new connection (`auth` = refused); other failures pass. The
+   *  sender address, when the caller has one, lets a backend price a real lane (A34). */
+  validateConnection?(
+    ctx: CarrierCtx,
+    opts?: { sender: CarrierAddress | null },
+  ): Promise<Result<void, NeutralCarrierError>>
+  /** Refuse a create the backend cannot buy, before anything is reserved (A34). */
+  preflight?(ctx: CarrierCtx, req: CreateRequest): Promise<Result<void, NeutralCarrierError>>
+  /** Cancel a booked pickup by its dispatch confirmation number. */
+  cancelPickup?(ctx: CarrierCtx, dcn: string, requestorName: string): Promise<void>
+  /** Fetch requested documents a create did not return; never called inside a create (A31). */
+  fetchMissingDocuments?(
+    ctx: CarrierCtx,
+    ref: CarrierRef,
+    kinds: Array<"waybill">,
+    pickupYearAndMonth: string,
+  ): Promise<CreatedDocument[]>
   /** Present when `capabilities.pushTracking`. */
   webhooks?: CarrierWebhooks
   /** The operator-visible shipment reference in a document URL, when the backend has one. */

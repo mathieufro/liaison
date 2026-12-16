@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// The backend registry: the app resolves every carrier backend through here. Today Boxtal is
-// the only one; which backends run for an org is decided by their own readiness (the Boxtal
-// connection), with no other read, so a run makes no bridge call it did not make before.
+// The backend registry: the app resolves every carrier backend through here: Boxtal, then DHL
+// Express. Which backends run for an org is decided by their own readiness (each one's
+// connection), with no other read.
 // The list is built on demand (never a module-level array of backend objects) so that no
 // import order can reach a backend before its module has initialised.
 
 import { boxtalBackend } from "./boxtal/index"
+import { dhlBackend } from "./dhl/index"
 import { backendIdOfOffer, backendIdOfRow } from "./rows"
 import type { BackendId, CarrierBackend, CarrierCtx, Result } from "./types"
 
@@ -18,7 +19,7 @@ export interface RegistryError {
 let testBackends: CarrierBackend[] | null = null
 
 function registered(): CarrierBackend[] {
-  return testBackends ?? [boxtalBackend]
+  return testBackends ?? [boxtalBackend, dhlBackend]
 }
 
 /** Every registered backend, ready or not (the webhook health probe asks each pushing one). */

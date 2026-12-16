@@ -15,6 +15,7 @@ export async function mountQaSeedRoutes(app: Hono<any>): Promise<void> {
     { boxtalTestInstallRoutes },
     { pennylaneTestInstallRoutes },
     { stripeTestInstallRoutes },
+    { dhlTestInstallRoutes },
     { adsTestInstallRoutes },
     { monitoringTestInstallRoutes },
     { socialTestInstallRoutes },
@@ -40,6 +41,7 @@ export async function mountQaSeedRoutes(app: Hono<any>): Promise<void> {
     import("./harness/boxtal-install-routes"),
     import("./harness/pennylane-install-routes"),
     import("./harness/stripe-install-routes"),
+    import("./harness/dhl-install-routes"),
     import("./harness/ads-install-routes"),
     import("./harness/monitoring-install-routes"),
     import("./harness/social-install-routes"),
@@ -68,6 +70,7 @@ export async function mountQaSeedRoutes(app: Hono<any>): Promise<void> {
   app.route("/api/_test/pennylane", pennylaneTestInstallRoutes)
   // Payments connector install + API mock-control routes.
   app.route("/api/_test/stripe", stripeTestInstallRoutes)
+  app.route("/api/_test/dhl", dhlTestInstallRoutes)
   // ads install + meta credentials connection (deep-week-sim ads e2e).
   app.route("/api/_test/ads", adsTestInstallRoutes)
   // monitoring install + incident seed (the incident board has no other driver).
