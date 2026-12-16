@@ -5,7 +5,7 @@
 // is installed by the Boxtal install route (`/api/_test/boxtal/install-for-test`); these routes
 // add its `dhl_express` credentials connection (inert values: the DHL mock in index.e2e.ts
 // answers every call) and drive the mock (dhl-mock-fetch.ts): its mode, its recorded requests,
-// and a reset.
+// the tracking event of an AWB, and a reset.
 import { sql } from "drizzle-orm"
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
@@ -22,6 +22,7 @@ import {
   dhlMockRequests,
   resetDhlMock,
   setDhlMockMode,
+  setDhlMockTrackingEvent,
 } from "./dhl-mock-fetch"
 
 /** Inert connection values: never a DHL credential, recognisably not one. */
@@ -72,6 +73,19 @@ const modeSchema = z.object({
 dhlTestInstallRoutes.post("/mock/mode", zValidator("json", modeSchema), (c) => {
   refuseUnlessEnabled()
   setDhlMockMode(c.req.valid("json").mode)
+  return c.json({ ok: true })
+})
+
+const trackingSchema = z.object({
+  awb: z.string().min(1),
+  typeCode: z.string().min(1).max(4),
+  description: z.string().min(1).max(200),
+})
+
+dhlTestInstallRoutes.post("/mock/tracking", zValidator("json", trackingSchema), (c) => {
+  refuseUnlessEnabled()
+  const { awb, typeCode, description } = c.req.valid("json")
+  setDhlMockTrackingEvent(awb, typeCode, description)
   return c.json({ ok: true })
 })
 
