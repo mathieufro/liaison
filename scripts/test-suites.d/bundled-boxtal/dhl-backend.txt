@@ -24,3 +24,7 @@ src/backends/dhl/create.test.ts
 src/backends/dhl-create-flow.test.ts
 # A31 durable label first: no failure after the purchase loses the label or buys again; the create budget (pure).
 src/backends/dhl-create-durability.test.ts
+# DHL customs: export declaration in the invoice currency, registration numbers, the EORI guard (pure).
+src/backends/dhl/customs.test.ts
+# DHL customs through create_shipment: USD declared without an EUR rate, Boxtal FX refusal verbatim, EORI guard, domestic goods value (pure).
+src/backends/dhl-customs-flow.test.ts

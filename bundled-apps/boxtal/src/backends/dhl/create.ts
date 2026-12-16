@@ -16,6 +16,12 @@ import type {
 } from "../types"
 import { type DhlParty, dhlParty } from "./address"
 import { type DhlClient, DhlTransportError } from "./client"
+import {
+  type DhlExportDeclaration,
+  type DhlRegistrationNumber,
+  exportDeclarationOf,
+  registrationNumbersOf,
+} from "./customs"
 import { DhlFieldError } from "./local-errors"
 import { contentDescriptionOf } from "./preflight"
 import { plannedShippingDateAndTime } from "./time"
@@ -45,7 +51,7 @@ export interface DhlCreateBody {
     imageOptions: ImageOption[]
   }
   customerReferences?: Array<{ typeCode: "CU"; value: string }>
-  customerDetails: { shipperDetails: DhlParty; receiverDetails: DhlParty }
+  customerDetails: { shipperDetails: DhlBodyParty; receiverDetails: DhlBodyParty }
   content: {
     packages: Array<{
       weight: number
@@ -54,10 +60,17 @@ export interface DhlCreateBody {
     isCustomsDeclarable: boolean
     declaredValue: number
     declaredValueCurrency: string
+    exportDeclaration?: DhlExportDeclaration
     description: string
     incoterm: "DAP"
     unitOfMeasurement: "metric"
   }
+}
+
+export type DhlBodyParty = DhlParty & { registrationNumbers?: DhlRegistrationNumber[] }
+
+function withNumbers(party: DhlParty, numbers: DhlRegistrationNumber[]): DhlBodyParty {
+  return numbers.length > 0 ? { ...party, registrationNumbers: numbers } : party
 }
 
 function round3(n: number): number {
@@ -80,6 +93,9 @@ export function createBody(
     )
   }
   const declarable = req.customs.attach
+  // S27: a declaration is in the invoice currency and its value is the sum of its lines.
+  const declaration = exportDeclarationOf(req)
+  const numbers = registrationNumbersOf(req)
   const localProductCode = req.offer?.local_offer_code
   const pickup = req.pickup
   return {
@@ -108,7 +124,10 @@ export function createBody(
     ...(req.carrier_reference
       ? { customerReferences: [{ typeCode: "CU", value: req.carrier_reference }] }
       : {}),
-    customerDetails: { shipperDetails: dhlParty(req.from), receiverDetails: dhlParty(req.to) },
+    customerDetails: {
+      shipperDetails: withNumbers(dhlParty(req.from), numbers.shipper),
+      receiverDetails: withNumbers(dhlParty(req.to), numbers.receiver),
+    },
     content: {
       packages: req.parcels.map((p) => ({
         weight: Math.max(0.001, round3(p.weight)),
@@ -119,8 +138,17 @@ export function createBody(
         },
       })),
       isCustomsDeclarable: declarable,
-      declaredValue: round3(req.declared.total),
-      declaredValueCurrency: req.declared.currency,
+      declaredValue: declaration ? declaration.total : round3(req.declared.total),
+      declaredValueCurrency: declaration ? declaration.currency : req.declared.currency,
+      ...(declaration
+        ? {
+            exportDeclaration: {
+              lineItems: declaration.lineItems,
+              ...(declaration.invoice ? { invoice: declaration.invoice } : {}),
+              exportReasonType: declaration.exportReasonType,
+            },
+          }
+        : {}),
       description: contentDescriptionOf(req),
       incoterm: "DAP",
       unitOfMeasurement: "metric",

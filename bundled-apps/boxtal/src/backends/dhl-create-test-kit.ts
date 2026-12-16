@@ -6,7 +6,7 @@
 // failures injectable on the durable writes. Imported only by `*.test.ts`.
 import type { BoxtalToolCtx } from "../ctx"
 import type { MockDb } from "../test-db"
-import { CREATE_INPUT, makeCtx } from "./create-test-kit"
+import { CREATE_INPUT, MULTI_XML, makeCtx } from "./create-test-kit"
 import CREATE_201 from "./dhl/__fixtures__/create/shipments-201-nondoc.json"
 import { ratesAnswer } from "./dhl/rates.testutil"
 import type { HostFetch } from "./types"
@@ -44,18 +44,25 @@ export interface HarnessOptions {
   getImage?: { status: number; body: string }
   /** Extra ctx bridges. */
   extra?: Partial<BoxtalToolCtx>
+  /** The `shipper_eori` setting (A15); null = unset. Default: a test EORI. */
+  eori?: string | null
+  /** Also answer Boxtal's cotation (both backends quoting). */
+  boxtalCotation?: boolean
 }
+
+export const TEST_EORI = "FR12345678900012"
 
 export function dhlHarness(opts: HarnessOptions = {}) {
   const calls = {
     rates: 0,
-    shipments: [] as Array<{ url: string; timeoutMs?: number }>,
+    shipments: [] as Array<{ url: string; timeoutMs?: number; body?: string }>,
     getImage: [] as string[],
     other: [] as string[],
   }
   const shipments = [...(opts.shipments ?? [created()])]
   const fetch: HostFetch = async (url, o) => {
     const reply = (status: number, body: string) => ({ status, headers: {}, body })
+    if (opts.boxtalCotation && url.includes("/cotation")) return reply(200, MULTI_XML)
     if (url.endsWith("/rates")) {
       calls.rates++
       return reply(200, JSON.stringify(ratesAnswer(120, 20)))
@@ -78,7 +85,7 @@ export function dhlHarness(opts: HarnessOptions = {}) {
       return reply(g.status, g.body)
     }
     if (url.includes("/shipments") && o?.method === "POST") {
-      calls.shipments.push({ url, timeoutMs: o.timeoutMs })
+      calls.shipments.push({ url, timeoutMs: o.timeoutMs, body: o.body })
       const next = shipments.shift() ?? created()
       if ("throws" in next) throw next.throws
       return reply(next.status, next.body)
@@ -153,6 +160,8 @@ export function dhlHarness(opts: HarnessOptions = {}) {
       }),
     },
   }
+  const eori = opts.eori === undefined ? TEST_EORI : opts.eori
+  if (eori !== null) db.__seed("app_config", [{ id: "cfg-eori", key: "shipper_eori", value: eori }])
   const writes = recordWrites(db, opts)
   return { ctx, db, calls, imported, events, merges, writes }
 }

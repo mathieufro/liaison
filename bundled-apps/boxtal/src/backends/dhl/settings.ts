@@ -38,3 +38,34 @@ export async function readDhlPickupMode(ctx: CarrierCtx): Promise<DhlPickupMode>
   const v = await configValue(ctx, DHL_PICKUP_MODE_KEY)
   return v === "regular_daily" ? "regular_daily" : "book_automatically"
 }
+
+export const SHIPPER_EORI_KEY = "shipper_eori"
+export const DHL_SDT_NUMBERS_KEY = "dhl_sdt_numbers"
+
+function text(v: unknown): string | null {
+  return typeof v === "string" && v.trim() !== "" ? v.trim() : null
+}
+
+/** The shipper's EORI number (`shipper_eori`), or null when unset or empty (A11, A15). */
+export async function readShipperEori(ctx: CarrierCtx): Promise<string | null> {
+  return text(await configValue(ctx, SHIPPER_EORI_KEY))
+}
+
+/** The per-destination SDT numbers (`dhl_sdt_numbers`: ISO2 -> number); unset or junk = {}. */
+export async function readDhlSdtNumbers(ctx: CarrierCtx): Promise<Record<string, string>> {
+  let v = await configValue(ctx, DHL_SDT_NUMBERS_KEY)
+  if (typeof v === "string") {
+    try {
+      v = JSON.parse(v)
+    } catch {
+      return {}
+    }
+  }
+  const out: Record<string, string> = {}
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return out
+  for (const [country, num] of Object.entries(v)) {
+    const n = text(num)
+    if (/^[A-Za-z]{2}$/.test(country) && n) out[country.toUpperCase()] = n
+  }
+  return out
+}

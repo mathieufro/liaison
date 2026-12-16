@@ -34,6 +34,7 @@ import {
   type VerifiedAddress,
 } from "./address-check"
 import { cotationErrorCode, summarizeBoxtalError } from "./backends/boxtal/errors"
+import { readDhlSdtNumbers, readShipperEori } from "./backends/dhl/settings"
 import { backendById, backendOf, backendOfOffer, backendsFor } from "./backends/index"
 import { carrierOrderIdOf, carrierReferenceOf } from "./backends/rows"
 import type {
@@ -438,7 +439,9 @@ async function enrichFromDraft(ctx: ShipmentCtx, input: QuoteRequest): Promise<Q
         ? draft.customsArticles.reduce((s, a) => s + a.quantity * a.unitValue.value, 0)
         : undefined),
     // Read by backends that declare in the invoice currency (DHL); never sent to Boxtal.
-    customs_declarable: input.customs_declarable ?? draft.customs_required,
+    // The same flag the create sends (B2 L5): a route needs a declaration when it has goods.
+    customs_declarable:
+      input.customs_declarable ?? (draft.customs_required && draft.customsArticles.length > 0),
     ...(declared ? { declared_invoice: declared } : {}),
   }
 }
@@ -598,6 +601,12 @@ type QuoteAnswer =
 
 interface InvoiceResult {
   id: string
+  /** The document kind (`invoice`, `proforma`, ...): the customs anchor kind. */
+  type?: string | null
+  /** The buyer's VAT number snapshotted on the document, when known. */
+  counterparty_vat_id?: string | null
+  /** The issuer profile the document was issued under. */
+  issuer_profile_id?: string | null
   /** The document's display number (INV-2026-0042), when issued. */
   number?: string | null
   currency: string
@@ -842,8 +851,22 @@ export async function shipmentDraftCreate(
  */
 const draftSourcePlatform = new WeakMap<ShipmentDraft, "shopify">()
 
+/** What the customs declaration of a carrier that declares in the invoice currency reads off
+ *  the invoice the draft was built from (no new read, no byte added to any tool output). */
+interface AnchorFacts {
+  kind: "invoice" | "proforma"
+  buyerVat: string | null
+  issuerProfileId: string | null
+}
+const draftAnchorFacts = new WeakMap<ShipmentDraft, AnchorFacts>()
+
 function rememberSource(draft: ShipmentDraft, doc: InvoiceResult): ShipmentDraft {
   if (doc.shopify_order_id) draftSourcePlatform.set(draft, "shopify")
+  draftAnchorFacts.set(draft, {
+    kind: doc.type === "proforma" ? "proforma" : "invoice",
+    buyerVat: doc.counterparty_vat_id?.trim() || null,
+    issuerProfileId: doc.issuer_profile_id ?? null,
+  })
   return draft
 }
 
@@ -904,8 +927,8 @@ async function resolveFxToDeclared(
  * the right one: telling an operator to "resolve the weight" on a US invoice
  * whose value could not be converted sends them looking in the wrong place.
  */
-function blockedArticlesMessage(draft: ShipmentDraft): string {
-  if (draft.customsArticles.some((a) => a.blocked && a.reason === "fx_unavailable")) {
+function blockedArticlesMessage(draft: ShipmentDraft, opts: { fxDeferred?: boolean } = {}): string {
+  if (!opts.fxDeferred && hasFxBlock(draft)) {
     const from = draft.fx?.from ?? "the invoice currency"
     return (
       `This invoice is in ${from} and Boxtal declares in ${DECLARED_CURRENCY}, but no conversion rate ` +
@@ -915,6 +938,113 @@ function blockedArticlesMessage(draft: ShipmentDraft): string {
     )
   }
   return "Some customs articles are missing a weight; resolve them before creating a shipment."
+}
+
+function hasFxBlock(draft: ShipmentDraft): boolean {
+  return draft.customsArticles.some((a) => a.blocked && a.reason === "fx_unavailable")
+}
+
+/**
+ * A30: the missing EUR rate blocks only a carrier that declares in EUR (Boxtal). With only Boxtal
+ * ready the refusal stays where it always was; with another backend ready it waits until the
+ * offer's backend is known. A blocked line refuses now unless it is an FX block being deferred.
+ */
+function blockedNow(draft: ShipmentDraft, fxDeferred: boolean): boolean {
+  return draft.customsArticles.some(
+    (a) => a.blocked && !(fxDeferred && a.reason === "fx_unavailable"),
+  )
+}
+
+/** Whether an FX block waits for the offer's backend: only when a non-Boxtal backend is ready. */
+function fxRefusalDeferred(draft: ShipmentDraft, ready: CarrierBackend[]): boolean {
+  return hasFxBlock(draft) && ready.some((b) => b.id !== "boxtal")
+}
+
+/** An operator value entered in EUR on a foreign-currency invoice cannot be declared by a
+ *  carrier that declares in the invoice currency (A30). */
+function overrideCurrencyRefusal(
+  draft: ShipmentDraft,
+  backend: CarrierBackend,
+): { code: string; message: string } | null {
+  const line = draft.customsArticles.find((a) => a.valueEnteredInEur)
+  if (!line) return null
+  return {
+    code: "customs_override_currency",
+    message:
+      `${backend.sellerLabel} declares customs in the invoice currency (${line.invoiceUnitValue.currency}), ` +
+      `but the customs value of "${line.description}" was entered in ${DECLARED_CURRENCY} with shipment_draft_set_customs. ` +
+      `Ship it with a carrier that declares in ${DECLARED_CURRENCY}, or have that line's value entered on the invoice instead.`,
+  }
+}
+
+/** The org's VAT number from its issuer profile (the document's own, else the first active). */
+async function loadIssuerVat(ctx: ShipmentCtx, profileId: string | null): Promise<string | null> {
+  try {
+    const env = await ctx.executeTool("invoicing:settings_issuer_profile_list", {})
+    if (env.status !== "completed" || env.result == null) return null
+    const raw: unknown = env.result
+    const list: unknown[] = Array.isArray(raw)
+      ? raw
+      : typeof raw === "object" && raw !== null && "items" in raw && Array.isArray(raw.items)
+        ? raw.items
+        : []
+    const profiles = list.filter(
+      (p): p is Record<string, unknown> => typeof p === "object" && p !== null,
+    )
+    const chosen =
+      profiles.find((p) => profileId !== null && p.id === profileId) ??
+      profiles.find((p) => p.active !== false && p.is_active !== false && !p.archived_at)
+    const vat = chosen?.vat_id ?? chosen?.vat_number
+    return typeof vat === "string" && vat.trim() !== "" ? vat.trim() : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The customs facts a backend that declares in the invoice currency reads (S18, S27, A11, A30):
+ * the declared value in the invoice currency (the goods value on a lane without customs, B2 H1),
+ * the anchor document and, on a customs-declarable route, the registration numbers. Called only
+ * once the offer's backend is known not to be Boxtal (M4): Boxtal makes none of these reads.
+ */
+async function declareInInvoiceCurrency(
+  ctx: ShipmentCtx,
+  draft: ShipmentDraft,
+  req: CreateRequest,
+): Promise<void> {
+  const facts = draftAnchorFacts.get(draft) ?? null
+  const articles = req.customs.articles
+  if (req.customs.attach && articles.length > 0) {
+    const currency = articles[0]?.invoiceUnitValue?.currency ?? req.declared.currency
+    const total = articles.reduce(
+      (sum, a) => sum + a.quantity * (a.invoiceUnitValue ?? a.unitValue).value,
+      0,
+    )
+    req.declared = { total, currency }
+  } else {
+    const goods = declaredInvoiceOf(draft)
+    if (goods) req.declared = { total: goods.value, currency: goods.currency }
+  }
+  req.customs.anchor = {
+    kind: facts?.kind ?? "invoice",
+    number: draft.document_number,
+    date: draft.invoice_issued_at,
+    // Paperless Trade loads the PDF (T10); until then no document is uploaded.
+    pdfBase64: async () => null,
+  }
+  if (!req.customs.attach) return
+  const destination = req.to.location.countryIsoCode.toUpperCase()
+  const [shipperVat, eori, sdt] = await Promise.all([
+    loadIssuerVat(ctx, facts?.issuerProfileId ?? null),
+    readShipperEori(ctx),
+    readDhlSdtNumbers(ctx),
+  ])
+  req.registration = {
+    shipper_vat: shipperVat,
+    shipper_eori: eori,
+    sdt: sdt[destination] ?? null,
+    receiver_vat: facts?.buyerVat ?? null,
+  }
 }
 
 async function buildDraftFromDoc(
@@ -2638,6 +2768,7 @@ export function createRequestOf(
         quantity: a.quantity,
         unitWeight: a.unitWeight ?? 0,
         unitValue: a.unitValue,
+        invoiceUnitValue: a.invoiceUnitValue,
         originCountry: a.originCountry ?? "",
         tariffNumber: a.tariffNumber ?? undefined,
       })),
@@ -2723,8 +2854,11 @@ export async function createShipment(
   if (unresolvedBlocks) {
     return { error: { code: "unresolved_lines", message: unresolvedBlocks } }
   }
-  if (draft.customsArticles.some((a) => a.blocked)) {
-    return { error: { code: "unresolved_lines", message: blockedArticlesMessage(draft) } }
+  const fxDeferred = fxRefusalDeferred(draft, ready.value)
+  if (blockedNow(draft, fxDeferred)) {
+    return {
+      error: { code: "unresolved_lines", message: blockedArticlesMessage(draft, { fxDeferred }) },
+    }
   }
   {
     const held = addressPickBlock(draft, { isReturn: input.is_return === true })
@@ -2876,6 +3010,15 @@ export async function createShipment(
     }
   }
 
+  // A30: the deferred FX refusal, now that the offer's backend is known (no read: the offer is
+  // in hand). Boxtal declares in EUR and keeps today's refusal verbatim.
+  if (fxDeferred) {
+    const deferredBackend = backendOfOffer(selectedOffer ?? { offer_code: offerCode })
+    if (!deferredBackend.ok || deferredBackend.value.id === "boxtal") {
+      return { error: { code: "unresolved_lines", message: blockedArticlesMessage(draft) } }
+    }
+  }
+
   // Assemble the real sender + recipient addresses and HARD-FAIL before any
   // outbound POST when a required structured field is missing — never POST
   // empty addresses (which Boxtal 422s).
@@ -2996,11 +3139,25 @@ export async function createShipment(
     },
   )
 
+  // A backend that declares in the invoice currency reads its customs facts now (M4: never
+  // for Boxtal, whose path makes none of these reads).
+  if (backend.id !== "boxtal") {
+    const currencyRefusal = overrideCurrencyRefusal(draft, backend)
+    if (currencyRefusal) return { error: currencyRefusal }
+    await declareInInvoiceCurrency(ctx, draft, createRequest)
+  }
+
   // A backend that can refuse a create before anything is reserved does so here: nothing is
   // written and nothing is sent (Boxtal has no preflight, so its path gains no call).
   if (backend.preflight) {
     const refused = await backend.preflight(ctx, createRequest)
-    if (!refused.ok) return { error: { code: refused.error.code, message: refused.error.message } }
+    if (!refused.ok) {
+      // A15: the prep row's actionable line names the missing setting.
+      if (refused.error.code === "shipper_eori_required") {
+        await recordAddressRefusal(ctx, draft.document_ref, refused.error.message)
+      }
+      return { error: { code: refused.error.code, message: refused.error.message } }
+    }
   }
 
   // 1. Reserve the document_ref slot BEFORE any outbound POST.
@@ -4023,8 +4180,20 @@ export async function createShipmentPreflight(
   if (unresolvedBlocks) {
     return { error: { code: "unresolved_lines", message: unresolvedBlocks } }
   }
-  if (draft.customsArticles.some((a) => a.blocked)) {
-    return { error: { code: "unresolved_lines", message: blockedArticlesMessage(draft) } }
+  // A30: an FX block waits for the chosen offer's backend only when another backend is ready
+  // (the readiness read happens only for a draft that has an FX block).
+  let stageFxDeferred = false
+  if (hasFxBlock(draft)) {
+    const ready = await backendsFor(ctx)
+    stageFxDeferred = ready.ok && fxRefusalDeferred(draft, ready.value)
+  }
+  if (blockedNow(draft, stageFxDeferred)) {
+    return {
+      error: {
+        code: "unresolved_lines",
+        message: blockedArticlesMessage(draft, { fxDeferred: stageFxDeferred }),
+      },
+    }
   }
   {
     const held = addressPickBlock(draft, { isReturn: input.is_return === true })
@@ -4164,6 +4333,13 @@ export async function createShipmentPreflight(
       // approval is parked for a buy that cannot run. Boxtal has none: its path reads nothing more.
       const chosen = quoted.offers.find((o) => o.offer_code === input.offer_code)
       const chosenBackend = chosen ? backendOfOffer(chosen) : null
+      if (stageFxDeferred && (!chosenBackend?.ok || chosenBackend.value.id === "boxtal")) {
+        return { error: { code: "unresolved_lines", message: blockedArticlesMessage(draft) } }
+      }
+      if (chosenBackend?.ok && chosenBackend.value.id !== "boxtal") {
+        const currencyRefusal = overrideCurrencyRefusal(draft, chosenBackend.value)
+        if (currencyRefusal) return { error: currencyRefusal }
+      }
       if (chosenBackend?.ok && chosenBackend.value.preflight) {
         const refused = await stageBackendPreflight(ctx, draft, input, chosenBackend.value)
         if (refused) return { error: refused }
@@ -4200,6 +4376,7 @@ async function stageBackendPreflight(
       labelFormat,
     },
   )
+  if (backend.id !== "boxtal") await declareInInvoiceCurrency(ctx, draft, request)
   const refused = await backend.preflight(ctx, request)
   return refused.ok ? null : { code: refused.error.code, message: refused.error.message }
 }

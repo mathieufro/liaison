@@ -57,6 +57,8 @@ async function invoiceCtx(cartons: number) {
         : { status: "completed", result: invoice },
   }
   const made = makeCtx({ fetch: recorded.fetch, extra })
+  // A US export needs the shipper EORI (A15).
+  made.db.__seed("app_config", [{ id: "cfg-eori", key: "shipper_eori", value: "FR12345678900012" }])
   if (cartons > 1) {
     await shipmentDraftSetPackagePersist(made.ctx, {
       draft_id: "doc-1",

@@ -8,6 +8,7 @@
 
 import type { CarrierAddress, CreateRequest, NeutralCarrierError, Result } from "../types"
 import { addressLinesOf, companyNameOf, DHL_ADDRESS_LINE_MAX, fullNameOf } from "./address"
+import { missingShipperEori, SHIPPER_EORI_MESSAGE } from "./customs"
 import { hasTimeZoneRule } from "./time"
 
 /**
@@ -178,5 +179,13 @@ function requestRefusal(req: CreateRequest): Refusal | null {
 /** The DHL preflight of a create request: ok, or the first refusal naming its field. */
 export function dhlPreflight(req: CreateRequest): Result<void, NeutralCarrierError> {
   const refusal = requestRefusal(req)
-  return refusal ? refuse(refusal) : { ok: true, value: undefined }
+  if (refusal) return refuse(refusal)
+  // A15: only a customs-declarable create needs the EORI; the refusal names the setting.
+  if (missingShipperEori(req)) {
+    return {
+      ok: false,
+      error: { kind: "validation", code: "shipper_eori_required", message: SHIPPER_EORI_MESSAGE },
+    }
+  }
+  return { ok: true, value: undefined }
 }

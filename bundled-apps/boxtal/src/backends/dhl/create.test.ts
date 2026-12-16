@@ -74,6 +74,13 @@ function request(patch: Partial<CreateRequest> = {}): CreateRequest {
     content_code: null,
     external_id: "#1001",
     label_format: "PDF_A4",
+    // A customs-declarable DHL create carries the shipper EORI (A15).
+    registration: {
+      shipper_vat: null,
+      shipper_eori: "FR12345678900012",
+      sdt: null,
+      receiver_vat: null,
+    },
     carrier_reference: carrierReferenceOf("#1001", "3f2a9c41-7d0e-4b6a-9f00-123456789abc"),
     ...patch,
   }

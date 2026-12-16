@@ -70,6 +70,13 @@ export interface CustomsArticle {
   quantity: number
   unitWeight: number | null
   unitValue: { value: number; currency: string }
+  /** The invoice line's unit price in the invoice currency, never converted (A30): what a
+   *  carrier that declares in the invoice currency (DHL) sends. On an EUR invoice an operator
+   *  override is that figure too. */
+  invoiceUnitValue: { value: number; currency: string }
+  /** The line's value was entered by an operator (in EUR) on a non-EUR invoice: a carrier that
+   *  declares in the invoice currency cannot use it. */
+  valueEnteredInEur?: true
   originCountry: string | null
   tariffNumber: string | null
   /** Mandatory-but-missing weight, or a non-EUR value we could not convert →
@@ -139,7 +146,8 @@ export function buildCustomsArticles(
   profilesByRef: Record<string, { unit_weight: number }>,
   opts?: { overrides?: Record<string, ArticleOverride>; fx?: FxConversion | null },
 ): CustomsArticle[] {
-  const needsConversion = String(doc.currency ?? "").toUpperCase() !== DECLARED_CURRENCY
+  const invoiceCurrency = String(doc.currency ?? "").toUpperCase()
+  const needsConversion = invoiceCurrency !== DECLARED_CURRENCY
   const fx = opts?.fx ?? null
   return docLines.map((line) => {
     const override = opts?.overrides?.[line.id]
@@ -179,9 +187,14 @@ export function buildCustomsArticles(
       // Always the DECLARED currency: either the invoice was already EUR, or
       // the value above is the converted one, or the line is blocked below.
       unitValue: { value: unitValueNumber, currency: DECLARED_CURRENCY },
+      invoiceUnitValue: {
+        value: needsConversion ? invoiceMajor : unitValueNumber,
+        currency: invoiceCurrency || DECLARED_CURRENCY,
+      },
       originCountry,
       tariffNumber,
     }
+    if (needsConversion && override?.unitValue != null) article.valueEnteredInEur = true
     // Weight first: it is the more actionable defect when a line has both.
     if (unitWeight == null) {
       article.blocked = true
