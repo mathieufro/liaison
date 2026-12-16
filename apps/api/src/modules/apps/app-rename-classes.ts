@@ -67,6 +67,13 @@ export type RenameClass =
   | { kind: "queue" }
   /** A kernel job's payload: the id at `paths` (exact) is rewritten in place. */
   | { kind: "job-data"; paths: string[] }
+  /**
+   * A pending kernel job whose payload is a copy of state the boot rebuilds
+   * (a fan-out tick carries its scheduler's template): when `match` finds the
+   * id in it, the job and its scheduler are dropped after the transaction and
+   * the boot's scheduler sync creates them again from the manifests.
+   */
+  | { kind: "job-resync"; match: JsonPathEntry[] }
   /** Search documents: reindexed. */
   | { kind: "search" }
   /** Redis markers and caches: deleted (each costs at most one repeated tick). */
@@ -189,6 +196,16 @@ function rewriteJsonPaths(
     out = mapAtPath(out, parsePath(p.path), leaf)
   }
   return out
+}
+
+/** True when a `job-resync` job's payload names `id` where its class looks. */
+export function resyncMatches(
+  cls: Extract<RenameClass, { kind: "job-resync" }>,
+  data: unknown,
+  id: string,
+): boolean {
+  const out = rewriteJsonPaths(data, cls.match, id, `${id}\u0000renamed`, undefined)
+  return JSON.stringify(out) !== JSON.stringify(data)
 }
 
 function rewritePrefix(
@@ -728,6 +745,15 @@ export const KERNEL_LOCATIONS: Readonly<Record<string, RenameClass>> = {
   // Outside Postgres.
   "queue:app-*": { kind: "queue" },
   "job:*:retry-webhook": { kind: "job-data", paths: ["$.appName"] },
+  // A fan-out tick carries its scheduler's template (the app, its runsFor
+  // connections `<app>:<connection>`), rebuilt from the manifests at boot.
+  "job:*:app-cron-fanout": {
+    kind: "job-resync",
+    match: [
+      { path: "$.app", rule: "exact" },
+      { path: "$.runsFor.connections[*]", rule: "prefix", seps: [":"] },
+    ],
+  },
   "search:*": { kind: "search" },
   "redis:bull": { kind: "queue" },
   "redis:app-cron-fanout": { kind: "queue" },

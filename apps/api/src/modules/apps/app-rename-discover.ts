@@ -31,6 +31,7 @@ import {
   locationClass,
   NAMED_CLASSES,
   type RenameClass,
+  resyncMatches,
   rowFilterColumns,
   withoutRowFilters,
 } from "~/modules/apps/app-rename-classes"
@@ -549,12 +550,18 @@ async function discoverJobPayloads(id: string, deps: DiscoverDeps, out: Collecto
         if (matches.length === 0) continue
         const location = `job:${queue.name}:${job.name}`
         const cls = locationClass(location, deps.rename)
-        const covered = cls?.kind === "job-data" && matches.every((m) => cls.paths.includes(m.path))
+        const covered =
+          (cls?.kind === "job-data" && matches.every((m) => cls.paths.includes(m.path))) ||
+          (cls?.kind === "job-resync" &&
+            matches.every((m) => cls.match.some((p) => p.path === m.path)))
+        // A tick whose paths hold the id only as another app's connection
+        // name (`<other>:<id>`) is not dropped: a backend value, kept.
+        const kept = cls?.kind === "job-resync" && covered && !resyncMatches(cls, job.data, id)
         out.add(
-          location,
+          kept ? `${location}#backend-value` : location,
           1,
           matches.map((m) => `${m.path}=${m.value}`),
-          covered ? cls : null,
+          kept ? { kind: "keep", why: "backend-value" } : covered ? cls : null,
         )
       }
       if (jobs.length < JOB_PAGE) break

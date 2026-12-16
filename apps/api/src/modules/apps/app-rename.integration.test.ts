@@ -12,7 +12,10 @@ import { randomUUID } from "node:crypto"
 import { type Job, Worker } from "bullmq"
 import postgres from "postgres"
 import { withSystemDb } from "~/db/privileged"
+import { fanoutSchedulerId } from "~/infra/jobs/fanout"
+import { upsertFanoutTemplate } from "~/infra/jobs/fanout-runtime"
 import { getPhysicalQueue } from "~/infra/jobs/jobs"
+import { KERNEL_QUEUE_CLASSES } from "~/infra/jobs/queue-classes"
 import { getMeili } from "~/infra/search/client"
 import { bullPrefix, redisBullMQ } from "~/lib/redis"
 import { resetAppRegistries } from "~/modules/apps/app-registries"
@@ -446,6 +449,8 @@ describe("runAppRename (forward)", () => {
 
 // ── Post steps (S40): queues, kernel job payloads, schedulers, search, Redis ──
 
+const cron = () => getPhysicalQueue(KERNEL_QUEUE_CLASSES.cron.queueName)
+
 const post = (() => {
   const FROM = `rename-gamma-${tag}`
   const TO = `rename-delta-${tag}`
@@ -459,6 +464,15 @@ const post = (() => {
   }
   const reindexed: string[][] = []
   const legacy = getPhysicalQueue("app-kernel")
+  const OTHER = `rename-other-${tag}`
+  const otherTemplate = (app: string) => ({
+    app: OTHER,
+    job: "link",
+    cron: "0 * * * *",
+    attempts: 3,
+    backoff: { type: "exponential", delay: 1000 },
+    runsFor: { connections: [`${app}:main`] },
+  })
   let retryJobId: string | undefined
   const withTx: RenameDeps["withTx"] = (fn) => withSystemDb("app-rename-test", (db) => fn(db))
   const discoverDeps: RenameDeps["discoverDeps"] = (tx, rename) => ({
@@ -490,6 +504,8 @@ const post = (() => {
     keys,
     reindexed,
     legacy,
+    OTHER,
+    otherTemplate,
     renameDeps,
     renames,
     setRetryJob(id: string | undefined) {
@@ -607,6 +623,16 @@ describe("runAppRename post steps (S40)", () => {
       { delay: 3_600_000 },
     )
     post.setRetryJob(retry.id)
+    // A69: fan-out ticks naming the app: one of another app whose runsFor
+    // names a connection of the renamed app (its scheduler fires hourly), and a
+    // tick of the app itself left waiting. Dropped with their scheduler, which
+    // the boot's scheduler sync creates again from the manifests.
+    await cron().upsertJobScheduler(
+      fanoutSchedulerId(post.OTHER, "link"),
+      { every: 3_600_000 },
+      { name: "app-cron-fanout", data: post.otherTemplate(post.FROM) },
+    )
+    await cron().add("app-cron-fanout", { app: post.FROM, job: "sync" }, { delay: 3_600_000 })
 
     const meili = getMeili()
     const created = await meili.createIndex(post.INDEX, { primaryKey: "id" })
@@ -686,6 +712,20 @@ describe("runAppRename post steps (S40)", () => {
     const job = await post.retryJob()
     expect(job?.data.appName).toBe(post.TO)
     expect(await job?.getState()).toBe("delayed")
+  })
+
+  it("fan-out ticks naming the old id are dropped with their scheduler; the boot sync re-creates it", async () => {
+    const pending = (await cron().getJobs(["waiting", "delayed", "prioritized"])).filter(
+      (j) => j && JSON.stringify(j.data).includes(post.FROM),
+    )
+    expect(pending).toEqual([])
+    const id = fanoutSchedulerId(post.OTHER, "link")
+    expect(await cron().getJobScheduler(id)).toBeUndefined()
+    // The boot's sync from the new release's manifest (it names the new id).
+    await upsertFanoutTemplate(post.otherTemplate(post.TO))
+    const back = await cron().getJobScheduler(id)
+    expect(back?.template?.data).toEqual(post.otherTemplate(post.TO))
+    await cron().removeJobScheduler(id)
   })
 
   it("search documents of the old id are gone and a rebuild was asked for its orgs", async () => {

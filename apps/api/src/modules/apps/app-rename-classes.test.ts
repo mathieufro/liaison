@@ -9,6 +9,7 @@ import {
   locationClass,
   matchForms,
   type RenameClass,
+  resyncMatches,
   rewrite,
   rowFilterColumns,
   withoutRowFilters,
@@ -138,6 +139,7 @@ const ACTING_ELSEWHERE: RenameClass[] = [
   { kind: "keep", why: "backend-value" },
   { kind: "keep", why: "free-text" },
   { kind: "keep", why: "orphan" },
+  { kind: "job-resync", match: [{ path: "$.app", rule: "exact" }] },
 ]
 
 describe("rewrite and inverse", () => {
@@ -306,6 +308,37 @@ describe("locationClass", () => {
       }),
     ).toEqual({ kind: "exact" })
     expect(locationClass("app_other.items.carrier", ids)).toBeNull()
+  })
+})
+
+describe("fan-out ticks (job-resync)", () => {
+  const ids = { from: A, to: B }
+  const cls = locationClass("job:kernel-cron:app-cron-fanout", ids)
+
+  it("classifies a pending fan-out tick of any queue as drop-and-resync", () => {
+    expect(cls?.kind).toBe("job-resync")
+    expect(locationClass("job:kernel:app-cron-fanout", ids)?.kind).toBe("job-resync")
+  })
+
+  it("matches a tick of the app, or one whose runsFor names a connection of the app", () => {
+    if (cls?.kind !== "job-resync") throw new Error("job-resync")
+    const own = { app: A, job: "sync", runsFor: { connections: [`${A}:${A}`, `${A}:other`] } }
+    const other = { app: "invoicing", job: "link", runsFor: { connections: [`${A}:${A}`] } }
+    expect(resyncMatches(cls, own, A)).toBe(true)
+    expect(resyncMatches(cls, other, A)).toBe(true)
+    // Both directions: the same class finds the new id after a forward run.
+    expect(resyncMatches(cls, { ...other, runsFor: { connections: [`${B}:${A}`] } }, B)).toBe(true)
+    // Another app's connection named like the app, or a free mention: not the app's.
+    expect(resyncMatches(cls, { app: "mail", runsFor: { connections: [`mail:${A}`] } }, A)).toBe(
+      false,
+    )
+    expect(resyncMatches(cls, { app: "mail", job: "x", note: A }, A)).toBe(false)
+  })
+
+  it("never rewrites a value: the job is dropped and re-created, not edited", () => {
+    if (!cls) throw new Error("classified")
+    const data = { app: A, runsFor: { connections: [`${A}:x`] } }
+    expect(rewrite(cls, data, A, B)).toBe(data)
   })
 })
 
