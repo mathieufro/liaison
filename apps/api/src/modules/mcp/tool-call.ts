@@ -831,7 +831,7 @@ export async function handleToolCall(
   // through a declared cross_app_calls target, and that nested call needs a
   // threadId to park its approval. Without this, the nested call is refused with
   // "threadId required" and the calling app usually rewrites that into its own
-  // message, so the real cause never surfaces: boxtal:prep_add_shipment reported
+  // message, so the real cause never surfaces: shipping:prep_add_shipment reported
   // missing invoicing rights for an operator who held every scope.
   // From the CANONICAL name: `toolName` is the SDK spelling (`app__tool`), which
   // carries no colon, so splitting that on ":" hands back the whole tool name

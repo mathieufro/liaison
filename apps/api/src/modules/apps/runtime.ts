@@ -3813,7 +3813,7 @@ async function registerSingleApp(
               // output generateApprovalSummary validates and bounds host-side
               // exactly like a trusted summarizer's. Previously these were
               // skipped wholesale, so every bundled-app approval (shopify,
-              // meta-ads, boxtal, ...) fell back to the raw-params summary.
+              // meta-ads, shipping, ...) fell back to the raw-params summary.
               // (Summarizers that need I/O, such as a before/after preview,
               // get it from their own export and an empty bridge degrades
               // them to a "preview unavailable" card rather than a real diff.)

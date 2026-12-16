@@ -909,12 +909,12 @@ export function getEntityOpener(app: string, entityType: string): EntityOpener |
 
 // ─── App Route Registry ──────────────────────────────────────────────
 //
-// An app's BARE route names the APP, not one of its pages: `/boxtal` means
-// "open Boxtal", and an app may declare extra aliases for the same thing (its
+// An app's BARE route names the APP, not one of its pages: `/shipping` means
+// "open Shipping", and an app may declare extra aliases for the same thing (its
 // rail label, or routes its definition lists). A tab type's `urlPattern`
 // addresses one PAGE, so a bare route
 // matched nothing unless an app happened to give its default page the bare
-// pattern — which is the only reason `/monitoring` resolved while `/boxtal`
+// pattern — which is the only reason `/monitoring` resolved while `/shipping`
 // and `/ads` fell through to Home. Registering the bare route once, alongside
 // the activity-bar entry that already carries the app's default tab action,
 // makes the whole class work rather than a list of paths.
@@ -967,7 +967,7 @@ export function unregisterAppRoutes(appId: string): void {
 /**
  * The tab info an app's default page would produce from its OWN canonical URL.
  * Routing the alias through the canonical pattern (rather than through the tab
- * action's raw entityId) means `/boxtal` and `/boxtal/shipments` open the
+ * action's raw entityId) means `/shipping` and `/shipping/shipments` open the
  * very same tab instead of two tabs onto one page.
  */
 function appDefaultTabInfo(

@@ -1,0 +1,18 @@
+{
+  "entry": "tool:settings_label_format_set",
+  "params": {
+    "format": "PDF_A4"
+  },
+  "recordedFrom": "the Boxtal sandbox, in a seeded demo org, record-shipping.recorder.test.ts",
+  "calls": [
+    {
+      "method": "db_findMany",
+      "args": ["app_config", "{\"where\":{\"key\":\"label_format\"},\"limit\":1}"],
+      "reply": "[{\"id\":\"87174d58-96ff-42ef-a94d-6c92b478f96c\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-11-12 08:56:08.956943+00\",\"updated_at\":\"2026-11-12 09:01:24.850488+00\",\"key\":\"label_format\",\"value\":\"PDF_A4\"}]"
+    },
+    {
+      "method": "db_update",
+      "args": ["app_config", "87174d58-96ff-42ef-a94d-6c92b478f96c", "{\"value\":\"PDF_A4\"}"]
+    }
+  ]
+}

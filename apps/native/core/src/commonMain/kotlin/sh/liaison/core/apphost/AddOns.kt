@@ -205,7 +205,7 @@ class AddOnDirectory(
      */
     fun resolve(path: String): AddOnView? {
         if (!path.startsWith("/") || '#' in path) return null
-        // `?query`: an app's own filter in the page URL (`/boxtal/shipments?status=in-transit`, set by the
+        // `?query`: an app's own filter in the page URL (`/shipping/shipments?status=in-transit`, set by the
         // app through the host's navigate). The view is matched on the path; the frame reads the query.
         val pathname = path.substringBefore('?')
         if (pathname.length != path.length && !PAGE_QUERY.matches(path.substring(pathname.length + 1))) return null

@@ -15,7 +15,7 @@ import {
   summarizeCreateRoutine,
 } from "~/modules/agent/tools/skills-routines-tools"
 
-const READ_APPS = ["mail", "tickets", "contacts", "calendar", "knowledge", "shopify", "boxtal"]
+const READ_APPS = ["mail", "tickets", "contacts", "calendar", "knowledge", "shopify", "shipping"]
 
 function manyScopes(perApp: number): string[] {
   const out: string[] = []

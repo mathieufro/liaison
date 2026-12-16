@@ -176,7 +176,7 @@ describe("partial-index WHERE — injection hardening at the emission site", () 
   })
 
   it("generateTableDdl emits a legitimate partial index WHERE with a quoted literal unchanged", () => {
-    const ddl = generateTableDdl("app_boxtal", "orders", { orderStatus: "string?" }, undefined, [
+    const ddl = generateTableDdl("app_shipping", "orders", { orderStatus: "string?" }, undefined, [
       { columns: ["orderStatus"], where: "order_status IS DISTINCT FROM 'CANCELLED'" },
     ])
     expect(ddl).toContain("WHERE order_status IS DISTINCT FROM 'CANCELLED'")
@@ -198,14 +198,14 @@ import {
 
 describe("partial-unique reconciliation helpers", () => {
   it("partialUniqueIndexName matches the name generateTableDdl emits (single + multi column, snake-cased)", () => {
-    expect(partialUniqueIndexName("app_boxtal", "shipment", ["documentRef"])).toBe(
-      "uniq_app_boxtal_shipment_document_ref",
+    expect(partialUniqueIndexName("app_shipping", "shipment", ["documentRef"])).toBe(
+      "uniq_app_shipping_shipment_document_ref",
     )
-    expect(partialUniqueIndexName("app_boxtal", "shipment", ["documentRef", "kind"])).toBe(
-      "uniq_app_boxtal_shipment_document_ref_kind",
+    expect(partialUniqueIndexName("app_shipping", "shipment", ["documentRef", "kind"])).toBe(
+      "uniq_app_shipping_shipment_document_ref_kind",
     )
     const ddl = generateTableDdl(
-      "app_boxtal",
+      "app_shipping",
       "shipment",
       { documentRef: "string?", kind: "string?" },
       {
@@ -214,7 +214,7 @@ describe("partial-unique reconciliation helpers", () => {
         ],
       },
     )
-    expect(ddl).toContain('"uniq_app_boxtal_shipment_document_ref_kind"')
+    expect(ddl).toContain('"uniq_app_shipping_shipment_document_ref_kind"')
   })
 
   it("zero-column partial unique names the org-wide singleton index", () => {
@@ -223,21 +223,21 @@ describe("partial-unique reconciliation helpers", () => {
 
   it("declaredPartialUniqueIndexNames lists only object-form (partial) uniques, skipping array-form table constraints", () => {
     expect(
-      declaredPartialUniqueIndexNames("app_boxtal", "shipment", {
+      declaredPartialUniqueIndexNames("app_shipping", "shipment", {
         unique: [
           ["externalId"], // table-level UNIQUE — not a uniq_-named index
           { columns: ["documentRef", "kind"], where: "order_status IS DISTINCT FROM 'CANCELLED'" },
         ],
       }),
-    ).toEqual(["uniq_app_boxtal_shipment_document_ref_kind"])
-    expect(declaredPartialUniqueIndexNames("app_boxtal", "shipment", undefined)).toEqual([])
+    ).toEqual(["uniq_app_shipping_shipment_document_ref_kind"])
+    expect(declaredPartialUniqueIndexNames("app_shipping", "shipment", undefined)).toEqual([])
   })
 
   it("generateDropIndexDdl quotes identifiers and rejects a non-identifier index name", () => {
-    expect(generateDropIndexDdl("app_boxtal", "uniq_app_boxtal_shipment_document_ref")).toBe(
-      'DROP INDEX IF EXISTS "app_boxtal"."uniq_app_boxtal_shipment_document_ref"',
+    expect(generateDropIndexDdl("app_shipping", "uniq_app_shipping_shipment_document_ref")).toBe(
+      'DROP INDEX IF EXISTS "app_shipping"."uniq_app_shipping_shipment_document_ref"',
     )
-    expect(() => generateDropIndexDdl("app_boxtal", 'evil"; DROP TABLE x; --')).toThrow(
+    expect(() => generateDropIndexDdl("app_shipping", 'evil"; DROP TABLE x; --')).toThrow(
       /Invalid SQL identifier/,
     )
   })

@@ -488,7 +488,7 @@ describe("tour-progress consumer", () => {
       data: {
         id,
         status: action === "create" ? "pending" : "approved",
-        toolName: "boxtal:create_shipment",
+        toolName: "shipping:create_shipment",
       },
       ...over,
     })

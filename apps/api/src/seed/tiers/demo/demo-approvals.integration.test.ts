@@ -57,7 +57,7 @@ const FIXTURE_DELIVERED = new Set(["mail:compose", "tickets:reply"])
 
 /** The demo's catalog apps: the ones `bundled-apps/` ships as `.liaisonapp` bundles. */
 const CATALOG_APPS = DEMO_APPS.filter((name) =>
-  ["invoicing", "social", "pennylane", "boxtal", "shopify", "monitoring"].includes(name),
+  ["invoicing", "social", "pennylane", "shipping", "shopify", "monitoring"].includes(name),
 )
 
 /**

@@ -647,7 +647,7 @@ await ctx.db.updateNow("purchases", intent.id, { state: "done", provider_id: bou
 - They are refused on a read-only run, and in a run that shares its caller's transaction (an `atomic` job, a core app's webhook); use `insert` and `update` there.
 - In a run whose bridge calls each commit on their own already (an ordinary tool call, an event handler or a webhook delivery of a sandboxed app), they behave like `insert` and `update`.
 - The run's own transaction sees the committed row and can keep updating it. Do not commit-now a row the run already changed with a plain write: the second transaction waits for the run's lock, and gives up after 5 seconds with a lock timeout error.
-- Give the intent row a state that says the outside call has started, and a sweep that finds rows still in that state after a while and settles them: ask the provider what happened, or show them to a person with what to check. Boxtal's label reservation works this way (`bundled-apps/boxtal/src/link-store.ts`, `reconcile-tracking.ts`).
+- Give the intent row a state that says the outside call has started, and a sweep that finds rows still in that state after a while and settles them: ask the provider what happened, or show them to a person with what to check. Boxtal's label reservation works this way (`bundled-apps/shipping/src/link-store.ts`, `reconcile-tracking.ts`).
 - The effect ledger (`ctx.effects`, `@liaison/app-sdk/effects`) also commits its claim at once, and is the tool for "do this outside call once". An intent row is for a record the app itself has to list and act on later.
 
 ### Commit several writes together (`ctx.db.batch`)

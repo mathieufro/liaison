@@ -507,7 +507,7 @@ mod tests {
         let cache = VerifiedCache::new(dir.clone());
         let ui = b"export const Panel = 1\n";
         let sha = app_signing::sha256_hex(ui);
-        cache.store("boxtal", "1.0.0", &sha, ui).unwrap();
+        cache.store("parcels", "1.0.0", &sha, ui).unwrap();
         let verified = set(&[&sha]);
         let ok = answer(&format!("/{sha}.js"), Some(&cache), &verified);
         assert_eq!(ok.status(), StatusCode::OK);
@@ -561,7 +561,7 @@ mod tests {
         let dir = temp_dir("mismatch");
         let cache = VerifiedCache::new(dir.clone());
         let sha = app_signing::sha256_hex(b"a");
-        assert!(cache.store("boxtal", "1.0.0", &sha, b"b").is_err());
+        assert!(cache.store("parcels", "1.0.0", &sha, b"b").is_err());
         assert!(cache.read(&sha, &set(&[&sha])).is_none());
         let _ = std::fs::remove_dir_all(dir);
     }
@@ -575,7 +575,7 @@ mod tests {
             let ui = format!("export const v = {minor}\n");
             let sha = app_signing::sha256_hex(ui.as_bytes());
             cache
-                .store("boxtal", &format!("1.{minor}.0"), &sha, ui.as_bytes())
+                .store("parcels", &format!("1.{minor}.0"), &sha, ui.as_bytes())
                 .unwrap();
             shas.push(sha);
         }
@@ -599,9 +599,9 @@ mod tests {
         assert_eq!(files, 4, "pruned bundles are deleted from disk");
         // Storing a kept version again does not grow the list.
         cache
-            .store("boxtal", "1.4.0", &shas[4], b"export const v = 4\n")
+            .store("parcels", "1.4.0", &shas[4], b"export const v = 4\n")
             .unwrap();
-        assert_eq!(cache.read_index().apps["boxtal"].len(), 3);
+        assert_eq!(cache.read_index().apps["parcels"].len(), 3);
         let _ = std::fs::remove_dir_all(dir);
     }
 
@@ -613,7 +613,7 @@ mod tests {
         let keys = std::slice::from_ref(&key.pinned);
         let list = |seq: u64| {
             format!(
-                r#"{{"entries":[{{"name":"boxtal","versions":["1.0.{seq}"]}}],"issuedAt":"2026-10-26T00:00:00.000Z","seq":{seq},"v":1}}"#
+                r#"{{"entries":[{{"name":"parcels","versions":["1.0.{seq}"]}}],"issuedAt":"2026-10-26T00:00:00.000Z","seq":{seq},"v":1}}"#
             )
         };
         let five = list(5);
@@ -670,7 +670,7 @@ mod tests {
         std::fs::write(dir.join(format!("{sha}.js")), ui).unwrap();
         std::fs::write(
             dir.join("index.json"),
-            format!(r#"{{"apps":{{"boxtal":[{{"version":"1.0.0","sha256":"{sha}"}}]}}}}"#),
+            format!(r#"{{"apps":{{"parcels":[{{"version":"1.0.0","sha256":"{sha}"}}]}}}}"#),
         )
         .unwrap();
         let none = HashSet::new();
@@ -694,7 +694,7 @@ mod tests {
         let keys = std::slice::from_ref(&key.pinned);
         let list = |seq: u64| {
             format!(
-                r#"{{"entries":[{{"name":"boxtal","versions":["1.0.{seq}"]}}],"issuedAt":"2026-10-26T00:00:00.000Z","seq":{seq},"v":1}}"#
+                r#"{{"entries":[{{"name":"parcels","versions":["1.0.{seq}"]}}],"issuedAt":"2026-10-26T00:00:00.000Z","seq":{seq},"v":1}}"#
             )
         };
         let five = list(5);
@@ -791,27 +791,27 @@ mod tests {
     #[test]
     fn the_files_come_from_the_bound_server_for_a_well_formed_app_only() {
         assert_eq!(
-            artifact_base("https://liaison.example.com/", "boxtal", "1.2.0").as_deref(),
-            Some("https://liaison.example.com/api/apps/boxtal/1.2.0/")
+            artifact_base("https://liaison.example.com/", "parcels", "1.2.0").as_deref(),
+            Some("https://liaison.example.com/api/apps/parcels/1.2.0/")
         );
         assert_eq!(
-            artifact_base("http://localhost:3000", "boxtal", "1.2.0-beta.1").as_deref(),
-            Some("http://localhost:3000/api/apps/boxtal/1.2.0-beta.1/")
+            artifact_base("http://localhost:3000", "parcels", "1.2.0-beta.1").as_deref(),
+            Some("http://localhost:3000/api/apps/parcels/1.2.0-beta.1/")
         );
         for (name, version) in [
             ("../x", "1.0.0"),
-            ("boxtal", "1.0"),
-            ("boxtal", "1.0.0/../../x"),
+            ("parcels", "1.0"),
+            ("parcels", "1.0.0/../../x"),
             ("Boxtal", "1.0.0"),
-            ("boxtal", "1.0.0-"),
-            ("boxtal?x", "1.0.0"),
+            ("parcels", "1.0.0-"),
+            ("parcels?x", "1.0.0"),
         ] {
             assert!(
                 artifact_base("https://a.example", name, version).is_none(),
                 "{name} {version}"
             );
         }
-        assert!(artifact_base("file:///etc", "boxtal", "1.0.0").is_none());
+        assert!(artifact_base("file:///etc", "parcels", "1.0.0").is_none());
     }
 
     #[test]

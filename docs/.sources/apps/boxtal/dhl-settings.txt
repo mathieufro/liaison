@@ -1,4 +1,0 @@
-settings_dhl_get, settings_dhl_set -> bundled-apps/boxtal/app.manifest.json (tools.settings_dhl_get, tools.settings_dhl_set)
-DHL Express settings: pickup, DDP destinations, insurance, shipper EORI, SDT numbers -> bundled-apps/boxtal/src/backends/dhl/settings.ts (DHL_SETTING_DEFAULTS, validateDhlSetting)
-needs boxtal:admin:connection -> bundled-apps/boxtal/app.manifest.json (tools.settings_dhl_get.requiredScopes)
-No approval -> bundled-apps/boxtal/app.manifest.json (tools.settings_dhl_set has no gated flag)

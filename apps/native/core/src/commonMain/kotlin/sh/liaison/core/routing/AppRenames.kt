@@ -11,6 +11,7 @@ package sh.liaison.core.routing
  */
 object AppRenames {
     val PAIRS: Map<String, String> = mapOf(
+        "boxtal" to "shipping",
     )
 
     internal var active: Map<String, String> = PAIRS

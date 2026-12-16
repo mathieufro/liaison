@@ -931,7 +931,7 @@ describe("the agent's reply from a local turn", () => {
                       args: {},
                       result: "old wording",
                     },
-                    { toolCallId: "c2", toolName: "boxtal__quote", args: {}, result: "42 EUR" },
+                    { toolCallId: "c2", toolName: "shipping__quote", args: {}, result: "42 EUR" },
                   ],
                 })
               : null

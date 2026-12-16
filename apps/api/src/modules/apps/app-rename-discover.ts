@@ -31,6 +31,9 @@ import {
   locationClass,
   NAMED_CLASSES,
   type RenameClass,
+  resyncMatches,
+  rowFilterColumns,
+  withoutRowFilters,
 } from "~/modules/apps/app-rename-classes"
 import { NO_APP_ID_COLUMNS } from "~/modules/apps/app-rename-reviewed-columns"
 import { appIndexName, partialUniqueIndexName } from "~/modules/apps/ddl"
@@ -65,8 +68,11 @@ export interface QueueReader {
   ): Promise<({ name: string; data: unknown } | undefined | null)[]>
 }
 
-/** An UNPREFIXED Redis client: keys are scanned by their full name. */
-export type RedisScanner = Pick<Redis, "scan">
+/**
+ * An UNPREFIXED Redis client: keys are scanned by their full name, and a
+ * queue's state lists and sets are counted by their length.
+ */
+export type RedisScanner = Pick<Redis, "scan" | "llen" | "zcard">
 
 export interface SearchCounter {
   countByApp(id: string): Promise<{ index: string; count: number }[]>
@@ -95,7 +101,6 @@ export interface DiscoverDeps {
   redisPrefix: string
   /** BullMQ's key prefix (`<REDIS_PREFIX>bull`). */
   bullPrefix: string
-  appQueue(name: string): QueueReader
   kernelQueues(): QueueReader[]
   cronSchedulerIds(): Promise<string[]>
   /** Null when search is off. */
@@ -224,6 +229,21 @@ const SYSTEM_SCHEMAS = sql`n.nspname NOT IN ('pg_catalog', 'information_schema')
 
 /** The suffix of the place where a value-classed column holds the id in a shape its rule leaves. */
 export const RESIDUAL = "#residual"
+/**
+ * The suffix of the place where a column's row-limited json paths hold the id
+ * in rows outside their filter (a decided approval's scopes): kept as history.
+ */
+export const SETTLED = "#settled"
+
+/** The row's filter columns as one json object (`r`), or `NULL` when the class has none. */
+export function rowFilterSelect(cls: RenameClass) {
+  const cols = rowFilterColumns(cls)
+  if (cols.length === 0) return sql`NULL::jsonb`
+  return sql`jsonb_build_object(${sql.join(
+    cols.map((c) => sql`${c}::text, ${sql.identifier(c)}`),
+    sql`, `,
+  )})`
+}
 
 /**
  * Every text-like column of every schema, one scan per table (a count per
@@ -314,19 +334,28 @@ async function columnHit(
     out.add(location, n, r?.samples ?? [], cls)
     return
   }
-  const values = await rows<{ v: unknown }>(
+  const values = await rows<{ v: unknown; r: Record<string, unknown> | null }>(
     deps.db,
-    sql`SELECT to_jsonb(${c}) AS v FROM ${ref} WHERE ${c}::text ~ ${re}`,
+    sql`SELECT to_jsonb(${c}) AS v, ${rowFilterSelect(cls)} AS r FROM ${ref} WHERE ${c}::text ~ ${re}`,
   )
-  const ctx = { tools: new Set(deps.rename.tools ?? []) }
+  const tools = new Set(deps.rename.tools ?? [])
+  const anyRow = withoutRowFilters(cls)
   const rule: string[] = []
+  const settled: string[] = []
   const rest: string[] = []
-  for (const { v } of values) {
+  for (const { v, r } of values) {
     const sample = sampleValue(v, cls, id, deps.samples)
-    if (classMatches(cls, v, id, ctx)) rule.push(sample)
+    if (classMatches(cls, v, id, { tools, ...(r ? { row: r } : {}) })) rule.push(sample)
+    else if (anyRow !== cls && classMatches(anyRow, v, id, { tools })) settled.push(sample)
     else rest.push(sample)
   }
   if (rule.length > 0) out.add(location, rule.length, [...new Set(rule)].slice(0, MAX_SAMPLES), cls)
+  if (settled.length > 0) {
+    out.add(`${location}${SETTLED}`, settled.length, [...new Set(settled)].slice(0, MAX_SAMPLES), {
+      kind: "keep",
+      why: "history",
+    })
+  }
   if (rest.length > 0) {
     const residual = `${location}${RESIDUAL}`
     const named = deps.rename.classes?.[residual]
@@ -473,20 +502,43 @@ function escapeGlob(s: string): string {
   return s.replace(/[*?[\]\\]/g, "\\$&")
 }
 
+/**
+ * The Redis keys holding a queue's pending and active jobs, as BullMQ counts
+ * them (`waiting` is the `wait` list plus the legacy `paused` list).
+ */
+const STATE_KEYS: readonly { state: string; key: string; type: "list" | "zset" }[] = [
+  { state: "waiting", key: "wait", type: "list" },
+  { state: "waiting", key: "paused", type: "list" },
+  { state: "delayed", key: "delayed", type: "zset" },
+  { state: "prioritized", key: "prioritized", type: "zset" },
+  { state: "waiting-children", key: "waiting-children", type: "zset" },
+  { state: "active", key: "active", type: "list" },
+]
+
+/**
+ * An app queue is read from its Redis keys only: constructing a BullMQ
+ * `Queue` writes the queue's `meta` key, so reading the queue of an id that is
+ * gone (a rename's verify) would re-create the very key it reports.
+ */
 async function discoverQueues(id: string, deps: DiscoverDeps, out: Collector): Promise<void> {
   const queueName = `app-${id}`
-  const counts = await deps.appQueue(queueName).getJobCounts(...PENDING_STATES, "active")
-  const live = Object.entries(counts).filter(([, n]) => n > 0)
-  const total = live.reduce((s, [, n]) => s + n, 0)
-  if (total > 0) {
-    out.add(
-      `queue:${queueName}`,
-      total,
-      live.map(([state, n]) => `${state}: ${n}`),
-    )
-  }
   if (deps.redis) {
+    const redis = deps.redis
     const base = `${deps.bullPrefix}:${queueName}:`
+    const counts = new Map<string, number>()
+    for (const { state, key, type } of STATE_KEYS) {
+      const n =
+        type === "list" ? await redis.llen(`${base}${key}`) : await redis.zcard(`${base}${key}`)
+      if (n > 0) counts.set(state, (counts.get(state) ?? 0) + n)
+    }
+    const total = [...counts.values()].reduce((s, n) => s + n, 0)
+    if (total > 0) {
+      out.add(
+        `queue:${queueName}`,
+        total,
+        [...counts].map(([state, n]) => `${state}: ${n}`),
+      )
+    }
     const keys = await scanKeys(deps.redis, `${escapeGlob(base)}*`)
     const byState = new Map<string, number>()
     for (const k of keys) {
@@ -523,12 +575,20 @@ async function discoverJobPayloads(id: string, deps: DiscoverDeps, out: Collecto
         if (matches.length === 0) continue
         const location = `job:${queue.name}:${job.name}`
         const cls = locationClass(location, deps.rename)
-        const covered = cls?.kind === "job-data" && matches.every((m) => cls.paths.includes(m.path))
+        // A keep class covers the whole payload (a job whose payload is free text).
+        const covered =
+          cls?.kind === "keep" ||
+          (cls?.kind === "job-data" && matches.every((m) => cls.paths.includes(m.path))) ||
+          (cls?.kind === "job-resync" &&
+            matches.every((m) => cls.match.some((p) => p.path === m.path)))
+        // A tick whose paths hold the id only as another app's connection
+        // name (`<other>:<id>`) is not dropped: a backend value, kept.
+        const kept = cls?.kind === "job-resync" && covered && !resyncMatches(cls, job.data, id)
         out.add(
-          location,
+          kept ? `${location}#backend-value` : location,
           1,
           matches.map((m) => `${m.path}=${m.value}`),
-          covered ? cls : null,
+          kept ? { kind: "keep", why: "backend-value" } : covered ? cls : null,
         )
       }
       if (jobs.length < JOB_PAGE) break
@@ -718,7 +778,6 @@ export function processDiscoverDeps(
     redis: redisBullMQ,
     redisPrefix: REDIS_PREFIX,
     bullPrefix,
-    appQueue: (name) => getPhysicalQueue(name),
     kernelQueues: () => kernelQueueNames().map((n) => getPhysicalQueue(n)),
     cronSchedulerIds: async () =>
       (await getPhysicalQueue(KERNEL_QUEUE_CLASSES.cron.queueName).getJobSchedulers(0, -1)).map(

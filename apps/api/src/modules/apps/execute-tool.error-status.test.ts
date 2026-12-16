@@ -59,11 +59,11 @@ function declaredCodes(dir: string): string[] {
 }
 
 describe("statusForToolError: every deliberate app code is a non-500", () => {
-  for (const app of ["boxtal", "invoicing"]) {
+  for (const app of ["shipping", "invoicing"]) {
     const codes = declaredCodes(join(REPO, "bundled-apps", app, "src"))
 
     it(`${app}: the source scan finds its codes`, () => {
-      expect(codes).toContain(app === "boxtal" ? "price_increased" : "no_mail_account")
+      expect(codes).toContain(app === "shipping" ? "price_increased" : "no_mail_account")
       expect(codes.length).toBeGreaterThan(20)
     })
 

@@ -20,10 +20,10 @@ import { invalidateDemoMarker, visitorMarker } from "~/modules/demo/demo-org"
 import { fixtureConnectionOf } from "~/modules/demo/fixture-credential"
 import { seedOrgRow, seedUserRow } from "~/seed/factories/org/rows"
 import { markDemoOrgForTest } from "~/tests/helpers/demo-org"
-import { offersFromRates } from "../../../../../../bundled-apps/boxtal/src/backends/dhl/rates"
-import { readTrackingAnswer } from "../../../../../../bundled-apps/boxtal/src/backends/dhl/tracking"
-import { backendsFor } from "../../../../../../bundled-apps/boxtal/src/backends/index"
-import { DHL_CHECKED_AT_KEY } from "../../../../../../bundled-apps/boxtal/src/connection"
+import { offersFromRates } from "../../../../../../bundled-apps/shipping/src/backends/dhl/rates"
+import { readTrackingAnswer } from "../../../../../../bundled-apps/shipping/src/backends/dhl/tracking"
+import { backendsFor } from "../../../../../../bundled-apps/shipping/src/backends/index"
+import { DHL_CHECKED_AT_KEY } from "../../../../../../bundled-apps/shipping/src/connection"
 import { DEMO_DHL_CHECKED_AT_KEY } from "./connection"
 import { installDemoDhlConnection, maybeDemoDhlResponse } from "./index"
 import { DEMO_DHL_AWBS, DEMO_DHL_SENTINEL_KEY } from "./sentinel"
@@ -199,7 +199,7 @@ describe("the demo's DHL Express connection", () => {
         .where(
           and(
             eq(connectedAccounts.orgId, orgId),
-            eq(connectedAccounts.appName, "boxtal"),
+            eq(connectedAccounts.appName, "shipping"),
             eq(connectedAccounts.connectionName, "dhl_express"),
           ),
         ),
@@ -233,7 +233,7 @@ describe("the demo's DHL Express connection", () => {
     await installDemoDhlConnection({ orgId, createdByUserId: adminId })
     const rows = await withPrivilegedDb(orgId, "test-read-dhl-checked", (tx) =>
       tx.execute(
-        sql`SELECT value FROM ${sql.identifier(schemaRef("app_boxtal"))}.app_config
+        sql`SELECT value FROM ${sql.identifier(schemaRef("app_shipping"))}.app_config
             WHERE org_id = ${orgId} AND key = ${DHL_CHECKED_AT_KEY}`,
       ),
     )

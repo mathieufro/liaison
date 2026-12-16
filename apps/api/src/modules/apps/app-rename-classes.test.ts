@@ -9,7 +9,11 @@ import {
   locationClass,
   matchForms,
   type RenameClass,
+  resyncMatches,
   rewrite,
+  rewriteFilesPolicyApp,
+  rowFilterColumns,
+  withoutRowFilters,
 } from "~/modules/apps/app-rename-classes"
 
 const A = "rename-alpha"
@@ -130,12 +134,14 @@ const ACTING_ELSEWHERE: RenameClass[] = [
   { kind: "schema-rename" },
   { kind: "index-recompute" },
   { kind: "regenerated", by: "registration" },
+  { kind: "files-policy-app" },
   { kind: "env-list" },
   { kind: "keep", why: "history" },
   { kind: "keep", why: "opaque" },
   { kind: "keep", why: "backend-value" },
   { kind: "keep", why: "free-text" },
   { kind: "keep", why: "orphan" },
+  { kind: "job-resync", match: [{ path: "$.app", rule: "exact" }] },
 ]
 
 describe("rewrite and inverse", () => {
@@ -305,4 +311,238 @@ describe("locationClass", () => {
     ).toEqual({ kind: "exact" })
     expect(locationClass("app_other.items.carrier", ids)).toBeNull()
   })
+
+  it("keeps the search rebuild the rename itself requested: its payload is a free-text reason", () => {
+    // The search step records `{ reason: "app rename <old> -> <new>" }` before
+    // verify runs: verify must not count that request as a place still naming the id.
+    expect(locationClass("job:kernel-bulk:search-reindex-full", ids)).toEqual({
+      kind: "keep",
+      why: "free-text",
+    })
+  })
+})
+
+describe("fan-out ticks (job-resync)", () => {
+  const ids = { from: A, to: B }
+  const cls = locationClass("job:kernel-cron:app-cron-fanout", ids)
+
+  it("classifies a pending fan-out tick of any queue as drop-and-resync", () => {
+    expect(cls?.kind).toBe("job-resync")
+    expect(locationClass("job:kernel:app-cron-fanout", ids)?.kind).toBe("job-resync")
+  })
+
+  it("matches a tick of the app, or one whose runsFor names a connection of the app", () => {
+    if (cls?.kind !== "job-resync") throw new Error("job-resync")
+    const own = { app: A, job: "sync", runsFor: { connections: [`${A}:${A}`, `${A}:other`] } }
+    const other = { app: "invoicing", job: "link", runsFor: { connections: [`${A}:${A}`] } }
+    expect(resyncMatches(cls, own, A)).toBe(true)
+    expect(resyncMatches(cls, other, A)).toBe(true)
+    // Both directions: the same class finds the new id after a forward run.
+    expect(resyncMatches(cls, { ...other, runsFor: { connections: [`${B}:${A}`] } }, B)).toBe(true)
+    // Another app's connection named like the app, or a free mention: not the app's.
+    expect(resyncMatches(cls, { app: "mail", runsFor: { connections: [`mail:${A}`] } }, A)).toBe(
+      false,
+    )
+    expect(resyncMatches(cls, { app: "mail", job: "x", note: A }, A)).toBe(false)
+  })
+
+  it("never rewrites a value: the job is dropped and re-created, not edited", () => {
+    if (!cls) throw new Error("classified")
+    const data = { app: A, runsFor: { connections: [`${A}:x`] } }
+    expect(rewrite(cls, data, A, B)).toBe(data)
+  })
+})
+
+describe("the kernel files SELECT policy", () => {
+  it("is rewritten at its app literals, not left to the boot's rebuild", () => {
+    expect(kernelObjectClass("object:policy:kernel.files.files_select", A)).toEqual({
+      kind: "files-policy-app",
+    })
+    expect(locationClass("object:policy:kernel.files.files_select", { from: A, to: B })).toEqual({
+      kind: "files-policy-app",
+    })
+  })
+
+  it("leaves another kernel policy or object naming the id unclassified", () => {
+    expect(kernelObjectClass("object:policy:kernel.files.files_insert", A)).toBeNull()
+    expect(kernelObjectClass("object:policy:kernel.other.files_select", A)).toBeNull()
+    expect(kernelObjectClass("object:comment:kernel.files.files_select", A)).toBeNull()
+  })
+})
+
+/** One parent branch as `pg_get_expr` deparses the built policy. */
+function branch(schema: string, table: string, app: string, extra = ""): string {
+  return (
+    `(EXISTS ( SELECT 1 FROM ${schema}.${table} p WHERE ((p.id = CASE WHEN ` +
+    `(files.entity_id ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'::text) ` +
+    `THEN (files.entity_id)::uuid ELSE NULL::uuid END) AND (files.app = '${app}'::text) AND ` +
+    `(files.entity_type = '${table}'::text) AND (files.org_id = p.org_id)${extra})))`
+  )
+}
+const UPLOADER =
+  "((files.app = 'kernel'::text) AND (files.entity_type = 'data_subject_export'::text) AND " +
+  "(files.org_id = (NULLIF(( SELECT rls_ctx.org_id() AS org_id), ''::text))::uuid))"
+const policy = (...branches: string[]) => `(${[...branches, UPLOADER].join(" OR ")})`
+
+describe("rewriteFilesPolicyApp", () => {
+  // After the schema moved (the real run): the branch already names the new schema.
+  const moved = policy(
+    branch("kernel", "threads", "kernel"),
+    branch("app_rename_beta", "items", A),
+    branch("app_rename_beta", "orders", A),
+    branch("app_rename_alphabet", "items", `${A}bet`),
+  )
+
+  it("sets exactly the files.app literals of the id, every other branch as it was", () => {
+    const out = rewriteFilesPolicyApp(moved, A, B)
+    expect(out).toEqual({
+      ok: true,
+      literals: 2,
+      expr: policy(
+        branch("kernel", "threads", "kernel"),
+        branch("app_rename_beta", "items", B),
+        branch("app_rename_beta", "orders", B),
+        branch("app_rename_alphabet", "items", `${A}bet`),
+      ),
+    })
+  })
+
+  it("is its own inverse: the reverse gives the policy back", () => {
+    const out = rewriteFilesPolicyApp(moved, A, B)
+    if (!out.ok) throw new Error(out.reason)
+    // The reverse runs after the schema moved back.
+    const back = rewriteFilesPolicyApp(
+      out.expr.replaceAll("app_rename_beta.", "app_rename_alpha."),
+      B,
+      A,
+    )
+    expect(back).toEqual({
+      ok: true,
+      literals: 2,
+      expr: moved.replaceAll("app_rename_beta.", "app_rename_alpha."),
+    })
+  })
+
+  it("accepts the id's own schema qualifier only (a dry run reads the policy before the schema moves)", () => {
+    const before = policy(branch("app_rename_alpha", "items", A))
+    expect(rewriteFilesPolicyApp(before, A, B)).toEqual({
+      ok: true,
+      literals: 1,
+      expr: policy(branch("app_rename_alpha", "items", B)),
+    })
+    expect(rewriteFilesPolicyApp(policy(branch("kernel", "threads", "kernel")), A, B)).toEqual({
+      ok: true,
+      literals: 0,
+      expr: policy(branch("kernel", "threads", "kernel")),
+    })
+  })
+
+  it("refuses a policy naming the id anywhere but its files.app literals", () => {
+    const scoped = policy(
+      branch("app_rename_beta", "items", A, ` AND kernel.has_scope('${A}:items:read'::text)`),
+    )
+    const typed = policy(branch("app_rename_beta", "items", "mail").replace("'items'", `'${A}'`))
+    const table = policy(branch("kernel", `${A.replace(/-/g, "_")}_log`, "kernel"))
+    const cast = moved.replace(`(files.app = '${A}'::text)`, `((files.app)::text = '${A}'::text)`)
+    for (const expr of [scoped, typed, cast]) {
+      const out = rewriteFilesPolicyApp(expr, A, B)
+      expect(out.ok).toBe(false)
+      if (!out.ok) expect(out.reason).toContain("outside its files.app literals")
+    }
+    // A table merely sharing a prefix with the id's schema form is not the id.
+    expect(rewriteFilesPolicyApp(table, A, B).ok).toBe(true)
+    // The schema of an app whose id extends this one's after a dash reads as the
+    // id's schema form (`app_<id>_...`, the index-name form): refused, not guessed.
+    const extended = policy(branch("app_rename_alpha_two", "items", `${A}-two`))
+    expect(rewriteFilesPolicyApp(extended, A, B).ok).toBe(false)
+  })
+
+  it("reads the id only inside string literals and the schema forms, so an identifier spelled like it is no mention", () => {
+    // The reverse's id may be a common word: a table or column spelled like it
+    // is an identifier, not the app's id.
+    const quotedTable = moved.replace("FROM kernel.threads p", `FROM "${A}" p`)
+    expect(quotedTable).not.toBe(moved)
+    const out = rewriteFilesPolicyApp(quotedTable, A, B)
+    expect(out.ok).toBe(true)
+    if (out.ok) expect(out.literals).toBe(2)
+    // Any string literal naming the id, even inside other text, still refuses.
+    const pattern = policy(
+      branch("kernel", "threads", "kernel", ` AND (files.name ~~ '%${A}%'::text)`),
+    )
+    expect(rewriteFilesPolicyApp(pattern, A, B).ok).toBe(false)
+  })
+
+  it("refuses a policy that already names the target id's literal", () => {
+    const both = policy(branch("app_rename_beta", "items", A), branch("app_x", "items", B))
+    const out = rewriteFilesPolicyApp(both, A, B)
+    expect(out).toEqual({ ok: false, reason: `files_policy: already names files.app = '${B}'` })
+  })
+})
+
+describe("approval payload scopes (undecided only)", () => {
+  const ids = { from: A, to: B }
+  const pending = { row: { status: "pending" } }
+  // A bundle step waiting on the step before it: undecided, runs once that one is approved.
+  const deferred = { row: { status: "deferred" } }
+  const decided = { row: { status: "approved" } }
+  const params = {
+    skillId: "s1",
+    requiredScopes: [`${A}:items:read`, "kernel:threads:read", A],
+    nested: { scopeCeiling: [`${A}:items:write`] },
+    grantScopes: [`${A}:approve`],
+    revokeScopes: [`${A}:items:write`],
+    grant: [`${A}:items:read`],
+    revoke: [`${A}:x:read`],
+    scopes: [`${A}:items:read`],
+    requiresScope: `${A}:items:write`,
+    note: `${A}:items:read stays in free text`,
+  }
+  const moved = {
+    skillId: "s1",
+    requiredScopes: [`${B}:items:read`, "kernel:threads:read", B],
+    nested: { scopeCeiling: [`${B}:items:write`] },
+    grantScopes: [`${B}:approve`],
+    revokeScopes: [`${B}:items:write`],
+    grant: [`${B}:items:read`],
+    revoke: [`${B}:x:read`],
+    scopes: [`${B}:items:read`],
+    requiresScope: `${B}:items:write`,
+    note: `${A}:items:read stays in free text`,
+  }
+
+  for (const col of ["tool_params", "current_payload"]) {
+    const cls = locationClass(`kernel.approval_requests.${col}`, ids)
+    if (!cls) throw new Error(`${col} is classified`)
+
+    it(`${col}: a pending approval's scope fields move, and move back`, () => {
+      const forward = rewrite(cls, params, A, B, pending)
+      expect(forward).toEqual(moved)
+      expect(rewrite(inverse(cls), forward, B, A, pending)).toEqual(params)
+      expect(classMatches(cls, params, A, pending)).toBe(true)
+      expect(classMatches(cls, forward, A, pending)).toBe(false)
+    })
+
+    it(`${col}: a deferred approval's scope fields move, and move back; a leftover is a match`, () => {
+      const forward = rewrite(cls, params, A, B, deferred)
+      expect(forward).toEqual(moved)
+      expect(rewrite(inverse(cls), forward, B, A, deferred)).toEqual(params)
+      expect(classMatches(cls, params, A, deferred)).toBe(true)
+      expect(classMatches(cls, forward, A, deferred)).toBe(false)
+    })
+
+    it(`${col}: a decided approval keeps its scopes (history); its tool keys still move`, () => {
+      expect(rewrite(cls, params, A, B, decided)).toBe(params)
+      expect(classMatches(cls, params, A, decided)).toBe(false)
+      // With no row read, a row-limited path never applies.
+      expect(rewrite(cls, params, A, B)).toBe(params)
+      const withTool = { tool: `${A}:ping`, requiredScopes: [`${A}:items:read`] }
+      expect(rewrite(cls, withTool, A, B, decided)).toEqual({
+        tool: `${B}:ping`,
+        requiredScopes: [`${A}:items:read`],
+      })
+      // Lifting the row filter is what tells a settled row's scopes from an unclassified residue.
+      expect(classMatches(withoutRowFilters(cls), params, A)).toBe(true)
+      expect(rowFilterColumns(cls)).toEqual(["status"])
+    })
+  }
 })

@@ -48,7 +48,7 @@ const AUTO_UPSTREAM_ID = "google/gemini-3.1-flash-lite"
 const CUSTOMER_EMAIL = "jane.doe@acme-instruments.example"
 const ACME = "cmp_001"
 /** The demo's catalog apps (seed/tiers/demo/demo-apps.ts) that compete with the CRM. */
-const CATALOG_APPS = ["invoicing", "social", "pennylane", "boxtal", "shopify", "monitoring"]
+const CATALOG_APPS = ["invoicing", "social", "pennylane", "shipping", "shopify", "monitoring"]
 const ROOT = path.resolve(import.meta.dir, "../../../../..")
 const RUNS = Number(process.env.API_CONNECTOR_WORLD_RUNS ?? "3")
 const OTHER_PROVIDER_KEYS = [

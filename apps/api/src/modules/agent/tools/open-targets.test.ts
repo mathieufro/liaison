@@ -112,7 +112,7 @@ describe("every tab a person can open, the agent can open", () => {
 
   test("the walk found the apps it is about", () => {
     const names = new Set(all.map((m) => m.name))
-    for (const app of ["invoicing", "tickets", "projects", "boxtal", "shopify", "contacts"]) {
+    for (const app of ["invoicing", "tickets", "projects", "shipping", "shopify", "contacts"]) {
       expect(names.has(app)).toBe(true)
     }
   })
@@ -174,7 +174,7 @@ describe("every tab a person can open, the agent can open", () => {
     ["a calendar event", "calendar", "event", "calendar-event"],
     ["a routine", "kernel", "routine", "agent-item"],
     ["a skill", "kernel", "skill", "agent-item"],
-    ["a shipment", "boxtal", "shipment", "detail"],
+    ["a shipment", "shipping", "shipment", "detail"],
     ["an order, whose only page is in the shop's admin", "shopify", "order", "outside"],
   ]
   for (const [what, app, view, kind] of NAMED) {

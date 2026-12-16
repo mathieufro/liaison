@@ -312,10 +312,10 @@ fn an_app_statement_or_another_mode_never_passes_as_a_desktop_shell() {
     // An app statement, correctly signed by the pinned key.
     let app = app_signing::testing::statement(
         &f.key,
-        "boxtal",
+        "parcels",
         "1.0.0",
         b"ui",
-        &app_signing::testing::manifest("boxtal", "1.0.0"),
+        &app_signing::testing::manifest("parcels", "1.0.0"),
     );
     let mut fake = Fake::serving(&f, &statement_value(&f.key, &f.files));
     fake.put(

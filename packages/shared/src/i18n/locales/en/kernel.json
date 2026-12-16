@@ -405,7 +405,7 @@
       "status": "Account status",
       "statusHelp": "What each platform answers right now."
     },
-    "boxtal": {
+    "shipping": {
       "connection": "Boxtal account",
       "connectionHelp": "The v1 and v3 API key pairs and the environment (sandbox or production).",
       "carriers": "Carriers",
@@ -629,7 +629,7 @@
     "roleUnknown": "Role",
     "apps": {
       "ads": "Ads",
-      "boxtal": "Boxtal",
+      "shipping": "Shipping",
       "calendar": "Calendar",
       "contacts": "Contacts",
       "database": "Database",
@@ -1920,7 +1920,7 @@
     "mail": "Mail",
     "social": "Social",
     "monitoring": "Monitoring",
-    "boxtal": "Boxtal",
+    "shipping": "Shipping",
     "ads": "Ads"
   },
   "homeStatusAreaMany": "AREAS",
@@ -2162,7 +2162,7 @@
     "invoicing": "Invoicing",
     "monitoring": "Monitoring",
     "shopify": "Shopify",
-    "boxtal": "Boxtal",
+    "shipping": "Shipping",
     "ads": "Ads",
     "social": "Social",
     "kpi": "KPI",
@@ -2388,7 +2388,7 @@
     "languageOrgDefault": "Organization default ({{language}})",
     "sections": {
       "ads-connection": "Ads",
-      "boxtal-connection": "Boxtal",
+      "shipping-connection": "Shipping",
       "invoicing": "Invoicing",
       "pennylane-connection": "Pennylane",
       "shopify-connection": "Shopify",
@@ -4137,7 +4137,7 @@
       "import": "import file",
       "choose_shared_drives": "choose shared drives"
     },
-    "boxtal": {
+    "shipping": {
       "create_shipment": "create shipment",
       "cancel_shipment": "cancel shipment",
       "claim_open": "open claim",
@@ -4290,7 +4290,7 @@
   },
   "appDescriptions": {
     "ads": "Meta Ads + Google Ads + Merchant Center: manage Facebook/Instagram ad campaigns, audiences, creatives, and budgets, read Google Ads performance and pause campaigns, and monitor Merchant Center feed health, through a Liaison agent. Reads are ungated; all spend-affecting writes, including pause and google_pause, are gated behind human approval.",
-    "boxtal": "Shipping through Boxtal or your own DHL Express account: carrier quotes, tracking, shipments, customs documents",
+    "shipping": "Shipping through Boxtal or your own DHL Express account: carrier quotes, tracking, shipments, customs documents",
     "invoicing": "Liaison Invoicing app: invoices, quotes, proformas, purchase orders, credit notes.",
     "kpi": "MCP surface over the deployment's deterministic KPI service: versioned formula registry, provisional gate badging, full lineage on every number, and human-approved (gated) definition edits with server-side dry-run validation and non-destructive version history",
     "monitoring": "Production-alert ingestion: a signed webhook turns external monitoring alerts into deduplicated incidents with attention-feed surfacing and an ack/resolve triage lifecycle",
@@ -5211,7 +5211,7 @@
       "merchant": "Separate Merchant Center account",
       "google-config": "Google Ads API settings"
     },
-    "boxtal": {
+    "shipping": {
       "boxtal": "Boxtal account",
       "dhl_express": "DHL Express account"
     },
@@ -8006,7 +8006,7 @@
     "ads": "Manage Meta and Google ad campaigns, with every spending change approved by a person.",
     "agreements": "Agreements: drafts, versions, templates and simple electronic signatures.",
     "api-connector": "Connect an ERP, CRM or any HTTP API from an adapter document, with agent tools and a customer card.",
-    "boxtal": "Ship orders through Boxtal or your own DHL Express account, with quotes, shipments, tracking and customs documents.",
+    "shipping": "Ship orders through Boxtal or your own DHL Express account, with quotes, shipments, tracking and customs documents.",
     "database": "Read-only access to your deployment's own database for troubleshooting and support.",
     "github": "Read repositories, commits, pull requests and issues on GitHub, read-only.",
     "gitlab": "Sync GitLab manuals into Knowledge and read projects, merge requests and issues.",

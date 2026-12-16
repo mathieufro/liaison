@@ -39,7 +39,7 @@ const CATALOG_DEMO_APPS = [
   "invoicing",
   "social",
   "pennylane",
-  "boxtal",
+  "shipping",
   "shopify",
   "monitoring",
   "stripe",

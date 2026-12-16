@@ -387,7 +387,7 @@ describe("shipped tours", () => {
     const beat = tour.beats.find((b) => b.id === "invoice")
     expect(beat?.anchor).toBe("invoicing-documents-row[data-shopify-order-id={live-order}]")
     const played = effectiveBeats(tour, {
-      installedApps: ["shopify", "invoicing", "boxtal"],
+      installedApps: ["shopify", "invoicing", "shipping"],
       isDemo: true,
     }).find((b) => b.id === "invoice")
     expect(played?.anchorPinned).toBe(true)

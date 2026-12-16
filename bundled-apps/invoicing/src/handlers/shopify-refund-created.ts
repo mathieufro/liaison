@@ -103,7 +103,7 @@ export interface RefundCtx {
   emit?: MutationsCtx["emit"]
   // Kernel-injected logger (real ctx only; absent on minimal unit-test ctxs, so every
   // call site guards with `ctx.logger?.error?.(...)`, matching the idiom already used
-  // across the other bundled apps, e.g. bundled-apps/boxtal/src/webhooks.ts).
+  // across the other bundled apps, e.g. bundled-apps/shipping/src/webhooks.ts).
   logger?: {
     error(msg: string, data?: unknown): void
     warn?(msg: string, data?: unknown): void

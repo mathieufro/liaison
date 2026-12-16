@@ -163,7 +163,7 @@ describe("skills-routines-tools — authoring handlers (gated)", () => {
     const none = s.lines.find((l) => l.startsWith("It needs no access"))
     expect(none).toBeDefined()
     expect(s.lines.join("\n")).not.toMatch(/It will (read|change):/)
-    expect(s.lines.join("\n").toLowerCase()).not.toContain("boxtal")
+    expect(s.lines.join("\n").toLowerCase()).not.toContain("shipping")
   })
 
   it("summarizeUpdateRoutine shows the scopes being set, and an emptied list as none (D20)", async () => {
@@ -658,7 +658,7 @@ describe("skills-routines-tools — authoring handlers (gated)", () => {
   })
 
   // The runtime-tick FAIL mode (probe-2): the routine prompt sourced its order set from the Boxtal PREP
-  // QUEUE (boxtal__to_prepare_list / prep_status:'ready_to_prepare') instead of Shopify orders_search, so
+  // QUEUE (shipping__to_prepare_list / prep_status:'ready_to_prepare') instead of Shopify orders_search, so
   // the tick read the wrong/empty set and prepared nothing. The steer must FIRE on that wrong-source shape
   // (even without explicit "paid+unfulfilled" wording) and CORRECT the source to orders_search.
   it("routineShipmentPrepCoverageSteer: a prepare-shipments prompt that SOURCES FROM the Boxtal prep queue → wrong-source correction", async () => {
@@ -666,7 +666,7 @@ describe("skills-routines-tools — authoring handlers (gated)", () => {
       "~/modules/agent/tools/skills-routines-tools"
     )
     for (const prompt of [
-      "Use boxtal__to_prepare_list to fetch all orders with prep_status:'ready_to_prepare'; for each EU order, shipment_draft_create then create_shipment to stage for approval.",
+      "Use shipping__to_prepare_list to fetch all orders with prep_status:'ready_to_prepare'; for each EU order, shipment_draft_create then create_shipment to stage for approval.",
       "Nightly: pull the ready_to_prepare list, prepare a Boxtal shipment draft for each and create_shipment so Marco approves the labels.",
     ]) {
       const steer = routineShipmentPrepCoverageSteer(prompt)
@@ -1242,7 +1242,7 @@ describe("routine scopes are explicit (D20)", () => {
     "tickets:tickets:read",
     "tickets:tickets:close",
     "tickets:tickets:reply",
-    "boxtal:shipments:read",
+    "shipping:shipments:read",
     "mail:conversations:read",
     "mail:conversations:write",
     "mail:accounts:read",
@@ -1340,13 +1340,13 @@ describe("routine scopes are explicit (D20)", () => {
       {
         ...base,
         name: "Returns aging",
-        scopes: ["boxtal:shipments:read", "tickets:tickets:read", "kernel:threads:reply"],
+        scopes: ["shipping:shipments:read", "tickets:tickets:read", "kernel:threads:reply"],
         prompt: "List all inbound returns and post the aging report.",
       },
       await routineCtx(orgId, userId, held),
     )) as { routine?: { scopes?: string[] }; omittedScopes?: string[] }
     expect(explicit.routine?.scopes).toEqual([
-      "boxtal:shipments:read",
+      "shipping:shipments:read",
       "tickets:tickets:read",
       "kernel:threads:reply",
     ])

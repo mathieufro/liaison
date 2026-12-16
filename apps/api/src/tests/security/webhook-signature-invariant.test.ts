@@ -23,7 +23,7 @@ import { createHmac } from "node:crypto"
 import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { buildVerifyBridge } from "~/modules/webhooks/verify-bridge"
-import { boxtalWebhookVerifier } from "../../../../../bundled-apps/boxtal/src/lib/hmac"
+import { boxtalWebhookVerifier } from "../../../../../bundled-apps/shipping/src/lib/hmac"
 import { monitoringWebhookVerifier } from "../../../../../bundled-apps/monitoring/src/lib/hmac"
 import { verifyEinvoicingWebhook } from "../../../../../bundled-apps/pennylane/src/einvoicing/webhooks"
 import { shopifyWebhookVerifier } from "../../../../../bundled-apps/shopify/src/lib/hmac"
@@ -99,7 +99,7 @@ const VERIFIERS: Record<string, VerifierCase> = {
     unsignedHeader: "x-shopify-webhook-id",
     body: () => JSON.stringify({ id: 1, updated_at: "2026-01-01T00:00:00Z" }),
   },
-  "boxtal/*": {
+  "shipping/*": {
     verify: (r) => boxtalWebhookVerifier(r, bridge("boxtalWebhookSecret") as never),
     sign: (body) => ({ "x-bxt-signature": b64(body), "x-bxt-delivery-id": "d-1" }),
     sigHeaders: ["x-bxt-signature"],

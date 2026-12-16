@@ -29,7 +29,7 @@ const CATALOG_DEMO_APPS = [
   "invoicing",
   "social",
   "pennylane",
-  "boxtal",
+  "shipping",
   "shopify",
   "monitoring",
   // The add-on layer's (`addons.ts`).

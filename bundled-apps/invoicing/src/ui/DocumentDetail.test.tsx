@@ -352,12 +352,12 @@ describe("DocumentDetail (Phase 17 F3)", () => {
         label: "Shipment",
         component: "BoxtalShipmentTab",
         order: 25,
-        app: "boxtal",
+        app: "shipping",
       },
     ]
     const merged = mergeTabs(external)
     const shipment = merged.find((t) => t.id === "shipment")
-    expect(shipment?.app).toBe("boxtal")
+    expect(shipment?.app).toBe("shipping")
   })
 
   it("renders external tab bodies via the host-driven slot mount (no hardcoded placeholder body)", () => {

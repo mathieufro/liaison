@@ -95,7 +95,7 @@ export async function seedShippingHistory(
   const { orgId, now } = ctx
   await withSystemDb("seed-shipping-history", async (tx) => {
     // Where the parcels leave from: a quote and a label need it.
-    await upsertAppRow(tx, "boxtal", "app_config", {
+    await upsertAppRow(tx, "shipping", "app_config", {
       id: ctx.id("app_config", "sender_address"),
       org_id: orgId,
       key: "sender_address",
@@ -110,7 +110,7 @@ export async function seedShippingHistory(
       const { product_source, product_id, ...fields } = p.profile
       const profileId = ctx.id("product_profile", p.sku)
       const stamps = { created_at: iso(shiftTime(now, -300)), updated_at: iso(shiftTime(now, -30)) }
-      await upsertAppRow(tx, "boxtal", "product_profile", {
+      await upsertAppRow(tx, "shipping", "product_profile", {
         id: profileId,
         org_id: orgId,
         ...fields,
@@ -118,7 +118,7 @@ export async function seedShippingHistory(
         label: p.label,
         ...stamps,
       })
-      await upsertAppRow(tx, "boxtal", "product_profile_link", {
+      await upsertAppRow(tx, "shipping", "product_profile_link", {
         id: ctx.id("product_profile_link", p.sku),
         org_id: orgId,
         product_source: product_source ?? null,
@@ -126,7 +126,7 @@ export async function seedShippingHistory(
         profile_id: profileId,
         ...stamps,
       })
-      await upsertAppRow(tx, "boxtal", "shipping_profile", {
+      await upsertAppRow(tx, "shipping", "shipping_profile", {
         id: ctx.id("shipping_profile", p.sku),
         org_id: orgId,
         ...p.profile,
@@ -134,7 +134,7 @@ export async function seedShippingHistory(
         migrated_profile_id: profileId,
         ...stamps,
       })
-      await upsertAppRow(tx, "boxtal", "local_product", {
+      await upsertAppRow(tx, "shipping", "local_product", {
         id: ctx.id("local_product", p.sku),
         org_id: orgId,
         sku: p.sku,
@@ -146,7 +146,7 @@ export async function seedShippingHistory(
 
     for (const p of input.packs) {
       const packId = ctx.id("pack", p.key)
-      await upsertAppRow(tx, "boxtal", "pack", {
+      await upsertAppRow(tx, "shipping", "pack", {
         id: packId,
         org_id: orgId,
         name: p.name,
@@ -160,7 +160,7 @@ export async function seedShippingHistory(
         updated_at: iso(shiftTime(now, -30)),
       })
       for (const c of p.components) {
-        await upsertAppRow(tx, "boxtal", "pack_component", {
+        await upsertAppRow(tx, "shipping", "pack_component", {
           id: ctx.id("pack_component", `${p.key}|${c.sku}`),
           org_id: orgId,
           pack_id: packId,
@@ -174,7 +174,7 @@ export async function seedShippingHistory(
     }
 
     for (const r of input.attentionRules) {
-      await upsertAppRow(tx, "boxtal", "attention_rule", {
+      await upsertAppRow(tx, "shipping", "attention_rule", {
         id: ctx.id("attention_rule", r.key),
         org_id: orgId,
         name: r.name,
@@ -206,7 +206,7 @@ export async function seedShippingHistory(
         order_created_at: doc.issuedAt === null ? null : iso(doc.issuedAt),
         staff_note: s.staffNote ?? null,
       }
-      await upsertAppRow(tx, "boxtal", "shipment", {
+      await upsertAppRow(tx, "shipping", "shipment", {
         id: ctx.id("shipment", s.key),
         org_id: orgId,
         boxtal_order_id: s.orderStatus === null ? null : `DEMO-ORD-${s.key}`,
@@ -240,7 +240,7 @@ export async function seedShippingHistory(
       })
       // The print queue reads the order placement date from `prep_meta`, keyed
       // by the shipment's anchor document, so every seeded shipment carries one.
-      await upsertAppRow(tx, "boxtal", "prep_meta", {
+      await upsertAppRow(tx, "shipping", "prep_meta", {
         id: ctx.id("prep_meta", s.key),
         org_id: orgId,
         document_ref: doc.id,
@@ -258,7 +258,7 @@ export async function seedShippingHistory(
     }
 
     for (const c of input.claims) {
-      await upsertAppRow(tx, "boxtal", "claim", {
+      await upsertAppRow(tx, "shipping", "claim", {
         id: ctx.id("claim", c.key),
         org_id: orgId,
         shipment_id: ctx.id("shipment", c.shipment),

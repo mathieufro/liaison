@@ -50,7 +50,6 @@ export function capabilityCategories(grants: string[]): string[] {
  */
 export const CAPABILITY_LABELS: Record<string, string> = {
   ads: "advertising",
-  boxtal: "shipping",
   calendar: "calendars",
   calls: "call recordings",
   database: "business records",
@@ -66,6 +65,7 @@ export const CAPABILITY_LABELS: Record<string, string> = {
   monitoring: "system monitoring",
   pennylane: "finance data",
   projects: "projects and tasks",
+  shipping: "shipments and labels",
   shopify: "the online store",
   social: "social accounts",
   stripe: "payment data",

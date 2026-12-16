@@ -15,4 +15,4 @@ cancel during a mirror: recorded on the claim, MIRROR_IN_PROGRESS retryable -> b
 cancel recorded before the create: no order made -> bundled-apps/shopify/src/mutations/orders-mirror.ts:585
 cancel with no mirror leaves a tombstone, a late mirror makes nothing -> bundled-apps/shopify/src/mutations/orders-mirror.ts:729
 not gated: a person with shopify:orders:write or an app with cross_app_calls can call them -> bundled-apps/shopify/app.manifest.json:1418
-channel proforma passes the order's taxesIncluded as prices_include_tax -> bundled-apps/boxtal/src/prep.ts:1208
+channel proforma passes the order's taxesIncluded as prices_include_tax -> bundled-apps/shipping/src/prep.ts:1208

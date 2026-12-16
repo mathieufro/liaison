@@ -27,7 +27,7 @@ const PREPARE_SHIPMENT: SearchCandidate = {
     "ship the order",
     "carrier label",
   ],
-  apps: ["boxtal", "invoicing", "shopify"],
+  apps: ["shipping", "invoicing", "shopify"],
   appName: null,
   source: "org",
 }
@@ -36,7 +36,7 @@ const BOXTAL_OVERVIEW: SearchCandidate = {
   description: "How to use the Boxtal shipping app with Liaison",
   keywords: null,
   apps: null,
-  appName: "boxtal",
+  appName: "shipping",
   source: "app",
 }
 const ORDERS_SHIPPING: SearchCandidate = {
@@ -54,7 +54,7 @@ const WARRANTY_RETURN: SearchCandidate = {
     "Stage a prepaid return label (RMA/warranty): reverse quote, customs proforma, gated purchase",
   keywords: null,
   apps: null,
-  appName: "boxtal",
+  appName: "shipping",
   source: "app",
 }
 const LICENSE: SearchCandidate = {
@@ -183,9 +183,9 @@ describe("rankSkills — weighting", () => {
   })
 
   it("matches an app anchor so an app-named query finds the org playbook", () => {
-    // "boxtal" alone must reach prepare-shipment via auto_attach.apps, not just
+    // "shipping" alone must reach prepare-shipment via auto_attach.apps, not just
     // the app's own overview skill.
-    expect(names("boxtal")).toContain("prepare-shipment")
+    expect(names("shipping")).toContain("prepare-shipment")
   })
 
   it("rewards a declared multi-word keyword appearing verbatim in the query", () => {

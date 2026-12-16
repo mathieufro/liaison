@@ -264,7 +264,7 @@ describe("an answer closed by its next steps is still judged", () => {
   it("does not judge an answer the turn cut on a tool that works", async () => {
     let asked = false
     const cut = closed(FIRST).map((c) =>
-      c.type === "tool-call" ? { ...c, toolName: "boxtal__create_shipment" } : c,
+      c.type === "tool-call" ? { ...c, toolName: "shipping__create_shipment" } : c,
     )
     for await (const _ of withFalseApprovalGuard({
       first: run(cut),

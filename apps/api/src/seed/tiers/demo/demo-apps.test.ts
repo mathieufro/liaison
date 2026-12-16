@@ -20,7 +20,7 @@ describe("demo apps per world", () => {
       "invoicing",
       "social",
       "pennylane",
-      "boxtal",
+      "shipping",
       "shopify",
       "monitoring",
       "api-connector",
@@ -56,20 +56,20 @@ describe("demo apps per world", () => {
     const plan = demoSeedPlan(undefined, ON, "studio")
     expect(plan.apps).toEqual(DEMO_WORLD_APPS.studio)
     expect([...plan.offApps].sort()).toEqual(
-      ["stripe", "shopify", "boxtal", "pennylane", "monitoring", "social", "api-connector"].sort(),
+      ["stripe", "shopify", "shipping", "pennylane", "monitoring", "social", "api-connector"].sort(),
     )
     for (const app of DEMO_WORLD_APPS.studio) expect(DEMO_APPS as readonly string[]).toContain(app)
   })
 })
 
 describe("demo carrier connections", () => {
-  const shipping = [{ name: "boxtal", enabled: true }]
+  const shipping = [{ name: "shipping", enabled: true }]
   it("DHL Express is seeded only on the demo instance", () => {
     expect(demoCarrierConnections(shipping, true)).toEqual(["boxtal", "dhl_express"])
     expect(demoCarrierConnections(shipping, false)).toEqual(["boxtal"])
   })
   it("no shipping app on, no carrier connection", () => {
-    expect(demoCarrierConnections([{ name: "boxtal", enabled: false }], true)).toEqual([])
+    expect(demoCarrierConnections([{ name: "shipping", enabled: false }], true)).toEqual([])
     expect(demoCarrierConnections([], true)).toEqual([])
   })
 })

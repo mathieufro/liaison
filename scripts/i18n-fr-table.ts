@@ -7004,27 +7004,27 @@ export const FR_BY_KEY: Record<string, string> = {
     "Meta Ads (jeton d'utilisateur système et compte publicitaire), Google Ads, un compte Merchant Center distinct facultatif et les réglages de l'API Google Ads.",
   "kernel.appSettings.ads.status": "État des comptes",
   "kernel.appSettings.ads.statusHelp": "Ce que chaque plateforme répond en ce moment.",
-  "kernel.appSettings.boxtal.connectionHelp":
+  "kernel.appSettings.shipping.connectionHelp":
     "Les paires de clés d'API v1 et v3 et l'environnement (sandbox ou production).",
-  "kernel.appSettings.boxtal.sender": "Adresse d'expédition",
-  "kernel.appSettings.boxtal.senderHelp":
+  "kernel.appSettings.shipping.sender": "Adresse d'expédition",
+  "kernel.appSettings.shipping.senderHelp":
     "Imprimée sur chaque étiquette et utilisée comme adresse de retour par le transporteur. Boxtal refuse un envoi dont l'expéditeur n'a pas d'adresse mail.",
-  "kernel.appSettings.boxtal.senderName": "Société ou nom",
-  "kernel.appSettings.boxtal.senderPhone": "Téléphone (E.164)",
-  "kernel.appSettings.boxtal.senderStreet": "Rue",
-  "kernel.appSettings.boxtal.senderPostal": "Code postal",
-  "kernel.appSettings.boxtal.senderCity": "Ville",
-  "kernel.appSettings.boxtal.senderCountry": "Pays (code ISO, par ex. FR)",
-  "kernel.appSettings.boxtal.pickup": "Points relais",
-  "kernel.appSettings.boxtal.excludePickup": "Exclure les services de point relais",
-  "kernel.appSettings.boxtal.excludePickupHelp":
+  "kernel.appSettings.shipping.senderName": "Société ou nom",
+  "kernel.appSettings.shipping.senderPhone": "Téléphone (E.164)",
+  "kernel.appSettings.shipping.senderStreet": "Rue",
+  "kernel.appSettings.shipping.senderPostal": "Code postal",
+  "kernel.appSettings.shipping.senderCity": "Ville",
+  "kernel.appSettings.shipping.senderCountry": "Pays (code ISO, par ex. FR)",
+  "kernel.appSettings.shipping.pickup": "Points relais",
+  "kernel.appSettings.shipping.excludePickup": "Exclure les services de point relais",
+  "kernel.appSettings.shipping.excludePickupHelp":
     "Activé, les devis et les envois écartent la livraison en point relais (UPS Access Point, points relais, points de dépôt) : une commande livrée à domicile n'est jamais chiffrée au prix d'un relais. Désactivez-le pour autoriser les offres en relais.",
-  "kernel.appSettings.boxtal.labels": "Étiquettes",
-  "kernel.appSettings.boxtal.labelFormat": "Format des étiquettes",
-  "kernel.appSettings.boxtal.labelFormatHelp":
+  "kernel.appSettings.shipping.labels": "Étiquettes",
+  "kernel.appSettings.shipping.labelFormat": "Format des étiquettes",
+  "kernel.appSettings.shipping.labelFormatHelp":
     "Le format dans lequel Boxtal émet les étiquettes. Choisissez l'étiquette thermique 10x15 si vous imprimez sur une imprimante thermique : l'étiquette arrive alors prête à imprimer, sans recadrage. S'applique aux envois créés après le changement.",
-  "kernel.appSettings.boxtal.formatA4": "Feuille A4 (imprimante de bureau)",
-  "kernel.appSettings.boxtal.format10x15": "Étiquette thermique 10x15 cm",
+  "kernel.appSettings.shipping.formatA4": "Feuille A4 (imprimante de bureau)",
+  "kernel.appSettings.shipping.format10x15": "Étiquette thermique 10x15 cm",
   "kernel.appSettings.invoicing.issuers": "Profils émetteurs",
   "kernel.appSettings.invoicing.issuersHelp":
     "Les entités juridiques qui émettent les factures : identité, coordonnées bancaires imprimées sur chaque facture, logo, préfixes de numérotation et valeurs par défaut.",

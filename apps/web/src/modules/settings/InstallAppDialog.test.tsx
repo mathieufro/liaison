@@ -149,21 +149,21 @@ describe("InstallAppDialog", () => {
 
   it("a tool needing several scopes is unavailable when any one of them is deselected", async () => {
     const fetchManifest = vi.fn().mockResolvedValue({
-      name: "boxtal",
+      name: "shipping",
       version: "1.0.0",
-      scopes: ["boxtal:shipments:write", "boxtal:quotes:read"],
+      scopes: ["shipping:shipments:write", "shipping:quotes:read"],
       tools: {
-        create_shipment: { requiredScopes: ["boxtal:shipments:write", "boxtal:quotes:read"] },
-        quote: { requiredScopes: ["boxtal:quotes:read"] },
+        create_shipment: { requiredScopes: ["shipping:shipments:write", "shipping:quotes:read"] },
+        quote: { requiredScopes: ["shipping:quotes:read"] },
       },
       connections: [],
     })
     render(() => <InstallAppDialog onClose={() => {}} fetchManifest={fetchManifest} />)
     fireEvent.input(screen.getByTestId("install-app-url"), { target: { value: "x" } })
     fireEvent.click(screen.getByTestId("install-app-preflight"))
-    await screen.findByTestId("install-app-scope-boxtal:shipments:write")
+    await screen.findByTestId("install-app-scope-shipping:shipments:write")
     expect(screen.queryByTestId("install-app-disabled-tools-summary")).toBeNull()
-    fireEvent.click(screen.getByTestId("install-app-scope-boxtal:shipments:write"))
+    fireEvent.click(screen.getByTestId("install-app-scope-shipping:shipments:write"))
     const summary = await screen.findByTestId("install-app-disabled-tools-summary")
     expect(summary.textContent).toMatch(/create_shipment/)
     expect(summary.textContent).not.toMatch(/quote\b/)

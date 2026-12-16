@@ -272,282 +272,6 @@
       "desc": 104,
       "schema": 9
     },
-    "boxtal__attention_rule_delete": {
-      "desc": 174,
-      "schema": 19
-    },
-    "boxtal__attention_rule_upsert": {
-      "desc": 527,
-      "schema": 320
-    },
-    "boxtal__attention_rules_list": {
-      "desc": 374,
-      "schema": 9
-    },
-    "boxtal__cancel_shipment": {
-      "desc": 486,
-      "schema": 19
-    },
-    "boxtal__claim_open": {
-      "desc": 654,
-      "schema": 126
-    },
-    "boxtal__create_shipment": {
-      "desc": 487,
-      "schema": 1113
-    },
-    "boxtal__exceptions_list": {
-      "desc": 1055,
-      "schema": 9
-    },
-    "boxtal__get_documents": {
-      "desc": 46,
-      "schema": 61
-    },
-    "boxtal__get_shipment": {
-      "desc": 74,
-      "schema": 61
-    },
-    "boxtal__import_label_document": {
-      "desc": 1053,
-      "schema": 48
-    },
-    "boxtal__import_shipments": {
-      "desc": 333,
-      "schema": 47
-    },
-    "boxtal__list_content_categories": {
-      "desc": 40,
-      "schema": 9
-    },
-    "boxtal__local_product_upsert": {
-      "desc": 54,
-      "schema": 28
-    },
-    "boxtal__order_print_record_get": {
-      "desc": 1000,
-      "schema": 54
-    },
-    "boxtal__pack_delete": {
-      "desc": 33,
-      "schema": 19
-    },
-    "boxtal__pack_upsert": {
-      "desc": 1615,
-      "schema": 445
-    },
-    "boxtal__packages_list": {
-      "desc": 50,
-      "schema": 9
-    },
-    "boxtal__prep_add_shipment": {
-      "desc": 883,
-      "schema": 616
-    },
-    "boxtal__prep_document_pdf": {
-      "desc": 288,
-      "schema": 65
-    },
-    "boxtal__prep_exclude": {
-      "desc": 324,
-      "schema": 91
-    },
-    "boxtal__prep_list": {
-      "desc": 595,
-      "schema": 323
-    },
-    "boxtal__prep_order_prefill": {
-      "desc": 339,
-      "schema": 85
-    },
-    "boxtal__prep_restore": {
-      "desc": 96,
-      "schema": 56
-    },
-    "boxtal__prep_select_offer": {
-      "desc": 794,
-      "schema": 97
-    },
-    "boxtal__prep_set_address_choice": {
-      "desc": 600,
-      "schema": 162
-    },
-    "boxtal__prep_set_category": {
-      "desc": 828,
-      "schema": 132
-    },
-    "boxtal__prep_set_note": {
-      "desc": 616,
-      "schema": 105
-    },
-    "boxtal__prep_set_status": {
-      "desc": 611,
-      "schema": 140
-    },
-    "boxtal__prep_set_validated": {
-      "desc": 290,
-      "schema": 98
-    },
-    "boxtal__prep_sync": {
-      "desc": 1201,
-      "schema": 148
-    },
-    "boxtal__prep_unlinked_list": {
-      "desc": 856,
-      "schema": 39
-    },
-    "boxtal__print_pack": {
-      "desc": 934,
-      "schema": 47
-    },
-    "boxtal__print_pack_batch": {
-      "desc": 376,
-      "schema": 30
-    },
-    "boxtal__print_record_get": {
-      "desc": 772,
-      "schema": 38
-    },
-    "boxtal__product_profile_delete": {
-      "desc": 144,
-      "schema": 23
-    },
-    "boxtal__product_profile_link": {
-      "desc": 487,
-      "schema": 145
-    },
-    "boxtal__product_profile_merge": {
-      "desc": 374,
-      "schema": 106
-    },
-    "boxtal__product_profile_unlink": {
-      "desc": 154,
-      "schema": 36
-    },
-    "boxtal__product_profile_upsert": {
-      "desc": 634,
-      "schema": 388
-    },
-    "boxtal__queue_counts": {
-      "desc": 972,
-      "schema": 9
-    },
-    "boxtal__quote": {
-      "desc": 487,
-      "schema": 1227
-    },
-    "boxtal__quote_batch": {
-      "desc": 257,
-      "schema": 224
-    },
-    "boxtal__ready_list": {
-      "desc": 588,
-      "schema": 9
-    },
-    "boxtal__ready_set_packed": {
-      "desc": 980,
-      "schema": 236
-    },
-    "boxtal__returns_list": {
-      "desc": 1523,
-      "schema": 9
-    },
-    "boxtal__search": {
-      "desc": 487,
-      "schema": 54
-    },
-    "boxtal__settings_carrier_allowlist_get": {
-      "desc": 1086,
-      "schema": 9
-    },
-    "boxtal__settings_carrier_allowlist_set": {
-      "desc": 754,
-      "schema": 124
-    },
-    "boxtal__settings_form_get": {
-      "desc": 201,
-      "schema": 16
-    },
-    "boxtal__settings_form_set": {
-      "desc": 289,
-      "schema": 44
-    },
-    "boxtal__settings_label_format_get": {
-      "desc": 273,
-      "schema": 12
-    },
-    "boxtal__settings_label_format_set": {
-      "desc": 305,
-      "schema": 46
-    },
-    "boxtal__settings_packaging_policy_get": {
-      "desc": 1483,
-      "schema": 12
-    },
-    "boxtal__settings_packaging_policy_set": {
-      "desc": 574,
-      "schema": 645
-    },
-    "boxtal__settings_product_codes_get": {
-      "desc": 796,
-      "schema": 12
-    },
-    "boxtal__settings_product_codes_set": {
-      "desc": 722,
-      "schema": 344
-    },
-    "boxtal__settings_sender_address_get": {
-      "desc": 69,
-      "schema": 9
-    },
-    "boxtal__settings_sender_address_set": {
-      "desc": 464,
-      "schema": 64
-    },
-    "boxtal__settings_sender_form_get": {
-      "desc": 176,
-      "schema": 16
-    },
-    "boxtal__settle_orphan_create": {
-      "desc": 953,
-      "schema": 146
-    },
-    "boxtal__shipment_draft_create": {
-      "desc": 721,
-      "schema": 195
-    },
-    "boxtal__shipment_draft_get": {
-      "desc": 558,
-      "schema": 188
-    },
-    "boxtal__shipment_draft_set_customs": {
-      "desc": 435,
-      "schema": 224
-    },
-    "boxtal__shipment_draft_set_package": {
-      "desc": 1288,
-      "schema": 655
-    },
-    "boxtal__stuck_list": {
-      "desc": 210,
-      "schema": 9
-    },
-    "boxtal__to_prepare_list": {
-      "desc": 566,
-      "schema": 9
-    },
-    "boxtal__to_ship_by_product": {
-      "desc": 1236,
-      "schema": 9
-    },
-    "boxtal__track": {
-      "desc": 1617,
-      "schema": 61
-    },
-    "boxtal__webhooks_repair": {
-      "desc": 667,
-      "schema": 16
-    },
     "calendar__create_event": {
       "desc": 677,
       "schema": 244
@@ -1397,11 +1121,11 @@
       "schema": 9
     },
     "kernel__document_rules_list": {
-      "desc": 573,
+      "desc": 575,
       "schema": 17
     },
     "kernel__document_rules_match": {
-      "desc": 585,
+      "desc": 587,
       "schema": 104
     },
     "kernel__document_rules_upsert": {
@@ -1437,7 +1161,7 @@
       "schema": 8
     },
     "kernel__edit_role": {
-      "desc": 1636,
+      "desc": 1638,
       "schema": 142
     },
     "kernel__enable_app": {
@@ -1978,7 +1702,7 @@
     },
     "mail__reply": {
       "desc": 1062,
-      "schema": 939
+      "schema": 940
     },
     "mail__search": {
       "desc": 1691,
@@ -2219,6 +1943,282 @@
     "projects__webhook_info": {
       "desc": 285,
       "schema": 9
+    },
+    "shipping__attention_rule_delete": {
+      "desc": 174,
+      "schema": 19
+    },
+    "shipping__attention_rule_upsert": {
+      "desc": 527,
+      "schema": 320
+    },
+    "shipping__attention_rules_list": {
+      "desc": 374,
+      "schema": 9
+    },
+    "shipping__cancel_shipment": {
+      "desc": 486,
+      "schema": 19
+    },
+    "shipping__claim_open": {
+      "desc": 654,
+      "schema": 126
+    },
+    "shipping__create_shipment": {
+      "desc": 487,
+      "schema": 1114
+    },
+    "shipping__exceptions_list": {
+      "desc": 1055,
+      "schema": 9
+    },
+    "shipping__get_documents": {
+      "desc": 46,
+      "schema": 61
+    },
+    "shipping__get_shipment": {
+      "desc": 74,
+      "schema": 61
+    },
+    "shipping__import_label_document": {
+      "desc": 1053,
+      "schema": 48
+    },
+    "shipping__import_shipments": {
+      "desc": 333,
+      "schema": 47
+    },
+    "shipping__list_content_categories": {
+      "desc": 40,
+      "schema": 9
+    },
+    "shipping__local_product_upsert": {
+      "desc": 54,
+      "schema": 28
+    },
+    "shipping__order_print_record_get": {
+      "desc": 1002,
+      "schema": 54
+    },
+    "shipping__pack_delete": {
+      "desc": 33,
+      "schema": 19
+    },
+    "shipping__pack_upsert": {
+      "desc": 1615,
+      "schema": 445
+    },
+    "shipping__packages_list": {
+      "desc": 50,
+      "schema": 9
+    },
+    "shipping__prep_add_shipment": {
+      "desc": 883,
+      "schema": 616
+    },
+    "shipping__prep_document_pdf": {
+      "desc": 288,
+      "schema": 65
+    },
+    "shipping__prep_exclude": {
+      "desc": 324,
+      "schema": 91
+    },
+    "shipping__prep_list": {
+      "desc": 595,
+      "schema": 323
+    },
+    "shipping__prep_order_prefill": {
+      "desc": 339,
+      "schema": 85
+    },
+    "shipping__prep_restore": {
+      "desc": 96,
+      "schema": 56
+    },
+    "shipping__prep_select_offer": {
+      "desc": 794,
+      "schema": 97
+    },
+    "shipping__prep_set_address_choice": {
+      "desc": 600,
+      "schema": 162
+    },
+    "shipping__prep_set_category": {
+      "desc": 828,
+      "schema": 132
+    },
+    "shipping__prep_set_note": {
+      "desc": 616,
+      "schema": 105
+    },
+    "shipping__prep_set_status": {
+      "desc": 611,
+      "schema": 140
+    },
+    "shipping__prep_set_validated": {
+      "desc": 290,
+      "schema": 98
+    },
+    "shipping__prep_sync": {
+      "desc": 1201,
+      "schema": 148
+    },
+    "shipping__prep_unlinked_list": {
+      "desc": 856,
+      "schema": 39
+    },
+    "shipping__print_pack": {
+      "desc": 936,
+      "schema": 47
+    },
+    "shipping__print_pack_batch": {
+      "desc": 376,
+      "schema": 30
+    },
+    "shipping__print_record_get": {
+      "desc": 772,
+      "schema": 38
+    },
+    "shipping__product_profile_delete": {
+      "desc": 144,
+      "schema": 23
+    },
+    "shipping__product_profile_link": {
+      "desc": 487,
+      "schema": 145
+    },
+    "shipping__product_profile_merge": {
+      "desc": 374,
+      "schema": 106
+    },
+    "shipping__product_profile_unlink": {
+      "desc": 154,
+      "schema": 36
+    },
+    "shipping__product_profile_upsert": {
+      "desc": 634,
+      "schema": 388
+    },
+    "shipping__queue_counts": {
+      "desc": 972,
+      "schema": 9
+    },
+    "shipping__quote": {
+      "desc": 487,
+      "schema": 1227
+    },
+    "shipping__quote_batch": {
+      "desc": 257,
+      "schema": 224
+    },
+    "shipping__ready_list": {
+      "desc": 588,
+      "schema": 9
+    },
+    "shipping__ready_set_packed": {
+      "desc": 980,
+      "schema": 236
+    },
+    "shipping__returns_list": {
+      "desc": 1529,
+      "schema": 9
+    },
+    "shipping__search": {
+      "desc": 487,
+      "schema": 54
+    },
+    "shipping__settings_carrier_allowlist_get": {
+      "desc": 1086,
+      "schema": 9
+    },
+    "shipping__settings_carrier_allowlist_set": {
+      "desc": 754,
+      "schema": 124
+    },
+    "shipping__settings_form_get": {
+      "desc": 201,
+      "schema": 16
+    },
+    "shipping__settings_form_set": {
+      "desc": 289,
+      "schema": 44
+    },
+    "shipping__settings_label_format_get": {
+      "desc": 273,
+      "schema": 12
+    },
+    "shipping__settings_label_format_set": {
+      "desc": 305,
+      "schema": 46
+    },
+    "shipping__settings_packaging_policy_get": {
+      "desc": 1483,
+      "schema": 12
+    },
+    "shipping__settings_packaging_policy_set": {
+      "desc": 574,
+      "schema": 645
+    },
+    "shipping__settings_product_codes_get": {
+      "desc": 796,
+      "schema": 12
+    },
+    "shipping__settings_product_codes_set": {
+      "desc": 722,
+      "schema": 344
+    },
+    "shipping__settings_sender_address_get": {
+      "desc": 69,
+      "schema": 9
+    },
+    "shipping__settings_sender_address_set": {
+      "desc": 464,
+      "schema": 64
+    },
+    "shipping__settings_sender_form_get": {
+      "desc": 176,
+      "schema": 16
+    },
+    "shipping__settle_orphan_create": {
+      "desc": 953,
+      "schema": 146
+    },
+    "shipping__shipment_draft_create": {
+      "desc": 721,
+      "schema": 195
+    },
+    "shipping__shipment_draft_get": {
+      "desc": 558,
+      "schema": 188
+    },
+    "shipping__shipment_draft_set_customs": {
+      "desc": 435,
+      "schema": 224
+    },
+    "shipping__shipment_draft_set_package": {
+      "desc": 1288,
+      "schema": 655
+    },
+    "shipping__stuck_list": {
+      "desc": 210,
+      "schema": 9
+    },
+    "shipping__to_prepare_list": {
+      "desc": 566,
+      "schema": 9
+    },
+    "shipping__to_ship_by_product": {
+      "desc": 1236,
+      "schema": 9
+    },
+    "shipping__track": {
+      "desc": 1617,
+      "schema": 61
+    },
+    "shipping__webhooks_repair": {
+      "desc": 667,
+      "schema": 16
     },
     "shopify__abandoned_checkouts_list": {
       "desc": 847,
@@ -3188,7 +3188,7 @@
     "C206|réglages dhl": "5tl",
     "C207|boxtal dhl offers": "5t",
     "C207|carrier allowlist": "5tl",
-    "C208|offres dhl boxtal": "5t",
+    "C208|offres dhl boxtal": "15t",
     "C208|transporteurs autorisés": "5",
     "C209|create shipment": "15tl",
     "C209|ship dhl express": "5t",
@@ -3208,7 +3208,7 @@
     "C215|import shipment": "15tl",
     "C215|import waybill": "15tl",
     "C216|importer expédition": "15tl",
-    "C216|importer lettre de transport": "5",
+    "C216|importer lettre de transport": "",
     "C217|ddp country": "5t",
     "C217|dhl settings": "5tl",
     "C218|numéro eori": "15t",
@@ -3692,7 +3692,7 @@
     "K20|deals société": "5",
     "K21|affaire perdue": "15tl",
     "K21|deal lost": "15tl",
-    "K21|perdu": "5tl",
+    "K21|perdu": "15tl",
     "K22|list deals": "5t",
     "K22|open deals": "5t",
     "K22|search deals": "15tl",
@@ -3863,7 +3863,7 @@
     "Y15|associate Stripe customer": "15tl",
     "Y15|link Stripe customer to company": "15tl",
     "Y16|open Stripe invoices": "5t",
-    "Y16|unpaid Stripe invoices": "",
+    "Y16|unpaid Stripe invoices": "5t",
     "Y17|failed card payments": "5t",
     "Y17|paiements échoués": "5tl",
     "Y18|chargebacks": "15tl",

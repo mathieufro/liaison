@@ -129,7 +129,7 @@
       "entry": ["handlers.ts", "ui.tsx", "src/**/*.vitest.tsx", "scripts/*.ts"],
       "ignoreDependencies": ["bun-types", "@testing-library/jest-dom"]
     },
-    "bundled-apps/boxtal": {
+    "bundled-apps/shipping": {
       "entry": ["handlers.ts", "ui.tsx", "src/**/*.vitest.tsx", "vitest.config.ts"],
       "ignoreDependencies": ["bun-types", "vitest", "@solidjs/testing-library"]
     },

@@ -197,12 +197,12 @@ describe("Work screen", () => {
 
   it("leaves out an app hidden from the sidebar, and shows it again once shown", () => {
     registerModule("tickets", "Tickets")
-    registerModule("boxtal", "Boxtal", true)
+    registerModule("shipping", "Boxtal", true)
     applyRemoteSidebarVisibility({ hiddenSidebarApps: ["tickets"] })
     try {
       renderWork()
       expect(screen.queryByTestId("work-row-tickets")).toBeNull()
-      expect(screen.getByTestId("work-row-boxtal")).toBeInTheDocument()
+      expect(screen.getByTestId("work-row-shipping")).toBeInTheDocument()
       applyRemoteSidebarVisibility({ hiddenSidebarApps: [] })
       expect(screen.getByTestId("work-row-tickets")).toBeInTheDocument()
     } finally {
@@ -215,19 +215,19 @@ describe("Work screen", () => {
     renderWork()
     expect(screen.getByTestId("work-row-tickets")).toBeInTheDocument()
     expect(screen.getByText("Tickets")).toBeInTheDocument()
-    expect(screen.queryByTestId("work-row-boxtal")).toBeNull()
+    expect(screen.queryByTestId("work-row-shipping")).toBeNull()
   })
 
   it("groups installed app bundles under their own heading, modules above them", () => {
     registerModule("tickets", "Tickets")
-    registerModule("boxtal", "Boxtal", true)
+    registerModule("shipping", "Boxtal", true)
     renderWork()
 
     const modules = screen.getByTestId("work-group-modules")
     const apps = screen.getByTestId("work-group-apps")
     expect(modules.querySelector('[data-testid="work-row-tickets"]')).not.toBeNull()
-    expect(apps.querySelector('[data-testid="work-row-boxtal"]')).not.toBeNull()
-    expect(modules.querySelector('[data-testid="work-row-boxtal"]')).toBeNull()
+    expect(apps.querySelector('[data-testid="work-row-shipping"]')).not.toBeNull()
+    expect(modules.querySelector('[data-testid="work-row-shipping"]')).toBeNull()
     expect(
       modules.compareDocumentPosition(apps) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeGreaterThan(0)

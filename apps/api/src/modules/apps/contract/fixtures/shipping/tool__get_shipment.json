@@ -1,0 +1,51 @@
+{
+  "entry": "tool:get_shipment",
+  "params": {
+    "id": "2611121508CHRP5D26FR"
+  },
+  "recordedFrom": "the Boxtal sandbox, in a seeded demo org, record-shipping.recorder.test.ts",
+  "calls": [
+    {
+      "method": "connections_getSettings",
+      "args": ["boxtal"],
+      "reply": "{\"values\":{\"environment\":\"sandbox\"},\"missing\":[]}"
+    },
+    {
+      "method": "connections_getSettings",
+      "args": ["dhl_express"],
+      "reply": "{\"values\":{},\"missing\":[\"apiKey\",\"apiSecret\",\"accountNumber\",\"environment\"]}"
+    },
+    {
+      "method": "db_findMany",
+      "args": [
+        "shipment",
+        "{\"where\":{\"boxtal_order_id\":\"2611121508CHRP5D26FR\"},\"limit\":1}"
+      ],
+      "reply": "[{\"id\":\"89686eb3-54ab-4faf-b364-980206ef2e59\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-11-12 14:08:27.333909+00\",\"updated_at\":\"2026-11-12 14:08:29.091544+00\",\"boxtal_order_id\":\"2611121508CHRP5D26FR\",\"external_id\":null,\"document_ref\":\"40c7ecde-aa70-4988-9327-daded54e5a8d\",\"contact_ref\":\"0e504d56-7577-4fa1-8412-8b243afcfd49\",\"offer_code\":\"CHRP-Chrono2ShopDirectRetour\",\"tracking_number\":null,\"boxtal_shipment_ref\":null,\"queue_facts\":{\"skus\":[\"gid://shopify/ProductVariant/8200004\",\"gid://shopify/ProductVariant/8200006\"],\"items\":8,\"print\":{\"lines\":[{\"hts\":null,\"sku\":\"gid://shopify/ProductVariant/8200004\",\"value\":2196,\"origin\":null,\"currency\":\"EUR\",\"quantity\":4,\"unit_value\":549,\"description\":\"Kestrel Pocket Recorder\"},{\"hts\":null,\"sku\":\"gid://shopify/ProductVariant/8200006\",\"value\":356,\"origin\":null,\"currency\":\"EUR\",\"quantity\":4,\"unit_value\":89,\"description\":\"Kestrel Tripod Mount\"}],\"order\":{\"name\":null,\"email\":\"customer@example.com\",\"phone\":\"+15550100000\",\"address\":{\"city\":\"Lyon\",\"state\":null,\"street\":\"3 rue Test\",\"postal_code\":\"69002\",\"country_iso2\":\"FR\"},\"company\":null,\"customer\":\"Atelier Sonore SARL\"},\"invoice\":{\"date\":\"2026-07-10 21:00:00+00\",\"number\":\"INV-2026-0003\"},\"carrier_name\":\"Chronopost\",\"carrier_family\":\"chronopost\"},\"weight\":2.5,\"parcels\":[{\"width\":30,\"height\":20,\"length\":40,\"weight\":2.5}],\"category\":\"sale\",\"customer\":\"Atelier Sonore SARL\",\"products\":\"4xKPO, 4xSTAND\",\"order_name\":null,\"staff_note\":null,\"to_country\":\"FR\",\"destination\":\"FR\",\"to_postcode\":\"69002\",\"package_count\":1,\"carrier_family\":\"chronopost\",\"order_created_at\":null},\"link_state\":\"created\",\"order_status\":\"PENDING\",\"tracking_status\":null,\"status_fetched_at\":null,\"polled_at\":null,\"documents\":[],\"declared_total\":0,\"label_cost_ttc\":5.27,\"currency\":\"EUR\",\"recipient_summary\":\"Atelier Sonore SARL\",\"route_summary\":\"FR\",\"kind\":\"outbound\",\"return_reason\":null,\"created_by\":null,\"fulfillment_synced\":false,\"batch_seq\":1,\"line_quantities\":null,\"packed_at\":null,\"fulfillment_state\":null,\"fulfillment_error\":null,\"fulfillment_approval_id\":null,\"tracking_from_label\":false,\"tracking_to_confirm\":false,\"label_missing_alerted\":false,\"label_missing_checked_at\":null,\"tracking_label_attempts\":0,\"shopify_fulfillment_id\":null,\"fulfilled_at\":null,\"orphan_reported_at\":null,\"orphan_settled_at\":null,\"orphan_settle_note\":null}]"
+    },
+    {
+      "method": "fetch",
+      "args": [
+        "https://api.boxtal.build/shipping/v3.1/shipping-order/2611121508CHRP5D26FR",
+        "{\"method\":\"GET\",\"headers\":{},\"auth\":{\"connection\":\"boxtal\",\"scheme\":\"bearer\",\"exchange\":{\"url\":\"https://api.boxtal.build/iam/account-app/token\",\"fields\":[\"v3Key\",\"v3Secret\"]}},\"timeoutMs\":5000}"
+      ],
+      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json\"},\"body\":\"{\\\"timestamp\\\":\\\"2026-11-12T15:08:29.827094+01:00\\\",\\\"status\\\":200,\\\"content\\\":{\\\"id\\\":\\\"2611121508CHRP5D26FR\\\",\\\"shipmentId\\\":\\\"235750\\\",\\\"status\\\":\\\"PENDING\\\",\\\"deliveryPriceExclTax\\\":{\\\"value\\\":4.39,\\\"currency\\\":\\\"EUR\\\"},\\\"insurancePriceExclTax\\\":null,\\\"expectedTakingOverDate\\\":\\\"2026-11-12\\\",\\\"estimatedDeliveryDate\\\":\\\"2026-11-16\\\"}}\"}"
+    },
+    {
+      "method": "fetch",
+      "args": [
+        "https://api.boxtal.build/shipping/v3.1/shipping-order/2611121508CHRP5D26FR/tracking",
+        "{\"method\":\"GET\",\"headers\":{},\"auth\":{\"connection\":\"boxtal\",\"scheme\":\"bearer\",\"exchange\":{\"url\":\"https://api.boxtal.build/iam/account-app/token\",\"fields\":[\"v3Key\",\"v3Secret\"]}},\"timeoutMs\":5000}"
+      ],
+      "reply": "{\"status\":200,\"headers\":{\"content-type\":\"application/json\"},\"body\":\"{\\\"timestamp\\\":\\\"2026-11-12T15:08:29.953414+01:00\\\",\\\"status\\\":200,\\\"content\\\":[]}\"}"
+    },
+    {
+      "method": "db_update",
+      "args": [
+        "shipment",
+        "89686eb3-54ab-4faf-b364-980206ef2e59",
+        "{\"order_status\":\"PENDING\",\"tracking_status\":null,\"tracking_number\":null,\"status_fetched_at\":\"2026-01-01T00:00:00.000Z\"}"
+      ]
+    }
+  ]
+}

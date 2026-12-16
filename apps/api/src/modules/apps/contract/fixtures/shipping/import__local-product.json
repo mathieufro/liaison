@@ -1,0 +1,30 @@
+{
+  "entry": "import:local-product",
+  "params": {
+    "runId": "contract-import",
+    "kind": "local-product",
+    "sourceLabel": "parts.csv",
+    "records": [
+      {
+        "record": {
+          "sku": "CT-PART-7",
+          "label": "Spare knob"
+        },
+        "dedupValue": "CT-PART-7"
+      }
+    ]
+  },
+  "recordedFrom": "the Boxtal sandbox, in a seeded demo org, record-shipping.recorder.test.ts",
+  "calls": [
+    {
+      "method": "db_findMany",
+      "args": ["local_product", "{\"where\":{\"sku\":\"CT-PART-7\"},\"limit\":1}"],
+      "reply": "[]"
+    },
+    {
+      "method": "db_insert",
+      "args": ["local_product", "{\"sku\":\"CT-PART-7\",\"label\":\"Spare knob\"}"],
+      "reply": "{\"id\":\"a8d8af5c-f75c-4b11-937b-4e66812a4bf4\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-11-12 09:02:44.642439+00\",\"updated_at\":\"2026-11-12 09:02:44.642439+00\",\"sku\":\"CT-PART-7\",\"label\":\"Spare knob\"}"
+    }
+  ]
+}

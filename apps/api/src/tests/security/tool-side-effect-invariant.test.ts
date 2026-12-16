@@ -277,14 +277,14 @@ const REVIEWED_UNGATED_OUTWARD: Record<string, string> = {
     "conditionalGate + externalEffect + requiresHumanTurn: a person's own clean turn withdraws a link at once; after outside text, or from a routine, MCP or sub-run, it parks for a person (modules/client-actions/tools.ts). It only stops a link working: nothing is sent or shown outside",
   "kernel:portal_remove_person":
     "conditionalGate + externalEffect + requiresHumanTurn, and gatedWhen erase: a person's own clean turn removes a client from the portal at once; after outside text, or from a routine, MCP or sub-run, it parks; erasing always parks with noAutoApprove (modules/portal/tools.ts). Removing only stops access: nothing is sent or shown outside",
-  "boxtal:import_shipments":
+  "shipping:import_shipments":
     "local import of shipments already booked at the provider; no booking or purchase",
-  "boxtal:prep_add_shipment": "local prep row; buying a label is the gated ship tools",
-  "boxtal:shipment_draft_create": "local draft; buying a label is the gated ship tools",
-  "boxtal:shipment_draft_set_customs": "local draft field",
-  "boxtal:shipment_draft_set_package": "local draft field",
-  "boxtal:webhooks_repair":
-    "re-registers the org's own provider webhooks; admin config scope boxtal:catalog:write, no data out",
+  "shipping:prep_add_shipment": "local prep row; buying a label is the gated ship tools",
+  "shipping:shipment_draft_create": "local draft; buying a label is the gated ship tools",
+  "shipping:shipment_draft_set_customs": "local draft field",
+  "shipping:shipment_draft_set_package": "local draft field",
+  "shipping:webhooks_repair":
+    "re-registers the org's own provider webhooks; admin config scope shipping:catalog:write, no data out",
   "tickets:merge":
     "conditionalGate + externalEffect: it parks after outside text, and an agent's merge into a ticket a client's portal shows parks for a person (apps/tickets/handlers.ts); another company's or a more sensitive ticket is refused (apps/tickets/merge.ts). Nothing is sent",
   "calendar:create_event":

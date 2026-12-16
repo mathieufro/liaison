@@ -3,7 +3,7 @@
 // INFRA-2 — host-mock interceptor for the Social app's own UI surfaces.
 //
 // Lifted verbatim from the Boxtal `installHostMockInterceptor` pattern
-// (`boxtal/visual.scenario.test.ts`): a `page.addInitScript` that wraps
+// (`shipping/visual.scenario.test.ts`): a `page.addInitScript` that wraps
 // `window.__liaisonHost.invokeTool` so the social read tools return CANNED shapes
 // per state — no live tool round-trips, deterministic pixels. The host splits the
 // combined tool name on the first colon, so the interceptor key is

@@ -1,0 +1,2 @@
+# The app id is shipping everywhere the app names itself; the connection names stay (pure).
+src/manifest-id.test.ts

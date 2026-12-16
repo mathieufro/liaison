@@ -74,9 +74,9 @@ function bundledDescriptor(name: string): Record<string, unknown> {
 // back nothing a person did not already have (best-effort status refresh). An injected turn gains no channel to a host it
 // chooses, so these run on a tainted turn. Moving one back means finding agent-chosen egress.
 const FIXED_HOST_READS = new Set([
-  "boxtal:track", // Boxtal tracking API, by tracking number
-  "boxtal:get_shipment", // Boxtal order API, by shipment id
-  "boxtal:prep_list", // Boxtal quote API, read
+  "shipping:track", // Boxtal tracking API, by tracking number
+  "shipping:get_shipment", // Boxtal order API, by shipment id
+  "shipping:prep_list", // Boxtal quote API, read
   "ads:insights_query", // Meta insights on the fixed Graph host (large pulls: a transient report run)
   "ads:metrics_run", // the formula's inputs through the ads/shopify reads; writes nothing
   "kernel:ai_models_get", // OpenRouter's whole model list, no query sent; searched locally
@@ -106,17 +106,17 @@ const EXTERNAL_WRITES = new Set([
   "invoicing:quote_create_and_issue", // creates a Shopify draft order
   "social:monitor_terms_add", // the term is sent to the platforms by the discovery-sync job
   "social:watch_object", // the object is polled on the platform by the watch-poller job
-  "boxtal:webhooks_repair", // registers Boxtal webhook subscriptions
-  "boxtal:quote_batch", // Boxtal quote API
-  "boxtal:prep_sync", // Boxtal quote API
-  "boxtal:prep_set_category", // Boxtal quote API
-  "boxtal:prep_add_shipment", // Boxtal quote API
-  "boxtal:print_pack", // downloads Boxtal documents
-  "boxtal:print_pack_batch", // same
-  "boxtal:import_shipments", // Boxtal order API
-  "boxtal:import_label_document", // Boxtal document API
-  "boxtal:prep_set_note", // shopify:order_note_set
-  "boxtal:settings_sender_address_set", // the address is sent on every later Boxtal quote and shipment
+  "shipping:webhooks_repair", // registers Boxtal webhook subscriptions
+  "shipping:quote_batch", // Boxtal quote API
+  "shipping:prep_sync", // Boxtal quote API
+  "shipping:prep_set_category", // Boxtal quote API
+  "shipping:prep_add_shipment", // Boxtal quote API
+  "shipping:print_pack", // downloads Boxtal documents
+  "shipping:print_pack_batch", // same
+  "shipping:import_shipments", // Boxtal order API
+  "shipping:import_label_document", // Boxtal document API
+  "shipping:prep_set_note", // shopify:order_note_set
+  "shipping:settings_sender_address_set", // the address is sent on every later Boxtal quote and shipment
   "pennylane:einvoicing_submit", // sends the e-invoice to the Pennylane PA
   "pennylane:einvoicing_advance", // moves the e-invoice on at Pennylane
   "pennylane:einvoicing_book", // books the sale in Pennylane

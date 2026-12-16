@@ -78,7 +78,7 @@ describe("cells", () => {
     expect(refusal({ tags: ["c"] })).toBe("tags")
     expect(refusal({ ok: "yes" })).toBe("ok")
     expect(refusal({ who: "22222222-2222-4222-8222-222222222222" })).toBe("who")
-    expect(refusal({ ref: { app: "boxtal", entityType: "shipment", id: "1", label: "x" } })).toBe(
+    expect(refusal({ ref: { app: "shipping", entityType: "shipment", id: "1", label: "x" } })).toBe(
       "ref",
     )
     expect(refusal({ ref: { app: "shopify", entityType: "order", id: "1" } })).toBe("ref")

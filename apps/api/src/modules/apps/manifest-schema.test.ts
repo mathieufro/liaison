@@ -651,7 +651,7 @@ describe("manifest schema: skills.<name>.autoAttach", () => {
     })
 
   it("accepts a valid autoAttach with keywords and apps", () => {
-    const r = withSkill({ keywords: ["expedie", "colis"], apps: ["boxtal"] })
+    const r = withSkill({ keywords: ["expedie", "colis"], apps: ["shipping"] })
     expect(r.success).toBe(true)
   })
 

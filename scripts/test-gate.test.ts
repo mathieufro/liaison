@@ -93,23 +93,23 @@ describe("planGate", () => {
   })
 
   it("never hands a bundled app's bun tests to its vitest screen suite", () => {
-    const boxtal = ["bundled-boxtal", "bundled-boxtal-ui"]
+    const shipping = ["bundled-shipping", "bundled-shipping-ui"]
     const p = planGate(
-      ["bundled-apps/boxtal/src/manifest.test.ts", "bundled-apps/boxtal/src/catalog.test.ts"],
+      ["bundled-apps/shipping/src/manifest.test.ts", "bundled-apps/shipping/src/catalog.test.ts"],
       {
-        "bundled-boxtal": { cwd: "bundled-apps/boxtal", selects: [] },
-        "bundled-boxtal-ui": { cwd: "bundled-apps/boxtal", selects: [] },
+        "bundled-shipping": { cwd: "bundled-apps/shipping", selects: [] },
+        "bundled-shipping-ui": { cwd: "bundled-apps/shipping", selects: [] },
       },
       listDir,
-      (f) => (f.startsWith("bundled-apps/boxtal/") ? boxtal : null),
+      (f) => (f.startsWith("bundled-apps/shipping/") ? shipping : null),
     )
     expect(p.run.map((r) => [r.suite, r.files])).toEqual([
       [
-        "bundled-boxtal",
-        ["bundled-apps/boxtal/src/catalog.test.ts", "bundled-apps/boxtal/src/manifest.test.ts"],
+        "bundled-shipping",
+        ["bundled-apps/shipping/src/catalog.test.ts", "bundled-apps/shipping/src/manifest.test.ts"],
       ],
     ])
-    expect(p.skipped.map((s) => s.suite)).toEqual(["bundled-boxtal-ui"])
+    expect(p.skipped.map((s) => s.suite)).toEqual(["bundled-shipping-ui"])
   })
 
   it("never hands the desktop package's bun tests to its vitest suite", () => {

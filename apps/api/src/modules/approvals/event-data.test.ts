@@ -48,9 +48,9 @@ describe("humanizeToolName", () => {
   })
 
   it("never emits a raw colon-joined tool id", () => {
-    const out = humanizeToolName("boxtal:shipment_create")
-    expect(out).not.toContain("boxtal:")
-    expect(out).toBe("Boxtal: create shipment")
+    const out = humanizeToolName("shipping:shipment_create")
+    expect(out).not.toContain("shipping:")
+    expect(out).toBe("Shipping: create shipment")
   })
 
   it("names the kernel's own actions after the Workspace, never 'Kernel'", () => {

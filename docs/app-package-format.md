@@ -435,7 +435,7 @@ Each `<name>@<version>` is published under `apps/<name>/<version>/` on
 whitespace, no trailing newline):
 
 ```json
-{"hostApi":"^1","issuedAt":"2026-10-26T12:00:00.000Z","keyId":"app-0123456789abcdef","name":"boxtal","sha256":{"manifest":"<hex>","package":"<hex>","ui":"<hex>"},"sourceDigest":"<hex>","v":1,"version":"0.15.3"}
+{"hostApi":"^1","issuedAt":"2026-10-26T12:00:00.000Z","keyId":"app-0123456789abcdef","name":"shipping","sha256":{"manifest":"<hex>","package":"<hex>","ui":"<hex>"},"sourceDigest":"<hex>","v":1,"version":"0.15.3"}
 ```
 
 - `keyId` names the signing key: `app-` and the first 16 hex characters of the
@@ -478,7 +478,7 @@ app up there by name, version and source digest (see
 
 `apps/revocations.json` (with `apps/revocations.json.sig`, signed by the same
 key) lists versions that must no longer run in a shell's page:
-`{"v":1,"seq":<n>,"issuedAt":"...","entries":[{"name":"boxtal","below":"0.15.0"},{"name":"invoicing","versions":["0.19.1"]}]}`,
+`{"v":1,"seq":<n>,"issuedAt":"...","entries":[{"name":"shipping","below":"0.15.0"},{"name":"invoicing","versions":["0.19.1"]}]}`,
 canonical JSON like the statement. `below` compares versions as semver does,
 pre-release included (`1.0.0-rc.9` is below `1.0.0-rc.10`). `seq` only grows: a client keeps the highest
 it has seen and ignores an older list. Each client release also carries a

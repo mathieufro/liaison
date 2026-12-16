@@ -14,34 +14,34 @@
     {
       "method": "executeTool",
       "args": [
-        "boxtal:search",
+        "shipping:search",
         "{\"query\":\"1c1ed43d-ae19-44fe-aeee-57b25d8375b4\",\"limit\":10}"
       ],
-      "reply": "{\"status\":\"error\",\"error\":{\"code\":\"tool_not_found\",\"message\":\"tool boxtal:search not registered\",\"retryable\":false}}"
+      "reply": "{\"status\":\"error\",\"error\":{\"code\":\"tool_not_found\",\"message\":\"tool shipping:search not registered\",\"retryable\":false}}"
     },
     {
       "method": "executeTool",
       "args": [
-        "boxtal:search",
+        "shipping:search",
         "{\"query\":\"d8e81d5f-2102-4cd3-9a60-8f7b994a784f\",\"limit\":10}"
       ],
-      "reply": "{\"status\":\"error\",\"error\":{\"code\":\"tool_not_found\",\"message\":\"tool boxtal:search not registered\",\"retryable\":false}}"
+      "reply": "{\"status\":\"error\",\"error\":{\"code\":\"tool_not_found\",\"message\":\"tool shipping:search not registered\",\"retryable\":false}}"
     },
     {
       "method": "executeTool",
       "args": [
-        "boxtal:search",
+        "shipping:search",
         "{\"query\":\"03578b32-ebd7-4468-960c-80740d2a251f\",\"limit\":10}"
       ],
-      "reply": "{\"status\":\"error\",\"error\":{\"code\":\"tool_not_found\",\"message\":\"tool boxtal:search not registered\",\"retryable\":false}}"
+      "reply": "{\"status\":\"error\",\"error\":{\"code\":\"tool_not_found\",\"message\":\"tool shipping:search not registered\",\"retryable\":false}}"
     },
     {
       "method": "executeTool",
       "args": [
-        "boxtal:search",
+        "shipping:search",
         "{\"query\":\"078402f4-6ee8-43f6-b7be-bc9615536870\",\"limit\":10}"
       ],
-      "reply": "{\"status\":\"error\",\"error\":{\"code\":\"tool_not_found\",\"message\":\"tool boxtal:search not registered\",\"retryable\":false}}"
+      "reply": "{\"status\":\"error\",\"error\":{\"code\":\"tool_not_found\",\"message\":\"tool shipping:search not registered\",\"retryable\":false}}"
     }
   ]
 }

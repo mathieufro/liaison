@@ -26,8 +26,8 @@ import {
   DEMO_DHL_SENTINEL_KEY,
 } from "./sentinel"
 
-/** The shipping app (its id is still `boxtal`). */
-const APP_NAME = "boxtal"
+/** The shipping app. */
+const APP_NAME = "shipping"
 
 /**
  * The shipping app's record of when the stored DHL key was checked (its
@@ -37,7 +37,7 @@ const APP_NAME = "boxtal"
  * it the DHL card asks a demo visitor to set a ship-from address the demo
  * company already has.
  */
-/** The shipping app's own key (bundled-apps/boxtal/src/connection.ts `DHL_CHECKED_AT_KEY`);
+/** The shipping app's own key (bundled-apps/shipping/src/connection.ts `DHL_CHECKED_AT_KEY`);
  *  dhl-demo.test.ts fails if the two drift apart. */
 export const DEMO_DHL_CHECKED_AT_KEY = "dhl_connection_checked_at"
 

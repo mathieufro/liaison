@@ -397,7 +397,7 @@ describe("scoreDeferredTools -- tokenized keyword scoring (shared with the MCP g
   const CATALOG = [
     T("create_skill", "kernel", "Create a personal or org-shared SKILL"),
     T("update_skill", "kernel", "Update an existing skill"),
-    T("quote_batch", "boxtal", "Price a batch of orders"),
+    T("quote_batch", "shipping", "Price a batch of orders"),
   ]
 
   it("a spaced query matches an underscored tool name: 'create skill' finds create_skill", () => {

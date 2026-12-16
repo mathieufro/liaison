@@ -711,7 +711,7 @@ describe("writesToTable annotations on kernel tools", () => {
 
 describe("rule 8: the card line and the no-decider refusal of a parked tainted write", () => {
   const TAINT = [
-    "boxtal:shipments:read",
+    "shipping:shipments:read",
     "shopify:fulfillments:read",
     "kernel:contacts:read",
     "tickets:tickets:read",
@@ -719,7 +719,7 @@ describe("rule 8: the card line and the no-decider refusal of a parked tainted w
   ]
 
   it("names the apps the data came from, never the unknown sentinel or a wildcard", () => {
-    expect(taintSourceApps([...TAINT, "*"])).toEqual(["boxtal", "contacts", "shopify", "tickets"])
+    expect(taintSourceApps([...TAINT, "*"])).toEqual(["contacts", "shipping", "shopify", "tickets"])
   })
 
   it("names a restricted record's app, never the word restricted", () => {
@@ -742,13 +742,13 @@ describe("rule 8: the card line and the no-decider refusal of a parked tainted w
     ]
     const line = taintDisclosureLine(TAINT, taintSurfaceLabel(["app_tickets.tickets"], tickets))
     expect(line).toBe(
-      "Drafted after reading boxtal, contacts, shopify, tickets data that some people who can read this ticket cannot see: approving shares it with them.",
+      "Drafted after reading contacts, shipping, shopify, tickets data that some people who can read this ticket cannot see: approving shares it with them.",
     )
     // Mail's reply declares no writesToTable; its resourceOwner table names the conversation.
     expect(taintSurfaceLabel([undefined, "conversations"], mail)).toBe("this conversation")
     expect(
-      taintSurfaceLabel(["app_boxtal.app_config"], [{ name: "shipment", tableName: "shipments" }]),
-    ).toBe("app config in boxtal")
+      taintSurfaceLabel(["app_shipping.app_config"], [{ name: "shipment", tableName: "shipments" }]),
+    ).toBe("app config in shipping")
     // A table no entity names reads as its record kind and its app, never as the table.
     expect(taintSurfaceLabel(["app_projects.days_off"], [])).toBe("days off in projects")
     expect(taintSurfaceLabel(["kernel.away_ranges"], [])).toBe("away ranges")
@@ -768,10 +768,10 @@ describe("rule 8: the card line and the no-decider refusal of a parked tainted w
   })
 
   it("the no-decider refusal names the deciding scope and the remedy, never a new conversation", () => {
-    const text = SCOPE_TAINT_NO_DECIDER_MESSAGE(["boxtal:shipments:read"], "tickets:approve")
+    const text = SCOPE_TAINT_NO_DECIDER_MESSAGE(["shipping:shipments:read"], "tickets:approve")
     expect(text).toStartWith("NOT EXECUTED")
     expect(text).toContain("nobody holding tickets:approve")
-    expect(text).toContain("boxtal:shipments:read")
+    expect(text).toContain("shipping:shipments:read")
     expect(text).toContain("an admin adjusts scopes")
     expect(text).toContain("Starting a new conversation is NOT possible")
   })

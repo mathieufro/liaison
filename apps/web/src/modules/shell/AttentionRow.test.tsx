@@ -1192,7 +1192,7 @@ describe("AttentionRow", () => {
     const post = vi.fn().mockResolvedValue({})
     const item: AttentionItem = {
       id: "kernel:approval:a8",
-      app: "boxtal",
+      app: "shipping",
       entity: "approval_request",
       entityId: "a8",
       kind: "approval_pending",
@@ -1208,7 +1208,7 @@ describe("AttentionRow", () => {
         <AttentionRow item={item} />
       </ApiContext.Provider>
     ))
-    expect(queryByTestId("attention-row-boxtal-approval_request-a8-approve")).not.toBeNull()
+    expect(queryByTestId("attention-row-shipping-approval_request-a8-approve")).not.toBeNull()
   })
 
   // Reported 2026-08-06: "Open" on a ticket-reply approval opened the agent's

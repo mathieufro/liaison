@@ -14,5 +14,5 @@ preview never commits, one edit session, needs shopify:orders:write, not a read;
 staging the swap reads only (no edit session) -> bundled-apps/shopify/src/mutations/order-edit-swap.ts:577
 swap recorded in the app's own store, handed out once on the update that shows it landed -> bundled-apps/shopify/src/lib/variant-swaps.ts:95
 invoicing reads a recorded swap that moved units exactly as recorded as no billable change -> bundled-apps/invoicing/src/handlers/shopify-order-updated.ts:148
-Boxtal counts the units still on a line -> bundled-apps/boxtal/src/orders.ts:331
+Boxtal counts the units still on a line -> bundled-apps/shipping/src/orders.ts:331
 needs write_order_edits -> bundled-apps/shopify/app.manifest.json:348

@@ -107,8 +107,8 @@ describe("CEILING GUARD", () => {
   })
 
   it("CEILING GUARD: scopesMissingFromCeiling reads wildcards the way grants do", () => {
-    expect(scopesMissingFromCeiling(["boxtal:shipments:read"], ["boxtal:*"])).toEqual([])
-    expect(scopesMissingFromCeiling(["ads:campaigns:write"], ["boxtal:*"])).toEqual([
+    expect(scopesMissingFromCeiling(["shipping:shipments:read"], ["shipping:*"])).toEqual([])
+    expect(scopesMissingFromCeiling(["ads:campaigns:write"], ["shipping:*"])).toEqual([
       "ads:campaigns:write",
     ])
   })

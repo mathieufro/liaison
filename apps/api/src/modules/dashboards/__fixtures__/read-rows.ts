@@ -51,9 +51,9 @@ export const READ_ROWS_STAND_INS: ReadonlyArray<ReadRowsStandIn> = [
     },
     rows: 1,
   },
-  // boxtal/src/queues.test.ts
+  // shipping/src/queues.test.ts
   {
-    app: "boxtal",
+    app: "shipping",
     tool: "queue_counts",
     result: {
       to_prepare: 3,

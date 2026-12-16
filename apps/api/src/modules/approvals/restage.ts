@@ -2,7 +2,7 @@
 //
 // Restage-in-place for dedupe-keyed gated approvals.
 //
-// A gated tool with an `approvalDedupeKeyParam` (e.g. boxtal:create_shipment
+// A gated tool with an `approvalDedupeKeyParam` (e.g. shipping:create_shipment
 // keyed on `draft_id`) surfaces at most ONE pending approval per keyed action:
 // a second staging call re-surfaces the existing approval instead of stacking a
 // duplicate. Before this module, that re-surface returned the OLD approval id

@@ -13,7 +13,7 @@ import {
 
 afterEach(cleanup)
 
-const BOXTAL: CompatApp = { app: "boxtal", reason: "settings", serverVersion: "0.15.0" }
+const BOXTAL: CompatApp = { app: "shipping", reason: "settings", serverVersion: "0.15.0" }
 const SHOPIFY: CompatApp = { app: "shopify", reason: "settings", serverVersion: "2.0.0" }
 
 function setup(shell: AppShellKind | null, withCheck = true, stored: string | null = null) {
@@ -77,7 +77,7 @@ describe("the compatibility mode notice", () => {
     setApps([BOXTAL])
     fireEvent.click(screen.getByTestId("compat-mode-dismiss"))
     expect(screen.queryByTestId("compat-mode-notice")).toBeNull()
-    expect(store.get(COMPAT_DISMISSED_KEY)).toBe("boxtal@0.15.0:settings")
+    expect(store.get(COMPAT_DISMISSED_KEY)).toBe("shipping@0.15.0:settings")
     setApps([BOXTAL, SHOPIFY])
     expect(screen.getByTestId("compat-mode-notice")).toBeTruthy()
     setApps([{ ...BOXTAL, serverVersion: "0.16.0" }])
@@ -85,7 +85,7 @@ describe("the compatibility mode notice", () => {
   })
 
   it("a set dismissed before a restart stays hidden", () => {
-    const { setApps } = setup("desktop", true, "boxtal@0.15.0:settings")
+    const { setApps } = setup("desktop", true, "shipping@0.15.0:settings")
     setApps([BOXTAL])
     expect(screen.queryByTestId("compat-mode-notice")).toBeNull()
   })

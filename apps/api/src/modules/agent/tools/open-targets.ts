@@ -65,7 +65,7 @@ export interface OpenView {
 /** Tabs with a `:param` that is not a record, and why. */
 export const TABS_WHOSE_ID_IS_NOT_A_RECORD: ReadonlySet<string> = new Set([
   "agreements:list", // a list's filter
-  "boxtal:queue", // a work queue's name
+  "shipping:queue", // a work queue's name
   "invoicing:dashboard", // a dashboard's name
   "invoicing:documents", // a list's filter
   "monitoring:source", // a configured monitoring source, not a row of the app

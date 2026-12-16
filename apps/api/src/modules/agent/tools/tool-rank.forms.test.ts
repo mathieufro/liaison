@@ -199,3 +199,27 @@ describe("tool search: punctuation around a word", () => {
     expect(scoreOf("drafts&invoice", "billing__invoice_send")).toBeGreaterThan(0)
   })
 })
+
+describe("tool search: a word that names an app", () => {
+  // An app with many tools: its name answers for every one of them alike.
+  const PARCELS: Row[] = [
+    row("parcels", "create_shipment", "Buy a carrier label for an order.", ["parcels", "label"]),
+    row("parcels", "label_format", "Read the size labels print at."),
+    row("parcels", "reprint", "Print a label again."),
+    ...["pickup", "drop", "weigh", "pack", "insure", "customs", "relay", "sender", "carrier"]
+      .concat(["rates", "manifest", "invoice"])
+      .map((x) => row("parcels", `${x}_get`, "Read it.")),
+    ...["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"].map((x) =>
+      row(`other${x}`, `do_${x}`, "Something else."),
+    ),
+  ]
+  const apps = new Set(PARCELS.map((t) => t.appName))
+
+  it("does not make the word common: the tool that answers it on its own leads", () => {
+    const ranked = rankDeferredTools(PARCELS, "parcels label", { cap: 5, appNames: apps }).all
+    expect(ranked[0]?.tool.sdkName).toBe("parcels__create_shipment")
+    // Alone, the app's name still answers for each of its tools.
+    const alone = scoreDeferredTools(PARCELS, "parcels", { appNames: apps })
+    expect(alone.filter((s) => s.score > 0).length).toBe(15)
+  })
+})

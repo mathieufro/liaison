@@ -86,7 +86,7 @@ describe("demoSeedPlan", () => {
     expect(support.apps).not.toContain("shopify")
     expect(support.apps).not.toContain("projects")
     const commerce = demoSeedPlan(["commerce"], ON)
-    for (const app of ["shopify", "invoicing", "boxtal", "pennylane", "monitoring"]) {
+    for (const app of ["shopify", "invoicing", "shipping", "pennylane", "monitoring"]) {
       expect(commerce.apps).toContain(app)
     }
     expect(commerce.apps).not.toContain("tickets")
@@ -97,7 +97,7 @@ describe("demoSeedPlan", () => {
     expect([...plan.offApps].sort()).toEqual(
       DEMO_WORLD_APPS.products.filter((a) => !plan.apps.includes(a)).sort(),
     )
-    for (const app of ["shopify", "boxtal", "monitoring", "social", "pennylane"]) {
+    for (const app of ["shopify", "shipping", "monitoring", "social", "pennylane"]) {
       expect(plan.offApps).toContain(app)
     }
     // Sales quotes from invoicing (its routine's one request: record, quote, reply).
@@ -296,7 +296,8 @@ function productsPlans(plan: typeof demoSeedPlan): string {
 
 describe("demoSeedPlan per world", () => {
   it("the products plan is unchanged for every need set", () => {
-    const pinned = "6e985cba2097011a5a509818dbdca4b4ebe1b3a54068c0aadb547cc61884d523"
+    // Re-pinned when the shipping app took its id; the plan is otherwise byte for byte the same.
+    const pinned = "1cb84f2bc9f0b3cd5d0da3883885622e39b6fbf1cea53173ddb4c02ee589c6b8"
     expect(productsPlans(demoSeedPlan)).toBe(pinned)
     expect(productsPlans((needs, opts) => demoSeedPlan(needs, opts, "products"))).toBe(pinned)
   })
@@ -304,7 +305,7 @@ describe("demoSeedPlan per world", () => {
   it("a world installs only its own apps and turns Off every other demo app", () => {
     const saas = demoSeedPlan(undefined, ON, "saas")
     expect(saas.apps).toEqual(DEMO_WORLD_APPS.saas)
-    for (const app of ["shopify", "boxtal", "pennylane", "monitoring", "social", "api-connector"]) {
+    for (const app of ["shopify", "shipping", "pennylane", "monitoring", "social", "api-connector"]) {
       expect(saas.apps).not.toContain(app)
       expect(saas.offApps).toContain(app)
     }

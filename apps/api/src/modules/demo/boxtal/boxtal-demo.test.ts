@@ -7,12 +7,16 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test"
 import { readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
+import { eq } from "drizzle-orm"
 import { sql } from "~/db"
+import { withPrivilegedDb } from "~/db/privileged"
+import { connectedAccounts } from "~/db/schema/kernel"
 import { DemoModeTestAccess } from "~/modules/demo/demo-mode"
 import { invalidateDemoMarker, visitorMarker } from "~/modules/demo/demo-org"
+import { seedOrgRow, seedUserRow } from "~/seed/factories/org/rows"
 import { markDemoOrgForTest } from "~/tests/helpers/demo-org"
-import { parseCotationXml } from "../../../../../../bundled-apps/boxtal/src/lib/boxtal-v1-client"
-import { maybeDemoBoxtalResponse } from "./index"
+import { parseCotationXml } from "../../../../../../bundled-apps/shipping/src/lib/boxtal-v1-client"
+import { installDemoBoxtalConnection, maybeDemoBoxtalResponse } from "./index"
 
 const DEMO_ORG = crypto.randomUUID()
 const NORMAL_ORG = crypto.randomUUID()
@@ -129,5 +133,22 @@ describe("the demo's Boxtal connection", () => {
         hit,
       ).toBe(true)
     }
+  })
+})
+
+describe("the demo's Boxtal connection row", () => {
+  it("belongs to the shipping app, so the app finds its boxtal connection", async () => {
+    const orgId = crypto.randomUUID()
+    const slug = `boxtal-conn-${orgId.slice(0, 8)}`
+    await seedOrgRow({ id: orgId, name: "Boxtal Conn Org", slug })
+    const adminId = await seedUserRow({ orgId, email: `a@${slug}.test`, name: "A", passwordHash: "x" })
+    await installDemoBoxtalConnection({ orgId, createdByUserId: adminId })
+    const rows = await withPrivilegedDb(orgId, "boxtal-demo-test-read", (tx) =>
+      tx
+        .select({ app: connectedAccounts.appName, name: connectedAccounts.connectionName })
+        .from(connectedAccounts)
+        .where(eq(connectedAccounts.orgId, orgId)),
+    )
+    expect(rows).toEqual([{ app: "shipping", name: "boxtal" }])
   })
 })

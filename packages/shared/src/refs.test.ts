@@ -107,7 +107,7 @@ describe("humanizeRefTokens: tokens read as the step they come from", () => {
       `Tracking: FedEx ${buildRefToken(SHIP, "tracking_number")}`,
       (id) =>
         id === SHIP
-          ? { step: 1, toolName: "boxtal:create_shipment", handle: "request-12" }
+          ? { step: 1, toolName: "shipping:create_shipment", handle: "request-12" }
           : undefined,
     )
     expect(line).toBe(
@@ -122,7 +122,7 @@ describe("humanizeRefTokens: tokens read as the step they come from", () => {
       id === SHIP
         ? {
             step: 1,
-            toolName: "boxtal:create_shipment",
+            toolName: "shipping:create_shipment",
             handle: "request-12",
             result: { tracking_number: "7781 2345 6789" },
           }
@@ -149,7 +149,7 @@ describe("humanizeRefTokens: tokens read as the step they come from", () => {
 
   it("words an output no table names from its key", () => {
     expect(
-      describeRefOutput("tracking_number", { step: 3, toolName: "boxtal:create_shipment" }),
+      describeRefOutput("tracking_number", { step: 3, toolName: "shipping:create_shipment" }),
     ).toBe("shipment tracking number from step 3")
   })
 })

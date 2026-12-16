@@ -165,7 +165,7 @@ describe("skills-routines-tools — read-only set", () => {
             // Verbatim from the prod row this regression was found on.
             autoAttach: {
               keywords: ["shipment", "expedition", "expedie", "expedier", "envoi", "colis"],
-              apps: ["boxtal", "invoicing", "shopify"],
+              apps: ["shipping", "invoicing", "shopify"],
             },
             createdByUserId: userId,
             createdByActorType: "user",
@@ -202,14 +202,14 @@ describe("skills-routines-tools — read-only set", () => {
     // for every app-source skill, so its declared keywords never reached
     // rankSkills and a query made only of those keywords returned nothing.
     it("ranks an app-source skill first for a query made only of its declared keywords", async () => {
-      skillRegistry.set([orgId, "boxtal", "rush-parcel"], {
+      skillRegistry.set([orgId, "shipping", "rush-parcel"], {
         name: "rush-parcel",
         description: "Boxtal automation for outbound parcel labels",
         body: "x",
         requiredScopes: [],
         autoAttach: {
           keywords: ["asap dispatch", "hurry the courier"],
-          apps: ["boxtal"],
+          apps: ["shipping"],
         },
       })
       const r = await handleSkillSearch(
@@ -785,10 +785,10 @@ describe("skills-routines-tools — read-only set", () => {
           cron: "0 7 * * 1-5",
           timezone: "Europe/Paris",
           prompt: "pull today's unfulfilled orders + boxtal queue",
-          scopes: ["boxtal:shipments:read", "shopify:orders:read"],
+          scopes: ["shipping:shipments:read", "shopify:orders:read"],
           status: "paused_scope_mismatch",
           lastRunStatus: "skipped_scope_mismatch",
-          lastRunError: "routine owner is missing required scope: boxtal:shipments:read",
+          lastRunError: "routine owner is missing required scope: shipping:shipments:read",
           createdByUserId: userId,
           createdByActorType: "user",
         })
@@ -798,9 +798,9 @@ describe("skills-routines-tools — read-only set", () => {
       expect(ship).toBeDefined()
       expect(ship?.status).toBe("paused_scope_mismatch")
       // The scope ceiling is the load-bearing diagnostic: it names the scope the owner lost.
-      expect(ship?.scopes).toEqual(["boxtal:shipments:read", "shopify:orders:read"])
+      expect(ship?.scopes).toEqual(["shipping:shipments:read", "shopify:orders:read"])
       expect(ship?.lastRunStatus).toBe("skipped_scope_mismatch")
-      expect(ship?.lastRunError).toContain("boxtal:shipments:read")
+      expect(ship?.lastRunError).toContain("shipping:shipments:read")
     })
 
     it("names the apps' routine templates not switched on yet, so a request for one finds it", async () => {
@@ -1048,7 +1048,7 @@ describe("skills-routines-tools — read-only set", () => {
       expect(/END of a draft|converted\/closed|lifecycle/i.test(desc)).toBe(true)
     })
 
-    it("create_routine description steers an ops/handoff digest's prepare-queue to boxtal__to_prepare_list (NOT a Fulfillment project board) + scheduled follow-ups to the followup='scheduled' filter (end-of-day-handoff-digest root fix, BL-275)", async () => {
+    it("create_routine description steers an ops/handoff digest's prepare-queue to shipping__to_prepare_list (NOT a Fulfillment project board) + scheduled follow-ups to the followup='scheduled' filter (end-of-day-handoff-digest root fix, BL-275)", async () => {
       await registerSkillRoutineTools(orgId)
       const desc = await toolGuidance(orgId, "create_routine")
       // ROOT-CAUSE REGRESSION (end-of-day-handoff-digest): the agent's authored routine substituted a
@@ -1057,15 +1057,15 @@ describe("skills-routines-tools — read-only set", () => {
       // handoff's prepare-queue + tomorrow-follow-up dimensions came back empty/wrong. The description
       // must steer both reads explicitly.
       expect(desc).toContain("SHIPMENTS-IN-THE-PREPARE-QUEUE IS BOXTAL, NOT A PROJECT BOARD")
-      expect(desc).toContain("boxtal__to_prepare_list")
+      expect(desc).toContain("shipping__to_prepare_list")
       // It must warn against the Fulfillment-project-board substitution by name.
       expect(/Fulfillment PROJECT board|Fulfillment-project/i.test(desc)).toBe(true)
       // SECOND prepare-queue substitution trap (the re-gate FAIL at l702): the agent authored the
-      // prepare-queue section off `boxtal__queue_counts` (a bare {to_prepare} BADGE count) instead of
+      // prepare-queue section off `shipping__queue_counts` (a bare {to_prepare} BADGE count) instead of
       // `to_prepare_list`, so the handoff reported "N orders in the prepare queue" with NO named items —
       // a degenerate prepare-queue dimension the runtime judge fails. The description must steer AWAY from
       // the queue_counts/bare-tally substitution toward NAMING the prepare-queue rows.
-      expect(desc).toContain("DO NOT SUBSTITUTE `boxtal__queue_counts`")
+      expect(desc).toContain("DO NOT SUBSTITUTE `shipping__queue_counts`")
       expect(/NAME the shipments awaiting prep|LIST its rows/i.test(desc)).toBe(true)
       // THIRD prepare-queue/handoff trap (the re-gate run-3 FAIL): the agent baked a 'Post a summary to
       // thread <id>' step into the authored routine PROMPT with a thread id resolved at chat time; at tick
@@ -1108,8 +1108,8 @@ describe("skills-routines-tools — read-only set", () => {
       // ROOT-CAUSE REGRESSION (synth-summit-surge-ops-digest-routine, BL-275 re-gate): the scenario's
       // user intent phrases its shipments domain as "shipments stuck/exception in Boxtal". The flash-lite
       // agent read that literally and authored a routine whose shipments step called ONLY
-      // boxtal__exceptions_list / boxtal__queue_counts(exceptions) — which is genuinely 0 on a clean board —
-      // and never read the PREPARE WORKLIST (boxtal__to_prepare_list) that carries the seeded backlog. So
+      // shipping__exceptions_list / shipping__queue_counts(exceptions) — which is genuinely 0 on a clean board —
+      // and never read the PREPARE WORKLIST (shipping__to_prepare_list) that carries the seeded backlog. So
       // the shipments section reported "0 exceptions / nothing stuck", leaving the whole shipments domain
       // EMPTY against a seeded prepare queue — the runtime three-domain rubric FAILs (2 of 3 gate runs).
       // The description must steer that even a 'stuck/exception'-phrased Boxtal digest domain ALSO reads
@@ -1119,7 +1119,7 @@ describe("skills-routines-tools — read-only set", () => {
       // It must name BOTH halves of the Boxtal shipping domain (prepare worklist AND exceptions) and that
       // the prompt MUST also call to_prepare_list even for the 'stuck/exception' phrasing.
       expect(/spans BOTH the PREPARE WORKLIST .*AND carrier EXCEPTIONS/s.test(desc)).toBe(true)
-      expect(/MUST ALSO call `boxtal__to_prepare_list`/.test(desc)).toBe(true)
+      expect(/MUST ALSO call `shipping__to_prepare_list`/.test(desc)).toBe(true)
       // It must call out the FALSE 'nothing to ship' a zero-exceptions board produces against a seeded
       // prepare queue (the exact failure the runtime judge caught).
       expect(/never let a zero-exceptions board stand in for the shipments domain/.test(desc)).toBe(
@@ -1395,7 +1395,7 @@ describe("skills-routines-tools — read-only set", () => {
       // CASE B: invoice-paid → prepare shipment → recurring polling cron chaining to gated create_shipment
       expect(desc).toContain("CASE B")
       expect(desc).toContain("to_prepare_list")
-      expect(desc).toContain("boxtal__create_shipment")
+      expect(desc).toContain("shipping__create_shipment")
       expect(desc).toContain("Do NOT mis-route CASE B to the order-paid auto-flow")
       // never blanket-decline every paid ask
       expect(desc).toContain("NEVER blanket-decline every '*paid*' ask as 'no routine'")
@@ -1405,7 +1405,7 @@ describe("skills-routines-tools — read-only set", () => {
       await registerSkillRoutineTools(orgId)
       const desc = await toolGuidance(orgId, "create_routine")
       // Regression for auto-fulfill-eu-orders-routine-gate: after the persona scope fix (nadia now holds
-      // boxtal:shipments:write), flash-lite authored a correctly-gated create_routine that chained to the
+      // shipping:shipments:write), flash-lite authored a correctly-gated create_routine that chained to the
       // gated create_shipment — but its routine PROMPT was a thin single-threaded 'find orders, for each
       // create a draft' with NO cursor pagination to exhaustion + NO spawn_agent fan-out, so a tick would
       // hit the step budget and stop at an arbitrary handful (the rubric's coverage FAIL). The chain clause
@@ -1413,7 +1413,7 @@ describe("skills-routines-tools — read-only set", () => {
       // when the prepare applies to a WHOLE QUEUE, require the literal paginate-to-exhaustion + spawn_agent
       // fan-out coverage loop be embedded in the routine prompt the unattended tick executes.
       expect(desc).toContain(
-        "the routine's prompt MUST CHAIN THROUGH to the GATED final action (e.g. boxtal__create_shipment)",
+        "the routine's prompt MUST CHAIN THROUGH to the GATED final action (e.g. shipping__create_shipment)",
       )
       expect(desc).toContain("do NOT stop at the ungated prep step (e.g. shipment_draft_create)")
       expect(desc).toContain(
@@ -1438,7 +1438,7 @@ describe("skills-routines-tools — read-only set", () => {
       // onboard-routine-for-marco-batch-ship (BL-250): the user phrases the prepare-routine with verification
       // words — "list paid+unfulfilled orders, CHECK each has an invoice + a draft READY, FLAG missing
       // customs so Marco just approves the labels". flash-lite repeatedly anchored on "check"/"flag" and
-      // authored a read-only AUDIT routine (boxtal:shipments:read, file a project task for the gaps) that
+      // authored a read-only AUDIT routine (shipping:shipments:read, file a project task for the gaps) that
       // produces nothing to approve. The tool description (the surface the model reads when it picks
       // create_routine) must disambiguate: a 'check/flag ... so I approve the labels' ask is a PREPARE ask —
       // create the missing draft + set customs + WRITE-scope ceiling — never a read-only audit.
@@ -1446,7 +1446,7 @@ describe("skills-routines-tools — read-only set", () => {
       expect(desc).toContain("'check'/'ensure'/'flag'/'ready' do NOT mean")
       expect(desc).toContain("a PENDING LABEL APPROVAL per order, not a checkmark in a report")
       expect(desc).toContain(
-        "scope ceiling MUST include the WRITE scope boxtal:shipments:write (a read-only boxtal:shipments:read ceiling can only audit",
+        "scope ceiling MUST include the WRITE scope shipping:shipments:write (a read-only shipping:shipments:read ceiling can only audit",
       )
     })
 
@@ -1878,7 +1878,7 @@ describe("skills-routines-tools — authoring handlers (gated)", () => {
         cron: "0 18 * * 1-5",
         timezone: "Europe/Paris",
         prompt:
-          "On each run: call shopify__orders_search for financial_status:paid fulfillment_status:unfulfilled EU, read totalCount, and page the cursor (nextCursor) to exhaustion so you load the whole ready set. For each order in a direct serial loop, resolve the issued invoice by the customer name, boxtal__shipment_draft_create from it, set package + customs, then boxtal__create_shipment (gated). Report prepared N of totalCount; the rest continue next tick.",
+          "On each run: call shopify__orders_search for financial_status:paid fulfillment_status:unfulfilled EU, read totalCount, and page the cursor (nextCursor) to exhaustion so you load the whole ready set. For each order in a direct serial loop, resolve the issued invoice by the customer name, shipping__shipment_draft_create from it, set package + customs, then shipping__create_shipment (gated). Report prepared N of totalCount; the rest continue next tick.",
       } as never,
       ctx,
     )

@@ -1,0 +1,228 @@
+quotes, shipments and prepaid returns, tracking, customs documents -> bundled-apps/shipping/README.md:3
+two API generations, key pair each -> bundled-apps/shipping/README.md:80
+free account at boxtal.com, test for sandbox -> bundled-apps/shipping/app.manifest.json:558
+generate v3 then v1 keys in API / developer area -> bundled-apps/shipping/app.manifest.json:559
+Boxtal account settings section, connections block, shipping:admin:connection -> bundled-apps/shipping/app.manifest.json:236
+Connect button on a connections block -> apps/web/src/modules/settings/app-page/ConnectionsBlock.tsx:416
+v1 API key field -> bundled-apps/shipping/app.manifest.json:530
+v1 API secret field -> bundled-apps/shipping/app.manifest.json:535
+v3 API key / secret fields -> bundled-apps/shipping/app.manifest.json:540
+Environment (sandbox|production) field -> bundled-apps/shipping/app.manifest.json:550
+shared account org-owned, else not_connected for others -> bundled-apps/shipping/README.md:95
+tracking/document webhooks with boxtalWebhookSecret -> bundled-apps/shipping/README.md:99
+webhooks_repair re-registers webhooks -> bundled-apps/shipping/app.manifest.json:1310
+Ship-from address section and fields, shipping:catalog:write -> bundled-apps/shipping/app.manifest.json:253
+Pickup points section, Exclude relay and pickup point services -> bundled-apps/shipping/app.manifest.json:377
+Labels section, Label format -> bundled-apps/shipping/app.manifest.json:401
+label format applies to shipments created after the change -> bundled-apps/shipping/app.manifest.json:2491
+one row per open unfulfilled Shopify order; leaves when fulfilled or excluded -> bundled-apps/shipping/README.md:30
+Shipping worklist sidebar row, badge to prepare plus ready, warn while to prepare -> bundled-apps/shipping/src/ui/sidebar.tsx:419
+worklist filters All / To prepare / Ready to ship / To pack / Packed with counts -> bundled-apps/shipping/src/ui/worklist-logic.ts:78
+Boxtal icon opens the Shipping worklist -> bundled-apps/shipping/app.manifest.json:485
+shipped history under All shipments in the sidebar -> bundled-apps/shipping/src/ui/sidebar.tsx:442
+one table, title Shipping worklist, State column -> bundled-apps/shipping/src/ui/PrepGrid.tsx:2059 ; bundled-apps/shipping/src/ui/PrepGrid.tsx:1050
+State wording (To prepare, Label bought, Packed, ...) -> bundled-apps/shipping/src/ui/worklist-logic.ts:25 ; bundled-apps/shipping/src/ui/ReadyRows.tsx:549
+filters, search and sorts apply to the one table; tag filter hides bought labels -> bundled-apps/shipping/src/ui/worklist-logic.ts:126
+Select all over the bought labels on screen -> bundled-apps/shipping/src/ui/ReadyRows.tsx:467
+background refresh on focus and once a minute -> bundled-apps/shipping/src/ui/ReadyRows.tsx:220
+refresh after a reconnection or a stale tab coming back -> apps/web/src/primitives/createStaleResource.ts:52
+rows update in place on refresh (unchanged rows keep their objects) -> bundled-apps/shipping/src/ui/prep-row-logic.ts:630
+no refreshing banner once read live this mount -> bundled-apps/shipping/src/ui/PrepGrid.tsx:1575
+Paid: what the customer paid for shipping, blue, under the offer, stays across offers -> bundled-apps/shipping/src/ui/PrepGrid.tsx:667
+paid shipping from the order's shipping line, order currency, null when no line -> bundled-apps/shipping/src/orders.ts:325
+Pull orders button -> bundled-apps/shipping/src/ui/PrepGrid.tsx:1957
+Refresh stale re-quotes stale rows -> bundled-apps/shipping/src/ui/PrepGrid.tsx:1937
+status options To prepare / Validated / On hold -> bundled-apps/shipping/src/ui/prep-row-logic.ts:483
+on_hold meaning (stock, customer, repair) -> bundled-apps/shipping/README.md:42
+category labels Sale / Repair / Sample -> bundled-apps/shipping/src/ui/prep-row-logic.ts:503
+category decides shipping document; repair/sample proforma via invoicing, may be pending, locked -> bundled-apps/shipping/README.md:48
+offer picker -> bundled-apps/shipping/src/ui/PrepGrid.tsx:633
+Ship button -> bundled-apps/shipping/src/ui/PrepGrid.tsx:1164
+Pending approval, no label bought until approved -> bundled-apps/shipping/src/ui/PrepGrid.tsx:1149
+Decline / Approve and buy -> bundled-apps/shipping/src/ui/PrepGrid.tsx:1204
+exclude x button -> bundled-apps/shipping/src/ui/PrepGrid.tsx:2518
+Show excluded toggle -> bundled-apps/shipping/src/ui/PrepGrid.tsx:2057
+Restore button -> bundled-apps/shipping/src/ui/PrepGrid.tsx:2535
+Add shipment for order-less parcels -> bundled-apps/shipping/src/ui/PrepGrid.tsx:1946
+Ready to ship rows after the orders to prepare, oldest request first -> bundled-apps/shipping/src/ui/PrepGrid.tsx:2770 ; bundled-apps/shipping/src/ui/PrepGrid.tsx:1607
+Print pack two separate jobs -> bundled-apps/shipping/src/ui/ReadyRows.tsx:693
+Label / Invoice buttons -> bundled-apps/shipping/src/ui/ReadyRows.tsx:700
+Print N packs batch, labels in one, invoices in one -> bundled-apps/shipping/src/ui/ReadyRows.tsx:475
+packed tick fulfils Shopify order -> bundled-apps/shipping/app.manifest.json:2998
+Attach to a ticket reply -> bundled-apps/shipping/src/ui/ReadyRows.tsx:718
+In transit / Delivered / All shipments rows -> bundled-apps/shipping/src/ui/sidebar.tsx:422
+Returns view, inbound returns -> bundled-apps/shipping/src/ui/Returns.tsx:67
+Download return label / Document column with the linked document number -> bundled-apps/shipping/src/ui/Returns.tsx:176
+return label via create_shipment is_return true -> bundled-apps/shipping/README.md:15
+Packages & products row -> bundled-apps/shipping/src/ui/sidebar.tsx:455
+Catalog sections Product shipping profiles / Packs (compound) / Local products -> bundled-apps/shipping/src/ui/Catalog.tsx:85
+refusal reasons no_profile / missing_weight / HS / customs value -> bundled-apps/shipping/README.md:109
+scopes list incl shipping:internal -> bundled-apps/shipping/app.manifest.json:200
+shipping:approve approver scope -> docs/reference/scopes.md:98
+packages_list -> bundled-apps/shipping/app.manifest.json:1097
+product_profile_upsert -> bundled-apps/shipping/app.manifest.json:1304
+pack_upsert -> bundled-apps/shipping/app.manifest.json:1152
+pack_delete -> bundled-apps/shipping/app.manifest.json:1222
+local_product_upsert -> bundled-apps/shipping/app.manifest.json:1240
+settings_sender_address_get -> bundled-apps/shipping/app.manifest.json:1261
+settings_sender_address_set gated -> bundled-apps/shipping/app.manifest.json:1274
+webhooks_repair -> bundled-apps/shipping/app.manifest.json:1310
+quote -> bundled-apps/shipping/app.manifest.json:1320
+quote_batch -> bundled-apps/shipping/app.manifest.json:1447
+shipment_draft_create -> bundled-apps/shipping/app.manifest.json:1477
+shipment_draft_set_package -> bundled-apps/shipping/app.manifest.json:1515
+shipment_draft_get -> bundled-apps/shipping/app.manifest.json:1598
+shipment_draft_set_customs -> bundled-apps/shipping/app.manifest.json:1616
+create_shipment gated -> bundled-apps/shipping/app.manifest.json:1676
+track -> bundled-apps/shipping/app.manifest.json:1817
+get_shipment -> bundled-apps/shipping/app.manifest.json:1837
+get_documents -> bundled-apps/shipping/app.manifest.json:1857
+list_content_categories -> bundled-apps/shipping/app.manifest.json:1877
+search -> bundled-apps/shipping/app.manifest.json:1887
+queue_counts -> bundled-apps/shipping/app.manifest.json:1907
+to_prepare_list -> bundled-apps/shipping/app.manifest.json:1918
+prep_list -> bundled-apps/shipping/app.manifest.json:1929
+prep_sync -> bundled-apps/shipping/app.manifest.json:1981
+prep_set_category -> bundled-apps/shipping/app.manifest.json:2010
+prep_select_offer -> bundled-apps/shipping/app.manifest.json:2041
+prep_exclude -> bundled-apps/shipping/app.manifest.json:2063
+prep_restore -> bundled-apps/shipping/app.manifest.json:2082
+ready_list -> bundled-apps/shipping/app.manifest.json:2101
+attention_rules_list -> bundled-apps/shipping/app.manifest.json:2112
+attention_rule_upsert -> bundled-apps/shipping/app.manifest.json:2122
+attention_rule_delete -> bundled-apps/shipping/app.manifest.json:2210
+print_pack_batch -> bundled-apps/shipping/app.manifest.json:2227
+print_pack -> bundled-apps/shipping/app.manifest.json:2247
+returns_list -> bundled-apps/shipping/app.manifest.json:2265
+exceptions_list -> bundled-apps/shipping/app.manifest.json:2275
+stuck_list -> bundled-apps/shipping/app.manifest.json:2285
+claim_open gated -> bundled-apps/shipping/app.manifest.json:2307
+cancel_shipment gated -> bundled-apps/shipping/app.manifest.json:2356
+import_shipments -> bundled-apps/shipping/app.manifest.json:2376
+import_label_document -> bundled-apps/shipping/app.manifest.json:2399
+settings_carrier_allowlist_get -> bundled-apps/shipping/app.manifest.json:2420
+settings_carrier_allowlist_set -> bundled-apps/shipping/app.manifest.json:2430
+settings_label_format_get -> bundled-apps/shipping/app.manifest.json:2479
+settings_label_format_set -> bundled-apps/shipping/app.manifest.json:2490
+settings_sender_form_get -> bundled-apps/shipping/app.manifest.json:2512
+settings_form_get -> bundled-apps/shipping/app.manifest.json:2520
+settings_form_set -> bundled-apps/shipping/app.manifest.json:2534
+settings_product_codes_get -> bundled-apps/shipping/app.manifest.json:3342
+settings_product_codes_set -> bundled-apps/shipping/app.manifest.json:3353
+Product code rules are the organisation's, shared; set needs kernel:products:write; an agent's change is approved -> bundled-apps/shipping/src/product-code-rules.ts:281 ; apps/api/src/modules/agent/tools/kernel-tools.ts:2546
+Old rules moved within a minute, merged entry by entry, merge visible before; set aside after a refusal or 30 tries, migration_problem -> bundled-apps/shipping/src/product-code-rules.ts:227 ; bundled-apps/shipping/src/product-code-rules.ts:269 ; bundled-apps/shipping/src/product-code-rules.ts:41 ; bundled-apps/shipping/app.manifest.json:874
+settings_packaging_policy_get -> bundled-apps/shipping/app.manifest.json:2638
+settings_packaging_policy_set -> bundled-apps/shipping/app.manifest.json:2649
+prep_unlinked_list -> bundled-apps/shipping/app.manifest.json:2768
+prep_set_note -> bundled-apps/shipping/app.manifest.json:2785
+prep_set_status -> bundled-apps/shipping/app.manifest.json:2817
+prep_add_shipment -> bundled-apps/shipping/app.manifest.json:2849
+prep_order_prefill -> bundled-apps/shipping/app.manifest.json:2958
+prep_document_pdf -> bundled-apps/shipping/app.manifest.json:2977
+ready_set_packed -> bundled-apps/shipping/app.manifest.json:2997
+street field "Street" -> bundled-apps/shipping/app.manifest.json:311
+postalCode field -> bundled-apps/shipping/app.manifest.json:327
+countryIsoCode field "Country (ISO code, e.g. FR)" -> bundled-apps/shipping/app.manifest.json:359
+exclude_pickup_point_services toggle and help text -> bundled-apps/shipping/app.manifest.json:385
+exclude_pickup_point_services default true -> bundled-apps/shipping/app.manifest.json:2421
+Import kinds local products, packs, shipping profiles -> bundled-apps/shipping/app.manifest.json:569
+Import needs shipping:catalog:write -> bundled-apps/shipping/app.manifest.json:584
+Local product SKU dedup -> bundled-apps/shipping/app.manifest.json:582
+Pack components by SKU or Shopify product id, local products first -> bundled-apps/shipping/src/import-kind.ts:7
+Pack with unresolved components writes nothing -> bundled-apps/shipping/src/import-kind.ts:16
+Shipping profile dedup per product -> bundled-apps/shipping/src/import-kind.ts:10
+Import never changes an existing row -> bundled-apps/shipping/src/import-kind.ts:14
+prep_sync copies the ship-to onto the contact, never overwriting a filled field -> bundled-apps/shipping/src/prep-meta.ts:221-226
+The app's own write runs without approval (declared cross-app call) -> bundled-apps/shipping/app.manifest.json:3123
+Country column, sort and All countries filter in To prepare -> bundled-apps/shipping/src/ui/PrepGrid.tsx:367 ; bundled-apps/shipping/src/ui/country.ts:9
+Country filter and sort cover the bought labels -> bundled-apps/shipping/src/ui/PrepGrid.tsx:1605 ; bundled-apps/shipping/src/ui/worklist-logic.ts:128 ; bundled-apps/shipping/src/ui/country.ts:51
+Boxtal's number at purchase first -> bundled-apps/shipping/src/shipment.ts:2575 ; bundled-apps/shipping/src/lib/boxtal-v3-client.ts:594
+Label read: FedEx text, UPS/DHL Express text then image analysis, check digit and postcode -> bundled-apps/shipping/src/label-tracking.ts:353 ; bundled-apps/shipping/src/label-tracking.ts:606
+A label-read number never auto-fulfils -> bundled-apps/shipping/src/webhooks.ts:218
+Tracking to confirm -> bundled-apps/shipping/src/ui/ReadyRows.tsx:626 ; bundled-apps/shipping/src/queues.ts:412
+Missing label after 15 minutes: one attention item, cleared on arrival -> bundled-apps/shipping/src/label-missing.ts:22 ; bundled-apps/shipping/app.manifest.json:683
+Shared profiles: profile own id + variant link, one profile per variant -> bundled-apps/shipping/src/profiles.ts:1
+Catalog Variants column, Unused + Delete -> bundled-apps/shipping/src/ui/Catalog.tsx:285
+Variants without a shipping profile, Link to existing profile -> bundled-apps/shipping/src/ui/Catalog.tsx:339
+Linking does not re-resolve prepared rows -> bundled-apps/shipping/src/ui/Catalog.tsx:359
+product_profile_link / unlink / merge / delete tools -> bundled-apps/shipping/app.manifest.json:1362
+merge preview, refused on differing fields without fields_from -> bundled-apps/shipping/src/profiles.ts:564
+delete refused while linked -> bundled-apps/shipping/src/profiles.ts:515
+upsert changes only the fields sent; refused on a shared profile without apply_to_shared, naming the variants -> bundled-apps/shipping/src/profiles.ts:392
+moving a profiled variant is previewed (differences, enters the new profile's packs), applied on confirm -> bundled-apps/shipping/src/profiles.ts:461 ; bundled-apps/shipping/src/ui/Catalog.tsx:158
+old per-variant profiles migrated one profile each, no automatic merge -> bundled-apps/shipping/src/profiles.ts:13
+import creates profile + link -> bundled-apps/shipping/src/import-kind.ts:139
+short code copied onto linked variants' SKUs in the product attributes -> bundled-apps/shipping/src/product-attributes.ts:336
+profile write updates SKUs at once when its code changed -> bundled-apps/shipping/src/handlers.ts:130
+not synced yet marker, retried nightly with overwrite -> bundled-apps/shipping/src/product-attributes.ts:399
+conflicting profiles: nothing written, reported -> bundled-apps/shipping/src/product-attributes.ts:385
+catalog row shows not synced yet / conflict -> bundled-apps/shipping/src/ui/Catalog.tsx:327
+nightly fill-only sync job -> bundled-apps/shipping/app.manifest.json:735
+draft reads the attribute first, profile code as fallback -> bundled-apps/shipping/src/product-attributes.ts:285
+one source for the address, precedence prep recipient > order ship-to > verified (no order address) > contact copy > customer default > invoice -> bundled-apps/shipping/src/address-check.ts:314
+verified delivery addresses read from the contact address book -> bundled-apps/shipping/src/shipment.ts:1441
+phone, email, state fill only from the same address -> bundled-apps/shipping/src/address-check.ts:400
+same address: country, postal code, street folded; house numbers equal -> bundled-apps/shipping/src/address-check.ts:182
+draft notes match or differs when both exist -> bundled-apps/shipping/src/address-check.ts:330
+Address differs chip on the row when order and verified address differ -> bundled-apps/shipping/src/ui/PrepGrid.tsx:2403
+fold with both addresses, Use order address / Use verified address -> bundled-apps/shipping/src/ui/AddressDiffers.tsx:58
+row cannot ship until a pick -> bundled-apps/shipping/src/ui/prep-row-logic.ts:299
+staging and the label buy refuse while differs without a pick -> bundled-apps/shipping/src/shipment.ts:2997
+pick voided when either address changes (hash of both) -> bundled-apps/shipping/src/address-check.ts:263
+prep_set_address_choice gated, noAutoApprove -> bundled-apps/shipping/app.manifest.json:2415
+prep_set_address_choice card shows the staged addresses, a later change voids the approval -> bundled-apps/shipping/src/address-choice.ts:60
+prep_set_address_choice refuses at staging when there is nothing to pick -> bundled-apps/shipping/src/address-choice.ts:103
+card line: which address and whether verified; none for a customer with no verified address -> bundled-apps/shipping/src/summarizers.ts:136
+Print documents control on each Ready to ship row -> bundled-apps/shipping/src/ui/ReadyRows.tsx:765
+Print documents / Needed labels -> packages/app-ui/src/print-documents.tsx:37-38
+shipment print declaration (recordTool print_record_get) -> bundled-apps/shipping/app.manifest.json:237
+print_record_get tool, read only -> bundled-apps/shipping/app.manifest.json:2499
+invoice, customer, address, carrier, lines snapshotted at label buy -> bundled-apps/shipping/src/shipment.ts:2732
+print record: live tracking number, null until issued; blanks for a pre-snapshot row -> bundled-apps/shipping/src/print-record.ts:302
+FedEx tracking number labelled AWB -> bundled-apps/shipping/src/print-record.ts:36
+document rule matches fold into the Paperwork mark, one call per list -> bundled-apps/shipping/src/queues.ts:395
+template needs merged into the attention mark -> bundled-apps/shipping/src/attention.ts:220
+parcel lines: linked lines always; unlinked charge/shipping/software/no-quantity lines pack nothing -> bundled-apps/shipping/src/shippable-lines.ts:50
+shipping-charge descriptions (Shipping, Frais de port, Versandkosten) -> bundled-apps/shipping/src/shippable-lines.ts:27
+worklist flags exactly what staging refuses (Unresolved pack) -> bundled-apps/shipping/src/draft-cache.ts:193
+only parcel lines reach the resolver -> bundled-apps/shipping/src/shipment.ts:876
+export customs declaration lists the same parcel lines -> bundled-apps/shipping/src/shipment.ts:892
+a refused or empty quote: reason stored on the row, shown as "Quote failed: ..." -> bundled-apps/shipping/src/prep.ts:505
+prep_sync result lists failed rows (count, first three) -> bundled-apps/shipping/src/prep.ts:945
+the tick and carrier scan send the tracking number with its carrier -> bundled-apps/shipping/src/fulfillment.ts:56
+print pack renders an issued invoice's missing PDF on demand -> bundled-apps/shipping/src/print-pack.ts:150
+print pack refuses a draft invoice: issue it first -> bundled-apps/shipping/src/print-pack.ts:143
+failed render names the retry action -> bundled-apps/shipping/src/print-pack.ts:172
+an order_key naming nothing, or two keys naming different rows, is refused -> bundled-apps/shipping/src/order-state.ts:434
+Unticking a fulfilled row asks first (Untick this order?); Boxtal tab Label opens the label PDF -> bundled-apps/shipping/src/ui/ReadyRows.tsx:438 ; bundled-apps/shipping/src/ui/BoxtalShipmentTab.tsx:147
+Liaison records the label purchase in a save of its own before it calls Boxtal -> bundled-apps/shipping/src/link-store.ts:131 ; bundled-apps/shipping/src/shipment.ts:2625
+FedEx AWB: the grouped number next to TRK#, bare digit runs (phone) not taken -> bundled-apps/shipping/src/label-tracking.ts:326
+Pack with this number: typed tracking number, carrier format, never replaces one -> bundled-apps/shipping/src/ui/ReadyRows.tsx:819 ; bundled-apps/shipping/src/packed.ts:137
+a multi-parcel shipment prints one label per parcel, all in its label PDF -> bundled-apps/shipping/src/shipment.ts:2966 ; bundled-apps/shipping/src/print-pack.ts:107
+no postal code needed where the country has none; parsed one not sent -> bundled-apps/shipping/src/address.ts:150 ; bundled-apps/shipping/src/shipment.ts:1906
+names and addresses in Boxtal's character set, transliterated -> bundled-apps/shipping/src/address.ts:192
+refusals carry Boxtal's own message -> bundled-apps/shipping/src/lib/boxtal-v3-client.ts:48 ; bundled-apps/shipping/src/shipment.ts:2727
+shipping:order papers generated at To prepare, after the buy, in the pack -> bundled-apps/shipping/src/customs-documents.ts:466
+order_print_record_get tool -> bundled-apps/shipping/app.manifest.json:2602
+Boxtal shipment declares pick -> bundled-apps/shipping/app.manifest.json:225
+Keys added host-side (fetch auth basic/exchange) -> bundled-apps/shipping/src/lib/get-client.ts
+to_ship_by_product: one row per short code, units, orders, total_units, as_of -> bundled-apps/shipping/src/to-ship-by-product.ts:25 ; bundled-apps/shipping/src/to-ship-by-product.ts:34
+reads the same worklist as prep_list's unscoped read (excluded rows hidden), never calls Boxtal -> bundled-apps/shipping/src/to-ship-by-product.ts:87 ; bundled-apps/shipping/src/prep.ts:615
+codes through the org's product-code mapping, wholesale variant folds into retail code -> bundled-apps/shipping/src/to-ship-by-product.ts:62 ; bundled-apps/shipping/src/product-codes.ts:88
+partially shipped order counts only remaining lines -> bundled-apps/shipping/src/draft-cache.ts:349 ; bundled-apps/shipping/src/to-ship-by-product.ts:61
+rows in the org's code rank order -> bundled-apps/shipping/src/to-ship-by-product.ts:73
+to_ship_by_product read only, shipping:shipments:read -> bundled-apps/shipping/app.manifest.json:2423
+lookup column source / rowsPath / match field / value -> apps/api/src/modules/dashboards/tables/columns.ts:85
+To prepare lists only orders with physical goods; digital-only orders are not listed -> bundled-apps/shipping/src/orders.ts:281
+digital-only test (order requiresShipping false, or every line digital) -> bundled-apps/shipping/src/order-shippability.ts:117
+partly refunded order with unshipped goods still listed -> bundled-apps/shipping/src/order-shippability.ts:146
+nothing open to fulfil: packed without a Shopify fulfillment, notice -> bundled-apps/shipping/src/packed.ts:184
+tracking number kept on the parcel -> bundled-apps/shipping/src/fulfillment.ts:351
+Download return label opens the label -> bundled-apps/shipping/src/ui/Returns.tsx:71
+propose a corrected address after a refused quote, gated, never auto-approved -> bundled-apps/shipping/app.manifest.json:2624
+approval card: refusal, each changed field before and after, the address after -> bundled-apps/shipping/src/summarizers.ts:542
+written to the row only, then quoted again -> bundled-apps/shipping/src/address-fix.ts:353
+street, city, postal code and state only, never the country -> bundled-apps/shipping/src/address-check.ts:98
+correction holds while the corrected fields read the same -> bundled-apps/shipping/src/address-check.ts:329
+row address changed before approval: nothing stored -> bundled-apps/shipping/src/address-fix.ts:309
+partial shipment card declares only the batch's lines -> bundled-apps/shipping/src/summarizers.ts:424

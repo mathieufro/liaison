@@ -119,14 +119,14 @@ describe("fixture connections off the demo instance", () => {
   })
 
   it("answers the world's Boxtal fixture in-process, token exchange and the call after it", async () => {
-    const token = await appFetch(worldOrgId, "boxtal", BOXTAL_TOKEN, {
+    const token = await appFetch(worldOrgId, "shipping", BOXTAL_TOKEN, {
       method: "POST",
       headers: { Authorization: SENTINEL_BASIC },
     })
     expect(token.status).toBe(200)
     const accessToken = (JSON.parse(token.body) as { accessToken: string }).accessToken
     expect(accessToken.startsWith(DEMO_BOXTAL_TOKEN_PREFIX)).toBe(true)
-    const quote = await appFetch(worldOrgId, "boxtal", BOXTAL_QUOTE, {
+    const quote = await appFetch(worldOrgId, "shipping", BOXTAL_QUOTE, {
       headers: { Authorization: SENTINEL_BASIC },
     })
     expect(quote.status).toBe(200)
@@ -141,7 +141,7 @@ describe("fixture connections off the demo instance", () => {
       body: "{}",
     })
     expect(shopify.status).toBe(403)
-    const boxtal = await appFetch(plainOrgId, "boxtal", BOXTAL_TOKEN, {
+    const boxtal = await appFetch(plainOrgId, "shipping", BOXTAL_TOKEN, {
       method: "POST",
       headers: { Authorization: SENTINEL_BASIC },
     })
@@ -175,7 +175,7 @@ describe("fixture connections off the demo instance", () => {
   })
 
   it("a real credential goes out exactly as before", async () => {
-    const res = await appFetch(plainOrgId, "boxtal", BOXTAL_TOKEN, {
+    const res = await appFetch(plainOrgId, "shipping", BOXTAL_TOKEN, {
       method: "POST",
       headers: { Authorization: `Basic ${Buffer.from("real-key:real-secret").toString("base64")}` },
     })

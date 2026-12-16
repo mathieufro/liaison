@@ -274,7 +274,7 @@ describe("demo scenarios", () => {
       action: "create",
       causedBy: "ask-agent",
       // Only the shipment: a web search the same turn parks is an approval too.
-      match: { toolName: "boxtal:create_shipment" },
+      match: { toolName: "shipping:create_shipment" },
     })
     const approve = beats.find((b) => b.id === "approve")
     expect(approve?.event).toMatchObject({ sameEntityAs: "prepare", match: { status: "approved" } })

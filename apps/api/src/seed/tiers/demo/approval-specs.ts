@@ -139,7 +139,7 @@ export const APPROVAL_SPECS: ApprovalSpec[] = [
   },
   {
     key: "third-preamp-denied",
-    toolName: "boxtal:create_shipment",
+    toolName: "shipping:create_shipment",
     thread: "hiss-pattern",
     requestedBy: "amina",
     notify: ["tobias"],
@@ -197,8 +197,8 @@ export const APPROVAL_SPECS: ApprovalSpec[] = [
       description:
         "A parcel late, stuck, refused, damaged or lost, and what to check before it leaves.",
       requiredScopes: [
-        "boxtal:shipments:read",
-        "boxtal:shipments:write",
+        "shipping:shipments:read",
+        "shipping:shipments:write",
         "shopify:fulfillments:read",
       ],
       body:

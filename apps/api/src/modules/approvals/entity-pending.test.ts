@@ -87,7 +87,7 @@ describe("approvals.entity-pending", () => {
     // a shipment-internal id, not the order id the user is viewing)
     await insertApproval({
       id: A_SUMMARY_LINK,
-      toolName: "boxtal:create_shipment",
+      toolName: "shipping:create_shipment",
       toolParams: { draftId: "d-1" },
       summary: {
         title: "Ship order #1042",

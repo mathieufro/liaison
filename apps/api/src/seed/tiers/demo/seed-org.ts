@@ -1052,11 +1052,11 @@ async function seedDemoOrgPeople(input: {
   if (carriers.includes("boxtal")) {
     const { installDemoBoxtalConnection } = await import("~/modules/demo/boxtal")
     await installDemoBoxtalConnection({ orgId, createdByUserId: admin.userId })
-    log("app 'boxtal': demo fixture connection installed")
+    log("app 'shipping': demo fixture connection installed")
     if (carriers.includes("dhl_express")) {
       const { installDemoDhlConnection } = await import("~/modules/demo/dhl")
       await installDemoDhlConnection({ orgId, createdByUserId: admin.userId })
-      log("app 'boxtal': demo DHL Express fixture connection installed")
+      log("app 'shipping': demo DHL Express fixture connection installed")
     }
   }
 

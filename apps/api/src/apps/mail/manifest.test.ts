@@ -200,7 +200,7 @@ describe("mail app manifest validation", () => {
     expect(attachParam.description).toMatch(/return label|shipping.*label|RETURN LABEL/i)
     // The cross-app path: the label is parented to its Boxtal shipment; files_list(boxtal, shipment, id).
     expect(attachParam.description).toMatch(/entityType='shipment'/)
-    expect(attachParam.description).toMatch(/boxtal/)
+    expect(attachParam.description).toMatch(/shipping/)
     // Anti-fabrication: never claim attached unless its id is in THIS array.
     expect(attachParam.description).toMatch(
       /never tell the user you 'attached' a file unless its id is in this `attachments` array/i,

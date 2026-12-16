@@ -7,12 +7,16 @@
 // unclassified place, a fault rolls everything back, index names are
 // recomputed (never string-swapped past the 63-character cut), and a second
 // run changes nothing.
-import { afterAll, beforeAll, describe, expect, it } from "bun:test"
+import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test"
 import { randomUUID } from "node:crypto"
 import { type Job, Worker } from "bullmq"
 import postgres from "postgres"
 import { withSystemDb } from "~/db/privileged"
-import { getPhysicalQueue } from "~/infra/jobs/jobs"
+import { fanoutSchedulerId } from "~/infra/jobs/fanout"
+import { upsertFanoutTemplate } from "~/infra/jobs/fanout-runtime"
+import * as jobsModule from "~/infra/jobs/jobs"
+import { getPhysicalQueue, isJobWorkerRegistered } from "~/infra/jobs/jobs"
+import { KERNEL_QUEUE_CLASSES, resolveJobQueue } from "~/infra/jobs/queue-classes"
 import { getMeili } from "~/infra/search/client"
 import { bullPrefix, redisBullMQ } from "~/lib/redis"
 import { resetAppRegistries } from "~/modules/apps/app-registries"
@@ -38,8 +42,10 @@ import {
 import type { AppRename } from "~/modules/apps/app-renames"
 import { appIndexName, partialUniqueIndexName } from "~/modules/apps/ddl"
 import { type AppDescriptor, registerApps } from "~/modules/apps/runtime"
+import { REBUILD_JOB, REBUILD_JOB_OPTIONS } from "~/modules/search/reindex"
 import { seedOrgRow, seedUserRow } from "~/seed/factories/org/rows"
 import { insertSql, jsonValue, textArray } from "~/seed/factories/org/test-rows"
+import { seedThreadRow } from "~/seed/factories/threads/rows"
 
 const tag = randomUUID().replace(/-/g, "").slice(0, 6)
 const FROM = `rename-alpha-${tag}`
@@ -50,6 +56,7 @@ const ORG = randomUUID()
 const OWNER = randomUUID()
 const TMP = `tmp_rename_run_${tag}`
 const PREFIX = `t5${tag}:`
+const THREAD = randomUUID()
 const LONG = "delivery_document_reference_links"
 
 const entities = {
@@ -135,7 +142,9 @@ async function seededValues() {
   const [tmp] = await priv.unsafe(`SELECT extra FROM kernel.${TMP}`)
   const apps = await priv`SELECT name FROM kernel.apps WHERE org_id = ${ORG}
                            AND name IN (${FROM}, ${TO}) ORDER BY name`
-  return { skill, routine, dash, org, tmp, apps: apps.map((a) => a.name) }
+  const approvals = await priv`SELECT handle, status, tool_params, current_payload
+                                 FROM kernel.approval_requests WHERE org_id = ${ORG} ORDER BY handle`
+  return { skill, routine, dash, org, tmp, apps: apps.map((a) => a.name), approvals }
 }
 
 beforeAll(async () => {
@@ -145,6 +154,13 @@ beforeAll(async () => {
     orgId: ORG,
     email: `rename-run-${tag}@example.test`,
     name: "Owner",
+  })
+  await seedThreadRow({
+    id: THREAD,
+    orgId: ORG,
+    handle: `rename-run-${tag}`,
+    type: "agent_chat",
+    createdBy: OWNER,
   })
 }, 60_000)
 
@@ -164,6 +180,8 @@ afterAll(async () => {
       "agents",
       "apps",
       "org_app_access",
+      "approval_requests",
+      "threads",
       "users",
     ]) {
       await tx.unsafe(`DELETE FROM kernel.${t} WHERE org_id = $1`, [ORG])
@@ -236,6 +254,32 @@ describe("runAppRename (forward)", () => {
           }),
         }),
       )
+      // A pending, a decided and a deferred (a bundle step not decided yet)
+      // approval of a skill edit whose params carry the app's scopes.
+      for (const [handle, status] of [
+        ["A-1", "pending"],
+        ["A-2", "approved"],
+        ["A-3", "deferred"],
+      ] as const) {
+        const params = jsonValue({
+          skillId: "s1",
+          requiredScopes: [`${FROM}:items:read`, "mail:read"],
+        })
+        await tx.unsafe(
+          insertSql("kernel.approval_requests", {
+            org_id: ORG,
+            handle,
+            thread_id: THREAD,
+            originating_thread_id: THREAD,
+            tool_name: "kernel:update_skill",
+            tool_params: params,
+            current_payload: params,
+            expires_at: { raw: "now() + interval '1 day'" },
+            requested_by: OWNER,
+            status,
+          }),
+        )
+      }
       await tx`UPDATE kernel.organizations SET settings = settings || ${tx.json({ enabledApps: ["mail", FROM] })}
                 WHERE id = ${ORG}`
       await tx.unsafe(`CREATE TABLE kernel.${TMP} (extra text)`)
@@ -333,6 +377,14 @@ describe("runAppRename (forward)", () => {
     expect(v.org?.enabled).toEqual(["mail", TO])
     expect(v.tmp?.extra).toBe(`${TO}:x`)
     expect(v.apps).toEqual([TO])
+    // The undecided approvals' scopes move (pending and deferred); the decided one stays as decided.
+    const moved = { skillId: "s1", requiredScopes: [`${TO}:items:read`, "mail:read"] }
+    const kept = { skillId: "s1", requiredScopes: [`${FROM}:items:read`, "mail:read"] }
+    expect(v.approvals.map((a) => [a.handle, a.status, a.tool_params, a.current_payload])).toEqual([
+      ["A-1", "pending", moved, moved],
+      ["A-2", "approved", kept, kept],
+      ["A-3", "deferred", moved, moved],
+    ])
     const [count] = await priv.unsafe(`SELECT count(*)::int AS n FROM ${DST}.items`)
     expect(count?.n).toBe(2)
 
@@ -368,7 +420,45 @@ describe("runAppRename (forward)", () => {
     )
     const kinds = new Set(report.hits.map((h) => h.class?.kind ?? "unclassified"))
     for (const k of kinds) expect(["keep", "regenerated", "tool-tokens", "queue"]).toContain(k)
+    // The decided approval's scopes are reported as kept history, not a residue.
+    const settled = report.hits.filter((h) => h.location.startsWith("kernel.approval_requests."))
+    expect(settled.map((h) => [h.location, h.class, h.count])).toEqual([
+      ["kernel.approval_requests.current_payload#settled", { kind: "keep", why: "history" }, 1],
+      ["kernel.approval_requests.tool_params#settled", { kind: "keep", why: "history" }, 1],
+    ])
   }, 180_000)
+
+  it("a deferred approval still naming the old id's scopes is a leftover, not settled history", async () => {
+    const params = jsonValue({ skillId: "s1", revokeScopes: [`${FROM}:items:write`] })
+    await priv.unsafe(
+      insertSql("kernel.approval_requests", {
+        org_id: ORG,
+        handle: "A-9",
+        thread_id: THREAD,
+        originating_thread_id: THREAD,
+        tool_name: "kernel:update_skill",
+        tool_params: params,
+        current_payload: params,
+        expires_at: { raw: "now() + interval '1 day'" },
+        requested_by: OWNER,
+        status: "deferred",
+      }),
+    )
+    try {
+      const report = await withSystemDb("app-rename-test", (db) =>
+        discover(FROM, deps.discoverDeps(db, { from: FROM, to: TO })),
+      )
+      const hits = report.hits.filter((h) => h.location.startsWith("kernel.approval_requests."))
+      expect(hits.map((h) => [h.location, h.class?.kind, h.count])).toEqual([
+        ["kernel.approval_requests.current_payload", "jsonpath", 1],
+        ["kernel.approval_requests.current_payload#settled", "keep", 1],
+        ["kernel.approval_requests.tool_params", "jsonpath", 1],
+        ["kernel.approval_requests.tool_params#settled", "keep", 1],
+      ])
+    } finally {
+      await priv`DELETE FROM kernel.approval_requests WHERE org_id = ${ORG} AND handle = 'A-9'`
+    }
+  }, 120_000)
 
   it("S7: a second run finds nothing to do and records nothing", async () => {
     const n = (await ledger()).length
@@ -395,6 +485,8 @@ describe("runAppRename (forward)", () => {
 
 // ── Post steps (S40): queues, kernel job payloads, schedulers, search, Redis ──
 
+const cron = () => getPhysicalQueue(KERNEL_QUEUE_CLASSES.cron.queueName)
+
 const post = (() => {
   const FROM = `rename-gamma-${tag}`
   const TO = `rename-delta-${tag}`
@@ -408,6 +500,15 @@ const post = (() => {
   }
   const reindexed: string[][] = []
   const legacy = getPhysicalQueue("app-kernel")
+  const OTHER = `rename-other-${tag}`
+  const otherTemplate = (app: string) => ({
+    app: OTHER,
+    job: "link",
+    cron: "0 * * * *",
+    attempts: 3,
+    backoff: { type: "exponential", delay: 1000 },
+    runsFor: { connections: [`${app}:main`] },
+  })
   let retryJobId: string | undefined
   const withTx: RenameDeps["withTx"] = (fn) => withSystemDb("app-rename-test", (db) => fn(db))
   const discoverDeps: RenameDeps["discoverDeps"] = (tx, rename) => ({
@@ -439,6 +540,8 @@ const post = (() => {
     keys,
     reindexed,
     legacy,
+    OTHER,
+    otherTemplate,
     renameDeps,
     renames,
     setRetryJob(id: string | undefined) {
@@ -456,6 +559,22 @@ const post = (() => {
     },
   }
 })()
+
+/**
+ * A fan-out tick recorded as completed, as the kernel-cron worker leaves it
+ * (no worker runs here: the job is moved to the completed set directly; a
+ * scheduler's own `repeat:...` ids cannot be given to an add).
+ */
+async function finishTick(jobId: string, data: object): Promise<void> {
+  await cron().add("app-cron-fanout", data, { jobId, delay: 3_600_000 })
+  const now = Date.now()
+  await redisBullMQ
+    .multi()
+    .zrem(`${bullPrefix}:${cron().name}:delayed`, jobId)
+    .zadd(`${bullPrefix}:${cron().name}:completed`, now, jobId)
+    .hset(`${bullPrefix}:${cron().name}:${jobId}`, "finishedOn", String(now), "returnvalue", "null")
+    .exec()
+}
 
 const runPost = () =>
   runAppRename(
@@ -499,6 +618,9 @@ describe("runAppRename post steps (S40)", () => {
   // `--reverse-since` of this file (cleanup only; the superuser login).
   afterAll(async () => {
     await priv`DELETE FROM kernel.app_rename_runs WHERE from_name = ${post.FROM}`
+    for (const which of ["own", "reads", "other"]) {
+      await (await cron().getJob(`done-${which}-${tag}`))?.remove()
+    }
   })
 
   beforeAll(async () => {
@@ -556,6 +678,22 @@ describe("runAppRename post steps (S40)", () => {
       { delay: 3_600_000 },
     )
     post.setRetryJob(retry.id)
+    // Fan-out ticks naming the app: one of another app whose runsFor
+    // names a connection of the renamed app (its scheduler fires hourly), and a
+    // tick of the app itself left waiting. Dropped with their scheduler, which
+    // the boot's scheduler sync creates again from the manifests.
+    await cron().upsertJobScheduler(
+      fanoutSchedulerId(post.OTHER, "link"),
+      { every: 3_600_000 },
+      { name: "app-cron-fanout", data: post.otherTemplate(post.FROM) },
+    )
+    await cron().add("app-cron-fanout", { app: post.FROM, job: "sync" }, { delay: 3_600_000 })
+    // Ticks that already ran: one of the app, one of another app reading one of
+    // its connections (both re-created by the scheduler sync), one of another
+    // app alone (history of another app: kept).
+    await finishTick(`done-own-${tag}`, { app: post.FROM, job: "sync" })
+    await finishTick(`done-reads-${tag}`, post.otherTemplate(post.FROM))
+    await finishTick(`done-other-${tag}`, post.otherTemplate("mail"))
 
     const meili = getMeili()
     const created = await meili.createIndex(post.INDEX, { primaryKey: "id" })
@@ -637,6 +775,30 @@ describe("runAppRename post steps (S40)", () => {
     expect(await job?.getState()).toBe("delayed")
   })
 
+  it("fan-out ticks naming the old id are dropped with their scheduler; the boot sync re-creates it", async () => {
+    const pending = (await cron().getJobs(["waiting", "delayed", "prioritized"])).filter(
+      (j) => j && JSON.stringify(j.data).includes(post.FROM),
+    )
+    expect(pending).toEqual([])
+    const id = fanoutSchedulerId(post.OTHER, "link")
+    expect(await cron().getJobScheduler(id)).toBeUndefined()
+    // The boot's sync from the new release's manifest (it names the new id).
+    await upsertFanoutTemplate(post.otherTemplate(post.TO))
+    const back = await cron().getJobScheduler(id)
+    expect(back?.template?.data).toEqual(post.otherTemplate(post.TO))
+    await cron().removeJobScheduler(id)
+  })
+
+  it("finished fan-out ticks naming the old id are removed; another app's stay", async () => {
+    expect(await cron().getJob(`done-own-${tag}`)).toBeUndefined()
+    expect(await cron().getJob(`done-reads-${tag}`)).toBeUndefined()
+    const kept = await cron().getJob(`done-other-${tag}`)
+    expect(await kept?.getState()).toBe("completed")
+    await kept?.remove()
+    const steps = await postSteps()
+    expect(steps.find((s) => s.step === "job-data")?.detail).toContain("removed 2 finished tick(s)")
+  })
+
   it("search documents of the old id are gone and a rebuild was asked for its orgs", async () => {
     const r = await getMeili()
       .index(post.INDEX)
@@ -649,6 +811,70 @@ describe("runAppRename post steps (S40)", () => {
     expect(await redisBullMQ.exists(post.keys.flushed)).toBe(0)
     expect(await redisBullMQ.exists(post.keys.foreign)).toBe(1)
     expect(await redisBullMQ.exists(post.keys.guard)).toBe(1)
+  })
+})
+
+// ── The search step's rebuild request, as a boot or the CLI wires it ───────
+//
+// A rename runs at boot before the job workers register (and from the CLI,
+// which hosts none): the request must still be recorded for the worker that
+// comes later, and a request that could not be recorded must fail the step so
+// a later run asks again, never be reported as done.
+
+describe("runAppRename search step: the rebuild request", () => {
+  const rebuildQueue = () => getPhysicalQueue(resolveJobQueue("kernel", REBUILD_JOB).queueName)
+  // The rebuild's job id option is a deduplication id: the job is found by name.
+  const pendingRebuilds = async () =>
+    (await rebuildQueue().getJobs(["waiting", "prioritized", "delayed"])).filter(
+      (j): j is Job => j?.name === REBUILD_JOB,
+    )
+  const removeRebuild = async () => {
+    for (const job of await pendingRebuilds()) await job.remove()
+  }
+  const withTx: RenameDeps["withTx"] = (fn) => withSystemDb("app-rename-test", (db) => fn(db))
+
+  beforeAll(removeRebuild)
+  afterAll(removeRebuild)
+
+  it("is queued for the worker even though no rebuild handler is registered yet", async () => {
+    expect(isJobWorkerRegistered("kernel", REBUILD_JOB)).toBe(false)
+    const reason = `app rename request ${tag}`
+    const real = jobsModule.enqueueAppJobForServer
+    const adds: unknown[][] = []
+    const spy = spyOn(jobsModule, "enqueueAppJobForServer").mockImplementation(
+      async (...args: Parameters<typeof real>) => {
+        adds.push(args)
+        return real(...args)
+      },
+    )
+    try {
+      await processPostStepDeps(withTx).search?.reindex(reason, [ORG])
+    } finally {
+      spy.mockRestore()
+    }
+    expect(adds).toEqual([["kernel", REBUILD_JOB, { reason }, REBUILD_JOB_OPTIONS]])
+    // The add reached Redis: a rebuild is waiting, or one already running in
+    // this namespace (another file's) holds the deduplication id and serves it.
+    const holder = await rebuildQueue().getDeduplicationJobId(REBUILD_JOB)
+    const job = holder ? await rebuildQueue().getJob(holder) : undefined
+    expect(job?.name).toBe(REBUILD_JOB)
+    const state = job ? await job.getState() : "missing"
+    expect(["waiting", "prioritized", "delayed", "active"]).toContain(state)
+  })
+
+  it("fails when the request cannot be recorded", async () => {
+    await removeRebuild()
+    const refused = spyOn(jobsModule, "enqueueAppJobForServer").mockImplementation(async () => {
+      throw new Error("redis refused the add")
+    })
+    try {
+      await expect(
+        processPostStepDeps(withTx).search?.reindex(`app rename refused ${tag}`, [ORG]),
+      ).rejects.toThrow("redis refused the add")
+    } finally {
+      refused.mockRestore()
+    }
+    expect(await pendingRebuilds()).toEqual([])
   })
 })
 
@@ -742,6 +968,13 @@ describe("runAppRename reverse", () => {
     expect(v.org?.enabled).toEqual(["mail", FROM])
     expect(v.tmp?.extra).toBe(`${FROM}:x`)
     expect(v.apps).toEqual([FROM])
+    // Reverse: the undecided approvals' scopes move back; the decided one never moved.
+    const original = { skillId: "s1", requiredScopes: [`${FROM}:items:read`, "mail:read"] }
+    expect(v.approvals.map((a) => [a.handle, a.tool_params, a.current_payload])).toEqual([
+      ["A-1", original, original],
+      ["A-2", original, original],
+      ["A-3", original, original],
+    ])
     // Tool set of the app: only its own tool token moves back.
     expect(v.routine?.prompt).toBe(`Call ${FROM}__ping and ${TO}__other`)
     const [skill] = await priv`SELECT domain FROM kernel.skills WHERE org_id = ${ORG}`
@@ -759,6 +992,13 @@ describe("runAppRename reverse", () => {
     v = await seededValues()
     expect(v.apps).toEqual([TO])
     expect(v.skill?.required_scopes).toEqual([`${TO}:items:read`, "mail:read"])
+    // Forward again: the undecided approvals (pending and deferred) move once more.
+    const movedAgain = { skillId: "s1", requiredScopes: [`${TO}:items:read`, "mail:read"] }
+    expect(v.approvals.map((a) => [a.handle, a.tool_params, a.current_payload])).toEqual([
+      ["A-1", movedAgain, movedAgain],
+      ["A-2", original, original],
+      ["A-3", movedAgain, movedAgain],
+    ])
     const [count] = await priv.unsafe(`SELECT count(*)::int AS n FROM ${DST}.items`)
     expect(count?.n).toBe(2)
     const rows = (await ledger()).filter((r) => r.status === "applied").map((r) => r.direction)

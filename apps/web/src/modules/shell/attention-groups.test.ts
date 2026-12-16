@@ -214,8 +214,8 @@ describe("attention-groups.labels", () => {
   })
 
   it("third-party without one gets the capitalised fallback", () => {
-    expect(groupLabelForApp("boxtal")).toBe("Boxtal")
-    expect(groupLabelKeyForApp("boxtal")).toBeUndefined()
+    expect(groupLabelForApp("shipping")).toBe("Shipping")
+    expect(groupLabelKeyForApp("shipping")).toBeUndefined()
   })
 
   it("kindShortLabel humanizes known kinds and manifest kinds", () => {

@@ -7,7 +7,7 @@
 // asserted from the seeder's own return value: every claim is either counted
 // out of Postgres or read back through the app's own tool handler, executed in
 // the sandbox exactly as a visitor's click would execute it
-// (`invoicing:documents_search`, `boxtal:ready_list` / `returns_list` /
+// (`invoicing:documents_search`, `shipping:ready_list` / `returns_list` /
 // `queue_counts`, `social:findings_list` / `counts` / `dm_list`,
 // `pennylane:home_load`).
 //
@@ -34,7 +34,7 @@ const DB_URL = process.env.DATABASE_URL ?? ""
 const BASE_TIME = new Date("2026-09-16T12:00:00.000Z")
 
 /** The apps this batch fills, and whose read paths it is checked through. */
-const APPS = ["invoicing", "boxtal", "social", "pennylane", "monitoring"] as const
+const APPS = ["invoicing", "shipping", "social", "pennylane", "monitoring"] as const
 
 // This test WRITES. The development database is shared with another checkout,
 // so it is refused outright rather than reported after the fact.
@@ -73,16 +73,16 @@ const COUNTED_TABLES = [
   "app_invoicing.contact_relationships",
   "app_invoicing.documents",
   "app_invoicing.document_lines",
-  "app_boxtal.shipping_profile",
-  "app_boxtal.product_profile",
-  "app_boxtal.product_profile_link",
-  "app_boxtal.local_product",
-  "app_boxtal.pack",
-  "app_boxtal.pack_component",
-  "app_boxtal.shipment",
-  "app_boxtal.claim",
-  "app_boxtal.prep_meta",
-  "app_boxtal.attention_rule",
+  "app_shipping.shipping_profile",
+  "app_shipping.product_profile",
+  "app_shipping.product_profile_link",
+  "app_shipping.local_product",
+  "app_shipping.pack",
+  "app_shipping.pack_component",
+  "app_shipping.shipment",
+  "app_shipping.claim",
+  "app_shipping.prep_meta",
+  "app_shipping.attention_rule",
   "app_pennylane.pnl_snapshot",
   "app_pennylane.cash_snapshot",
   "app_pennylane.account_class_map",
@@ -239,11 +239,11 @@ describe("seedDemoCommerce against a real database", () => {
     )
     expect(countsAfterFirst["app_invoicing.issuer_profiles"]).toBe(1)
     expect(countsAfterFirst["app_invoicing.tax_regimes"]).toBe(4)
-    expect(countsAfterFirst["app_boxtal.shipment"]).toBeGreaterThanOrEqual(10)
-    expect(countsAfterFirst["app_boxtal.claim"]).toBeGreaterThanOrEqual(2)
-    expect(countsAfterFirst["app_boxtal.pack"]).toBeGreaterThanOrEqual(4)
-    expect(countsAfterFirst["app_boxtal.pack_component"]).toBeGreaterThanOrEqual(4)
-    expect(countsAfterFirst["app_boxtal.attention_rule"]).toBeGreaterThanOrEqual(1)
+    expect(countsAfterFirst["app_shipping.shipment"]).toBeGreaterThanOrEqual(10)
+    expect(countsAfterFirst["app_shipping.claim"]).toBeGreaterThanOrEqual(2)
+    expect(countsAfterFirst["app_shipping.pack"]).toBeGreaterThanOrEqual(4)
+    expect(countsAfterFirst["app_shipping.pack_component"]).toBeGreaterThanOrEqual(4)
+    expect(countsAfterFirst["app_shipping.attention_rule"]).toBeGreaterThanOrEqual(1)
     expect(countsAfterFirst["app_social.finding"]).toBeGreaterThanOrEqual(20)
     expect(countsAfterFirst["app_social.dm_conversation"]).toBeGreaterThanOrEqual(3)
     expect(countsAfterFirst["app_social.dm_message"]).toBeGreaterThanOrEqual(6)
@@ -540,7 +540,7 @@ describe("seedDemoCommerce against a real database", () => {
   it("boxtal ready_list, returns_list and queue_counts render non trivial queues", async () => {
     const ready = await callTool<{ rows: { id: string; has_label: boolean; recipient: string }[] }>(
       org,
-      "boxtal:ready_list",
+      "shipping:ready_list",
       {},
     )
     expect(ready.rows.length).toBeGreaterThanOrEqual(3)
@@ -551,7 +551,7 @@ describe("seedDemoCommerce against a real database", () => {
 
     const returns = await callTool<{ rows: { id: string; reason: string | null }[] }>(
       org,
-      "boxtal:returns_list",
+      "shipping:returns_list",
       {},
     )
     expect(returns.rows.length).toBeGreaterThanOrEqual(2)
@@ -562,14 +562,14 @@ describe("seedDemoCommerce against a real database", () => {
       returns: number
       exceptions: number
       to_prepare: number
-    }>(org, "boxtal:queue_counts", {})
+    }>(org, "shipping:queue_counts", {})
     expect(counts.ready).toBe(ready.rows.length)
     expect(counts.returns).toBe(returns.rows.length)
     expect(counts.exceptions).toBeGreaterThanOrEqual(2)
 
     const exceptions = await callTool<{ rows: { tracking_status: string | null }[] }>(
       org,
-      "boxtal:exceptions_list",
+      "shipping:exceptions_list",
       {},
     )
     expect(exceptions.rows.length).toBe(counts.exceptions)

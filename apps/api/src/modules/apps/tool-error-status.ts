@@ -118,13 +118,13 @@ export const APP_TOOL_ERROR_STATUS: Readonly<Record<string, number>> = {
   unsupported: 501,
 
   // ── shipping app carrier seam ─────────────────────────────────────────────
-  // bundled-apps/boxtal/src/backends: no backend ready for the row or offer; a connection
+  // bundled-apps/shipping/src/backends: no backend ready for the row or offer; a connection
   // check refused the credentials.
   backend_unavailable: 503,
   auth: 422,
 
   // ── dhl backend ───────────────────────────────────────────────────────────
-  // The shipping app's DHL Express backend (bundled-apps/boxtal/src/backends/dhl). The
+  // The shipping app's DHL Express backend (bundled-apps/shipping/src/backends/dhl). The
   // connection, the org's settings or the order must change.
   carrier_auth: 422,
   // The connection check could not reach DHL (outage, quota): nothing saved, the old key stays

@@ -67,7 +67,7 @@ export const ruleRecordTypeSchema = z
   .string()
   .max(200)
   .regex(/^[a-z][a-z0-9_-]*:[a-z][a-z0-9_]*$/, "record type is <app>:<entity>")
-  .describe('The records the rule applies to, "<app>:<entity>" (e.g. "boxtal:shipment").')
+  .describe('The records the rule applies to, "<app>:<entity>" (e.g. "shipping:shipment").')
 
 function valueList(item: z.ZodString) {
   return z.array(item).min(1).max(RULE_MAX_VALUES)

@@ -547,12 +547,12 @@ describe("verifyFirstPartyApp", () => {
     const answer = {
       url: `liaison-app://localhost/${"a".repeat(64)}.js`,
       sha256: "a".repeat(64),
-      manifest: { name: "boxtal", version: "1.2.0" },
+      manifest: { name: "parcels", version: "1.2.0" },
     }
     invoke.mockResolvedValueOnce(answer)
-    expect(await client.verifyFirstPartyApp("boxtal", "1.2.0")).toEqual(answer)
+    expect(await client.verifyFirstPartyApp("parcels", "1.2.0")).toEqual(answer)
     expect(invoke).toHaveBeenCalledWith("verify_first_party_app", {
-      name: "boxtal",
+      name: "parcels",
       version: "1.2.0",
     })
   })
@@ -560,9 +560,9 @@ describe("verifyFirstPartyApp", () => {
   it("answers null on a refusal or a malformed answer, so the page frames the app", async () => {
     const client = await freshClient()
     invoke.mockRejectedValueOnce("unknown_key")
-    expect(await client.verifyFirstPartyApp("boxtal", "1.2.0")).toBeNull()
+    expect(await client.verifyFirstPartyApp("parcels", "1.2.0")).toBeNull()
     invoke.mockResolvedValueOnce({ url: 7 })
-    expect(await client.verifyFirstPartyApp("boxtal", "1.2.0")).toBeNull()
+    expect(await client.verifyFirstPartyApp("parcels", "1.2.0")).toBeNull()
   })
 })
 

@@ -1,48 +1,4 @@
 {
-  "app_boxtal.app_config": {
-    "rows": 2,
-    "digest": "1251c09f4bc8735a"
-  },
-  "app_boxtal.attention_rule": {
-    "rows": 2,
-    "digest": "2ab6fa304b39469e"
-  },
-  "app_boxtal.claim": {
-    "rows": 2,
-    "digest": "354cbb33bdcf91f0"
-  },
-  "app_boxtal.local_product": {
-    "rows": 11,
-    "digest": "bbfb759a51f9ac6d"
-  },
-  "app_boxtal.pack": {
-    "rows": 4,
-    "digest": "bc32f6a61956d55f"
-  },
-  "app_boxtal.pack_component": {
-    "rows": 6,
-    "digest": "cb1b0aa9fe0e1ac2"
-  },
-  "app_boxtal.prep_meta": {
-    "rows": 14,
-    "digest": "5d583fa78ec4e798"
-  },
-  "app_boxtal.product_profile": {
-    "rows": 11,
-    "digest": "f28457c1e7f5050b"
-  },
-  "app_boxtal.product_profile_link": {
-    "rows": 11,
-    "digest": "4ee3c86761297b40"
-  },
-  "app_boxtal.shipment": {
-    "rows": 14,
-    "digest": "5507e99c73ff93f5"
-  },
-  "app_boxtal.shipping_profile": {
-    "rows": 11,
-    "digest": "8bac5bf5d3cbf6f6"
-  },
   "app_calendar.accounts": {
     "rows": 1,
     "digest": "bb3ea2f320a2ab01"
@@ -163,6 +119,50 @@
     "rows": 36,
     "digest": "b6006c9fd350ef87"
   },
+  "app_shipping.app_config": {
+    "rows": 2,
+    "digest": "1251c09f4bc8735a"
+  },
+  "app_shipping.attention_rule": {
+    "rows": 2,
+    "digest": "2ab6fa304b39469e"
+  },
+  "app_shipping.claim": {
+    "rows": 2,
+    "digest": "354cbb33bdcf91f0"
+  },
+  "app_shipping.local_product": {
+    "rows": 11,
+    "digest": "bbfb759a51f9ac6d"
+  },
+  "app_shipping.pack": {
+    "rows": 4,
+    "digest": "bc32f6a61956d55f"
+  },
+  "app_shipping.pack_component": {
+    "rows": 6,
+    "digest": "cb1b0aa9fe0e1ac2"
+  },
+  "app_shipping.prep_meta": {
+    "rows": 14,
+    "digest": "5d583fa78ec4e798"
+  },
+  "app_shipping.product_profile": {
+    "rows": 11,
+    "digest": "f28457c1e7f5050b"
+  },
+  "app_shipping.product_profile_link": {
+    "rows": 11,
+    "digest": "4ee3c86761297b40"
+  },
+  "app_shipping.shipment": {
+    "rows": 14,
+    "digest": "5507e99c73ff93f5"
+  },
+  "app_shipping.shipping_profile": {
+    "rows": 11,
+    "digest": "8bac5bf5d3cbf6f6"
+  },
   "app_social.dm_conversation": {
     "rows": 3,
     "digest": "4589236e1c9e8ec5"
@@ -225,7 +225,7 @@
   },
   "kernel.agents": {
     "rows": 12,
-    "digest": "8bf5ca90bf7d289a"
+    "digest": "7ade232f9d3c1ef4"
   },
   "kernel.api_adapters": {
     "rows": 1,
@@ -233,7 +233,7 @@
   },
   "kernel.app_seeded_assets": {
     "rows": 9,
-    "digest": "524db101cc33e4a6"
+    "digest": "6248971e7b204fc6"
   },
   "kernel.app_sequences": {
     "rows": 10,
@@ -241,11 +241,11 @@
   },
   "kernel.approval_requests": {
     "rows": 3,
-    "digest": "9f916c3abef3049b"
+    "digest": "ea3638f1204f3167"
   },
   "kernel.apps": {
     "rows": 21,
-    "digest": "915599131082129c"
+    "digest": "9ad32c9adf08b3fd"
   },
   "kernel.audit_log": {
     "rows": 35,
@@ -261,7 +261,7 @@
   },
   "kernel.connected_accounts": {
     "rows": 4,
-    "digest": "f27baabf0b733de6"
+    "digest": "66f3b3ce87029078"
   },
   "kernel.contacts": {
     "rows": 41,
@@ -285,7 +285,7 @@
   },
   "kernel.pending_events": {
     "rows": 370,
-    "digest": "64688ee321747bfd"
+    "digest": "3fd729f17fc477e6"
   },
   "kernel.resource_grants": {
     "rows": 7,
@@ -297,7 +297,7 @@
   },
   "kernel.routines": {
     "rows": 7,
-    "digest": "4d4c455a7e0e7424"
+    "digest": "da4bf92e65c6f5c4"
   },
   "kernel.saved_views": {
     "rows": 8,
@@ -305,11 +305,11 @@
   },
   "kernel.skills": {
     "rows": 9,
-    "digest": "3d0f5fa4648fa227"
+    "digest": "81738f038132e3a1"
   },
   "kernel.sub_agent_definitions": {
     "rows": 3,
-    "digest": "7eb2edec8666f96a"
+    "digest": "49566c76a1032eb3"
   },
   "kernel.thread_participants": {
     "rows": 109,

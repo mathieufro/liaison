@@ -872,7 +872,7 @@ const toolSchema = {
       additionalProperties: false,
     },
     // Opt-in idempotency for a GATED tool: names a single param whose value
-    // uniquely identifies the action being staged (e.g. boxtal:create_shipment's
+    // uniquely identifies the action being staged (e.g. shipping:create_shipment's
     // `draft_id`). When set, staging a second approval for the SAME (org, tool,
     // key-value) while a prior one is still PENDING (not yet decided) returns that
     // existing pending approval's blocked envelope INSTEAD of creating a duplicate.

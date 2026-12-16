@@ -1,0 +1,28 @@
+{
+  "entry": "tool:pack_upsert",
+  "params": {
+    "name": "CT-CABLE-BOX",
+    "length": 25,
+    "width": 20,
+    "height": 10,
+    "gross_weight": 0.9,
+    "carton_tare": 0.2,
+    "components": [
+      {
+        "product_source": "local",
+        "product_id": "CT-CABLE-1",
+        "quantity": 2
+      }
+    ]
+  },
+  "recordedFrom": "the Boxtal sandbox, in a seeded demo org, record-shipping.recorder.test.ts",
+  "calls": [
+    {
+      "method": "db_batch",
+      "args": [
+        "{\"ops\":[{\"insert\":\"pack\",\"as\":\"pack\",\"data\":{\"name\":\"CT-CABLE-BOX\",\"length\":25,\"width\":20,\"height\":10,\"gross_weight\":0.9,\"content_category\":null,\"carton_tare\":0.2}},{\"insert\":\"pack_component\",\"data\":{\"pack_id\":{\"$ref\":\"pack\"},\"product_source\":\"local\",\"product_id\":\"CT-CABLE-1\",\"quantity\":2}}]}"
+      ],
+      "reply": "{\"rows\":{\"pack\":{\"id\":\"9a0f2e90-f26b-4d69-aa5f-acc946ecfb9f\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-11-12 14:08:10.883111+00\",\"updated_at\":\"2026-11-12 14:08:10.883111+00\",\"name\":\"CT-CABLE-BOX\",\"length\":25,\"width\":20,\"height\":10,\"gross_weight\":0.9,\"content_category\":null,\"carton_tare\":0.2,\"external_ref\":null}}}"
+    }
+  ]
+}

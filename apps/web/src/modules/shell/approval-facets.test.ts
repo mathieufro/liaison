@@ -92,13 +92,13 @@ describe("approvalActionFacets", () => {
   it("builds one facet per distinct action, biggest pile first", () => {
     const facets = approvalActionFacets([
       approval("tickets:reply", "Tickets: reply", "a1"),
-      approval("boxtal:create_shipment", "Boxtal: create shipment", "a2"),
+      approval("shipping:create_shipment", "Boxtal: create shipment", "a2"),
       approval("tickets:reply", "Tickets: reply", "a3"),
       approval("tickets:reply", "Tickets: reply", "a4"),
     ])
     expect(facets).toEqual([
       { key: "tickets:reply", label: "Tickets: reply", count: 3 },
-      { key: "boxtal:create_shipment", label: "Boxtal: create shipment", count: 1 },
+      { key: "shipping:create_shipment", label: "Boxtal: create shipment", count: 1 },
     ])
   })
 
@@ -149,7 +149,7 @@ describe("approvalActionFacets", () => {
 describe("filterApprovalsByAction", () => {
   const items = [
     approval("tickets:reply", "Tickets: reply", "a1"),
-    approval("boxtal:create_shipment", "Boxtal: create shipment", "a2"),
+    approval("shipping:create_shipment", "Boxtal: create shipment", "a2"),
     nonApproval("sla_risk", "t1"),
   ]
 
@@ -204,7 +204,7 @@ describe("reconcileSelection", () => {
     // Clearing a pile must not itself widen the view: the operator's cursor is
     // already travelling to the next Approve button, and a list that silently
     // becomes the whole queue turns that click into a mis-approval.
-    expect(reconcileSelection("boxtal:create_shipment", facets)).toBe("boxtal:create_shipment")
+    expect(reconcileSelection("shipping:create_shipment", facets)).toBe("shipping:create_shipment")
     expect(reconcileSelection("tickets:reply", [])).toBe("tickets:reply")
   })
 
@@ -224,11 +224,11 @@ describe("facetsWithSelection", () => {
   it("keeps a cleared selection visible as a zero-count chip", () => {
     // reconcileSelection now keeps the selection, so there must still be a chip
     // showing where the operator is and one click to get back to All.
-    const out = facetsWithSelection(facets, "boxtal:create_shipment")
+    const out = facetsWithSelection(facets, "shipping:create_shipment")
     expect(out).toHaveLength(2)
     expect(out[1]).toEqual({
-      key: "boxtal:create_shipment",
-      label: "boxtal:create_shipment",
+      key: "shipping:create_shipment",
+      label: "shipping:create_shipment",
       count: 0,
     })
   })
@@ -237,7 +237,7 @@ describe("facetsWithSelection", () => {
 describe("partitionByAction (ticket-10195)", () => {
   const items = [
     approval("tickets:reply", "Tickets: reply", "a1"),
-    approval("boxtal:create_shipment", "Boxtal: create shipment", "a2"),
+    approval("shipping:create_shipment", "Boxtal: create shipment", "a2"),
     approval(null, undefined, "a9"),
     nonApproval("sla_risk", "t1"),
   ]
@@ -259,7 +259,7 @@ describe("partitionByAction (ticket-10195)", () => {
   it("agrees with filterApprovalsByAction: the two lists together ARE the filtered feed", () => {
     // The partition must not change WHAT is visible, only how it is grouped —
     // otherwise labelling the kept rows would quietly become a behaviour change.
-    for (const key of ["tickets:reply", "boxtal:create_shipment", "nope:none"]) {
+    for (const key of ["tickets:reply", "shipping:create_shipment", "nope:none"]) {
       const { matched, alsoShown } = partitionByAction(items, key)
       expect([...matched, ...alsoShown].map((i) => i.entityId).sort()).toEqual(
         filterApprovalsByAction(items, key)

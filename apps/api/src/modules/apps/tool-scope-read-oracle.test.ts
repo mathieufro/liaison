@@ -1180,17 +1180,17 @@ const SCOPE_READ_ALLOWLIST_LITERAL: ReadonlyArray<
     REASONS.CATALOG,
   ],
   [
-    "bundled-apps/boxtal/src/orders.ts",
+    "bundled-apps/shipping/src/orders.ts",
     'const goods = issued.filter((d) => d.scope === "goods" || d.scope == null)',
     REASONS.DOC,
   ],
   [
-    "bundled-apps/boxtal/src/orders.ts",
+    "bundled-apps/shipping/src/orders.ts",
     'const goods = issued.filter((d) => d.scope === "goods" || d.scope == null)',
     REASONS.DOC,
   ],
   [
-    "bundled-apps/boxtal/src/orders.ts",
+    "bundled-apps/shipping/src/orders.ts",
     'return issued.length > 0 && issued.every((d) => d.scope === "software")',
     REASONS.DOC,
   ],

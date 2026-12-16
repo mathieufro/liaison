@@ -1413,7 +1413,7 @@ async function insertSyntheticCapabilityApproval(
 /**
  * Opt-in gated-approval IDEMPOTENCY. When a gated tool declares
  * `approvalDedupeKeyParam` (the manifest names a single param whose value
- * uniquely identifies the action — e.g. boxtal:create_shipment's `draft_id`),
+ * uniquely identifies the action — e.g. shipping:create_shipment's `draft_id`),
  * staging a SECOND approval for the same (org, tool, key-value) while a prior one
  * is still PENDING must not create a duplicate: the human would otherwise see two
  * pending approvals for one order (and, if both are approved, ship it twice). This
@@ -6732,7 +6732,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
       // Opt-in gated IDEMPOTENCY: if this tool declares a dedupe-key param and an
       // un-decided approval for the SAME (org, tool, key-value) already exists,
       // re-surface THAT pending approval instead of stacking a duplicate (one
-      // pending approval per keyed action — e.g. boxtal:create_shipment per draft).
+      // pending approval per keyed action — e.g. shipping:create_shipment per draft).
       // A bundled (@ref) step is excluded on purpose: its dedupe semantics belong to
       // the bundle, not this standalone path.
       const dedupeKeyParam = approvalDedupeKeyRegistry.get([opts.orgId, appName, name])
@@ -7366,7 +7366,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
       }
     }
     // An app's `document_ref` partial-unique index (e.g. Boxtal's
-    // `uniq_app_boxtal_shipment_document_ref`, which enforces one live shipment
+    // `uniq_app_shipping_shipment_document_ref`, which enforces one live shipment
     // per invoice) can be violated by a concurrent reservation. The violation
     // aborts the transaction, so the app's own check-then-insert catch can't
     // return cleanly — surface it as the `duplicate` envelope the app intends

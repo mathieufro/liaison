@@ -2278,7 +2278,7 @@ describe("SandboxWorkerPool: abort of an already-running execution", () => {
           params: {},
           bridge: { sideEffect: async () => ({ done: true }), block: () => blocked },
           signal: controller.signal,
-          appId: "boxtal",
+          appId: "shipping",
           toolName: "print_pack",
           timeoutMs: 20_000,
         })

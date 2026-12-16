@@ -388,7 +388,7 @@ webhookRoutes.post("/:orgId/:appName/:endpointName", async (c) => {
     // charset class, never its value). Without it, a provider that signs in an
     // encoding we don't accept is indistinguishable from a wrong secret, and
     // telling them apart needs a packet capture — which is exactly what the
-    // 2026-08-03 Boxtal diagnosis cost. See bundled-apps/boxtal/src/lib/hmac.ts.
+    // 2026-08-03 Boxtal diagnosis cost. See bundled-apps/shipping/src/lib/hmac.ts.
     const sigShape =
       verificationResult && typeof verificationResult === "object"
         ? (verificationResult as { sigShape?: string }).sigShape

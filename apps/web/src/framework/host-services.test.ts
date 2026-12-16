@@ -106,7 +106,7 @@ describe("buildHostServices", () => {
 
   it("invokeTool failure rejects WITHOUT firing the global error toast", async () => {
     // A tool call is PROGRAMMATIC — the calling app UI handles its own failures
-    // (e.g. boxtal Shipments `fetchShipments` catches → []). A transient 504 from
+    // (e.g. shipping Shipments `fetchShipments` catches → []). A transient 504 from
     // worker-pool load must NOT surface the global "Something went wrong." toast.
     // The promise still rejects so the caller can degrade gracefully.
     nextResponse = () =>
@@ -120,7 +120,7 @@ describe("buildHostServices", () => {
       onUnauthorized: () => {},
       onError,
     })
-    await expect(host.invokeTool("boxtal", "search", { q: "Bordeaux" })).rejects.toThrow()
+    await expect(host.invokeTool("shipping", "search", { q: "Bordeaux" })).rejects.toThrow()
     expect(onError).not.toHaveBeenCalled()
   })
 
@@ -353,7 +353,7 @@ describe("buildHostServices: person-only actions are refused to app UIs", () => 
     await expect(host().invokeTool("kernel", "contacts_address_verify", {})).rejects.toThrow(
       /an app cannot verify/,
     )
-    await expect(host().invokeTool("boxtal", "kernel:contacts_address_verify", {})).rejects.toThrow(
+    await expect(host().invokeTool("shipping", "kernel:contacts_address_verify", {})).rejects.toThrow(
       /an app cannot verify/,
     )
     expect(calls).toHaveLength(0)
@@ -468,7 +468,7 @@ describe("buildHostServices — mountSlot (cross-app slot body)", () => {
   }
 
   afterEach(() => {
-    unregisterContributions("boxtal")
+    unregisterContributions("shipping")
   })
 
   it("resolves a contributed component and renders it into the anchor with entityId", () => {
@@ -482,7 +482,7 @@ describe("buildHostServices — mountSlot (cross-app slot body)", () => {
       return el
     }
     registerContribution("invoicing.document_detail", {
-      appId: "boxtal",
+      appId: "shipping",
       id: "shipment",
       label: "Shipment",
       component: FakeBody,
@@ -494,7 +494,7 @@ describe("buildHostServices — mountSlot (cross-app slot body)", () => {
     // registry key. entityId is the invoicing document id.
     const handle = host.mountSlot!("invoicing", anchor, {
       slot: "invoicing.document_detail.tabs",
-      app: "boxtal",
+      app: "shipping",
       id: "shipment",
       entityId: "inv_123",
     })
@@ -513,7 +513,7 @@ describe("buildHostServices — mountSlot (cross-app slot body)", () => {
     const anchor = document.createElement("div")
     const handle = host.mountSlot!("invoicing", anchor, {
       slot: "invoicing.document_detail.tabs",
-      app: "boxtal",
+      app: "shipping",
       id: "does-not-exist",
       entityId: "inv_123",
     })

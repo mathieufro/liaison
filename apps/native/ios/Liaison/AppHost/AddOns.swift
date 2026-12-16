@@ -171,7 +171,7 @@ final class AddOnNavigation: AppHostNavigation {
         guard let model, let origin = model.current?.origin else { return }
         guard case .open(_, let tab, let stack, _) = CoreRouting.route(link: origin + path, current: model.current, signedIn: model.signedInServers)
         else {
-            // An app's own page with a query (its filter, `/boxtal/shipments?status=in-transit`): links from
+            // An app's own page with a query (its filter, `/shipping/shipments?status=in-transit`): links from
             // outside never carry one (the router refuses them), but the app moving its own page does.
             if path.contains("?"), model.addOns?.directory?.resolve(path: path) != nil { model.push(.appView(path: path)) }
             return

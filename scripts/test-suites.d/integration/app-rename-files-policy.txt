@@ -1,0 +1,2 @@
+# The app-id rename and the kernel files SELECT policy's app literals (DB-backed).
+src/modules/apps/app-rename-files-policy.integration.test.ts

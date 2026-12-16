@@ -1,0 +1,49 @@
+{
+  "entry": "webhook-verify:tracking-changed",
+  "params": {
+    "headers": {
+      "content-type": "application/json",
+      "x-bxt-signature": "828bf12feaceaf4e77a050cd968e24ebae3c357d6e3506a5847d0223f7543038",
+      "x-bxt-delivery-id": "contract-TRACKING_CHANGED"
+    },
+    "body": "{\"id\":\"evt-tracking-2611121002CHRP5CXMFR\",\"type\":\"TRACKING_CHANGED\",\"shippingOrderId\":\"2611121002CHRP5CXMFR\",\"payload\":{\"trackings\":[{\"status\":\"IN_TRANSIT\",\"trackingNumber\":\"1Z999AA10123456784\",\"trackingDateTime\":\"2026-01-01T00:00:00Z\"}]}}",
+    "method": "POST",
+    "query": {}
+  },
+  "recordedFrom": "the Boxtal sandbox, in a seeded demo org, record-shipping.recorder.test.ts",
+  "calls": [
+    {
+      "method": "config_has",
+      "args": ["boxtalWebhookSecret"],
+      "reply": true
+    },
+    {
+      "method": "crypto_verifyHmacForConfig",
+      "args": [
+        "boxtalWebhookSecret",
+        "{\"id\":\"evt-tracking-2611121002CHRP5CXMFR\",\"type\":\"TRACKING_CHANGED\",\"shippingOrderId\":\"2611121002CHRP5CXMFR\",\"payload\":{\"trackings\":[{\"status\":\"IN_TRANSIT\",\"trackingNumber\":\"1Z999AA10123456784\",\"trackingDateTime\":\"2026-01-01T00:00:00Z\"}]}}",
+        "828bf12feaceaf4e77a050cd968e24ebae3c357d6e3506a5847d0223f7543038",
+        "base64"
+      ],
+      "reply": false
+    },
+    {
+      "method": "crypto_verifyHmacForConfig",
+      "args": [
+        "boxtalWebhookSecret",
+        "{\"id\":\"evt-tracking-2611121002CHRP5CXMFR\",\"type\":\"TRACKING_CHANGED\",\"shippingOrderId\":\"2611121002CHRP5CXMFR\",\"payload\":{\"trackings\":[{\"status\":\"IN_TRANSIT\",\"trackingNumber\":\"1Z999AA10123456784\",\"trackingDateTime\":\"2026-01-01T00:00:00Z\"}]}}",
+        "828bf12feaceaf4e77a050cd968e24ebae3c357d6e3506a5847d0223f7543038",
+        "hex"
+      ],
+      "reply": true
+    },
+    {
+      "method": "crypto_hmacSha256Base64",
+      "args": [
+        "boxtal-delivery",
+        "{\"id\":\"evt-tracking-2611121002CHRP5CXMFR\",\"type\":\"TRACKING_CHANGED\",\"shippingOrderId\":\"2611121002CHRP5CXMFR\",\"payload\":{\"trackings\":[{\"status\":\"IN_TRANSIT\",\"trackingNumber\":\"1Z999AA10123456784\",\"trackingDateTime\":\"2026-01-01T00:00:00Z\"}]}}"
+      ],
+      "reply": "OmbWln2biuDfNuzE0z7YlMXyihNVQB8NW2C9bUTcZus="
+    }
+  ]
+}

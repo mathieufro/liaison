@@ -11,7 +11,7 @@ import { toolRegistry } from "~/modules/apps/app-registries"
 
 const ORG = "00000000-0000-0000-0000-00000000f111"
 const USER = "00000000-0000-0000-0000-00000000f112"
-const SCOPES = ["invoicing:documents:write", "boxtal:shipments:write", "mail:conversations:read"]
+const SCOPES = ["invoicing:documents:write", "shipping:shipments:write", "mail:conversations:read"]
 
 const TOOLS = [
   {
@@ -21,10 +21,10 @@ const TOOLS = [
     scope: "invoicing:documents:write",
   },
   {
-    app: "boxtal",
+    app: "shipping",
     name: "parcel_ship",
     description: "Ship a parcel: book a carrier for an order's parcels and print the label.",
-    scope: "boxtal:shipments:write",
+    scope: "shipping:shipments:write",
   },
   {
     app: "mail",
@@ -87,7 +87,7 @@ describe("tool_search: filler words load nothing, real asks still load tools", (
 
   it("'ship a parcel' loads the parcel tool", async () => {
     const { loaded } = await search("ship a parcel")
-    expect(loaded).toContain("boxtal__parcel_ship")
+    expect(loaded).toContain("shipping__parcel_ship")
   })
 
   it("'search my mail' loads the mail search tool", async () => {

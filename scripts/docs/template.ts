@@ -41,7 +41,7 @@ const APP_HUE_KEYS: Record<string, string> = {
   "apps/tickets": "tickets",
   "apps/knowledge": "knowledge",
   "apps/invoicing": "invoicing",
-  "apps/boxtal": "shipping",
+  "apps/shipping": "shipping",
   "apps/store": "store",
   "apps/pennylane": "accounting",
   "apps/projects": "projects",

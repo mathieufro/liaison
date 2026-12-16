@@ -121,7 +121,7 @@ describe("gated staging preflights: shared guards (pure)", () => {
   it("enable_routine_template refuses a template key that resolves to nothing", async () => {
     const orgId = crypto.randomUUID()
     const res = await enableRoutineTemplatePreflight(
-      { appName: "boxtal", templateKey: "no-such-template" },
+      { appName: "shipping", templateKey: "no-such-template" },
       { orgId } as never,
     )
     expect((res as { error?: { code: string } }).error?.code).toBe("template_not_found")
@@ -129,14 +129,14 @@ describe("gated staging preflights: shared guards (pure)", () => {
 
   it("enable_routine_template accepts a template the app actually ships", async () => {
     const orgId = crypto.randomUUID()
-    routineTemplateRegistry.set([orgId, "boxtal", "daily"], {
+    routineTemplateRegistry.set([orgId, "shipping", "daily"], {
       description: "d",
       kind: "recurring",
       cron: "0 9 * * *",
       promptTemplate: "p",
       scopes: [],
     } as never)
-    const res = await enableRoutineTemplatePreflight({ appName: "boxtal", templateKey: "daily" }, {
+    const res = await enableRoutineTemplatePreflight({ appName: "shipping", templateKey: "daily" }, {
       orgId,
     } as never)
     expect(res).toEqual({ ok: true })
@@ -438,7 +438,7 @@ describe("gated staging preflights: refused before any approval is parked", () =
       await expectStagingRefusal(
         f,
         "kernel:enable_routine_template",
-        { appName: "boxtal", templateKey: `missing-${crypto.randomUUID()}` },
+        { appName: "shipping", templateKey: `missing-${crypto.randomUUID()}` },
         "template_not_found",
       )
     })

@@ -13,7 +13,7 @@ No code and no deploy: an admin, or an agent with the admin's approval, sets the
 
 ## What happens to an order
 
-- **To prepare.** When the shipping worklist refreshes, every order on **To prepare** is checked against the rules for the record type `boxtal:order`. Each template a rule asks for is printed as a PDF and kept on the order. A scheduled pass every 10 minutes does the same for orders the refresh did not reach.
+- **To prepare.** When the shipping worklist refreshes, every order on **To prepare** is checked against the rules for the record type `shipping:order`. Each template a rule asks for is printed as a PDF and kept on the order. A scheduled pass every 10 minutes does the same for orders the refresh did not reach.
 - **Label bought.** Right after the label buy, the papers are printed again with the carrier, the shipping date and, as soon as the carrier gives it, the tracking number (the **AWB** for FedEx). A tracking number that arrives later is picked up by the scheduled pass.
 - **Nothing changed, nothing printed.** A paper is printed again only when the order's data changed since its last print. A template the rules no longer ask for is dropped from the order's list.
 - **Ready to ship.** The row's **Paperwork** mark names the papers, and **Print pack** returns them with the invoice, for the A4 printer, brought up to date first.
@@ -26,7 +26,7 @@ Product facts are product attributes: a SKU, a key and a value, set with `kernel
 
 ## Write a template
 
-Create the template with `kernel__document_template_create`, record type `boxtal:order` and kind `rich_text`. `order_print_record_get` shows the fields an order holds: the invoice (number and date), the delivery address (`order.address_lines`), phone, email, customer PO number and incoterm, the shipment (carrier, tracking number, `shipment.reference`, shipping date), the totals, and the goods lines with SKU, HS code, origin, quantity, net unit value and their product facts. The issue date is `issued_on`.
+Create the template with `kernel__document_template_create`, record type `shipping:order` and kind `rich_text`. `order_print_record_get` shows the fields an order holds: the invoice (number and date), the delivery address (`order.address_lines`), phone, email, customer PO number and incoterm, the shipment (carrier, tracking number, `shipment.reference`, shipping date), the totals, and the goods lines with SKU, HS code, origin, quantity, net unit value and their product facts. The issue date is `issued_on`.
 
 A body is a list of blocks: `heading`, `paragraph`, `list`, `table`, `repeat`, `image` and `spacer`.
 
@@ -46,13 +46,13 @@ Preview it on a real order with `kernel__document_template_preview` and its `rec
 
 ## Write the rules
 
-Add a rule with `kernel__document_rules_upsert`, record type `boxtal:order`. `when` takes `countryIso2`, `sku`, `carrier` and `attribute`. `attribute` maps a product fact to the values that trigger the rule: `{ "material": ["steel"] }` holds when any SKU of the order has that fact, and `"*"` means any value. Every condition you give must hold. Several rules may name the same template; it is printed once.
+Add a rule with `kernel__document_rules_upsert`, record type `shipping:order`. `when` takes `countryIso2`, `sku`, `carrier` and `attribute`. `attribute` maps a product fact to the values that trigger the rule: `{ "material": ["steel"] }` holds when any SKU of the order has that fact, and `"*"` means any value. Every condition you give must hold. Several rules may name the same template; it is printed once.
 
 Example: every order to the US needs a certification, and an order with a steel product also needs a steel declaration:
 
 ```json
-{ "recordType": "boxtal:order", "name": "US: certification", "when": { "countryIso2": ["US"] }, "templateIds": ["<certification>"] }
-{ "recordType": "boxtal:order", "name": "US: steel", "when": { "countryIso2": ["US"], "attribute": { "material": ["steel"] } }, "templateIds": ["<steel declaration>"] }
+{ "recordType": "shipping:order", "name": "US: certification", "when": { "countryIso2": ["US"] }, "templateIds": ["<certification>"] }
+{ "recordType": "shipping:order", "name": "US: steel", "when": { "countryIso2": ["US"], "attribute": { "material": ["steel"] } }, "templateIds": ["<steel declaration>"] }
 ```
 
 ## Stop asking for a paper

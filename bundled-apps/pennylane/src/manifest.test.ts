@@ -24,7 +24,7 @@ const guideText = (m: unknown): string => {
   return ""
 }
 
-/** Opaque-param guard — copied verbatim from boxtal/src/manifest.test.ts. */
+/** Opaque-param guard — copied verbatim from shipping/src/manifest.test.ts. */
 function findOpaqueParams(m: unknown): string[] {
   if (!isObj(m) || !isObj(m.tools)) return []
   const opaque: string[] = []

@@ -17,7 +17,7 @@ const LIST: RevocationList = {
   seq: 7,
   issuedAt: "2026-10-26T00:00:00.000Z",
   entries: [
-    { name: "boxtal", versions: ["0.15.1"] },
+    { name: "shipping", versions: ["0.15.1"] },
     { name: "invoicing", below: "0.19.0" },
   ],
 }
@@ -37,9 +37,9 @@ describe("compareAppVersions", () => {
   })
 
   it("a floor below a later release candidate revokes an earlier one", () => {
-    const floor = [{ name: "boxtal", below: "1.0.0-rc.10" }]
-    expect(revocationFor("boxtal", "1.0.0-rc.9", { list: null, floor })).toBe("below_floor")
-    expect(revocationFor("boxtal", "1.0.0-rc.10", { list: null, floor })).toBeNull()
+    const floor = [{ name: "shipping", below: "1.0.0-rc.10" }]
+    expect(revocationFor("shipping", "1.0.0-rc.9", { list: null, floor })).toBe("below_floor")
+    expect(revocationFor("shipping", "1.0.0-rc.10", { list: null, floor })).toBeNull()
   })
 })
 
@@ -75,10 +75,10 @@ describe("acceptRevocationList (monotonic)", () => {
 
 describe("revocationFor", () => {
   it("names a listed version and a version below a listed floor", () => {
-    expect(revocationFor("boxtal", "0.15.1", { list: LIST, floor: [] })).toBe("revoked")
+    expect(revocationFor("shipping", "0.15.1", { list: LIST, floor: [] })).toBe("revoked")
     expect(revocationFor("invoicing", "0.18.9", { list: LIST, floor: [] })).toBe("revoked")
     expect(revocationFor("invoicing", "0.19.0", { list: LIST, floor: [] })).toBeNull()
-    expect(revocationFor("boxtal", "0.15.2", { list: LIST, floor: [] })).toBeNull()
+    expect(revocationFor("shipping", "0.15.2", { list: LIST, floor: [] })).toBeNull()
   })
 
   it("applies the compiled floor even without a downloaded list", () => {
@@ -90,6 +90,6 @@ describe("revocationFor", () => {
 
   it("defaults to the compiled REVOCATION_FLOOR", () => {
     expect(Array.isArray(REVOCATION_FLOOR)).toBe(true)
-    expect(revocationFor("boxtal", "0.15.1", { list: LIST })).toBe("revoked")
+    expect(revocationFor("shipping", "0.15.1", { list: LIST })).toBe("revoked")
   })
 })

@@ -26,6 +26,24 @@ export type KeepReason = "history" | "opaque" | "backend-value" | "free-text" | 
 
 export type JsonPathRule = "exact" | "prefix"
 
+/**
+ * Rows a json path applies to: those whose `column` holds one of `in` (e.g.
+ * pending approvals). Other rows keep the value at that path as history.
+ */
+export interface RowFilter {
+  column: string
+  in: string[]
+}
+
+export interface JsonPathEntry {
+  path: string
+  rule: JsonPathRule
+  seps?: PrefixSep[]
+  bare?: boolean
+  /** Only rows matching this filter (the rewrite context's `row`); absent = every row. */
+  rows?: RowFilter
+}
+
 export type RenameClass =
   /** The whole value is the id. */
   | { kind: "exact" }
@@ -40,10 +58,7 @@ export type RenameClass =
   | { kind: "array"; element: "exact" }
   | { kind: "array"; element: "prefix"; seps: PrefixSep[]; bare?: boolean }
   /** A json value, only at the listed paths (`$`, `.key`, `[*]`, `..key`). */
-  | {
-      kind: "jsonpath"
-      paths: { path: string; rule: JsonPathRule; seps?: PrefixSep[]; bare?: boolean }[]
-    }
+  | { kind: "jsonpath"; paths: JsonPathEntry[] }
   /** Free text where only `X__<tool>` / `X:<tool>` of a known tool is rewritten. */
   | { kind: "tool-tokens" }
   /** The app's catalog rows: deleted, the catalog then installs the new id. */
@@ -52,6 +67,13 @@ export type RenameClass =
   | { kind: "queue" }
   /** A kernel job's payload: the id at `paths` (exact) is rewritten in place. */
   | { kind: "job-data"; paths: string[] }
+  /**
+   * A pending kernel job whose payload is a copy of state the boot rebuilds
+   * (a fan-out tick carries its scheduler's template): when `match` finds the
+   * id in it, the job and its scheduler are dropped after the transaction and
+   * the boot's scheduler sync creates them again from the manifests.
+   */
+  | { kind: "job-resync"; match: JsonPathEntry[] }
   /** Search documents: reindexed. */
   | { kind: "search" }
   /** Redis markers and caches: deleted (each costs at most one repeated tick). */
@@ -64,6 +86,12 @@ export type RenameClass =
   | { kind: "index-recompute" }
   /** Recreated by app registration from the manifest. */
   | { kind: "regenerated"; by: "registration" }
+  /**
+   * The kernel files SELECT policy: only its exact `files.app = '<id>'`
+   * literals are rewritten (ALTER POLICY, in the transaction); any other
+   * mention of the id aborts the rename (`rewriteFilesPolicyApp`).
+   */
+  | { kind: "files-policy-app" }
   /** An env app list: resolved through `currentAppId` at read, reported, never rewritten. */
   | { kind: "env-list" }
   | { kind: "keep"; why: KeepReason }
@@ -135,6 +163,55 @@ export function formRegex(id: string): RegExp {
 export interface RewriteContext {
   /** Tool names (without the app prefix) a `tool-tokens` rewrite may touch. */
   tools?: ReadonlySet<string>
+  /** The row's filter columns (`RowFilter.column`), for json paths limited to some rows. */
+  row?: Readonly<Record<string, unknown>>
+}
+
+function rowIn(filter: RowFilter, row: RewriteContext["row"]): boolean {
+  const v = row?.[filter.column]
+  return typeof v === "string" && filter.in.includes(v)
+}
+
+/** The columns a class's row filters read (selected beside the value). */
+export function rowFilterColumns(cls: RenameClass): string[] {
+  if (cls.kind !== "jsonpath") return []
+  return [...new Set(cls.paths.flatMap((p) => (p.rows ? [p.rows.column] : [])))]
+}
+
+/** The class with its row filters lifted: what it would change in a row of any state. */
+export function withoutRowFilters(cls: RenameClass): RenameClass {
+  if (cls.kind !== "jsonpath") return cls
+  return { kind: "jsonpath", paths: cls.paths.map(({ rows: _, ...p }) => p) }
+}
+
+function rewriteJsonPaths(
+  value: unknown,
+  paths: readonly JsonPathEntry[],
+  from: string,
+  to: string,
+  row: RewriteContext["row"],
+): unknown {
+  let out = value
+  for (const p of paths) {
+    if (p.rows && !rowIn(p.rows, row)) continue
+    const seps = p.seps ?? [":", "__"]
+    const leaf =
+      p.rule === "exact"
+        ? (s: string) => (s === from ? to : s)
+        : (s: string) => rewritePrefix(s, from, to, seps, p.bare === true)
+    out = mapAtPath(out, parsePath(p.path), leaf)
+  }
+  return out
+}
+
+/** True when a `job-resync` job's payload names `id` where its class looks. */
+export function resyncMatches(
+  cls: Extract<RenameClass, { kind: "job-resync" }>,
+  data: unknown,
+  id: string,
+): boolean {
+  const out = rewriteJsonPaths(data, cls.match, id, `${id}\u0000renamed`, undefined)
+  return JSON.stringify(out) !== JSON.stringify(data)
 }
 
 function rewritePrefix(
@@ -286,18 +363,8 @@ export function rewrite(
       })
       return changed ? out : value
     }
-    case "jsonpath": {
-      let out = value
-      for (const p of cls.paths) {
-        const seps = p.seps ?? [":", "__"]
-        const leaf =
-          p.rule === "exact"
-            ? (s: string) => (s === from ? to : s)
-            : (s: string) => rewritePrefix(s, from, to, seps, p.bare === true)
-        out = mapAtPath(out, parsePath(p.path), leaf)
-      }
-      return out
-    }
+    case "jsonpath":
+      return rewriteJsonPaths(value, cls.paths, from, to, ctx.row)
     case "job-data": {
       let out = value
       for (const path of cls.paths) {
@@ -343,6 +410,74 @@ export function classMatches(
 
 // ── Database objects ───────────────────────────────────────────────────────
 
+/**
+ * The kernel files SELECT policy has one branch per registered fileParent,
+ * naming its app as `files.app = '<id>'` (`modules/files/rls-builder.ts`). The
+ * boot rebuilds it from the catalog, but an older release refuses to rebuild a
+ * policy written from a newer catalog (`infra/boot-phase10.ts`), so the rename
+ * rewrites those literals itself, in both directions: the policy then names
+ * the id each release reads, whichever boot runs next.
+ */
+const FILES_POLICY_KEY = "policy:kernel.files.files_select"
+
+function escapeSqlLiteral(s: string): string {
+  return s.replace(/'/g, "''")
+}
+
+/** `files.app = '<id>'::text`, the deparsed form of the policy's app literal. */
+function filesAppLiteralRe(id: string): RegExp {
+  return new RegExp(
+    `(?<!["${IDENT_OR_DOT}])files\\.app = '${escapeRe(escapeSqlLiteral(id))}'::text`,
+    "g",
+  )
+}
+
+/** A SQL string literal as `pg_get_expr` deparses it (`''` is a quote inside it). */
+const SQL_STRING_LITERAL = /'(?:[^']|'')*'/g
+
+export type FilesPolicyRewrite =
+  | { ok: true; expr: string; literals: number }
+  | { ok: false; reason: string }
+
+/**
+ * The files SELECT policy's USING expression (as `pg_get_expr` deparses it)
+ * with every `files.app = '<from>'` literal set to `<to>`. Refused when the
+ * expression already names `<to>` that way, or names `<from>` in any other
+ * string literal (a scope, an entity type, a pattern) or in its schema forms:
+ * the rename then aborts rather than edit
+ * a policy it does not recognize. The app's schema qualifier `app_<from>.` is
+ * allowed only because the transaction renames that schema itself (a dry run
+ * reads the policy before the schema moves; after it, Postgres deparses the
+ * new name).
+ */
+export function rewriteFilesPolicyApp(expr: string, from: string, to: string): FilesPolicyRewrite {
+  if (filesAppLiteralRe(to).test(expr)) {
+    return { ok: false, reason: `files_policy: already names files.app = '${to}'` }
+  }
+  let literals = 0
+  const out = expr.replace(filesAppLiteralRe(from), () => {
+    literals++
+    return `files.app = '${escapeSqlLiteral(to)}'::text`
+  })
+  const schema = escapeRe(appSchemaOf(from))
+  const rest = out.replace(new RegExp(`(?<!["${IDENT_OR_DOT}])("?)${schema}\\1\\.`, "g"), "")
+  // The id is a value: it is read in the string literals. Outside them only
+  // the schema forms count; an identifier spelled like the id (a table or
+  // column named after a common word) is not a mention of it.
+  const quoted = (rest.match(SQL_STRING_LITERAL) ?? []).join(" ")
+  const outside = rest.replace(SQL_STRING_LITERAL, "''")
+  const schemaForms = new RegExp(
+    `(?<![A-Za-z0-9])${schema}(?![A-Za-z0-9-])|(?<![${IDENT_OR_DOT}])app-${escapeRe(from)}(?![${IDENT}])|(?<![${IDENT}])apps\\.${escapeRe(from)}\\.`,
+  )
+  if (new RegExp(formRegexSource(from)).test(quoted) || schemaForms.test(outside)) {
+    return {
+      ok: false,
+      reason: `files_policy: names ${from} outside its files.app literals; not rewritten`,
+    }
+  }
+  return { ok: true, expr: out, literals }
+}
+
 const OBJECT_KEY =
   /^object:(schema|index|constraint|sequence|trigger|policy|function|view|comment):(.+)$/
 
@@ -351,14 +486,17 @@ const OBJECT_KEY =
  * app's own schema: the schema (and its sequences) moves, indexes and
  * constraints named after it are recomputed, policies, trigger functions,
  * triggers and the schema's DDL-stamp comment are regenerated at registration.
- * Anything else naming the id (a policy, function, view or comment outside the
- * app's schema) is unclassified: null.
+ * Outside it, only the kernel files SELECT policy is classified: its app
+ * literals are rewritten (`FILES_POLICY_KEY`). Anything else
+ * naming the id (a policy, function, view or comment outside the app's schema)
+ * is unclassified: null.
  */
 export function kernelObjectClass(key: string, id: string): RenameClass | null {
   const m = OBJECT_KEY.exec(key)
   if (!m?.[1] || !m[2]) return null
   const kind = m[1]
   const target = m[2]
+  if (`${kind}:${target}` === FILES_POLICY_KEY) return { kind: "files-policy-app" }
   const schema = appSchemaOf(id)
   if (kind === "schema") return target === schema ? { kind: "schema-rename" } : null
   if (kind === "comment")
@@ -406,6 +544,45 @@ const TOOL_FIELDS: RenameClass = {
   ],
 }
 const keep = (why: KeepReason): RenameClass => ({ kind: "keep", why })
+
+/**
+ * Approvals not decided yet: their payload is what an approver will still act
+ * on. `deferred` is a bundle step waiting on the step before it; it runs once
+ * that one is approved, so it is as undecided as `pending`.
+ */
+const PENDING_APPROVALS: RowFilter = { column: "status", in: ["pending", "deferred"] }
+/**
+ * Scope-valued fields of gated tools' params (skills' `requiredScopes`, roles'
+ * `scopes` / `grantScopes` / `revokeScopes`, a member's `grant` / `revoke`,
+ * sub-agents' `scopeCeiling`, policies' `requiresScope`). Rewritten in undecided
+ * approvals only: a decided approval's payload is what was decided (history).
+ */
+const PENDING_SCOPE_FIELDS: JsonPathEntry[] = [
+  "$..requiredScopes[*]",
+  "$..scopes[*]",
+  "$..grantScopes[*]",
+  "$..revokeScopes[*]",
+  "$..grant[*]",
+  "$..revoke[*]",
+  "$..scopeCeiling[*]",
+  "$..requiresScope",
+].map(
+  (path): JsonPathEntry => ({
+    path,
+    rule: "prefix",
+    seps: [":"],
+    bare: true,
+    rows: PENDING_APPROVALS,
+  }),
+)
+const APPROVAL_PAYLOAD: RenameClass = {
+  kind: "jsonpath",
+  paths: [
+    { path: "$..tool", rule: "prefix" },
+    { path: "$..toolName", rule: "prefix" },
+    ...PENDING_SCOPE_FIELDS,
+  ],
+}
 
 /**
  * Every kernel place an app id can live, by location key. Grounding: the
@@ -469,8 +646,8 @@ export const KERNEL_LOCATIONS: Readonly<Record<string, RenameClass>> = {
       { path: "$..app", rule: "exact" },
     ],
   },
-  "kernel.approval_requests.tool_params": TOOL_FIELDS,
-  "kernel.approval_requests.current_payload": TOOL_FIELDS,
+  "kernel.approval_requests.tool_params": APPROVAL_PAYLOAD,
+  "kernel.approval_requests.current_payload": APPROVAL_PAYLOAD,
   "kernel.routine_runs.steps": TOOL_FIELDS,
   // Scope-bearing columns (they gate visibility and authority).
   "kernel.role_scope_grants.scope": SCOPE,
@@ -634,6 +811,18 @@ export const KERNEL_LOCATIONS: Readonly<Record<string, RenameClass>> = {
   // Outside Postgres.
   "queue:app-*": { kind: "queue" },
   "job:*:retry-webhook": { kind: "job-data", paths: ["$.appName"] },
+  // A fan-out tick carries its scheduler's template (the app, its runsFor
+  // connections `<app>:<connection>`), rebuilt from the manifests at boot.
+  "job:*:app-cron-fanout": {
+    kind: "job-resync",
+    match: [
+      { path: "$.app", rule: "exact" },
+      { path: "$.runsFor.connections[*]", rule: "prefix", seps: [":"] },
+    ],
+  },
+  // A search rebuild's payload is only its free-text reason, which names the
+  // ids when the rename's own search step asked for it.
+  "job:*:search-reindex-full": keep("free-text"),
   "search:*": { kind: "search" },
   "redis:bull": { kind: "queue" },
   "redis:app-cron-fanout": { kind: "queue" },

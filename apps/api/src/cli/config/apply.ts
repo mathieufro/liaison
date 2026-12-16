@@ -18,6 +18,7 @@
  * connection already provisioned earlier in the SAME `apps[]` list.
  */
 
+import { APP_RENAMES, type AppRename, currentAppId } from "@liaison/shared"
 import {
   type AppliedRecord,
   type DriftEntry,
@@ -108,6 +109,8 @@ export interface RunConfigApplyOptions {
   /** Drift backend; defaults to the real one, and to none when `seams` is
    *  injected (a driver test without a database). */
   drift?: DriftBackend | null
+  /** App-id renames to map old ids through; defaults to the production registry. */
+  renames?: readonly AppRename[]
 }
 
 export interface RunConfigApplyResult {
@@ -207,6 +210,52 @@ async function recordDrift(
   await backend.saveRecords(ctx, rows, appliedBy)
 }
 
+/**
+ * The config with every app it names by an id the app was renamed away from
+ * (`apps[].name`, `knowledge.sources[].app`) mapped to the app's id now, and
+ * every scope of such an app (`roles[].scopes`, `agents[].scopes`: the bare id
+ * or `<id>:...`) mapped to the same scope of the app's id now, one notice per
+ * mapped entry. A role's scopes are its desired set: left unmapped, an old file
+ * would grant a scope no app has and revoke the renamed app's. The caller's
+ * config is not changed.
+ */
+export function mapRenamedAppIds(
+  config: ProvisioningConfig,
+  renames: readonly AppRename[],
+  log: (msg: string) => void,
+): ProvisioningConfig {
+  const map = (path: string, id: string): string => {
+    const now = currentAppId(id, renames)
+    if (now !== id) log(`notice: ${path}: ${id} is now ${now}; applied as ${now} (update the file)`)
+    return now
+  }
+  const out = structuredClone(config)
+  out.apps?.forEach((a, i) => {
+    a.name = map(`apps[${i}].name`, a.name)
+  })
+  out.knowledge?.sources?.forEach((src, i) => {
+    src.app = map(`knowledge.sources[${i}].app`, src.app)
+  })
+  const mapScope = (path: string, scope: string): string => {
+    const sep = scope.indexOf(":")
+    const app = sep < 0 ? scope : scope.slice(0, sep)
+    const now = currentAppId(app, renames)
+    if (now === app) return scope
+    const mapped = now + scope.slice(app.length)
+    log(`notice: ${path}: ${scope} is now ${mapped}; applied as ${mapped} (update the file)`)
+    return mapped
+  }
+  out.roles?.forEach((role, i) => {
+    role.scopes = role.scopes.map((sc, j) => mapScope(`roles[${i}].scopes[${j}]`, sc))
+  })
+  out.agents?.forEach((agent, i) => {
+    if (agent.scopes) {
+      agent.scopes = agent.scopes.map((sc, j) => mapScope(`agents[${i}].scopes[${j}]`, sc))
+    }
+  })
+  return out
+}
+
 export async function runConfigApply(opts: RunConfigApplyOptions): Promise<RunConfigApplyResult> {
   const registry = opts.registry ?? defaultRegistry
   const log = opts.log ?? ((msg: string) => process.stderr.write(`${msg}\n`))
@@ -226,8 +275,12 @@ export async function runConfigApply(opts: RunConfigApplyOptions): Promise<RunCo
 
   try {
     const useDrift = backend !== null || (opts.only?.length ?? 0) > 0
-    const prepared = useDrift ? await prepareDrift(ctx, opts, backend) : null
-    const config = prepared?.config ?? opts.config
+    const mapped = {
+      ...opts,
+      config: mapRenamedAppIds(opts.config, opts.renames ?? APP_RENAMES, log),
+    }
+    const prepared = useDrift ? await prepareDrift(ctx, mapped, backend) : null
+    const config = prepared?.config ?? mapped.config
     drift = prepared?.decisions.map((d) => d.entry) ?? []
     const conflicts = drift.filter((e) => e.action === "conflict")
     for (const c of conflicts) {

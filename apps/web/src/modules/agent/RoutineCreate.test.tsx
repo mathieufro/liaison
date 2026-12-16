@@ -132,7 +132,7 @@ describe("RoutineCreate", () => {
   it("D20: sends exactly the scopes picked, and none when none are picked", async () => {
     const api = setup({
       "/agent/routines/scope-options": [
-        { scope: "boxtal:shipments:read", app: "boxtal", description: "Read shipments" },
+        { scope: "shipping:shipments:read", app: "shipping", description: "Read shipments" },
         { scope: "tickets:tickets:read", app: "tickets", description: "Read tickets" },
       ],
     })

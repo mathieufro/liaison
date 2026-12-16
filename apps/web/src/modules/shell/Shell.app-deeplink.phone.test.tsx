@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
 // Card 117: a deep link to /shopify on the phone painted Home while the URL
-// stayed /shopify, and /boxtal opened fine. This is the router-level guard for
+// stayed /shopify, and /shipping opened fine. This is the router-level guard for
 // the whole class: at phone tier, EVERY installed app's bare route opens that
 // app's own default tab, whether its manifest registered before the shell
 // mounted (a warm bundle) or after it (the normal cold load, where the first
@@ -10,7 +10,7 @@
 //
 // It is driven off the REAL bundled manifests rather than a fixture, so an app
 // whose default page happens to own the bare pattern (shopify: `/shopify`) and
-// one that names a deeper default page (boxtal: `/boxtal/queue/worklist`) are both
+// one that names a deeper default page (shipping: `/shipping/queue/worklist`) are both
 // covered, which is the exact pair that behaved differently.
 import { Route, Router } from "@solidjs/router"
 import { render, waitFor } from "@solidjs/testing-library"
@@ -159,7 +159,7 @@ describe("a phone deep link into an installed app", () => {
     setTier("desktop")
   })
 
-  for (const app of ["shopify", "boxtal", "ads", "monitoring"]) {
+  for (const app of ["shopify", "shipping", "ads", "monitoring"]) {
     it(`opens ${app} from its bare route when the app is already registered`, async () => {
       installApp(app)
       window.history.pushState({}, "", `/${app}`)

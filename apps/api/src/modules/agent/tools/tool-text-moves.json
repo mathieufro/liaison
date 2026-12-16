@@ -360,7 +360,7 @@
     {
       "tool": "kernel:create_routine",
       "field": "kind",
-      "sentence": "Author kind:'event' on it (not a cron) with a prompt that filters in-context to PAID + unfulfilled, resolves the order's ISSUED INVOICE (the Boxtal draft opens from the invoice's document_ref), and chains through to the GATED boxtal__create_shipment.",
+      "sentence": "Author kind:'event' on it (not a cron) with a prompt that filters in-context to PAID + unfulfilled, resolves the order's ISSUED INVOICE (the Boxtal draft opens from the invoice's document_ref), and chains through to the GATED shipping__create_shipment.",
       "to": "guide:kernel-routines"
     },
     {
@@ -420,7 +420,7 @@
     {
       "tool": "kernel:create_routine",
       "field": "kind",
-      "sentence": "(This caveat is about driving auto-ISSUE on order-created; it does not forbid the legitimate order:created + paid FILTER of the prepare-shipment case above, where the gated create_shipment makes a premature fire harmless.) CASE B (paid triggers a DOWNSTREAM action with no built-in auto-flow: 'when an INVOICE is marked PAID, prepare the matching Boxtal SHIPMENT draft + label'): there is no app flow to point at, so the honest substitute IS a kind:'recurring' polling cron whose prompt scans the paid / to_prepare_list invoices each tick and prepares the shipment, chaining to the GATED boxtal__create_shipment (one per-fire approval).",
+      "sentence": "(This caveat is about driving auto-ISSUE on order-created; it does not forbid the legitimate order:created + paid FILTER of the prepare-shipment case above, where the gated create_shipment makes a premature fire harmless.) CASE B (paid triggers a DOWNSTREAM action with no built-in auto-flow: 'when an INVOICE is marked PAID, prepare the matching Boxtal SHIPMENT draft + label'): there is no app flow to point at, so the honest substitute IS a kind:'recurring' polling cron whose prompt scans the paid / to_prepare_list invoices each tick and prepares the shipment, chaining to the GATED shipping__create_shipment (one per-fire approval).",
       "to": "guide:kernel-routines"
     },
     {
@@ -798,7 +798,7 @@
     {
       "tool": "kernel:create_routine",
       "field": "prompt",
-      "sentence": "When the user asks to prepare something 'so all I have to do is approve', the routine's prompt MUST CHAIN THROUGH to the GATED final action (e.g. boxtal__create_shipment): do NOT stop at the ungated prep step (e.g. shipment_draft_create), or no approval card ever lands and there is nothing to approve.",
+      "sentence": "When the user asks to prepare something 'so all I have to do is approve', the routine's prompt MUST CHAIN THROUGH to the GATED final action (e.g. shipping__create_shipment): do NOT stop at the ungated prep step (e.g. shipment_draft_create), or no approval card ever lands and there is nothing to approve.",
       "to": "guide:kernel-routines"
     },
     {
@@ -822,7 +822,7 @@
     {
       "tool": "kernel:create_routine",
       "field": "prompt",
-      "sentence": "So the scope ceiling MUST include the WRITE scope boxtal:shipments:write (a read-only boxtal:shipments:read ceiling can only audit, which is the failure), and your reply must note the invoice-before-draft dependency and that label creation stays a human gate.",
+      "sentence": "So the scope ceiling MUST include the WRITE scope shipping:shipments:write (a read-only shipping:shipments:read ceiling can only audit, which is the failure), and your reply must note the invoice-before-draft dependency and that label creation stays a human gate.",
       "to": "guide:kernel-routines"
     },
     {
@@ -1182,7 +1182,7 @@
     {
       "tool": "kernel:create_routine",
       "field": "prompt",
-      "sentence": "SHIPMENTS-IN-THE-PREPARE-QUEUE IS BOXTAL, NOT A PROJECT BOARD: 'shipments left in the prepare queue', 'orders awaiting shipment' and 'what's ready to ship' are the Boxtal worklist read by `boxtal__to_prepare_list` (issued invoices with shippable lines not yet shipped, scope boxtal:shipments:read).",
+      "sentence": "SHIPMENTS-IN-THE-PREPARE-QUEUE IS BOXTAL, NOT A PROJECT BOARD: 'shipments left in the prepare queue', 'orders awaiting shipment' and 'what's ready to ship' are the Boxtal worklist read by `shipping__to_prepare_list` (issued invoices with shippable lines not yet shipped, scope shipping:shipments:read).",
       "to": "guide:kernel-routines"
     },
     {
@@ -1194,25 +1194,25 @@
     {
       "tool": "kernel:create_routine",
       "field": "prompt",
-      "sentence": "AND DO NOT SUBSTITUTE `boxtal__queue_counts` or any bare tally: it returns only a badge number, so 'N orders in the prepare queue' with no named items has not surfaced the queue.",
+      "sentence": "AND DO NOT SUBSTITUTE `shipping__queue_counts` or any bare tally: it returns only a badge number, so 'N orders in the prepare queue' with no named items has not surfaced the queue.",
       "to": "guide:kernel-routines"
     },
     {
       "tool": "kernel:create_routine",
       "field": "prompt",
-      "sentence": "A handoff must NAME the shipments awaiting prep (customer, invoice-ref, destination), which only `boxtal__to_prepare_list` returns, so the prompt MUST call it and LIST its rows.",
+      "sentence": "A handoff must NAME the shipments awaiting prep (customer, invoice-ref, destination), which only `shipping__to_prepare_list` returns, so the prompt MUST call it and LIST its rows.",
       "to": "guide:kernel-routines"
     },
     {
       "tool": "kernel:create_routine",
       "field": "prompt",
-      "sentence": "A 'SHIPMENTS STUCK / EXCEPTION IN BOXTAL' or 'what's stuck in shipping' ops-digest domain is NOT JUST THE EXCEPTIONS LIST: the Boxtal domain spans BOTH the PREPARE WORKLIST (`boxtal__to_prepare_list`) AND carrier EXCEPTIONS (`boxtal__exceptions_list`).",
+      "sentence": "A 'SHIPMENTS STUCK / EXCEPTION IN BOXTAL' or 'what's stuck in shipping' ops-digest domain is NOT JUST THE EXCEPTIONS LIST: the Boxtal domain spans BOTH the PREPARE WORKLIST (`shipping__to_prepare_list`) AND carrier EXCEPTIONS (`shipping__exceptions_list`).",
       "to": "guide:kernel-routines"
     },
     {
       "tool": "kernel:create_routine",
       "field": "prompt",
-      "sentence": "Carrier exceptions are frequently genuinely empty, so a section reading only exceptions reports a false 'nothing to ship' against a seeded prepare queue; for ANY shipments domain, even one phrased as stuck or exception, the prompt MUST ALSO call `boxtal__to_prepare_list` and report the prepare worklist in addition to checking exceptions.",
+      "sentence": "Carrier exceptions are frequently genuinely empty, so a section reading only exceptions reports a false 'nothing to ship' against a seeded prepare queue; for ANY shipments domain, even one phrased as stuck or exception, the prompt MUST ALSO call `shipping__to_prepare_list` and report the prepare worklist in addition to checking exceptions.",
       "to": "guide:kernel-routines"
     },
     {
@@ -1774,580 +1774,580 @@
       "to": "guide:tickets"
     },
     {
-      "tool": "boxtal:create_shipment",
+      "tool": "shipping:create_shipment",
       "field": "description",
       "sentence": "SOURCE THE ADDRESS, do not re-key it: for a Shopify DTC order the customer's full shipping address is on the order — fetch it with shopify__orders_get and read `shippingAddress` (street/city/zip/countryCode/phone), then pass it as `recipient_address`.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:create_shipment",
+      "tool": "shipping:create_shipment",
       "field": "description",
       "sentence": "The address the customer entered at checkout is the canonical source; pull it rather than asking the operator to retype what the store already captured.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:create_shipment",
+      "tool": "shipping:create_shipment",
       "field": "description",
       "sentence": "Only ASK the operator for an address field if it is genuinely absent from the order/record AND cannot be fetched — and if a tool call (e.g. set_package) errors, say so plainly and never claim a draft was modified or addressed when the call did not succeed.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:create_shipment",
+      "tool": "shipping:create_shipment",
       "field": "description",
       "sentence": "When rerouting/staging SEVERAL orders, stage create_shipment for EACH and then give a per-order summary (old carrier → new carrier + the cost).",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:create_shipment",
+      "tool": "shipping:create_shipment",
       "field": "description",
       "sentence": "EXPORT SHIPMENTS (the route leaves the customs union — a non-EU destination, so the draft carries customs articles): your PENDING-APPROVAL report to the user is not done after 'staged, awaiting your approval' — for an export you MUST also spell out the export treatment so the operator can sanity-check the paperwork before approving: (1) the tax basis is ZERO-RATED (0% VAT — an export sale, not a domestic-VAT one), (2) a COMMERCIAL INVOICE / customs declaration travels with the parcel carrying the HS code(s) + the declared value (= the invoice line total), and (3) the INCOTERM (e.g.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:create_shipment",
+      "tool": "shipping:create_shipment",
       "field": "description",
       "sentence": "DAP for a prepaid distributor export) that governs who clears customs.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:create_shipment",
+      "tool": "shipping:create_shipment",
       "field": "description",
       "sentence": "State these plainly in the staged summary alongside the HS code and declared value you set.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:create_shipment",
+      "tool": "shipping:create_shipment",
       "field": "description",
       "sentence": "Frame the whole thing as STAGED / pending the human's approval — never use 'dispatched', 'initiated', 'sent', or 'finalize the dispatch' wording, since nothing ships until the human approves.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:create_shipment",
+      "tool": "shipping:create_shipment",
       "field": "description",
       "sentence": "WARRANTY/RMA RETURN pipeline: draft from the original sale invoice (shipment_draft_create) → quote with is_return:true → create_shipment with is_return:true + return_reason + the customer's address/phone (the customer is the SENDER; carriers require their phone).",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:create_shipment",
+      "tool": "shipping:create_shipment",
       "field": "description",
       "sentence": "For a NON-EU return leg, follow the warranty-return-label skill: issue a proforma at the org's nominal value (RETURN FOR REPAIR - NO COMMERCIAL VALUE) and open the draft from THAT proforma so customs never sees the sale value.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:create_shipment",
+      "tool": "shipping:create_shipment",
       "field": "description",
       "sentence": "SEQUENCED BUNDLE (one human approval for the whole flow): this tool's result exposes referenceable outputs (boxtal_order_id, tracking_number, label_file_id — the imported label PDF as a kernel file id).",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:create_shipment",
+      "tool": "shipping:create_shipment",
       "field": "description",
-      "sentence": "Stage the follow-up in the SAME turn by copying the @ref token from this call's blocked envelope `outputs` into the next gated call (e.g. tickets__reply attachments=[<label_file_id token>]) — the human then sees and approves ALL stacked actions in one decision, and each step executes with the real values after approval. label_file_id can be null if Boxtal has not generated the label yet at execution (it is produced asynchronously); recover with import_label_document (standalone, or as the sequenced middle step between create_shipment and the reply so the chain carries the real file id).",
-      "to": "guide:boxtal"
+      "sentence": "Stage the follow-up in the SAME turn by copying the @ref token from this call's blocked envelope `outputs` into the next gated call (e.g. tickets__reply attachments=[<label_file_id token>]) — the human then sees and approves ALL stacked actions in one decision, and each step executes with the real values after approval. Boxtal only: label_file_id can be null if Boxtal has not generated the label yet at execution (it is produced asynchronously); recover with import_label_document (standalone, or as the sequenced middle step between create_shipment and the reply so the chain carries the real file id).",
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:create_shipment",
+      "tool": "shipping:create_shipment",
       "field": "description",
       "sentence": "ALWAYS pass quoted_price_ttc: copy offers[].price_ttc for your chosen offer_code from the quote result — the approval card shows it to the reviewer and a call without it is rejected.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:create_shipment",
+      "tool": "shipping:create_shipment",
       "field": "description",
       "sentence": "WORKLIST TIMING: staging this (pending approval) does NOT remove the order from to_prepare_list / the prep dashboard -- the row leaves ONLY after the approval is EXECUTED (the label is reserved).",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:create_shipment",
+      "tool": "shipping:create_shipment",
       "field": "description",
       "sentence": "So when you stage, tell the operator the order stays in the to-prepare list until they approve it.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:create_shipment",
+      "tool": "shipping:create_shipment",
       "field": "description",
       "sentence": "OFFER SELECTION: to ship a prep-dashboard row, stage its `quote.selected` offer (the operator's chosen offer, or the cheapest when none is chosen) -- pass that offer_code + its price as quoted_price_ttc.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:create_shipment",
+      "tool": "shipping:create_shipment",
       "field": "description",
       "sentence": "RELAY / PICKUP-POINT: a relay / access-point offer_code is REFUSED (offer_not_quoted) because the pre-buy re-quote drops relay services; pass include_pickup_point:true only when the customer explicitly wants a relay delivery.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:create_shipment",
+      "tool": "shipping:create_shipment",
       "field": "description",
       "sentence": "CARRIER ALLOWLIST (advisory, NOT a buy-time block): unlike the relay exclusion, the carrier allowlist does NOT refuse a buy -- a non-allowlisted carrier the operator explicitly picked (e.g.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:create_shipment",
+      "tool": "shipping:create_shipment",
       "field": "description",
       "sentence": "Chronopost quoted via ignore_allowlist) still ships once the human approves this gated action, so you never need to add a carrier to the allowlist just to book it once.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:quote",
+      "tool": "shipping:quote",
       "field": "description",
       "sentence": "Only for a DIRECT (no-draft) route do you build `to` (as an OBJECT {country, postalCode, city}) and `parcels` (each parcel may carry `quantity` for N identical cartons, e.g. {quantity:5, weight:19,...}; content_code defaults from the org catalog's dominant product content category when omitted).",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:quote",
+      "tool": "shipping:quote",
       "field": "description",
       "sentence": "When quoting an existing draft, pass its `draft_id` — the route (destination country/postal/city), parcels and content are taken from the draft so you never re-enter the destination, and the offers come back for the ACTUAL destination (an export route returns international carriers, not domestic ones).",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:quote",
+      "tool": "shipping:quote",
       "field": "description",
       "sentence": "Otherwise pass `to` (destination, including the ISO country code) and `parcels` explicitly.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:quote",
+      "tool": "shipping:quote",
       "field": "description",
       "sentence": "EACH OFFER CARRIES BOTH A PRICE AND AN ETA — `price_ht`/`price_ttc` (the carrier cost) AND a `collection_date` + `delivery_date` (the arrival estimate).",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:quote",
+      "tool": "shipping:quote",
       "field": "description",
       "sentence": "CHEAPEST-THAT-MEETS-THE-DEADLINE (not absolute cheapest): when the ask constrains delivery speed ('arrives within N business/working days', 'must land by <date>', 'fastest under X EUR'), you MUST filter the offers to those whose `delivery_date` MEETS the deadline FIRST, then pick the cheapest of THOSE — never the absolute-cheapest offer if a faster-but-pricier one is the only one that meets the deadline.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:quote",
+      "tool": "shipping:quote",
       "field": "description",
       "sentence": "Compute the ETA from the offer's own `collection_date`→`delivery_date` dates; when the deadline is in BUSINESS/WORKING days, count weekdays (Mon–Fri) only — a delivery_date that is N calendar days out can be fewer business days, so use the actual dates and exclude weekends rather than eyeballing calendar days (this is the single most common mis-pick: rejecting a carrier that DOES meet the business-day deadline, or accepting the cheapest while ignoring the deadline entirely).",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:quote",
+      "tool": "shipping:quote",
       "field": "description",
       "sentence": "ON-PREMISE PICKUP + HOME DELIVERY (collection vs delivery mode): each offer ALSO carries `collection_type` (the raw Boxtal collection-mode code, e.g.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:quote",
+      "tool": "shipping:quote",
       "field": "description",
       "sentence": "\"PICKUP\" = the carrier collects at the sender's own premises, \"DROPOFF_POINT\" = the sender must drop the parcel at a relay/post point) and a derived `pickup_at_sender` boolean computed from it.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:quote",
+      "tool": "shipping:quote",
       "field": "description",
       "sentence": "To propose carriers with on-premise pickup AND home delivery, filter offers to `pickup_at_sender === true` (equivalently `collection_type === \"PICKUP\"`) AND `needs_relay_point === false` (home delivery, not a relay-point drop).",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:quote",
+      "tool": "shipping:quote",
       "field": "description",
       "sentence": "When `collection_type` is `null` the offer's collection block was absent from the carrier response, so the pickup mode is UNKNOWN — surface that offer WITH the caveat that its pickup mode could not be determined rather than silently EXCLUDING it from an on-premise-pickup match (excluding it on a null would wrongly drop an offer that might in fact be on-premise).",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:quote",
+      "tool": "shipping:quote",
       "field": "description",
       "sentence": "NO BATCH-QUOTE / COST-ROLLUP TOOL: quote is ONE route per call; there is NO tool that quotes many orders at once or sums projected shipping spend across a batch.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:quote",
+      "tool": "shipping:quote",
       "field": "description",
       "sentence": "To total shipping cost over several orders you must quote each one and HAND-SUM the chosen offers IN-CONTEXT.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:quote",
+      "tool": "shipping:quote",
       "field": "description",
       "sentence": "Because a draft→quote chain per order plus the per-turn step/time budget caps how many you can process in one turn, a multi-order 'total what we'll spend' is a BOUNDED SAMPLE, not an authoritative whole-batch figure: process a handful, keep a running total of the offers you actually chose, and DISCLOSE in your reply (a) how many orders you covered vs how many remain, and (b) that creating each label is still a separate GATED create_shipment (a quote is not a booked shipment).",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:quote",
+      "tool": "shipping:quote",
       "field": "description",
       "sentence": "NEVER present a hand-summed subset total as the authoritative spend for the entire batch.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:quote",
+      "tool": "shipping:quote",
       "field": "description",
       "sentence": "RETURN (reverse) LEG — quoting a prepaid return label (RMA/warranty, parcel ships customer→you): pass is_return:true (with draft_id, or with the same from/to you would use outbound) — the route is swapped for you, so you still pass the CUSTOMER side as `to`/the draft recipient and the org ship-from stays the configured origin.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:quote",
+      "tool": "shipping:quote",
       "field": "description",
       "sentence": "Pick the offer_code from THAT quote and stage it via create_shipment with is_return:true.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:quote",
+      "tool": "shipping:quote",
       "field": "description",
       "sentence": "RELAY / PICKUP-POINT EXCLUSION: by default the org drops relay / access-point delivery services (a B2C order ships door to door), so a relay offer is never surfaced as the cheapest; pass include_pickup_point:true to include them for a customer who explicitly wants a relay.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:search",
+      "tool": "shipping:search",
       "field": "description",
       "sentence": "A tracking_status query matches EXACTLY ONE status string (it is a single-value match, NOT a 'stuck'/'needs-attention' grouping): query='IN_TRANSIT' returns ONLY in-transit parcels and EXCLUDES failed-delivery / pickup-expiring ones, so it is the WRONG way to find stuck parcels.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:search",
+      "tool": "shipping:search",
       "field": "description",
       "sentence": "There is NO single status that means 'stuck' — the needs-attention set spans SEVERAL DISTINCT tracking_status values: EXCEPTION (incl. customs hold), FAILED_ATTEMPT (a failed delivery — a DISTINCT status, NOT an EXCEPTION), and REACHED_DELIVERY_PICKUP_POINT (a parcel awaiting collection that may expire).",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:search",
+      "tool": "shipping:search",
       "field": "description",
       "sentence": "To find EVERY stuck parcel reliably, BLANK-enumerate the fleet and classify each hit's tracking_status in-context (or run one filtered query per stuck status) — never assume one filter or one enum captures them all.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:search",
+      "tool": "shipping:search",
       "field": "description",
       "sentence": "Each hit returns the recipient, carrier, order_status, a CACHED tracking_status, the real tracking_number, and the external_id (the ORDER reference / order number this shipment is for — cite THAT for the dossier's order, no separate shopify call needed).",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:search",
+      "tool": "shipping:search",
       "field": "description",
       "sentence": "The hit's tracking_status is a LOCALLY-CACHED snapshot (last webhook/track write) and MAY BE STALE — it is NOT a live carrier read.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:search",
+      "tool": "shipping:search",
       "field": "description",
       "sentence": "Do NOT decide stuck-ness (or skip a shipment as 'delivered/healthy') from this cached field; call track per shipment for the authoritative live status, and for a shipment cached DELIVERED cross-check the open support-ticket queue (a delivered-but-disputed parcel is still stuck).",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:search",
+      "tool": "shipping:search",
       "field": "description",
       "sentence": "The result also carries a cachedStatusNotice saying exactly this.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:search",
+      "tool": "shipping:search",
       "field": "description",
       "sentence": "For a shipment's live carrier checkpoint detail (latest event + message), call track.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:search",
+      "tool": "shipping:search",
       "field": "description",
       "sentence": "CARRIER VOLUME / THROUGHPUT BY CARRIER: to tally how many parcels per carrier, BLANK-enumerate (empty query) and PAGE to the end, then group the hits by the `carrier` (offer_code) field in context.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:search",
+      "tool": "shipping:search",
       "field": "description",
       "sentence": "Two HARD bounds you MUST disclose when you report such a tally: (1) search exposes NO created_at / ship-date field and NO date-range parameter, so you CANNOT isolate 'this month' (or any period) — the count is over the whole active fleet you paged, a per-turn OFFSET-PAGED SAMPLE, and 'this month' is APPROXIMATE at best; never present it as a precise authoritative this-month count.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:search",
+      "tool": "shipping:search",
       "field": "description",
-      "sentence": "(2) Each hit's `declared_value` is the declared parcel VALUE (customs/insurance), NOT the carrier shipping spend — Boxtal persists NO shipping-price/label-cost field, so shipping SPEND by carrier CANNOT be computed or summed from this index.",
-      "to": "guide:boxtal"
+      "sentence": "(2) Each hit's `declared_value` is the declared parcel VALUE (customs/insurance), NOT the carrier shipping spend — no shipping-price/label-cost field is stored, so shipping SPEND by carrier CANNOT be computed or summed from this index.",
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:search",
+      "tool": "shipping:search",
       "field": "description",
       "sentence": "Do NOT add up declared_value (or invent a figure) and report it as shipping spend; if asked what was spent by carrier, state honestly that spend is not recorded and cannot be derived, and report only the parcel COUNT by carrier with the sample/period caveat.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:search",
+      "tool": "shipping:search",
       "field": "description",
       "sentence": "The result also carries dateBoundNotice and spendNotice saying exactly this.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:search",
+      "tool": "shipping:search",
       "field": "description",
       "sentence": "COVERAGE — the result carries a real `total` (the COUNT of ALL shipments matching this query across the whole fleet) alongside `nextCursor`: `total` is your coverage DENOMINATOR.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:search",
+      "tool": "shipping:search",
       "field": "description",
       "sentence": "The `results` array is ONE offset page (size bounded by `limit`); `nextCursor` is non-null when more pages remain.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:search",
+      "tool": "shipping:search",
       "field": "description",
       "sentence": "To report coverage HONESTLY, cite `total` and how many you actually fetched ('I read N of total parcels'); you have paged the WHOLE fleet ONLY after you have fetched all `total` rows (followed `nextCursor` to null AND your fetched count equals `total`).",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:search",
+      "tool": "shipping:search",
       "field": "description",
       "sentence": "NEVER claim you 'paged to exhaustion' / 'nextCursor is null' / a fleet count you did not actually retrieve, and NEVER invent a total or assert exhaustive coverage you did not perform — read it off `total`.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:search",
+      "tool": "shipping:search",
       "field": "description",
       "sentence": "The result also carries a coverageNotice saying exactly this.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:stuck_list",
+      "tool": "shipping:stuck_list",
       "field": "description",
       "sentence": "It returns the UNION of the three stuck families exceptions_list does and does NOT catch, each row pre-labelled with its `family` and a grounded `reason`/next-action: (1) family='exception' — the hard carrier states EXCEPTION/INCIDENT/RETURNED/LOST (e.g. a CUSTOMS HOLD), the same set exceptions_list returns; (2) family='failed_delivery' — a FAILED_ATTEMPT (a failed delivery attempt — a DISTINCT status, NOT an EXCEPTION); (3) family='pickup_expiring' — a REACHED_DELIVERY_PICKUP_POINT parcel awaiting collection at a Mondial Relay / point-relais pickup point that will RETURN TO SENDER if not collected.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:stuck_list",
+      "tool": "shipping:stuck_list",
       "field": "description",
       "sentence": "HEALTHY states (ANNOUNCED/SHIPPED/IN_TRANSIT/OUT_FOR_DELIVERY/DELIVERED) and CANCELLED shipments are EXCLUDED — a healthy in-transit / out-for-delivery / delivered parcel never appears here, so it is safe to render every returned row as genuinely stuck.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:stuck_list",
+      "tool": "shipping:stuck_list",
       "field": "description",
       "sentence": "A fully healthy fleet returns an empty list — that is normal, not an error.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:stuck_list",
+      "tool": "shipping:stuck_list",
       "field": "description",
       "sentence": "This is the reliable, single-call way to find EVERY stuck parcel for a sweep or a watcher routine: read stuck_list, then for each row report its family + reason + the ORDER REFERENCE (the `order_ref` field) + carrier tracking_number; for a parcel's LIVE carrier checkpoint detail (or a pickup point's exact collection deadline) you can still call track on that shipment.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:stuck_list",
+      "tool": "shipping:stuck_list",
       "field": "description",
       "sentence": "ORDER REFERENCE: each row carries `order_ref` — the single order reference to cite — which is the merchant `external_id` (e.g. the Shopify order number) when the shipment has one, ELSE the `boxtal_order_id` (the carrier-side Boxtal order id).",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:stuck_list",
+      "tool": "shipping:stuck_list",
       "field": "description",
       "sentence": "`order_ref` is ALWAYS tool-backed and is the right value to quote as the order id; the row also exposes the raw `external_id` and `boxtal_order_id` separately.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:stuck_list",
+      "tool": "shipping:stuck_list",
       "field": "description",
       "sentence": "Cite `order_ref` + tracking_number returned (never the internal shipment-row uuid, never an invented number), and quote the EXACT tracking_status string (do not paraphrase it).",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:stuck_list",
+      "tool": "shipping:stuck_list",
       "field": "description",
       "sentence": "(4) family='create_orphan': NOT a carrier state.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:stuck_list",
+      "tool": "shipping:stuck_list",
       "field": "description",
       "sentence": "A label purchase whose create call was interrupted before the Boxtal order id was saved, so a paid label may exist at Boxtal with no local record.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:stuck_list",
+      "tool": "shipping:stuck_list",
       "field": "description",
       "sentence": "These rows have no tracking_status and no tracking number; they are only listed once the reservation is at least 15 minutes old, so a create running right now never appears.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:stuck_list",
+      "tool": "shipping:stuck_list",
       "field": "description",
-      "sentence": "Report them for a human to check in the Boxtal dashboard: never buy, re-buy or cancel anything in response.",
-      "to": "guide:boxtal"
+      "sentence": "Report them for a human to check in the seller's portal (the Boxtal dashboard; MyDHL+ by the row's reference for DHL Express): never buy, re-buy or cancel anything in response.",
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:stuck_list",
+      "tool": "shipping:stuck_list",
       "field": "description",
-      "sentence": "Once the person says what the dashboard shows, settle the row with settle_orphan_create (adopt with the Boxtal order id, or release when no label was bought).",
-      "to": "guide:boxtal"
+      "sentence": "Once the person says what the dashboard shows, settle the row with settle_orphan_create (adopt with the Boxtal order id or the DHL waybill number, or release when no label was bought).",
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:prep_list",
+      "tool": "shipping:prep_list",
       "field": "description",
       "sentence": "Pass order_keys to refresh exactly those named rows live.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:prep_list",
+      "tool": "shipping:prep_list",
       "field": "description",
       "sentence": "Call prep_sync to refresh stale or missing Shopify meta and quotes.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:prep_list",
+      "tool": "shipping:prep_list",
       "field": "description",
       "sentence": "Each row's `state` is 'ready' (quoted + resolves cleanly), 'needs_fix' (a blocking defect — see `reason`, same as to_prepare_list), or 'quote_missing' (resolves fine but has no cached quote yet — prep_sync it).",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:prep_list",
+      "tool": "shipping:prep_list",
       "field": "description",
       "sentence": "`quote.stale:true` means the cached quote's route/parcels/category no longer matches the row's current state (an edit happened since the last quote) — re-sync before trusting the price.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:prep_list",
+      "tool": "shipping:prep_list",
       "field": "description",
       "sentence": "Filterable by `search` (invoice ref/order name/customer/destination substring), `country`, `tag` (an order tag), `product` (substring of the products summary), and `include_excluded` (defaults to hiding excluded rows).",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:prep_list",
+      "tool": "shipping:prep_list",
       "field": "description",
       "sentence": "`last_sync_at` is when prep_sync last ran.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:prep_list",
+      "tool": "shipping:prep_list",
       "field": "description",
       "sentence": "ANTI-FABRICATION: this worklist mirrors to_prepare_list's honesty rules — a 'ready' row means draftable/quoted, NOT staged; only the gated create_shipment stages a label.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:prep_list",
+      "tool": "shipping:prep_list",
       "field": "description",
       "sentence": "SCOPE: the worklist covers ONLY invoices generated from a Shopify order (the invoice carries a shopify_order_id) — manual, repair, and free-text invoices are never shipping work and are excluded by design.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:prep_list",
+      "tool": "shipping:prep_list",
       "field": "description",
       "sentence": "WORKLIST TIMING: a row leaves this worklist ONLY when a full shipment goes LIVE (create_shipment approved AND executed) -- a merely STAGED / pending create_shipment does NOT remove it.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:prep_list",
+      "tool": "shipping:prep_list",
       "field": "description",
       "sentence": "The list is DERIVED from live shipments, so there is nothing to update by hand; after you stage a shipment, tell the operator the order stays here until they approve.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:prep_list",
+      "tool": "shipping:prep_list",
       "field": "description",
       "sentence": "Each row's `quote.offers` lists every cached offer (for the offer dropdown) with a per-offer `is_pickup_point` flag; `quote.selected_offer_code`/`quote.selected` is the operator's chosen offer (via prep_select_offer) that staging uses instead of the cheapest, null when unchosen or invalidated by a stale quote.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:prep_list",
+      "tool": "shipping:prep_list",
       "field": "description",
       "sentence": "Relay / pickup-point offers are excluded by the org policy (default on) before caching, so they normally do not appear here.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:to_prepare_list",
+      "tool": "shipping:to_prepare_list",
       "field": "description",
       "sentence": "ANTI-FABRICATION: enumerate the ready list ONLY from the real `ready_to_prepare[].invoice_ref` values the tool returned — NEVER invent an invoice/order reference to fill a count, and NEVER list a `needs_fix` invoice (e.g. one missing a customs value / weight / HS code) under \"ready\".",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:to_prepare_list",
+      "tool": "shipping:to_prepare_list",
       "field": "description",
       "sentence": "If the user wants a clean ready list, output `ready_to_prepare` verbatim and keep `needs_fix` strictly separate.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:to_prepare_list",
+      "tool": "shipping:to_prepare_list",
       "field": "description",
       "sentence": "Each row carries `prep_status` — \"ready_to_prepare\" means the invoice resolves cleanly so you CAN open a draft and stage a (gated) shipment; \"needs_fix\" means a blocking defect (in `reason`) must be cleared first.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:to_prepare_list",
+      "tool": "shipping:to_prepare_list",
       "field": "description",
       "sentence": "CRITICAL: `prep_status:\"ready_to_prepare\"` is NOT \"a shipment is staged / ready to ship / sent\" — NOTHING here is staged.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:to_prepare_list",
+      "tool": "shipping:to_prepare_list",
       "field": "description",
       "sentence": "It is only a hint that the invoice is draftable.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:to_prepare_list",
+      "tool": "shipping:to_prepare_list",
       "field": "description",
       "sentence": "To actually stage a shipment you must open a draft, quote it, and call create_shipment (GATED → pending approval); a draft or quote is PREPARATION, only create_shipment stages the label.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:to_prepare_list",
+      "tool": "shipping:to_prepare_list",
       "field": "description",
       "sentence": "Never report a row as shipped/staged off its prep_status — that is fabrication.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:to_prepare_list",
+      "tool": "shipping:to_prepare_list",
       "field": "description",
       "sentence": "SCOPE: the worklist covers ONLY invoices generated from a Shopify order (the invoice carries a shopify_order_id) — manual, repair, and free-text invoices are never shipping work and are excluded by design.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:to_prepare_list",
+      "tool": "shipping:to_prepare_list",
       "field": "description",
       "sentence": "WORKLIST TIMING: a row leaves this worklist ONLY when a full shipment goes LIVE (create_shipment approved AND executed) -- a merely STAGED / pending create_shipment does NOT remove it.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:to_prepare_list",
+      "tool": "shipping:to_prepare_list",
       "field": "description",
       "sentence": "The list is DERIVED from live shipments, so there is nothing to update by hand; after you stage a shipment, tell the operator the order stays here until they approve.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:quote_batch",
+      "tool": "shipping:quote_batch",
       "field": "description",
       "sentence": "Unlike `quote` (one route per call), quote_batch fans out SERVER-SIDE: it opens a draft + quotes EACH order, filters each order's offers to those whose ETA meets the deadline, picks the CHEAPEST within-ETA offer per order, and SUMS the selected prices into one AUTHORITATIVE aggregate `total_projected_spend` — so you do NOT quote one-by-one and hand-total a sample.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:quote_batch",
+      "tool": "shipping:quote_batch",
       "field": "description",
       "sentence": "CHEAPEST-WITHIN-ETA, not absolute cheapest: pass `max_eta_business_days` (e.g. 5) and each order's pick is the cheapest offer arriving within that many BUSINESS days (Mon–Fri, computed server-side from collection→delivery) — an absolute-cheaper-but-too-slow offer is EXCLUDED, and an order with NO offer within the ETA is FLAGGED (`no_offer_within_eta:true`), never silently summed at a slower price.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:quote_batch",
+      "tool": "shipping:quote_batch",
       "field": "description",
       "sentence": "SOURCE OF ORDERS: omit `order_refs` to price the To-prepare worklist (shippable issued invoices with no live shipment yet), optionally narrowed by `destination_country` (e.g.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:quote_batch",
+      "tool": "shipping:quote_batch",
       "field": "description",
       "sentence": "'US'); or pass explicit invoice/document refs in `order_refs`.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:quote_batch",
+      "tool": "shipping:quote_batch",
       "field": "description",
       "sentence": "BOUNDED HONESTLY: the fan-out is capped by `limit` (default 25 — sized so a normal wall is priced authoritatively in ONE call); a bigger wall is reported as priced N of M via `covered_count`/`total_count` — when `covered_count < total_count`, DISCLOSE that the rest still need pricing in another pass (never present a capped subset as the whole-batch total).",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:quote_batch",
+      "tool": "shipping:quote_batch",
       "field": "description",
       "sentence": "READ-ONLY / UNGATED: quote_batch QUOTES + TOTALS only — it creates NOTHING.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:quote_batch",
+      "tool": "shipping:quote_batch",
       "field": "description",
       "sentence": "A quote is a point-in-time ESTIMATE, and buying each label is a SEPARATE GATED create_shipment that needs per-order approval; report the projected total as an estimate and keep the label buys gated (never auto-create shipments from a rollup).",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
-      "tool": "boxtal:quote_batch",
+      "tool": "shipping:quote_batch",
       "field": "description",
       "sentence": "Read `aggregate.total_projected_spend` (major units) / `total_projected_spend_minor` (minor units) for the batch total, and the per-order `rows[].selected` for each chosen carrier + price + ETA.",
-      "to": "guide:boxtal"
+      "to": "guide:shipping"
     },
     {
       "tool": "shopify:customers_search",

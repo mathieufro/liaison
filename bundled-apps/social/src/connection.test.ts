@@ -98,7 +98,7 @@ describe("onConnectionEstablished (B10)", () => {
     const db = createMockDb()
     const ctx = makeCtx(db)
     await onConnectionEstablished(
-      { ...instagramConnect, data: { ...instagramConnect.data, appName: "boxtal" } },
+      { ...instagramConnect, data: { ...instagramConnect.data, appName: "shipping" } },
       ctx,
     )
     expect(await db.count("sync_state")).toBe(0)

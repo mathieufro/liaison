@@ -450,12 +450,12 @@ describe("coverage", () => {
 
   it("fails an app whose page does not exist", () => {
     const i = inputs()
-    i.apps.push({ dir: "bundled-apps/boxtal", page: "apps/boxtal" })
+    i.apps.push({ dir: "bundled-apps/shipping", page: "apps/shipping" })
     i.apps.push({ dir: "bundled-apps/unmapped", page: undefined })
     const r = checkCoverage(i, coverageFixture("DATABASE_URL SMTP_HOST\n"))
     expect(r.ok).toBe(false)
     const out = r.problems.join("\n")
-    expect(out).toContain("bundled-apps/boxtal")
+    expect(out).toContain("bundled-apps/shipping")
     expect(out).toContain("bundled-apps/unmapped")
   })
 })

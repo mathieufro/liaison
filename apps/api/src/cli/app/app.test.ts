@@ -20,7 +20,7 @@ afterAll(() => rmSync(work, { recursive: true, force: true }))
 
 function state(over: Partial<AppVersionState> = {}): AppVersionState {
   return {
-    name: "boxtal",
+    name: "shipping",
     version: "2.0.0",
     previousVersion: "1.0.0",
     previousOnDisk: true,
@@ -107,7 +107,7 @@ describe("app status", () => {
   it("prints every installed app", async () => {
     const res = await runAppStatus([], deps())
     expect(res.exitCode).toBe(0)
-    expect(res.report).toMatchObject({ ok: true, apps: [{ name: "boxtal", state: "running" }] })
+    expect(res.report).toMatchObject({ ok: true, apps: [{ name: "shipping", state: "running" }] })
   })
 
   it("asks the services for the named app only, and exits 1 when it is not installed", async () => {
@@ -137,7 +137,7 @@ describe("app rollback", () => {
   it("reports the version now active", async () => {
     const called: string[] = []
     const res = await runAppRollback(
-      ["boxtal"],
+      ["shipping"],
       deps({
         rollback: async (name) => {
           called.push(name)
@@ -145,10 +145,10 @@ describe("app rollback", () => {
         },
       }),
     )
-    expect(called).toEqual(["boxtal"])
+    expect(called).toEqual(["shipping"])
     expect(res).toEqual({
       exitCode: 0,
-      report: { ok: true, name: "boxtal", version: "1.0.0", rolledBackFrom: "2.0.0" },
+      report: { ok: true, name: "shipping", version: "1.0.0", rolledBackFrom: "2.0.0" },
     })
   })
 
@@ -158,7 +158,7 @@ describe("app rollback", () => {
       runningVersion: "2.0.0",
     })
     const res = await runAppRollback(
-      ["boxtal"],
+      ["shipping"],
       deps({
         rollback: async () => {
           throw refusal
@@ -168,7 +168,7 @@ describe("app rollback", () => {
     expect(res.exitCode).toBe(1)
     expect(res.report).toEqual({
       ok: false,
-      name: "boxtal",
+      name: "shipping",
       code: "no_rollback",
       runningVersion: "2.0.0",
     })

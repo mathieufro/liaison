@@ -8,7 +8,7 @@ import { describe, expect, it } from "bun:test"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import type { AppContext } from "@liaison/app-sdk"
-import { lineItemsFromHit } from "../../boxtal/src/orders"
+import { lineItemsFromHit } from "../../shipping/src/orders"
 import { home_load } from "./handlers/home"
 import {
   customers_get,

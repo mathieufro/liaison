@@ -29,7 +29,7 @@ function region(): RegionMessage[] {
       id: crypto.randomUUID(),
       content: "The Tuesday pickup window moved to 16:00.",
       createdAt: new Date(),
-      requiredScopes: ["boxtal:shipments:read"],
+      requiredScopes: ["shipping:shipments:read"],
       disclosureList: null,
       authorType: "user",
       authorId: USER_A,
@@ -101,6 +101,6 @@ describe("a role agent's region flushes to its own tree", () => {
     expect(row.user_id).toBeNull()
     // The union of the region's own message scopes, sorted: the tagging is the
     // same one every other memory write uses.
-    expect(row.required_scopes).toEqual(["boxtal:shipments:read"])
+    expect(row.required_scopes).toEqual(["shipping:shipments:read"])
   })
 })

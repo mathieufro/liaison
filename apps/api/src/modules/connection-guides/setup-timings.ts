@@ -118,9 +118,9 @@ export const CONNECTION_ESTIMATES: Array<{ refs: string[]; label: string } & Ste
     minutes: [2, 4],
   },
   { refs: ["gitlab/gitlab"], label: "GitLab: a read-only access token", minutes: [2, 4] },
-  { refs: ["boxtal/boxtal"], label: "Boxtal: two API key pairs", minutes: [4, 7] },
+  { refs: ["shipping/boxtal"], label: "Boxtal: two API key pairs", minutes: [4, 7] },
   {
-    refs: ["boxtal/dhl_express"],
+    refs: ["shipping/dhl_express"],
     label:
       "DHL Express: an API key, secret and account number (DHL approves access in 2 to 5 business days)",
     minutes: [5, 10],

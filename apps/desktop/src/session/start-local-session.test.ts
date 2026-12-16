@@ -510,7 +510,7 @@ describe("session resume", () => {
             authorName: "Replier",
             createdAt: "2026-09-15T09:01:00.000Z",
             content: "It shipped on the Tuesday pickup.",
-            toolNames: ["boxtal__track"],
+            toolNames: ["shipping__track"],
           },
         ],
         recall: "<recalled-memory>\n- the Lyon carton ladder\n</recalled-memory>",
@@ -532,7 +532,7 @@ describe("session resume", () => {
     expect(prompt).toContain("It shipped on the Tuesday pickup.")
     expect(prompt).toContain("Alice Chen (user)")
     expect(prompt).toContain("2026-09-15T09:01:00.000Z")
-    expect(prompt).toContain("[tools called: boxtal__track]")
+    expect(prompt).toContain("[tools called: shipping__track]")
     // The recall and the resume line, which the cloud turn also carries.
     expect(prompt).toContain("the Lyon carton ladder")
     expect(prompt).toContain("Resumed after 3 hours.")

@@ -966,7 +966,7 @@ export const webhookHandlers = createTypedRegistry<
      * resolved userId — a `SystemContext` can never satisfy that (by design:
      * a webhook's HMAC trust boundary is not a specific human). Opt a webhook
      * into a resolved-user RLS actor by setting this flag on its manifest
-     * entry; every existing webhook (monitoring/tickets/shopify/boxtal/
+     * entry; every existing webhook (monitoring/tickets/shopify/shipping/
      * invoicing) leaves it unset and keeps today's SystemContext behavior
      * unchanged.
      */

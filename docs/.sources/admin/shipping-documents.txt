@@ -1,12 +1,12 @@
-Record type boxtal:order -> bundled-apps/boxtal/app.manifest.json:279
-Order print record fields -> bundled-apps/boxtal/app.manifest.json:2602
-Generation at To prepare (worklist refresh) -> bundled-apps/boxtal/src/prep.ts:954
-Scheduled pass every 10 minutes -> bundled-apps/boxtal/app.manifest.json:810
-Regenerated after the label buy -> bundled-apps/boxtal/src/shipment.ts:2783
-Printed only when the record changed (fingerprint) -> bundled-apps/boxtal/src/customs-documents.ts:524
-Prints through documents_print onto the order -> bundled-apps/boxtal/src/customs-documents.ts:528
-Ready to ship row lists the papers -> bundled-apps/boxtal/src/queues.ts:505
-Print pack returns the papers -> bundled-apps/boxtal/src/print-pack.ts:170
+Record type shipping:order -> bundled-apps/shipping/app.manifest.json:279
+Order print record fields -> bundled-apps/shipping/app.manifest.json:2602
+Generation at To prepare (worklist refresh) -> bundled-apps/shipping/src/prep.ts:954
+Scheduled pass every 10 minutes -> bundled-apps/shipping/app.manifest.json:810
+Regenerated after the label buy -> bundled-apps/shipping/src/shipment.ts:2783
+Printed only when the record changed (fingerprint) -> bundled-apps/shipping/src/customs-documents.ts:524
+Prints through documents_print onto the order -> bundled-apps/shipping/src/customs-documents.ts:528
+Ready to ship row lists the papers -> bundled-apps/shipping/src/queues.ts:505
+Print pack returns the papers -> bundled-apps/shipping/src/print-pack.ts:170
 Placeholder with missing-value words -> apps/api/src/modules/documents/rich-text.ts:90
 Missing-value words are a blank -> apps/api/src/modules/documents/rich-text.ts:909
 Conditions (when, where, *) -> apps/api/src/modules/documents/rich-text.ts:170

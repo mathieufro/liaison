@@ -414,7 +414,7 @@ describe("P4m-T15 bounded history load", () => {
         ],
         tools: {
           tickets__get: { description: "Read a ticket", inputSchema: { id: "string" } },
-          boxtal__quote: { description: "Quote a shipment", inputSchema: { weight: "number" } },
+          shipping__quote: { description: "Quote a shipment", inputSchema: { weight: "number" } },
         },
         historyBudgetTokens: 48_000,
       })

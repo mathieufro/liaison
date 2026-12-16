@@ -783,7 +783,7 @@ services:
       # App screens on origins of their own: https://{app}--{org}.<a domain of its own>
       # (docs/app-sandbox.md). Unset, outside apps run in the opaque frame.
       LIAISON_APP_FRAME_ORIGIN_TEMPLATE: ${LIAISON_APP_FRAME_ORIGIN_TEMPLATE:-}
-      # First-party apps framed on their own origin too (e.g. shopify,boxtal).
+      # First-party apps framed on their own origin too (e.g. shopify,shipping).
       LIAISON_FRAMED_APPS: ${LIAISON_FRAMED_APPS:-}
       LIAISON_OAUTH_REDIRECT_BASE: ${LIAISON_OAUTH_REDIRECT_BASE:-}
       LIAISON_EDGE_MODE: ${LIAISON_EDGE_MODE:-}

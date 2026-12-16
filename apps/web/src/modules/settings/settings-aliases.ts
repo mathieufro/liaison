@@ -107,7 +107,7 @@ export const SETTINGS_ALIASES: readonly SettingsAlias[] = [
   ...toApp("knowledge", "/settings/knowledge/synced-sources"),
   ...toApp("invoicing", "/settings/invoicing"),
   ...toApp("shopify", "/settings/shopify"),
-  ...toApp("boxtal", "/settings/boxtal"),
+  ...toApp("shipping", "/settings/shipping"),
   ...toApp("social", "/settings/social"),
   ...toApp("ads", "/settings/ads"),
   // Connectors

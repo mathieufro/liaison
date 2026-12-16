@@ -19,22 +19,22 @@ afterEach(() => resetTabStore())
 
 describe("the view a turn is sent from", () => {
   it("a page with a record open in a pane names that record, not the page", () => {
-    openTab({ type: "boxtal:shipments", entityId: "boxtal/shipments", label: "Shipments" })
+    openTab({ type: "shipping:shipments", entityId: "shipping/shipments", label: "Shipments" })
     expect(currentViewForTurn()).toEqual({
-      tabType: "boxtal:shipments",
-      entityId: "boxtal/shipments",
+      tabType: "shipping:shipments",
+      entityId: "shipping/shipments",
     })
-    const tabId = makeTabId("boxtal:shipments", "boxtal/shipments")
-    setOpenRecord(tabId, { tabType: "boxtal:shipment", entityId: "ship-1" })
-    expect(currentViewForTurn()).toEqual({ tabType: "boxtal:shipment", entityId: "ship-1" })
+    const tabId = makeTabId("shipping:shipments", "shipping/shipments")
+    setOpenRecord(tabId, { tabType: "shipping:shipment", entityId: "ship-1" })
+    expect(currentViewForTurn()).toEqual({ tabType: "shipping:shipment", entityId: "ship-1" })
     setOpenRecord(tabId, null)
-    expect(currentViewForTurn()?.tabType).toBe("boxtal:shipments")
+    expect(currentViewForTurn()?.tabType).toBe("shipping:shipments")
   })
 
   it("the open record of a tab in the background does not speak for the active one", () => {
-    openTab({ type: "boxtal:shipments", entityId: "boxtal/shipments", label: "Shipments" })
-    setOpenRecord(makeTabId("boxtal:shipments", "boxtal/shipments"), {
-      tabType: "boxtal:shipment",
+    openTab({ type: "shipping:shipments", entityId: "shipping/shipments", label: "Shipments" })
+    setOpenRecord(makeTabId("shipping:shipments", "shipping/shipments"), {
+      tabType: "shipping:shipment",
       entityId: "ship-1",
     })
     openTab({ type: "invoicing:detail", entityId: "doc-1", label: "Invoice" })
@@ -56,7 +56,7 @@ describe("trackOpenRecord", () => {
     createRoot((d) => {
       dispose = d
       const Page = () => {
-        trackOpenRecord("boxtal", "shipment", () => "ship-9")
+        trackOpenRecord("shipping", "shipment", () => "ship-9")
         return null
       }
       return (
@@ -65,7 +65,7 @@ describe("trackOpenRecord", () => {
         </TabVisibilityProvider>
       )
     })
-    expect(openRecordOf("tab-1")).toEqual({ tabType: "boxtal:shipment", entityId: "ship-9" })
+    expect(openRecordOf("tab-1")).toEqual({ tabType: "shipping:shipment", entityId: "ship-9" })
     dispose()
     expect(openRecordOf("tab-1")).toBeUndefined()
   })
@@ -104,7 +104,7 @@ describe("trackOpenRecord", () => {
 
   it("outside a tab it does nothing", () => {
     createRoot((dispose) => {
-      trackOpenRecord("boxtal", "shipment", () => "ship-9")
+      trackOpenRecord("shipping", "shipment", () => "ship-9")
       dispose()
     })
     expect(openRecordOf("tab-1")).toBeUndefined()

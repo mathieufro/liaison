@@ -9,7 +9,7 @@
 // projection, the connection lookup, the sandbox fetch bridge, and the demo
 // interception sitting inside it. What is asserted is what the TOOL returned.
 //
-// `boxtal:to_prepare_list` is in here because it is half the point: the
+// `shipping:to_prepare_list` is in here because it is half the point: the
 // operator's primary screen derives its rows from a live Shopify order scan, so
 // answering Shopify lights up two apps and this is the only way to see that.
 //
@@ -46,7 +46,7 @@ import { markDemoOrgForTest } from "~/tests/helpers/demo-org"
 import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
 
 const REPO = join(import.meta.dir, "..", "..", "..", "..", "..")
-const APPS = ["shopify", "boxtal", "invoicing"] as const
+const APPS = ["shopify", "shipping", "invoicing"] as const
 
 let orgId = ""
 let userId = ""
@@ -252,8 +252,8 @@ describe("the demo store, driven through the real app runtime", () => {
     expect(JSON.stringify(page.results)).toMatch(/"D1\d\d"/)
   })
 
-  it("boxtal:to_prepare_list derives a worklist from the demo store's open orders", async () => {
-    const list = await tool("boxtal:to_prepare_list", {})
+  it("shipping:to_prepare_list derives a worklist from the demo store's open orders", async () => {
+    const list = await tool("shipping:to_prepare_list", {})
     const rows = list.rows ?? list.results ?? list.items ?? []
     expect(Array.isArray(rows)).toBe(true)
     expect(rows.length).toBeGreaterThan(20)
@@ -274,7 +274,7 @@ describe("the demo store, driven through the real app runtime", () => {
   })
 
   it("fulfilling an order through the real tool takes it off the real worklist", async () => {
-    const before = await tool("boxtal:to_prepare_list", {})
+    const before = await tool("shipping:to_prepare_list", {})
     const rows = before.rows ?? before.results ?? []
     const target = rows[0]
     const orderId = `gid://shopify/Order/${String(target.order_key).replace("so:", "")}`
@@ -293,7 +293,7 @@ describe("the demo store, driven through the real app runtime", () => {
     expect(JSON.stringify(shipped.data)).toContain("DEMO-TRACK-1")
 
     // The write is visible to a different app reading the same store.
-    const after = await tool("boxtal:to_prepare_list", {})
+    const after = await tool("shipping:to_prepare_list", {})
     const afterRows = after.rows ?? after.results ?? []
     expect(afterRows.map((r: any) => r.order_key)).not.toContain(target.order_key)
     expect(afterRows.length).toBe(rows.length - 1)

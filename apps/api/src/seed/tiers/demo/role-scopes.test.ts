@@ -102,7 +102,7 @@ describe("a developer's desk", () => {
     const scopes = demoScopesForRole("engineering")
     expect(scopes).toContain("tickets:tickets:read")
     expect(scopes).toContain("projects:tasks:write")
-    const money = ["invoicing:", "shopify:", "boxtal:", "stripe:"]
+    const money = ["invoicing:", "shopify:", "shipping:", "stripe:"]
     expect(scopes.filter((s) => money.some((p) => s.startsWith(p)))).toEqual([])
   })
 })

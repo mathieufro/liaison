@@ -127,7 +127,7 @@ function unknownBlockManifest() {
 }
 
 /** The signed manifest the shell answers: same presence as the server's, its own display name. */
-function signedManifest(name = "boxtal", version = "1.0.0") {
+function signedManifest(name = "shipping", version = "1.0.0") {
   return {
     ...manifestOf(name, "SignedHome", version),
     displayName: `${name} (signed)`,
@@ -188,11 +188,11 @@ describe("a signed first-party app in the desktop shell", () => {
     // The server's copy claims more than the signed one: a route and a connector kind.
     serveManifests([
       {
-        name: "boxtal",
+        name: "shipping",
         component: "SignedHome",
         signed: true,
         manifest: {
-          ...manifestOf("boxtal", "SignedHome"),
+          ...manifestOf("shipping", "SignedHome"),
           kind: "connector",
           routes: ["/server-only"],
           settings: { sections: [{ id: "s", title: "S", blocks: [] }] },
@@ -200,87 +200,87 @@ describe("a signed first-party app in the desktop shell", () => {
       },
     ])
     const warnings = await load()
-    expect(verify).toHaveBeenCalledWith("boxtal", "1.0.0")
+    expect(verify).toHaveBeenCalledWith("shipping", "1.0.0")
     // Only the verified bytes were imported; nothing from the server.
     expect(loaded.urls).toEqual([VERIFIED_URL])
     expect(warnings).toEqual([])
-    expect(getTabType("boxtal:home")?.component).toBe(loaded.SignedHome)
+    expect(getTabType("shipping:home")?.component).toBe(loaded.SignedHome)
     // A9: what the app registers is the signed manifest's, not the API's.
-    expect(appDisplayNames().boxtal).toBe("boxtal (signed)")
+    expect(appDisplayNames().shipping).toBe("shipping (signed)")
     // ...every key of it: the server's routes and kind never reach an in-page app.
     expect(urlToTabInfo("/server-only")).toBeNull()
-    expect(urlToTabInfo("/signed-only")?.type).toBe("boxtal:home")
-    expect(getConnectorApps().some((c) => c.appId === "boxtal")).toBe(false)
+    expect(urlToTabInfo("/signed-only")?.type).toBe("shipping:home")
+    expect(getConnectorApps().some((c) => c.appId === "shipping")).toBe(false)
     // A server version newer than anything this build knew is no compatibility case.
     expect(compatModeApps()).toEqual([])
   })
 
   it("a refusal (unsigned bytes, unpinned key, tampered, revoked) runs it in the frame", async () => {
     const verify = desktopShell(async () => null)
-    const fetchMock = serveManifests([{ name: "boxtal", component: "SignedHome", signed: true }])
+    const fetchMock = serveManifests([{ name: "shipping", component: "SignedHome", signed: true }])
     const warnings = await load()
     expect(verify).toHaveBeenCalledTimes(1)
     expect(loaded.urls).toEqual([])
     expect(warnings.some((m) => m.includes("failed to load UI bundle"))).toBe(false)
-    await expectFramed("boxtal", fetchMock)
+    await expectFramed("shipping", fetchMock)
   })
 
   it("a verifier that throws runs it in the frame, never a broken app", async () => {
     desktopShell(async () => {
       throw new Error("shell refused")
     })
-    const fetchMock = serveManifests([{ name: "boxtal", component: "SignedHome", signed: true }])
+    const fetchMock = serveManifests([{ name: "shipping", component: "SignedHome", signed: true }])
     await load()
     expect(loaded.urls).toEqual([])
-    await expectFramed("boxtal", fetchMock)
+    await expectFramed("shipping", fetchMock)
   })
 
   it("an API manifest that disagrees with the signed one runs it in the frame", async () => {
     desktopShell(async () => ({ url: VERIFIED_URL, sha256: SHA, manifest: signedManifest() }))
     loaded.modules.set(VERIFIED_URL, { SignedHome: loaded.SignedHome })
-    const api = manifestOf("boxtal", "SignedHome")
+    const api = manifestOf("shipping", "SignedHome")
     // A route of its own (a Liaison page route would be refused outright, app-tab-routes.ts),
     // just not the one the signed manifest declares.
     api.views.tabTypes = {
-      home: { component: "SignedHome", urlPattern: "/boxtal/elsewhere" },
+      home: { component: "SignedHome", urlPattern: "/shipping/elsewhere" },
     }
     const fetchMock = serveManifests([
-      { name: "boxtal", component: "SignedHome", signed: true, manifest: api },
+      { name: "shipping", component: "SignedHome", signed: true, manifest: api },
     ])
     const warnings = await load()
     expect(loaded.urls).toEqual([])
     expect(warnings.some((m) => m.includes("differs from the signed one (views)"))).toBe(true)
-    await expectFramed("boxtal", fetchMock)
+    await expectFramed("shipping", fetchMock)
   })
 
   it("a signed manifest for another version, or a URL off the shell's scheme, runs it in the frame", async () => {
     const verify = desktopShell(async () => ({
       url: VERIFIED_URL,
       sha256: SHA,
-      manifest: signedManifest("boxtal", "0.9.0"),
+      manifest: signedManifest("shipping", "0.9.0"),
     }))
-    serveManifests([{ name: "boxtal", component: "SignedHome", signed: true }])
+    serveManifests([{ name: "shipping", component: "SignedHome", signed: true }])
     await load()
     expect(loaded.urls).toEqual([])
     verify.mockImplementation(async () => ({
-      url: `${SERVER}/api/apps/boxtal/1.0.0/ui.js`,
+      url: `${SERVER}/api/apps/shipping/1.0.0/ui.js`,
       sha256: SHA,
       manifest: signedManifest(),
     }))
-    const fetchMock = serveManifests([{ name: "boxtal", component: "SignedHome", signed: true }])
+    const fetchMock = serveManifests([{ name: "shipping", component: "SignedHome", signed: true }])
     await load()
     expect(loaded.urls).toEqual([])
-    await expectFramed("boxtal", fetchMock)
+    await expectFramed("shipping", fetchMock)
   })
 
   it("a verified bundle the webview cannot load still renders, in the frame", async () => {
     desktopShell(async () => ({ url: VERIFIED_URL, sha256: SHA, manifest: signedManifest() }))
     // No module registered for the URL: the import fails.
-    const fetchMock = serveManifests([{ name: "boxtal", component: "SignedHome", signed: true }])
+    const fetchMock = serveManifests([{ name: "shipping", component: "SignedHome", signed: true }])
     const warnings = await load()
     expect(loaded.urls).toEqual([VERIFIED_URL])
     expect(warnings.some((m) => m.includes("verified UI did not load in the page"))).toBe(true)
-    await expectFramed("boxtal", fetchMock)
+    await expectFramed("shipping", fetchMock)
   })
 
   it("an app the server does not list as signed is never sent to the verifier, and is framed", async () => {
@@ -289,11 +289,11 @@ describe("a signed first-party app in the desktop shell", () => {
       sha256: SHA,
       manifest: signedManifest(),
     }))
-    const fetchMock = serveManifests([{ name: "boxtal", component: "SignedHome" }])
+    const fetchMock = serveManifests([{ name: "shipping", component: "SignedHome" }])
     await load()
     expect(verify).not.toHaveBeenCalled()
     expect(loaded.urls).toEqual([])
-    await expectFramed("boxtal", fetchMock)
+    await expectFramed("shipping", fetchMock)
   })
 })
 
@@ -397,14 +397,14 @@ describe("an installed app's UI inside the mobile shell (D7)", () => {
     vi.stubGlobal("__LIAISON_SERVER_ADDRESS__", SERVER)
     vi.stubGlobal("__LIAISON_NATIVE__", {})
     const fetchMock = serveManifests([
-      { name: "boxtal", component: "SignedHome", signed: true },
+      { name: "shipping", component: "SignedHome", signed: true },
       { name: "acme", component: "AcmeHome" },
     ])
     const warnings = await load()
     // No verifier on the phone, no import of anything.
     expect(loaded.urls).toEqual([])
     expect(warnings.some((m) => m.includes("failed to load UI bundle"))).toBe(false)
-    for (const app of ["boxtal", "acme"]) {
+    for (const app of ["shipping", "acme"]) {
       const view = getTabType(`${app}:home`)?.component as ((p: object) => never) | undefined
       if (!view) throw new Error(`${app}:home was not registered`)
       fetchMock.mockImplementation(async () => new Response("export const X = () => null"))
@@ -450,13 +450,13 @@ describe("controls: where no frame is published, and the browser", () => {
   it("a shell with no frame never imports a server bundle (A7): the app is not loaded", async () => {
     vi.stubGlobal("__LIAISON_SERVER_ADDRESS__", SERVER)
     serveManifests([
-      { name: "boxtal", component: "SignedHome", signed: true },
+      { name: "shipping", component: "SignedHome", signed: true },
       { name: "acme", component: "AcmeHome" },
     ])
     const warnings = await load()
     expect(loaded.urls).toEqual([])
     expect(getTabType("acme:home")).toBeUndefined()
-    expect(getTabType("boxtal:home")).toBeUndefined()
+    expect(getTabType("shipping:home")).toBeUndefined()
     expect(
       warnings.filter((m) => m.includes("not loaded: this shell has no app frame")),
     ).toHaveLength(2)
@@ -464,7 +464,7 @@ describe("controls: where no frame is published, and the browser", () => {
 
   it("a browser tab imports a first-party app's bundle from its own origin, in the page", async () => {
     const page = `${window.location.origin}/api/apps`
-    loaded.modules.set(`${page}/boxtal/1.0.0/ui.js`, {
+    loaded.modules.set(`${page}/shipping/1.0.0/ui.js`, {
       SignedHome: loaded.SignedHome,
       SignedHomeIcon: () => null,
     })
@@ -473,15 +473,15 @@ describe("controls: where no frame is published, and the browser", () => {
       InvoicingHomeIcon: () => null,
     })
     serveManifests([
-      { name: "boxtal", component: "SignedHome", signed: true },
+      { name: "shipping", component: "SignedHome", signed: true },
       { name: "invoicing", component: "InvoicingHome", firstParty: true },
     ])
     const warnings = await load()
     expect(loaded.urls.sort()).toEqual([
-      `${page}/boxtal/1.0.0/ui.js`,
       `${page}/invoicing/1.0.0/ui.js`,
+      `${page}/shipping/1.0.0/ui.js`,
     ])
-    expect(getTabType("boxtal:home")?.component).toBe(loaded.SignedHome)
+    expect(getTabType("shipping:home")?.component).toBe(loaded.SignedHome)
     expect(getTabType("invoicing:home")?.component).toBe(loaded.SignedHome)
     expect(warnings).toEqual([])
     expect(compatModeApps()).toEqual([])

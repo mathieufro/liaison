@@ -58,7 +58,7 @@ description: "Learn to run your business with AI agents that work under your tea
 <a href="apps/projects.md"><i class="sq app-projects"></i>Projects</a>
 <a href="apps/files.md"><i class="sq"></i>Files</a>
 <a href="apps/invoicing.md"><i class="sq app-invoicing"></i>Issue invoices and quotes</a>
-<a href="apps/boxtal.md"><i class="sq app-shipping"></i>Ship orders with Boxtal</a>
+<a href="apps/shipping.md"><i class="sq app-shipping"></i>Ship orders with Boxtal or DHL Express</a>
 <a href="apps/store.md"><i class="sq app-store"></i>Connect your Shopify store</a>
 <a href="apps/pennylane.md"><i class="sq app-accounting"></i>Connect Pennylane accounting</a>
 <a href="apps/social.md"><i class="sq"></i>Answer comments and messages on social media</a>

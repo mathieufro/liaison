@@ -138,7 +138,7 @@ describe("filterStoreItems", () => {
   const items = buildStoreItems({
     orgApps: [org("tickets"), org("mail", { status: "disabled" })],
     registry: [],
-    catalog: [cat("pennylane", { kind: "connector" }), cat("boxtal")],
+    catalog: [cat("pennylane", { kind: "connector" }), cat("shipping")],
     canManageInstalls: true,
   })
 
@@ -148,21 +148,21 @@ describe("filterStoreItems", () => {
       "tickets",
     ])
     expect(filterStoreItems(items, { segment: "available" }).map((i) => i.name)).toEqual([
-      "boxtal",
       "pennylane",
+      "shipping",
     ])
   })
 
   it("filters by category, kind and search text", () => {
     expect(
       filterStoreItems(items, { segment: "available", category: "Finance" }).map((i) => i.name),
-    ).toEqual(["boxtal", "pennylane"])
+    ).toEqual(["pennylane", "shipping"])
     expect(
       filterStoreItems(items, { segment: "available", kind: "connector" }).map((i) => i.name),
     ).toEqual(["pennylane"])
     expect(
-      filterStoreItems(items, { segment: "available", query: "BOXTAL sum" }).map((i) => i.name),
-    ).toEqual(["boxtal"])
+      filterStoreItems(items, { segment: "available", query: "SHIPPING sum" }).map((i) => i.name),
+    ).toEqual(["shipping"])
   })
 
   it("lists the categories present, in the catalog's order", () => {

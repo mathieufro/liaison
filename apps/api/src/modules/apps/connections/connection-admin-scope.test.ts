@@ -117,7 +117,7 @@ describe("connection adminScope", () => {
 // Apps whose connections section is administered by their own connection scope name it on
 // every connection too, so the section's people are the ones who can share or disconnect.
 describe("bundled apps with their own connection admin scope", () => {
-  for (const name of ["social", "ads", "boxtal", "pennylane"]) {
+  for (const name of ["social", "ads", "shipping", "pennylane"]) {
     it(name, () => {
       const m = JSON.parse(
         readFileSync(

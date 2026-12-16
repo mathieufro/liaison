@@ -21,7 +21,7 @@ const PREPARE_SHIPMENT: SurfaceableSkill = {
   name: "prepare-shipment",
   description: "Prepare the shipment for a customer order and buy the carrier label",
   body: "# Prepare an outbound shipment (Tessera orders)\n\n## 1. Identify the order...",
-  apps: ["boxtal", "invoicing", "shopify"],
+  apps: ["shipping", "invoicing", "shopify"],
   appName: null,
   source: "org",
 }
@@ -30,7 +30,7 @@ const BOXTAL_OVERVIEW: SurfaceableSkill = {
   description: "How to use the Boxtal shipping app with Liaison",
   body: "Boxtal connects your shop's orders to carrier shipping labels...",
   apps: null,
-  appName: "boxtal",
+  appName: "shipping",
   source: "app",
 }
 const SUPPORT_VOICE: SurfaceableSkill = {
@@ -46,24 +46,24 @@ const CATALOG = [PREPARE_SHIPMENT, BOXTAL_OVERVIEW, SUPPORT_VOICE]
 
 describe("selectSkillsToSurface — the field regression", () => {
   it("surfaces the anchored org playbook on the first boxtal tool call", () => {
-    // THE FIX. Quinn's client called boxtal__prep_list and got only drafts back;
+    // THE FIX. Quinn's client called shipping__prep_list and got only drafts back;
     // the playbook existed, anchored to boxtal, and was never delivered.
-    const picked = selectSkillsToSurface(CATALOG, "boxtal", new Set())
+    const picked = selectSkillsToSurface(CATALOG, "shipping", new Set())
     expect(picked.map((s) => s.name)).toContain("prepare-shipment")
   })
 
   it("does NOT re-surface a skill already sent on this connection", () => {
-    const picked = selectSkillsToSurface(CATALOG, "boxtal", new Set(["prepare-shipment"]))
+    const picked = selectSkillsToSurface(CATALOG, "shipping", new Set(["prepare-shipment"]))
     expect(picked.map((s) => s.name)).not.toContain("prepare-shipment")
   })
 
   it("surfaces nothing once every anchored skill has been sent", () => {
     const sent = new Set(["prepare-shipment", "boxtal-overview"])
-    expect(selectSkillsToSurface(CATALOG, "boxtal", sent)).toEqual([])
+    expect(selectSkillsToSurface(CATALOG, "shipping", sent)).toEqual([])
   })
 
   it("does not surface a skill anchored to a DIFFERENT app", () => {
-    const picked = selectSkillsToSurface(CATALOG, "boxtal", new Set())
+    const picked = selectSkillsToSurface(CATALOG, "shipping", new Set())
     expect(picked.map((s) => s.name)).not.toContain("tessera-support-voice")
   })
 
@@ -104,27 +104,27 @@ describe("selectSkillsToSurface — the field regression", () => {
       name: `s-${i}`,
       description: "d",
       body: "b",
-      apps: ["boxtal"],
+      apps: ["shipping"],
       appName: null,
       source: "org",
     }))
-    expect(selectSkillsToSurface(many, "boxtal", new Set()).length).toBe(MAX_SKILLS_PER_RESULT)
+    expect(selectSkillsToSurface(many, "shipping", new Set()).length).toBe(MAX_SKILLS_PER_RESULT)
   })
 
   it("skips a skill with an empty body — there is nothing to teach", () => {
     const empty: SurfaceableSkill = { ...PREPARE_SHIPMENT, body: "" }
-    expect(selectSkillsToSurface([empty], "boxtal", new Set())).toEqual([])
+    expect(selectSkillsToSurface([empty], "shipping", new Set())).toEqual([])
   })
 })
 
 describe("anchorsOf", () => {
   it("treats an app-shipped skill's owning app as an implicit anchor", () => {
-    expect([...anchorsOf(BOXTAL_OVERVIEW)]).toEqual(["boxtal"])
+    expect([...anchorsOf(BOXTAL_OVERVIEW)]).toEqual(["shipping"])
   })
 
   it("unions declared anchors with the owning app", () => {
     const both: SurfaceableSkill = { ...PREPARE_SHIPMENT, appName: "invoicing" }
-    expect([...anchorsOf(both)].sort()).toEqual(["boxtal", "invoicing", "shopify"])
+    expect([...anchorsOf(both)].sort()).toEqual(["invoicing", "shipping", "shopify"])
   })
 
   it("is empty for an unanchored skill", () => {

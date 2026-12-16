@@ -677,8 +677,8 @@ mod tests {
     fn fixture() -> Fixture {
         let key = TestKey::new(7);
         let ui = UI.as_bytes().to_vec();
-        let manifest = manifest("boxtal", "1.2.0");
-        let statement = statement(&key, "boxtal", "1.2.0", &ui, &manifest);
+        let manifest = manifest("parcels", "1.2.0");
+        let statement = statement(&key, "parcels", "1.2.0", &ui, &manifest);
         let signature = key.sign(&statement);
         Fixture {
             key,
@@ -692,7 +692,7 @@ mod tests {
     fn check(f: &Fixture, keys: &[PinnedKey]) -> Result<Verified, Refusal> {
         verify_artifact(
             &Artifact {
-                name: "boxtal",
+                name: "parcels",
                 version: "1.2.0",
                 statement: &f.statement,
                 signature: &f.signature,
@@ -710,7 +710,7 @@ mod tests {
         let f = fixture();
         let verified = check(&f, std::slice::from_ref(&f.key.pinned)).expect("verifies");
         assert_eq!(verified.ui_sha256, sha256_hex(&f.ui));
-        assert_eq!(verified.manifest["name"], "boxtal");
+        assert_eq!(verified.manifest["name"], "parcels");
     }
 
     #[test]
@@ -800,7 +800,7 @@ mod tests {
             .unwrap_err()
         };
         assert_eq!(run("shopify", "1.2.0"), Refusal::Name);
-        assert_eq!(run("boxtal", "1.3.0"), Refusal::Version);
+        assert_eq!(run("parcels", "1.3.0"), Refusal::Version);
     }
 
     #[test]
@@ -808,10 +808,10 @@ mod tests {
         let key = TestKey::new(7);
         let ui = UI.as_bytes().to_vec();
         let manifest = manifest("shopify", "1.2.0");
-        let statement = statement(&key, "boxtal", "1.2.0", &ui, &manifest);
+        let statement = statement(&key, "parcels", "1.2.0", &ui, &manifest);
         let result = verify_artifact(
             &Artifact {
-                name: "boxtal",
+                name: "parcels",
                 version: "1.2.0",
                 statement: &statement,
                 signature: &key.sign(&statement),
@@ -836,11 +836,11 @@ mod tests {
         ] {
             assert!(!single_file_problems(ui).is_empty(), "{ui}");
             let key = TestKey::new(7);
-            let manifest = manifest("boxtal", "1.2.0");
-            let statement = statement(&key, "boxtal", "1.2.0", ui.as_bytes(), &manifest);
+            let manifest = manifest("parcels", "1.2.0");
+            let statement = statement(&key, "parcels", "1.2.0", ui.as_bytes(), &manifest);
             let result = verify_artifact(
                 &Artifact {
-                    name: "boxtal",
+                    name: "parcels",
                     version: "1.2.0",
                     statement: &statement,
                     signature: &key.sign(&statement),
@@ -865,7 +865,7 @@ mod tests {
         let f = fixture();
         let keys = std::slice::from_ref(&f.key.pinned);
         let artifact = Artifact {
-            name: "boxtal",
+            name: "parcels",
             version: "1.2.0",
             statement: &f.statement,
             signature: &f.signature,
@@ -873,7 +873,7 @@ mod tests {
             manifest: &f.manifest,
         };
         let floor = vec![RevocationEntry {
-            name: "boxtal".into(),
+            name: "parcels".into(),
             below: Some("1.2.1".into()),
             versions: vec![],
         }];
@@ -884,7 +884,7 @@ mod tests {
         let list = RevocationList {
             seq: 3,
             entries: vec![RevocationEntry {
-                name: "boxtal".into(),
+                name: "parcels".into(),
                 below: None,
                 versions: vec!["1.2.0".into()],
             }],
@@ -920,22 +920,22 @@ mod tests {
     #[test]
     fn a_floor_below_a_later_release_candidate_revokes_an_earlier_one() {
         let floor = vec![RevocationEntry {
-            name: "boxtal".into(),
+            name: "parcels".into(),
             below: Some("1.0.0-rc.10".into()),
             versions: vec![],
         }];
         assert_eq!(
-            revocation_for("boxtal", "1.0.0-rc.9", &floor, None),
+            revocation_for("parcels", "1.0.0-rc.9", &floor, None),
             Some(Refusal::BelowFloor)
         );
-        assert_eq!(revocation_for("boxtal", "1.0.0-rc.10", &floor, None), None);
+        assert_eq!(revocation_for("parcels", "1.0.0-rc.10", &floor, None), None);
     }
 
     #[test]
     fn a_signed_revocation_list_verifies_with_any_pinned_key_and_only_canonical() {
         let key = TestKey::new(7);
         let other = TestKey::new(9);
-        let bytes = br#"{"entries":[{"name":"boxtal","versions":["1.2.0"]}],"issuedAt":"2026-10-26T00:00:00.000Z","seq":4,"v":1}"#;
+        let bytes = br#"{"entries":[{"name":"parcels","versions":["1.2.0"]}],"issuedAt":"2026-10-26T00:00:00.000Z","seq":4,"v":1}"#;
         let sig = key.sign(bytes);
         let list = verify_revocation_list(bytes, &sig, &[other.pinned.clone(), key.pinned.clone()])
             .expect("verifies");

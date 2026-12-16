@@ -13,7 +13,7 @@ import postgres from "postgres"
 import { withSystemDb } from "~/db/privileged"
 import { getPhysicalQueue } from "~/infra/jobs/jobs"
 import { getMeili } from "~/infra/search/client"
-import { redisBullMQ } from "~/lib/redis"
+import { bullPrefix, redisBullMQ } from "~/lib/redis"
 import { resetAppRegistries } from "~/modules/apps/app-registries"
 import type { RenameClassKind } from "~/modules/apps/app-rename-classes"
 import {
@@ -73,6 +73,7 @@ const redisKeys = [
   `${FOREIGN}fanout:pending:${APP}:sync:${ORG}`,
 ]
 let legacyJobId: string | undefined
+let rebuildJobId: string | undefined
 let scopeGuardBefore: string[] = []
 let reviewGuardBefore: string[] = []
 let values: DiscoveryReport
@@ -186,6 +187,14 @@ beforeAll(async () => {
     { delay: 3_600_000 },
   )
   legacyJobId = legacy.id
+  // A search rebuild the rename's own search step asked for: its payload is
+  // only a free-text reason naming the ids (delayed, so no worker runs it).
+  const rebuild = await legacyKernel.add(
+    "search-reindex-full",
+    { reason: `app rename ${APP} -> ${APP}-next` },
+    { delay: 3_600_000 },
+  )
+  rebuildJobId = rebuild.id
 
   const created = await meili.createIndex(INDEX, { primaryKey: "id" })
   await meili.tasks.waitForTask(created.taskUid)
@@ -208,6 +217,7 @@ afterAll(async () => {
   for (const k of redisKeys) await redisBullMQ.del(k)
   await appQueue.obliterate({ force: true })
   if (legacyJobId) await (await legacyKernel.getJob(legacyJobId))?.remove()
+  if (rebuildJobId) await (await legacyKernel.getJob(rebuildJobId))?.remove()
   await meili.deleteIndex(INDEX).catch(() => undefined)
   resetAppRegistries()
   await priv.begin(async (tx) => {
@@ -273,6 +283,13 @@ describe("discover", () => {
     expect(hit(values, "job:app-kernel:retry-webhook")?.class?.kind).toBe("job-data")
   })
 
+  it("keeps a pending search rebuild whose free-text reason names the app", () => {
+    expect(hit(values, "job:app-kernel:search-reindex-full")?.class).toEqual({
+      kind: "keep",
+      why: "free-text",
+    })
+  })
+
   it("reports the search document, and a document read with one of the app's scopes", () => {
     expect(hit(values, `search:${INDEX}`)).toMatchObject({ count: 1, class: { kind: "search" } })
     expect(hit(values, `search:${INDEX}:scopes`)).toMatchObject({
@@ -294,6 +311,38 @@ describe("discover", () => {
     expect(hit(values, "redis:zz")?.class).toBeNull()
     const samples = values.hits.flatMap((h) => h.samples)
     expect(samples.some((s) => s.startsWith(PREFIX) || s.includes(FOREIGN))).toBe(false)
+  })
+
+  it("reads the queue of an id that is gone without writing a key of it", async () => {
+    const gone = `rename-gone-${tag}`
+    const keysOf = async () => {
+      const out: string[] = []
+      let cursor = "0"
+      do {
+        const [next, batch] = await redisBullMQ.scan(cursor, "MATCH", `${bullPrefix}:app-${gone}:*`)
+        out.push(...batch)
+        cursor = next
+      } while (cursor !== "0")
+      return out
+    }
+    expect(await keysOf()).toEqual([])
+    const report = await withSystemDb("rename-discover-test", (db) =>
+      discover(
+        gone,
+        {
+          ...processDiscoverDeps(db, { from: gone, to: `${gone}-next` }, "values"),
+          redisPrefix: PREFIX,
+          search: null,
+          env: {},
+          store: null,
+        },
+        ["queues"],
+      ),
+    )
+    expect(report.hits.filter((h) => h.count > 0)).toEqual([])
+    // A queue handle writes its bookkeeping asynchronously: give it the time to.
+    await new Promise((r) => setTimeout(r, 300))
+    expect(await keysOf()).toEqual([])
   })
 
   it("reports an env app list naming the id", () => {

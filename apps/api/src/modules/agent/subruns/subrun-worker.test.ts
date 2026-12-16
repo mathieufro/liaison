@@ -354,7 +354,7 @@ describe("subrun worker — end-to-end", () => {
     // Regression for the sub-run no-op root cause: the worker built the sub-run's
     // toolset WITHOUT first hydrating the org's installed apps into this process,
     // so a sub-run whose org wasn't already loaded got a toolset MISSING its app
-    // tools (tickets/boxtal/knowledge) and reported "the required tools are not
+    // tools (tickets/shipping/knowledge) and reported "the required tools are not
     // currently available" → empty no-op. The chat agent calls ensureAppsForOrg
     // before buildToolSet; the worker must too. Spy proves it is invoked with the
     // run's orgId during the sub-run (and idempotency keeps it cheap when already

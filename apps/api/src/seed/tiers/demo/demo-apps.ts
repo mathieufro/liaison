@@ -26,7 +26,7 @@ export const DEMO_APPS = [
   "invoicing",
   "social",
   "pennylane",
-  "boxtal",
+  "shipping",
   "shopify",
   "monitoring",
   "api-connector",
@@ -55,7 +55,7 @@ export const DEMO_WORLD_APPS: Readonly<Record<DemoWorldId, readonly DemoApp[]>> 
     "invoicing",
     "social",
     "pennylane",
-    "boxtal",
+    "shipping",
     "shopify",
     "monitoring",
     "api-connector",
@@ -108,7 +108,7 @@ export const DEMO_WORLD_BASELINE_APPS: Readonly<Record<DemoWorldId, readonly str
 export const COMMERCE_LAYER_APPS = [
   "shopify",
   "invoicing",
-  "boxtal",
+  "shipping",
   "pennylane",
   "monitoring",
 ] as const
@@ -216,6 +216,6 @@ export function demoCarrierConnections(
   apps: ReadonlyArray<{ name: string; enabled: boolean }>,
   demoMode: boolean,
 ): DemoCarrierConnection[] {
-  if (!apps.some((a) => a.name === "boxtal" && a.enabled)) return []
+  if (!apps.some((a) => a.name === "shipping" && a.enabled)) return []
   return demoMode ? ["boxtal", "dhl_express"] : ["boxtal"]
 }

@@ -90,7 +90,7 @@ const invoicesForWorldOrder = () =>
     WHERE org_id = ${ORG} AND shopify_order_number LIKE ${`%${COMMERCE_WORLD_ORDER_NUMBER}`}`
 
 const quotesForWorldOrder = () =>
-  sql<Array<{ document_ref: string }>>`SELECT q.document_ref FROM app_boxtal.prep_quote q
+  sql<Array<{ document_ref: string }>>`SELECT q.document_ref FROM app_shipping.prep_quote q
     JOIN app_invoicing.documents d ON d.id::text = q.document_ref::text
     WHERE q.org_id = ${ORG} AND d.shopify_order_number LIKE ${`%${COMMERCE_WORLD_ORDER_NUMBER}`}`
 
@@ -130,7 +130,7 @@ async function linksAndRow(orderId: string, orderKey: string) {
     "shopify:orders_invoice_links",
     { order_ids: [orderId] },
   )
-  const prep = await runAsAgent<{ rows: PrepRow[] }>("boxtal:prep_list", { order_keys: [orderKey] })
+  const prep = await runAsAgent<{ rows: PrepRow[] }>("shipping:prep_list", { order_keys: [orderKey] })
   return { links: links.data?.links ?? [], row: prep.data?.rows[0] }
 }
 
@@ -154,7 +154,7 @@ describe("the commerce scenario's live order (walk D37)", () => {
       [
         bundledDescriptor("shopify") as never,
         bundledDescriptor("invoicing") as never,
-        bundledDescriptor("boxtal") as never,
+        bundledDescriptor("shipping") as never,
       ],
       ORG,
     )
@@ -162,14 +162,14 @@ describe("the commerce scenario's live order (walk D37)", () => {
     await installDemoBoxtalConnection({ orgId: ORG, createdByUserId: USER })
     // The demo seed's Boxtal catalog (seed/tiers/demo/seed-commerce.ts seedBoxtal).
     for (const { sku: _sku, ...p } of demoShippingProfiles(DEMO_WORLD.catalog)) {
-      await sql`INSERT INTO app_boxtal.shipping_profile
+      await sql`INSERT INTO app_shipping.shipping_profile
         (id, org_id, product_source, product_id, unit_weight, solo_length, solo_width,
          solo_height, content_category, accessory)
         VALUES (gen_random_uuid(), ${ORG}, ${p.product_source}, ${p.product_id}, ${p.unit_weight},
                 ${p.solo_length}, ${p.solo_width}, ${p.solo_height}, ${p.content_category},
                 ${p.accessory})`
     }
-    await sql`INSERT INTO app_boxtal.app_config (id, org_id, key, value)
+    await sql`INSERT INTO app_shipping.app_config (id, org_id, key, value)
       VALUES (gen_random_uuid(), ${ORG}, 'sender_address', ${JSON.stringify(demoBoxtalSender())}::jsonb)`
     // The demo seed's issuer (seed/tiers/demo/seed-commerce.ts): French, EUR, an
     // approval threshold of EUR 5,000, and mapped to the demo store.
@@ -269,7 +269,7 @@ describe("the commerce scenario's live order (walk D37)", () => {
     }
     const run = <T>(tool: string, params: Record<string, unknown>) =>
       executeTool<T>({
-        toolName: `${tool.includes(":") ? "" : "boxtal:"}${tool}`,
+        toolName: `${tool.includes(":") ? "" : "shipping:"}${tool}`,
         orgId: ORG,
         actor,
         params,
@@ -345,7 +345,7 @@ describe("the commerce scenario's live order (walk D37)", () => {
     // conversation whose writes park, each write was one more approval.
     const approvals = await sql<Array<{ tool_name: string }>>`SELECT tool_name
       FROM kernel.approval_requests WHERE org_id = ${ORG}`
-    expect(approvals.map((a) => a.tool_name)).toEqual(["boxtal:create_shipment"])
+    expect(approvals.map((a) => a.tool_name)).toEqual(["shipping:create_shipment"])
     const written = await sql<Array<{ id: string }>>`SELECT id FROM kernel.contacts
       WHERE org_id = ${ORG} AND metadata ? 'shipping_address'`
     expect(written).toHaveLength(0)
@@ -356,7 +356,7 @@ describe("the commerce scenario's live order (walk D37)", () => {
   // issue-time sync wrote, then stages).
   it("syncs the row prep_sync is asked for by the order's name", async () => {
     const [invoice] = await invoicesForWorldOrder()
-    const synced = await runAsAgent<{ rows: Array<{ document_ref: string }> }>("boxtal:prep_sync", {
+    const synced = await runAsAgent<{ rows: Array<{ document_ref: string }> }>("shipping:prep_sync", {
       order_keys: [`so:${worldOrder().name}`],
     })
     expect(synced.blocked ?? null).toBeNull()

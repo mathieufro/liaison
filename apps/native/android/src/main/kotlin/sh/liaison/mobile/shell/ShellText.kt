@@ -32,7 +32,7 @@ private val APP_NAMES: Map<String, Int> = mapOf(
     "ads" to R.string.kernel_capabilities_apps_ads,
     "agreements" to R.string.kernel_capabilities_apps_agreements,
     "api-connector" to R.string.kernel_capabilities_apps_api_connector,
-    "boxtal" to R.string.kernel_capabilities_apps_boxtal,
+    "shipping" to R.string.kernel_capabilities_apps_shipping,
     "calendar" to R.string.kernel_capabilities_apps_calendar,
     "calls" to R.string.kernel_capabilities_apps_calls,
     "contacts" to R.string.kernel_capabilities_apps_contacts,

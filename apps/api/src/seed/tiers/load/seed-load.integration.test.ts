@@ -27,7 +27,7 @@ import { runSeedLoadCli, type SeedLoadResult, seedLoadOrgs } from "./seed-load"
 
 const DB_URL = process.env.DATABASE_URL ?? ""
 const PREFIX = `load-${crypto.randomUUID().slice(0, 6)}-`
-const CATALOG_DEMO_APPS = ["invoicing", "social", "pennylane", "boxtal", "shopify", "monitoring"]
+const CATALOG_DEMO_APPS = ["invoicing", "social", "pennylane", "shipping", "shopify", "monitoring"]
 const NOW = new Date("2026-11-02T12:00:00.000Z")
 const TTL_HOURS = 2
 const VOLUME: VolumeSpec = { threads: 120, contacts: 300, tickets: 150, projects: 40 }

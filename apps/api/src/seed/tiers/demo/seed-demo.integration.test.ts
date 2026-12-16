@@ -54,7 +54,7 @@ const CATALOG_DEMO_APPS = [
   "invoicing",
   "social",
   "pennylane",
-  "boxtal",
+  "shipping",
   "shopify",
   "monitoring",
   "stripe",
@@ -157,7 +157,7 @@ async function worldCounts(orgId: string): Promise<Record<string, number>> {
         sql`SELECT count(*) AS count FROM app_invoicing.documents WHERE org_id = ${orgId}`,
       ),
       shipments: await one(
-        sql`SELECT count(*) AS count FROM app_boxtal.shipment WHERE org_id = ${orgId}`,
+        sql`SELECT count(*) AS count FROM app_shipping.shipment WHERE org_id = ${orgId}`,
       ),
       socialFindings: await one(
         sql`SELECT count(*) AS count FROM app_social.finding WHERE org_id = ${orgId}`,
@@ -415,7 +415,7 @@ describe("seedDemoWorld: one org holding the whole demo", () => {
       }
       return {
         returns: await list(
-          sql`SELECT declared_total FROM app_boxtal.shipment WHERE org_id = ${world.orgId} AND kind = 'return'`,
+          sql`SELECT declared_total FROM app_shipping.shipment WHERE org_id = ${world.orgId} AND kind = 'return'`,
         ),
         pending: await list(
           sql`SELECT last_sync_at FROM app_mail.accounts

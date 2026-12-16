@@ -50,7 +50,7 @@ const slotPanelSchema = z.object({
   visibility_scope: z.string().optional(),
 })
 
-// Manifest tool entry, e.g. bundled-apps/boxtal/app.manifest.json's
+// Manifest tool entry, e.g. bundled-apps/shipping/app.manifest.json's
 // `tools.packages_list`. `requiredScopes` lists every scope the tool needs,
 // one entry or several. The retired single `scope` key is refused rather than
 // silently stripped, so an old manifest fails install instead of losing its

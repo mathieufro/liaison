@@ -23,7 +23,7 @@
 import type { IssueDb } from "../issue"
 
 const DEFAULT_WINDOW_DAYS = 60
-/** Documents asked about per run: each costs one boxtal:search call. */
+/** Documents asked about per run: each costs one shipping:search call. */
 const DEFAULT_BATCH = 25
 /** Most recent documents scanned per run. */
 const SCAN_LIMIT = 300
@@ -126,7 +126,7 @@ export async function linkShipments(
     result.asked += 1
     let env: Awaited<ReturnType<LinkShipmentsCtx["executeTool"]>>
     try {
-      env = await ctx.executeTool("boxtal:search", { query: id, limit: 10 })
+      env = await ctx.executeTool("shipping:search", { query: id, limit: 10 })
     } catch (err) {
       result.errors.push({ id, reason: err instanceof Error ? err.message : String(err) })
       continue

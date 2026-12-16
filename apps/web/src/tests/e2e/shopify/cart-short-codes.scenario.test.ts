@@ -12,10 +12,10 @@
 
 import type { WorkerEnv } from "@liaison/test-helpers"
 import { api } from "@liaison/test-helpers"
-import { BOXTAL_BUNDLE, expect, test } from "../boxtal/_boxtal-fixtures"
-import { installBoxtalApp } from "../boxtal/helpers/install-boxtal-app"
-import { resetMock } from "../boxtal/helpers/mock-boxtal"
-import { SENDER, seedOpenOrders } from "../boxtal/helpers/seed-shipment"
+import { BOXTAL_BUNDLE, expect, test } from "../shipping/_boxtal-fixtures"
+import { installBoxtalApp } from "../shipping/helpers/install-boxtal-app"
+import { resetMock } from "../shipping/helpers/mock-boxtal"
+import { SENDER, seedOpenOrders } from "../shipping/helpers/seed-shipment"
 import { loginAs } from "../fixtures/test"
 import { ks } from "../helpers/db-reads"
 import { installShopifyApp } from "./helpers/install-shopify-app"
@@ -32,7 +32,7 @@ function shopifyVariant(v: { variantId: string }) {
 }
 
 function boxtalSchema(env: WorkerEnv): string {
-  return env.schemaPrefix ? `"${env.schemaPrefix}app_boxtal"` : "app_boxtal"
+  return env.schemaPrefix ? `"${env.schemaPrefix}app_shipping"` : "app_shipping"
 }
 
 async function shortCodeAttributes(env: WorkerEnv, orgId: string): Promise<Record<string, string>> {
@@ -117,7 +117,7 @@ test.describe("Shopify orders: cart summary from product short codes", () => {
     const run = await api(s, "/api/_test/apps/run-job", {
       method: "POST",
       token,
-      body: { orgId, app: "boxtal", job: "sync-product-codes" },
+      body: { orgId, app: "shipping", job: "sync-product-codes" },
     })
     expect(run.status, JSON.stringify(run.body)).toBe(200)
     await expect

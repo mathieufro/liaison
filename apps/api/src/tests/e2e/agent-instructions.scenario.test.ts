@@ -208,7 +208,7 @@ describe("Agent Instructions E2E — Module K (## Apps coverage + starter skills
     }
   }
 
-  // GAP 4 — install the bundled `boxtal` app. The route drives the full
+  // GAP 4 — install the bundled `shipping` app. The route drives the full
   // install + mock-backed credential-connection dance (mock literals by default,
   // no live creds needed in NODE_ENV=test — same call shape `longtail.scenario`
   // uses) and registers boxtal's agentInstructions into the live registry.
@@ -261,7 +261,7 @@ describe("Agent Instructions E2E — Module K (## Apps coverage + starter skills
     // stale on-disk artifact. Pennylane (S2), social + boxtal (S7, GAP 4).
     buildPennylaneBundle()
     buildBundle("social")
-    buildBundle("boxtal")
+    buildBundle("shipping")
 
     agentUser = await createUserWithScopes(url, env.db.sql, world.admin.token, world.org.id, {
       scopes: [
@@ -311,7 +311,7 @@ describe("Agent Instructions E2E — Module K (## Apps coverage + starter skills
     // Pennylane is NOT yet installed — its block must be absent (proves the
     // block reflects the live registry, not a static list). S2 installs it.
     expect(appsPart).not.toContain(PENNYLANE_PHRASE)
-    // The bundled social/boxtal/invoicing apps are likewise not yet installed —
+    // The bundled social/shipping/invoicing apps are likewise not yet installed —
     // their blocks must be absent here. S7 installs them and asserts they appear.
     expect(appsPart).not.toContain(SOCIAL_PHRASE)
     expect(appsPart).not.toContain(BOXTAL_PHRASE)
@@ -509,7 +509,7 @@ describe("Agent Instructions E2E — Module K (## Apps coverage + starter skills
     // social
     expectAppInPrompt(appsPart, "social", SOCIAL_PHRASE)
     // boxtal
-    expectAppInPrompt(appsPart, "boxtal", BOXTAL_PHRASE)
+    expectAppInPrompt(appsPart, "shipping", BOXTAL_PHRASE)
     // invoicing
     expectAppInPrompt(appsPart, "invoicing", INVOICING_PHRASE)
 

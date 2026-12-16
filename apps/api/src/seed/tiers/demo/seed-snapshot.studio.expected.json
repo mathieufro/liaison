@@ -173,11 +173,11 @@
   },
   "kernel.agents": {
     "rows": 29,
-    "digest": "37e57e7210e27ac9"
+    "digest": "3b2e6e92ae6e8a0f"
   },
   "kernel.app_seeded_assets": {
     "rows": 9,
-    "digest": "524db101cc33e4a6"
+    "digest": "6248971e7b204fc6"
   },
   "kernel.app_sequences": {
     "rows": 4,
@@ -189,7 +189,7 @@
   },
   "kernel.apps": {
     "rows": 21,
-    "digest": "5cb13856940228c0"
+    "digest": "c4c9db630e13b1f3"
   },
   "kernel.away_ranges": {
     "rows": 1,
@@ -249,7 +249,7 @@
   },
   "kernel.pending_events": {
     "rows": 468,
-    "digest": "5229042d16f27b37"
+    "digest": "7d3a9f017e95a12d"
   },
   "kernel.portal_people": {
     "rows": 2,

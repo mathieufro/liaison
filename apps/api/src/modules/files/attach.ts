@@ -528,7 +528,7 @@ const ORIGIN_INFO: Record<string, OriginInfo> = {
   // as a kernel.files row on its shipment. It is deliberately-fetched shipping
   // material, never a customer's conversation, so it is a `source` origin — it is
   // never flagged ⚠ when attached to a reply, and reads "from a Boxtal shipment".
-  "boxtal:shipment": { label: "a Boxtal shipment", kind: "source" },
+  "shipping:shipment": { label: "a Boxtal shipment", kind: "source" },
 }
 
 export interface FileOrigin {

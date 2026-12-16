@@ -198,7 +198,7 @@ describe("a colleague's message is attributed, never replayed as this agent's ow
           content: "nine orders are waiting",
           metadata: {
             toolCalls: [
-              { toolCallId: "call00001", toolName: "boxtal__queue_counts", args: {}, result: {} },
+              { toolCallId: "call00001", toolName: "shipping__queue_counts", args: {}, result: {} },
             ],
           },
         },

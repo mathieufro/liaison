@@ -9,13 +9,13 @@ import kotlin.test.assertTrue
 class RouteNotFoundTest {
     @Test
     fun aPathOfAnAppThatIsNotInstalledIsNotFound() {
-        assertTrue(RouteNotFound.isUnknown("/boxtal/shipments", installedApps = listOf("stripe")))
+        assertTrue(RouteNotFound.isUnknown("/shipping/shipments", installedApps = listOf("stripe")))
         assertTrue(RouteNotFound.isUnknown("/no-such-page", installedApps = emptyList()))
     }
 
     @Test
     fun anInstalledAppsOrTheKernelsPathIsFound() {
-        assertFalse(RouteNotFound.isUnknown("/boxtal/shipments?x=1", installedApps = listOf("boxtal")))
+        assertFalse(RouteNotFound.isUnknown("/shipping/shipments?x=1", installedApps = listOf("shipping")))
         assertFalse(RouteNotFound.isUnknown("/settings/billing", installedApps = emptyList()))
         assertFalse(RouteNotFound.isUnknown("/tickets/42", installedApps = emptyList()))
         assertFalse(RouteNotFound.isUnknown("/", installedApps = emptyList()))
@@ -25,7 +25,7 @@ class RouteNotFoundTest {
 
     @Test
     fun withoutADirectoryNothingIsCalledNotFound() {
-        assertFalse(RouteNotFound.isUnknownHere("/boxtal/x", directory = null))
-        assertTrue(RouteNotFound.isUnknownHere("/boxtal/x", directory = sh.liaison.core.apphost.AddOnDirectory(emptyList())))
+        assertFalse(RouteNotFound.isUnknownHere("/shipping/x", directory = null))
+        assertTrue(RouteNotFound.isUnknownHere("/shipping/x", directory = sh.liaison.core.apphost.AddOnDirectory(emptyList())))
     }
 }

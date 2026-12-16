@@ -547,6 +547,8 @@ export function scoreDeferredTools<T extends ScorableDeferredTool>(
     const isKernel = t.appName === "kernel"
 
     const per: number[] = []
+    // Terms this tool answers only because they name its app.
+    const byApp: boolean[] = []
     for (let i = 0; i < terms.length; i++) {
       const term = terms[i]
       const plural = termPlurals[i]
@@ -575,7 +577,10 @@ export function scoreDeferredTools<T extends ScorableDeferredTool>(
         score += 8
       // The tool's app named exactly: every tool of the app answers alike, so
       // another form of a name part does not set one of them apart.
-      else if (appLower === term) score += 6
+      else if (appLower === term) {
+        score += 6
+        byApp[i] = true
+      }
       // Another form of a name part or keyword ("invoicing", "facturer").
       else if (stemOk[i] && stemMatches(words.nameStems, termStems[i], term))
         score += STEM_NAME_SCORE
@@ -622,20 +627,24 @@ export function scoreDeferredTools<T extends ScorableDeferredTool>(
       termCount++
     }
 
-    return { tool: t, score, termsMatched, termCount, per }
+    return { tool: t, score, termsMatched, termCount, per, byApp }
   })
   preferOwnRecords(rows, terms, tools)
-  if (terms.length < 2) return rows.map(({ per: _, ...r }) => r)
-  // A word many tools answer to tells them apart less than a rare one.
+  if (terms.length < 2) return rows.map(({ per: _, byApp: _b, ...r }) => r)
+  // A word many tools answer to tells them apart less than a rare one. A word
+  // that names an app answers for that app's tools as one: the tools that
+  // answer it only through their app's name count once together, so naming
+  // an app with many tools does not make the word common.
   const n = Math.max(2, tools.length)
   const weight = terms.map((_, i) => {
-    const answering = rows.filter((r) => r.per[i] > 0).length
+    const own = rows.filter((r) => r.per[i] > 0 && !r.byApp[i]).length
+    const answering = own + (rows.some((r) => r.byApp[i]) ? 1 : 0)
     return (
       RARE_WORD_FLOOR +
       (1 - RARE_WORD_FLOOR) * (Math.log((n + 1) / (answering + 1)) / Math.log(n + 1))
     )
   })
-  return rows.map(({ per, ...r }) => ({
+  return rows.map(({ per, byApp: _, ...r }) => ({
     ...r,
     score: Math.round(per.reduce((sum, v, i) => sum + v * weight[i], 0) * 100) / 100,
   }))

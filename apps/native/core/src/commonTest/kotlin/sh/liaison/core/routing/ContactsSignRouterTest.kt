@@ -86,8 +86,11 @@ class ContactsSignRouterTest {
         val draft = opened("https://acme.liaison.sh/detail/shopify/draftOrder/gid%3A%2F%2Fshopify%2FDraftOrder%2F5").destination
         assertEquals(Destination.Detail("shopify", "draftOrder", "gid://shopify/DraftOrder/5"), draft)
         // A composite `<orderId>:<id>` comes back whole.
-        val composite = opened("https://acme.liaison.sh/detail/boxtal/shipment/o-1%3As-2").destination
-        assertEquals(Destination.Detail("boxtal", "shipment", "o-1:s-2"), composite)
+        val composite = opened("https://acme.liaison.sh/detail/shipping/shipment/o-1%3As-2").destination
+        assertEquals(Destination.Detail("shipping", "shipment", "o-1:s-2"), composite)
+        // A link from before the shipping app's rename opens it under its new id.
+        val renamed = opened("https://acme.liaison.sh/detail/boxtal/shipment/o-1%3As-2").destination
+        assertEquals(Destination.Detail("shipping", "shipment", "o-1:s-2"), renamed)
         // A `/` inside the id arrives encoded (the id is one segment; a raw `/` is refused).
         assertEquals(Destination.Detail("invoicing", "document", "a/b"), opened("https://acme.liaison.sh/detail/invoicing/document/a%2Fb").destination)
         assertEquals(listOf(Destination.Home, Destination.Detail("invoicing", "document", "a/b")), opened("https://acme.liaison.sh/detail/invoicing/document/a%2Fb").backStack)

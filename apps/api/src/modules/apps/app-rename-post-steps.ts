@@ -11,7 +11,10 @@
  *     finished jobs and bookkeeping keys go too. An active job fails the step
  *     (the old release must be stopped).
  *  2. `job-data`: pending kernel-queue jobs whose payload names the id at a
- *     classified path are rewritten in place (same id, delay and attempts).
+ *     classified path are rewritten in place (same id, delay and attempts);
+ *     those of a `job-resync` class (fan-out ticks) are removed with their
+ *     scheduler, which the boot's scheduler sync creates again, and the
+ *     class's finished ticks naming the id are removed too.
  *  3. `schedulers`: the source app's fan-out schedulers are removed (the
  *     target's come from the catalog at boot).
  *  4. `search`: the source app's documents are deleted and a rebuild is asked
@@ -33,7 +36,7 @@ import { effectiveIndexName, getMeili } from "~/infra/search/client"
 import { appsLogger as log } from "~/lib/logger"
 import { REDIS_PREFIX, redisBullMQ } from "~/lib/redis"
 import type { PostStepRunner, RenameTx } from "~/modules/apps/app-rename"
-import { formRegex, locationClass, rewrite } from "~/modules/apps/app-rename-classes"
+import { formRegex, locationClass, resyncMatches, rewrite } from "~/modules/apps/app-rename-classes"
 import {
   type DiscoverDeps,
   discover,
@@ -55,6 +58,8 @@ export type PostStep = (typeof POST_STEPS)[number]
 
 /** Jobs that will still run (a paused queue's jobs are its waiting ones). */
 const PENDING: JobType[] = ["waiting", "delayed", "prioritized", "waiting-children"]
+/** Jobs that ran: kept as history, except the ticks a `job-resync` class re-creates. */
+const FINISHED: JobType[] = ["completed", "failed"]
 const PAGE = 500
 
 export interface SearchOps {
@@ -180,6 +185,7 @@ async function jobData(
 ): Promise<string> {
   const re = formRegex(src)
   let n = 0
+  const drops: { queue: Queue; job: Job }[] = []
   for (const queue of deps.kernelQueues()) {
     for (let start = 0; ; start += PAGE) {
       const jobs = (await queue.getJobs(PENDING, start, start + PAGE - 1)).filter(
@@ -188,6 +194,10 @@ async function jobData(
       for (const job of jobs) {
         if (!re.test(JSON.stringify(job.data))) continue
         const cls = locationClass(`job:${queue.name}:${job.name}`, rename)
+        if (cls?.kind === "job-resync") {
+          if (resyncMatches(cls, job.data, src)) drops.push({ queue, job })
+          continue
+        }
         if (cls?.kind !== "job-data") continue
         const next = rewrite(cls, job.data, src, dst)
         if (next === job.data) continue
@@ -197,7 +207,45 @@ async function jobData(
       if (jobs.length < PAGE) break
     }
   }
-  return `rewrote ${n}`
+  // Finished ticks of a `job-resync` class (cron tick records the queue's
+  // retention trims soon anyway) still name the id in their keys: removed now.
+  const finished: Job[] = []
+  for (const queue of deps.kernelQueues()) {
+    for (let start = 0; ; start += PAGE) {
+      const jobs = (await queue.getJobs(FINISHED, start, start + PAGE - 1)).filter(
+        (j): j is Job => !!j,
+      )
+      for (const job of jobs) {
+        const cls = locationClass(`job:${queue.name}:${job.name}`, rename)
+        if (cls?.kind === "job-resync" && resyncMatches(cls, job.data, src)) finished.push(job)
+      }
+      if (jobs.length < PAGE) break
+    }
+  }
+  // Removed after the scan, so the pages it read did not shift under it.
+  const schedulers = new Set<string>()
+  let dropped = 0
+  for (const { queue, job } of drops) {
+    const scheduler = schedulerOf(job)
+    if (scheduler && !schedulers.has(`${queue.name}\u0000${scheduler}`)) {
+      schedulers.add(`${queue.name}\u0000${scheduler}`)
+      await queue.removeJobScheduler(scheduler)
+    }
+    // Removing a scheduler drops its delayed run; a run already waiting stays.
+    if (job.id && (await queue.getJob(job.id))) await job.remove()
+    dropped++
+  }
+  for (const job of finished) await job.remove()
+  const ended = finished.length > 0 ? `; removed ${finished.length} finished tick(s)` : ""
+  return drops.length > 0
+    ? `rewrote ${n}; dropped ${dropped} scheduled job(s) and ${schedulers.size} scheduler(s), re-created by the boot's scheduler sync${ended}`
+    : `rewrote ${n}${ended}`
+}
+
+/** The scheduler a scheduled job came from (`repeat:<scheduler>:<millis>`), if any. */
+function schedulerOf(job: Job): string | undefined {
+  if (job.repeatJobKey) return job.repeatJobKey
+  return /^repeat:(.+):\d+$/.exec(job.id ?? "")?.[1]
 }
 
 async function redisFlush(
@@ -240,7 +288,13 @@ async function verify(
     .filter((h) => {
       const kind = h.class?.kind
       if (kind === "search") return !h.location.endsWith(":scopes") // rebuilt by the requested rebuild
-      return kind === "queue" || kind === "job-data" || kind === "redis-flush" || kind === undefined
+      return (
+        kind === "queue" ||
+        kind === "job-data" ||
+        kind === "job-resync" ||
+        kind === "redis-flush" ||
+        kind === undefined
+      )
     })
     .map((h) => `${h.location} (${h.count})`)
   // Moved jobs are checked by their own fields, not by the token regex.
@@ -389,8 +443,10 @@ export function processPostStepDeps(
       return (await syncAppCronFanoutForApp(app, null)).removed
     },
     search: meiliSearchOps(getMeili(), effectiveIndexName(), async (reason) => {
-      const { requestIndexRebuild } = await import("~/modules/search/reindex")
-      await requestIndexRebuild(reason)
+      // Recorded for the worker even before it registers; a refused request
+      // throws, so the step stays failed and the next run asks again.
+      const { enqueueIndexRebuild } = await import("~/modules/search/reindex")
+      await enqueueIndexRebuild(reason)
     }),
     redis: redisBullMQ,
     redisPrefix: REDIS_PREFIX,
