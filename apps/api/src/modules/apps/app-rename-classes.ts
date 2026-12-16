@@ -343,6 +343,16 @@ export function classMatches(
 
 // ── Database objects ───────────────────────────────────────────────────────
 
+/**
+ * Kernel objects built from what the registered apps declare, rebuilt by the
+ * boot whenever that changes: the files SELECT policy has one branch per
+ * registered fileParent, naming its app (`infra/boot-phase10.ts`, stamped by
+ * the statement it ran, so a renamed app's branch is rebuilt under the new id).
+ */
+const REGENERATED_KERNEL_OBJECTS: ReadonlySet<string> = new Set([
+  "policy:kernel.files.files_select",
+])
+
 const OBJECT_KEY =
   /^object:(schema|index|constraint|sequence|trigger|policy|function|view|comment):(.+)$/
 
@@ -351,14 +361,19 @@ const OBJECT_KEY =
  * app's own schema: the schema (and its sequences) moves, indexes and
  * constraints named after it are recomputed, policies, trigger functions,
  * triggers and the schema's DDL-stamp comment are regenerated at registration.
- * Anything else naming the id (a policy, function, view or comment outside the
- * app's schema) is unclassified: null.
+ * Outside it, only kernel objects the boot rebuilds from the registered
+ * manifests (`REGENERATED_KERNEL_OBJECTS`) are regenerated. Anything else
+ * naming the id (a policy, function, view or comment outside the app's schema)
+ * is unclassified: null.
  */
 export function kernelObjectClass(key: string, id: string): RenameClass | null {
   const m = OBJECT_KEY.exec(key)
   if (!m?.[1] || !m[2]) return null
   const kind = m[1]
   const target = m[2]
+  if (REGENERATED_KERNEL_OBJECTS.has(`${kind}:${target}`)) {
+    return { kind: "regenerated", by: "registration" }
+  }
   const schema = appSchemaOf(id)
   if (kind === "schema") return target === schema ? { kind: "schema-rename" } : null
   if (kind === "comment")
