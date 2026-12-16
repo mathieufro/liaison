@@ -55,6 +55,11 @@ export function validateRenames(renames: readonly AppRename[]): string[] {
   for (const [from, n] of froms) {
     if (n > 1) problems.push(`'${from}' is renamed more than once`)
   }
+  const tos = new Map<string, number>()
+  for (const r of renames) tos.set(r.to, (tos.get(r.to) ?? 0) + 1)
+  for (const [to, n] of tos) {
+    if (n > 1) problems.push(`'${to}' is the new id of more than one app`)
+  }
   for (const r of renames) {
     for (const id of [r.from, r.to]) {
       if (!APP_NAME.test(id)) problems.push(`'${id}' is not a valid app name`)

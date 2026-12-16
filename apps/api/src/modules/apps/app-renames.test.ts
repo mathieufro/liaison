@@ -36,6 +36,11 @@ describe("validateRenames", () => {
     expect(problems.some((p) => p.includes("more than once"))).toBe(true)
   })
 
+  it("flags two apps renamed to one id", () => {
+    const problems = validateRenames([TOY[0], { ...TOY[0], from: "rename-gamma" }])
+    expect(problems.some((p) => p.includes("more than one app"))).toBe(true)
+  })
+
   it("flags a chain (a to that is another entry's from)", () => {
     const problems = validateRenames([
       TOY[0],

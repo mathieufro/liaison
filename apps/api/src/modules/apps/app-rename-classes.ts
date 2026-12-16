@@ -20,7 +20,7 @@
  */
 
 /** A separator after the id that makes a prefixed value (`X:` scopes, `X__` SDK tools, `X.` keys). */
-export type PrefixSep = ":" | "__" | "."
+export type PrefixSep = ":" | "__" | "." | "/"
 
 export type KeepReason = "history" | "opaque" | "backend-value" | "free-text" | "orphan"
 
@@ -29,8 +29,13 @@ export type JsonPathRule = "exact" | "prefix"
 export type RenameClass =
   /** The whole value is the id. */
   | { kind: "exact" }
-  /** The value starts with the id and one of `seps`; `bare` also rewrites the id alone. */
-  | { kind: "prefix"; seps: PrefixSep[]; bare?: boolean }
+  /**
+   * The value starts with the id and one of `seps`; `bare` also rewrites the id
+   * alone. With `lead`, the id follows that fixed lead (`app:<id>/<skill>`).
+   */
+  | { kind: "prefix"; seps: PrefixSep[]; bare?: boolean; lead?: string }
+  /** A space-separated list (`a:b c:d`), each word by the prefix rule. */
+  | { kind: "words"; seps: PrefixSep[]; bare?: boolean }
   /** A text array, element by element. */
   | { kind: "array"; element: "exact" }
   | { kind: "array"; element: "prefix"; seps: PrefixSep[]; bare?: boolean }
@@ -69,6 +74,7 @@ export type RenameClassKind = RenameClass["kind"]
 const VALUE_KINDS: ReadonlySet<RenameClassKind> = new Set([
   "exact",
   "prefix",
+  "words",
   "array",
   "jsonpath",
   "tool-tokens",
@@ -137,10 +143,13 @@ function rewritePrefix(
   to: string,
   seps: readonly PrefixSep[],
   bare: boolean,
+  lead = "",
 ): string {
-  if (bare && value === from) return to
+  if (!value.startsWith(lead)) return value
+  const rest = value.slice(lead.length)
+  if (bare && rest === from) return lead + to
   for (const sep of seps) {
-    if (value.startsWith(from + sep)) return to + value.slice(from.length)
+    if (rest.startsWith(from + sep)) return lead + to + rest.slice(from.length)
   }
   return value
 }
@@ -252,7 +261,14 @@ export function rewrite(
       return value === from ? to : value
     case "prefix":
       return typeof value === "string"
-        ? rewritePrefix(value, from, to, cls.seps, cls.bare === true)
+        ? rewritePrefix(value, from, to, cls.seps, cls.bare === true, cls.lead)
+        : value
+    case "words":
+      return typeof value === "string"
+        ? value
+            .split(" ")
+            .map((w) => rewritePrefix(w, from, to, cls.seps, cls.bare === true))
+            .join(" ")
         : value
     case "array": {
       if (!Array.isArray(value)) return value
@@ -483,7 +499,8 @@ export const KERNEL_LOCATIONS: Readonly<Record<string, RenameClass>> = {
   "kernel.node_jobs.result_required_scopes": SCOPE_JSON_ARRAY,
   // OAuth scopes of outside providers and device-flow grants name no app.
   "kernel.oauth_providers.scopes": keep("backend-value"),
-  "kernel.device_flow_requests.scopes": keep("backend-value"),
+  // Liaison scopes a device login asks for, space-separated (`a:b:read c:d`).
+  "kernel.device_flow_requests.scopes": { kind: "words", seps: [":"], bare: true },
   // Tool keys, record types, events, attention kinds.
   "kernel.approval_requests.tool_name": TOOL,
   "kernel.approved_handler_executions.tool_name": TOOL,
@@ -502,6 +519,17 @@ export const KERNEL_LOCATIONS: Readonly<Record<string, RenameClass>> = {
   "kernel.attention_events.kind": COLON,
   "kernel.attention_subscriptions.kinds": { kind: "array", element: "prefix", seps: [":"] },
   "kernel.routines.prompt": { kind: "tool-tokens" },
+  "kernel.node_permission_prompts.tool_name": TOOL,
+  "kernel.threads.agent_discovered_tools": {
+    kind: "jsonpath",
+    paths: [{ path: "$[*]", rule: "prefix", seps: [":", "__"] }],
+  },
+  "kernel.routines.flow": TOOL_FIELDS,
+  "kernel.routine_runs.flow_context": TOOL_FIELDS,
+  // A skill forked from an app's skill: `app:<app>/<skill>`.
+  "kernel.skills.forked_from": { kind: "prefix", seps: ["/"], lead: "app:" },
+  "kernel.app_drafts.published_app_name": EXACT,
+  "kernel.app_drafts.base_name": EXACT,
   // Catalog rows: deleted, the catalog installs the new id from the image.
   "kernel.apps_installed.*": { kind: "catalog-install" },
   "kernel.apps_active_version.*": { kind: "catalog-install" },
@@ -513,15 +541,70 @@ export const KERNEL_LOCATIONS: Readonly<Record<string, RenameClass>> = {
   "kernel.app_scope_grant_audit.*": keep("history"),
   "kernel.agent_runs.effective_scopes": keep("history"),
   "kernel.app_logs.*": keep("history"),
+  // Exactly-once keys of effects already done (`tool:<turn>:<app>__<tool>:...`):
+  // a rewritten key would let the effect run again.
+  "kernel.effect_ledger.key": keep("history"),
   // Opaque: a storage key embeds the app but is only ever followed, never parsed.
   "kernel.files.storage_key": keep("opaque"),
   // Backend values: a connection is named after its backend, not its app.
   "kernel.connected_accounts.connection_name": keep("backend-value"),
+  // An app's own settings values (backend names, accounts), not references to the app.
+  "kernel.apps.config": keep("backend-value"),
   "kernel.connection_teardowns.connection_name": keep("backend-value"),
   "kernel.api_adapters.connection_name": keep("backend-value"),
   "kernel.api_adapter_versions.connection_name": keep("backend-value"),
+  "kernel.agent_runs.*": keep("history"),
+  "kernel.agent_turns.*": keep("history"),
+  "kernel.agent_turn_events.*": keep("history"),
+  "kernel.node_session_events.*": keep("history"),
+  "kernel.node_session_commands.*": keep("history"),
+  "kernel.dashboard_table_changes.*": keep("history"),
+  "kernel.dashboard_table_sync_ledger.*": keep("history"),
+  "kernel.timeline_entries.*": keep("history"),
+  "kernel.import_runs.*": keep("history"),
+  "kernel.import_ledger.*": keep("history"),
+  "kernel.webhook_inbox.payload": keep("history"),
+  "kernel.webhook_inbox.headers": keep("history"),
+  "kernel.pending_events.payload": keep("history"),
+  "kernel.control_plane_outbox.data": keep("history"),
+  "kernel.approved_handler_executions.result": keep("history"),
+  "kernel.approved_handler_executions.error": keep("history"),
+  "kernel.notification_deliveries.payload": keep("history"),
+  "kernel.messages.metadata": keep("history"),
+  // An app's own documents and counters: its data, not references to it.
+  "kernel.app_documents.data": keep("backend-value"),
+  "kernel.app_documents.collection": keep("backend-value"),
+  "kernel.app_document_usage.collection": keep("backend-value"),
+  "kernel.app_sequences.key": keep("backend-value"),
+  // Table backings and sync rules call tools.
+  "kernel.dashboard_tables.backing": TOOL_FIELDS,
+  "kernel.dashboard_tables.sync_rules": TOOL_FIELDS,
   // Free text: counted, never rewritten.
   "kernel.messages.content": keep("free-text"),
+  "kernel.skills.body": keep("free-text"),
+  "kernel.skills.description": keep("free-text"),
+  "kernel.skills.domain": keep("free-text"),
+  "kernel.agents.system_prompt": keep("free-text"),
+  "kernel.agents.purpose": keep("free-text"),
+  "kernel.sub_agent_definitions.system_prompt": keep("free-text"),
+  "kernel.sub_agent_definitions.when_to_use": keep("free-text"),
+  "kernel.thread_episodes.body": keep("free-text"),
+  "kernel.thread_episodes.title": keep("free-text"),
+  "kernel.agent_thread_checkpoints.summary": keep("free-text"),
+  "kernel.agent_thread_checkpoints.core_brief": keep("free-text"),
+  "kernel.routines.description": keep("free-text"),
+  "kernel.approval_requests.summary": keep("free-text"),
+  "kernel.approval_requests.reason": keep("free-text"),
+  "kernel.attention_events.summary": keep("free-text"),
+  "kernel.call_summaries.summary": keep("free-text"),
+  "kernel.call_summaries.transcript": keep("free-text"),
+  "kernel.call_summaries.followups": keep("free-text"),
+  "kernel.call_chunks.text": keep("free-text"),
+  "kernel.node_jobs.prompt": keep("free-text"),
+  "kernel.node_sessions.prompt": keep("free-text"),
+  "kernel.threads.title": keep("free-text"),
+  "kernel.threads.description": keep("free-text"),
+  "kernel.threads.topic": keep("free-text"),
   "kernel.agent_memory.content": keep("free-text"),
   "kernel.agent_memory.description": keep("free-text"),
   // Outside Postgres.
@@ -532,6 +615,11 @@ export const KERNEL_LOCATIONS: Readonly<Record<string, RenameClass>> = {
   "redis:app-cron-fanout": { kind: "queue" },
   "redis:fanout": { kind: "redis-flush" },
   "redis:webhook": { kind: "redis-ttl" },
+  // Idempotency guards and connection rate windows: they expire on their own,
+  // and dropping a guard could let a side effect run twice. Never flushed.
+  "redis:app_idem": { kind: "redis-ttl" },
+  "redis:app_idem_idx": { kind: "redis-ttl" },
+  "redis:applimit": { kind: "redis-ttl" },
   "redis:system": { kind: "redis-flush" },
   "redis:job": { kind: "redis-flush" },
   "redis:event": { kind: "redis-flush" },

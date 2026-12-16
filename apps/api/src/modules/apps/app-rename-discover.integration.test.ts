@@ -20,6 +20,7 @@ import {
   type DiscoveryReport,
   discover,
   type Hit,
+  kernelColumnsUnreviewed,
   meiliSearchCounter,
   processDiscoverDeps,
   scopeColumnsUnclassified,
@@ -72,6 +73,7 @@ const redisKeys = [
 ]
 let legacyJobId: string | undefined
 let scopeGuardBefore: string[] = []
+let reviewGuardBefore: string[] = []
 let values: DiscoveryReport
 let redacted: DiscoveryReport
 
@@ -97,6 +99,9 @@ beforeAll(async () => {
   scopeGuardBefore = await withSystemDb("rename-discover-test", (db) =>
     scopeColumnsUnclassified(db),
   )
+  reviewGuardBefore = await withSystemDb("rename-discover-test", (db) =>
+    kernelColumnsUnreviewed(db),
+  )
 
   // Kernel rows of each family, written past foreign keys (no owner user exists).
   await priv.begin(async (tx) => {
@@ -110,6 +115,11 @@ beforeAll(async () => {
     await tx`INSERT INTO kernel.dashboards (org_id, title, visibility, spec)
              VALUES (${ORG}, 'Rename', 'org',
                ${tx.json({ blocks: [{ kind: "tool", tool: `${APP}:search` }] })})`
+    // A link template naming the app's route: a hit in a classified column that
+    // the column's rule would not rewrite.
+    await tx`INSERT INTO kernel.dashboards (org_id, title, visibility, spec)
+             VALUES (${ORG}, 'Rename link', 'org',
+               ${tx.json({ blocks: [{ kind: "list", link: `/${APP}/items/{{id}}` }] })})`
     await tx`INSERT INTO kernel.routines (org_id, name, description, prompt, scopes, owner_user_id,
                created_by_actor_type, kind, event)
              VALUES (${ORG}, ${`rename routine ${tag}`}, 'd', ${`Call ${APP}__ping each morning`},
@@ -141,9 +151,13 @@ beforeAll(async () => {
 
   const created = await meili.createIndex(INDEX, { primaryKey: "id" })
   await meili.tasks.waitForTask(created.taskUid)
-  const settings = await meili.index(INDEX).updateFilterableAttributes(["app"])
+  const settings = await meili.index(INDEX).updateFilterableAttributes(["app", "read_scope"])
   await meili.tasks.waitForTask(settings.taskUid)
-  const added = await meili.index(INDEX).addDocuments([{ id: `doc_${tag}`, app: APP, title: "x" }])
+  const added = await meili.index(INDEX).addDocuments([
+    { id: `doc_${tag}`, app: APP, title: "x", read_scope: "kernel:threads:read" },
+    // Another app's document readable with one of this app's scopes.
+    { id: `doc2_${tag}`, app: "other", title: "y", read_scope: `${APP}:items:read` },
+  ])
   await meili.tasks.waitForTask(added.taskUid)
 
   for (const k of redisKeys) await redisBullMQ.set(k, "1", "EX", 600)
@@ -206,7 +220,12 @@ describe("discover", () => {
     expect(objects.some((o) => o.class?.kind === "index-recompute")).toBe(true)
     expect(objects.some((o) => o.class?.kind === "regenerated")).toBe(true)
     // Everything unclassified is one of this test's own deliberate places.
-    const own = [`kernel.${TMP_TABLE}.extra`, `object:view:kernel.${TMP_VIEW}`, "redis:zz"]
+    const own = [
+      `kernel.${TMP_TABLE}.extra`,
+      `object:view:kernel.${TMP_VIEW}`,
+      "redis:zz",
+      "kernel.dashboards.spec#residual",
+    ]
     expect(values.unclassified.map((u) => u.location).filter((l) => !own.includes(l))).toEqual([])
     expect(values.collisions).toEqual([])
   })
@@ -216,8 +235,19 @@ describe("discover", () => {
     expect(hit(values, "job:app-kernel:retry-webhook")?.class?.kind).toBe("job-data")
   })
 
-  it("reports the search document", () => {
+  it("reports the search document, and a document read with one of the app's scopes", () => {
     expect(hit(values, `search:${INDEX}`)).toMatchObject({ count: 1, class: { kind: "search" } })
+    expect(hit(values, `search:${INDEX}:scopes`)).toMatchObject({
+      count: 1,
+      class: { kind: "search" },
+    })
+  })
+
+  it("decides a classified column per value: a hit its rule leaves is unclassified", () => {
+    expect(hit(values, "kernel.dashboards.spec")).toMatchObject({ count: 1 })
+    const residual = hit(values, "kernel.dashboards.spec#residual")
+    expect(residual?.class).toBeNull()
+    expect(residual?.count).toBe(1)
   })
 
   it("groups Redis keys by family after the prefix, and leaves another prefix alone", () => {
@@ -238,12 +268,20 @@ describe("discover", () => {
     for (const s of prompt?.samples ?? []) expect(s).toMatch(/^<\d+, [0-9a-f]{8}>$/)
     expect(hit(values, "kernel.routines.prompt")?.samples.join(" ")).toContain("each morning")
     expect(hit(redacted, "kernel.routines.event")?.samples).toContain(`${APP}:queue:labels_missing`)
+    // A json value shows only its matching leaves, never the whole document.
+    expect(hit(redacted, "kernel.dashboards.spec")?.samples).toEqual([
+      `$.blocks[*].tool=${APP}:search`,
+    ])
   })
 })
 
 describe("scopeColumnsUnclassified", () => {
   it("is empty on the real kernel schema", () => {
     expect(scopeGuardBefore).toEqual([])
+  })
+
+  it("every text-like kernel column is classified or reviewed as never holding an app id", () => {
+    expect(reviewGuardBefore).toEqual([])
   })
 
   it("names a new kernel column named like a scope", async () => {

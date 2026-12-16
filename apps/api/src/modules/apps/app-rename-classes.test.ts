@@ -24,6 +24,24 @@ function roundTrip(cls: RenameClass, value: unknown): { forward: unknown; back: 
 }
 
 const CASES: { name: string; cls: RenameClass; value: unknown; forward: unknown }[] = [
+  {
+    name: "words: a space-separated scope list",
+    cls: { kind: "words", seps: [":"], bare: true },
+    value: `kernel:threads:read ${A}:items:read ${A} ${A}x:y`,
+    forward: `kernel:threads:read ${B}:items:read ${B} ${A}x:y`,
+  },
+  {
+    name: "prefix with a fixed lead",
+    cls: { kind: "prefix", seps: ["/"], lead: "app:" },
+    value: `app:${A}/daily-digest`,
+    forward: `app:${B}/daily-digest`,
+  },
+  {
+    name: "prefix with a lead leaves another lead",
+    cls: { kind: "prefix", seps: ["/"], lead: "app:" },
+    value: `skill:${A}/daily-digest`,
+    forward: `skill:${A}/daily-digest`,
+  },
   { name: "exact", cls: { kind: "exact" }, value: A, forward: B },
   {
     name: "exact leaves another id",
@@ -261,6 +279,16 @@ describe("locationClass", () => {
     expect(locationClass(`queue:app-${A}`, ids)).toEqual({ kind: "queue" })
     expect(locationClass("redis:fanout", ids)).toEqual({ kind: "redis-flush" })
     expect(locationClass("redis:zz", ids)).toBeNull()
+    // Idempotency guards and rate windows expire on their own: never flushed.
+    for (const f of ["app_idem", "app_idem_idx", "applimit"]) {
+      expect(locationClass(`redis:${f}`, ids)).toEqual({ kind: "redis-ttl" })
+    }
+    expect(locationClass("kernel.device_flow_requests.scopes", ids)?.kind).toBe("words")
+    expect(locationClass("kernel.skills.forked_from", ids)).toEqual({
+      kind: "prefix",
+      seps: ["/"],
+      lead: "app:",
+    })
     expect(locationClass("kernel.tmp_x.extra_scopes", ids)).toBeNull()
   })
 
