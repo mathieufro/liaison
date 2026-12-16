@@ -124,6 +124,10 @@ const DENY_ALL_LEDGERS = new Set<string>([
   // 0293): instance-wide, no org column, written and read by the boot
   // reconcile (modules/apps/moved-apps.ts) through the privileged pool only.
   "kernel.app_adoptions",
+  // The app-id rename runs (migration 0385): instance-wide, no org column,
+  // append-only, written and read by modules/apps/app-rename-ledger.ts through
+  // the privileged pool only.
+  "kernel.app_rename_runs",
   // The adapter documents of the platform-held API connections (migration
   // 0300): read and written by connections/api/store.ts through the
   // privileged pool only, scoped to the org explicitly.
