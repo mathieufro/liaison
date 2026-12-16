@@ -50,7 +50,7 @@ describe("the shipped labels are what a card actually says", () => {
     // to the generic label and every card in the product read "a capability".
     expect(describeWithheldCapabilities(["pennylane:payouts:read"])).toEqual(["finance data"])
     expect(describeWithheldCapabilities(["tickets:tickets:write"])).toEqual(["support tickets"])
-    expect(buildWithheldItems(["shipping:shipments:write"]).map((i) => i.label)).toEqual(["shipping"])
+    expect(buildWithheldItems(["shipping:shipments:write"]).map((i) => i.label)).toEqual(["shipments and labels"])
   })
 
   test("an app with no curated label still says nothing about itself", () => {

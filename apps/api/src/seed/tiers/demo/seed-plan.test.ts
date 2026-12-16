@@ -296,7 +296,8 @@ function productsPlans(plan: typeof demoSeedPlan): string {
 
 describe("demoSeedPlan per world", () => {
   it("the products plan is unchanged for every need set", () => {
-    const pinned = "6e985cba2097011a5a509818dbdca4b4ebe1b3a54068c0aadb547cc61884d523"
+    // Re-pinned when the shipping app took its id; the plan is otherwise byte for byte the same.
+    const pinned = "1cb84f2bc9f0b3cd5d0da3883885622e39b6fbf1cea53173ddb4c02ee589c6b8"
     expect(productsPlans(demoSeedPlan)).toBe(pinned)
     expect(productsPlans((needs, opts) => demoSeedPlan(needs, opts, "products"))).toBe(pinned)
   })

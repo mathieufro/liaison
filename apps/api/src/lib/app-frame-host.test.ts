@@ -50,12 +50,12 @@ describe("frame hosts", () => {
     expect(appFrameHostFor("shopify", "ac--me")).toBeNull()
     expect(splitFrameLabel("shopify-acme")).toBeNull()
     expect(splitFrameLabel("--acme")).toBeNull()
-    expect(appFrameHostOf("boxtal--acme-co.usercontent.test")).toEqual({
+    expect(appFrameHostOf("shipping--acme-co.usercontent.test")).toEqual({
       app: "shipping",
       slug: "acme-co",
     })
-    expect(appFrameHostOf("BOXTAL--ACME.usercontent.test")).toEqual({ app: "shipping", slug: "acme" })
-    expect(appFrameHostOf("boxtal--acme.other.test")).toBeNull()
+    expect(appFrameHostOf("SHIPPING--ACME.usercontent.test")).toEqual({ app: "shipping", slug: "acme" })
+    expect(appFrameHostOf("shipping--acme.other.test")).toBeNull()
     expect(appFrameHostOf("acme.usercontent.test")).toBeNull()
   })
 
@@ -96,7 +96,7 @@ describe("frame hosts", () => {
   })
 
   it("frames first-party apps on their own origin only when listed and the template is set", () => {
-    env.LIAISON_FRAMED_APPS = "shopify, boxtal,Bad Name"
+    env.LIAISON_FRAMED_APPS = "shopify, shipping,Bad Name"
     expect([...framedFirstPartyApps()].sort()).toEqual(["shipping", "shopify"])
     env.LIAISON_APP_FRAME_ORIGIN_TEMPLATE = undefined
     expect(framedFirstPartyApps().size).toBe(0)

@@ -161,7 +161,7 @@ describe("agent_memory requiredScopes write inheritance (D5)", () => {
           ),
       )
     })
-    expect(await readScopes("_index", "_index")).toEqual(["shipping:shipments:read", "mail:read"])
+    expect(await readScopes("_index", "_index")).toEqual(["mail:read", "shipping:shipments:read"])
     await withRlsContext(actorA, async (tx) => {
       const ctx = { userId: USER_A, orgId: ORG_ID, db: tx, scopes: ["*"] }
       await handleMemoryDelete({ type: "user", name: "from-boxtal" }, ctx as never)

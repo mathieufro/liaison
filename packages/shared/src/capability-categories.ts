@@ -65,7 +65,7 @@ export const CAPABILITY_LABELS: Record<string, string> = {
   monitoring: "system monitoring",
   pennylane: "finance data",
   projects: "projects and tasks",
-  shipping: "shipping",
+  shipping: "shipments and labels",
   shopify: "the online store",
   social: "social accounts",
   stripe: "payment data",

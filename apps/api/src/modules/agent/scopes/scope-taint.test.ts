@@ -742,13 +742,13 @@ describe("rule 8: the card line and the no-decider refusal of a parked tainted w
     ]
     const line = taintDisclosureLine(TAINT, taintSurfaceLabel(["app_tickets.tickets"], tickets))
     expect(line).toBe(
-      "Drafted after reading boxtal, contacts, shopify, tickets data that some people who can read this ticket cannot see: approving shares it with them.",
+      "Drafted after reading contacts, shipping, shopify, tickets data that some people who can read this ticket cannot see: approving shares it with them.",
     )
     // Mail's reply declares no writesToTable; its resourceOwner table names the conversation.
     expect(taintSurfaceLabel([undefined, "conversations"], mail)).toBe("this conversation")
     expect(
       taintSurfaceLabel(["app_shipping.app_config"], [{ name: "shipment", tableName: "shipments" }]),
-    ).toBe("app config in boxtal")
+    ).toBe("app config in shipping")
     // A table no entity names reads as its record kind and its app, never as the table.
     expect(taintSurfaceLabel(["app_projects.days_off"], [])).toBe("days off in projects")
     expect(taintSurfaceLabel(["kernel.away_ranges"], [])).toBe("away ranges")

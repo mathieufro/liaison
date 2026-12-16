@@ -124,7 +124,7 @@ describe("anchorsOf", () => {
 
   it("unions declared anchors with the owning app", () => {
     const both: SurfaceableSkill = { ...PREPARE_SHIPMENT, appName: "invoicing" }
-    expect([...anchorsOf(both)].sort()).toEqual(["shipping", "invoicing", "shopify"])
+    expect([...anchorsOf(both)].sort()).toEqual(["invoicing", "shipping", "shopify"])
   })
 
   it("is empty for an unanchored skill", () => {
