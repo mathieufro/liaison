@@ -8,25 +8,11 @@
 
 import { readDhlPickupMode } from "./backends/dhl/settings"
 import type { CarrierCtx, NormalizedTracking } from "./backends/types"
+import { dhlServiceName } from "./carrier-label"
 import { type CarrierDetails, carrierDetailsOf } from "./link-store"
 import { PICKUP_ENTITY } from "./pickup"
 import { readQueueFacts } from "./queue-facts"
 import { isReconcilable, POLL_INTERVAL_MS, type ReconcileRow } from "./reconcile-tracking"
-
-/** DHL Express product codes as DHL names them (MyDHL API "productCode"). */
-const DHL_SERVICES: Record<string, string> = {
-  P: "Express Worldwide",
-  D: "Express Worldwide",
-  U: "Express Worldwide",
-  N: "Express Domestic",
-  K: "Express 9:00",
-  E: "Express 9:00",
-  T: "Express 12:00",
-  Y: "Express 12:00",
-  H: "Economy Select",
-  W: "Economy Select",
-  "1": "Domestic Express 12:00",
-}
 
 export type PickupState = "booked" | "daily" | "failed" | "cancelled"
 
@@ -203,7 +189,7 @@ export async function buildCarrierView(
     .sort((a, b) => eventMs(b.at) - eventMs(a.at))
   return {
     seller,
-    service: code ? (DHL_SERVICES[code] ?? null) : null,
+    service: dhlServiceName(code),
     awb,
     tracking_url: trackingUrlFor(seller, awb),
     pieces: piecesOf(row, details),

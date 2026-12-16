@@ -25,6 +25,7 @@
 import { type AttentionMark, evaluateAttention, mergeTemplateNeed } from "./attention"
 import { loadAttentionRules } from "./attention-store"
 import { carrierOrderIdOf } from "./backends/rows"
+import { carrierLabelOf } from "./carrier-label"
 import type { BoxtalToolCtx } from "./ctx"
 import { ORDER_RECORD_TYPE, type OrderDocument, orderDocumentsByRef } from "./customs-documents"
 import { documentNumbersById } from "./document-numbers"
@@ -488,7 +489,7 @@ export async function readyList(ctx: BoxtalToolCtx): Promise<{ rows: ReadyRow[] 
         ...facts,
         id: String(r.id),
         recipient: r.recipient_summary ?? "-",
-        carrier: r.offer_code ?? null,
+        carrier: carrierLabelOf(r),
         tracking_number: r.tracking_number ?? null,
         // The CARRIER label cost (what shipping the parcel costs us), not the
         // customs declared value — showing declared_total here misled operators
@@ -931,7 +932,7 @@ export async function exceptionsList(ctx: BoxtalToolCtx): Promise<{ rows: Except
       requested_at: r.created_at ?? null,
       external_id: r.external_id ?? null,
       recipient: r.recipient_summary ?? "-",
-      carrier: r.offer_code ?? null,
+      carrier: carrierLabelOf(r),
       tracking_number: r.tracking_number ?? null,
       tracking_status: r.tracking_status ?? null,
       order_status: r.order_status ?? null,
@@ -1081,7 +1082,7 @@ export async function stuckList(ctx: BoxtalToolCtx): Promise<{ rows: StuckRow[] 
       // exception-sweep fixture — still yields its Boxtal order id, never a null / fabricated ref).
       order_ref: externalId ?? boxtalOrderId,
       recipient: r.recipient_summary ?? "-",
-      carrier: r.offer_code ?? null,
+      carrier: carrierLabelOf(r),
       tracking_number: r.tracking_number ?? null,
       tracking_status: r.tracking_status ?? null,
       order_status: r.order_status ?? null,
