@@ -1,0 +1,17 @@
+{
+  "entry": "tool:dhl_connection_check",
+  "params": {},
+  "recordedFrom": "written by hand in the recorded shape of tool__settings_dhl_get (no DHL test account on the authoring host); replace with a record-shipping.recorder.test.ts recording",
+  "calls": [
+    {
+      "method": "connections_getSettings",
+      "args": ["dhl_express"],
+      "reply": "{\"values\": {\"environment\": \"test\", \"accountNumber\": \"123456789\"}, \"missing\": []}"
+    },
+    {
+      "method": "db_findMany",
+      "args": ["app_config", "{\"where\":{\"key\":\"sender_address\"},\"limit\":1}"],
+      "reply": "[]"
+    }
+  ]
+}
