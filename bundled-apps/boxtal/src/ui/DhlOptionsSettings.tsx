@@ -616,15 +616,39 @@ const Switch: Component<{
   </button>
 )
 
+/** Returns: the Import Express switch applies at once, like "Carriers in quotes" below it. */
 const ReturnsBlock: Component<{ initial: boolean }> = (props) => {
   const [on, setOn] = createSignal(props.initial)
+  const [busy, setBusy] = createSignal(false)
+  const [error, setError] = createSignal<string | null>(null)
+  async function toggle(): Promise<void> {
+    const next = !on()
+    setOn(next)
+    setBusy(true)
+    setError(null)
+    try {
+      await setDhl({ dhl_import_express_enabled: next })
+    } catch (err) {
+      setOn(!next)
+      setError(tr("Could not save: {{reason}}", { reason: errorText(err) }))
+    } finally {
+      setBusy(false)
+    }
+  }
   return (
-    <Block
-      id="returns"
-      title={tr("Returns")}
-      help={tr("Off by default: DHL return labels need Import Express on your DHL account.")}
-      save={() => setDhl({ dhl_import_express_enabled: on() })}
+    <section
+      data-testid="boxtal-dhl-options-returns"
+      aria-labelledby="boxtal-dhl-options-returns-title"
+      class="flex flex-col gap-2 rounded-md border border-border-subtle px-4 py-3"
     >
+      <div class="flex flex-col gap-0.5">
+        <h4 id="boxtal-dhl-options-returns-title" class="text-[13px] font-medium text-text">
+          {tr("Returns")}
+        </h4>
+        <p class="text-[12px] text-text-secondary">
+          {tr("Off by default: DHL return labels need Import Express on your DHL account.")}
+        </p>
+      </div>
       <div class="flex items-center justify-between gap-3">
         <span id="boxtal-dhl-import-express-label" class="text-[12.5px] text-text">
           {tr("Import Express is enabled on our DHL account")}
@@ -633,7 +657,8 @@ const ReturnsBlock: Component<{ initial: boolean }> = (props) => {
           testid="boxtal-dhl-options-import-express"
           labelId="boxtal-dhl-import-express-label"
           checked={on()}
-          onToggle={() => setOn(!on())}
+          disabled={busy()}
+          onToggle={() => void toggle()}
         />
       </div>
       <p class="text-[12px] text-text-tertiary">
@@ -641,7 +666,18 @@ const ReturnsBlock: Component<{ initial: boolean }> = (props) => {
           ? tr("Return labels can be bought from DHL Express")
           : tr("Return labels are bought from Boxtal only")}
       </p>
-    </Block>
+      <Show when={error()}>
+        {(msg) => (
+          <p
+            role="alert"
+            data-testid="boxtal-dhl-options-returns-error"
+            class="text-[12px] text-warning"
+          >
+            {msg()}
+          </p>
+        )}
+      </Show>
+    </section>
   )
 }
 

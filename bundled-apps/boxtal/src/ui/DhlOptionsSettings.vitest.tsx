@@ -4,8 +4,8 @@
 // while DHL is not connected; the defaults in words; each block's Save sends only its own keys;
 // local refusals (origin country, amount without currency, a time past 23:59, a place over 80
 // characters) send nothing; the EORI proposal is shown, never saved without Save; the Boxtal
-// switch only while Boxtal is connected too; the form ends in pb-dock-runway. Dock coverage of
-// each Save is Playwright's. Synthetic data only.
+// switch only while Boxtal is connected too; both switches apply at once; the form ends in
+// pb-dock-runway. Dock coverage of each Save is Playwright's. Synthetic data only.
 import { cleanup, fireEvent, render, screen } from "@solidjs/testing-library"
 import { createResource } from "solid-js"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -15,6 +15,7 @@ let connected = true
 let adminScope = true
 let boxtal = false
 let canChange = true
+let dhlSetFails = false
 let dhlGet: Record<string, unknown> = {}
 
 vi.mock("@liaison/host", () => ({
@@ -35,6 +36,7 @@ vi.mock("@liaison/host", () => ({
       }
       if (name === "settings_carrier_policy_get")
         return { show_boxtal_dhl: false, can_change: canChange }
+      if (name === "settings_dhl_set" && dhlSetFails) throw new Error("Server unavailable")
       if (name === "settings_dhl_set" || name === "settings_carrier_policy_set") return { ok: true }
       throw new Error(`no ${name}`)
     },
@@ -72,6 +74,7 @@ beforeEach(() => {
   adminScope = true
   boxtal = false
   canChange = true
+  dhlSetFails = false
   dhlGet = { values: DEFAULT_VALUES, shipper_eori_proposal: null, show_boxtal_dhl: false }
 })
 afterEach(() => cleanup())
@@ -216,6 +219,30 @@ describe("DhlOptionsSettings", () => {
     expect(toggle).toHaveProperty("disabled", true)
     expect(screen.getByTestId("boxtal-dhl-options-boxtal-dhl-locked").textContent).toContain(
       "permission",
+    )
+  })
+
+  it("the Import Express switch applies at once, like the quote switch: no Save to press", async () => {
+    await mount()
+    const toggle = screen.getByRole("switch", {
+      name: "Import Express is enabled on our DHL account",
+    })
+    expect(screen.queryByTestId("boxtal-dhl-options-returns-save")).toBeNull()
+    fireEvent.click(toggle)
+    await flush()
+    expect(sets()).toEqual([{ dhl_import_express_enabled: true }])
+    expect(toggle.getAttribute("aria-checked")).toBe("true")
+  })
+
+  it("a refused Import Express change flips the switch back and says why", async () => {
+    dhlSetFails = true
+    await mount()
+    const toggle = screen.getByTestId("boxtal-dhl-options-import-express")
+    fireEvent.click(toggle)
+    await flush()
+    expect(toggle.getAttribute("aria-checked")).toBe("false")
+    expect(screen.getByTestId("boxtal-dhl-options-returns-error").textContent).toContain(
+      "Server unavailable",
     )
   })
 
