@@ -33,6 +33,7 @@ export const RUN_ENTRY_KINDS = [
   "preflight",
   "webhook",
   "webhook-verify",
+  "webhook-sync",
   "job",
   "event",
   "poll",
@@ -105,6 +106,8 @@ export const RUN_LIMIT_TABLE: Readonly<Record<RunEntryKind, KindRow>> = Object.f
   // also fits inside the request ceiling there).
   webhook: { wall: { rule: "base" }, memory: SANDBOX },
   "webhook-verify": { wall: { rule: "base" }, memory: SANDBOX },
+  // webhooks/sync-endpoint.ts: a sync endpoint's handler (its budget is passed in).
+  "webhook-sync": { wall: { rule: "base" }, memory: SANDBOX },
   // runtime.ts: `jobDef.timeoutMs ?? 60_000`.
   job: { wall: { rule: "declared-or", ms: 60_000 }, memory: SANDBOX },
   // runtime.ts: event handlers 30 s (the bus's own handler timeout is 60 s).
@@ -162,6 +165,9 @@ export const RUN_LANE_OF_KIND: Readonly<Record<RunEntryKind, RunLane>> = Object.
   tool: "interactive",
   preflight: "interactive",
   "webhook-verify": "interactive",
+  // A sync endpoint's handler: the provider holds its request open for the
+  // answer (Shopify's checkout rate callback, a few seconds, never retried).
+  "webhook-sync": "interactive",
   search: "interactive",
   export: "interactive",
   attention: "interactive",

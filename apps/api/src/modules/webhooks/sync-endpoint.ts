@@ -196,7 +196,8 @@ export async function dispatchSyncWebhook(
       payload,
       headers: storedWebhookHeaders(rawHeaders),
       timeoutMs,
-      priority: "interactive",
+      // The interactive lane: the provider holds its request open for the answer.
+      entryKind: "webhook-sync",
     })
   } catch (err) {
     counts.failed++

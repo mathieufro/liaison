@@ -50,9 +50,14 @@ interface ExecuteManifestWebhookOptions {
    * `x-shopify-webhook-id` for dedup.
    */
   extraArgs?: unknown[]
-  /** `webhook` (the delivery, default) or `webhook-verify`, for the run timing record. */
-  entryKind?: "webhook" | "webhook-verify"
-  /** The sandbox lane; `background` unless a caller waits on the answer (a sync endpoint). */
+  /**
+   * `webhook` (the delivery, default), `webhook-verify` or `webhook-sync` (a sync
+   * endpoint's handler). It decides the run's sandbox lane (run-limits.ts
+   * RUN_LANE_OF_KIND): a delivery is background, a verifier and a sync handler
+   * interactive, since the provider holds its request open for them.
+   */
+  entryKind?: "webhook" | "webhook-verify" | "webhook-sync"
+  /** `background` demotes the run to the background lane; the entry kind decides otherwise. */
   priority?: RunLane
 }
 
@@ -83,11 +88,11 @@ export async function executeManifestWebhook({
     holdsTx,
     ...(timeoutMs ? { timeoutMs } : {}),
     ...(workersBridge ? { workersBridge } : {}),
-    // Webhook handlers are external-triggered background
-    // work; they must not starve foreground (user/agent) tool calls under load
-    // (worker-pool reserves capacity for interactive execs).
-    // (worker pool only).
-    priority: priority ?? "background",
+    // The lane is the entry kind's (run-limits.ts runLaneOf): deliveries are
+    // background, verifiers and sync handlers interactive. No default here: a
+    // fixed `background` would queue a verifier, which runs inside the
+    // provider's request, behind the scheduled jobs' share of the pool.
+    ...(priority ? { priority } : {}),
     appId: appName,
   })
 }
