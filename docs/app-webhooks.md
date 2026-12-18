@@ -83,7 +83,7 @@ A provider that waits for an answer (a shop asking for shipping rates at checkou
 { "webhooks": { "carrier-rates": { "handler": "carrierRatesHandler", "verify": "shopifyCarrierVerifier", "mode": "sync" } } }
 ```
 
-Its `verify` runs first, as for any webhook, and its accept may leave out `replayKey`. Then the handler runs at once and its own JSON body goes back as is, with its 2xx status: no `{ data }` wrapper. Nothing is stored: no inbox row, no replay key, no retry, no hold on a day cap. The handler has 4 seconds (`timeoutMs` sets another budget, at most 8 seconds). A handler that throws or returns another status answers a 4xx or 5xx with its reason and is logged. An org that cannot run it (the app is Off, the org is suspended or being deleted) gets a `503`. Each org may call one sync endpoint 1200 times a minute, then gets a `429`.
+Its `verify` runs first, as for any webhook, and its accept may leave out `replayKey`. Both the verifier and the handler run in the sandbox's interactive lane, so scheduled jobs filling the background share of the pool never make the provider wait. Then the handler runs at once and its own JSON body goes back as is, with its 2xx status: no `{ data }` wrapper. Nothing is stored: no inbox row, no replay key, no retry, no hold on a day cap. The handler has 4 seconds (`timeoutMs` sets another budget, at most 8 seconds). A handler that throws or returns another status answers a 4xx or 5xx with its reason and is logged. An org that cannot run it (the app is Off, the org is suspended or being deleted) gets a `503`. Each org may call one sync endpoint 1200 times a minute, then gets a `429`.
 
 ## Server-level callbacks (managed edition)
 

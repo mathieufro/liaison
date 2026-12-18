@@ -6,3 +6,4 @@ no inbox row, replay key, retry or day-cap hold -> apps/api/src/modules/webhooks
 a throw or another status answers a 4xx/5xx with its reason, logged -> apps/api/src/modules/webhooks/sync-endpoint.ts (dispatchSyncWebhook)
 app Off, org suspended or deleting: 503 -> apps/api/src/modules/webhooks/sync-endpoint.ts (syncEndpointUnavailable)
 1200 calls a minute per org and endpoint, then 429 -> apps/api/src/modules/webhooks/sync-endpoint.ts (SYNC_ENDPOINT_PER_MINUTE)
+verifier and handler run in the interactive lane -> apps/api/src/modules/webhooks/manifest-execution.ts (executeManifestWebhook, entryKind) ; apps/api/src/modules/webhooks/sync-endpoint.ts (entryKind "webhook-sync") ; apps/api/src/modules/apps/run-limits.ts (RUN_LANE_OF_KIND)
