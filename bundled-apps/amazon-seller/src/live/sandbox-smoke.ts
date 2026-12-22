@@ -2,7 +2,8 @@
 //
 // Live smoke against Amazon's STATIC sandbox (not run in CI). It sends each
 // fixture case's exact request (src/fixtures/sandbox.ts) to the regional sandbox
-// host and runs the app's own summary over the answer.
+// host (the case's own region when it names marketplaces, else SPAPI_REGION) and
+// runs the app's own summary over the answer.
 //
 //   SPAPI_CLIENT_ID=… SPAPI_CLIENT_SECRET=… SPAPI_REFRESH_TOKEN=… SPAPI_REGION=eu \
 //     bun run src/live/sandbox-smoke.ts
@@ -100,7 +101,13 @@ const standInFetch: SpApiFetch = async (url, opts) => {
   return out
 }
 
-const client = new SpApiClient({ fetch: standInFetch, baseUrl: hostFor(region, "sandbox") })
+const clientFor = (r: Region) =>
+  new SpApiClient({ fetch: standInFetch, baseUrl: hostFor(r, "sandbox") })
+const client = clientFor(region)
+// A regional sandbox refuses another region's marketplace ids, so a case that
+// names marketplaces goes to its own region: Japan is `fe`, the US and Canada `na`.
+const feClient = clientFor("fe")
+const naClient = clientFor("na")
 
 function list(c: SandboxCase, key: string): string[] {
   const v = c.request[key]
@@ -124,7 +131,7 @@ const steps: Array<[string, () => Promise<string>]> = [
     async () => {
       const c = ORDERS_SEARCH_JP
       const page = summarizeOrdersPage(
-        await searchOrders(client, {
+        await searchOrders(feClient, {
           marketplaceIds: list(c, "marketplaceIds"),
           createdAfter: text(c, "createdAfter")!,
           includedData: list(c, "includedData"),
@@ -147,7 +154,7 @@ const steps: Array<[string, () => Promise<string>]> = [
     async () => {
       const c = LISTINGS_SEARCH
       const page = summarizeListingsPage(
-        await searchListings(client, {
+        await searchListings(naClient, {
           sellerId: "SANDBOX",
           marketplaceIds: list(c, "marketplaceIds"),
           identifiers: list(c, "identifiers"),
@@ -162,7 +169,7 @@ const steps: Array<[string, () => Promise<string>]> = [
   [
     "listings_get (getListingsItem)",
     async () => {
-      const item = await getListing(client, {
+      const item = await getListing(naClient, {
         sellerId: "SANDBOX",
         sku: "GM-ZDPI-9B4E",
         marketplaceIds: ["ATVPDKIKX0DER"],
