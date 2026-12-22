@@ -88,6 +88,17 @@ regexes = [
 ]
 
 [[allowlists]]
+description = "Amazon SP-API static sandbox pagination tokens, copied from the public selling-partner-api-models (x-amzn-api-sandbox examples); placeholders Amazon's sandbox matches, never a credential"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''(^|/)bundled-apps/amazon-seller/src/fixtures/sandbox\.ts$''']
+regexTarget = "secret"
+regexes = [
+  '''^2YgYW55IGNhcm5hbCBwbGVhc3VyZS4$''',
+  '''^jehgri34yo7jr9e8f984tr9i4o$''',
+]
+
+[[allowlists]]
 description = "SHA-256 hashes of the public embedding model's files (tool search), published by the model's repository; not credentials"
 targetRules = ["generic-api-key"]
 condition = "AND"

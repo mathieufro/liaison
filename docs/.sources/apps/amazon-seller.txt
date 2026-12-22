@@ -1,0 +1,23 @@
+Read-only SP-API connector: marketplaces, orders, listings, finances -> bundled-apps/amazon-seller/app.manifest.json:7
+No write operations; orders without personal data -> bundled-apps/amazon-seller/README.md:3-5
+Order datasets exclude buyer and recipient -> bundled-apps/amazon-seller/src/orders.ts:16
+Private app, Primary User, Professional plan -> bundled-apps/amazon-seller/app.manifest.json:86
+Register as private developer, answer within 5 days -> bundled-apps/amazon-seller/app.manifest.json:91
+App client type SP API with roles -> bundled-apps/amazon-seller/app.manifest.json:97
+LWA credentials client id and secret -> bundled-apps/amazon-seller/app.manifest.json:103
+Authorize app, new token each click -> bundled-apps/amazon-seller/app.manifest.json:109
+Merchant token location -> bundled-apps/amazon-seller/app.manifest.json:115
+Region and marketplace ids, sandbox environment -> bundled-apps/amazon-seller/app.manifest.json:121
+Connection section, adminScope amazon-seller:accounts:admin -> bundled-apps/amazon-seller/app.manifest.json:165
+Connectors page and cards -> apps/web/src/modules/settings/connectors/ConnectorsPage.tsx:209
+Connect button on connections block -> apps/web/src/modules/settings/app-page/ConnectionsBlock.tsx:507
+Host exchanges the refresh token and sends x-amz-access-token -> bundled-apps/amazon-seller/src/client.ts:70
+Allowed domains: token endpoint and SP-API hosts -> bundled-apps/amazon-seller/app.manifest.json:34
+Tools and what they read -> bundled-apps/amazon-seller/app.manifest.json:181-420
+Order search default last 7 days -> bundled-apps/amazon-seller/app.manifest.json:202
+Finance transactions default last 30 days -> bundled-apps/amazon-seller/app.manifest.json:420
+Order search throttled about one per 3 minutes -> bundled-apps/amazon-seller/app.manifest.json:202
+Throttled calls retried then reported -> bundled-apps/amazon-seller/src/client.ts:24
+Roles member, finance, admin -> bundled-apps/amazon-seller/app.manifest.json:135-150
+Scopes per role -> bundled-apps/amazon-seller/app.manifest.json:135-150
+Every app has a default <app>:approve decision scope -> apps/api/src/modules/apps/app-registries.ts:405
