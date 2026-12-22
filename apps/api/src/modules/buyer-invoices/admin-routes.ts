@@ -12,7 +12,7 @@
 import type { Context } from "hono"
 import { Hono } from "hono"
 import { z } from "zod"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { withPrivilegedDb } from "~/db/privileged"
 import { rootLogger } from "~/lib/logger"
 import { zValidator } from "~/lib/validate"

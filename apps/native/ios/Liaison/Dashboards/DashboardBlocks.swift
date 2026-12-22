@@ -51,14 +51,19 @@ struct BlockCard: View {
     let actions: BlockActions
     var editable: AnyView?
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            // At the accessibility sizes the own period goes under the title: beside it, the title
+            // broke mid-word ("In-voiced").
             HStack(alignment: .firstTextBaseline) {
                 Text(verbatim: block.title).font(.subheadline.weight(.semibold))
                 Spacer()
-                if let period = slot.view?.info.ownPeriod { Text(verbatim: Self.periodText(period)).font(.caption2).foregroundStyle(.secondary) }
+                if !typeSize.isAccessibilitySize, let period = slot.view?.info.ownPeriod { periodLabel(period) }
                 if editable == nil { menu }
             }
+            if typeSize.isAccessibilitySize, let period = slot.view?.info.ownPeriod { periodLabel(period) }
             if let editable {
                 editable
             } else if let view = slot.view, let failure = view.failure {
@@ -75,6 +80,10 @@ struct BlockCard: View {
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(DashIds.block(block.id))
+    }
+
+    private func periodLabel(_ period: OwnPeriod) -> some View {
+        Text(verbatim: Self.periodText(period)).font(.caption2).foregroundStyle(.secondary)
     }
 
     private var menu: some View {
@@ -353,6 +362,17 @@ struct ChartBody: View {
         }
     }
 
+    /// What VoiceOver reads for one mark: its category, then its series only when the legend names
+    /// series (a lone series' name is the map's field), then the comparison it belongs to.
+    private func spoken(_ p: Point) -> String {
+        Self.markLabel(category: p.label, series: p.series, namesSeries: DashboardBlocks.shared.namesSeries(content: chart),
+                       previous: p.previous ? DT.format("kernel.dashboards.chartVs", compareText) : nil)
+    }
+
+    nonisolated static func markLabel(category: String, series: String, namesSeries: Bool, previous: String?) -> String {
+        ([category] + (namesSeries ? [series] : []) + (previous.map { [$0] } ?? [])).joined(separator: ", ")
+    }
+
     private var cartesian: some View {
         let pts = points
         let inProgress = chart.inProgressIndex.map { Int($0.int32Value) }
@@ -361,19 +381,26 @@ struct ChartBody: View {
                 LineMark(x: .value("x", p.label), y: .value("y", p.value), series: .value("s", p.series + (p.previous ? "·" : "")))
                     .foregroundStyle(p.colour)
                     .lineStyle(StrokeStyle(lineWidth: 2, dash: p.previous ? [4, 3] : []))
+                    .accessibilityLabel(Text(verbatim: spoken(p)))
+                    .accessibilityValue(Text(verbatim: value(p.value)))
                 if chart.kind == .area && !p.previous {
                     AreaMark(x: .value("x", p.label), y: .value("y", p.value), stacking: chart.stacked ? .standard : .unstacked)
                         .foregroundStyle(p.colour.opacity(0.25))
+                        .accessibilityHidden(true)
                 }
             } else if chart.horizontal {
                 BarMark(x: .value("y", p.value), y: .value("x", p.label), stacking: chart.stacked ? .standard : .unstacked)
                     .foregroundStyle(p.colour)
                     .position(by: .value("s", chart.stacked ? "" : p.series + (p.previous ? "·" : "")))
+                    .accessibilityLabel(Text(verbatim: spoken(p)))
+                    .accessibilityValue(Text(verbatim: value(p.value)))
             } else {
                 BarMark(x: .value("x", p.label), y: .value("y", p.value), stacking: chart.stacked ? .standard : .unstacked)
                     .foregroundStyle(p.colour)
                     .opacity(p.place == inProgress ? 0.55 : 1)
                     .position(by: .value("s", chart.stacked ? "" : p.series + (p.previous ? "·" : "")))
+                    .accessibilityLabel(Text(verbatim: spoken(p)))
+                    .accessibilityValue(Text(verbatim: value(p.value)))
             }
         }
         .chartLegend(.hidden)
@@ -396,7 +423,9 @@ struct ChartBody: View {
             }
         }
         .frame(height: 180)
-        .accessibilityLabel(Text(verbatim: current.map(\.name).joined(separator: ", ")))
+        .accessibilityLabel(Text(verbatim: DashboardBlocks.shared.namesSeries(content: chart)
+                ? current.map(\.name).joined(separator: ", ")
+                : chart.labels.map { DashFormat.axis($0) }.joined(separator: ", ")))
     }
 
     private var pie: some View {
@@ -432,8 +461,11 @@ struct ChartBody: View {
                     .onTapGesture { onPick(i, 0) }
             }
         } else {
-            ForEach(Array(current.enumerated()), id: \.offset) { _, s in
-                legendItem(s.rightAxis ? DT.format("kernel.dashboards.chartRightAxis", s.name) : s.name, colour(s, place: -1))
+            // A lone series is the chart itself: its name is the map's field, never shown (web parity).
+            if DashboardBlocks.shared.namesSeries(content: chart) {
+                ForEach(Array(current.enumerated()), id: \.offset) { _, s in
+                    legendItem(s.rightAxis ? DT.format("kernel.dashboards.chartRightAxis", s.name) : s.name, colour(s, place: -1))
+                }
             }
             if chart.series.contains(where: \.previous) {
                 legendItem(DT.format("kernel.dashboards.chartVs", compareText), .secondary.opacity(0.4))

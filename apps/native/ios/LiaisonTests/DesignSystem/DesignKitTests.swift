@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import SwiftUI
 import XCTest
+@preconcurrency import LiaisonCore
 
 @testable import Liaison
 
@@ -98,6 +99,22 @@ final class DesignKitTests: XCTestCase {
             let field = try XCTUnwrap(result.frames["t.composer.field"])
             XCTAssertGreaterThan(field.width, RenderHarness.width * 0.55, "[\(config)] the field is squeezed: \(field)")
         }
+    }
+
+    /// Typed text takes the box's full width above the actions, not a strip between them; an
+    /// empty composer stays one row.
+    func testTypedTextGetsTheFullWidthAndAnEmptyComposerStaysOneRow() throws {
+        let config = RenderConfig(typeSize: .large, scheme: .light)
+        let typed = try XCTUnwrap(RenderHarness.render(
+            ComposerBar(text: .constant("Thanks Jonas, the replacement ships Monday"), id: "t.composer",
+                        canSend: true, onAttach: {}, onSend: {}), config: config))
+        let field = try XCTUnwrap(typed.frames["t.composer.field"])
+        XCTAssertGreaterThan(field.width, RenderHarness.width - 60, "typed text is squeezed between the buttons: \(field)")
+        let empty = try XCTUnwrap(RenderHarness.render(
+            ComposerBar(text: .constant(""), id: "t.composer", canSend: false, onAttach: {}, onSend: {}), config: config))
+        let emptyField = try XCTUnwrap(empty.frames["t.composer.field"])
+        XCTAssertLessThan(emptyField.width, RenderHarness.width - 60, "an empty composer keeps its buttons beside the field")
+        XCTAssertLessThan(empty.size.height, typed.size.height, "an empty composer is one row")
     }
 
     func testEveryComponentRendersWithoutClippingAtDefaultAndAX5InLightAndDark() throws {
@@ -219,6 +236,26 @@ final class DesignKitTests: XCTestCase {
             XCTAssertGreaterThan(
                 RenderHarness.distinctColors(result.image), 3, "the avatar disappears on the selection [\(scheme)]")
         }
+    }
+
+    /// D33: the colour roles come from the shared core (BrandColoursWebParityTest holds the core to
+    /// theme.css): status tones per theme, person discs by seed, app squares by app id.
+    func testColourRolesResolveToTheCoreValues() {
+        func hex(_ color: Color, _ style: UIUserInterfaceStyle) -> String {
+            let resolved = UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            resolved.getRed(&r, green: &g, blue: &b, alpha: &a)
+            return String(format: "#%02x%02x%02x", Int((r * 255).rounded()), Int((g * 255).rounded()), Int((b * 255).rounded()))
+        }
+        XCTAssertEqual(hex(LiaisonColor.success, .light), "#1f9d55")
+        XCTAssertEqual(hex(LiaisonColor.success, .dark), "#3dbf70")
+        XCTAssertEqual(hex(LiaisonColor.danger, .light), "#c93236")
+        XCTAssertEqual(hex(LiaisonColor.person("Claire Martin"), .light), BrandColours.shared.personAvatar(seed: "Claire Martin"))
+        XCTAssertEqual(hex(LiaisonColor.appSquare("tickets"), .dark), BrandColours.shared.appSquare(appId: "tickets"))
+        XCTAssertEqual(hex(LiaisonColor.ticketStatus("open")!, .light), "#059669")
+        XCTAssertEqual(hex(LiaisonColor.ticketStatus("open")!, .dark), "#34d399")
+        XCTAssertNil(LiaisonColor.ticketPriority("normal"), "a normal priority stays neutral")
+        XCTAssertNotNil(LiaisonColor.ticketPriority("urgent"))
     }
 
     func testAccentMatchesTheWebThemeTokens() {

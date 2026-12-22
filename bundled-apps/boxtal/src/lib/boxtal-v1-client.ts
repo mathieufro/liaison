@@ -7,6 +7,7 @@
 // runs in QuickJS), sorted ascending by tax-exclusive price, and DEV-mode rows
 // are filtered out.
 
+import type { NeutralOffer, QuoteParcel, QuoteParty, QuoteRequest } from "../backends/types"
 import { BoxtalApiError, type BoxtalEnvironment, type BoxtalFetch } from "./boxtal-v3-client"
 import { BOXTAL_HTTP_TIMEOUT_MS, timeoutHints } from "./http-budget"
 
@@ -15,134 +16,13 @@ const V1_BASE: Record<BoxtalEnvironment, string> = {
   production: "https://www.envoimoinscher.com",
 }
 
-export interface CotationParty {
-  country: string
-  postalCode: string
-  city: string
-  /** Boxtal `type`: "entreprise" | "particulier". */
-  type: string
-  /** State/region code — required for US/AU destinations. */
-  state?: string
-}
+export type CotationParty = QuoteParty
 
-export interface CotationParcel {
-  weight: number
-  length: number
-  width: number
-  height: number
-  /** N identical parcels in one entry — the natural way a model expresses "5
-   *  cartons of 19 kg". Expanded into N colis before the cotation call (cap 20
-   *  total); absent or 1 means a single parcel. */
-  quantity?: number
-}
+export type CotationParcel = QuoteParcel
 
-export interface CotationInput {
-  /**
-   * Optional invoice/draft reference. When present, `quote` resolves the draft
-   * (same compute as `shipment_draft_create`) and DEFAULTS `to` (recipient
-   * country/postal/city), `parcels`, and `content_code` from it — the agent
-   * does not have to re-key the destination it already has on the draft. Any
-   * field the caller supplies explicitly still wins. This is what makes a
-   * route-correct (e.g. JP) quote happen without the agent hand-building the
-   * recipient country (the common weak-model miss that fell back to a domestic
-   * quote). `from` still defaults to the org's configured ship-from.
-   */
-  draft_id?: string
-  /**
-   * Quote the REVERSE (return) leg: after enrichment resolves the outbound
-   * route (from = org ship-from, to = the customer/draft recipient), the two
-   * parties are SWAPPED so the cotation prices customer→us — the leg a
-   * warranty/RMA return label actually ships. Mirrors `create_shipment`'s
-   * `is_return`; a return staged there validates its offer_code against THIS
-   * swapped quote, so quote and create must carry the same flag. Never sent to
-   * the Boxtal API (the v1 cotation has no direction field — direction IS the
-   * from/to order).
-   */
-  is_return?: boolean
-  /**
-   * A PARTIAL batch of the draft's invoice (create_shipment `lines`): with `draft_id`, the default
-   * parcels and declared value derive from these lines at these quantities only, so the quote
-   * prices the batch, not the whole invoice. An explicit package on the draft
-   * (shipment_draft_set_package) still wins. Ignored on a return (`is_return`), as create_shipment
-   * ignores it there. Never sent to the Boxtal API.
-   */
-  lines?: Array<{ line_id: string; quantity: number }>
-  /**
-   * Bypass the org's relay / pickup-point exclusion policy for THIS quote only:
-   * when the org excludes pickup-point services (the default), set true to include
-   * them anyway (the "customer explicitly wants a relay" case). Has no effect when
-   * the policy is off (relay offers already survive). Never sent to the Boxtal API
-   * (it is applied to the returned offers, not part of the cotation query).
-   */
-  include_pickup_point?: boolean
-  /**
-   * Bypass the org's carrier allowlist for THIS quote only: when the org restricts
-   * quotes to an allowlisted set of brands (e.g. UPS/FedEx/DHL), set true to quote
-   * the FULL carrier market anyway (the ad-hoc "what else is out there / is there a
-   * cheaper non-allowlisted carrier" case). The allowlist is an advisory GUIDELINE
-   * that shapes ROUTINE quoting (the prep-dashboard cheapest defaults to an
-   * allowlisted carrier); it is NOT a hard gate. This flag lets an operator explore
-   * the whole market without mutating the org allowlist setting, and create_shipment
-   * sets it on its own pre-buy re-quotes so a gated, human-approved buy is never
-   * refused merely for shipping a non-allowlisted carrier (the human approval is the
-   * guardrail; the genuine route-validity + price-drift checks still run). Never sent
-   * to the Boxtal API (it is applied to the returned offers, not the cotation query).
-   */
-  ignore_allowlist?: boolean
-  // Optional on the public input: when `draft_id` is supplied (or for `from`, the
-  // org ship-from), these are resolved during enrichment (`enrichFromDraft` /
-  // `enrichCotation`) before the Boxtal cotation call. The caller's explicit
-  // fields always win; only absent ones are filled.
-  from?: CotationParty
-  to?: CotationParty
-  parcels?: CotationParcel[]
-  /** Single dominant content-category numeric code (`code_contenu`). May be
-   *  defaulted from the resolved draft when `draft_id` is supplied. */
-  content_code?: string
-  /** Desired collection date (YYYY-MM-DD). */
-  collection_date?: string
-  /** Declared goods value (optional). */
-  value?: number
-  /** Filter by carrier operator code. */
-  operator?: string
-  /** Filter by service code. */
-  service?: string
-  /** Request insurance. */
-  insured?: boolean
-}
+export type CotationInput = QuoteRequest
 
-export interface Offer {
-  offer_code: string
-  carrier: string
-  carrier_code: string
-  service: string
-  service_code: string
-  price_ht: number
-  price_ttc: number
-  currency: string
-  collection_date: string | null
-  delivery_date: string | null
-  insurance_ht: number | null
-  needs_relay_point: boolean
-  /**
-   * Raw Boxtal v1 collection `<type><code>` (live prod codes: "COMPANY"/"HOME"/"PICKUP" = carrier
-   * collects at the sender's premises; "POST_OFFICE"/"DROPOFF_POINT"/"PICKUP_POINT" = the sender
-   * must drop the parcel at a relay/post point). `null`
-   * when the offer's `<collection>`/`<type>` block is absent from the XML (seen on some routes) —
-   * a genuinely UNKNOWN pickup mode, not a known dropoff, so callers must not treat `null` as
-   * "not at sender".
-   */
-  collection_type: string | null
-  /**
-   * Derived: true when the collection type code is a known on-premise (carrier-collects-at-sender)
-   * code, false when it is a known relay/dropoff-point code. `null` when `collection_type` is
-   * `null` (block absent) — the pickup mode is UNKNOWN, not "false". Never coerce this to `false`
-   * when filtering: a `null` here must be surfaced with a caveat, not silently excluded from an
-   * "on-premise pickup" match (that would drop a possibly-valid offer instead of flagging it as
-   * unknown).
-   */
-  pickup_at_sender: boolean | null
-}
+export type Offer = NeutralOffer
 
 export interface BoxtalV1ClientOptions {
   fetch: BoxtalFetch

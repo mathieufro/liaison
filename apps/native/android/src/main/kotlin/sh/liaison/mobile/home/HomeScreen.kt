@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import sh.liaison.mobile.designsystem.LiaisonDropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -56,6 +55,8 @@ import sh.liaison.mobile.shell.appDisplayName
 import sh.liaison.mobile.shell.displayRelativeTime
 import sh.liaison.mobile.shell.displayTime
 import sh.liaison.mobile.ui.P3Icons
+import sh.liaison.mobile.designsystem.LiaisonHaptics
+import sh.liaison.mobile.designsystem.LiaisonCard
 
 /** Test tags of Home. */
 object HomeTags {
@@ -173,7 +174,10 @@ fun HomeFeedScreen(
                             if (!sections.has(slice) && ui.slice != slice) continue
                             FilterChip(
                                 selected = ui.slice == slice,
-                                onClick = { actions.onSelect(slice) },
+                                onClick = {
+                                    if (ui.slice != slice) LiaisonHaptics.play(LiaisonHaptics.Kind.SELECTION)
+                                    actions.onSelect(slice)
+                                },
                                 label = { Text(sliceLabel(slice)) },
                                 modifier = Modifier.testTag(HomeTags.chip(slice)),
                             )
@@ -296,7 +300,7 @@ private fun noticeText(n: HomeNotice): String =
 @Composable
 private fun BriefCard(brief: HomeBrief, actions: HomeActions) {
     if (brief == HomeBrief.Unknown) return
-    Card(
+    LiaisonCard(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag(HomeTags.BRIEF),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {

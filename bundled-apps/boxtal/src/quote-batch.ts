@@ -23,15 +23,16 @@
 // silently truncated). When `covered_count < total_count` the caller MUST disclose
 // the bound (more orders remain to price in another pass).
 
+import type { BackendId, NeutralOffer, QuoteParty } from "./backends/types"
 import type { BoxtalToolCtx } from "./ctx"
-import type { CotationParty, Offer } from "./lib/boxtal-v1-client"
+import type { BackendError } from "./offers/combine"
 import { type ToPrepareRow, toPrepareList } from "./queues"
 import { quote } from "./shipment"
 
 /** A placeholder party for a draft-driven quote: `quote` overwrites `from` (org
  *  ship-from) and `to` (draft recipient) entirely, so these blanks never reach
  *  the carrier — they only satisfy the CotationInput shape. */
-const EMPTY_PARTY: CotationParty = { country: "", postalCode: "", city: "", type: "particulier" }
+const EMPTY_PARTY: QuoteParty = { country: "", postalCode: "", city: "", type: "particulier" }
 
 /**
  * Default hard cap on how many orders one batch call prices. Sized so a NORMAL
@@ -81,6 +82,9 @@ export interface QuoteBatchSelection {
   delivery_date: string | null
   /** Business days (Mon–Fri) from collection to delivery for the chosen offer. */
   eta_business_days: number | null
+  /** The seller of the chosen offer (create_shipment's `backend`); absent when only one
+   *  backend quoted. */
+  backend?: BackendId
 }
 
 export interface QuoteBatchRow {
@@ -99,6 +103,8 @@ export interface QuoteBatchRow {
   /** Set when the order could not be priced (no offers at all, quote error, or
    *  no offer within the ETA) — a grounded reason, never a fabricated price. */
   reason?: string
+  /** The backends that gave this order no offer, and why (several backends only). */
+  backend_errors?: BackendError[]
 }
 
 export interface QuoteBatchResult {
@@ -173,10 +179,10 @@ function toMinor(major: number): number {
  * quote tool itself ranks on); ties broken by the faster ETA.
  */
 export function pickCheapestWithinEta(
-  offers: Offer[],
+  offers: NeutralOffer[],
   maxEtaBusinessDays: number,
 ): QuoteBatchSelection | null {
-  let best: { offer: Offer; eta: number } | null = null
+  let best: { offer: NeutralOffer; eta: number } | null = null
   for (const offer of offers) {
     const eta = businessDaysBetween(offer.collection_date, offer.delivery_date)
     // Reject an offer with no computable ETA OR one that exceeds the deadline —
@@ -200,6 +206,7 @@ export function pickCheapestWithinEta(
     collection_date: best.offer.collection_date,
     delivery_date: best.offer.delivery_date,
     eta_business_days: best.eta,
+    ...(best.offer.backend ? { backend: best.offer.backend } : {}),
   }
 }
 
@@ -275,8 +282,11 @@ export async function quoteBatch(
   let noOfferCount = 0
 
   for (const cand of toPrice) {
-    let offers: Offer[] = []
+    let offers: NeutralOffer[] = []
     let quoteError: string | undefined
+    // Edge 22: a backend that failed for this order (DHL over quota mid-batch) is disclosed on
+    // the row; the other backends' offers still price it.
+    let disclosure: { backend_errors?: BackendError[] } = {}
     try {
       // Quote the draft directly: `quote` defaults the route (`to`), parcels and
       // content from the draft (enrichFromDraft) and the ship-from from org config
@@ -291,6 +301,7 @@ export async function quoteBatch(
       })
       offers = result.offers
       if (result.error) quoteError = result.error.message
+      if (result.backend_errors) disclosure = { backend_errors: result.backend_errors }
     } catch (err) {
       quoteError = err instanceof Error ? err.message : String(err)
     }
@@ -304,6 +315,7 @@ export async function quoteBatch(
         no_offer_within_eta: true,
         offers_considered: 0,
         reason: quoteError ? `quote failed: ${quoteError}` : "no carrier offers for this route",
+        ...disclosure,
       })
       noOfferCount += 1
       continue
@@ -319,6 +331,7 @@ export async function quoteBatch(
         no_offer_within_eta: true,
         offers_considered: offers.length,
         reason: `no offer arrives within ${maxEta} business days`,
+        ...disclosure,
       })
       noOfferCount += 1
       continue
@@ -344,6 +357,7 @@ export async function quoteBatch(
           `selected offer is priced in ${offerCurrency} but the batch total is in ` +
           `${aggregateCurrency}; excluded from the aggregate to avoid summing across ` +
           `currencies (price it in a separate single-currency pass)`,
+        ...disclosure,
       })
       continue
     }
@@ -357,6 +371,7 @@ export async function quoteBatch(
       selected,
       no_offer_within_eta: false,
       offers_considered: offers.length,
+      ...disclosure,
     })
   }
 

@@ -8,7 +8,7 @@
 import type { Context } from "hono"
 import { Hono } from "hono"
 import { z } from "zod"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { parseOriginAllowlist } from "~/lib/app-origins"
 import { env } from "~/lib/env"
 import { authLogger as log } from "~/lib/logger"

@@ -2,7 +2,7 @@
 @preconcurrency import LiaisonCore
 import SwiftUI
 
-/// The Search tab (charter tab:kernel:search): the system search field, focused on open;
+/// The Search tab (charter tab:kernel:search): the system search field, focused on open on a phone;
 /// recent searches before a query; debounced results with scope chips and paging; a hit
 /// opens its item as a pushed screen.
 struct SearchScreen: View {
@@ -20,7 +20,9 @@ struct SearchScreen: View {
 private struct SearchResultsView: View {
     let model: AppModel
     @Bindable var search: SearchModel
-    @State private var focused = true
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    /// Focused on open on a phone; an iPad's search waits for a tap on its field.
+    @State private var focused = false
 
     var body: some View {
         List {
@@ -37,8 +39,14 @@ private struct SearchResultsView: View {
             text: Binding(get: { search.query }, set: { search.type($0) }),
             isPresented: $focused, placement: .navigationBarDrawer(displayMode: .always),
             prompt: Text("kernel.searchEverything"))
+        // An active search keeps the bar: on an iPad's top tab bar the tabs live in it, and
+        // hiding it left no way out of Search.
+        .searchPresentationToolbarBehavior(.avoidHidingContent)
         .onSubmit(of: .search) { search.submit() }
-        .onAppear { search.appeared() }
+        .onAppear {
+            search.appeared()
+            if sizeClass != .regular { focused = true }
+        }
         .accessibilityIdentifier("search-screen")
     }
 

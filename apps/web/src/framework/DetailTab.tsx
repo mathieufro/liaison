@@ -20,6 +20,7 @@
 // back out here so the panel can resolve and deep-link the refund.
 import { type Component, Show } from "solid-js"
 import { getPanel, namespaceRegistryKey } from "~/framework/app-registry"
+import { currentAppId } from "~/framework/app-renames"
 import { PluginMountBoundary } from "~/framework/PluginMountBoundary"
 
 export interface DetailTabProps {
@@ -38,7 +39,8 @@ interface DetailPanelProps {
 export const DetailTab: Component<DetailTabProps> = (props) => {
   const parts = () => props.entityId.split("/")
   const ok = () => parts().length === 3 && parts().every((p) => p.length > 0)
-  const appName = () => parts()[0]
+  // A renamed app's old id (a link written before the rename) opens the app under its new id.
+  const appName = () => currentAppId(parts()[0] ?? "")
   const entity = () => parts()[1]
   // Raw (still-encoded) id segment as it appears in the URL.
   const rawId = () => parts()[2]

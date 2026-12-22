@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -39,6 +38,7 @@ import sh.liaison.mobile.designsystem.LiaisonBottomSheet
 import sh.liaison.mobile.designsystem.ListRow
 import sh.liaison.mobile.designsystem.SecondaryButton
 import sh.liaison.mobile.designsystem.SectionHeader
+import sh.liaison.mobile.designsystem.LiaisonCard
 
 // ---- capacity ----------------------------------------------------------------------------------
 
@@ -257,7 +257,7 @@ fun ReconcileScreen(state: Loaded<ReconcileCard>, offline: Boolean, onBack: () -
             card == null -> Loading(ProjectTags.RECONCILE)
             else -> LazyColumn(Modifier.fillMaxSize()) {
                 item(key = "head") {
-                    Card(Modifier.fillMaxWidth().padding(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    LiaisonCard(Modifier.fillMaxWidth().padding(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(card.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                             Text(fitText(card.fitKind), style = MaterialTheme.typography.labelLarge)

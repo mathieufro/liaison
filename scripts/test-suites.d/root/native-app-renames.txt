@@ -1,0 +1,2 @@
+# The native router's app-rename map stays equal to the shared registry (packages/shared app-renames).
+scripts/native-app-renames-parity.test.ts

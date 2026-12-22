@@ -6,7 +6,7 @@
 // The app-level mount (before auth) is pinned in client-minimum-routes.test.ts.
 import { afterEach, beforeEach, describe, expect, it } from "bun:test"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { env } from "~/lib/env"
 import { NATIVE_MODE_HEADER } from "~/lib/response"
 import {

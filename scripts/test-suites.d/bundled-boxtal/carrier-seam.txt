@@ -1,0 +1,22 @@
+# Carrier seam: the shrinking Boxtal boundary guard and the backend seam tests (pure).
+src/backends/backends-boundary.test.ts
+# The Boxtal error classifier: every create/quote/read/cancel/import decision per operation (pure).
+src/backends/boxtal/errors.test.ts
+# The Boxtal backend over the client facade: frozen create bodies, quote URL, cancel, one facade read per run (pure).
+src/backends/boxtal/boxtal-backend.test.ts
+# The backend registry and neutral row readers: legacy rows/offers read as boxtal, one connection read (pure).
+src/backends/registry.test.ts
+# Quote fans out over the ready backends: concatenated offers, one policy pass, first error when all fail (pure).
+src/backends/quote-fanout.test.ts
+# create_shipment decides keep/release from the neutral error kind; real Boxtal create branches and the frozen POST body (pure).
+src/backends/create-decisions.test.ts
+# Synchronous-label backends attach the label at create and skip the async label path; Boxtal still parks (pure).
+src/backends/sync-label.test.ts
+# Read tools, cancel and import route to the row's backend; only not_ready is softened (pure).
+src/backends/reads-routing.test.ts
+# Background jobs (reconcile, settle) read through the row's backend; only not_found settles as order_not_found (pure).
+src/backends/jobs-routing.test.ts
+# Boxtal webhook lifecycle through the backend: today's callback URLs; the health probe only for pushing backends (pure).
+src/backends/boxtal/webhooks.test.ts
+# The carrier family of a row is read by its backend; legacy rows read Boxtal's operator codes (pure).
+src/backends/family-routing.test.ts

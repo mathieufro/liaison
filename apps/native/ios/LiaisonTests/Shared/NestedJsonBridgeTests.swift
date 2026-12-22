@@ -46,6 +46,22 @@ final class NestedJsonBridgeTests: XCTestCase {
         XCTAssertEqual(message.turnId, "turn-1")
     }
 
+    func testASessionTranscriptEventKeepsItsPayload() {
+        let e: ListNodeSessionEventsDataEventsItem = decode(ListNodeSessionEventsDataEventsItem.companion.serializer(), """
+        {"seq":6,"at":"2026-12-08T20:03:55.911Z","receivedAt":"2026-12-08T20:03:55.881Z","type":"tool_call",
+         "payload":{"id":"toolu_1","name":"Read","input":{"file_path":"prices/2027-01.csv"}}}
+        """)
+        let event = LiveWorkspaceClient.event(e)
+        XCTAssertEqual(event.seq, 6)
+        XCTAssertEqual(event.payload.string("name"), "Read")
+        XCTAssertEqual(event.payload["input"]?.string("file_path"), "prices/2027-01.csv")
+        var transcript = Transcript()
+        transcript.apply([event])
+        guard case .tool(_, _, let name, let argument, _, _)? = transcript.items.first else { return XCTFail("no tool row") }
+        XCTAssertEqual(name, "Read")
+        XCTAssertEqual(argument, "prices/2027-01.csv")
+    }
+
     func testASecretRequestWithANestedTargetMaps() {
         let r: GetSecretRequestData = decode(GetSecretRequestData.companion.serializer(), """
         {"id":"s1","kind":"connection","status":"pending","title":"Key","threadId":"t1","requestedBy":"u1",

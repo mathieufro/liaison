@@ -23,6 +23,8 @@ import {
 interface VariantRef {
   product_source: string
   product_id: string
+  /** Its SKU when the app knows it: what the catalog names it by. */
+  sku?: string | null
 }
 /** One shared shipping profile with the variants that use it. */
 interface ProfileRow {
@@ -112,8 +114,8 @@ export function componentLabel(
 
 /** What a profile is called in the catalog: its label, else its short code, else its first variant. */
 export function profileName(p: ProfileRow): string {
-  const first = p.variants[0]?.product_id
-  return p.label || p.short_code || (first ? variantIdLabel(first) : p.id)
+  const first = p.variants[0]
+  return p.label || p.short_code || (first ? first.sku || variantIdLabel(first.product_id) : p.id)
 }
 
 /** "Link to existing profile" on one unprofiled variant: inline, a profile picker and a Link button. */
@@ -557,7 +559,9 @@ export const Catalog: Component = () => {
                         <For each={p.variants}>
                           {(v) => (
                             <span class="inline-flex items-center gap-1.5">
-                              <span class="font-mono">{variantIdLabel(v.product_id)}</span>
+                              <span class="font-mono" title={variantIdLabel(v.product_id)}>
+                                {v.sku || variantIdLabel(v.product_id)}
+                              </span>
                               <Badge tone="accent">{productSourceLabel(v.product_source)}</Badge>
                             </span>
                           )}

@@ -184,6 +184,8 @@ const STEPS: RecordingStep<PlanState>[] = [
   },
   { entry: "tool:settings_label_format_get", input: () => params({}) },
   { entry: "tool:settings_label_format_set", input: () => params({ format: "PDF_A4" }) },
+  { entry: "tool:settings_dhl_get", input: () => params({}) },
+  { entry: "tool:settings_dhl_set", input: () => params({ dhl_pickup_close_time: "17:30" }) },
   { entry: "tool:settings_carrier_allowlist_get", input: () => params({}) },
   {
     entry: "tool:settings_carrier_allowlist_set",

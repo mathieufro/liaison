@@ -16,6 +16,7 @@ import {
 } from "~/lib/demo-expired"
 import { absoluteApiBase, webSocketOrigin } from "~/lib/env"
 import { log } from "~/lib/logger"
+import { noteNetworkFailure } from "~/lib/network-stall"
 import { noteIfOrgSuspended, orgSuspended } from "~/lib/org-suspended"
 import { noteServerBack, noteServerRestarting } from "~/lib/server-pause"
 import { type ConnectivitySource, connectivitySource } from "~/primitives/createConnectivity"
@@ -556,6 +557,9 @@ export function createWebSocket(options: CreateWebSocketOptions) {
         connecting = false
         wsLog.warn({ err }, "WS ticket exchange failed")
         debug(`ticket:fail:${err instanceof Error ? err.name : "unknown"}`)
+        // No answer at all (a timeout, a network error), not a refusal: the
+        // network swallowed it (lib/network-stall.ts).
+        if (!(err instanceof WsTicketError)) noteNetworkFailure()
         if (!manualClose) scheduleReconnect()
       })
   }
@@ -709,6 +713,7 @@ export function createWebSocket(options: CreateWebSocketOptions) {
     if (!pongTimeout) {
       pongTimeout = setTimeout(() => {
         pongTimeout = null
+        noteNetworkFailure()
         dropAndReconnect(reason)
       }, timeoutMs)
     }

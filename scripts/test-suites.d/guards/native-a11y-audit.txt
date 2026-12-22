@@ -1,0 +1,2 @@
+# Screen reader labels of the native apps (S20): the audit of the walk dumps (iOS debugDescription, UI Automator XML).
+scripts/native-a11y-audit.test.ts

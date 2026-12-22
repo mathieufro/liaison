@@ -5,7 +5,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test"
 import crypto from "node:crypto"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import type { enqueueAppJobs } from "~/infra/jobs/jobs"
 import { LoadSyntheticTestAccess, readLoadSyntheticStats } from "~/infra/jobs/load-synthetic"
 import {

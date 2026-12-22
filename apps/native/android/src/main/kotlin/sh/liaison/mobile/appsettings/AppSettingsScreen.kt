@@ -18,7 +18,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.activity.compose.BackHandler
@@ -72,6 +71,7 @@ import sh.liaison.mobile.designsystem.PrimaryButton
 import sh.liaison.mobile.platform.BrowserPages
 import sh.liaison.mobile.shell.TabPage
 import sh.liaison.mobile.ui.AppIcons
+import sh.liaison.mobile.designsystem.LiaisonOutlinedCard
 
 /** The in-tree apps with a settings page, in the order You lists them. */
 val SETTINGS_APPS: List<String> = listOf("tickets", "mail", "calendar", "projects")
@@ -378,7 +378,7 @@ private fun ConnectionsView(app: String, section: SettingsSection, block: Settin
     if (tool != null && backend != null && backend.hasTool(tool)) {
         LaunchedEffect(tool) { status = backend.run(tool, block.statusParams ?: kotlinx.serialization.json.JsonObject(emptyMap())) }
     }
-    OutlinedCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag(SettingsTags.CONNECTIONS)) {
+    LiaisonOutlinedCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag(SettingsTags.CONNECTIONS)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (tool != null) {
                 val s = status

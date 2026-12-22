@@ -86,13 +86,16 @@ function startOf(point: CalendarEventDto["start"]): { at: string; allDay: boolea
   return null
 }
 
-/** The next events of the day, soonest first, all-day ones first. */
+/** The next events of the day, soonest first, all-day ones first. A meeting seen through two
+ *  of the viewer's calendars (each calendar's copy of an invitation is its own row under one
+ *  Google id) is listed once. */
 export function nextEventsToday(
   events: CalendarEventDto[],
   now: Date,
   max = TODAY_MAX,
 ): TodayEvent[] {
   const out: TodayEvent[] = []
+  const seen = new Set<string>()
   for (const e of events) {
     if (e.status === "cancelled") continue
     const start = startOf(e.start)
@@ -100,6 +103,9 @@ export function nextEventsToday(
     const endIso = e.end?.dateTime ?? (e.end?.date ? `${e.end.date}T00:00:00` : null)
     // Still to come, or under way.
     if (endIso && new Date(endIso).getTime() <= now.getTime()) continue
+    const meeting = `${e.googleEventId ?? e.eventId}@${start.at}`
+    if (seen.has(meeting)) continue
+    seen.add(meeting)
     out.push({ id: e.eventId, title: e.title ?? "", start: start.at, allDay: start.allDay })
   }
   out.sort(

@@ -82,6 +82,20 @@ final class AgentUITests: XCTestCase {
         XCTAssertFalse(el(app, "agent-turn-a1.thinking.text").exists)
     }
 
+    /// F125: once the answers are done, no stage of either turn still spins (a finished thinking
+    /// block, a finished read, and a read whose result frame was lost all show a done state).
+    func testNothingSpinsOnceTheAnswersAreDone() {
+        let app = openAgentThread()
+        let supportText = reveal(app, "agent-turn-a2.text")
+        let done = NSPredicate(format: "label CONTAINS 'It ships today.'")
+        XCTAssertEqual(XCTWaiter().wait(for: [expectation(for: done, evaluatedWith: supportText)], timeout: 15), .completed)
+        let spinners = app.descendants(matching: .any).matching(identifier: "agent-stage-spinner")
+        let none = NSPredicate(format: "count == 0")
+        XCTAssertEqual(XCTWaiter().wait(for: [expectation(for: none, evaluatedWith: spinners)], timeout: 5), .completed,
+                       "\(spinners.count) stage(s) still spinning after the answers ended")
+        XCTAssertEqual(app.activityIndicators.count, 0, "no progress indicator remains in the conversation")
+    }
+
     func testAGapOnTheWireResumesFromTheSnapshotWithoutDuplicates() {
         let app = openAgentThread(["-LiaisonStubAgentGap"])
         let text = reveal(app, "agent-turn-a1.text")
@@ -121,6 +135,9 @@ final class AgentUITests: XCTestCase {
         reason.typeText("Not this week")
         el(app, "approval-a-2.denyConfirm").tap()
         XCTAssertTrue(waitFor(app, "decision-toast-status-approval:a-2").label.hasPrefix("Rejecting in"))
+        // An undo bar, not a slab: one status line, the title on one line, Undo beside them.
+        let bar = waitFor(app, "decision-toast")
+        XCTAssertLessThan(bar.frame.height, 140, "the undo bar stays a strip: \(bar.frame)")
         waitForDecision(app, "approval:a-2:deny")
     }
 
@@ -238,6 +255,19 @@ final class AgentUITests: XCTestCase {
         XCTAssertTrue(file.exists, "its file")
         el(app, "message-ma-0-replies").tap()
         XCTAssertTrue(waitFor(app, "replies-screen").exists, "the replies link opens the replies")
+    }
+
+    /// D35: a chat with one agent names it at the top, and each of its turns starts with its
+    /// avatar and name, so the two voices read apart; VoiceOver hears who wrote each turn.
+    func testAChatWithAnAgentNamesItOnceAndKeepsWhoWroteEachTurn() {
+        firstDirectionUp = false
+        let app = launch(["-LiaisonStubOpen", "liaison://thread/t1"])
+        let answer = reveal(app, "message-m1-3-header")
+        XCTAssertTrue(answer.label.contains("Elodie's agent"), answer.label)
+        let mine = reveal(app, "message-m1-1")
+        XCTAssertTrue(mine.label.contains("Elodie Vasseur"), mine.label)
+        XCTAssertTrue(reveal(app, "agent-chat-header").label.contains("Elodie's agent"))
+        XCTAssertFalse(el(app, "message-m1-3-author").exists, "the turn's author line is the agent's, not a log header")
     }
 
     /// P3I-2: a request this user may see but not decide shows no decide row.

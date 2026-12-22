@@ -12,6 +12,17 @@ the Android SDK in `ANDROID_HOME`).
 | iOS unit tests | `xcodebuild test -project ios/Liaison.xcodeproj -scheme Liaison -destination 'platform=iOS Simulator,name=iPhone 17 Pro'` |
 | iOS UI tests (simulator, never in CI) | the same with `-scheme LiaisonUITests` |
 | Performance budgets | `bun scripts/native-perf.ts --ios` or `--android` (from the repo root, below) |
+| Screen reader labels | `bun scripts/native-a11y-audit.ts <walk output dir>` (from the repo root, below) |
+
+## Screen reader labels
+
+Every control a person can activate says what it is to VoiceOver and TalkBack. The walk
+harnesses (`ios/LiaisonUITests/WalkShotsUITests.swift`, the androidTest `WalkShotsTest`) save
+the accessibility tree next to each screenshot (`<name>.ax.txt` on iOS, `<name>.xml` on
+Android); `scripts/native-a11y-audit.ts` reads every dump under the folders it is given and
+lists each button, link, field, switch, tab or row that has no label (iOS: no label, or an
+SF Symbol name read letter by letter; Android: no text, content description or hint of its
+own or of a child). Exit code 0 means every control is labelled, 1 that one is not.
 
 ## Performance budgets
 

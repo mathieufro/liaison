@@ -5,12 +5,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,17 +23,19 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenuItem
+import sh.liaison.mobile.designsystem.LiaisonDropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,6 +60,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -61,6 +69,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import sh.liaison.core.calendar.CalendarViews
 import sh.liaison.core.calendar.CivilDate
@@ -151,25 +160,69 @@ fun noticeText(n: CalendarNotice): String = when (n.kind) {
 @Composable
 private fun Header(state: CalendarState, tablet: Boolean, actions: CalendarActions) {
     val locale = calendarLocale()
-    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { actions.onStep(false) }, modifier = Modifier.testTag(CalendarTags.PREV)) {
-            Icon(CalendarIcons.ChevronLeft, contentDescription = stringResource(if (tablet && state.view != CalendarView.MONTH) R.string.calendar_previous else R.string.calendar_prevMonth))
+    var menu by remember { mutableStateOf(false) }
+    val previousLabel = stringResource(if (tablet && state.view != CalendarView.MONTH) R.string.calendar_previous else R.string.calendar_prevMonth)
+    val nextLabel = stringResource(if (tablet && state.view != CalendarView.MONTH) R.string.calendar_next else R.string.calendar_nextMonth)
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        // A tablet has no week strip to swipe: previous and next stay one tap away.
+        if (tablet) {
+            IconButton(onClick = { actions.onStep(false) }, modifier = Modifier.testTag(CalendarTags.PREV)) {
+                Icon(CalendarIcons.ChevronLeft, contentDescription = previousLabel)
+            }
         }
         Text(
             monthLabel(state.focus, locale),
             style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
-        IconButton(onClick = { actions.onStep(true) }, modifier = Modifier.testTag(CalendarTags.NEXT)) {
-            Icon(CalendarIcons.ChevronRight, contentDescription = stringResource(if (tablet && state.view != CalendarView.MONTH) R.string.calendar_next else R.string.calendar_nextMonth))
+        if (tablet) {
+            IconButton(onClick = { actions.onStep(true) }, modifier = Modifier.testTag(CalendarTags.NEXT)) {
+                Icon(CalendarIcons.ChevronRight, contentDescription = nextLabel)
+            }
         }
         TextButton(onClick = actions.onToday, modifier = Modifier.testTag(CalendarTags.TODAY)) { Text(stringResource(R.string.calendar_today)) }
-        IconButton(onClick = actions.onSettings, modifier = Modifier.testTag(CalendarTags.SETTINGS)) {
-            Icon(CalendarIcons.Tune, contentDescription = stringResource(R.string.native_calendar_calendars))
-        }
         if (state.permissions.write) {
             IconButton(onClick = { actions.onNew(null, null) }, modifier = Modifier.testTag(CalendarTags.NEW)) {
                 Icon(LiaisonIcons.Add, contentDescription = stringResource(R.string.calendar_newEvent))
+            }
+        }
+        // Settings (and on a phone previous / next month; the strip swipes by week) in the
+        // bar's menu, as Apple Calendar keeps them.
+        Box {
+            IconButton(onClick = { menu = true }, modifier = Modifier.testTag(CalendarTags.ACTIONS)) {
+                Icon(CalendarIcons.MoreVert, contentDescription = stringResource(R.string.native_calendar_actions))
+            }
+            LiaisonDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                if (!tablet) {
+                    DropdownMenuItem(
+                        text = { Text(previousLabel) },
+                        leadingIcon = { Icon(CalendarIcons.ChevronLeft, contentDescription = null) },
+                        onClick = {
+                            menu = false
+                            actions.onStep(false)
+                        },
+                        modifier = Modifier.testTag(CalendarTags.PREV),
+                    )
+                    DropdownMenuItem(
+                        text = { Text(nextLabel) },
+                        leadingIcon = { Icon(CalendarIcons.ChevronRight, contentDescription = null) },
+                        onClick = {
+                            menu = false
+                            actions.onStep(true)
+                        },
+                        modifier = Modifier.testTag(CalendarTags.NEXT),
+                    )
+                }
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.native_calendar_calendars)) },
+                    leadingIcon = { Icon(CalendarIcons.Tune, contentDescription = null) },
+                    onClick = {
+                        menu = false
+                        actions.onSettings()
+                    },
+                    modifier = Modifier.testTag(CalendarTags.SETTINGS),
+                )
             }
         }
     }
@@ -247,12 +300,6 @@ private fun States(state: CalendarState, actions: CalendarActions) {
     }
 }
 
-/** The calendar's colour dot. */
-@Composable
-private fun Dot(color: String?) {
-    Box(Modifier.size(10.dp).background(calendarColor(color, MaterialTheme.colorScheme.primary), CircleShape))
-}
-
 /** The phone agenda: a week strip (tap a day to jump to it), then the days that hold something. */
 @Composable
 private fun Agenda(state: CalendarState, zone: String, nowMs: Long, actions: CalendarActions) {
@@ -262,17 +309,7 @@ private fun Agenda(state: CalendarState, zone: String, nowMs: Long, actions: Cal
     val monthDays = days.filter { it.date.year == state.focus.year && it.date.month == state.focus.month }
     val list = rememberLazyListState()
     Column(Modifier.fillMaxSize()) {
-        val week = CalendarViews.weekOf(state.focus)
-        LazyRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            items(week, key = { it.iso }) { d ->
-                FilterChip(
-                    selected = d == state.focus,
-                    onClick = { actions.onFocus(d) },
-                    label = { Text(shortDayLabel(d, locale), fontWeight = if (d == today) FontWeight.Bold else FontWeight.Normal) },
-                    modifier = Modifier.testTag(CalendarTags.strip(d)),
-                )
-            }
-        }
+        WeekStrip(state.focus, today, locale, actions.onFocus)
         when {
             state.rows == null && state.failed -> ErrorState(stringResource(R.string.calendar_eventsLoadFailed), onRetry = actions.onRetry, testTag = CalendarTags.LOAD_FAILED + ".full")
             state.rows == null -> Box(Modifier.fillMaxSize())
@@ -305,19 +342,131 @@ private fun Agenda(state: CalendarState, zone: String, nowMs: Long, actions: Cal
     }
 }
 
+/**
+ * The week strip on a bar surface (Apple Calendar's): today an accent-filled circle, the
+ * selected day outlined; a tap jumps the agenda to that day, a horizontal swipe moves a week.
+ */
+@Composable
+private fun WeekStrip(focus: CivilDate, today: CivilDate, locale: java.util.Locale, onFocus: (CivilDate) -> Unit) {
+    val week = CalendarViews.weekOf(focus)
+    val swipe = with(LocalDensity.current) { 48.dp.toPx() }
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 6.dp)
+                .pointerInput(focus) {
+                    var dx = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { dx = 0f },
+                        onHorizontalDrag = { change, amount ->
+                            change.consume()
+                            dx += amount
+                        },
+                        onDragEnd = { if (abs(dx) > swipe) onFocus(focus.plusDays(if (dx < 0) 7L else -7L)) },
+                    )
+                }
+                .testTag(CalendarTags.STRIP),
+        ) {
+            for (d in week) {
+                val selected = d == focus
+                val isToday = d == today
+                val accent = MaterialTheme.colorScheme.primary
+                val description = dayLabel(d, locale)
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .selectable(selected = selected, role = Role.Tab, onClick = { onFocus(d) })
+                        .semantics(mergeDescendants = true) { contentDescription = description }
+                        .padding(vertical = 2.dp)
+                        .testTag(CalendarTags.strip(d)),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        weekdayNarrow(d, locale),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.clearAndSetSemantics {},
+                    )
+                    Box(
+                        Modifier
+                            .defaultMinSize(minWidth = 36.dp, minHeight = 36.dp)
+                            .then(
+                                when {
+                                    isToday -> Modifier.background(accent, CircleShape)
+                                    selected -> Modifier.border(1.5.dp, accent, CircleShape)
+                                    else -> Modifier
+                                },
+                            )
+                            .then(if (isToday && selected) Modifier.border(2.dp, MaterialTheme.colorScheme.onPrimary, CircleShape) else Modifier)
+                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            d.day.toString(),
+                            style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
+                            fontWeight = if (isToday || selected) FontWeight.SemiBold else FontWeight.Normal,
+                            color = when {
+                                isToday -> MaterialTheme.colorScheme.onPrimary
+                                selected -> accent
+                                else -> MaterialTheme.colorScheme.onSurface
+                            },
+                            modifier = Modifier.clearAndSetSemantics {},
+                        )
+                    }
+                }
+            }
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
+
+/**
+ * One occurrence (Apple Calendar's list row): a 4 dp bar in its calendar's colour, the time
+ * column (start over end, tabular digits), the title. At large font scales the time goes
+ * over the title so neither is squeezed.
+ */
 @Composable
 private fun AgendaRow(o: Occurrence, color: String?, zone: String, onClick: () -> Unit) {
     val title = o.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.calendar_untitledEvent)
+    val (start, end) = occurrenceTimes(o, zone)
+    val stacked = LocalDensity.current.fontScale >= STACK_FONT_SCALE
+    val times: @Composable () -> Unit = {
+        Column(if (stacked) Modifier else Modifier.widthIn(min = 64.dp)) {
+            Text(start, style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = MaterialTheme.colorScheme.onSurface)
+            if (end != null) Text(end, style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    val titleText: @Composable (Modifier) -> Unit = { m ->
+        Text(title, style = MaterialTheme.typography.bodyLarge, textDecoration = if (o.declined) TextDecoration.LineThrough else null, modifier = m)
+    }
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp).alpha(if (o.declined) 0.6f else 1f).testTag(CalendarTags.occurrence(o)),
-        verticalAlignment = Alignment.CenterVertically,
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .height(IntrinsicSize.Min)
+            .alpha(if (o.declined) 0.6f else 1f)
+            .testTag(CalendarTags.occurrence(o)),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(occurrenceTime(o, zone), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(72.dp))
-        Dot(color)
-        Text(title, style = MaterialTheme.typography.bodyLarge, textDecoration = if (o.declined) TextDecoration.LineThrough else null, modifier = Modifier.weight(1f))
+        Box(Modifier.width(4.dp).fillMaxHeight().background(calendarColor(color, MaterialTheme.colorScheme.primary), RoundedCornerShape(2.dp)))
+        if (stacked) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                times()
+                titleText(Modifier)
+            }
+        } else {
+            times()
+            titleText(Modifier.weight(1f))
+        }
     }
 }
+
+private const val STACK_FONT_SCALE = 1.5f
 
 /** The tablet month grid: day number, a few titles and "+N more"; a day opens its day view. */
 @Composable

@@ -148,6 +148,7 @@ interface ShipmentRowView {
   queue_facts?: unknown
   created_at?: string | null
   boxtal_order_id?: string | null
+  carrier_backend?: string | null
 }
 
 interface InvoiceView {
@@ -281,7 +282,9 @@ export function composeOrderRecord(args: {
   today: string
 }): OrderPrintRecord {
   const { snapshot, invoice, shipment } = args
-  const family = snapshot.carrier_family ?? (shipment ? carrierFamilyOf(shipment.offer_code) : null)
+  const family =
+    snapshot.carrier_family ??
+    (shipment ? carrierFamilyOf(shipment.offer_code, null, shipment.carrier_backend) : null)
   const carrierName =
     snapshot.carrier_name ?? CARRIER_BRANDS.find((b) => b.key === family)?.label ?? null
   const tracking = text(shipment?.tracking_number)
@@ -389,6 +392,7 @@ export async function orderPrintRecordGet(
       const [firstName, ...rest] = (r?.name ?? "").trim().split(/\s+/)
       snapshot = buildPrintSnapshot(draft, {
         offerCode: shipment?.offer_code ?? null,
+        backend: shipment?.carrier_backend ?? null,
         customer: r
           ? {
               contact: {

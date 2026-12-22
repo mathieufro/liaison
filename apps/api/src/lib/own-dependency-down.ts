@@ -6,7 +6,7 @@
 // Redis, search, a maintenance window), it is a fault here: error. A route that
 // answers the second kind marks its response with this helper.
 import type { Context } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 
 /** Mark this response's failure as one of our own dependencies being down (logged at error). */
 export function markOwnDependencyDown(c: Context<AppEnv>): void {

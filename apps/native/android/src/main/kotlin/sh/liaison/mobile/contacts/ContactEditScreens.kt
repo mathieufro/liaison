@@ -9,7 +9,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -31,7 +30,6 @@ import sh.liaison.mobile.R
 import sh.liaison.mobile.designsystem.Avatar
 import sh.liaison.mobile.designsystem.ListRow
 import sh.liaison.mobile.designsystem.PrimaryButton
-import sh.liaison.mobile.ui.AppIcons
 
 /** Edit the identity fields (a pushed screen, never a popup): name, phone, company. */
 @Composable
@@ -82,18 +80,16 @@ fun MergeContactScreen(
         val s = source
         if (s == null) {
             QuietLine(stringResource(R.string.contacts_mergeDescription))
-            OutlinedTextField(
-                query,
-                { query = it.take(200) },
-                placeholder = { Text(stringResource(R.string.contacts_searchContacts)) },
-                leadingIcon = { Icon(AppIcons.Search, contentDescription = null) },
-                singleLine = true,
+            sh.liaison.mobile.designsystem.LiaisonSearchField(
+                query = query,
+                onQueryChange = { query = it.take(200) },
+                placeholder = stringResource(R.string.contacts_searchContacts),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag(ContactsTags.MERGE_SEARCH),
             )
             LazyColumn(Modifier.fillMaxSize()) {
                 items(candidates, key = { it.id }) { c ->
                     val n = contactName(c.name, c.email)
-                    ListRow(title = n, supporting = c.email, leading = { Avatar(n) }, onClick = { picked = c.id }, testTag = ContactsTags.mergeCandidate(c.id))
+                    ListRow(title = n, supporting = c.email, leading = { Avatar(n, seed = c.id) }, onClick = { picked = c.id }, testTag = ContactsTags.mergeCandidate(c.id))
                 }
             }
         } else {

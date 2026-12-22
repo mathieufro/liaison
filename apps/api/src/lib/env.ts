@@ -144,6 +144,13 @@ export const INSTANCE_CLIENT_ENV_PAIRS = [
   ["SHOPIFY_APP_CLIENT_ID", "SHOPIFY_APP_CLIENT_SECRET"],
 ] as const
 
+/**
+ * Env keys whose value is a comma-separated list of app ids. An app-id rename
+ * reports each one that names the old id (the operator edits the env; readers
+ * resolve old ids through the rename registry).
+ */
+export const APP_LIST_ENV_KEYS = ["LIAISON_FRAMED_APPS"] as const
+
 export const RELEASE_CHANNELS = ["release", "nightly"] as const
 export type ReleaseChannel = (typeof RELEASE_CHANNELS)[number]
 
@@ -1316,6 +1323,18 @@ export const envSchema = z
     // harness or QA flag on (lib/managed-boot.ts). Never set on a server that
     // holds real organizations.
     LIAISON_TEST_CELL: envBoolean(false),
+    // A test run namespace's own folder for the instance's app packages
+    // (modules/apps/package-store.ts): `instance/test-<this>/apps/` instead of
+    // `instance/apps/`, so parallel namespaces sharing one bucket never prune or
+    // uninstall each other's packages. Read only under NODE_ENV=test; the test
+    // harness sets it (packages/test-helpers test-namespace.ts, worker-env.ts).
+    LIAISON_TEST_PACKAGE_PREFIX: z.preprocess(
+      unsetIfEmpty,
+      z
+        .string()
+        .regex(/^[A-Za-z0-9_-]+$/)
+        .optional(),
+    ),
     // The instance edition (lib/edition.ts). `managed` turns on the managed
     // edition and makes the server refuse to boot without the settings it needs
     // (lib/managed-boot.ts). Unset = self-hosted (a server that sets the legacy

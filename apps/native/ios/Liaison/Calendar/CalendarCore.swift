@@ -42,11 +42,13 @@ extension CalendarOccurrence {
     var core: LiaisonCore.Occurrence {
         LiaisonCore.Occurrence(
             eventId: eventId, calendarId: calendarId, title: title, start: startPoint.core, end: endPoint.core, allDay: allDay,
-            recurrenceComplex: recurrenceComplex, colorId: colorId, declined: declined, seriesOccurrence: recurring)
+            recurrenceComplex: recurrenceComplex, colorId: colorId, declined: declined, seriesOccurrence: recurring,
+            googleEventId: googleEventId)
     }
 
-    /// The core's key of an occurrence (`<event>@<start>`).
-    var coreKey: String { "\(eventId)@\(startPoint.date ?? startPoint.dateTime ?? "")" }
+    /// The core's key of an occurrence (`<calendar>/<event>@<start>`, core `Occurrence.key`): one
+    /// meeting seen through two calendars is two occurrences.
+    var coreKey: String { "\(calendarId)/\(eventId)@\(startPoint.date ?? startPoint.dateTime ?? "")" }
 }
 
 extension SeriesScope {

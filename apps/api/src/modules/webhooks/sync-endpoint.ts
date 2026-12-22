@@ -16,7 +16,7 @@
  */
 import type { Context } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { webhooksLogger as log } from "~/lib/logger"
 import { redis } from "~/lib/redis"
 import { checkRateLimit } from "~/middleware/rate-limiter"
@@ -196,7 +196,8 @@ export async function dispatchSyncWebhook(
       payload,
       headers: storedWebhookHeaders(rawHeaders),
       timeoutMs,
-      priority: "interactive",
+      // The interactive lane: the provider holds its request open for the answer.
+      entryKind: "webhook-sync",
     })
   } catch (err) {
     counts.failed++

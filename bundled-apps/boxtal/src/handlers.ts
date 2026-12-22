@@ -25,6 +25,7 @@ import {
   attentionRulesList,
   attentionRuleUpsert,
 } from "./attention-store"
+import type { QuoteRequest } from "./backends/types"
 import {
   localProductUpsert,
   type PackUpsertInput,
@@ -39,7 +40,6 @@ import type { BoxtalToolCtx } from "./ctx"
 import type { CustomsPatch } from "./customs"
 import { orderPrintRecordGet } from "./customs-documents"
 import { type ImportShipmentsInput, importShipments } from "./import"
-import type { CotationInput } from "./lib/boxtal-v1-client"
 import { type ReadySetPackedInput, readySetPacked } from "./packed"
 import {
   type PrepAddShipmentInput,
@@ -86,7 +86,14 @@ import {
   toPrepareList,
 } from "./queues"
 import { type QuoteBatchInput, quoteBatch } from "./quote-batch"
-import { getDocuments, getShipment, listContentCategories, track } from "./reads"
+import {
+  type CreateCardContextInput,
+  createCardContext,
+  getDocuments,
+  getShipment,
+  listContentCategories,
+  track,
+} from "./reads"
 /** Reads-only handlers take a narrower ctx; widen via the shared tool ctx. */
 import {
   type SettleOrphanInput,
@@ -100,6 +107,10 @@ import {
   type SettingsFormInput,
   settingsCarrierAllowlistGet,
   settingsCarrierAllowlistSet,
+  settingsCarrierPolicyGet,
+  settingsCarrierPolicySet,
+  settingsDhlGet,
+  settingsDhlSet,
   settingsFormGet,
   settingsFormSet,
   settingsLabelFormatGet,
@@ -177,7 +188,7 @@ import {
 export { migrateShippingProfilesJobHandler } from "./profiles"
 
 // — quote + draft tools —
-export const quoteHandler = (params: CotationInput, ctx: Ctx) => quote(ctx, params)
+export const quoteHandler = (params: QuoteRequest, ctx: Ctx) => quote(ctx, params)
 // WHOLE-WALL pricing: server-side fan-out that quotes every order, picks the
 // cheapest within-ETA offer per order, and sums one authoritative projected
 // spend in ONE call (BL-270 — replaces the one-by-one hand-totalled bounded
@@ -282,6 +293,14 @@ export const settingsLabelFormatGetHandler = (_params: Record<string, never>, ct
   settingsLabelFormatGet(ctx)
 export const settingsLabelFormatSetHandler = (params: { format: string }, ctx: Ctx) =>
   settingsLabelFormatSet(ctx, params)
+export const settingsCarrierPolicyGetHandler = (_params: Record<string, never>, ctx: Ctx) =>
+  settingsCarrierPolicyGet(ctx)
+export const settingsCarrierPolicySetHandler = (params: { show_boxtal_dhl?: unknown }, ctx: Ctx) =>
+  settingsCarrierPolicySet(ctx, params)
+export const settingsDhlGetHandler = (_params: Record<string, never>, ctx: Ctx) =>
+  settingsDhlGet(ctx)
+export const settingsDhlSetHandler = (params: Record<string, unknown>, ctx: Ctx) =>
+  settingsDhlSet(ctx, params)
 export const settingsFormGetHandler = (_params: Record<string, never>, ctx: Ctx) =>
   settingsFormGet(ctx)
 export const settingsSenderFormGetHandler = (_params: Record<string, never>, ctx: Ctx) =>
@@ -307,6 +326,10 @@ export const importShipmentsHandler = (params: ImportShipmentsInput, ctx: Ctx) =
 // — free reads —
 export const trackHandler = (params: { id: string }, ctx: Ctx) => track(ctx, params)
 export const getShipmentHandler = (params: { id: string }, ctx: Ctx) => getShipment(ctx, params)
+// The create_shipment approval card's context: shipment_draft_get's result, plus the terms a
+// non-Boxtal buy would carry (manifest summarizerContext).
+export const createCardContextHandler = (params: CreateCardContextInput, ctx: Ctx) =>
+  createCardContext(ctx, params)
 export const getDocumentsHandler = (params: { id: string }, ctx: Ctx) => getDocuments(ctx, params)
 export const listContentCategoriesHandler = (_params: Record<string, never>, ctx: Ctx) =>
   listContentCategories(ctx, {})
@@ -375,16 +398,22 @@ export const prepDocumentPdfHandler = (params: PrepDocumentPdfInput, ctx: Ctx) =
 export const prepExcludeHandler = (params: PrepExcludeInput, ctx: Ctx) => prepExclude(ctx, params)
 export const prepRestoreHandler = (params: PrepExcludeInput, ctx: Ctx) => prepRestore(ctx, params)
 
+// — webhooks —
+export { boxtalWebhookVerifier } from "./backends/boxtal/webhooks"
 // — connection events —
 export { onConnectionDisconnected, onConnectionEstablished } from "./connection"
-// — webhooks —
-export { boxtalWebhookVerifier } from "./lib/hmac"
 export { documentCreatedHandler, trackingChangedHandler } from "./webhooks"
 
 // — webhook repair (re-point subscriptions at the current kernel secret) —
-import { webhooksRepair } from "./connection"
+import { dhlConnectionCheck, dhlConnectionStatus, webhooksRepair } from "./connection"
 export const webhooksRepairHandler = (_params: Record<string, never>, ctx: Ctx) =>
   webhooksRepair(ctx)
+
+// — DHL Express connection: the check before storage (checkBeforeStore) and the card's status —
+export const dhlConnectionCheckHandler = (_params: Record<string, never>, ctx: Ctx) =>
+  dhlConnectionCheck(ctx)
+export const dhlConnectionStatusHandler = (_params: Record<string, never>, ctx: Ctx) =>
+  dhlConnectionStatus(ctx)
 
 // — scheduled jobs —
 // The convergence guarantee under the webhook stream: webhooks are the fast path,

@@ -14,7 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
+import sh.liaison.mobile.designsystem.LiaisonCard
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -190,7 +190,7 @@ private fun PreviewStep(state: ImportState, actions: ImportActions) {
 
 @Composable
 private fun Count(n: Long, label: String) {
-    Card { Column(Modifier.padding(12.dp)) { Text(n.toString(), style = MaterialTheme.typography.titleLarge); Text(label, style = MaterialTheme.typography.bodySmall) } }
+    LiaisonCard { Column(Modifier.padding(12.dp)) { Text(n.toString(), style = MaterialTheme.typography.titleLarge); Text(label, style = MaterialTheme.typography.bodySmall) } }
 }
 
 @Composable

@@ -2508,7 +2508,7 @@
       }
     },
     "reconcile_facts": {
-      "description": "Start a reconcile of one project and period (month YYYY-MM, or from and to): the tasks closed in it with planned and real time, the client's markers and what is already billed. No person is named. Then read the period's traces with your own tools and call reconcile_propose.",
+      "description": "Start a reconcile of one project and period (month YYYY-MM, or from and to): the tasks closed in it with planned and real time, the client's markers, what is already billed, the period's card already on an invoice (onInvoice) and the trace sources you cannot read (notSeen). No person is named. Then read the period's traces with your own tools and call reconcile_propose.",
       "searchKeywords": [
         "reconcile",
         "reconciliation",

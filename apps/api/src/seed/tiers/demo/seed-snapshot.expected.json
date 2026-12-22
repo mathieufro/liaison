@@ -1,7 +1,7 @@
 {
   "app_boxtal.app_config": {
-    "rows": 1,
-    "digest": "7af7efe955b0cc74"
+    "rows": 2,
+    "digest": "1251c09f4bc8735a"
   },
   "app_boxtal.attention_rule": {
     "rows": 2,
@@ -37,7 +37,7 @@
   },
   "app_boxtal.shipment": {
     "rows": 14,
-    "digest": "d60f0e0c06ce92e7"
+    "digest": "5507e99c73ff93f5"
   },
   "app_boxtal.shipping_profile": {
     "rows": 11,
@@ -260,8 +260,8 @@
     "digest": "a1ac404aad12146f"
   },
   "kernel.connected_accounts": {
-    "rows": 3,
-    "digest": "b5f2e309647617bf"
+    "rows": 4,
+    "digest": "f27baabf0b733de6"
   },
   "kernel.contacts": {
     "rows": 41,

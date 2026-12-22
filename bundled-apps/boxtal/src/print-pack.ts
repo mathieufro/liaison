@@ -19,7 +19,7 @@
 import type { BoxtalToolCtx } from "./ctx"
 import { EU_MEMBERS } from "./customs"
 import { generateOrderDocuments, orderDocumentsByRef } from "./customs-documents"
-import { importLabelDocument } from "./shipment"
+import { ensureRequestedDocuments, importLabelDocument } from "./shipment"
 import { findShipmentByRef } from "./shipment-lookup"
 
 type Ctx = BoxtalToolCtx
@@ -58,8 +58,8 @@ export interface PrintPackResult {
    *  says what to do. */
   invoice: {
     file_id: string | null
-    copies: 1 | 3
-    reason: "eu_or_domestic" | "export_non_eu"
+    copies: 0 | 1 | 3
+    reason: "eu_or_domestic" | "export_non_eu" | "paperless_trade"
   }
   invoice_error?: string
   /** The order's generated papers (A4, with the invoice), in the rules' order. Empty when the
@@ -74,6 +74,9 @@ interface ShipmentRowView {
   boxtal_order_id?: string | null
   document_ref?: string | null
   tracking_number?: string | null
+  carrier_backend?: string | null
+  carrier_order_id?: string | null
+  carrier_details?: unknown
 }
 
 /** Resolve the two print jobs for one ready-to-ship shipment. Read-only apart
@@ -130,6 +133,12 @@ export async function printPack(ctx: Ctx, input: PrintPackInput): Promise<PrintP
     }
   }
 
+  // A synchronous-label row whose create asked for a document it did not return (the waybill
+  // copy): fetched once now, never inside the create. Boxtal rows read nothing here.
+  if (row.carrier_backend && row.carrier_backend !== "boxtal") {
+    await ensureRequestedDocuments(ctx, row)
+  }
+
   // — Job 2: the invoice, with its route-driven copy count —
   const documentRef = row.document_ref ?? null
   let invoiceFileId: string | null = null
@@ -174,7 +183,10 @@ export async function printPack(ctx: Ctx, input: PrintPackInput): Promise<PrintP
   }
 
   const senderCountry = await senderCountryFromConfig(ctx)
-  const { copies, reason } = invoiceCopiesFor(senderCountry, destinationCountry)
+  // DHL accepted our invoice electronically (Paperless Trade): no paper copy travels.
+  const { copies, reason } = pltAccepted(row.carrier_details)
+    ? { copies: 0 as const, reason: "paperless_trade" as const }
+    : invoiceCopiesFor(senderCountry, destinationCountry)
 
   // — Job 3: the order's papers, brought up to date (the tracking number) —
   let documents: PrintPackResult["documents"] = []
@@ -200,6 +212,13 @@ export async function printPack(ctx: Ctx, input: PrintPackInput): Promise<PrintP
     documents,
     ...(documentsError ? { documents_error: documentsError } : {}),
   }
+}
+
+/** Whether the carrier accepted the invoice electronically with the create (`carrier_details.plt`). */
+function pltAccepted(details: unknown): boolean {
+  if (typeof details !== "object" || details === null || !("plt" in details)) return false
+  const plt = details.plt
+  return typeof plt === "object" && plt !== null && "accepted" in plt && plt.accepted === true
 }
 
 /** Document statuses with nothing to print: their PDF is never rendered on demand. */

@@ -597,48 +597,31 @@ private struct SessionComposerBar: View {
             if let assist, assist.wandFailed {
                 Text("kernel.magicWandFailed").font(.footnote).foregroundStyle(.secondary)
             }
-            GlassEffectContainer(spacing: 8) {
-                if let assist, assist.dictation.state != .idle {
-                    RecorderLine(assist: assist, size: control)
-                } else {
-                    HStack(alignment: .bottom, spacing: 8) {
-                        HStack(alignment: .bottom, spacing: 4) {
-                            field
-                                .font(.body)
-                                .lineLimit(1...6)
-                                .padding(.vertical, 11)
-                                .accessibilityLabel(Text(verbatim: model.composerPlaceholder))
-                                .accessibilityIdentifier("session-composer-field")
-                            if let assist, !model.draft.trimmingCharacters(in: .whitespaces).isEmpty {
-                                WandButton(assist: assist, size: control, enabled: true)
-                            }
-                        }
-                        .padding(.leading, 16)
-                        .padding(.trailing, 4)
-                        .frame(maxWidth: .infinity, minHeight: control, alignment: .leading)
-                        .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: min(control / 2, 28), style: .continuous))
-                        if let assist, assist.dictationAvailable { MicButton(assist: assist, size: control) }
-                        Button {
-                            Task { await model.sendDraft() }
-                        } label: {
-                            Image(systemName: "arrow.up")
-                                .font(.body.weight(.bold))
-                                .foregroundStyle(LiaisonColor.onAccent)
-                                .frame(width: control, height: control)
-                        }
-                        .buttonStyle(.glassProminent)
-                        .buttonBorderShape(.circle)
-                        .tint(LiaisonColor.accent)
-                        .disabled(model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.sending)
-                        .accessibilityLabel(Text("kernel.nodeSessions.steer.composer.send"))
-                        .accessibilityIdentifier("session-composer-send")
+            if let assist, assist.dictation.state != .idle {
+                RecorderLine(assist: assist, size: control)
+            } else {
+                ComposerBox(id: "session-composer-box", stacked: !model.draft.isEmpty) {
+                    Color.clear.frame(width: 8, height: 1)
+                } field: {
+                    field
+                        .modifier(ComposerField())
+                        .accessibilityLabel(Text(verbatim: model.composerPlaceholder))
+                        .accessibilityIdentifier("session-composer-field")
+                } trailing: {
+                    if let assist, !model.draft.trimmingCharacters(in: .whitespaces).isEmpty {
+                        WandButton(assist: assist, size: control, enabled: true)
                     }
+                    if let assist, assist.dictationAvailable { MicButton(assist: assist, size: control) }
+                    ComposerSendButton(
+                        enabled: !model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !model.sending,
+                        label: Text("kernel.nodeSessions.steer.composer.send"),
+                        id: "session-composer-send"
+                    ) { Task { await model.sendDraft() } }
                 }
             }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(.bar)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("session-composer")
     }

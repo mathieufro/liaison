@@ -2,7 +2,7 @@
 import { NODE_TURN_CREDENTIAL_HEADER } from "@liaison/shared"
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { rootLogger } from "~/lib/logger"
 import { requestPublicBaseUrl } from "~/lib/org-public-url"
 import {

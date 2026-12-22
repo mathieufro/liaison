@@ -214,4 +214,12 @@ final class DashboardsTests: XCTestCase {
         XCTAssertEqual(DashFormat.value(ValueTextQuarter(year: 2026, quarter: 4), locale: Locale(identifier: "fr_FR")), "T4 2026")
         XCTAssertEqual(DashFormat.value(ValueTextMonth(year: 2026, month: 11), locale: en), "Nov 2026")
     }
+
+    /// A chart mark reads its category (and its series only when the legend names series): a lone
+    /// series' name is the map's field (`grand_total_minor`), never read out.
+    func testAChartMarkReadsItsCategoryNotTheMapField() {
+        XCTAssertEqual(ChartBody.markLabel(category: "Aug 31", series: "grand_total_minor", namesSeries: false, previous: nil), "Aug 31")
+        XCTAssertEqual(ChartBody.markLabel(category: "Aug 31", series: "Web", namesSeries: true, previous: nil), "Aug 31, Web")
+        XCTAssertEqual(ChartBody.markLabel(category: "Aug 31", series: "Web", namesSeries: true, previous: "vs last week"), "Aug 31, Web, vs last week")
+    }
 }

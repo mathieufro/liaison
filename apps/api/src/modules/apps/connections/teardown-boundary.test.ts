@@ -6,7 +6,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test"
 import { readFileSync } from "node:fs"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { sql } from "~/db/connection"
 import { withPrivilegedDb } from "~/db/privileged"
 import { CryptoContext, encryptSecret } from "~/lib/crypto"

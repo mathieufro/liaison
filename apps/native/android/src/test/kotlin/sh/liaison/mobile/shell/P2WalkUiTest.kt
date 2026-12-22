@@ -115,6 +115,9 @@ class P2WalkUiTest {
         world.signInWithPassword()
         compose.setContent { LiaisonApp(world.app, platform) }
         compose.onNodeWithTag(AppTags.tab("you")).performClick()
+        // The account's server is its own row under the profile (D35 #15).
+        compose.onNodeWithTag(YouTags.PROFILE_SERVER).assertExists()
+        compose.onNodeWithText("liaison.example.com").assertExists()
         compose.onNodeWithTag(AppTags.YOU_SIGN_OUT).performScrollTo().assertTextEquals("Sign out")
         compose.onNodeWithTag(AppTags.YOU_ABOUT).performScrollTo().performClick()
         compose.onNodeWithText("Server: liaison.example.com").assertExists()

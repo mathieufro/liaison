@@ -52,6 +52,7 @@ private struct TicketsInboxList: View {
     let app: AppModel
     @Bindable var model: TicketsInboxModel
     @State private var sheet: InboxSheet?
+    @Environment(\.inListColumn) private var inListColumn
 
     var body: some View {
         List {
@@ -148,6 +149,7 @@ private struct TicketsInboxList: View {
                     .buttonStyle(.plain)
             } else {
                 NavigationLink(value: AppDestination.ticket(id: row.id)) { content }
+                    .navigationLinkIndicatorVisibility(.hidden)
             }
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
@@ -169,25 +171,44 @@ private struct TicketsInboxList: View {
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
-            Button {
-                sheet = .navigator
-            } label: {
-                Label("native.tickets.chooseView", systemImage: "line.3.horizontal.decrease.circle")
+            if inListColumn, model.abilities.canWrite, !model.selecting {
+                // The narrow list column keeps its title readable: Select folds into the view
+                // navigator's menu there, leaving the title, New ticket and the sidebar button.
+                Menu {
+                    Button("native.tickets.chooseView", systemImage: "line.3.horizontal.decrease.circle") { sheet = .navigator }
+                        .accessibilityIdentifier("tickets-choose-view")
+                    Button("native.tickets.select", systemImage: "checkmark.circle") { model.selecting = true }
+                        .accessibilityIdentifier("tickets-select")
+                } label: {
+                    Label("native.tickets.chooseView", systemImage: "line.3.horizontal.decrease.circle")
+                }
+                .accessibilityIdentifier("tickets-navigator")
+            } else {
+                Button {
+                    sheet = .navigator
+                } label: {
+                    Label("native.tickets.chooseView", systemImage: "line.3.horizontal.decrease.circle")
+                }
+                .accessibilityIdentifier("tickets-navigator")
             }
-            .accessibilityIdentifier("tickets-navigator")
         }
         if model.abilities.canWrite {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button(model.selecting ? "native.tickets.done" : "native.tickets.select") {
-                    if model.selecting { model.clearSelection() } else { model.selecting = true }
+            if !inListColumn || model.selecting {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(model.selecting ? "native.tickets.done" : "native.tickets.select") {
+                        if model.selecting { model.clearSelection() } else { model.selecting = true }
+                    }
+                    .accessibilityIdentifier("tickets-select")
                 }
-                .accessibilityIdentifier("tickets-select")
             }
-            ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink(value: AppDestination.newTicket) {
-                    Label("native.tickets.newTicket", systemImage: "square.and.pencil")
+            // While selecting in the narrow column, Done takes New ticket's place.
+            if !(inListColumn && model.selecting) {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink(value: AppDestination.newTicket) {
+                        Label("native.tickets.newTicket", systemImage: "square.and.pencil")
+                    }
+                    .accessibilityIdentifier("tickets-new")
                 }
-                .accessibilityIdentifier("tickets-new")
             }
         }
     }
@@ -324,15 +345,24 @@ struct TicketRowView: View {
                         .font(.body.weight(row.unread ? .semibold : .regular))
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    // Mail's place for the time: trailing, on the subject's first line.
+                    if let at = row.lastActivity, !typeSize.isAccessibilitySize {
+                        Text(verbatim: ShortTime.string(at))
+                            .font(.subheadline)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel(Text(at, format: .relative(presentation: .named)))
+                    }
                 }
                 Text(metaLine)
-                    .font(.footnote)
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 pills
             }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 6)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("ticket-\(row.id)")
     }
@@ -340,7 +370,8 @@ struct TicketRowView: View {
     private var metaLine: String {
         var parts = ["#\(row.handle)", row.party ?? String(localized: "native.tickets.noContact")]
         if let inboxName { parts.append(inboxName) }
-        if let at = row.lastActivity { parts.append(at.formatted(.relative(presentation: .named))) }
+        // At the largest text sizes the time joins this line (the subject keeps the width).
+        if let at = row.lastActivity, typeSize.isAccessibilitySize { parts.append(ShortTime.string(at)) }
         return parts.joined(separator: " · ")
     }
 
@@ -348,7 +379,7 @@ struct TicketRowView: View {
     private var pills: some View {
         let items = TicketRowView.pills(for: row)
         if !items.isEmpty || row.assigneeName != nil {
-            FlowPills(items: items, assignee: row.assigneeName)
+            FlowPills(items: items, assignee: row.assigneeName, status: row.status)
         }
     }
 
@@ -371,6 +402,8 @@ struct TicketRowView: View {
 private struct FlowPills: View {
     let items: [String]
     let assignee: String?
+    /// The row's status, whose pill (the last item) carries the web's dot.
+    var status: String?
 
     var body: some View {
         WrapLayout(spacing: 6, lineSpacing: 4) { content }
@@ -378,8 +411,8 @@ private struct FlowPills: View {
 
     @ViewBuilder
     private var content: some View {
-        ForEach(items, id: \.self) { item in
-            TicketPill(text: item)
+        ForEach(Array(items.enumerated()), id: \.offset) { i, item in
+            Pill(text: item, dot: i == items.count - 1 ? LiaisonColor.ticketStatus(status) : nil)
         }
         if let assignee {
             Label(assignee, systemImage: "person.crop.circle")
@@ -389,20 +422,8 @@ private struct FlowPills: View {
     }
 }
 
-struct TicketPill: View {
-    let text: String
-
-    var body: some View {
-        Text(text)
-            .font(.caption.weight(.medium))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(LiaisonColor.wellBackground, in: Capsule())
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
+/// A ticket chip: its word on a quiet well, with the web's status dot or priority colour and
+/// glyph when it has one (the word always stays, so colour is never the only cue).
 /// "Choose a view": All, each inbox with its unread count, categories.
 private struct TicketsNavigatorSheet: View {
     let model: TicketsInboxModel

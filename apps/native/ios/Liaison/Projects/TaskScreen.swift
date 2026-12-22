@@ -69,7 +69,7 @@ struct TaskScreen: View {
                 } cancel: { failNote = nil }
             }
             .sheet(isPresented: $editingDescription) {
-                TextEditSheet(title: "projects.description", text: $descriptionDraft, id: "task-description-editor") {
+                TextEditSheet(title: "native.projects.descriptionTitle", text: $descriptionDraft, id: "task-description-editor") {
                     editingDescription = false
                     Task { await model.update(TaskPatch(description: descriptionDraft)) }
                 } cancel: { editingDescription = false }
@@ -89,17 +89,18 @@ struct TaskScreen: View {
     private var content: some View {
         if let task = model.task {
             List {
+                // Linear's issue: the title large, the properties as one wrapping row of chips,
+                // then the description, the checklist and the discussion; fields and history after.
                 headerSection(task)
                 if model.deleted {
                     Section { Text("projects.taskDeleted").foregroundStyle(.secondary) }
                 }
-                metaSection(task)
-                if let fields = model.project?.fields, !fields.isEmpty { fieldsSection(fields, task) }
                 descriptionSection(task)
                 checklistSection
+                discussionSection(task)
+                if let fields = model.project?.fields, !fields.isEmpty { fieldsSection(fields, task) }
                 AddOnSlotCards(slot: "project:task:actions", entityId: task.id)
                 historySection(task)
-                discussionSection(task)
             }
             .listStyle(.insetGrouped)
             .addOnSlot("project:task:actions")
@@ -120,10 +121,13 @@ struct TaskScreen: View {
 
     private func headerSection(_ task: TaskDetail) -> some View {
         Section {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 8) {
                 if let project = model.project {
                     NavigationLink(value: AppDestination.project(id: project.id)) {
-                        Text(project.name).font(.footnote).foregroundStyle(.secondary)
+                        HStack(spacing: 6) {
+                            ProjectIcon(icon: project.icon, color: project.color, key: project.key, side: 20)
+                            Text(verbatim: project.name).font(.footnote).foregroundStyle(.secondary)
+                        }
                     }
                     .accessibilityIdentifier("task-breadcrumb")
                 }
@@ -135,15 +139,19 @@ struct TaskScreen: View {
                         Label(key, systemImage: "doc.on.doc").font(.caption.monospaced())
                     }
                     .buttonStyle(.borderless)
+                    .foregroundStyle(.secondary)
                     .accessibilityLabel(Text("projects.copyTaskKey"))
                     .accessibilityIdentifier("task-copy-key")
                 }
-                Text(task.row.title).font(.title3.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+                Text(task.row.title).font(.title.weight(.bold)).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("task-title")
                 if let line = createdLine(task) {
                     Text(line).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
+            propertiesRow(task)
+                .listRowSeparator(.hidden)
         }
     }
 
@@ -154,20 +162,47 @@ struct TaskScreen: View {
         return String(format: String(localized: "projects.createdByLine"), name, date)
     }
 
-    // ---- meta ------------------------------------------------------------------------
+    // ---- properties ------------------------------------------------------------------
 
-    private func metaSection(_ task: TaskDetail) -> some View {
-        Section {
+    /// The properties as one wrapping row of chips (Linear's issue properties): status, priority,
+    /// assignee, due date, release, blocked, then the timebox and labels. Each opens the same menu,
+    /// picker or editor its row opened; VoiceOver reads "Status, In progress".
+    private func propertiesRow(_ task: TaskDetail) -> some View {
+        let status = model.project?.statuses.first { $0.id == task.row.statusId }
+        let editable = model.canEdit && !model.busy
+        return WrapLayout(spacing: 8, lineSpacing: 8) {
             // Status
             Menu {
                 ForEach(model.moveTargets) { status in
                     Button(ProjectStatusText.display(status.label)) { Task { await model.move(to: status.id) } }
                 }
             } label: {
-                LabeledContent("native.projects.status") { Text(verbatim: model.statusLabel.map(ProjectStatusText.display) ?? "") }
+                PropertyChip(text: model.statusLabel.map(ProjectStatusText.display) ?? "") {
+                    if let status { StatusGlyph(status: status) }
+                }
             }
             .disabled(model.moveTargets.isEmpty || model.busy)
+            .accessibilityLabel(Text("native.projects.status"))
+            .accessibilityValue(Text(verbatim: model.statusLabel.map(ProjectStatusText.display) ?? ""))
             .accessibilityIdentifier("task-status")
+
+            // Priority
+            Menu {
+                Picker("projects.priority", selection: Binding(
+                    get: { task.row.priority },
+                    set: { p in Task { await model.update(TaskPatch(priority: p)) } })
+                ) {
+                    ForEach(TaskPriority.allCases, id: \.self) { Text($0.label).tag($0) }
+                }
+            } label: {
+                PropertyChip(text: task.row.priority.label, tone: LiaisonColor.ticketPriority(task.row.priority.rawValue)) {
+                    Text(verbatim: BrandColours.shared.TICKET_PRIORITY_GLYPH[task.row.priority.rawValue] ?? "-")
+                }
+            }
+            .disabled(!editable)
+            .accessibilityLabel(Text("projects.priority"))
+            .accessibilityValue(Text(verbatim: task.row.priority.label))
+            .accessibilityIdentifier("task-priority")
 
             // Assignee
             Menu {
@@ -178,55 +213,73 @@ struct TaskScreen: View {
                     Button("native.projects.unassign") { Task { await model.update(TaskPatch(unassign: true)) } }
                 }
             } label: {
-                LabeledContent("projects.assignee") {
-                    Text(task.row.assignee?.name ?? String(localized: "projects.unassigned"))
+                PropertyChip(text: task.row.assignee?.name ?? String(localized: "projects.unassigned")) {
+                    if let assignee = task.row.assignee {
+                        Avatar(name: assignee.name, seed: assignee.id, baseSize: 20)
+                    } else {
+                        Image(systemName: "person.crop.circle.badge.plus")
+                    }
                 }
             }
-            .disabled(!model.canEdit || model.busy)
+            .disabled(!editable)
+            .accessibilityLabel(Text("projects.assignee"))
+            .accessibilityValue(Text(verbatim: task.row.assignee?.name ?? String(localized: "projects.unassigned")))
             .accessibilityIdentifier("task-assignee")
 
             // Due date
-            DueDateRow(dueDate: task.row.dueDate, enabled: model.canEdit && !model.busy) { day in
+            DueDateRow(
+                dueDate: task.row.dueDate, enabled: editable,
+                overdue: ProjectDates.isOverdue(task.row.dueDate, done: status?.terminal ?? false)
+            ) { day in
                 Task { await model.update(day.map { TaskPatch(dueDate: $0) } ?? TaskPatch(clearDueDate: true)) }
             }
-
-            // Priority
-            Picker("projects.priority", selection: Binding(
-                get: { task.row.priority },
-                set: { p in Task { await model.update(TaskPatch(priority: p)) } })
-            ) {
-                ForEach(TaskPriority.allCases, id: \.self) { Text($0.label).tag($0) }
-            }
-            .disabled(!model.canEdit || model.busy)
-            .accessibilityIdentifier("task-priority")
 
             // Release
             Button {
                 releaseDraft = task.row.release ?? ""
                 editingRelease = true
             } label: {
-                LabeledContent("projects.release.label") {
-                    Text(task.row.release ?? String(localized: "projects.release.add"))
-                }
+                PropertyChip(
+                    text: task.row.release.map { String(format: String(localized: "projects.release.title"), $0) }
+                        ?? String(localized: "projects.release.add"),
+                    systemImage: "shippingbox")
             }
-            .disabled(!model.canEdit || model.busy)
+            .buttonStyle(.plain)
+            .disabled(!editable)
+            .accessibilityLabel(Text("projects.release.label"))
+            .accessibilityValue(Text(verbatim: task.row.release ?? String(localized: "projects.release.add")))
             .accessibilityIdentifier("task-release")
 
+            // Blocked: a chip that flips, red while blocked.
+            if model.canEdit || task.row.blocked {
+                Button {
+                    Task { await model.update(TaskPatch(blocked: !task.row.blocked)) }
+                } label: {
+                    PropertyChip(
+                        text: task.row.blocked ? String(localized: "projects.blocked") : String(localized: "projects.notBlocked"),
+                        tone: task.row.blocked ? LiaisonColor.danger : nil, systemImage: "nosign")
+                }
+                .buttonStyle(.plain)
+                .disabled(!editable)
+                .accessibilityAddTraits(task.row.blocked ? .isSelected : [])
+                .accessibilityIdentifier("task-blocked")
+            }
+
             if let minutes = task.timeboxMinutes, model.project?.timeBudgets == true {
-                LabeledContent("projects.time.timebox") { Text(ProjectsText.minutes(minutes)) }
+                PropertyChip(text: ProjectsText.minutes(minutes), systemImage: "timer")
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text("projects.time.timebox"))
+                    .accessibilityValue(Text(verbatim: ProjectsText.minutes(minutes)))
             }
 
-            if !task.row.labels.isEmpty {
-                LabeledContent("projects.labels.label") { FlowLabels(labels: task.row.labels) }
+            ForEach(task.row.labels) { label in
+                Pill(text: String(format: String(localized: "projects.labels.chip"), label.groupName, label.valueName))
             }
-
-            Toggle("projects.blocked", isOn: Binding(
-                get: { task.row.blocked },
-                set: { b in Task { await model.update(TaskPatch(blocked: b)) } })
-            )
-            .disabled(!model.canEdit || model.busy)
-            .accessibilityIdentifier("task-blocked")
         }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("task-properties")
     }
 
     /// The project's fields (web TaskFieldsSection): a checkbox toggles in place, a plain type opens
@@ -278,19 +331,22 @@ struct TaskScreen: View {
                 Text("projects.addADescriptionMarkdownSupported").foregroundStyle(.secondary)
             }
         } header: {
+            // Sentence case, as a heading (never the grouped list's uppercase).
             HStack {
-                Text("projects.description")
+                Text("native.projects.descriptionTitle").textCase(nil)
                 Spacer()
                 if model.canEdit {
                     Button("native.kit.edit") {
                         descriptionDraft = task.description ?? ""
                         editingDescription = true
                     }
-                    .font(.footnote)
+                    .font(.subheadline)
+                    .textCase(nil)
                     .accessibilityIdentifier("task-description-edit")
                 }
             }
         }
+        .headerProminence(.increased)
     }
 
     // ---- checklist -------------------------------------------------------------------
@@ -338,9 +394,11 @@ struct TaskScreen: View {
                     }
                 }
             }
+            .textCase(nil)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("checklist-summary")
         }
+        .headerProminence(.increased)
     }
 
     /// The text clears only once the item was saved: a refusal (offline) keeps it to send again.
@@ -381,12 +439,15 @@ struct TaskScreen: View {
     @ViewBuilder
     private func discussionSection(_ task: TaskDetail) -> some View {
         if let threadId = task.row.threadId {
-            Section("projects.discussion") {
+            Section {
                 NavigationLink(value: AppDestination.thread(id: threadId, replyRootId: nil, focusMessageId: nil)) {
                     Label("native.projects.openDiscussion", systemImage: "bubble.left.and.bubble.right")
                 }
                 .accessibilityIdentifier("task-discussion")
+            } header: {
+                Text("native.projects.discussionTitle").textCase(nil)
             }
+            .headerProminence(.increased)
         }
     }
 
@@ -480,10 +541,11 @@ struct ChecklistRow: View {
     }
 }
 
-/// A due date: shown as a medium date, set with a date picker, cleared.
+/// A due date as a property chip (red once overdue): a medium date, set with a date picker, cleared.
 struct DueDateRow: View {
     let dueDate: String?
     let enabled: Bool
+    var overdue = false
     let change: (String?) -> Void
     @State private var picking = false
     @State private var day = Date()
@@ -493,11 +555,12 @@ struct DueDateRow: View {
             day = Self.date(dueDate) ?? Date()
             picking = true
         } label: {
-            LabeledContent("projects.dueDate") {
-                Text(ProjectDates.day(dueDate) ?? String(localized: "projects.addDueDate"))
-            }
+            PropertyChip(text: shown, tone: overdue ? LiaisonColor.danger : nil, systemImage: "calendar")
         }
+        .buttonStyle(.plain)
         .disabled(!enabled)
+        .accessibilityLabel(Text("projects.dueDate"))
+        .accessibilityValue(Text(verbatim: overdue ? String(format: String(localized: "native.projects.dueOverdue"), shown) : shown))
         .accessibilityIdentifier("task-due")
         .sheet(isPresented: $picking) {
             NavigationStack {
@@ -526,6 +589,8 @@ struct DueDateRow: View {
             .presentationDetents([.large])
         }
     }
+
+    private var shown: String { ProjectDates.day(dueDate) ?? String(localized: "projects.addDueDate") }
 
     static func date(_ key: String?) -> Date? {
         guard let key, key.count >= 10 else { return nil }
@@ -636,5 +701,45 @@ struct TaskFieldEditorScreen: View {
             requiredLine: String(localized: "projects.fields.requiredError"),
             numberLine: String(localized: "projects.fields.numberError"))
         .accessibilityIdentifier("task-field-editor")
+    }
+}
+
+/// A task property as a chip (Linear's issue properties): the shared Pill's capsule, a size up so
+/// it is a comfortable target, with a leading mark (status, priority glyph, avatar, symbol).
+/// Neutral unless a `tone` tints the fill and the word; the word is always there.
+struct PropertyChip<Leading: View>: View {
+    let text: String
+    var tone: Color?
+    let leading: Leading
+
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    init(text: String, tone: Color? = nil, @ViewBuilder leading: () -> Leading) {
+        self.text = text
+        self.tone = tone
+        self.leading = leading()
+    }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            leading.accessibilityHidden(true)
+            Text(verbatim: text)
+        }
+        .font(.subheadline.weight(.medium))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(tone.map { $0.opacity(0.14) } ?? LiaisonColor.wellBackground, in: Capsule())
+        .overlay {
+            if contrast == .increased { Capsule().strokeBorder(Color.primary.opacity(0.25), lineWidth: 1) }
+        }
+        .foregroundStyle(tone ?? Color.primary)
+        .fixedSize(horizontal: false, vertical: true)
+        .contentShape(Capsule())
+    }
+}
+
+extension PropertyChip where Leading == Image {
+    init(text: String, tone: Color? = nil, systemImage: String) {
+        self.init(text: text, tone: tone) { Image(systemName: systemImage) }
     }
 }

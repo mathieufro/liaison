@@ -22,7 +22,7 @@ final class MailUITests: XCTestCase {
     private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
 
     private func openMail(_ app: XCUIApplication) {
-        let work = app.tabBars.buttons["Work"].exists ? app.tabBars.buttons["Work"].firstMatch : app.buttons["Work"].firstMatch
+        let work = app.tabItem(.work)
         XCTAssertTrue(work.waitForExistence(timeout: 10))
         work.tap()
         XCTAssertTrue(element(app, "work-mail").waitForExistence(timeout: 5))
@@ -67,6 +67,9 @@ final class MailUITests: XCTestCase {
         row(app, "Jonas Weber").tap()
         XCTAssertTrue(element(app, "mail.conversation").waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Hello, the figures are attached."].waitForExistence(timeout: 5) || element(app, "mail.message.html").exists)
+        // Mail's header: the subject is the page's heading, the sender row carries the avatar.
+        XCTAssertTrue(element(app, "mail.conversation.subject").exists)
+        XCTAssertTrue(element(app, "mail.message.sender").exists)
         app.backToList()
         XCTAssertTrue(element(app, "mail.list").waitForExistence(timeout: 5))
         element(app, "mail.mailbox.lock").tap()

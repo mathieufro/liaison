@@ -42,6 +42,7 @@ import {
   waitingSentence,
   workMonthDefault,
 } from "./month-end"
+import { refusalText, thrownText } from "./refusal"
 
 export interface MonthEndRunPanelProps {
   approvalId?: string
@@ -223,7 +224,7 @@ export const MonthEndRunPanel: Component<MonthEndRunPanelProps> = (props) => {
     try {
       setOpenDraft(await loadDraft(row.draft_id))
     } catch (e) {
-      setError(e instanceof Error ? e.message : tr("The request failed."))
+      setError(thrownText(e))
     }
   }
 
@@ -256,7 +257,7 @@ export const MonthEndRunPanel: Component<MonthEndRunPanelProps> = (props) => {
     setError(null)
     const res = await app.invokeTool<{ status?: string; error?: { message?: string } }>(tool, args)
     if (res?.status === "error") {
-      setError(res.error?.message ?? tr("The request failed."))
+      setError(refusalText(res.error))
       return
     }
     closeRow()
@@ -288,12 +289,12 @@ export const MonthEndRunPanel: Component<MonthEndRunPanelProps> = (props) => {
       )
       alsoBills.note(res)
       if (res?.status === "error") {
-        setError(res.error?.message ?? tr("The request failed."))
+        setError(refusalText(res.error))
         return false
       }
     } catch (e) {
       alsoBills.note(e)
-      setError(e instanceof Error ? e.message : tr("The request failed."))
+      setError(thrownText(e))
       return false
     }
     setAdding(false)
@@ -324,7 +325,7 @@ export const MonthEndRunPanel: Component<MonthEndRunPanelProps> = (props) => {
       await app.decideApproval(props.approvalId, "approve", props.payloadHash)
       setShownItems(items())
     } catch (e) {
-      setError(e instanceof Error ? e.message : tr("The request failed."))
+      setError(thrownText(e))
     }
   }
 

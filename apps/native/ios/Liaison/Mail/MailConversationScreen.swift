@@ -50,7 +50,12 @@ private struct MailConversationView: View {
     @State private var sheet: MailSheet?
     @State private var export: (file: ExportedFile, name: String, type: UTType)?
     @State private var exporting = false
+    /// Whether the subject heading is on screen: the bar shows the subject only once it is not.
+    @State private var headingVisible = true
+    /// The messages whose full recipient list is shown ("To:" is one line until tapped).
+    @State private var recipientsShown: Set<String> = []
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var mailbox: MailboxModel { model.mailbox }
     init(app: AppModel, model: MailConversationModel) {
@@ -61,16 +66,16 @@ private struct MailConversationView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {
-                AddOnSlotCards(slot: "mail:conversation:banner", entityId: model.conversationId, hostKey: "mailConversationId")
                 content
             }
             .padding(16)
         }
         .addOnSlot("mail:conversation:banner")
-        .navigationTitle(Text(verbatim: model.subject ?? ""))
+        // As in Mail: the subject is the page's heading; the bar repeats it only once the
+        // heading has scrolled away.
+        .navigationTitle(Text(verbatim: headingVisible ? "" : (model.subject ?? "")))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
-        .bottomBarActionsClearTheTabBar()
         .onChange(of: mailbox.epoch) { _, _ in
             dropExport()
             Task { await model.mailboxChanged() }
@@ -129,16 +134,24 @@ private struct MailConversationView: View {
                 .padding(12)
                 .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
             }
-            Text(verbatim: model.subject ?? (model.row?.isSealed == true ? String(localized: "native.mail.lockedRow") : String(localized: "mail.noSubject")))
-                .font(.title3.weight(.semibold))
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("mail.conversation.subject")
-            if let labels = model.row?.labels, !labels.isEmpty {
-                HStack(spacing: 6) {
-                    ForEach(labels, id: \.self) { Text(verbatim: $0).font(.caption).padding(.horizontal, 8).padding(.vertical, 3).background(.quaternary, in: Capsule()) }
+            VStack(alignment: .leading, spacing: 8) {
+                Text(verbatim: model.subject ?? (model.row?.isSealed == true ? String(localized: "native.mail.lockedRow") : String(localized: "mail.noSubject")))
+                    .font(.title3.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("mail.conversation.subject")
+                    .onScrollVisibilityChange(threshold: 0.01) { headingVisible = $0 }
+                let labels = MailLabels.shared.visible(labels: model.row?.labels ?? [])
+                if !labels.isEmpty {
+                    FlowLayout(spacing: 6) {
+                        ForEach(labels, id: \.self) { Pill(text: $0) }
+                    }
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("mail.conversation.labels")
                 }
-                .accessibilityIdentifier("mail.conversation.labels")
             }
+            // The apps' panels, folded into one row under the header (D35 #12).
+            AddOnSlotCards(slot: "mail:conversation:banner", entityId: model.conversationId, hostKey: "mailConversationId", collapsed: true, boxed: true)
             if model.olderCursor != nil {
                 Button("native.mail.olderMessages") { Task { await model.loadOlder() } }
                     .disabled(model.loadingOlder)
@@ -160,17 +173,7 @@ private struct MailConversationView: View {
 
     private func messageCard(_ m: MailMessageItem) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(verbatim: m.from?.display ?? String(localized: "mail.unknownSender")).font(.headline).lineLimit(1)
-                Spacer(minLength: 8)
-                if let at = m.sentAt {
-                    Text(at, format: .dateTime.day().month().hour().minute()).font(.caption).foregroundStyle(.secondary)
-                }
-            }
-            if !m.to.isEmpty {
-                Text(verbatim: String(localized: "mail.to2") + " " + m.to.map(\.display).joined(separator: ", "))
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(2)
-            }
+            senderRow(m)
             if let sentBy = m.sentBy, !sentBy.isEmpty {
                 Text(String(format: String(localized: "native.mail.sentBy"), sentBy))
                     .font(.caption).foregroundStyle(.secondary)
@@ -203,6 +206,64 @@ private struct MailConversationView: View {
         .background(.background.secondary, in: RoundedRectangle(cornerRadius: 18))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("mail.message.\(m.id)")
+    }
+
+    /// The sender as Mail shows it: avatar, name, time; "To:" folded to the first recipient
+    /// until tapped. Nothing is cut: at accessibility sizes the time goes under the name.
+    private func senderRow(_ m: MailMessageItem) -> some View {
+        let name = m.from?.display ?? String(localized: "mail.unknownSender")
+        return HStack(alignment: .top, spacing: 10) {
+            Avatar(name: name, seed: m.from?.email ?? name, baseSize: 36)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                let layout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                    : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+                layout {
+                    Text(verbatim: name)
+                        .font(.headline)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+                    if let at = m.sentAt {
+                        Text(verbatim: ShortTime.string(at))
+                            .font(.subheadline)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel(Text(at, format: .dateTime.day().month().hour().minute()))
+                    }
+                }
+                if !m.to.isEmpty { recipients(m) }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("mail.message.sender")
+    }
+
+    @ViewBuilder
+    private func recipients(_ m: MailMessageItem) -> some View {
+        let all = m.to + m.cc
+        let shown = recipientsShown.contains(m.id)
+        let line: String = {
+            if shown || all.count == 1 { return all.map(\.display).joined(separator: ", ") }
+            let more = String.localizedStringWithFormat(NSLocalizedString("native.mail.moreRecipients", comment: ""), all.count - 1)
+            return (all.first?.display ?? "") + ", " + more
+        }()
+        let text = Text(verbatim: String(localized: "mail.to2") + " " + line)
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        if all.count > 1 {
+            Button {
+                if shown { recipientsShown.remove(m.id) } else { recipientsShown.insert(m.id) }
+            } label: {
+                text.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text(LocalizedStringKey(shown ? "native.mail.hideRecipients" : "native.mail.showRecipients")))
+            .accessibilityIdentifier("mail.message.recipients")
+        } else {
+            text.accessibilityIdentifier("mail.message.recipients")
+        }
     }
 
     @ViewBuilder

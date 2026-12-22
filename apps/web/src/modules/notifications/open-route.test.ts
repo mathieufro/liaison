@@ -130,6 +130,23 @@ describe("parseNotificationRoute", () => {
     })
   })
 
+  it("an item of a renamed app's old id names the app under its new id", async () => {
+    const { AppRenamesTestAccess } = await import("~/framework/app-renames")
+    AppRenamesTestAccess.set([
+      { from: "rename-alpha", to: "rename-beta", webhookAlias: true, toolAliasDays: 60 },
+    ])
+    try {
+      expect(parseNotificationRoute("attention/rename-alpha/item/1")).toMatchObject({
+        kind: "attention",
+        app: "rename-beta",
+        entityType: "item",
+        entityId: "1",
+      })
+    } finally {
+      AppRenamesTestAccess.reset()
+    }
+  })
+
   it("refuses hostile and malformed input", () => {
     for (const route of [
       "//evil.com",

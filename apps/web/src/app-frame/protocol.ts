@@ -123,7 +123,8 @@ export type HostToFrame =
   | { kind: "path"; path: string }
   | { kind: "locale"; locale: string }
   | { kind: "result"; id: number; ok: true; value: unknown }
-  | { kind: "result"; id: number; ok: false; error: string; method?: string }
+  /** A refusal: `code` is the server's machine code when it named one (`applies_required`). */
+  | { kind: "result"; id: number; ok: false; error: string; method?: string; code?: string }
   | { kind: "entityChange"; subscription: number; events: unknown[] }
   /**
    * The tab holding the frame became active or inactive, or the page resynced
@@ -420,4 +421,10 @@ export function frameProps(props: Record<string, unknown>): Record<string, Frame
     if (crossed !== undefined) out[key] = crossed
   }
   return out
+}
+
+/** The machine code a refused call carries to the frame (`error.code` of a refused tool), or none. */
+export function refusalCode(error: unknown): string | undefined {
+  const code = (error as { code?: unknown } | null)?.code
+  return typeof code === "string" && /^[a-z][a-z0-9_]{0,79}$/.test(code) ? code : undefined
 }

@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "bun:test"
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { app } from "~/app"
 import { sql } from "~/db/connection"
 import { redis } from "~/lib/redis"
 import { resetAppRegistries, webhookHandlers } from "~/modules/apps/app-registries"
+import { WebhookHandlerRunTestAccess } from "~/modules/webhooks/handler-run"
 import {
   SYNC_DEFAULT_TIMEOUT_MS,
   SYNC_MAX_TIMEOUT_MS,
@@ -179,6 +183,40 @@ describe("sync webhook endpoints", () => {
     )
     expect((await post()).status).toBe(200)
     expect((await post()).status).toBe(429)
+  })
+})
+
+describe("a sync endpoint's sandboxed handler", () => {
+  let tmpDir: string
+  beforeAll(() => {
+    tmpDir = mkdtempSync(join(tmpdir(), "sync-endpoint-"))
+  })
+  afterAll(() => rmSync(tmpDir, { recursive: true, force: true }))
+  afterEach(() => WebhookHandlerRunTestAccess.setManifestExecutor())
+
+  // The provider holds its request open (Shopify's checkout rate callback: a few
+  // seconds, never retried), so the handler runs as a sync entry: the interactive
+  // lane, never queued behind the scheduled jobs' background share of the pool.
+  it("runs as a webhook-sync entry", async () => {
+    const bundlePath = join(tmpDir, "bundle.js")
+    writeFileSync(bundlePath, "globalThis.rates = async () => ({})\n")
+    const kinds: unknown[] = []
+    WebhookHandlerRunTestAccess.setManifestExecutor(async (opts) => {
+      kinds.push(opts.entryKind)
+      return { status: 200, body: { rates: [] } }
+    })
+    webhookHandlers.set([TEST_ORG, APP, ENDPOINT], {
+      appName: APP,
+      orgId: TEST_ORG,
+      verify: (async () => ({ ok: true })) as never,
+      handler: { bundlePath, exportName: "rates" },
+      _manifest: { name: APP } as never,
+      mode: "sync",
+    })
+    const res = await post()
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ rates: [] })
+    expect(kinds).toEqual(["webhook-sync"])
   })
 })
 

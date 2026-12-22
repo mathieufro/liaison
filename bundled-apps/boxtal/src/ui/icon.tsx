@@ -4,7 +4,7 @@
 // 1.5 currentColor to match the kernel's icon set. A parcel/box mark reads as
 // "shipment" without carrier-specific iconography.
 import { type Component, Show } from "solid-js"
-import { carrierDisplay, MARK_HEIGHT } from "./carrier-mark"
+import { carrierDisplay, carrierMarkName, MARK_HEIGHT } from "./carrier-mark"
 import { cx } from "./kit"
 
 export const BoxtalAppIcon: Component<{ size?: number }> = (props) => {
@@ -73,17 +73,22 @@ export const PrinterIcon: Component<{ size?: number }> = (props) => {
 // with no accessible name is a finding, not a fix. A carrier belonging to no
 // known brand has no mark and renders its short text name instead, so nothing
 // on the row is ever unnamable.
-export const CarrierLogo: Component<{ carrier: string; height?: number; class?: string }> = (
-  props,
-) => {
+export const CarrierLogo: Component<{
+  carrier: string
+  /** The seller, named after the carrier on title + aria-label (DHL direct vs via Boxtal). */
+  seller?: string
+  height?: number
+  class?: string
+}> = (props) => {
   const d = () => carrierDisplay(props.carrier)
+  const name = () => carrierMarkName(d().name, props.seller)
   const h = () => props.height ?? MARK_HEIGHT
   const scale = () => h() / MARK_HEIGHT
   return (
     <Show
       when={d().mark}
       fallback={
-        <span class={cx("text-[11px] text-text-tertiary", props.class)} title={d().name}>
+        <span class={cx("text-[11px] text-text-tertiary", props.class)} title={name()}>
           {d().name}
         </span>
       }
@@ -95,9 +100,9 @@ export const CarrierLogo: Component<{ carrier: string; height?: number; class?: 
           height={h()}
           viewBox={`0 0 ${mark().width} ${MARK_HEIGHT}`}
           role="img"
-          aria-label={mark().name}
+          aria-label={name()}
         >
-          <title>{mark().name}</title>
+          <title>{name()}</title>
           <rect
             x="0.25"
             y="0.25"

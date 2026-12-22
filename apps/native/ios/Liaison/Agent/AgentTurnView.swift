@@ -15,10 +15,13 @@ struct AgentTurnView: View {
     /// The agent's name line (off where the row draws its own: a persisted reply, the live row).
     var showsHeader = true
 
+    @Environment(\.agentAnswerSurface) private var answerSurface
+
     private var testId: String { "agent-turn-\(turn.id)" }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) { parts }
+        // 8 between the stages (thinking, tools, cards) and the answer.
+        VStack(alignment: .leading, spacing: 8) { parts }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(testId)
@@ -26,14 +29,21 @@ struct AgentTurnView: View {
 
     @ViewBuilder private var parts: some View {
             if showsHeader { header }
-            ForEach(segments) { segment in
+            let all = segments
+            ForEach(all) { segment in
                 switch segment.kind {
                 case .reasoning(let text):
+                    // Only the live stage is in progress: the thinking still streaming is the
+                    // timeline's last entry; an earlier one has finished (F125).
                     ThinkingSection(
                         id: "\(testId).thinking", text: text,
-                        isStreaming: turn.reasoningStreaming && turn.isLive, isSummary: false)
+                        isStreaming: turn.reasoningStreaming && turn.isLive && segment.id == all.last?.id, isSummary: false)
                 case .text(let text):
-                    AgentMarkdown(text: text, id: "\(testId).text")
+                    if answerSurface {
+                        AgentAnswerSurface { AgentMarkdown(text: text, id: "\(testId).text") }
+                    } else {
+                        AgentMarkdown(text: text, id: "\(testId).text")
+                    }
                 case .rollup(let calls):
                     ToolRollupRow(calls: calls, id: "\(testId).rollup-\(segment.id)")
                 case .tool(let call):
@@ -66,7 +76,7 @@ struct AgentTurnView: View {
     @ViewBuilder
     private var footer: some View {
         switch turn.phase {
-        case .streaming:
+        case .streaming where !stageInProgress:
             HStack(spacing: 6) {
                 ProgressView().controlSize(.mini)
                 Text("kernel.generating").font(.caption).foregroundStyle(.secondary)
@@ -85,6 +95,12 @@ struct AgentTurnView: View {
         default:
             EmptyView()
         }
+    }
+
+    /// A running tool or live thinking is its own indicator: the working line shows only while
+    /// nothing else moves (web AgentTurnBlock `isGenerating`).
+    private var stageInProgress: Bool {
+        turn.reasoningStreaming || turn.toolCalls.contains { $0.status == .running || $0.status == .pending }
     }
 
     /// The error in calm words: an interrupted turn says so; a credit cap names no plan or URL (S14).
@@ -164,7 +180,7 @@ struct ThinkingSection: View {
             } label: {
                 HStack(spacing: 6) {
                     if isStreaming {
-                        ProgressView().controlSize(.mini)
+                        ProgressView().controlSize(.mini).accessibilityIdentifier("agent-stage-spinner")
                         Text("kernel.thinking")
                     } else {
                         Image(systemName: "brain")
@@ -213,7 +229,8 @@ struct AgentMarkdown: View {
     let id: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        // 12 between paragraphs (the lines of a list stay at the text's own spacing).
+        VStack(alignment: .leading, spacing: 12) {
             ForEach(Array(Self.blocks(text).enumerated()), id: \.offset) { _, block in
                 Text(block)
                     .font(.body)
@@ -353,8 +370,11 @@ struct ToolCallRowView: View {
                 if let args = call.args { detail("native.kit.toolInput", args.pretty, probe: "input") }
                 if let result = call.result { detail("native.kit.toolResult", result.pretty, probe: "result") }
             }
-            if let card = call.card, call.approvalId == nil { ResultCardView(card: card, id: "\(testId).card") }
-            cards
+            // Each raised card is a container of its own: stacked with a clear gap, never flush.
+            VStack(alignment: .leading, spacing: 12) {
+                if let card = call.card, call.approvalId == nil { ResultCardView(card: card, id: "\(testId).card") }
+                cards
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(testId)
@@ -396,7 +416,7 @@ struct ToolCallRowView: View {
 
     @ViewBuilder private var statusIcon: some View {
         switch call.status {
-        case .pending, .running: ProgressView().controlSize(.mini)
+        case .pending, .running: ProgressView().controlSize(.mini).accessibilityIdentifier("agent-stage-spinner")
         case .completed: Image(systemName: call.approvalId != nil ? "hourglass" : "checkmark.circle").foregroundStyle(.secondary)
         case .error: Image(systemName: "exclamationmark.circle").foregroundStyle(.secondary)
         }
@@ -436,7 +456,7 @@ struct ResultCardView: View {
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(LiaisonColor.cardBackground, in: RoundedRectangle(cornerRadius: LiaisonRadius.card, style: .continuous))
+            .liaisonCard()
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier(id)
         }

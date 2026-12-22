@@ -291,3 +291,31 @@ describe("approving a run", () => {
     expect(doc(h, String(other?.document_id)).approved_by).toBeNull()
   })
 })
+
+describe("a month-end run's draft opened in the editor", () => {
+  // The editor's Issue saves the draft first. A run draft refuses a write that does not name the
+  // version it was read at, and the editor never had one: documents_get carried no updated_at.
+  test("documents_get gives the version, and a save naming it goes through", async () => {
+    const { documentsGet } = await import("../reads")
+    const { mapDocumentToDraft } = await import("../ui/index")
+    const { h, runId } = await drafted()
+    const added = await add(h, runId)
+    await h.db.update("documents", added.draft_id, { updated_at: "2026-11-27T09:00:00Z" })
+    const read = await documentsGet(h.ctx as never, { id: added.draft_id })
+    expect(read?.updated_at).toBe("2026-11-27T09:00:00Z")
+    const draft = mapDocumentToDraft(read as never, [])
+    expect(draft.updated_at).toBe("2026-11-27T09:00:00Z")
+    await expect(
+      draftsUpdateTool(h.ctx as never, { draft_id: added.draft_id, patch: { notes: "x" } }),
+    ).rejects.toThrow(/if_unchanged_since_required/)
+    const saved = await draftsUpdateTool(h.ctx as never, {
+      draft_id: added.draft_id,
+      patch: { notes: "Thanks" },
+      if_unchanged_since: draft.updated_at ?? undefined,
+    })
+    expect(doc(h, added.draft_id).notes).toBe("Thanks")
+    expect(typeof (saved as { run_row?: { updated_at?: unknown } }).run_row?.updated_at).toBe(
+      "string",
+    )
+  })
+})

@@ -6,7 +6,7 @@
 // RLS is what lets someone in: a record they cannot see is a 404 and nothing is
 // created; a kind that holds no discussion is a 422 `discussion_not_declared`.
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { withRequestRls } from "~/lib/request-rls"
 import { success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"

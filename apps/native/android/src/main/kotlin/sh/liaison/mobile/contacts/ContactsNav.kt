@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -267,6 +268,12 @@ private fun CompaniesPane(nav: NavController, workspace: WorkspaceModel, offline
 
 @Composable
 private fun ContactsListHost(nav: NavController, workspace: WorkspaceModel, offline: () -> Boolean, onOpen: (String) -> Unit) {
+    // People / Companies: a scope of this screen, not a screen of its own.
+    var scope by rememberSaveable { mutableStateOf(ContactsScope.People) }
+    if (scope == ContactsScope.Companies) {
+        CompaniesListHost(nav, workspace, offline, onOpen = { id -> nav.navigate(CompanyRoute(id)) }, onPeople = { scope = ContactsScope.People })
+        return
+    }
     val model = workspace.contacts
     val state by model.list.collectAsStateWithLifecycle()
     val groups by model.groups.collectAsStateWithLifecycle()
@@ -288,7 +295,7 @@ private fun ContactsListHost(nav: NavController, workspace: WorkspaceModel, offl
             onAll = model::setAll,
             onGroupFilter = model::filterGroup,
             onOpen = onOpen,
-            onCompanies = { nav.navigate(CompaniesRoute) },
+            onCompanies = { scope = ContactsScope.Companies },
             onRefresh = model::refresh,
             onLoadMore = model::loadMore,
             onAddToGroup = { ids, g, name, done -> model.addToGroup(ids, g, name, done) },
@@ -384,7 +391,7 @@ private fun ContactsShare(workspace: WorkspaceModel, resource: ShareResource, id
 }
 
 @Composable
-private fun CompaniesListHost(nav: NavController, workspace: WorkspaceModel, offline: () -> Boolean, onOpen: (String) -> Unit) {
+private fun CompaniesListHost(nav: NavController, workspace: WorkspaceModel, offline: () -> Boolean, onOpen: (String) -> Unit, onPeople: (() -> Unit)? = null) {
     val model = workspace.contacts
     val state by model.companies.collectAsStateWithLifecycle()
     model.scopes.collectAsStateWithLifecycle()
@@ -406,6 +413,7 @@ private fun CompaniesListHost(nav: NavController, workspace: WorkspaceModel, off
             onRefresh = model::refreshCompanies,
             onLoadMore = model::loadMoreCompanies,
         ),
+        onPeople = onPeople,
     )
 }
 

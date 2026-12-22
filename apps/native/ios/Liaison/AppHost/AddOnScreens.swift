@@ -130,13 +130,25 @@ struct AddOnSlotCards: View {
     var hostKey: String? = nil
     var forTool: String? = nil
     var panelProps: String? = nil
+    /// One "3 apps" row that unfolds the cards (a screen whose own content comes first).
+    var collapsed = false
+    /// Drawn on its own rounded card, for a screen that is a scroll view rather than a list.
+    var boxed = false
     @Environment(\.addOns) private var addOns
 
     var body: some View {
         let cards = addOns?.cards[AddOnsModel.slotKey(slot, forTool)] ?? []
         if let addOns, !cards.isEmpty {
-            AddOnSlotCardList(cards: cards) { c in
+            let list = AddOnSlotCardList(cards: cards, collapsed: collapsed) { c in
                 addOns.open(.addOnSlot(app: c.app.name, component: c.component, label: c.label, entityId: entityId, hostKey: hostKey, panelProps: panelProps))
+            }
+            if boxed {
+                VStack(alignment: .leading, spacing: 12) { list }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 12)
+                    .background(.background.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            } else {
+                list
             }
         }
     }
@@ -174,29 +186,59 @@ struct AddOnSlotChips: View {
 /// The cards themselves (screenshot tests draw this).
 struct AddOnSlotCardList: View {
     let cards: [AddOnSlotCard]
+    var collapsed = false
     let onOpen: (AddOnSlotCard) -> Void
+    @State private var expanded = false
 
     var body: some View {
-        Section {
-            ForEach(cards, id: \.id) { c in
-                Button { onOpen(c) } label: {
+        if collapsed {
+            Section {
+                Button {
+                    withAnimation { expanded.toggle() }
+                } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "square.grid.2x2").foregroundStyle(.tint).accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: c.label).foregroundStyle(.primary)
-                            Text(verbatim: addOnName(c.app)).font(.footnote).foregroundStyle(.secondary)
-                        }
+                        Text(verbatim: String.localizedStringWithFormat(NSLocalizedString("native.addons.slotsCount", comment: ""), cards.count))
+                            .foregroundStyle(.primary)
                         Spacer(minLength: 8)
-                        Image(systemName: "chevron.forward").font(.footnote).foregroundStyle(.tertiary).accessibilityHidden(true)
+                        Image(systemName: "chevron.forward")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                            .rotationEffect(.degrees(expanded ? 90 : 0))
+                            .accessibilityHidden(true)
                     }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Text(verbatim: String(format: String(localized: "native.addons.slotOpen"), c.label, addOnName(c.app))))
-                .accessibilityIdentifier("addons-slot-\(c.app.name)-\(c.id)")
+                .accessibilityIdentifier("addons-slots-disclosure")
+                if expanded { rows }
             }
-        } header: {
-            Text("native.addons.slotsHeader").accessibilityIdentifier("addons-slots")
+        } else {
+            Section {
+                rows
+            } header: {
+                Text("native.addons.slotsHeader").accessibilityIdentifier("addons-slots")
+            }
+        }
+    }
+
+    private var rows: some View {
+        ForEach(cards, id: \.id) { c in
+            Button { onOpen(c) } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "square.grid.2x2").foregroundStyle(.tint).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: c.label).foregroundStyle(.primary)
+                        Text(verbatim: addOnName(c.app)).font(.footnote).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.forward").font(.footnote).foregroundStyle(.tertiary).accessibilityHidden(true)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: String(format: String(localized: "native.addons.slotOpen"), c.label, addOnName(c.app))))
+            .accessibilityIdentifier("addons-slot-\(c.app.name)-\(c.id)")
         }
     }
 }
@@ -263,9 +305,12 @@ struct AppsIndexList: View {
                             AppsIndexRow(view: view, link: URL(string: addOns.serverOrigin + view.path), onOpen: onOpen)
                         }
                     } header: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: addOnName(entry.app))
-                            Text(verbatim: AddOnText.publisher(entry.app)).textCase(nil).font(.caption)
+                        HStack(spacing: 10) {
+                            AppGlyph(appId: entry.app.name, systemImage: "square.grid.2x2")
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(verbatim: addOnName(entry.app))
+                                Text(verbatim: AddOnText.publisher(entry.app)).textCase(nil).font(.caption)
+                            }
                         }
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("addons-index-app-\(entry.app.name)")

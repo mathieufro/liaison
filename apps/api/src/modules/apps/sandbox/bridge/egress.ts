@@ -70,6 +70,7 @@ import {
   assertDemoEgressAllowed,
   DemoRestrictionError,
 } from "~/modules/demo/demo-egress"
+import { maybeDemoDhlResponse } from "~/modules/demo/dhl/responder"
 import { demoFixtureMessageId, isDemoFixtureDelivery } from "~/modules/demo/fixture-delivery"
 import { maybeDemoMetaResponse } from "~/modules/demo/meta/provider"
 import { maybeDemoShopifyResponse } from "~/modules/demo/shopify/provider"
@@ -566,15 +567,23 @@ export function createEgressMethods(ctx: BridgeContext): Record<string, any> {
       // DEMO INSTANCE ONLY, the same gate for Boxtal: a demo org's carrier
       // quotes and shipping orders are answered in-process (or refused), so
       // the commerce scenario can stage a label and no carrier is ever reached.
+      // The same for DHL Express (modules/demo/dhl), asked when Boxtal declines.
       const demoBoxtal = demoShopify
         ? null
-        : await maybeDemoBoxtalResponse({
+        : ((await maybeDemoBoxtalResponse({
             url: wireUrl,
             method,
             body: typeof body === "string" ? body : undefined,
             orgId,
             headers: headersWithActor,
-          })
+          })) ??
+          (await maybeDemoDhlResponse({
+            url: wireUrl,
+            method,
+            body: typeof body === "string" ? body : undefined,
+            orgId,
+            headers: headersWithActor,
+          })))
 
       // DEMO INSTANCE ONLY, the same gate for card payments: a demo org's
       // payments calls are answered by the stand-in from its own mirror and

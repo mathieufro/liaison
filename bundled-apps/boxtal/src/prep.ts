@@ -15,6 +15,7 @@
 import { ToolError } from "@liaison/app-sdk"
 import { postalCodeRequired, stateRequired, validateRecipientPhone } from "./address"
 import type { AddressCheck } from "./address-check"
+import { backendsFor } from "./backends/index"
 import { isPickupPointOffer } from "./carriers"
 import type { BoxtalToolCtx } from "./ctx"
 import { type PrepCategory, resolvePrepCategory } from "./customs"
@@ -30,6 +31,7 @@ import {
   resolveDrafts,
 } from "./draft-cache"
 import { toMinor } from "./money"
+import type { BackendError } from "./offers/combine"
 import {
   numericOrderId,
   orderKeyForDocument,
@@ -59,7 +61,7 @@ import {
   type ShipToRefreshBudget,
   upsertPrepMeta,
 } from "./prep-meta"
-import { pickSelectedOffer } from "./prep-selection"
+import { matchesOfferKey, pickSelectedOffer } from "./prep-selection"
 import {
   IDENTITY_CODE_BOOK,
   loadProductCodeBook,
@@ -83,6 +85,7 @@ import {
 } from "./queues"
 import { businessDaysBetween } from "./quote-batch"
 import type { Parcel } from "./resolver"
+import { loadBackendsEnabled } from "./settings"
 import { quote, shipmentDraftCreate } from "./shipment"
 import { toShopifyOrderGid } from "./shopify-ref"
 
@@ -101,6 +104,21 @@ export { prepExclude, prepRestore, prepSetStatus, prepSetValidated } from "./ord
 
 const LAST_SYNC_KEY = "prep_last_sync_at"
 const QUOTE_TTL_MS = 12 * 60 * 60 * 1000 // 12h
+/** A quote one seller could not price for a passing reason (its daily quota, no answer) is
+ *  priced again after an hour, so that seller's offers come back the same day. */
+const PARTIAL_QUOTE_TTL_MS = 60 * 60 * 1000 // 1h
+const PASSING_BACKEND_ERRORS = new Set([
+  "carrier_quota",
+  "timeout",
+  "carrier_unavailable",
+  "backend_unavailable",
+])
+
+/** The cached quote's time to live: shorter while a seller is missing from it for a passing reason. */
+function quoteTtlMs(cached: PrepQuoteRow | undefined): number {
+  const passing = (cached?.backend_errors ?? []).some((e) => PASSING_BACKEND_ERRORS.has(e.code))
+  return passing ? PARTIAL_QUOTE_TTL_MS : QUOTE_TTL_MS
+}
 const META_TTL_MS = 12 * 60 * 60 * 1000 // 12h, order tags can change after import
 const DEFAULT_SYNC_LIMIT = 25
 
@@ -121,6 +139,10 @@ export interface PrepOffer {
    *  org pickup-point policy ON, relay offers are filtered out before caching, so this is normally
    *  false; it can be true only when the policy is off or a relay offer was included deliberately. */
   is_pickup_point: boolean
+  /** The seller, cached only while several backends quoted (absent = boxtal). */
+  backend?: string
+  /** Who sells the label ("via Boxtal", "DHL Express direct"), cached with `backend`. */
+  seller_label?: string
 }
 
 export interface PrepQuoteView {
@@ -138,6 +160,10 @@ export interface PrepQuoteView {
   /** True when the cached quote's input_hash no longer matches the row's current route/parcels/
    *  category (an edit happened since the last quote) — the UI should invite a re-sync. */
   stale: boolean
+  /** The seller of the persisted choice; present only when the choice names one. */
+  selected_backend?: string
+  /** The backends that gave the last quote no offer, and why; present only when there were some. */
+  backend_errors?: BackendError[]
 }
 
 export type PrepRowState = "ready" | "needs_fix" | "quote_missing" | "not_synced" | "needs_document"
@@ -262,6 +288,14 @@ export interface PrepListResult {
   last_sync_error: string | null
   /** False when the invoicing app is not installed: no row can carry an invoice. */
   invoicing_available: boolean
+  /** Sellers named by a cached offer that cannot buy now; present only when some. */
+  unready_backends?: UnreadyBackend[]
+}
+
+/** A seller a cached offer names that cannot buy now: not connected, or off for quotes. */
+export interface UnreadyBackend {
+  backend: string
+  reason: "not_connected" | "turned_off"
 }
 
 // ── local row shapes (mirror the schema tables) ───────────────────────────────
@@ -287,6 +321,8 @@ interface PrepQuoteRow {
   /** Why the last quote attempt produced no offers (Boxtal's error, or "no offers returned").
    *  Cleared by the next successful quote; read by buildRow so `quote_missing` explains itself. */
   quote_error?: string | null
+  /** The backends that gave the last quote no offer (several backends only). */
+  backend_errors?: BackendError[] | null
 }
 
 interface PrepStateRow {
@@ -301,6 +337,8 @@ interface PrepStateRow {
   /** The operator's persisted offer choice for this row (an offer_code from the cached quote), or
    *  null/absent when they have not chosen one (staging then defaults to the cheapest). */
   selected_offer_code?: string | null
+  /** The seller of the chosen offer, stored only when the cached offers name one. */
+  selected_backend?: string | null
 }
 
 // NOTE: this ideally would scope the read to the candidate document_refs (an IN-list) rather than
@@ -516,14 +554,19 @@ export function buildRow(args: {
   const offers = cachedQuote?.offers ?? []
   const stale = isQuoteStale(cachedQuote, currentHash)
   const selectedCode = legacyState?.selected_offer_code ?? null
+  const selectedBackend = legacyState?.selected_backend ?? null
+  const backendErrors = cachedQuote?.backend_errors ?? []
   const quoteView: PrepQuoteView = {
     cheapest: offers[0] ?? null,
     alternates: offers.slice(1, 3),
     offers,
     selected_offer_code: selectedCode,
-    selected: pickSelectedOffer(offers, selectedCode, stale),
+    selected: pickSelectedOffer(offers, selectedCode, stale, selectedBackend),
     quoted_at: cachedQuote?.quoted_at ?? null,
     stale,
+    // Keys a Boxtal-only row never carries.
+    ...(selectedBackend ? { selected_backend: selectedBackend } : {}),
+    ...(backendErrors.length > 0 ? { backend_errors: backendErrors } : {}),
   }
 
   const anchorMissing = noAnchorReason(c)
@@ -715,6 +758,7 @@ export async function prepList(
     matchesFilters(r, scoped ? { ...input, include_excluded: true } : input),
   )
 
+  const unready = await unreadyBackendsOf(ctx, filtered)
   return {
     rows: filtered,
     total: filtered.length,
@@ -722,8 +766,37 @@ export async function prepList(
     truncated: scan.truncated,
     last_sync_error: scan.last_sync_error,
     invoicing_available: scan.invoicing_available,
+    ...(unready.length > 0 ? { unready_backends: unready } : {}),
   }
 }
+
+/**
+ * The sellers named by the rows' cached offers that cannot buy now, so the grid turns
+ * Ship off with the reason before a buy is refused. Only offers cached while several backends
+ * quoted name a seller: a Boxtal-only worklist reads nothing here.
+ */
+async function unreadyBackendsOf(
+  ctx: BoxtalToolCtx,
+  rows: Array<Pick<PrepRow, "quote">>,
+): Promise<UnreadyBackend[]> {
+  const named = new Set<string>()
+  for (const row of rows) {
+    for (const offer of row.quote.offers) if (offer.backend) named.add(offer.backend)
+  }
+  if (named.size === 0) return []
+  const ready = await backendsFor(ctx)
+  const readyIds = ready.ok ? ready.value.map((b) => b.id as string) : []
+  const enabled = readyIds.length > 1 ? await loadBackendsEnabled(ctx) : null
+  const out: UnreadyBackend[] = []
+  for (const backend of [...named].sort()) {
+    if (!readyIds.includes(backend)) out.push({ backend, reason: "not_connected" })
+    else if (enabled && !enabled.includes(backend)) out.push({ backend, reason: "turned_off" })
+  }
+  return out
+}
+
+/** Tests only: the pure-ish pieces of prep_list that need no order scan. */
+export const PrepTestAccess = { unreadyBackendsOf }
 
 async function getLastSyncAt(ctx: BoxtalToolCtx): Promise<string | null> {
   const rows = (await ctx.db.findMany("app_config", {
@@ -786,15 +859,25 @@ export { backfillContactShippingAddress }
 async function upsertPrepQuote(
   ctx: BoxtalToolCtx,
   documentRef: string,
-  data: { input_hash: string; offers: PrepOffer[] },
+  data: { input_hash: string; offers: PrepOffer[]; backend_errors?: BackendError[] },
 ): Promise<void> {
   const rows = (await ctx.db.findMany("prep_quote", {
     where: { document_ref: documentRef },
     limit: 1,
   })) as Array<{
     id: string
+    backend_errors?: unknown
   }>
-  const patch = { ...data, quote_error: null, quoted_at: new Date().toISOString() }
+  const { backend_errors: errors, ...rest } = data
+  // The disclosure is written only when there is one, and cleared only where one was stored: a
+  // Boxtal-only row's writes stay today's.
+  const disclosure =
+    errors && errors.length > 0
+      ? { backend_errors: errors }
+      : rows[0]?.backend_errors != null
+        ? { backend_errors: null }
+        : {}
+  const patch = { ...rest, quote_error: null, quoted_at: new Date().toISOString(), ...disclosure }
   if (rows[0]) {
     await ctx.db.update("prep_quote", rows[0].id, patch)
   } else {
@@ -808,20 +891,33 @@ async function recordPrepQuoteError(
   ctx: BoxtalToolCtx,
   documentRef: string,
   quoteError: string,
+  failures: BackendError[] = [],
 ): Promise<void> {
   const rows = (await ctx.db.findMany("prep_quote", {
     where: { document_ref: documentRef },
     limit: 1,
   })) as Array<{
     id: string
+    backend_errors?: unknown
   }>
   if (rows[0]) {
-    await ctx.db.update("prep_quote", rows[0].id, { quote_error: quoteError })
+    // This quote's failures replace an earlier quote's disclosure: an old list beside a
+    // new error would read as this quote's. Cleared only where one was stored.
+    await ctx.db.update(
+      "prep_quote",
+      rows[0].id,
+      failures.length > 0
+        ? { quote_error: quoteError, backend_errors: failures }
+        : rows[0].backend_errors != null
+          ? { quote_error: quoteError, backend_errors: null }
+          : { quote_error: quoteError },
+    )
   } else {
     await ctx.db.insert("prep_quote", {
       document_ref: documentRef,
       offers: [],
       quote_error: quoteError,
+      ...(failures.length > 0 ? { backend_errors: failures } : {}),
     })
   }
 }
@@ -838,9 +934,11 @@ export async function requotePrepRow(
   fallback: { destination_country: string | null; parcels: Parcel[]; category: PrepCategory },
 ): Promise<{ offers: number; error: string | null }> {
   let quoteError: string | null = null
+  let failures: BackendError[] = []
   let count = 0
   try {
     const quoted = await quote(ctx, { draft_id: documentRef })
+    failures = quoted.backend_errors ?? []
     if (quoted.error) quoteError = quoted.error.message
     else if (quoted.offers.length === 0) quoteError = NO_OFFERS_RETURNED
     else {
@@ -852,13 +950,14 @@ export async function requotePrepRow(
           category: fallback.category,
         }),
         offers: offersFromQuoteResult(quoted.offers),
+        ...(quoted.backend_errors ? { backend_errors: quoted.backend_errors } : {}),
       })
       count = quoted.offers.length
     }
   } catch (err) {
     quoteError = err instanceof Error ? err.message : String(err)
   }
-  if (quoteError != null) await recordPrepQuoteError(ctx, documentRef, quoteError)
+  if (quoteError != null) await recordPrepQuoteError(ctx, documentRef, quoteError, failures)
   return { offers: count, error: quoteError }
 }
 
@@ -879,6 +978,8 @@ function offersFromQuoteResult(
     collection_date?: string | null
     delivery_date: string | null
     needs_relay_point?: boolean
+    backend?: string
+    seller_label?: string
   }>,
 ): PrepOffer[] {
   // Cheapest-first (the quote tool's own ranking), with business-days ETA when computable from the
@@ -907,6 +1008,10 @@ function offersFromQuoteResult(
         service_code: o.service_code ?? "",
         offer_code: o.offer_code,
       }),
+      // Only while several backends quoted (combineOffers stamps them): a Boxtal-only row keeps
+      // today's JSON.
+      ...(o.backend ? { backend: o.backend } : {}),
+      ...(o.seller_label ? { seller_label: o.seller_label } : {}),
     }))
 }
 
@@ -1061,17 +1166,20 @@ export async function prepSync(
           category,
         })
         const quotedAtMs = cached?.quoted_at ? Date.parse(cached.quoted_at) : NaN
-        const isExpired = Number.isNaN(quotedAtMs) || Date.now() - quotedAtMs > QUOTE_TTL_MS
+        const isExpired = Number.isNaN(quotedAtMs) || Date.now() - quotedAtMs > quoteTtlMs(cached)
         if ((facts?.parcels.length ?? 0) > 0 && (isQuoteStale(cached, currentHash) || isExpired)) {
           let quoteError: string | null = null
+          let failures: BackendError[] = []
           try {
             const quoted = await quote(ctx, { draft_id: ref })
+            failures = quoted.backend_errors ?? []
             if (quoted.error) quoteError = quoted.error.message
             else if (quoted.offers.length === 0) quoteError = NO_OFFERS_RETURNED
             else {
               await upsertPrepQuote(ctx, ref, {
                 input_hash: currentHash,
                 offers: offersFromQuoteResult(quoted.offers),
+                ...(quoted.backend_errors ? { backend_errors: quoted.backend_errors } : {}),
               })
               requoted = true
             }
@@ -1085,7 +1193,7 @@ export async function prepSync(
               document_ref: ref,
               error: quoteError,
             })
-            await recordPrepQuoteError(ctx, ref, quoteError)
+            await recordPrepQuoteError(ctx, ref, quoteError, failures)
           }
         }
       } catch (err) {
@@ -1384,12 +1492,17 @@ export interface PrepSetCategoryResult {
 async function upsertPrepState(
   ctx: BoxtalToolCtx,
   documentRef: string,
-  patch: Partial<PrepStateRow>,
+  rawPatch: Partial<PrepStateRow>,
+  opts: { clearIfStored?: Array<"selected_backend"> } = {},
 ): Promise<PrepStateRow> {
   const rows = (await ctx.db.findMany("prep_state", {
     where: { document_ref: documentRef },
     limit: 1,
   })) as Array<PrepStateRow & { id: string }>
+  let patch = rawPatch
+  for (const key of opts.clearIfStored ?? []) {
+    if (!(key in patch) && rows[0]?.[key] != null) patch = { ...patch, [key]: null }
+  }
   if (rows[0]) {
     const merged = { ...rows[0], ...patch }
     await ctx.db.update("prep_state", rows[0].id, { ...patch })
@@ -1930,11 +2043,23 @@ export async function prepDocumentPdf(
 
 // ── prep_select_offer ──────────────────────────────────────────────────────
 
+/** Two sellers quoted the same offer code: the caller names one (`backend`). */
+function offerAmbiguous(code: string, offers: Array<{ backend?: string }>): ToolError {
+  const sellers = offers.map((o) => o.backend ?? "boxtal").join(", ")
+  return new ToolError(
+    `Offer "${code}" is sold by more than one carrier backend (${sellers}). Pass backend to say which one.`,
+    { code: "offer_ambiguous", retryable: false },
+  )
+}
+
 export interface PrepSelectOfferInput {
   document_ref: string
   /** The offer_code to select (MUST be one of the row's cached quote offers), or null/empty to
    *  clear the choice (staging then falls back to the cheapest). */
   offer_code: string | null
+  /** The seller of the offer (quote.offers[].backend), needed only when two sellers cached the
+   *  same code. */
+  backend?: string | null
 }
 
 /**
@@ -1950,13 +2075,16 @@ export async function prepSelectOffer(
   input: PrepSelectOfferInput,
 ): Promise<PrepStateRow> {
   const code = input.offer_code
+  const backend = input.backend || null
+  let seller: string | null = null
   if (code != null && code !== "") {
     const quoteRows = (await ctx.db.findMany("prep_quote", {
       where: { document_ref: input.document_ref },
       limit: 1,
     })) as Array<{ offers?: PrepOffer[] | null }>
     const offers = quoteRows[0]?.offers ?? []
-    if (!offers.some((o) => o.offer_code === code)) {
+    const matches = offers.filter((o) => matchesOfferKey(o, code, backend))
+    if (matches.length === 0) {
       const listed =
         offers.length > 0
           ? offers.map((o) => o.offer_code).join(", ")
@@ -1965,8 +2093,20 @@ export async function prepSelectOffer(
         `Offer "${code}" is not among this row's cached quote offers (${listed}). Re-sync and pick a listed offer.`,
       )
     }
+    if (matches.length > 1) throw offerAmbiguous(code, matches)
+    seller = matches[0]?.backend ?? null
   }
-  return upsertPrepState(ctx, input.document_ref, {
-    selected_offer_code: code && code !== "" ? code : null,
-  })
+  // The seller is stored only when the cached offers name one, and cleared only where one was
+  // stored: a Boxtal-only row writes today's patch.
+  return upsertPrepState(
+    ctx,
+    input.document_ref,
+    {
+      selected_offer_code: code && code !== "" ? code : null,
+      ...(seller ? { selected_backend: seller } : {}),
+    },
+    // A seller stored by an earlier pick is overwritten, null included, so a later pick of an
+    // offer that names none (or a cleared choice) never keeps the old seller.
+    { clearIfStored: ["selected_backend"] },
+  )
 }

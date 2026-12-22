@@ -3732,11 +3732,14 @@ describe("partial batch weight: card, quote and create use the batch's lines", (
       >
     }
     const sc = manifest.tools.create_shipment!.summarizerContext!
-    expect(sc.tool).toBe("shipment_draft_get")
+    // create_card_context is shipment_draft_get's read plus a non-Boxtal seller's terms.
+    expect(sc.tool).toBe("create_card_context")
     expect(sc.params).toMatchObject({
       draft_id: "draft_id",
       lines: "lines",
       is_return: "is_return",
+      backend: "backend",
+      insured: "insured",
     })
   })
 

@@ -12,6 +12,19 @@ struct ShellView: View {
     @State private var splitVisibility: [AppTab: NavigationSplitViewVisibility] = [:]
 
     var body: some View {
+        // The window's shape picks where the tabs go: see `tabs(sidebar:)`.
+        GeometryReader { window in
+            tabs(sidebar: window.size.width > window.size.height)
+        }
+    }
+
+    /// iPad in landscape opens on the sidebar beside the content, as the system apps do (the
+    /// floating top bar had no room for six tabs and folded them behind a chevron). In portrait
+    /// the sidebar could only float over the content, dimmed, on every launch and every opened
+    /// link, so the tabs sit in the top bar there and Approvals waits in the sidebar (its
+    /// button in the bar) and in Home's decision queue, as on a phone. A compact width keeps
+    /// the bottom bar.
+    private func tabs(sidebar: Bool) -> some View {
         TabView(selection: $model.selectedTab) {
             Tab("kernel.nav.home", systemImage: "house", value: AppTab.home) {
                 listDetail(.home, placeholder: "native.shell.splitHomeTitle", systemImage: "house") { selection in
@@ -46,10 +59,12 @@ struct ShellView: View {
                     }
                 }
                 .badge(model.desk?.waitingCount ?? 0)
+                .defaultVisibility(.hidden, for: .tabBar)
                 .accessibilityIdentifier("tab-approvals")
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .defaultAdaptableTabBarPlacement(sidebar ? .sidebar : .tabBar)
         .environment(\.addOns, model.addOns)
         .sheet(isPresented: $model.bugReportShown) { BugReportSheet(app: model) }
         .modifier(PayloadEditorSheet(desk: model.desk))
@@ -75,6 +90,7 @@ struct ShellView: View {
                 })
             NavigationSplitView {
                 list(selection)
+                    .environment(\.inListColumn, true)
             } detail: {
                 NavigationStack(path: detailPath) {
                     Group {
@@ -122,7 +138,9 @@ struct ShellView: View {
                 NavigationStack(path: listPath) {
                     menu()
                         .navigationDestination(for: AppDestination.self) { destination in
+                            // On each pushed list: set on the stack, it did not reach them.
                             DestinationScreen(model: model, destination: destination)
+                                .environment(\.inListColumn, true)
                         }
                 }
             } detail: {
@@ -194,12 +212,15 @@ struct DestinationScreen: View {
         case .thread(let id, let replyRootId, _):
             ThreadDestination(app: model, threadId: id, replyRootId: replyRootId)
                 .id("\(id)|\(replyRootId ?? "")")
+                // The conversation replaces the tab bar from the first frame (loading included),
+                // so the push and the pop never jump (D34).
+                .conversationReplacesTheTabBar()
         case .newConversation(let channel): NewConversationScreen(app: model, isChannel: channel)
         case .archivedThreads: ArchivedThreadsScreen(app: model)
         case .work: WorkScreen(model: model)
         case .search: SearchScreen(model: model)
         case .sessionsList: SessionsScreen(model: model)
-        case .session(let id): SessionScreen(app: model, sessionId: id).id(id)
+        case .session(let id): SessionScreen(app: model, sessionId: id).id(id).conversationReplacesTheTabBar()
         case .newSession: NewSessionScreen(app: model)
         case .elsewhere(let webPath): ElsewhereScreen(model: model, webPath: webPath)
         case .appView(let path):
@@ -239,7 +260,7 @@ struct DestinationScreen: View {
         case .detail(let app, let entity, let entityId, let orderId):
             DetailDispatchScreen(model: model, target: DetailTarget(app: app, entity: entity, entityId: entityId, orderId: orderId))
         case .ticketsInbox: TicketsInboxScreen(app: model)
-        case .ticket(let id): TicketScreen(app: model, ticketId: id).id(id)
+        case .ticket(let id): TicketScreen(app: model, ticketId: id).id(id).conversationReplacesTheTabBar()
         case .newTicket: NewTicketScreen(app: model)
         case .approvalsList:
             if let desk = model.desk { ApprovalsScreen(desk: desk, workspaceName: model.current?.host) }
@@ -274,7 +295,7 @@ struct DestinationScreen: View {
         case .projectReconcile(let id): ReconcileScreen(app: model, reconciliationId: id)
         case .projectAutomations(let id): ProjectAutomationsScreen(app: model, projectId: id)
         case .mail: MailScreen(app: model)
-        case .mailConversation(let id): MailConversationScreen(app: model, conversationId: id).id(id)
+        case .mailConversation(let id): MailConversationScreen(app: model, conversationId: id).id(id).conversationReplacesTheTabBar()
         case .dashboards: DashboardsIndexDestination(app: model)
         case .dashboard(let id, let rangeQuery): DashboardDestination(app: model, dashboardId: id, rangeQuery: rangeQuery).id(id)
         case .dashboardTable(let id): TableDestination(app: model, tableId: id).id(id)

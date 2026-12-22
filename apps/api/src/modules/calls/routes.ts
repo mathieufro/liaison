@@ -24,7 +24,7 @@
 //   PATCH /api/settings/calls            {enabled?, transcriptionDefault?}  (kernel:org:admin)
 import { Hono } from "hono"
 import { z } from "zod"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { env } from "~/lib/env"
 import { withRequestRls } from "~/lib/request-rls"
 import { success } from "~/lib/response"

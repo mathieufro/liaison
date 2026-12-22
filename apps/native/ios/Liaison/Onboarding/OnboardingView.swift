@@ -68,15 +68,34 @@ private struct OnboardingPage<Content: View>: View {
     }
 }
 
-/// The wordmark at the top of the first screens.
-private struct Wordmark: View {
+/// The app's icon over the screen's centred title (d35 #22): the first thing App Review
+/// sees. The icon is the AppIcon artwork itself (`BrandIcon` holds a copy of its 1024 px
+/// source), on the system's continuous icon corners; VoiceOver reads it as the app's name.
+private struct BrandHeader: View {
+    let title: LocalizedStringKey
+    @ScaledMetric(relativeTo: .title) private var side: CGFloat = 64
+
     var body: some View {
-        Text("native.home.title")
-            .font(.largeTitle.weight(.bold))
-            .foregroundStyle(LiaisonColor.accent)
-            .frame(maxWidth: .infinity, alignment: .center)
-            .padding(.bottom, 8)
-            .accessibilityAddTraits(.isHeader)
+        VStack(spacing: 16) {
+            Image("BrandIcon")
+                .resizable()
+                .interpolation(.high)
+                .frame(width: side, height: side)
+                .clipShape(RoundedRectangle(cornerRadius: side * 0.225, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: side * 0.225, style: .continuous)
+                        .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
+                }
+                .accessibilityLabel(Text("native.home.title"))
+                .accessibilityIdentifier("onboarding-brand-mark")
+            Text(title)
+                .font(.title.weight(.semibold))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+        }
+        .frame(maxWidth: .infinity, alignment: .center)
+        .padding(.bottom, 8)
     }
 }
 
@@ -87,7 +106,7 @@ private struct FieldWell: ViewModifier {
             .font(.body)
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
-            .background(LiaisonColor.cardBackground, in: RoundedRectangle(cornerRadius: LiaisonRadius.well, style: .continuous))
+            .liaisonCard(radius: LiaisonRadius.well)
     }
 }
 
@@ -121,7 +140,8 @@ private struct NoticeLine: View {
 }
 
 
-/// A secondary text action (one tap to the other way of signing in).
+/// A secondary text action (one tap to the other way of signing in): footnote, secondary
+/// colour, so the primary leads; still a 44 pt target.
 private struct LinkAction: View {
     let title: LocalizedStringKey
     let id: String
@@ -129,7 +149,11 @@ private struct LinkAction: View {
 
     var body: some View {
         Button(action: action) {
-            Text(title).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            Text(title)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .buttonStyle(.borderless)
         .frame(maxWidth: .infinity)
@@ -183,13 +207,12 @@ struct CloudEmailScreen: View {
 
     var body: some View {
         OnboardingPage(id: "onboarding-cloud") {
-            Wordmark()
-            Text("native.onboarding.cloudPrompt")
-                .font(.title3.weight(.semibold))
-                .fixedSize(horizontal: false, vertical: true)
+            BrandHeader(title: "native.onboarding.cloudPrompt")
             Text("native.onboarding.cloudEmailHelper")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
                 .fixedSize(horizontal: false, vertical: true)
             EmailField(email: $model.email) { Task { await model.submitCloudEmail() } }
             NoticeLine(notice: model.notice, retryAfter: model.retryAfterSeconds)
@@ -241,8 +264,7 @@ struct ServerAddressScreen: View {
 
     var body: some View {
         OnboardingPage(id: "onboarding-address") {
-            Wordmark()
-            Text("native.onboarding.addressPrompt").font(.subheadline.weight(.semibold))
+            BrandHeader(title: "native.onboarding.addressPrompt")
             TextField(text: $model.addressInput, prompt: Text(verbatim: String(localized: "native.onboarding.addressPlaceholder"))) {
                 Text("native.onboarding.addressPrompt")
             }

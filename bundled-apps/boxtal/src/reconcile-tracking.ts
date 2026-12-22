@@ -34,19 +34,32 @@
 //     no writes and no events.
 
 import { ToolError } from "@liaison/app-sdk"
+import { createBoxtalBackend } from "./backends/boxtal/index"
+import { boxtalOrderProbe, type SettleClient } from "./backends/boxtal/orphan-probe"
+import { backendOf, backendsFor } from "./backends/index"
+import { backendIdOfRow, carrierOrderIdOf, carrierReferenceOf } from "./backends/rows"
+import type { CarrierBackend, CarrierCtx, NormalizedOrder } from "./backends/types"
 import type { BoxtalToolCtx } from "./ctx"
 import { checkMissingLabels, type LabelMissingResult } from "./label-missing"
 import { sourceTrackingFromLabel } from "./label-tracking"
-import { BoxtalApiError, type NormalizedOrder } from "./lib/boxtal-v3-client"
-import { getClientOrError } from "./lib/get-client"
 import {
   ABANDONED_LINK_STATE,
+  carrierDetailsOf,
+  DOCUMENT_STASH,
   isStaleReservation,
+  mergeCarrierDetails,
+  readStash,
   STALE_RESERVATION_MS,
   UNFINISHED_LINK_STATES,
 } from "./link-store"
+import { settleInterruptedCancels } from "./pickup"
 import { findShipmentsInAny, shipmentHasLabel } from "./queues"
-import { isBoxtalNotReady, latestEventTimestamp } from "./reads"
+import { latestEventTimestamp } from "./reads"
+import { drainStash, storedLabelOf } from "./shipment"
+
+export type { OrphanProbeClient } from "./backends/boxtal/orphan-probe"
+// Moved to the Boxtal backend; re-exported under their historical home.
+export { boxtalOrderProbe }
 
 /**
  * Terminal tracking states: the parcel's journey is over and Boxtal will not
@@ -73,6 +86,9 @@ export const DEFAULT_RECONCILE_BATCH = 40
 export interface ReconcileRow {
   id: string | number
   boxtal_order_id?: string | null
+  /** The neutral upstream order id and backend (absent on Boxtal rows). */
+  carrier_order_id?: string | null
+  carrier_backend?: string | null
   order_status?: string | null
   tracking_status?: string | null
   tracking_number?: string | null
@@ -124,8 +140,8 @@ export function isReconcilable(row: ReconcileRow): boolean {
   if (row.order_status === "CANCELLED") return false
   const t = row.tracking_status
   if (t != null && t !== "" && TERMINAL_TRACKING.has(t)) return false
-  // No boxtal order id => nothing to ask Boxtal about (a local-only draft row).
-  return typeof row.boxtal_order_id === "string" && row.boxtal_order_id.length > 0
+  // No upstream order id => nothing to ask the carrier about (a local-only draft row).
+  return carrierOrderIdOf(row) !== null
 }
 
 /**
@@ -187,9 +203,13 @@ export interface OrphanRow {
   link_state?: string | null
   order_status?: string | null
   boxtal_order_id?: string | null
+  carrier_order_id?: string | null
+  carrier_backend?: string | null
   external_id?: string | null
   document_ref?: string | null
   created_at?: string | null
+  /** A synchronous-label row's create facts (its unique reference, A33). */
+  carrier_details?: unknown
   /** When the sweep last logged this row as needing a human (log cadence). */
   orphan_reported_at?: string | null
 }
@@ -209,28 +229,90 @@ export function orphanReportDue(row: OrphanRow, nowMs: number): boolean {
  *  assume). It must never mutate anything at Boxtal. */
 export type OrphanOrderProbe = (row: OrphanRow) => Promise<NormalizedOrder | null>
 
-/** Client shape the default probe needs. `findShippingOrderByExternalId` is
- *  optional because the live Boxtal API has no such read yet; when one exists,
- *  exposing it on the client is all this sweep needs to use it. */
-export interface OrphanProbeClient {
-  v3: {
-    getShippingOrder(id: string): Promise<NormalizedOrder>
-    findShippingOrderByExternalId?(externalId: string): Promise<NormalizedOrder | null>
+/** The read-only probe through a backend: the row's upstream order id first, then the backend's
+ *  external-id lookup when it has one. Null = nothing to ask with: report, never guess. */
+export function probeVia(backend: CarrierBackend, ctx: CarrierCtx): OrphanOrderProbe {
+  return async (row: OrphanRow) => {
+    const orderId = carrierOrderIdOf(row)
+    if (orderId) return backend.getShipment(ctx, { id: orderId })
+    // Another backend's row is asked by its own unique reference (A33) around its create day;
+    // Boxtal keeps receiving the external id alone.
+    if (backend.id !== "boxtal") {
+      if (!backend.findByExternalRef) return null
+      return backend.findByExternalRef(ctx, orphanReferenceOf(row), row.created_at ?? undefined)
+    }
+    const externalId = typeof row.external_id === "string" ? row.external_id : ""
+    if (externalId && backend.findByExternalRef) return backend.findByExternalRef(ctx, externalId)
+    return null
   }
 }
 
-/** The default read-only probe: order id first, external id second. */
-export function boxtalOrderProbe(client: OrphanProbeClient): OrphanOrderProbe {
-  return async (row: OrphanRow) => {
-    const orderId = typeof row.boxtal_order_id === "string" ? row.boxtal_order_id : ""
-    if (orderId) return client.v3.getShippingOrder(orderId)
-    const externalId = typeof row.external_id === "string" ? row.external_id : ""
-    if (externalId && typeof client.v3.findShippingOrderByExternalId === "function") {
-      return client.v3.findShippingOrderByExternalId(externalId)
-    }
-    // Nothing to ask Boxtal with: report it (stuck_list) rather than guess.
-    return null
+/** The unique reference a non-Boxtal create sent (A33): stored on the row, else rebuilt. */
+export function orphanReferenceOf(row: OrphanRow): string {
+  const stored = carrierDetailsOf(row).reference
+  if (stored) return stored
+  const external =
+    typeof row.external_id === "string" && row.external_id
+      ? row.external_id
+      : (row.document_ref ?? null)
+  return carrierReferenceOf(external, String(row.id))
+}
+
+/** The adopt write of a non-Boxtal order found by its reference: no label to fetch again (A8). */
+function adoptByReferencePatch(row: OrphanRow, order: NormalizedOrder, seller: string) {
+  return {
+    link_state: "created",
+    carrier_order_id: order.id,
+    tracking_number: order.tracking_number ?? order.id,
+    ...(order.order_status ? { order_status: order.order_status } : {}),
+    tracking_status: "ANNOUNCED",
+    carrier_details: mergeCarrierDetails(row, {
+      label_missing_reason: `Found at ${seller} by its reference after an unanswered create: ${seller} does not serve this label again. Print it from the carrier portal, or void ${order.id} there and re-create.`,
+      orphan_reason: null,
+    }),
   }
+}
+
+/** The sweep's probe: each row through its own backend, when that backend runs for the org. */
+function probeByRow(ctx: CarrierCtx, ready: CarrierBackend[]): OrphanOrderProbe {
+  return async (row: OrphanRow) => {
+    const backend = backendOf(row)
+    if (!backend.ok || !ready.includes(backend.value)) return null
+    return probeVia(backend.value, ctx)(row)
+  }
+}
+
+/**
+ * Adopt a non-Boxtal orphan from its document stash (A31, M3 order step 1): the AWB the carrier
+ * answered with, then its stored label imported from the stash. False when there is no stash.
+ */
+async function adoptFromStash(ctx: BoxtalToolCtx, row: OrphanRow): Promise<boolean> {
+  const stash = await readStash(ctx, String(row.id))
+  if (!stash?.carrier_order_id) return false
+  const backend = backendOf(row)
+  if (!backend.ok) return false
+  const awb = stash.carrier_order_id
+  const details = mergeCarrierDetails(row, {})
+  await ctx.db.update("shipment", String(row.id), {
+    link_state: "created",
+    carrier_order_id: awb,
+    tracking_number: awb,
+    order_status: "CONFIRMED",
+    tracking_status: "ANNOUNCED",
+    carrier_details: details,
+  })
+  const stored = await storedLabelOf(
+    ctx,
+    { ...row, carrier_order_id: awb, carrier_details: details },
+    backend.value,
+  )
+  if ("error" in stored) {
+    ctx.logger?.warn?.("reconcile: adopted from the stash, label import pending", {
+      shipmentId: String(row.id),
+      reason: stored.error.message,
+    })
+  }
+  return true
 }
 
 /**
@@ -256,9 +338,16 @@ export async function reconcileOrphanedCreates(
   let unresolved = 0
   let failed = 0
   for (const row of batch) {
+    const nonBoxtal = backendIdOfRow(row) !== "boxtal"
     try {
+      // A non-Boxtal create killed after its documents were stashed (A31 step 2): the stash holds
+      // the AWB and the label. Adopted from there with zero carrier calls. Boxtal rows read none.
+      if (nonBoxtal && (await adoptFromStash(ctx, row))) {
+        resolved++
+        continue
+      }
       const order = await probe(row)
-      if (!order || !order.id) {
+      if (!order?.id) {
         unresolved++
         // Once per row, then at a low cadence: it stays listed in stuck_list either way.
         if (orphanReportDue(row, nowMs)) {
@@ -278,17 +367,43 @@ export async function reconcileOrphanedCreates(
       // It keeps the row on the same (document_ref, kind, batch_seq) slot the
       // reservation already held, so the partial-unique backstop in link-store
       // is untouched, and it never writes a CANCELLED status.
-      await ctx.db.update("shipment", String(row.id), {
-        link_state: "created",
-        boxtal_order_id: order.id,
-        ...(order.order_status ? { order_status: order.order_status } : {}),
-      })
+      const rowBackend = backendOf(row)
+      await ctx.db.update(
+        "shipment",
+        String(row.id),
+        nonBoxtal
+          ? adoptByReferencePatch(
+              row,
+              order,
+              rowBackend.ok ? rowBackend.value.sellerLabel : backendIdOfRow(row),
+            )
+          : {
+              link_state: "created",
+              boxtal_order_id: order.id,
+              ...(order.order_status ? { order_status: order.order_status } : {}),
+            },
+      )
       resolved++
       ctx.logger?.info?.("boxtal reconcile: orphaned create reservation resolved", {
         shipmentId: String(row.id),
         boxtalOrderId: order.id,
       })
     } catch (err) {
+      // Several carrier shipments carry the reference (M3): never adopted, reported on the row.
+      const found = nonBoxtal ? backendOf(row) : null
+      const ambiguous =
+        found?.ok &&
+        found.value.classifyError(err, "settle_order")?.code === "carrier_reference_ambiguous"
+      if (found?.ok && ambiguous) {
+        unresolved++
+        await ctx.db.update("shipment", String(row.id), {
+          carrier_details: mergeCarrierDetails(row, {
+            orphan_reason: err instanceof Error ? err.message : String(err),
+          }),
+          orphan_reported_at: new Date(nowMs).toISOString(),
+        })
+        continue
+      }
       failed++
       ctx.logger?.warn?.("boxtal reconcile: orphan probe failed", {
         shipmentId: String(row.id),
@@ -322,8 +437,6 @@ export interface SettleOrphanResult {
   document_ref: string | null
 }
 
-type SettleClient = { v3: { getShippingOrder(id: string): Promise<NormalizedOrder> } }
-
 interface SettlePlan {
   row: OrphanRow
   patch: Record<string, unknown>
@@ -335,7 +448,8 @@ async function planSettle(
   ctx: BoxtalToolCtx,
   input: SettleOrphanInput,
   nowMs: number,
-  clientFor: () => Promise<SettleClient | { error: { code: string; message: string } }>,
+  /** The backend that reads the named order back; null = the row's own. */
+  injected: CarrierBackend | null,
 ): Promise<SettlePlan> {
   const id = typeof input.id === "string" ? input.id.trim() : ""
   if (!id)
@@ -376,6 +490,21 @@ async function planSettle(
         { code: "has_order_id" },
       )
     }
+    // Another backend's create may have bought the label with its AWB only on the row or only in
+    // the document stash (B2 M1): releasing would let the next create buy a second label. A
+    // Boxtal row is never read further (its calls stay as they were).
+    const backendId = typeof row.carrier_backend === "string" ? row.carrier_backend : ""
+    if (backendId && backendId !== "boxtal") {
+      const awb = carrierOrderIdOf(row) ?? (await readStash(ctx, String(row.id)))?.carrier_order_id
+      if (awb) {
+        const backend = backendOf(row)
+        const seller = backend.ok ? backend.value.sellerLabel : backendId
+        throw new ToolError(
+          `Shipment ${id} already holds ${seller} shipment ${awb}, so a label was bought. Do not release it: void ${awb} with the carrier first, or wait for it to be adopted.`,
+          { code: "has_order_id" },
+        )
+      }
+    }
     return {
       row,
       // Local only: Boxtal is never told anything, and no fake CANCELLED status is written.
@@ -402,8 +531,10 @@ async function planSettle(
       },
     )
   }
+  // Another backend's order is held in the neutral column (a DHL AWB); Boxtal's in its own.
+  const nonBoxtal = backendIdOfRow(row) !== "boxtal"
   const linked = (await ctx.db.findMany("shipment", {
-    where: { boxtal_order_id: orderId },
+    where: nonBoxtal ? { carrier_order_id: orderId } : { boxtal_order_id: orderId },
     limit: 2,
   })) as OrphanRow[]
   const other = linked.find((r) => String(r.id) !== String(row.id))
@@ -413,13 +544,14 @@ async function planSettle(
       { code: "already_linked" },
     )
   }
-  const client = await clientFor()
-  if ("error" in client) throw new ToolError(client.error.message, { code: client.error.code })
+  const backend = injected ?? settleBackendOf(row)
+  const ready = await backend.ready(ctx)
+  if (!ready.ok) throw new ToolError(ready.error.message, { code: ready.error.code })
   let order: NormalizedOrder
   try {
-    order = await client.v3.getShippingOrder(orderId)
+    order = await backend.getShipment(ctx, { id: orderId })
   } catch (err) {
-    if (err instanceof BoxtalApiError && (err.status === 404 || err.status === 410)) {
+    if (backend.classifyError(err, "settle_order")?.kind === "not_found") {
       throw new ToolError(
         `Boxtal has no shipping order ${orderId}. Re-check the id in the Boxtal dashboard.`,
         {
@@ -434,9 +566,13 @@ async function planSettle(
     row,
     // The sweep's own write, after a read-back of the order the person named.
     patch: {
-      link_state: "created",
-      boxtal_order_id: orderId,
-      ...(orderStatus ? { order_status: orderStatus } : {}),
+      ...(nonBoxtal
+        ? adoptByReferencePatch(row, { ...order, id: orderId }, backend.sellerLabel)
+        : {
+            link_state: "created",
+            boxtal_order_id: orderId,
+            ...(orderStatus ? { order_status: orderStatus } : {}),
+          }),
       orphan_settled_at: settledAt,
       orphan_settle_note: note,
     },
@@ -449,9 +585,18 @@ async function planSettle(
   }
 }
 
-const defaultSettleClient = (ctx: BoxtalToolCtx) => async () => {
-  const c = await getClientOrError(ctx)
-  return "error" in c ? { error: c.error } : c
+/** The row's backend; an unknown backend is a tool error, as a missing connection is. */
+function settleBackendOf(row: OrphanRow): CarrierBackend {
+  const found = backendOf(row)
+  if (!found.ok) throw new ToolError(found.error.message, { code: found.error.code })
+  return found.value
+}
+
+/** An injected client (tests, seams) read through the Boxtal backend. */
+function injectedBackend(
+  client: (() => Promise<SettleClient | { error: { code: string; message: string } }>) | undefined,
+): CarrierBackend | null {
+  return client ? createBoxtalBackend(() => client()) : null
 }
 
 /**
@@ -468,7 +613,7 @@ export async function settleOrphanedCreate(
   } = {},
 ): Promise<SettleOrphanResult> {
   const nowMs = (opts.now ?? (() => Date.now()))()
-  const plan = await planSettle(ctx, input, nowMs, opts.client ?? defaultSettleClient(ctx))
+  const plan = await planSettle(ctx, input, nowMs, injectedBackend(opts.client))
   await ctx.db.update("shipment", String(plan.row.id), plan.patch)
   ctx.logger?.info?.("boxtal: orphaned create reservation settled", {
     shipmentId: String(plan.row.id),
@@ -484,7 +629,7 @@ export async function settleOrphanedCreatePreflight(
   input: SettleOrphanInput,
 ): Promise<{ ok: true } | { error: { code: string; message: string } }> {
   try {
-    await planSettle(ctx, input, Date.now(), defaultSettleClient(ctx))
+    await planSettle(ctx, input, Date.now(), null)
     return { ok: true }
   } catch (err) {
     if (err instanceof ToolError) return { error: { code: err.code, message: err.message } }
@@ -500,6 +645,200 @@ const EMPTY_ORPHAN_SWEEP: OrphanSweepResult = {
   failed: 0,
 }
 
+/** A polled row is asked again after this long (S22: each AWB at most once per 2 h). */
+export const POLL_INTERVAL_MS = 2 * 60 * 60 * 1000
+/** Rows per batched poll run. */
+export const POLL_MAX_ROWS = 1000
+/** Leftover document stashes drained per run, and how old one must be (A31 step 3 undone). */
+export const STASH_DRAIN_MAX = 20
+export const STASH_DRAIN_AGE_MS = 2 * 60 * 1000
+
+/** What one tracking read changes on a row. */
+interface PolledState {
+  /** Absent: the read says nothing about the order, and the write leaves the row's order status
+   *  as it is at commit (the batched poll: a void committed during `trackMany` stays, P3 M1). */
+  order_status?: string
+  tracking_status: string | null
+  tracking_number: string | null
+  /** The number the carrier reported on this read (only it clears the label flags). */
+  carrierNumber: string | null
+  eventAt: string | null
+}
+
+/**
+ * Write one read back to its row: the state when it moved, and always `polled_at`. Returns
+ * whether the state moved.
+ *
+ * Stamp `polled_at` (the round-robin key), NEVER `status_fetched_at`.
+ *
+ * Prod, 2026-09-14: this job used to stamp `status_fetched_at = now()` on every row it
+ * looked at. That column is ALSO the link-store's replay guard, which drops any incoming
+ * event whose own timestamp is older than it. Boxtal stamps an ANNOUNCED event at MIDNIGHT
+ * (date precision), so one poll made every tracking webhook for that day permanently
+ * older-than-stored, and the guard threw them all away: five parcels sat with a null
+ * tracking number for hours while Boxtal had the numbers all along. The DOCUMENT_CREATED
+ * webhook has no such guard, which is why the same rows did get their label and CONFIRMED
+ * status — the tell that separated this from a dead webhook stream.
+ *
+ * The two meanings now live in two columns: `polled_at` = when we last looked,
+ * `status_fetched_at` = the event time of the last state we applied. A reconcile that
+ * genuinely moves the state advances the watermark to that EVENT's timestamp when Boxtal
+ * gave one, so a later webhook replaying the same event is still correctly ignored.
+ */
+async function applyPolled(
+  ctx: BoxtalToolCtx,
+  row: ReconcileRow,
+  read: PolledState,
+): Promise<boolean> {
+  const { order_status, tracking_status, tracking_number, carrierNumber, eventAt } = read
+  const clearLabelFlag = carrierNumber != null && row.tracking_from_label === true
+  const clearToConfirm = carrierNumber != null && row.tracking_to_confirm === true
+
+  const changed =
+    (order_status !== undefined && order_status !== row.order_status) ||
+    tracking_status !== (row.tracking_status ?? null) ||
+    tracking_number !== (row.tracking_number ?? null) ||
+    clearLabelFlag ||
+    clearToConfirm
+
+  await ctx.db.update("shipment", String(row.id), {
+    ...(changed
+      ? {
+          ...(order_status !== undefined ? { order_status } : {}),
+          tracking_status,
+          tracking_number,
+          ...(clearLabelFlag ? { tracking_from_label: false } : {}),
+          ...(clearToConfirm ? { tracking_to_confirm: false } : {}),
+          ...(eventAt ? { status_fetched_at: eventAt } : {}),
+        }
+      : {}),
+    polled_at: new Date().toISOString(),
+  })
+  return changed
+}
+
+/** Due for a poll: never polled, or polled at least POLL_INTERVAL_MS ago. */
+function pollDue(row: ReconcileRow, nowMs: number): boolean {
+  const last = row.polled_at ? Date.parse(row.polled_at) : Number.NaN
+  return Number.isNaN(last) || nowMs - last >= POLL_INTERVAL_MS
+}
+
+/**
+ * The batched pass for backends without push tracking: CONFIRMED rows due a poll (at most
+ * POLL_MAX_ROWS, stalest first), one `trackMany` per backend (the backend chunks), each read
+ * written back like the per-row loop. The pass stops at the first quota refusal; a read the
+ * backend left for the next run (`skipped`) is not stamped.
+ */
+async function pollBatched(
+  ctx: BoxtalToolCtx,
+  rows: ReconcileRow[],
+  nowMs: number,
+): Promise<{ checked: number; updated: number; failed: number }> {
+  const due = rows
+    .filter((r) => r.order_status === "CONFIRMED" && carrierOrderIdOf(r) && pollDue(r, nowMs))
+    .sort(byStalestFirst)
+    .slice(0, POLL_MAX_ROWS)
+  const byBackend = new Map<CarrierBackend, ReconcileRow[]>()
+  for (const r of due) {
+    const found = backendOf(r)
+    if (!found.ok) continue
+    byBackend.set(found.value, [...(byBackend.get(found.value) ?? []), r])
+  }
+  let checked = 0
+  let updated = 0
+  let failed = 0
+  for (const [backend, group] of byBackend) {
+    let reads: Awaited<ReturnType<CarrierBackend["trackMany"]>>
+    try {
+      reads = await backend.trackMany(
+        ctx,
+        group.map((r) => ({ id: String(carrierOrderIdOf(r)) })),
+      )
+    } catch (err) {
+      const kind = backend.classifyError(err, "track")?.kind
+      ctx.logger?.warn?.("reconcile-tracking: batched poll stopped", {
+        backend: backend.id,
+        rows: group.length,
+        err: String(err),
+      })
+      if (kind === "quota") break
+      failed += group.length
+      continue
+    }
+    for (const [i, row] of group.entries()) {
+      const read = reads[i]
+      if (!read || ("skipped" in read && read.skipped === true)) continue
+      checked++
+      try {
+        const changed = await applyPolled(ctx, row, {
+          // No order status: the poll reads tracking only, and the row it read may have been
+          // voided while `trackMany` ran (P3 final M1).
+          // An unknown event leaves the status as it was.
+          tracking_status: read.tracking_status ?? row.tracking_status ?? null,
+          tracking_number: read.tracking_number ?? row.tracking_number ?? null,
+          carrierNumber: read.tracking_number || null,
+          eventAt: latestEventTimestamp(read),
+        })
+        if (changed) updated++
+      } catch (err) {
+        failed++
+        ctx.logger?.warn?.("reconcile-tracking: polled row not written", {
+          shipmentId: String(row.id),
+          err: String(err),
+        })
+      }
+    }
+  }
+  return { checked, updated, failed }
+}
+
+/**
+ * Leftover document stashes of created rows of the polled backends, older than
+ * STASH_DRAIN_AGE_MS: imported, recorded, dropped (A31 step 3; B2 L2: a stash whose labels are
+ * stored is dropped). A row still unfinished is the orphan sweep's.
+ */
+async function drainStashes(
+  ctx: BoxtalToolCtx,
+  pollers: CarrierBackend[],
+  nowMs: number,
+): Promise<void> {
+  const ids = new Set(pollers.map((b) => b.id))
+  let stashes: unknown[]
+  try {
+    stashes = await ctx.db.findMany(DOCUMENT_STASH, {
+      where: { backend: { in: [...ids] } },
+      limit: STASH_DRAIN_MAX,
+    })
+  } catch (err) {
+    ctx.logger?.warn?.("reconcile-tracking: stash drain skipped", { err: String(err) })
+    return
+  }
+  for (const raw of stashes) {
+    if (typeof raw !== "object" || raw === null) continue
+    const shipmentId =
+      "shipment_id" in raw && typeof raw.shipment_id === "string" ? raw.shipment_id : null
+    const createdAt =
+      "created_at" in raw && typeof raw.created_at === "string" ? Date.parse(raw.created_at) : NaN
+    if (!shipmentId || (Number.isFinite(createdAt) && nowMs - createdAt < STASH_DRAIN_AGE_MS)) {
+      continue
+    }
+    try {
+      const row = await ctx.db.findOne("shipment", shipmentId)
+      if (typeof row !== "object" || row === null) continue
+      const record: Record<string, unknown> = { ...row }
+      if (record.link_state !== "created") continue
+      const backend = backendOf(record)
+      if (!backend.ok || !ids.has(backend.value.id)) continue
+      await drainStash(ctx, record, backend.value)
+    } catch (err) {
+      ctx.logger?.warn?.("reconcile-tracking: stash not drained", {
+        shipmentId,
+        err: String(err),
+      })
+    }
+  }
+}
+
 /**
  * Re-read live order + tracking state for the stalest in-flight shipments and
  * persist any change. Mirrors `get_shipment`'s write set exactly, so the two
@@ -510,8 +849,8 @@ export async function reconcileTracking(
   opts: { limit?: number; orphanLimit?: number; orphanStaleMs?: number } = {},
 ): Promise<ReconcileResult> {
   const limit = opts.limit ?? DEFAULT_RECONCILE_BATCH
-  const client = await getClientOrError(ctx)
-  if ("error" in client) {
+  const ready = await backendsFor(ctx)
+  if (!ready.ok) {
     // Not connected is a normal state (app installed, credentials not yet
     // entered) — report an empty run rather than failing the scheduled job.
     ctx.logger?.info?.("boxtal reconcile-tracking: not connected, skipping run")
@@ -529,15 +868,30 @@ export async function reconcileTracking(
     },
     { link_state: { in: [...UNFINISHED_LINK_STATES] } },
   ])) as unknown as Array<ReconcileRow & OrphanRow>
-  const candidates = rows.filter(isReconcilable).sort(byStalestFirst)
-  const batch = candidates.slice(0, limit)
+  // Only rows whose backend runs for this org (every pre-seam row: Boxtal, which is ready here).
+  const runs = (row: ReconcileRow) => {
+    const backend = backendOf(row)
+    return backend.ok && ready.value.includes(backend.value)
+  }
+  const candidates = rows.filter((r) => isReconcilable(r) && runs(r)).sort(byStalestFirst)
+  // A backend that pushes its tracking (Boxtal's webhooks) is re-read row by row, as before; one
+  // that does not (DHL Express) is polled in one batched pass below (S22, D7).
+  const pushes = (row: ReconcileRow) => {
+    const backend = backendOf(row)
+    return !backend.ok || backend.value.capabilities.pushTracking
+  }
+  const batch = candidates.filter(pushes).slice(0, limit)
+  const polled = candidates.filter((r) => !pushes(r))
 
   let updated = 0
   let failed = 0
   for (const row of batch) {
-    const orderId = String(row.boxtal_order_id)
+    const orderId = String(carrierOrderIdOf(row))
     try {
-      const order = await client.v3.getShippingOrder(orderId)
+      const found = backendOf(row)
+      if (!found.ok) throw new Error(found.error.message)
+      const backend = found.value
+      const order = await backend.getShipment(ctx, { id: orderId })
       let tracking_status: string | null = null
       let tracking_number: string | null = null
       // The number the CARRIER reported on this poll, as opposed to one we already held (possibly
@@ -545,7 +899,8 @@ export async function reconcileTracking(
       let carrierNumber: string | null = null
       let eventAt: string | null = null
       try {
-        const tracking = await client.v3.getTracking(orderId)
+        const [tracking] = await backend.trackMany(ctx, [{ id: orderId }])
+        if (!tracking) throw new Error(`no tracking read for ${orderId}`)
         tracking_status = tracking.tracking_status
         carrierNumber = tracking.tracking_number || null
         // A read without a number never wipes the one the row holds (a label-read AWB included).
@@ -555,7 +910,7 @@ export async function reconcileTracking(
         // A parcel whose label exists but whose carrier tracking has not been
         // generated yet is NORMAL, not a failure — keep the order status we just
         // read and leave tracking untouched for the next run.
-        if (!isBoxtalNotReady(err, "tracking")) throw err
+        if (backend.classifyError(err, "track")?.kind !== "not_ready") throw err
         tracking_status = row.tracking_status ?? null
         tracking_number = row.tracking_number ?? null
       }
@@ -569,43 +924,12 @@ export async function reconcileTracking(
       ) {
         tracking_number = await sourceTrackingFromLabel(ctx, { ...row, tracking_number: null })
       }
-      const clearLabelFlag = carrierNumber != null && row.tracking_from_label === true
-      const clearToConfirm = carrierNumber != null && row.tracking_to_confirm === true
-
-      const changed =
-        order.order_status !== row.order_status ||
-        tracking_status !== (row.tracking_status ?? null) ||
-        tracking_number !== (row.tracking_number ?? null) ||
-        clearLabelFlag ||
-        clearToConfirm
-
-      // Stamp `polled_at` (the round-robin key), NEVER `status_fetched_at`.
-      //
-      // Prod, 2026-09-14: this job used to stamp `status_fetched_at = now()` on every row it
-      // looked at. That column is ALSO the link-store's replay guard, which drops any incoming
-      // event whose own timestamp is older than it. Boxtal stamps an ANNOUNCED event at MIDNIGHT
-      // (date precision), so one poll made every tracking webhook for that day permanently
-      // older-than-stored, and the guard threw them all away: five parcels sat with a null
-      // tracking number for hours while Boxtal had the numbers all along. The DOCUMENT_CREATED
-      // webhook has no such guard, which is why the same rows did get their label and CONFIRMED
-      // status — the tell that separated this from a dead webhook stream.
-      //
-      // The two meanings now live in two columns: `polled_at` = when we last looked,
-      // `status_fetched_at` = the event time of the last state we applied. A reconcile that
-      // genuinely moves the state advances the watermark to that EVENT's timestamp when Boxtal
-      // gave one, so a later webhook replaying the same event is still correctly ignored.
-      await ctx.db.update("shipment", String(row.id), {
-        ...(changed
-          ? {
-              order_status: order.order_status,
-              tracking_status,
-              tracking_number,
-              ...(clearLabelFlag ? { tracking_from_label: false } : {}),
-              ...(clearToConfirm ? { tracking_to_confirm: false } : {}),
-              ...(eventAt ? { status_fetched_at: eventAt } : {}),
-            }
-          : {}),
-        polled_at: new Date().toISOString(),
+      const changed = await applyPolled(ctx, row, {
+        order_status: order.order_status,
+        tracking_status,
+        tracking_number,
+        carrierNumber,
+        eventAt,
       })
       if (changed) updated++
     } catch (err) {
@@ -618,16 +942,36 @@ export async function reconcileTracking(
     }
   }
 
-  // Same rows, same client, same cron: sweep the orphaned create reservations
+  // The polled backends: one batched pass, then their leftover document stashes. Zero bridge calls
+  // when no ready backend lacks push tracking (a Boxtal-only org, m13).
+  const pollers = ready.value.filter((b) => !b.capabilities.pushTracking)
+  let polledChecked = 0
+  if (pollers.length > 0) {
+    const pass = await pollBatched(ctx, polled, Date.now())
+    polledChecked = pass.checked
+    updated += pass.updated
+    failed += pass.failed
+    await drainStashes(ctx, pollers, Date.now())
+    // A pickup cancel a killed run left half done is settled or reported here (P3 final L4).
+    try {
+      await settleInterruptedCancels(ctx, Date.now())
+    } catch (err) {
+      ctx.logger?.warn?.("reconcile-tracking: interrupted pickup cancels not settled", {
+        err: String(err),
+      })
+    }
+  }
+
+  // Same rows, same backends, same cron: sweep the orphaned create reservations
   // the tracking pass structurally cannot see (they have no tracking_status).
-  const orphans = await reconcileOrphanedCreates(ctx, rows, boxtalOrderProbe(client), {
+  const orphans = await reconcileOrphanedCreates(ctx, rows, probeByRow(ctx, ready.value), {
     limit: opts.orphanLimit,
     staleMs: opts.orphanStaleMs,
   })
 
   const result: ReconcileResult = {
     candidates: candidates.length,
-    checked: batch.length,
+    checked: batch.length + polledChecked,
     updated,
     failed,
     orphans,

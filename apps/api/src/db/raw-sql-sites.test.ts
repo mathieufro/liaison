@@ -501,6 +501,9 @@ const REVIEWED: Record<string, Record<string, string>> = {
     create:
       "CREATE OR REPLACE VIEW built from that checked name and the view's literal SELECT text in the module",
   },
+  "apps/api/src/modules/apps/app-rename.ts#valueExpr": {
+    "t.type": `the column's type as Postgres's own format_type(atttypid, atttypmod) prints it (columnType, app-rename.ts), the cast target of a rewritten value; the value itself is a bound parameter; ${CATALOG_IDENT}`,
+  },
 }
 
 const keyOf = (loc: string, enclosing: unknown) => `${loc.replace(/:\d+$/, "")}#${enclosing}`

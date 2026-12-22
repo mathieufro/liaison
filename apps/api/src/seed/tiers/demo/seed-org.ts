@@ -168,7 +168,7 @@ export function demoPersonEmail(
   return `${personKey}@${demoOrgEmailDomain(orgSlug, worldDomain)}`
 }
 
-import { DEMO_APPS, DEMO_WORLD_APPS } from "./demo-apps"
+import { DEMO_APPS, DEMO_WORLD_APPS, demoCarrierConnections } from "./demo-apps"
 
 export { DEMO_APPS }
 
@@ -1044,10 +1044,20 @@ async function seedDemoOrgPeople(input: {
   // its order's label. Its keys are fixed constants, and for a demo org every
   // Boxtal host is answered in-process (or refused), never put on the wire,
   // so no carrier is ever booked.
-  if (apps.some((a) => a.name === "boxtal" && a.enabled)) {
+  // DHL Express beside it, on the demo instance only (demoCarrierConnections):
+  // the shipping app then quotes both sellers, and a walk can buy, track and
+  // import a DHL shipment. Its key is a sentinel the demo responder answers and
+  // every other box refuses; off the demo instance the org keeps one seller.
+  const carriers = demoCarrierConnections(apps, isDemoModeEnabled())
+  if (carriers.includes("boxtal")) {
     const { installDemoBoxtalConnection } = await import("~/modules/demo/boxtal")
     await installDemoBoxtalConnection({ orgId, createdByUserId: admin.userId })
     log("app 'boxtal': demo fixture connection installed")
+    if (carriers.includes("dhl_express")) {
+      const { installDemoDhlConnection } = await import("~/modules/demo/dhl")
+      await installDemoDhlConnection({ orgId, createdByUserId: admin.userId })
+      log("app 'boxtal': demo DHL Express fixture connection installed")
+    }
   }
 
   // Saved views the manifests declare, the same post-bootstrap step a first

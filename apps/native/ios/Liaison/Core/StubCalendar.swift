@@ -174,7 +174,7 @@ final class StubCalendarClient: CalendarClient {
             eventId: e.eventId, calendarId: e.calendarId, title: e.title, start: s, end: end, allDay: allDay,
             startDay: first, endDay: after, colorId: e.colorId,
             declined: e.attendees.contains { $0.isSelf && $0.response == "declined" }, recurring: recurring,
-            occurrenceStart: at, editable: writable && e.organizedByMe)
+            occurrenceStart: at, editable: writable && e.organizedByMe, googleEventId: e.googleEventId)
     }
 
     func cachedEvent(id: String) -> CalendarEvent? { events[id] }

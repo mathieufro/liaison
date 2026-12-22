@@ -1,0 +1,2 @@
+The products company has both shipping connections (Boxtal and DHL Express), so quotes list both sellers -> apps/api/src/seed/tiers/demo/seed-org.ts (installDemoBoxtalConnection; installDemoDhlConnection when demo mode is on) + apps/api/src/modules/demo/dhl/connection.ts
+stand-in keys the demo answers and that never leave it -> apps/api/src/modules/demo/dhl/sentinel.ts (DEMO_DHL_SENTINEL_KEY) + apps/api/src/modules/demo/dhl/responder.ts (maybeDemoDhlResponse: sentinel only) + apps/api/src/modules/demo/fixture-credential.ts (fixtureConnectionOf "dhl")

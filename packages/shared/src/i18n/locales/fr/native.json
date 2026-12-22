@@ -473,6 +473,9 @@
     "readByCount": "Lu par {{number}}",
     "readByNames": "Lu par {{names}}",
     "regenerate": "Régénérer",
+    "summarise": "Résumer",
+    "requesterLabel": "Demandeur : {{name}}",
+    "assigneeLabel": "Responsable : {{name}}",
     "removeAttachment": "Retirer {{name}}",
     "reopenTicket": "Rouvrir le ticket",
     "reopened": "Ticket rouvert",
@@ -580,6 +583,7 @@
       "SU": "dim."
     },
     "viewPicker": "Affichage",
+    "actions": "Options du calendrier",
     "offline": "Vous êtes hors ligne. Rien n'a été modifié : réessayez une fois connecté.",
     "eventLoadFailed": "L'événement n'a pas pu être chargé.",
     "openCalendar": "Ouvrir le calendrier",
@@ -638,7 +642,8 @@
     "portalInvited": "Invitée",
     "portalLog": "Journal d'accès",
     "saveFailed": "Enregistrement impossible. Rien n'a changé.",
-    "select": "Sélectionner"
+    "select": "Sélectionner",
+    "notificationSenders": "Expéditeurs automatiques"
   },
   "sign": {
     "unsure": "Impossible de savoir si votre réponse est arrivée. Réessayez : elle n’est jamais enregistrée deux fois.",
@@ -777,7 +782,12 @@
     "offlineRead": "Vous êtes hors ligne, et ceci n'est pas encore enregistré sur cet appareil.",
     "taskActions": "Actions de la tâche",
     "undoFailed": "Impossible d'annuler le déplacement. Rien n'a été modifié.",
-    "involvedCapped": "Affichage des {{n}} premières"
+    "involvedCapped": "Affichage des {{n}} premières",
+    "about": "À propos",
+    "descriptionTitle": "Description",
+    "discussionTitle": "Discussion",
+    "dueOverdue": "En retard, {{date}}",
+    "priorityValue": "Priorité : {{level}}"
   },
   "appHost": {
     "loadFailedTitle": "Cette app ne s'est pas ouverte",
@@ -860,6 +870,10 @@
     "sendAgain": "Renvoyer",
     "sendFailed": "Le message n'a pas été envoyé. Réessayez : il ne partira pas deux fois.",
     "sentBy": "Envoyé par {{name}}",
+    "moreRecipients_one": "{{count}} autre",
+    "moreRecipients_other": "{{count}} autres",
+    "showRecipients": "Affiche tous les destinataires",
+    "hideRecipients": "N'affiche que le premier destinataire",
     "unlockWithPasskey": "Déverrouiller avec une clé d'accès",
     "unlockedLine": "Votre boîte est déverrouillée sur cet appareil.",
     "unopenable": "Ce message n'a pas pu être ouvert sur cet appareil.",
@@ -1031,6 +1045,8 @@
     "updateSettings": "Mettez l'app à jour pour voir tous les réglages",
     "updateView": "Mettez l'app à jour pour tout utiliser dans cette vue",
     "slotsHeader": "De vos apps",
+    "slotsCount_one": "{{count}} app",
+    "slotsCount_other": "{{count}} apps",
     "slotOpen": "Ouvrir {{label}} de {{app}}",
     "store": {
       "row": "Boutique d'applications",

@@ -8,7 +8,7 @@
 // called directly. Host-side writes (a sync page, the seal, purges) live in
 // modules/mail behind the `mail_*` and `mailbox_*` methods.
 
-import { csvCell, guessTextLanguage, imapSyncSummary } from "@liaison/shared"
+import { csvCell, guessTextLanguage, imapSyncSummary, mailSnippet } from "@liaison/shared"
 import { emailBody } from "~/lib/email/email-body"
 import {
   encodeAddressString,
@@ -742,7 +742,7 @@ export function normalizeGmailMessage(msg: any) {
     subject: headers.subject ?? "",
     textBody,
     htmlBody,
-    snippet: (textBody || htmlBody).slice(0, 200),
+    snippet: mailSnippet(textBody, htmlBody),
     headers,
     inReplyTo: headers["in-reply-to"] ?? null,
     references: (headers.references ?? "").split(/\s+/).filter(Boolean),
@@ -5450,7 +5450,7 @@ async function persistSentMessage(
         subject: params.subject || null,
         textBody: params.textBody || null,
         htmlBody: params.htmlBody || null,
-        snippet: (params.textBody || params.htmlBody || "").slice(0, 200),
+        snippet: mailSnippet(params.textBody, params.htmlBody),
         isRead: true,
         isStarred: false,
         labels: ["SENT"],

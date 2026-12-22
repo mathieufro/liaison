@@ -57,6 +57,30 @@ class ChatLogicTest {
     }
 
     @Test
+    fun onlyAChatWithOneAgentDrawsBubblesAndAnswers() {
+        val agentChat = ThreadHeader(ConversationName.Agent("Support"), false, false, false, null, null, listOf(ME), false, type = "agent_chat")
+        val channel = agentChat.copy(name = ConversationName.Title("Returns"), isChannel = true, type = "thread")
+        val dm = agentChat.copy(name = ConversationName.People(listOf("Claire")), type = "thread")
+        assertEquals(ChatStyle.AgentChat, ChatLogic.chatStyle(agentChat))
+        assertEquals(ChatStyle.Log, ChatLogic.chatStyle(channel))
+        assertEquals(ChatStyle.Log, ChatLogic.chatStyle(dm))
+        assertEquals(ChatStyle.Log, ChatLogic.chatStyle(null))
+        assertEquals(RowLayout.UserBubble, ChatLogic.rowLayout("user", ChatStyle.AgentChat))
+        assertEquals(RowLayout.AgentAnswer, ChatLogic.rowLayout("agent", ChatStyle.AgentChat))
+        assertEquals(RowLayout.Log, ChatLogic.rowLayout("system", ChatStyle.AgentChat))
+        for (author in listOf("user", "agent", "system")) assertEquals(RowLayout.Log, ChatLogic.rowLayout(author, ChatStyle.Log))
+    }
+
+    @Test
+    fun aDmRowsAvatarIsSeededByTheOtherPersonsIdOrTheAgentsIdAsOnTheWeb() {
+        val withClaire = thread(threadJson("d", null, listOf(me, claire)))
+        val claireId = ChatLogic.seats(withClaire).single { it.id != ME }.id
+        assertEquals(claireId, ChatLogic.avatarSeed(withClaire, ME))
+        assertEquals("ag1", ChatLogic.avatarSeed(thread(threadJson("a", null, listOf(me, agent("s1", "ag1", "Support")))), ME))
+        assertEquals(null, ChatLogic.avatarSeed(thread(threadJson("g", null, listOf(me, claire, tomas))), ME))
+    }
+
+    @Test
     fun aMentionSeatedAgentDoesNotMakeATwoPersonDmAGroup() {
         val dm = thread(threadJson("d", null, listOf(me, claire, agent("s1", "ag1", "Support", role = "guest"))))
         assertEquals(ConversationName.People(listOf("Claire")), ChatLogic.name(dm, ME))

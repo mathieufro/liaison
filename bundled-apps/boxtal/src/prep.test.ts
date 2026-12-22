@@ -7,7 +7,7 @@
 //   • prep_set_category / prep_exclude / prep_restore mutate prep_state.
 //   • The category -> customs-basis mapping, including the dealer master pack of 5 cover case.
 
-import { describe, expect, it } from "bun:test"
+import { afterEach, describe, expect, it } from "bun:test"
 import { fakeProductCodesKernel } from "./__fixtures__/kernel-product-codes"
 import {
   makeOrderScanStub,
@@ -15,6 +15,9 @@ import {
   orderKeysFor,
 } from "./__fixtures__/order-scan"
 import { HOUSE_PACKAGING_POLICY } from "./__fixtures__/packaging-policy"
+import { fakeBackend, OFFER as KIT_OFFER, makeCtx as makeKitCtx } from "./backends/create-test-kit"
+import { dhlOffer } from "./backends/dhl/rates.testutil"
+import { BackendsTestAccess } from "./backends/index"
 import type { BoxtalToolCtx, CrossAppEnvelope } from "./ctx"
 import { OPEN_ORDERS_QUERY, ORDER_SCAN_LIMIT, shippabilityFactsFromHit } from "./orders"
 import {
@@ -33,6 +36,7 @@ import {
   prepSetStatus,
   prepSetValidated,
   prepSync,
+  requotePrepRow,
 } from "./prep"
 import { pickSelectedOffer, resolveStageOffer } from "./prep-selection"
 import { queueCounts, toPrepareList } from "./queues"
@@ -1466,6 +1470,59 @@ describe("prepSync", () => {
     ).toBe(false)
   })
 
+  // A seller that could not price this quote for a passing reason (its daily quota, no answer)
+  // may price it again within the hour: the 12 h TTL would hide it until tomorrow.
+  const partialSeed = (agoMs: number, code: string) => {
+    const hash = computePrepInputHash({
+      destination_country: "FR",
+      parcels: [{ length: 30, width: 25, height: 8, weight: 2.5 }],
+      category: "sale",
+    })
+    return makeCtx({
+      invoices: [singleLineInvoice("doc-1")],
+      seed: {
+        prep_quote: [
+          {
+            id: "q1",
+            document_ref: "doc-1",
+            input_hash: hash,
+            offers: [
+              {
+                carrier: "Old",
+                offer_code: "OLD",
+                price_ht_minor: 1,
+                currency: "EUR",
+                delivery_date: null,
+                eta_business_days: null,
+              },
+            ],
+            backend_errors: [{ backend: "dhl_express", code, message: "x" }],
+            quoted_at: new Date(Date.now() - agoMs).toISOString(),
+          },
+        ],
+      },
+    })
+  }
+
+  it("re-quotes after an hour a quote a seller could not price for its quota or no answer", async () => {
+    for (const code of ["carrier_quota", "timeout", "carrier_unavailable", "backend_unavailable"]) {
+      const { ctx } = partialSeed(61 * 60 * 1000, code)
+      const result = await prepSync(ctx, {})
+      expect(result.rows.find((r) => r.document_ref === "doc-1")!.requoted).toBe(true)
+    }
+  })
+
+  it("keeps a partial quote under an hour old, and one whose seller had no offer at all", async () => {
+    const fresh = partialSeed(10 * 60 * 1000, "carrier_quota")
+    expect(
+      (await prepSync(fresh.ctx, {})).rows.find((r) => r.document_ref === "doc-1")!.requoted,
+    ).toBe(false)
+    const lasting = partialSeed(2 * 60 * 60 * 1000, "no_offers")
+    expect(
+      (await prepSync(lasting.ctx, {})).rows.find((r) => r.document_ref === "doc-1")!.requoted,
+    ).toBe(false)
+  })
+
   it("re-quotes when the category changed since the cached quote's hash (edit invalidation)", async () => {
     const hash = computePrepInputHash({
       destination_country: "FR",
@@ -2644,5 +2701,32 @@ describe("an order-less row created from an existing order", () => {
     const res = await prepList(ctx, {})
     expect(res.rows.map((r) => r.order_key).sort()).toEqual(["doc:prof-repair", "so:7788"])
     expect(res.total).toBe(res.rows.length)
+  })
+})
+
+describe("requotePrepRow ranks a DHL offer pre-tax (S16, A10)", () => {
+  afterEach(() => BackendsTestAccess.reset())
+
+  it("DHL ttc 120 / ht 100 sorts before a Boxtal offer at ht 110", async () => {
+    const dhl = dhlOffer(120, 20)
+    BackendsTestAccess.set([
+      fakeBackend("boxtal", [], [], {
+        quote: async () => [{ ...KIT_OFFER, price_ht: 110, price_ttc: 132 }],
+      }),
+      fakeBackend("dhl_express", [], [], { quote: async () => [dhl] }),
+    ])
+    const { ctx, db } = makeKitCtx()
+    const res = await requotePrepRow(ctx, "doc-1", {
+      destination_country: "US",
+      parcels: [],
+      category: "sale",
+    })
+    expect(res.error).toBeNull()
+    const [row] = db.__all("prep_quote")
+    const offers = Array.isArray(row?.offers) ? row.offers : []
+    expect(offers.map((o: { offer_code?: unknown }) => o.offer_code)).toEqual([
+      dhl.offer_code,
+      KIT_OFFER.offer_code,
+    ])
   })
 })

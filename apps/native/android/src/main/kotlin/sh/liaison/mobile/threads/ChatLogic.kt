@@ -40,6 +40,21 @@ sealed interface ConversationName {
     data object JustYou : ConversationName
 }
 
+/** How a conversation draws its turns: a team log, or a chat with one agent. */
+enum class ChatStyle { Log, AgentChat }
+
+/** How one message sits in its conversation. */
+enum class RowLayout {
+    /** Avatar column, author line, the message (team threads, DMs between people). */
+    Log,
+
+    /** The person's turn in a chat with an agent: a tinted bubble at the end edge. */
+    UserBubble,
+
+    /** The agent's answer in a chat with it: full-width body text, no author line. */
+    AgentAnswer,
+}
+
 /** How the agent names arrive from the server, localized by the screen (web `localizeAgentName`). */
 object AgentNames {
     const val PERSONAL = "Personal agent"
@@ -93,6 +108,10 @@ object ChatLogic {
         val others = identitySeats(seats(thread)).filter { it.id != me }
         return others.singleOrNull()?.takeIf { it.isAgent }
     }
+
+    /** What picks a DM row's avatar colour, as the web does: the one other person's user id, an agent's agent id. */
+    fun avatarSeed(thread: ListThreadsDataItem, me: String): String? =
+        identitySeats(seats(thread)).filter { it.id != me }.singleOrNull()?.let { if (it.isAgent) it.agentId ?: it.id else it.id }
 
     /** A channel (a titled, non agent-chat conversation) or a DM (shared `classifyConversation`). */
     fun isChannel(thread: ListThreadsDataItem): Boolean = thread.type != "agent_chat" && !thread.title.isNullOrBlank()
@@ -253,6 +272,17 @@ object ChatLogic {
 
     /** The user's own message: written by them, not by their agent (whose rows carry their id). */
     fun isOwn(m: ListThreadMessagesDataItem, me: String): Boolean = m.authorType == "user" && m.authorId == me
+
+    /** A chat with one agent reads as a chat (bubbles and answers); any other conversation as a log. */
+    fun chatStyle(header: ThreadHeader?): ChatStyle =
+        if (header?.name is ConversationName.Agent) ChatStyle.AgentChat else ChatStyle.Log
+
+    /** Where a message sits: in a chat with an agent, the person's turn is a bubble and the agent's an answer. */
+    fun rowLayout(authorType: String?, style: ChatStyle): RowLayout = when {
+        style != ChatStyle.AgentChat || authorType == "system" -> RowLayout.Log
+        authorType == "agent" -> RowLayout.AgentAnswer
+        else -> RowLayout.UserBubble
+    }
 
     /**
      * The lines a Chats row's preview keeps: two at the usual font scales; from a large one (1.3)

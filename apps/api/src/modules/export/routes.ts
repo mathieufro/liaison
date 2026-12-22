@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { Hono } from "hono"
 import { z } from "zod"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { extractRlsContext } from "~/lib/request-rls"
 import { zValidator } from "~/lib/validate"
 import { exportRegistry } from "~/modules/apps/app-registries"

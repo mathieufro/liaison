@@ -18,7 +18,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
@@ -66,6 +65,7 @@ import sh.liaison.mobile.designsystem.SecondaryButton
 import sh.liaison.mobile.designsystem.SectionHeader
 import sh.liaison.mobile.shell.TabPage
 import sh.liaison.mobile.shell.displayRelativeTime
+import sh.liaison.mobile.designsystem.LiaisonOutlinedCard
 
 /** Test tags of the connections and AI screens. */
 object ConnectionsTags {
@@ -411,7 +411,7 @@ fun ConnectedToolsScreen(state: ConnectedToolsState, offline: Boolean, actions: 
 
 @Composable
 private fun Snippet(label: String, value: String, what: String, onCopy: (String) -> Unit) {
-    OutlinedCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+    LiaisonOutlinedCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))

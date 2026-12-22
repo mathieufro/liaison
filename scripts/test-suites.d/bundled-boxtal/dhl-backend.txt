@@ -1,0 +1,50 @@
+# DHL Express backend (P3). The seam additions never reach Boxtal (pure).
+src/backends/seam-additions.test.ts
+# DHL code stays in src/backends/dhl/** and imports only the seam leaves (pure).
+src/backends/dhl-boundary.test.ts
+# The Boxtal entries' bridge-call sequences, pinned (pure).
+src/boxtal-call-sequence.guard.test.ts
+# The DHL HTTP client: host basic auth, headers, budgets, quota hook, problem+json, account redaction (pure).
+src/backends/dhl/client.test.ts
+# DHL answers as neutral errors: party-aware address refusals, priority, WY lane alone, uncertain create (pure).
+src/backends/dhl/errors.test.ts
+# DHL daily quota: rates capped at 60 percent, 429 stop until UTC midnight, per-day rows, the quota setting (pure).
+src/backends/dhl/quota-meter.test.ts
+# DHL planned shipping time: EU offsets, cutoff and weekend roll to the next business day (pure).
+src/backends/dhl/time.test.ts
+# DHL rates as neutral offers (pre-tax, account price), the connect check on one or two lanes (pure).
+src/backends/dhl/rates.test.ts
+# DHL party mapping (company fallback) and the create preflight field limits (pure).
+src/backends/dhl/preflight.test.ts
+# The DHL preflight through create_shipment and its stage-time twin: refused before anything is written or sent (pure).
+src/backends/dhl-preflight-flow.test.ts
+# DHL create body (document set, label templates, per-reservation reference) and the 201 answer mapping (pure).
+src/backends/dhl/create.test.ts
+# create_shipment on a DHL offer: one POST, labels stored in the call, waybill fetched once, uncertain and refused paths (pure).
+src/backends/dhl-create-flow.test.ts
+# A31 durable label first: no failure after the purchase loses the label or buys again; the create budget (pure).
+src/backends/dhl-create-durability.test.ts
+# DHL customs: export declaration in the invoice currency, registration numbers, the EORI guard (pure).
+src/backends/dhl/customs.test.ts
+# DHL customs through create_shipment: USD declared without an EUR rate, Boxtal FX refusal verbatim, EORI guard, domestic goods value (pure).
+src/backends/dhl-customs-flow.test.ts
+# DHL Paperless Trade: WY only on a WY lane with our PDF under the cap, INV/PNV, one retry without WY within the budget (pure).
+src/backends/dhl/plt.test.ts
+# Paperless Trade through create_shipment and print_pack: our invoice attached and uploaded, copies 0 only when accepted (pure).
+src/backends/dhl-plt-flow.test.ts
+# DHL settings: each key's validator names its field, "" clears, readers fall back to defaults (pure).
+src/backends/dhl/settings.test.ts
+# DDP per destination (DD + duties account) and the insurance table (pure).
+src/backends/dhl/vas.test.ts
+# Pickup booked inline with the day's first DHL label, linked, failed, cancelled on the last void (pure).
+src/pickup.test.ts
+# A DHL row found by its AWB in every tool; cancel = local void, no /shipments call; reads from stored files (pure).
+src/backends/dhl-row-routing.test.ts
+# DHL tracking: chunks of 200, size refusal halved to 25 then skipped, nine statuses, import by AWB (pure).
+src/backends/dhl/tracking.test.ts
+# DHL poll through reconcile: 1 h/3 h cadence, quota stop, orphan settled by reference or stash, ambiguity never adopted, stash drain (pure).
+src/backends/dhl-poll-flow.test.ts
+# DHL returns: Import Express refusal before any call, `return` declared, our account, no pickup, INV/PNV (pure).
+src/backends/dhl/returns.test.ts
+# A DHL return through create_shipment and its stage preflight: bought from DHL, refused without Import Express (pure).
+src/backends/dhl-returns-flow.test.ts

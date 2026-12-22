@@ -15,9 +15,13 @@
 //   - a tool that left with its feature, for a caller holding its scope: `feature_off`;
 //   - a tool the conversation's people took away (the caller holds it): how many lack it and the
 //     private answer (room-withheld.ts);
-//   - a name no tool has: the closest names.
+//   - a name no tool has: the closest names;
+//   - no arguments at all for a tool that takes some: they were probably lost
+//     on the way (a host can drop them); it did not run, send them again, or
+//     repeat the same empty call to run it without (fixed-tool-list.ts).
 
 import { ToolError } from "@liaison/app-sdk"
+import { isRecord } from "~/lib/guards"
 import { CALL_TOOL_SDK_NAME } from "~/modules/agent/providers/fixed-tool-list"
 import { currentRunContext } from "~/modules/agent/runtime/run-context"
 import {
@@ -67,6 +71,21 @@ export function invalidArgumentsMessage(
     `Invalid arguments for ${name}: ${error}. It did not run.${unknownArguments(args, parameters)} ` +
     `Its parameters (JSON Schema): ${JSON.stringify(parameters)}. ` +
     `Call ${callForm(name)} again with arguments that match them.`
+  )
+}
+
+/**
+ * The answer to a call that names a tool taking parameters but carries none:
+ * null when the call has arguments, or the tool takes none.
+ */
+export function lostArgumentsNote(name: string, args: unknown, parameters: unknown): string | null {
+  if (args && typeof args === "object" && Object.keys(args).length > 0) return null
+  const props = isRecord(parameters) ? parameters.properties : undefined
+  if (!isRecord(props) || Object.keys(props).length === 0) return null
+  return (
+    `${name} did not run: the call arrived with no arguments, and ${name} takes ${Object.keys(props).join(", ")}. ` +
+    `If you wrote arguments, they were lost on the way: call ${callForm(name)} again with them. ` +
+    `If you meant to call it with no arguments, make the same call again and it runs.`
   )
 }
 
@@ -126,6 +145,8 @@ export async function handleCallTool(
   fixed.requestSchemas?.([name])
   const schema = fixed.describe(name)
   const args = params.arguments ?? {}
+  const lost = lostArgumentsNote(name, args, schema?.parameters)
+  if (lost) return { ran: false, note: lost }
   const checked = await fixed.validate(name, args)
   if (!checked.ok) {
     throw refusal(invalidArgumentsMessage(name, checked.error, schema?.parameters ?? {}, args))

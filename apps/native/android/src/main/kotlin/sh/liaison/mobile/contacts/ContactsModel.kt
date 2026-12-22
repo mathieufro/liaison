@@ -39,6 +39,9 @@ sealed interface ContactsNotice {
 data class ContactFilter(val query: String = "", val all: Boolean = false, val groupId: String? = null, val groupName: String? = null) {
     /** The cache list this filter reads offline: only the plain list is kept. */
     val cacheKey: String? get() = if (query.isBlank() && !all && groupId == null) "" else null
+
+    /** A search, a group or All senders narrows the list: only then does "N of M" mean something. */
+    val narrowed: Boolean get() = query.isNotBlank() || all || groupId != null
 }
 
 data class ContactListState(

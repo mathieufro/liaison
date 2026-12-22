@@ -58,6 +58,8 @@ final class StubAddOnsService: AddOnsService {
     /// The list read fails (the index's error state).
     var failing = ProcessInfo.processInfo.arguments.contains("-LiaisonStubAddOnsFailed")
     private(set) var slotReads: [String] = []
+    /// Slot cards answer after a server's delay (a screen's add-on chips arrive after it is drawn).
+    var slowSlots = ProcessInfo.processInfo.arguments.contains("-LiaisonStubSlowSlots")
     let kernel = StubAppHostKernel()
 
     func directory() async throws -> AddOnDirectory {
@@ -67,6 +69,7 @@ final class StubAddOnsService: AddOnsService {
 
     func slotCards(slot: String, forTool: String?, in directory: AddOnDirectory) async -> [AddOnSlotCard] {
         slotReads.append(slot)
+        if slowSlots { try? await Task.sleep(for: .seconds(1.5)) }
         return SwiftAddOns.shared.slotCards(directory: directory, panelsJson: StubAddOns.panelsJSON, text: { SettingsText.catalog($0) })
     }
 

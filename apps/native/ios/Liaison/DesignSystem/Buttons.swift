@@ -9,11 +9,13 @@ struct PrimaryButton: View {
     /// Accessibility identifier (the test id).
     let id: String
     var fullWidth = false
+    /// One line at its natural width (a row of actions side by side): never wrapped mid-word.
+    var singleLine = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            ButtonLabel(title: title, systemImage: systemImage, fullWidth: fullWidth)
+            ButtonLabel(title: title, systemImage: systemImage, fullWidth: fullWidth, singleLine: singleLine)
                 .foregroundStyle(LiaisonColor.onAccent)
         }
         .buttonStyle(.glassProminent)
@@ -29,11 +31,12 @@ struct SecondaryButton: View {
     var systemImage: String?
     let id: String
     var fullWidth = false
+    var singleLine = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            ButtonLabel(title: title, systemImage: systemImage, fullWidth: fullWidth)
+            ButtonLabel(title: title, systemImage: systemImage, fullWidth: fullWidth, singleLine: singleLine)
         }
         .buttonStyle(.glass)
         .controlSize(.large)
@@ -46,6 +49,7 @@ private struct ButtonLabel: View {
     let title: LocalizedStringKey
     let systemImage: String?
     let fullWidth: Bool
+    var singleLine = false
 
     var body: some View {
         Group {
@@ -56,7 +60,8 @@ private struct ButtonLabel: View {
             }
         }
         .multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
+        .lineLimit(singleLine ? 1 : nil)
+        .fixedSize(horizontal: singleLine, vertical: true)
         .frame(maxWidth: fullWidth ? .infinity : nil)
     }
 }

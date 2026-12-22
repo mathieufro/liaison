@@ -295,6 +295,19 @@ final class CalendarModelTests: XCTestCase {
         XCTAssertEqual(items.map(\.eventId), ["ev-review", "ev-declined"])
     }
 
+    func testTodayListsAnInvitationSeenThroughTwoCalendarsOnce() {
+        // Each calendar's copy of a one-off invitation is its own row under one Google id.
+        let stub = client()
+        for (id, cal) in [("ev-conf-mine", "cal-work"), ("ev-conf-team", "cal-team")] {
+            stub.externalChange(CalendarEvent(
+                eventId: id, googleEventId: "gdealerconf", calendarId: cal, title: "Dealer conference",
+                start: CalendarPoint(date: "2026-10-20"), end: CalendarPoint(date: "2026-10-22"), allDay: true))
+        }
+        let all = stub.expand(from: Self.now.addingTimeInterval(-86_400), to: Self.now.addingTimeInterval(86_400))
+        let items = HomeTodayModel.today(all, now: Self.now, calendar: Self.paris)
+        XCTAssertEqual(items.filter { $0.title == "Dealer conference" }.count, 1)
+    }
+
     func testEventLinksRoundTripThroughTheCore() {
         let at = CalendarPoint(dateTime: "2026-10-20T07:30:00.000Z")
         let id = CalendarLinks.id(eventId: "ev-standup", occurrence: at)
@@ -313,5 +326,19 @@ final class CalendarModelTests: XCTestCase {
         guard case .open(_, let tab, let path, _) = cold else { return XCTFail("\(cold)") }
         XCTAssertEqual(tab, .work)
         XCTAssertEqual(path, [.calendar, .calendarEvent(id: "ev-standup~20261020T073000Z")])
+    }
+
+    /// A phone's calendar title fits its bar: the month alone this year, a short month and the
+    /// year otherwise; iPad keeps the full month and year.
+    func testThePhoneTitleIsCompactSoALongFrenchMonthIsNotCut() {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Europe/Paris")!
+        let fr = Locale(identifier: "fr_FR")
+        let now = cal.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 12))!
+        let december = cal.date(from: DateComponents(year: 2026, month: 12, day: 1))!
+        let september = cal.date(from: DateComponents(year: 2027, month: 9, day: 1))!
+        XCTAssertEqual(CalendarHomeScreen.monthTitle(december, calendar: cal, compact: true, now: now, locale: fr), "décembre")
+        XCTAssertEqual(CalendarHomeScreen.monthTitle(september, calendar: cal, compact: true, now: now, locale: fr), "sept. 2027")
+        XCTAssertEqual(CalendarHomeScreen.monthTitle(december, calendar: cal, compact: false, now: now, locale: fr), "décembre 2026")
     }
 }

@@ -102,8 +102,15 @@ export const AgreementSend: Component<{ entityId?: string }> = (props) => {
           <>
             <header class="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle px-5 py-3">
               <div class="flex min-w-0 items-center gap-2">
-                <span class="font-mono text-[12px] text-text-tertiary">{d().agreement.number}</span>
-                <StatusBadge status={d().agreement.status} kind={d().agreement.kind} />
+                <span
+                  data-testid="agreement-send-number"
+                  class="shrink-0 whitespace-nowrap font-mono text-[12px] text-text-tertiary"
+                >
+                  {d().agreement.number}
+                </span>
+                <span data-testid="agreement-send-status" class="shrink-0">
+                  <StatusBadge status={d().agreement.status} kind={d().agreement.kind} />
+                </span>
                 <span class="truncate text-[13px] font-semibold text-text">
                   {d().agreement.title}
                 </span>

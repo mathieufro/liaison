@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -27,6 +28,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.os.SystemClock
@@ -36,6 +38,7 @@ import sh.liaison.core.approvals.DecisionPhase
 import sh.liaison.core.approvals.DecisionToastItem
 import sh.liaison.core.approvals.DecisionVerb
 import sh.liaison.mobile.R
+import sh.liaison.mobile.designsystem.LiaisonHaptics
 
 /** Where the item's Undo window started: on the monotonic clock when the queue has one, else the wall clock. */
 internal fun windowStart(item: DecisionToastItem): Long = item.monotonicAt ?: item.queuedAt
@@ -117,8 +120,14 @@ fun DecisionToasts(
     val items by desk.queue.toastItems.collectAsStateWithLifecycle()
     DecisionToastsView(
         items = items,
-        onUndo = { desk.queue.undo(it.kind, it.id) },
-        onUndoAll = { desk.queue.undoAll() },
+        onUndo = {
+            LiaisonHaptics.play(LiaisonHaptics.Kind.UNDO)
+            desk.queue.undo(it.kind, it.id)
+        },
+        onUndoAll = {
+            LiaisonHaptics.play(LiaisonHaptics.Kind.UNDO)
+            desk.queue.undoAll()
+        },
         modifier = modifier,
         clock = clock,
         monotonic = monotonic,
@@ -197,19 +206,22 @@ private fun ToastRow(item: DecisionToastItem, now: Long, onUndo: (DecisionToastI
                 // The per-second countdown stays visual: TalkBack never re-reads it.
                 Text(toastLine(item, now), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.semantics { hideFromAccessibility() })
                 // One polite announcement per phase (what is being decided, and its title).
+                val steps = item.label?.steps?.takeIf { it.size > 1 }
+                val stepsLine = steps?.let { stringResource(R.string.kernel_decisionToast_sequenceSteps, it.size.toString()) }
+                val stepLines = steps.orEmpty().mapIndexed { i, s -> stringResource(R.string.native_agent_numberedStep, (i + 1).toString(), s) }
+                val spoken = if (stepsLine == null) announce else (listOf(announce, stepsLine) + stepLines).joinToString(", ")
+                // One line, like an undo bar: the full title and steps go to TalkBack.
                 Text(
-                    title,
+                    stepsLine?.let { "$title · $it" } ?: title,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = if (LocalDensity.current.fontScale >= 1.5f) 2 else 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.testTag(AgentTags.toastAnnounce(item.key)).semantics {
-                        contentDescription = announce
+                        contentDescription = spoken
                         liveRegion = LiveRegionMode.Polite
                     },
                 )
-                item.label?.steps?.takeIf { it.size > 1 }?.let { steps ->
-                    Text(stringResource(R.string.kernel_decisionToast_sequenceSteps, steps.size.toString()), style = MaterialTheme.typography.bodySmall)
-                    steps.forEachIndexed { i, s -> Text(stringResource(R.string.native_agent_numberedStep, (i + 1).toString(), s), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                }
             }
             if (item.phase == DecisionPhase.QUEUED) {
                 TextButton(onClick = { onUndo(item) }, modifier = Modifier.heightIn(min = 48.dp).testTag(AgentTags.toastUndo(item.key))) {

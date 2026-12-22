@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -61,6 +60,7 @@ import sh.liaison.mobile.designsystem.PrimaryButton
 import sh.liaison.mobile.designsystem.SecondaryButton
 import sh.liaison.mobile.ui.AppTags
 import sh.liaison.mobile.ui.P3Icons
+import sh.liaison.mobile.designsystem.LiaisonCard
 
 object BugReportTags {
     const val SCREEN = "bugReport.screen"
@@ -260,7 +260,7 @@ fun BugReportScreen(
                 Text(stringResource(R.string.kernel_bugReport_draftsTitle), style = MaterialTheme.typography.titleSmall)
                 for (d in state.drafts) {
                     // Everything the draft's digest covers is on the card before its Send.
-                    Card(Modifier.fillMaxWidth().testTag(BugReportTags.draft(d.draftId))) {
+                    LiaisonCard(Modifier.fillMaxWidth().testTag(BugReportTags.draft(d.draftId))) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(stringResource(R.string.kernel_bugReport_draftTitle), style = MaterialTheme.typography.labelLarge)
                             Text(stringResource(R.string.kernel_bugReport_draftHelp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -319,7 +319,7 @@ private fun CheckRow(label: String, checked: Boolean, tag: String, enabled: Bool
 /** Every device detail and log line the report carries, as sent. */
 @Composable
 private fun Attached(device: DeviceDetails, logs: List<String>) {
-    Card(Modifier.fillMaxWidth().testTag(BugReportTags.ATTACHED), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+    LiaisonCard(Modifier.fillMaxWidth().testTag(BugReportTags.ATTACHED), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stringResource(R.string.native_bugReport_deviceTitle), style = MaterialTheme.typography.labelLarge)
             Text(stringResource(R.string.native_settings_appVersion) + ": " + device.appVersion, style = MaterialTheme.typography.bodySmall)
@@ -336,7 +336,7 @@ private fun Attached(device: DeviceDetails, logs: List<String>) {
 
 @Composable
 private fun Preview(state: BugReportState) {
-    Card(Modifier.fillMaxWidth().testTag(BugReportTags.PREVIEW), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+    LiaisonCard(Modifier.fillMaxWidth().testTag(BugReportTags.PREVIEW), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stringResource(R.string.kernel_bugReport_forwardPreviewTitle), style = MaterialTheme.typography.labelLarge)
             val p = state.preview

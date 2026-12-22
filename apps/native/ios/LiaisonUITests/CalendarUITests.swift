@@ -23,7 +23,7 @@ final class CalendarUITests: XCTestCase {
     private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
 
     private func openCalendar(_ app: XCUIApplication) {
-        let work = app.tabBars.buttons["Work"].exists ? app.tabBars.buttons["Work"].firstMatch : app.buttons["Work"].firstMatch
+        let work = app.tabItem(.work)
         XCTAssertTrue(work.waitForExistence(timeout: 10))
         work.tap()
         XCTAssertTrue(element(app, "work-calendar").waitForExistence(timeout: 5))
@@ -31,13 +31,72 @@ final class CalendarUITests: XCTestCase {
         XCTAssertTrue(element(app, "calendar-home").waitForExistence(timeout: 5))
     }
 
-    /// Previous / settings / next sit in the bottom bar: the floating tab bar must not cover them.
-    func testTheBottomBarIsNotUnderTheTabBar() {
+    /// Previous / settings / next stay reachable without a floating bottom bar (d35 #11): on iPad
+    /// previous and next are top-bar buttons; settings (and on iPhone previous / next month) are
+    /// in the top bar's menu.
+    func testPreviousSettingsAndNextAreReachableFromTheTopBar() {
         let app = launch()
         openCalendar(app)
-        for id in ["calendar-previous", "calendar-settings", "calendar-next"] {
+        if isPad {
+            for id in ["calendar-previous", "calendar-next"] {
+                XCTAssertTrue(element(app, id).waitForExistence(timeout: 5), id)
+                XCTAssertTrue(element(app, id).isHittable, "\(id) is reachable")
+            }
+        }
+        let menu = element(app, "calendar-actions")
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        XCTAssertTrue(menu.isHittable, "the calendar's menu is reachable")
+        menu.tap()
+        for id in isPad ? ["calendar-settings"] : ["calendar-previous", "calendar-settings", "calendar-next"] {
             XCTAssertTrue(element(app, id).waitForExistence(timeout: 5), id)
             XCTAssertTrue(element(app, id).isHittable, "\(id) is reachable")
+        }
+    }
+
+    /// Swiping the week strip moves it a week (Apple Calendar), the way a phone reaches the
+    /// weeks around without a previous / next bar.
+    func testSwipingTheStripMovesAWeek() throws {
+        try XCTSkipIf(isPad, "the strip is the phone's calendar")
+        let app = launch()
+        openCalendar(app)
+        let strip = element(app, "calendar-strip")
+        XCTAssertTrue(strip.waitForExistence(timeout: 5))
+        let days = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-strip-'"))
+        XCTAssertTrue(days.firstMatch.waitForExistence(timeout: 5))
+        let first = element(app, days.element(boundBy: 0).identifier)
+        // Drag along the row of days, where a finger swipes: the strip's own frame runs up
+        // under the navigation bar (its bar material), so its centre is not on the days.
+        let mid = days.element(boundBy: 3)
+        let right = mid.coordinate(withNormalizedOffset: CGVector(dx: 2.5, dy: 0.5))
+        let left = mid.coordinate(withNormalizedOffset: CGVector(dx: -1.5, dy: 0.5))
+        right.press(forDuration: 0.05, thenDragTo: left)
+        XCTAssertTrue(first.waitForNonExistence(timeout: 5), "a swipe to the left shows the next week")
+        left.press(forDuration: 0.05, thenDragTo: right)
+        XCTAssertTrue(first.waitForExistence(timeout: 5), "a swipe to the right comes back")
+    }
+
+    /// The agenda lands on a day with its header right under the week strip: no row of the
+    /// day before shows cut off at the top (iPhone agenda).
+    func testTheAgendaLandsOnTheDayHeaderWithNoCutRowUnderTheStrip() throws {
+        try XCTSkipIf(isPad, "the agenda is the phone's calendar")
+        let app = launch()
+        openCalendar(app)
+        let strip = element(app, "calendar-strip")
+        XCTAssertTrue(strip.waitForExistence(timeout: 5))
+        let days = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-strip-'"))
+        days.element(boundBy: days.count - 1).tap()
+        days.element(boundBy: 0).tap()
+        let edge = strip.frame.maxY
+        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-occurrence-'"))
+        let cut = rows.allElementsBoundByIndex.filter { $0.exists && $0.frame.minY < edge - 1 && $0.frame.maxY > edge + 1 }
+        // A closure, not a key path: `identifier` is main-actor isolated (Swift 6).
+        let cutIds = cut.map { $0.identifier }
+        XCTAssertTrue(cut.isEmpty, "rows cut by the strip's edge: \(cutIds)")
+        // With `LIAISON_SCREENSHOT_DIR` (xcodebuild: `TEST_RUNNER_LIAISON_SCREENSHOT_DIR`): the agenda as landed.
+        if let dir = ProcessInfo.processInfo.environment["LIAISON_SCREENSHOT_DIR"], !dir.isEmpty {
+            let url = URL(fileURLWithPath: dir)
+            try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+            try? XCUIScreen.main.screenshot().pngRepresentation.write(to: url.appendingPathComponent("iphone-calendar-agenda.png"))
         }
     }
 
@@ -72,6 +131,26 @@ final class CalendarUITests: XCTestCase {
         title.typeText("Supplier call")
         element(app, "editor-save").tap()
         XCTAssertTrue(element(app, "calendar-home").waitForExistence(timeout: 5))
+    }
+
+    /// A 12-hour time stays on one line in the agenda: "10:00 AM" once wrapped to "10:00 A / M"
+    /// in a fixed column, so its row stood taller than a "5:00 PM" one with an equally short title.
+    func testTwelveHourTimesKeepOneLineInTheAgenda() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "the phone's agenda list")
+        let app = launch()
+        openCalendar(app)
+        func row(_ event: String) -> XCUIElement {
+            app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "calendar-occurrence-\(event)-")).firstMatch
+        }
+        let late = row("ev-untitled")   // 10:00 AM - 10:30 AM, "Untitled event"
+        let short = row("ev-declined")  // 5:00 PM - 6:00 PM, "Quarterly numbers"
+        XCTAssertTrue(short.waitForExistence(timeout: 5))
+        for _ in 0..<8 where !(late.exists && late.isHittable) { app.swipeUp() }
+        XCTAssertTrue(late.exists, "the 10:00 AM event is in the agenda")
+        for _ in 0..<8 where !(short.exists && short.isHittable) { app.swipeDown() }
+        let shortHeight = short.frame.height
+        for _ in 0..<8 where !(late.exists && late.isHittable) { app.swipeUp() }
+        XCTAssertEqual(late.frame.height, shortHeight, accuracy: 1, "10:00 AM sits on one line, as 5:00 PM does")
     }
 
     func testALinkOpensTheEventWithTheCalendarUnderneathColdAndWarm() {

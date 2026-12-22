@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.assertCountEquals
@@ -200,6 +201,15 @@ class ThreadsUiTest {
     }
 
     @Test
+    fun aReactionStoredAsAShortcodeShowsItsEmojiNeverItsNameOrABox() {
+        conversation(ThreadSamples.CONVERSATION, Calls())
+        val chip = hasTestTag(ThreadTags.reaction("m3", "rocket"))
+        compose.onNodeWithTag(ThreadTags.MESSAGES).performScrollToNode(chip)
+        compose.onNode(chip and hasAnyDescendant(hasText("🚀")), useUnmergedTree = true).assertExists()
+        compose.onAllNodes(hasText("rocket", substring = true), useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test
     fun theQuickReactionStripReacts() {
         val calls = Calls()
         conversation(ThreadSamples.CONVERSATION, calls)
@@ -276,6 +286,38 @@ class ThreadsUiTest {
         compose.onNodeWithTag(ThreadTags.NEW_SUBMIT).assertTextContains("Open conversation").performClick()
         assertEquals("d1", existing)
         assertFalse(started)
+    }
+
+    // ---- a chat with an agent ---------------------------------------------------------------------
+
+    @Test
+    fun aChatWithAnAgentPutsThePersonsTurnsAtTheEndAndNamesTheAgentOnce() {
+        content {
+            ConversationScreen(ThreadSamples.AGENT_CHAT, ME, false, TextFieldValue(""), {}, ConversationActions(onBack = {}, onSend = { true }), zone = ZoneOffset.UTC)
+        }
+        val list = compose.onNodeWithTag(ThreadTags.MESSAGES).getUnclippedBoundsInRoot()
+        val mine = compose.onNodeWithTag(ThreadTags.bubble("g3"), useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+        // End-aligned (16 dp from the edge), and a short turn hugs its text: never the full width.
+        assertEquals(list.right.value - 16f, mine.right.value, 1f)
+        assertTrue("a short turn does not span the row", mine.left > list.left + (list.right - list.left) * 0.2f)
+        // The agent's answer is no bubble, and its row draws no avatar.
+        compose.onAllNodes(hasTestTag(ThreadTags.bubble("g4")), useUnmergedTree = true).assertCountEquals(0)
+        compose.onAllNodes(hasTestTag("${ThreadTags.message("g4")}.avatar"), useUnmergedTree = true).assertCountEquals(0)
+        // TalkBack still hears who wrote each turn.
+        compose.onNodeWithTag(ThreadTags.message("g4")).assertTextContains("Ada Lovelace's agent", substring = true)
+        compose.onNodeWithTag(ThreadTags.message("g3")).assertTextContains("Ada Lovelace", substring = true)
+        // The agent is named once, at the top of the conversation.
+        compose.onNodeWithTag(ThreadTags.MESSAGES).performScrollToNode(hasTestTag(ThreadTags.AGENT_HEADER))
+        compose.onNodeWithTag(ThreadTags.AGENT_HEADER).assertIsDisplayed()
+    }
+
+    @Test
+    fun aTeamThreadKeepsItsLog() {
+        content {
+            ConversationScreen(ThreadSamples.CONVERSATION, ME, false, TextFieldValue(""), {}, ConversationActions(onBack = {}, onSend = { true }), zone = ZoneOffset.UTC)
+        }
+        compose.onAllNodes(hasTestTag(ThreadTags.bubble("m7")), useUnmergedTree = true).assertCountEquals(0)
+        compose.onAllNodes(hasTestTag(ThreadTags.AGENT_HEADER)).assertCountEquals(0)
     }
 
     // ---- scrolling ------------------------------------------------------------------------------

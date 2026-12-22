@@ -4,8 +4,8 @@
 // small embedded XML, a CMYK JPEG header and a renderer call producing a PDF/A-3B sample.
 
 import type { DrawCommand } from "@liaison/shared"
+import { replayDrawCommands } from "~/modules/pdf/replay"
 import type { XmpExtension } from "../../src/modules/pdf/pdfa/xmp"
-import { replayDrawCommands } from "../../src/modules/pdf/replay"
 
 const LOGO_ID = "5b9f6e1e-9d1c-4a3a-8f0e-9c1a2b3c4d5e"
 

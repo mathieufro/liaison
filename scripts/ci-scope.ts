@@ -23,6 +23,7 @@
 //              --tool tsgo (default) or tsc. Both are incremental: tsc keeps its
 //              build info at the path in the project's tsconfig, tsgo beside it in
 //              <name>.tsgo.tsbuildinfo (the formats differ, they must not share a file).
+//              LIAISON_TSGO_CHECKERS=<n> sets tsgo's checker count (fewer: less memory, slower).
 //   typecheck-apps  the same for the bundled apps, which are not workspaces: each
 //              installs its own dependencies, then runs its own `typecheck` script,
 //              the check a default `build-bundled-app.sh` stops on.
@@ -290,7 +291,13 @@ export function computeScope(argv: string[]): Scope {
 
 // ── TypeScript projects ───────────────────────────────────────────────────
 
-export type Project = { dir: string; tsconfig: string }
+/**
+ * A TypeScript project. `chunked`: its `typecheck` script is scripts/typecheck-api.ts, which checks
+ * it as several small programs (one tsgo over the whole API held 5.7 GB); run that, not tsgo -p.
+ */
+export type Project = { dir: string; tsconfig: string; chunked?: boolean }
+
+const CHUNKED_RUNNER = "scripts/typecheck-api.ts"
 
 /** Every workspace package with a `typecheck` script, plus scripts/. */
 export function projects(root: string = ROOT): Project[] {
@@ -325,13 +332,34 @@ function typecheckedDirs(root: string, dirs: string[]): Project[] {
       string,
       string
     >
-    if (scripts.typecheck) out.push({ dir, tsconfig: `${dir}/tsconfig.json` })
+    if (scripts.typecheck)
+      out.push({
+        dir,
+        tsconfig: `${dir}/tsconfig.json`,
+        ...(scripts.typecheck.includes(CHUNKED_RUNNER) ? { chunked: true } : {}),
+      })
   }
   return out
 }
 
 function bin(name: string): string {
   return join(ROOT, "node_modules/.bin", name)
+}
+
+/**
+ * tsgo's type-checker count from LIAISON_TSGO_CHECKERS (unset: tsgo's default, 4). Each checker holds
+ * its own copy of the types it creates, so fewer checkers trade time for memory: on apps/api, 4 peak
+ * at 7.7 GB in 21 s, 2 at 6.4 GB in 28 s, 1 at 5.7 GB in 46 s (an 8-vCPU Linux box).
+ */
+export function checkerArgs(
+  tool: "tsc" | "tsgo",
+  env: Record<string, string | undefined> = process.env,
+): string[] {
+  const n = env.LIAISON_TSGO_CHECKERS
+  if (tool !== "tsgo" || !n) return []
+  if (!/^[1-9]\d?$/.test(n))
+    throw new Error(`LIAISON_TSGO_CHECKERS must be a count from 1 to 99, not ${n}`)
+  return ["--checkers", n]
 }
 
 /** The project's buildinfo for `tool`: tsc's from its tsconfig, tsgo's beside it. */
@@ -342,6 +370,16 @@ function buildInfoArgs(p: Project, tool: "tsc" | "tsgo"): string[] {
   if (!m)
     throw new Error(`${p.tsconfig} sets no tsBuildInfoFile: typecheck is incremental everywhere`)
   return ["--incremental", "--tsBuildInfoFile", resolve(ROOT, p.dir, `${m[1]}.tsgo.tsbuildinfo`)]
+}
+
+/**
+ * The files whose change can affect a chunked project, without listing its program (which would
+ * resolve all of it): its own tree, the workspace packages and the shared script helpers it imports.
+ */
+export function chunkedAffects(p: Project, file: string): boolean {
+  return [`${p.dir}/`, "packages/", "scripts/lib/", CHUNKED_RUNNER].some((pre) =>
+    file.startsWith(pre),
+  )
 }
 
 export function programFiles(p: Project): Set<string> {
@@ -364,6 +402,7 @@ export function selectProjects(scope: Scope, all: Project[] = projects()): Proje
   if (!scope.typescript) return []
   const touched = scope.changed.filter((c) => c.status !== "D").map((c) => c.path)
   return all.filter((p) => {
+    if (p.chunked) return touched.some((f) => chunkedAffects(p, f))
     const files = programFiles(p)
     return touched.some((f) => files.has(f))
   })
@@ -438,7 +477,18 @@ async function main(argv: string[]): Promise<number> {
     )
     let failed = 0
     for (const p of selected) {
-      const cmd = [bin(tool), "--noEmit", "-p", join(ROOT, p.tsconfig), ...buildInfoArgs(p, tool)]
+      if (p.chunked) {
+        if (run(["bun", join(ROOT, CHUNKED_RUNNER), "--tool", tool]) !== 0) failed++
+        continue
+      }
+      const cmd = [
+        bin(tool),
+        "--noEmit",
+        "-p",
+        join(ROOT, p.tsconfig),
+        ...buildInfoArgs(p, tool),
+        ...checkerArgs(tool),
+      ]
       if (run(cmd, join(ROOT, p.dir)) !== 0) failed++
     }
     return failed === 0 ? 0 : 1

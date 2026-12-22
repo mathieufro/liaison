@@ -1,0 +1,25 @@
+# Neutral surfaces. A Boxtal-only org keeps today's quote, prep and stage shapes (pure).
+src/offers/boxtal-only.pin.test.ts
+# Combined offers: one cheapest-first list, seller labels, Boxtal's DHL hidden, failures disclosed (pure).
+src/offers/combine.test.ts
+src/offers/quote-combined.test.ts
+# The offer key (seller, code) from the prep cell to the label buy; refusals instead of a default seller (pure).
+src/offers/offer-key.test.ts
+src/prep-selection.test.ts
+src/offers/offer-key-fixes.test.ts
+# The terms of a buy: the approval card (seller, duties, insurance) and the row (pure).
+src/offers/terms.test.ts
+# The offer picker: sellers that cannot buy now, so Ship says why (pure).
+src/offers/prep-unready.test.ts
+# The DHL connection: the check before storage and the settings card status (pure).
+src/dhl-connection-tools.test.ts
+# The Boxtal-resold DHL switch: whether the person may change it (pure).
+src/carrier-policy.test.ts
+# A DHL row's detail view, its search seller key and its ready-row AWB (Boxtal rows unchanged).
+src/reads-dhl-view.test.ts
+# Import by DHL waybill number: tracking and the waybill copy, never the label (pure).
+src/import-dhl.test.ts
+# Claims by seller: a DHL claim is recorded and filed by the operator, Boxtal unchanged (pure).
+src/claims-backend.test.ts
+# The agent surface names sellers, not Boxtal, except Boxtal's own behaviour (pure).
+src/agent-surface-neutral.test.ts

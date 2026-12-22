@@ -203,3 +203,19 @@ function needsPlan(
   const offApps = governed.filter((app) => !ordered.includes(app))
   return { tailored: true, apps: ordered, offApps, parts }
 }
+
+/** A carrier the demo seed gives a fixture connection (its in-process answerer serves the calls). */
+export type DemoCarrierConnection = "boxtal" | "dhl_express"
+
+/**
+ * The carrier connections the demo seed installs. Boxtal's whenever the org has the shipping
+ * app on, so quotes work; DHL Express beside it on the demo instance only (`demoMode`), so a
+ * `seed --tier demo` anywhere else leaves the org with one seller it connected itself.
+ */
+export function demoCarrierConnections(
+  apps: ReadonlyArray<{ name: string; enabled: boolean }>,
+  demoMode: boolean,
+): DemoCarrierConnection[] {
+  if (!apps.some((a) => a.name === "boxtal" && a.enabled)) return []
+  return demoMode ? ["boxtal", "dhl_express"] : ["boxtal"]
+}

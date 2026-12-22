@@ -33,6 +33,7 @@ import { startDynamicType } from "~/lib/dynamic-type"
 import { accessToken, clearAuth } from "~/modules/auth/auth-store"
 import { authManager, installResumeRefresh } from "~/modules/auth/createAuthManager"
 import { startExternalLinkRouting } from "~/modules/desktop/external-links"
+import { startNetworkStallReport } from "~/modules/desktop/network-stall-report"
 import { startNotificationRouteCapture } from "~/modules/notifications/open-route"
 import { startThemeSync } from "~/modules/shell/theme-store"
 import { addToast } from "~/modules/shell/toast-store"
@@ -104,6 +105,11 @@ startThemeSync()
 // refreshes an expired token before the stores resync, and their requests wait
 // for it. Installed before any store adds a listener of its own.
 installResumeRefresh()
+// Requests that keep timing out while the device is online are reported to
+// the desktop shell, which repairs its webview's stale connections
+// (modules/desktop/network-stall-report.ts). Installed before the boot
+// restore, whose own timeout counts. No-op in a browser.
+startNetworkStallReport()
 // The native keyboard's height, from the shell: the web view is never told
 // about the keyboard itself, so this is what lifts the page above it, the
 // sign-in screen included (primitives/keyboardInset.ts). No-op in a browser.

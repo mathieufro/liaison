@@ -79,6 +79,8 @@ export interface DocumentDetailProps {
 
 export interface DocumentSummary {
   id: string
+  /** When the document last changed (documents_get): the version a run draft's save names. */
+  updated_at?: string | null
   type: "invoice" | "quote" | "proforma" | "purchase_order" | "credit_note"
   status: string
   payment_status?: string
@@ -113,6 +115,8 @@ export interface DocumentSummary {
   billing_project_id?: string | null
   /** The recurring schedule the document came from, when it came from one (documents_get). */
   recurring_schedule_id?: string | null
+  /** A draft's month-end run (documents_get): it issues from that run's card only. */
+  recurring_run_id?: string | null
   /** The draft's latest issue day (the end of its service month). */
   latest_issue_on?: string | null
   /** The HUMAN store order reference ("#1149") this document bills, resolved by

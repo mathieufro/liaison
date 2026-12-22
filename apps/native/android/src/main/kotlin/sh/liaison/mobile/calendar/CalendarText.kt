@@ -47,6 +47,9 @@ fun dayLabel(date: CivilDate, locale: Locale): String = date.local().format(patt
 /** "Sun 29" (the day strip). */
 fun shortDayLabel(date: CivilDate, locale: Locale): String = date.local().format(pattern(locale, "EEEd"))
 
+/** "S" (the week strip's weekday letter). */
+fun weekdayNarrow(date: CivilDate, locale: Locale): String = date.local().format(pattern(locale, "EEEEE"))
+
 /** "Sun" */
 fun weekdayShort(date: CivilDate, locale: Locale): String = date.local().format(pattern(locale, "EEE"))
 
@@ -66,6 +69,14 @@ fun weekdayName(code: String, locale: Locale): String {
 @Composable
 fun occurrenceTime(o: Occurrence, zone: String): String =
     if (o.allDay) stringResource(R.string.calendar_allDay) else timeLabel(TimeZones.wallClock(o.startMs, zone), calendarLocale())
+
+/** The agenda's time column: "All day" alone, or the start and the end. */
+@Composable
+fun occurrenceTimes(o: Occurrence, zone: String): Pair<String, String?> {
+    if (o.allDay) return stringResource(R.string.calendar_allDay) to null
+    val locale = calendarLocale()
+    return timeLabel(TimeZones.wallClock(o.startMs, zone), locale) to timeLabel(TimeZones.wallClock(o.endMs, zone), locale)
+}
 
 /** The event's whole time range: "Sunday, March 29 · 10:00 – 11:00", or the dates for all-day. */
 fun rangeLabel(startMs: Long, endMs: Long, allDay: Boolean, startDate: CivilDate?, lastDate: CivilDate?, zone: String, locale: Locale, allDayText: String): String {
@@ -132,6 +143,7 @@ object CalendarIcons {
     val ChevronLeft = icon("ChevronLeft", "M15.41,7.41L14,6l-6,6 6,6 1.41,-1.41L10.83,12z")
     val ChevronRight = icon("ChevronRight", "M10,6L8.59,7.41 13.17,12l-4.58,4.59L10,18l6,-6z")
     val Edit = icon("Edit", "M3,17.25V21h3.75L17.81,9.94l-3.75,-3.75L3,17.25zM20.71,7.04c0.39,-0.39 0.39,-1.02 0,-1.41l-2.34,-2.34c-0.39,-0.39 -1.02,-0.39 -1.41,0l-1.83,1.83 3.75,3.75 1.83,-1.83z")
+    val MoreVert = icon("MoreVert", "M12,8c1.1,0 2,-0.9 2,-2s-0.9,-2 -2,-2 -2,0.9 -2,2 0.9,2 2,2zM12,10c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2zM12,16c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2z")
     val Tune = icon("Tune", "M3,17v2h6v-2H3zM3,5v2h10V5H3zM13,21v-2h8v-2h-8v-2h-2v6h2zM7,9v2H3v2h4v2h2V9H7zM21,13v-2H11v2h10zM15,9h2V7h4V5h-4V3h-2v6z")
 
     private fun icon(name: String, pathData: String): ImageVector =
@@ -152,6 +164,8 @@ object CalendarTags {
     const val PREV = "calendar.prev"
     const val NEXT = "calendar.next"
     const val SETTINGS = "calendar.settings"
+    const val ACTIONS = "calendar.actions"
+    const val STRIP = "calendar.strip"
     const val CONNECT = "calendar.connect"
     const val NO_ACCOUNT = "calendar.noAccount"
     const val IMPORTING = "calendar.importing"

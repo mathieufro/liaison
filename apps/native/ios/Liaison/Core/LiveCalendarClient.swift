@@ -197,7 +197,8 @@ final class LiveCalendarClient: CalendarClient {
         return CalendarOccurrence(
             eventId: o.eventId, calendarId: o.calendarId, title: o.title, start: start, end: end, allDay: o.allDay,
             startDay: first, endDay: endDay, colorId: o.colorId, declined: o.declined, recurrenceComplex: o.recurrenceComplex,
-            recurring: o.seriesOccurrence, occurrenceStart: Self.point(o.start), editable: editable)
+            recurring: o.seriesOccurrence, occurrenceStart: Self.point(o.start), editable: editable,
+            googleEventId: o.googleEventId)
     }
 
     func cachedEvent(id: String) -> CalendarEvent? {

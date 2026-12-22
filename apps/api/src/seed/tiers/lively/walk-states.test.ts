@@ -13,6 +13,7 @@ import {
   WALK_UPDATE_GATE_ENV,
   walkStatesRefusal,
 } from "~/seed/tiers/lively/walk-states"
+import { walkSharedMeetingItems } from "~/seed/tiers/lively/walk-surfaces"
 
 type MutableEnv = { NODE_ENV: string; LIAISON_PRIVATE_DEMO_BOX: boolean; BASE_URL: string }
 const mutable = env as MutableEnv
@@ -65,5 +66,27 @@ describe("walk states", () => {
 
   it("name the update gate's switch as versions no app reaches", () => {
     for (const v of Object.values(WALK_UPDATE_GATE_ENV)) expect(v).toMatch(/^\d+\.\d+\.\d+$/)
+  })
+})
+
+describe("walk states: meetings seen through two calendars", () => {
+  const guests = { admin: "elodie@example.test", teammate: "tobias@example.test" }
+
+  it("cover the walk's day and the next, all day, with stable Google ids", () => {
+    const items = walkSharedMeetingItems("2026-12-31", guests)
+    expect(items.map((i) => i.id)).toEqual(["walksharedcomex", "walkshareddealerconf"])
+    const [series, conference] = items
+    // The daily series starts the day before, so today and tomorrow are occurrences.
+    expect(series?.start).toEqual({ date: "2026-12-30" })
+    expect(series?.end).toEqual({ date: "2026-12-31" })
+    expect(series?.recurrence).toEqual(["RRULE:FREQ=DAILY;COUNT=10"])
+    // The one-off spans the year's turn (end exclusive).
+    expect(conference?.start).toEqual({ date: "2026-12-30" })
+    expect(conference?.end).toEqual({ date: "2027-01-03" })
+    expect(conference?.recurrence).toBeUndefined()
+    for (const item of items) {
+      expect(item.attendees?.map((a) => a.email)).toEqual([guests.admin, guests.teammate])
+      expect(item.status).toBe("confirmed")
+    }
   })
 })

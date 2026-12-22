@@ -7,7 +7,7 @@
 //    blocks it. It carries no payment page URL. Before the first push:
 //    `{mode: "managed", billingUnavailable: true, stale: true}`.
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { isManagedEdition } from "~/lib/edition"
 import { success } from "~/lib/response"
 import { readManagedBillingState } from "~/modules/cloud/billing"

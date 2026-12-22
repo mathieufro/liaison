@@ -29,8 +29,8 @@ import {
   PDFString,
   StandardFonts,
 } from "pdf-lib"
+import { MERGE_MAX_OUTPUT_PAGES, MERGE_MAX_TOTAL_INPUT_BYTES } from "~/modules/pdf/merge"
 import { processAlive } from "../../lib/orphan-exit"
-import { MERGE_MAX_OUTPUT_PAGES, MERGE_MAX_TOTAL_INPUT_BYTES } from "../pdf/merge"
 import { extractPdfText } from "../pdf/pdf-text"
 import {
   dryRunPdfForm,

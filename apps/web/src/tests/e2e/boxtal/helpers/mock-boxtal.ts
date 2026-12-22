@@ -26,7 +26,7 @@ export interface BoxtalMockRequest {
 export interface SetMockModeOptions {
   serverUrl: string
   token: string
-  cotationFixture?: "multi" | "empty" | "error" | "dev"
+  cotationFixture?: "multi" | "empty" | "error" | "dev" | "international-dhl"
   createMode?: "pending" | "phone_422" | "server_5xx"
   confirmOrderId?: string
   dispatchOrderId?: string

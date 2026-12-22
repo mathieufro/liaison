@@ -8,7 +8,7 @@
 // through `getClient(ctx)`, `reserveCreate(ctx, …)`, etc. with no casts.
 
 import type { CrossAppEnvelope, DbClient } from "@liaison/app-sdk"
-import type { BoxtalFetch } from "./lib/boxtal-v3-client"
+import type { HostFetch } from "./backends/types"
 
 export type { CrossAppEnvelope }
 
@@ -21,7 +21,7 @@ export interface BoxtalLogger {
 
 /**
  * The context every Boxtal tool handler receives. `db` is the generic CRUD
- * bridge (`DbClient`); `fetch` is the host fetch shaped like `BoxtalFetch`;
+ * bridge (`DbClient`); `fetch` is the host fetch (`HostFetch`);
  * `connections` is the dual-shape credentials accessor (resolved in
  * `get-client.ts`); `config.get` / `config.has` read the kernel-minted app config;
  * `executeTool` is the cross-app K4 envelope.
@@ -29,7 +29,7 @@ export interface BoxtalLogger {
 export interface BoxtalToolCtx {
   orgId: string
   db: DbClient
-  fetch: BoxtalFetch
+  fetch: HostFetch
   connections: unknown
   config: { get(key: string): Promise<unknown>; has(key: string): Promise<boolean> }
   executeTool: (target: string, args: string | Record<string, unknown>) => Promise<CrossAppEnvelope>
@@ -49,6 +49,18 @@ export interface BoxtalToolCtx {
    *  in the real sandbox runtime; tests exercising the label-import path stub
    *  it. Args/result are JSON strings (bridge convention). */
   files_importFromUrl?: (argsJson: string) => Promise<string>
+  /** Host bridge: import a file the app already holds as bytes (a label a carrier returned with
+   *  the order) under one of THIS app's fileParents. `{ targetApp, targetEntityType,
+   *  targetEntityId, filename, mimeType, bytesBase64 }` -> `{ id }`. Optional, JSON strings
+   *  (bridge convention, as `files_importFromUrl`). */
+  files_importAttachment?: (argsJson: string) => Promise<string>
+  /** Host bridge: copy a file the caller can read (another app's invoice PDF) onto one of THIS
+   *  app's parents. `{ sourceFileId, targetApp, targetEntityType, targetEntityId }` -> `{ id }`.
+   *  Optional, JSON strings (bridge convention). */
+  files_attachToParent?: (argsJson: string) => Promise<string>
+  /** Host bridge: the bytes of one of this app's files whose parent is in `allowedParents`.
+   *  `{ fileId, allowedParents }` -> `{ bytesBase64, mimeType, encVersion }`. Optional, JSON strings. */
+  files_getAttachmentBytes?: (argsJson: string) => Promise<string>
   /** Host bridge: list this app's files on one parent (`{ app, entityType, entityId }`). */
   files_listAttachments?: (parentJson: string) => Promise<string>
   /** Host bridge (capability `files.analyzeDocument`): read one of this app's own files with the

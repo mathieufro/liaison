@@ -3,8 +3,8 @@ import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The conversation's composer, pinned above the keyboard on system glass: attach
-/// (camera, photo library, files), a growing field, emoji and Send; above it the "@"
+/// The conversation's composer, pinned above the keyboard: the one composer box (attach with
+/// camera, photo library and files, a growing field, emoji, the microphone and Send inside it); above it the "@"
 /// picker, the files being uploaded (progress, retry, remove), and an edit bar when a
 /// message is being edited in place.
 struct ChatComposer: View {
@@ -25,7 +25,6 @@ struct ChatComposer: View {
     @State private var showCamera = false
     @State private var showEmoji = false
     @ScaledMetric(relativeTo: .body) private var control: CGFloat = 44
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(spacing: 8) {
@@ -40,43 +39,17 @@ struct ChatComposer: View {
                     .padding(.horizontal, 8)
                     .accessibilityIdentifier("composer.wandFailed")
             }
-            GlassEffectContainer(spacing: 8) {
-                if let assist, assist.dictation.state != .idle {
-                    RecorderLine(assist: assist, size: control)
-                } else if typeSize.isAccessibilitySize {
-                    VStack(spacing: 8) {
-                        field
-                        // At the largest sizes four buttons are wider than a phone: the
-                        // microphone and Send take a second row rather than widen the screen.
-                        ViewThatFits(in: .horizontal) {
-                            HStack {
-                                if editing == nil { attachMenu }
-                                emojiButton
-                                Spacer(minLength: 8)
-                                micButton
-                                sendButton
-                            }
-                            VStack(spacing: 8) {
-                                HStack {
-                                    if editing == nil { attachMenu }
-                                    emojiButton
-                                    Spacer(minLength: 0)
-                                }
-                                HStack {
-                                    Spacer(minLength: 0)
-                                    micButton
-                                    sendButton
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    HStack(alignment: .bottom, spacing: 8) {
-                        if editing == nil { attachMenu }
-                        field
-                        micButton
-                        sendButton
-                    }
+            if let assist, assist.dictation.state != .idle {
+                RecorderLine(assist: assist, size: control)
+            } else {
+                ComposerBox(id: "composer.box", stacked: !composer.text.isEmpty) {
+                    if editing == nil { attachMenu } else { Color.clear.frame(width: 8, height: 1) }
+                } field: {
+                    field
+                } trailing: {
+                    emojiButton
+                    micButton
+                    sendButton
                 }
             }
         }
@@ -108,27 +81,17 @@ struct ChatComposer: View {
     }
 
     private var field: some View {
-        HStack(alignment: .bottom, spacing: 4) {
-            textField
-                .font(.body)
-                .lineLimit(1...6)
-                .focused(focus)
-                .padding(.vertical, 11)
-                .accessibilityLabel(Text(placeholder))
-                .accessibilityIdentifier("composer.field")
-                .padding(.leading, 16)
-                .overlay { if !focus.wrappedValue { focusTarget } }
-            // At accessibility sizes it moves to the button row, so the field keeps its width.
-            if !typeSize.isAccessibilitySize { emojiButton }
-        }
-            .padding(.trailing, 4)
-            .frame(maxWidth: .infinity, minHeight: control, alignment: .leading)
-            .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: min(control / 2, 28), style: .continuous))
+        textField
+            .modifier(ComposerField())
+            .focused(focus)
+            .accessibilityLabel(Text(placeholder))
+            .accessibilityIdentifier("composer.field")
+            .overlay { if !focus.wrappedValue { focusTarget } }
     }
 
-    /// The text view is only the pill's middle line (22 pt of a 44 pt pill), and it ignores a
+    /// The text view is only the box's middle line (22 pt of a 44 pt row), and it ignores a
     /// touch near its edges: until the field has the focus, a touch anywhere on the field's part
-    /// of the pill (its margins included) gives it, as does VoiceOver's activation, which touches
+    /// of the box (its margins included) gives it, as does VoiceOver's activation, which touches
     /// the field's centre. Once focused it steps aside, so the caret and selection are the text
     /// view's own.
     private var focusTarget: some View {
@@ -180,47 +143,28 @@ struct ChatComposer: View {
                     .accessibilityIdentifier("composer.wand")
             }
         } label: {
-            Image(systemName: "plus")
-                .font(.body.weight(.semibold))
-                .frame(width: control, height: control)
+            ComposerIconLabel(systemImage: "plus", weight: .semibold)
         }
-        .buttonStyle(.glass)
-        .buttonBorderShape(.circle)
+        .buttonStyle(.plain)
         .accessibilityLabel(Text("native.kit.attach"))
         .accessibilityIdentifier("composer.attach")
     }
 
     private var emojiButton: some View {
-        Button { showEmoji = true } label: {
-            Image(systemName: "face.smiling")
-                .font(.body.weight(.regular))
-                .foregroundStyle(.secondary)
-                .frame(width: control, height: control)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        // The whole control is the target, not the glyph (a 17 pt hit region otherwise).
-        .frame(width: control, height: control)
-        .contentShape(Rectangle())
-        .accessibilityLabel(Text("kernel.composeEmoji"))
-        .accessibilityIdentifier("composer.emoji")
+        Button { showEmoji = true } label: { ComposerIconLabel(systemImage: "face.smiling") }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("kernel.composeEmoji"))
+            .accessibilityIdentifier("composer.emoji")
     }
 
     private var sendButton: some View {
         let isEdit = editing != nil
-        let queued = composer.sendQueued
-        return Button(action: isEdit ? onSaveEdit : onSend) {
-            Image(systemName: isEdit ? "checkmark" : queued ? "clock" : "arrow.up")
-                .font(.body.weight(.bold))
-                .foregroundStyle(LiaisonColor.onAccent)
-                .frame(width: control, height: control)
-        }
-        .buttonStyle(.glassProminent)
-        .buttonBorderShape(.circle)
-        .tint(LiaisonColor.accent)
-        .disabled(isEdit ? composer.trimmed.isEmpty : !(composer.canSend || composer.isUploading))
-        .accessibilityLabel(Text(sendLabel(isEdit: isEdit)))
-        .accessibilityIdentifier(isEdit ? "composer.save" : "composer.send")
+        return ComposerSendButton(
+            systemImage: isEdit ? "checkmark" : composer.sendQueued ? "clock" : "arrow.up",
+            enabled: isEdit ? !composer.trimmed.isEmpty : (composer.canSend || composer.isUploading),
+            label: Text(sendLabel(isEdit: isEdit)),
+            id: isEdit ? "composer.save" : "composer.send",
+            action: isEdit ? onSaveEdit : onSend)
     }
 
     private func sendLabel(isEdit: Bool) -> LocalizedStringKey {
@@ -246,7 +190,7 @@ struct ChatComposer: View {
             ForEach(composer.mentionCandidates) { candidate in
                 Button { composer.pickMention(candidate) } label: {
                     HStack(spacing: 10) {
-                        Avatar(name: DisplayName.of(candidate.label), isAgent: candidate.kind == .agent, baseSize: 28)
+                        Avatar(name: DisplayName.of(candidate.label), isAgent: candidate.kind == .agent, seed: candidate.id, baseSize: 28)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(verbatim: DisplayName.of(candidate.label)).font(.subheadline.weight(.medium)).foregroundStyle(.primary)
                             if let secondary = candidate.secondaryLabel {

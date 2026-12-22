@@ -1,0 +1,32 @@
+{
+  "shipments": [
+    {
+      "shipmentTrackingNumber": "9356579890",
+      "status": "Success",
+      "productCode": "P",
+      "events": [
+        {
+          "date": "2026-12-02",
+          "time": "14:20:00",
+          "GMTOffset": "+01:00",
+          "typeCode": "OK",
+          "description": "Delivered"
+        },
+        {
+          "date": "2026-11-30",
+          "time": "17:05:00",
+          "GMTOffset": "+01:00",
+          "typeCode": "PU",
+          "description": "Shipment picked up"
+        },
+        {
+          "date": "2026-12-01",
+          "time": "06:10:00",
+          "GMTOffset": "+01:00",
+          "typeCode": "AF",
+          "description": "Arrived at DHL facility"
+        }
+      ]
+    }
+  ]
+}

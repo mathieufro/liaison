@@ -6,36 +6,33 @@
 // re-fetch a fresh signed URL on every read; only url-stripped descriptors are
 // persisted by the webhook/link store).
 
+import { ToolError } from "@liaison/app-sdk"
+import { isBoxtalNotReady } from "./backends/boxtal/errors"
+import { backendOf, backendOfOffer, backendsFor, shipmentRefOfDocuments } from "./backends/index"
+import { carrierOrderIdOf } from "./backends/rows"
+import type { CarrierBackend, NormalizedTracking, ShippingDocument } from "./backends/types"
+import { buildCarrierView, type CarrierView } from "./carrier-view"
 import type { BoxtalToolCtx } from "./ctx"
 import { sourceTrackingFromLabel } from "./label-tracking"
-import type { NormalizedTracking, ShippingDocument } from "./lib/boxtal-v3-client"
-import { BoxtalApiError } from "./lib/boxtal-v3-client"
-import { getClientOrError } from "./lib/get-client"
-import { applyTrackingChanged, isOperatorVisibleRef, shipmentRefFromLabelUrl } from "./link-store"
+import {
+  applyTrackingChanged,
+  applyTrackingToRow,
+  carrierDetailsOf,
+  isOperatorVisibleRef,
+} from "./link-store"
+import {
+  type CreateShipmentInput,
+  createTermsPreview,
+  ensureRequestedDocuments,
+  shipmentDraftCreate,
+  storedLabelOf,
+} from "./shipment"
+import { isShipmentRowId } from "./shipment-lookup"
+
+// Moved to the Boxtal backend; re-exported under its historical home.
+export { isBoxtalNotReady }
 
 type ReadsCtx = BoxtalToolCtx
-
-/**
- * Boxtal returns a functional 4xx (NoShippingDocumentException /
- * NoPackageTrackingFoundException) when the label or tracking is not yet
- * available for a freshly-created order. That is a normal "not ready yet"
- * state, NOT a tool failure — callers surface it as an empty/pending result so
- * an agent/operator polling right after create gets a 200, not a 500. (Live
- * Boxtal raised these where the mock always returned data — M0.3.)
- */
-export function isBoxtalNotReady(err: unknown, resource: string): boolean {
-  // BoxtalApiError carries status+body in-process, but across the sandbox-worker
-  // IPC boundary (worker-pool) the error is flattened to a plain Error that keeps
-  // only its message ("Boxtal v3 GET .../{resource} failed (422)"). Match either
-  // form: a 404/422 — from the status OR the message — on the {resource} endpoint
-  // is the "not generated yet" signal. A GET has no request body to validate, so
-  // a 4xx on a read endpoint is always "not ready," never a validation error.
-  const status = err instanceof BoxtalApiError ? err.status : undefined
-  const message = err instanceof Error ? err.message : String(err)
-  const body = err instanceof BoxtalApiError ? err.body : ""
-  const is404or422 = status === 404 || status === 422 || /\((?:404|422)\)/.test(message)
-  return is404or422 && `${message} ${body}`.includes(resource)
-}
 
 const EMPTY_TRACKING: NormalizedTracking = {
   tracking_number: null,
@@ -64,15 +61,25 @@ function assertNotRefToken(id: string): void {
   }
 }
 
-/** Resolve a shipment row by EITHER its Boxtal order id OR its local row id.
- *  ready_list / search surface the local `id`, and the read tools' docs say both
- *  are accepted, so match on both (Boxtal order id first, then the local id). */
+/** Resolve a shipment row by EITHER its Boxtal order id OR its local row id (or another
+ *  backend's carrier id: a DHL AWB). ready_list / search surface the local `id`, and the read
+ *  tools' docs say both are accepted, so match on both (Boxtal order id first, then the local
+ *  id). A reference that is not a row id asks the neutral carrier id before the `id` column (a
+ *  non-UUID never matches a row id, and the database refuses it there): every reference that
+ *  resolved before resolves with the same reads. */
 async function findRowByOrderId(ctx: ReadsCtx, id: string) {
   const byOrder = (await ctx.db.findMany("shipment", {
     where: { boxtal_order_id: id },
     limit: 1,
   })) as Array<Record<string, unknown>>
   if (byOrder[0]) return byOrder[0]
+  if (!isShipmentRowId(id)) {
+    const byCarrierId = (await ctx.db.findMany("shipment", {
+      where: { carrier_order_id: id },
+      limit: 1,
+    })) as Array<Record<string, unknown>>
+    if (byCarrierId[0]) return byCarrierId[0]
+  }
   const byRowId = (await ctx.db.findMany("shipment", { where: { id }, limit: 1 })) as Array<
     Record<string, unknown>
   >
@@ -90,8 +97,7 @@ async function resolveShipment(
   id: string,
 ): Promise<{ row: Record<string, unknown> | null; orderId: string }> {
   const row = await findRowByOrderId(ctx, id)
-  const oid = row?.boxtal_order_id
-  return { row, orderId: typeof oid === "string" && oid ? oid : id }
+  return { row, orderId: (row ? carrierOrderIdOf(row) : null) ?? id }
 }
 
 export interface TrackResult {
@@ -115,27 +121,37 @@ export interface TrackResult {
 /** Live tracking merged with the local link row (response-filtered). */
 export async function track(ctx: ReadsCtx, input: { id: string }): Promise<TrackResult> {
   assertNotRefToken(input.id)
-  const client = await getClientOrError(ctx)
-  if ("error" in client) {
+  const ready = await backendsFor(ctx)
+  if (!ready.ok) {
     return {
       ...EMPTY_TRACKING,
       events: [],
       recipient_summary: null,
       external_id: null,
-      error: client.error,
+      error: ready.error,
     }
   }
-  // Resolve the row + Boxtal order id ONCE up front, so a caller passing the local
-  // shipment row id (as ready_list/search surface) still reaches Boxtal with the
+  // Resolve the row + upstream order id ONCE up front, so a caller passing the local
+  // shipment row id (as ready_list/search surface) still reaches the carrier with the
   // real order id AND finds its link row for recipient/external fields.
   const { row, orderId } = await resolveShipment(ctx, input.id)
+  const backend = backendOf(row ?? {})
+  if (!backend.ok) {
+    return {
+      ...EMPTY_TRACKING,
+      events: [],
+      recipient_summary: null,
+      external_id: null,
+      error: backend.error,
+    }
+  }
   let tracking: NormalizedTracking
   try {
-    tracking = await client.v3.getTracking(orderId)
+    tracking = await trackOne(ctx, backend.value, orderId)
   } catch (err) {
-    // Tracking not available yet (NoPackageTrackingFoundException) for a just-
-    // created order → empty tracking, not a tool error.
-    if (isBoxtalNotReady(err, "tracking")) {
+    // Tracking not available yet (Boxtal: NoPackageTrackingFoundException) for a just-
+    // created order → empty tracking, not a tool error. Any other error is rethrown.
+    if (backend.value.classifyError(err, "track")?.kind === "not_ready") {
       return {
         ...EMPTY_TRACKING,
         events: [],
@@ -156,11 +172,14 @@ export async function track(ctx: ReadsCtx, input: { id: string }): Promise<Track
       // status, never the caller's data, so a write that fails (or a run that may not write)
       // never fails the read. The TRACKING_CHANGED webhook or the next read writes it.
       try {
-        await applyTrackingChanged(ctx, orderId, {
+        const evt = {
           tracking_status: tracking.tracking_status,
           tracking_number: tracking.tracking_number,
           at,
-        })
+        }
+        // Another backend's row is keyed by its own carrier id: write it by the row found above.
+        if (row && backend.value.id !== "boxtal") await applyTrackingToRow(ctx, row, evt)
+        else await applyTrackingChanged(ctx, orderId, evt)
       } catch (err) {
         ctx.logger?.warn?.("boxtal: track could not refresh the shipment snapshot", {
           orderId,
@@ -222,6 +241,11 @@ export interface ShipmentView {
   created_at: string | null
   /** Set when there is no tracking number yet: says why, and where the real one is. */
   tracking_note?: string
+  /** The backend of a row that is not Boxtal's (the cancel card reads it); absent for Boxtal. */
+  carrier_backend?: string
+  /** What a non-Boxtal row's detail shows (pieces, documents, customs, pickup, tracking); absent
+   *  for Boxtal. */
+  carrier?: CarrierView
   /** Present when Boxtal is not connected — see getClientOrError. */
   error?: { code: string; message: string }
 }
@@ -237,28 +261,54 @@ export const TRACKING_NOT_SCANNED_NOTE =
 /** On-demand refresh: live order + tracking, update the snapshot, merged view. */
 export async function getShipment(ctx: ReadsCtx, input: { id: string }): Promise<ShipmentView> {
   assertNotRefToken(input.id)
-  const client = await getClientOrError(ctx)
-  if ("error" in client) {
-    return {
-      id: input.id,
-      order_status: "",
-      tracking_status: null,
-      tracking_number: null,
-      recipient_summary: null,
-      offer_code: null,
-      created_at: null,
-      error: client.error,
-    }
-  }
-  // Resolve the row + Boxtal order id ONCE up front (accepts the local row id too).
+  const unavailable = (error: { code: string; message: string }): ShipmentView => ({
+    id: input.id,
+    order_status: "",
+    tracking_status: null,
+    tracking_number: null,
+    recipient_summary: null,
+    offer_code: null,
+    created_at: null,
+    error,
+  })
+  const ready = await backendsFor(ctx)
+  if (!ready.ok) return unavailable(ready.error)
+  // Resolve the row + upstream order id ONCE up front (accepts the local row id too).
   const { row, orderId } = await resolveShipment(ctx, input.id)
-  const order = await client.v3.getShippingOrder(orderId)
+  const resolved = backendOf(row ?? {})
+  if (!resolved.ok) return unavailable(resolved.error)
+  const backend = resolved.value
+  // A synchronous-label backend's order is settled by its create (CONFIRMED) and voided here only
+  // (DHL: no cancel API): the row holds its order status, and the carrier is read for tracking.
+  const order =
+    row && !backend.capabilities.asyncLabel && typeof row.order_status === "string"
+      ? { order_status: row.order_status }
+      : await backend.getShipment(ctx, { id: orderId })
   let tracking: NormalizedTracking
+  // A non-Boxtal row's detail still shows when its tracking read cannot run: the connection gone
+  // (tracking paused) or the day's carrier allowance used (paused until the next UTC day).
+  const carrierRead: { connectionMissing: boolean; pausedUntil: string | null } = {
+    connectionMissing: false,
+    pausedUntil: null,
+  }
   try {
-    tracking = await client.v3.getTracking(orderId)
+    tracking = await trackOne(ctx, backend, orderId)
   } catch (err) {
-    // Tracking not ready yet → still return the order view with empty tracking.
-    if (!isBoxtalNotReady(err, "tracking")) throw err
+    const c = backend.classifyError(err, "track")
+    if (
+      backend.id !== "boxtal" &&
+      row &&
+      (c?.code.endsWith("_not_connected") || c?.kind === "auth")
+    ) {
+      carrierRead.connectionMissing = true
+    } else if (backend.id !== "boxtal" && row && c?.kind === "quota") {
+      const next = new Date()
+      next.setUTCHours(24, 0, 0, 0)
+      carrierRead.pausedUntil = next.toISOString()
+    } else if (c?.kind !== "not_ready") {
+      // Tracking not ready yet → still return the order view with empty tracking.
+      throw err
+    }
     tracking = { ...EMPTY_TRACKING, events: [] }
   }
   // A tracking read with nothing in it (not scanned yet) never wipes what the row already knows:
@@ -270,6 +320,7 @@ export async function getShipment(ctx: ReadsCtx, input: { id: string }): Promise
   if (!trackingNumber && row) {
     trackingNumber = await sourceTrackingFromLabel(ctx, {
       id: row.id as string,
+      carrier_backend: (row.carrier_backend as string | null | undefined) ?? null,
       boxtal_order_id: orderId,
       tracking_number: null,
       offer_code: (row.offer_code as string | null | undefined) ?? null,
@@ -312,12 +363,27 @@ export async function getShipment(ctx: ReadsCtx, input: { id: string }): Promise
     offer_code: (row?.offer_code as string | null) ?? null,
     created_at: (row?.created_at as string | null) ?? null,
     ...(trackingNumber ? {} : { tracking_note: TRACKING_NOT_SCANNED_NOTE }),
+    ...(backend.id !== "boxtal" ? { carrier_backend: backend.id } : {}),
+    ...(backend.id !== "boxtal" && row
+      ? {
+          carrier: await buildCarrierView(ctx, row, {
+            tracking,
+            connectionMissing: carrierRead.connectionMissing,
+            pausedUntil: carrierRead.pausedUntil,
+            trackingStatus,
+          }),
+        }
+      : {}),
   }
 }
 
 export interface DocumentsResult {
   documents: ShippingDocument[]
   generating: boolean
+  /** A synchronous-label row's stored kernel files (DHL Express): the only copy of its label (A8). */
+  files?: Array<{ kind: "label" | "waybill"; file_id: string }>
+  /** Why a synchronous-label row has no label file. */
+  label_missing_reason?: string
   /** Present when Boxtal is not connected — see getClientOrError. */
   error?: { code: string; message: string }
 }
@@ -327,17 +393,21 @@ export async function getDocuments(ctx: ReadsCtx, input: { id: string }): Promis
   assertNotRefToken(input.id)
   const { row, orderId } = await resolveShipment(ctx, input.id)
   if (!row) return { documents: [], generating: false }
-  const client = await getClientOrError(ctx)
-  if ("error" in client) {
-    return { documents: [], generating: false, error: client.error }
+  const ready = await backendsFor(ctx)
+  if (!ready.ok) {
+    return { documents: [], generating: false, error: ready.error }
   }
+  const backend = backendOf(row)
+  if (!backend.ok) return { documents: [], generating: false, error: backend.error }
+  if (!backend.value.capabilities.asyncLabel) return storedDocuments(ctx, row, backend.value)
   let documents: ShippingDocument[]
   try {
-    documents = await client.v3.getDocuments(orderId)
+    documents = await backend.value.listDocuments(ctx, { id: orderId })
   } catch (err) {
     // Label not generated yet → Boxtal raises a 4xx (NoShippingDocumentException)
     // instead of an empty list. Treat as "still generating," not a tool error.
-    if (isBoxtalNotReady(err, "shipping-document")) {
+    // Any other error is rethrown.
+    if (backend.value.classifyError(err, "documents")?.kind === "not_ready") {
       return { documents: [], generating: true }
     }
     throw err
@@ -348,7 +418,7 @@ export async function getDocuments(ctx: ReadsCtx, input: { id: string }): Promis
   // signed URLs (they are never stored). Best effort and write-once: a read must not fail over
   // a cosmetic backfill, and the reference never changes.
   if (!isOperatorVisibleRef(row.boxtal_shipment_ref)) {
-    const ref = documents.map((d) => shipmentRefFromLabelUrl(d.url)).find((r) => r != null) ?? null
+    const ref = shipmentRefOfDocuments(row, documents)
     if (ref) {
       try {
         await ctx.db.update("shipment", String(row.id), { boxtal_shipment_ref: ref })
@@ -358,6 +428,41 @@ export async function getDocuments(ctx: ReadsCtx, input: { id: string }): Promis
     }
   }
   return { documents, generating }
+}
+
+/**
+ * The documents of a synchronous-label row: its stored files, never a carrier read of the label
+ * (A8). A leftover stash is imported first and a requested waybill the create did not return is
+ * fetched once (best effort: a read never fails on either).
+ */
+async function storedDocuments(
+  ctx: ReadsCtx,
+  row: Record<string, unknown>,
+  backend: CarrierBackend,
+): Promise<DocumentsResult> {
+  let missing: string | undefined
+  try {
+    const stored = await storedLabelOf(ctx, row, backend)
+    if ("error" in stored) missing = stored.error.message
+  } catch (err) {
+    ctx.logger?.warn?.("get_documents: stored label not read", { err: String(err) })
+  }
+  await ensureRequestedDocuments(ctx, { ...row, id: String(row.id) })
+  const current = await ctx.db.findOne("shipment", String(row.id))
+  const details = carrierDetailsOf(typeof current === "object" && current !== null ? current : row)
+  const files = [
+    ...(details.label_file_ids ?? []).map((file_id) => ({ kind: "label" as const, file_id })),
+    ...(details.document_file_ids?.waybill ?? []).map((file_id) => ({
+      kind: "waybill" as const,
+      file_id,
+    })),
+  ]
+  return {
+    documents: [],
+    generating: false,
+    files,
+    ...(files.some((f) => f.kind === "label") || !missing ? {} : { label_missing_reason: missing }),
+  }
 }
 
 export interface ContentCategoriesResult {
@@ -370,10 +475,70 @@ export async function listContentCategories(
   ctx: ReadsCtx,
   _input: Record<string, never>,
 ): Promise<ContentCategoriesResult> {
-  const client = await getClientOrError(ctx)
-  if ("error" in client) {
-    return { categories: [], error: client.error }
+  const ready = await backendsFor(ctx)
+  if (!ready.ok) {
+    return { categories: [], error: ready.error }
   }
-  const categories = await client.v3.listContentCategories()
-  return { categories }
+  // The content categories are Boxtal's (the backend that has them). Without it (a DHL-only org)
+  // the refusal says so, never an empty list that reads as "no category exists".
+  const backend = ready.value.find((b) => b.contentCategories)
+  if (!backend?.contentCategories) {
+    throw new ToolError(
+      "Content categories are Boxtal's customs classification: connect Boxtal to list them. DHL Express shipments do not use them.",
+      { code: "not_supported_by_backend", retryable: false },
+    )
+  }
+  return { categories: await backend.contentCategories(ctx) }
+}
+
+/** One tracking read through a backend (its batch read with one ref). */
+async function trackOne(
+  ctx: ReadsCtx,
+  backend: CarrierBackend,
+  orderId: string,
+): Promise<NormalizedTracking> {
+  const [tracking] = await backend.trackMany(ctx, [{ id: orderId }])
+  return tracking ?? { ...EMPTY_TRACKING, events: [] }
+}
+
+// — create_card_context (the create_shipment approval card's context) —
+
+export interface CreateCardContextInput {
+  draft_id: string
+  lines?: Array<{ line_id: string; quantity: number }>
+  is_return?: boolean
+  /** The seller the buy names (create_shipment `backend`). */
+  backend?: string
+  /** The per-shipment insurance choice (create_shipment `insured`). */
+  insured?: boolean
+  offer_code?: string
+  recipient_address?: CreateShipmentInput["recipient_address"]
+}
+
+/**
+ * Exactly shipment_draft_get's result, plus `terms_preview` when the buy names a seller other
+ * than Boxtal: the seller, incoterm, who pays duties and the insured value the create would buy.
+ * A Boxtal card reads what it read before.
+ */
+export async function createCardContext(ctx: BoxtalToolCtx, input: CreateCardContextInput) {
+  const draft = await shipmentDraftCreate(ctx, {
+    document_ref: input.draft_id,
+    ...(input.lines && input.lines.length > 0 && input.is_return !== true
+      ? { lines: input.lines }
+      : {}),
+  })
+  if (!input.backend || input.backend === "boxtal") return draft
+  const backend = backendOfOffer({ offer_code: "", backend: input.backend })
+  if (!backend.ok) return draft
+  // A preview that cannot be built (an exchange rate missing for the invoice currency) costs the
+  // card its terms lines only, never the draft it shows: the card then says so.
+  try {
+    const preview = await createTermsPreview(ctx, draft, input, backend.value)
+    return preview ? { ...draft, terms_preview: preview } : draft
+  } catch (err) {
+    ctx.logger?.warn?.("create_card_context: terms not previewed", {
+      reason: err instanceof Error ? err.message : String(err),
+    })
+    return { ...draft, terms_preview_unavailable: true }
+  }
 }

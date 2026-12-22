@@ -1,0 +1,48 @@
+{
+  "shipmentTrackingNumber": "1103733901",
+  "trackingUrl": "https://expressapi.dhl.com/mydhlapi/shipments/1103733901/tracking",
+  "packages": [
+    {
+      "referenceNumber": 1,
+      "trackingNumber": "JD014600004617230770",
+      "trackingUrl": "https://expressapi.dhl.com/mydhlapi/shipments/1103733901/tracking?pieceTrackingNumber=JD014600004617230770"
+    }
+  ],
+  "documents": [
+    {
+      "imageFormat": "PDF",
+      "content": "JVBERi0xLjQKJSVFT0YK",
+      "typeCode": "label"
+    },
+    {
+      "imageFormat": "PDF",
+      "content": "JVBERi0xLjQKJSVFT0YK",
+      "typeCode": "label"
+    },
+    {
+      "imageFormat": "PDF",
+      "content": "JVBERi0xLjQKJSVFT0YK",
+      "typeCode": "invoice"
+    }
+  ],
+  "shipmentDetails": [
+    {
+      "pickupDetails": {
+        "localCutoffDateAndTime": "2022-12-13T17:00:00",
+        "cutoffTimeOffset": "PT1H",
+        "pickupEarliest": "10:00:00",
+        "pickupLatest": "18:00:00",
+        "pickupCutoffSameDayOutboundProcessing": "21:00:00",
+        "totalTransitDays": "3",
+        "pickupAdditionalDays": "10",
+        "deliveryAdditionalDays": "1",
+        "pickupDayOfWeek": "2",
+        "deliveryDayOfWeek": "3"
+      }
+    }
+  ],
+  "estimatedDeliveryDate": {
+    "estimatedDeliveryDate": "2022-12-28T23:59:00Z",
+    "estimatedDeliveryType": "QDDC"
+  }
+}

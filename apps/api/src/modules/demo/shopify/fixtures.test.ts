@@ -97,6 +97,16 @@ describe("the demo store's book", () => {
     }
   })
 
+  it("a partially fulfilled order still owes a line: nothing on the worklist is already shipped", () => {
+    // Every order the worklist shows must have a line left to ship, or the label bought for it
+    // can never become a fulfilment.
+    for (const order of book().orders) {
+      if (order.fulfillmentStatus !== "PARTIALLY_FULFILLED") continue
+      const shipped = new Set(order.fulfillments.flatMap((f) => f.lineItemIds))
+      expect(order.lineItems.some((li) => !shipped.has(li.id))).toBe(true)
+    }
+  })
+
   it("sells only the catalog the rest of the demo world sells", () => {
     const catalogSkus = new Set(DEMO_WORLD.catalog.map((sku) => sku.sku))
     expect(

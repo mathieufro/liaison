@@ -5,13 +5,22 @@
 // restricted-key field refuses a full secret key, live or test. The person
 // reads why in their language, the response never echoes the value, and the
 // connected-account rows are unchanged.
+//
+// A connection's `checkBeforeStore` tool runs on the CANDIDATE key: its readable values reach
+// `connections_getSettings` in that run (not the stored ones), and the tool's 4xx refusal stops
+// the save (the route then stores nothing, so the stored key stays), while a 5xx is not a refusal.
 
 import { afterAll, beforeAll, describe, expect, it } from "bun:test"
-import { readFileSync } from "node:fs"
+import { readFileSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { app } from "~/app"
 import { sql } from "~/db"
-import { connectionConfigRegistry } from "~/modules/apps/app-registries"
+import type { UserContext } from "~/db/rls"
+import { connectionConfigRegistry, toolRegistry } from "~/modules/apps/app-registries"
+import { precheckCredentials } from "~/modules/apps/connections/precheck"
+import { CredentialRefusedError } from "~/modules/apps/connections/service"
+import { initSandboxPool, shutdownSandboxPool } from "~/modules/apps/sandbox/pool"
 import * as minimal from "~/seed/tiers/minimal"
 import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
 
@@ -100,5 +109,109 @@ describe("a credential field's refusePattern", () => {
     expect(status).toBe(201)
     expect(text).not.toContain(RESTRICTED)
     expect(await storedRows()).toBe(before + 1)
+  })
+})
+
+// A sandboxed app whose check echoes the candidate's readable environment in its refusal.
+const PRECHECK_APP = "precheck-probe"
+const PRECHECK_CONNECTION = "carrier"
+const PRECHECK_BUNDLE = `
+  class ToolError extends Error {
+    constructor(message, opts) {
+      super(message)
+      this.name = "ToolError"
+      this.safe = true
+      this.code = opts.code
+      this.retryable = opts.retryable === true
+    }
+  }
+  async function check(params, ctx) {
+    const raw = await ctx.connections.getSettings("${PRECHECK_CONNECTION}")
+    const s = typeof raw === "string" ? JSON.parse(raw) : raw
+    const env = s.values.environment
+    if (env === "production") return { checked: true }
+    if (env === "outage") throw new Error("upstream fell over")
+    throw new ToolError("Environment: type test or production (saw " + env + ")", {
+      code: "dhl_field_invalid",
+    })
+  }
+`
+
+describe("a connection's check before storage runs on the candidate key", () => {
+  const bundlePath = join(tmpdir(), `precheck-probe-${process.pid}.js`)
+  let actor: UserContext
+
+  beforeAll(async () => {
+    await Bun.write(bundlePath, PRECHECK_BUNDLE)
+    await initSandboxPool()
+    actor = { actorType: "user", userId: "", orgId, scopes: ["*"], dimensionGrants: {} }
+    const [admin] = await sql<{ id: string }[]>`
+      SELECT id FROM kernel.users WHERE org_id = ${orgId} ORDER BY created_at LIMIT 1`
+    actor.userId = admin?.id ?? ""
+    const credentialFields = [
+      { name: "apiKey", label: "API key", type: "password" },
+      { name: "environment", label: "Environment", type: "text", readable: true },
+    ]
+    connectionConfigRegistry.set([orgId, PRECHECK_APP, PRECHECK_CONNECTION], {
+      type: "credentials",
+      allowedDomains: ["carrier.example"],
+      credentialFields,
+      checkBeforeStore: "check",
+    })
+    const connections = {
+      [PRECHECK_CONNECTION]: {
+        type: "credentials",
+        allowedDomains: ["carrier.example"],
+        credentialFields,
+      },
+    }
+    toolRegistry.set([orgId, PRECHECK_APP, "check"], {
+      appName: PRECHECK_APP,
+      name: "check",
+      description: "check",
+      requiredScopes: [`${PRECHECK_APP}:admin:connection`],
+      readOnly: true,
+      handler: { bundlePath, exportName: "check", core: false },
+      _manifest: { name: PRECHECK_APP, schema: {}, events: {}, connections, network: {} },
+    })
+  })
+
+  afterAll(async () => {
+    toolRegistry.delete([orgId, PRECHECK_APP, "check"])
+    connectionConfigRegistry.delete([orgId, PRECHECK_APP, PRECHECK_CONNECTION])
+    await shutdownSandboxPool()
+    rmSync(bundlePath, { force: true })
+  })
+
+  const precheck = (environment: string) =>
+    precheckCredentials({
+      actor,
+      appName: PRECHECK_APP,
+      connectionName: PRECHECK_CONNECTION,
+      credentials: { apiKey: "candidate-key", environment },
+    })
+
+  it("the candidate's readable value reaches the check, and its 4xx refusal stops the save", async () => {
+    const err = await precheck("Test").then(
+      () => null,
+      (e: unknown) => e,
+    )
+    expect(err).toBeInstanceOf(CredentialRefusedError)
+    if (!(err instanceof CredentialRefusedError)) return
+    expect(err.code).toBe("dhl_field_invalid")
+    expect(err.message).toContain("(saw Test)")
+  })
+
+  it("a candidate the check accepts goes through", async () => {
+    await precheck("production")
+  })
+
+  it("a check that fails with a 5xx is not a refusal of the key", async () => {
+    const err = await precheck("outage").then(
+      () => null,
+      (e: unknown) => e,
+    )
+    expect(err).not.toBeNull()
+    expect(err).not.toBeInstanceOf(CredentialRefusedError)
   })
 })

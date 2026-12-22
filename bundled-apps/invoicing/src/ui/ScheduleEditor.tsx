@@ -27,7 +27,7 @@ import {
 import { ContactPicker, customerLabel, loadContact } from "./ContactPicker"
 import { type EditorIssuerProfile, loadIssuerProfiles } from "./Editor"
 import { tr, uiLocale } from "./i18n"
-import { Button, formatMoneyMinor, inputClass } from "./kit"
+import { Button, dateInputClass, formatMoneyMinor, inputClass } from "./kit"
 
 const TAP = "min-h-11 md:min-h-8"
 
@@ -1204,7 +1204,7 @@ export const ScheduleEditor: Component<{ initial: ScheduleDraft }> = (props) => 
               <input
                 type="date"
                 data-testid="schedule-ends-on"
-                class={`${inputClass} ${TAP}`}
+                class={`${dateInputClass} ${TAP}`}
                 value={d().ends_on ?? ""}
                 onInput={(e) => patch({ ends_on: e.currentTarget.value || null })}
               />

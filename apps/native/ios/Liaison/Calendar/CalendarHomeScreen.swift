@@ -130,10 +130,21 @@ struct CalendarHomeScreen: View {
     }
 
     private var monthTitle: String {
-        let date = model.focus.start(in: model.calendar)
-        var style = Date.FormatStyle(timeZone: model.calendar.timeZone).month(.wide).year()
-        style.calendar = model.calendar
-        return date.formatted(style)
+        Self.monthTitle(model.focus.start(in: model.calendar), calendar: model.calendar, compact: !isPad, now: Date())
+    }
+
+    /// The bar's title. A phone's bar also holds back, Today, + and the menu, so it says only
+    /// the month in the current year ("décembre") and a short month with the year otherwise
+    /// ("sept. 2027"), as Apple Calendar does: a long month and year ("décembre 2026") was cut.
+    static func monthTitle(_ date: Date, calendar: Calendar, compact: Bool, now: Date, locale: Locale = .autoupdatingCurrent) -> String {
+        var style = Date.FormatStyle(timeZone: calendar.timeZone)
+        style.calendar = calendar
+        style.locale = locale
+        guard compact else { return date.formatted(style.month(.wide).year()) }
+        if calendar.component(.year, from: date) == calendar.component(.year, from: now) {
+            return date.formatted(style.month(.wide))
+        }
+        return date.formatted(style.month(.abbreviated).year())
     }
 
     @ToolbarContentBuilder
@@ -149,11 +160,13 @@ struct CalendarHomeScreen: View {
             .disabled(!model.abilities.write)
             .accessibilityIdentifier("calendar-new")
         }
-        ToolbarItemGroup(placement: .bottomBar) {
-            Button { model.go(-1) } label: { Label(previousLabel, systemImage: "chevron.backward") }
-                .accessibilityIdentifier("calendar-previous")
-            Spacer()
-            if isPad {
+        if isPad {
+            // iPad has no week strip to swipe: previous and next stay one tap away up top.
+            ToolbarItemGroup(placement: .topBarLeading) {
+                previousButton
+                nextButton
+            }
+            ToolbarItem(placement: .bottomBar) {
                 Picker(selection: Binding(get: { model.mode }, set: { model.setMode($0) })) {
                     Text("native.calendar.viewMonth").tag(CalendarMode.month)
                     Text("native.calendar.viewWeek").tag(CalendarMode.week)
@@ -164,14 +177,35 @@ struct CalendarHomeScreen: View {
                 .pickerStyle(.segmented)
                 .fixedSize()
                 .accessibilityIdentifier("calendar-mode")
-                Spacer()
             }
-            Button { push(.calendarSettings) } label: { Label("calendar.connectionsSettingsLabel", systemImage: "gearshape") }
-                .accessibilityIdentifier("calendar-settings")
-            Spacer()
-            Button { model.go(1) } label: { Label(nextLabel, systemImage: "chevron.forward") }
-                .accessibilityIdentifier("calendar-next")
         }
+        // Settings (and on a phone previous / next month, the strip swipes by week) live in
+        // the bar's menu, as Apple Calendar keeps them: no floating "< ⚙ >" over the list.
+        ToolbarItem(placement: .topBarTrailing) {
+            Menu {
+                if !isPad {
+                    Section {
+                        previousButton
+                        nextButton
+                    }
+                }
+                Button { push(.calendarSettings) } label: { Label("calendar.connectionsSettingsLabel", systemImage: "gearshape") }
+                    .accessibilityIdentifier("calendar-settings")
+            } label: {
+                Label("native.calendar.actions", systemImage: "ellipsis")
+            }
+            .accessibilityIdentifier("calendar-actions")
+        }
+    }
+
+    private var previousButton: some View {
+        Button { model.go(-1) } label: { Label(previousLabel, systemImage: "chevron.backward") }
+            .accessibilityIdentifier("calendar-previous")
+    }
+
+    private var nextButton: some View {
+        Button { model.go(1) } label: { Label(nextLabel, systemImage: "chevron.forward") }
+            .accessibilityIdentifier("calendar-next")
     }
 
     private var previousLabel: LocalizedStringKey { model.mode == .agenda || model.mode == .month ? "calendar.prevMonth" : "calendar.previous" }
@@ -288,7 +322,7 @@ private struct AccountFailedView: View {
 // ---- agenda (phone) --------------------------------------------------------------
 
 /// The phone agenda: the week strip (tap a day to jump to it), then the month's days that hold
-/// something, each occurrence with its time ("All day"), title and its calendar's colour dot.
+/// something, each occurrence with its calendar's colour bar, its time ("All day") and title.
 struct AgendaView: View {
     let model: CalendarModel
     let open: (CalendarOccurrence) -> Void
@@ -330,14 +364,18 @@ struct AgendaView: View {
 
     private func scroll(_ proxy: ScrollViewProxy, to focus: CalendarDay, in days: [AgendaDay]) {
         guard let target = days.first(where: { $0.day >= focus }) ?? days.last else { return }
-        // A little below the top, so the day's header shows under the strip.
-        proxy.scrollTo(target.day, anchor: UnitPoint(x: 0.5, y: 0.02))
+        // The day's header at the top edge, right under the strip: never the cut-off tail of
+        // the day before (Apple Calendar's list lands on the day the same way).
+        proxy.scrollTo(target.day, anchor: .top)
     }
 }
 
-/// The seven days of the focused week: a tap jumps the agenda to that day.
+/// The seven days of the focused week on the bar's material (Apple Calendar's strip): today
+/// an accent-filled circle, the selected day outlined in the accent; a tap jumps the agenda to
+/// that day, a horizontal swipe moves a week (VoiceOver: swipe up / down on the strip).
 private struct DayStrip: View {
     let model: CalendarModel
+    @ScaledMetric(relativeTo: .callout) private var disc: CGFloat = 34
 
     var body: some View {
         HStack(spacing: 4) {
@@ -346,15 +384,27 @@ private struct DayStrip: View {
                 let selected = day == model.focus
                 let isToday = day == model.today
                 Button { model.setFocus(day) } label: {
-                    VStack(spacing: 2) {
-                        Text(date, format: Date.FormatStyle(timeZone: model.calendar.timeZone).weekday(.abbreviated))
-                            .font(.caption2)
+                    VStack(spacing: 4) {
+                        Text(date, format: Date.FormatStyle(timeZone: model.calendar.timeZone).weekday(.narrow))
+                            .font(.caption2.weight(.semibold))
                             .foregroundStyle(.secondary)
                         Text(day.day, format: .number.grouping(.never))
-                            .font(.callout.weight(isToday ? .bold : .regular))
-                            .foregroundStyle(selected ? Color.white : (isToday ? LiaisonColor.accent : .primary))
-                            .frame(minWidth: 32, minHeight: 32)
-                            .background(Circle().fill(selected ? LiaisonColor.accent : Color.clear))
+                            .font(.callout.weight(isToday || selected ? .semibold : .regular).monospacedDigit())
+                            .foregroundStyle(isToday ? LiaisonColor.onAccent : (selected ? LiaisonColor.accent : .primary))
+                            .frame(minWidth: disc, minHeight: disc)
+                            .background {
+                                if isToday {
+                                    Circle().fill(LiaisonColor.accent)
+                                } else if selected {
+                                    Circle().strokeBorder(LiaisonColor.accent, lineWidth: 1.5)
+                                }
+                            }
+                            .overlay {
+                                // Today and selected at once: a ring outside the filled disc.
+                                if isToday && selected {
+                                    Circle().strokeBorder(LiaisonColor.accent, lineWidth: 1.5).padding(-4)
+                                }
+                            }
                     }
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .contentShape(Rectangle())
@@ -366,9 +416,25 @@ private struct DayStrip: View {
             }
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 6)
+        .padding(.top, 4)
+        .padding(.bottom, 8)
+        .contentShape(Rectangle())
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 24).onEnded { drag in
+                let dx = drag.translation.width
+                guard abs(dx) > abs(drag.translation.height), abs(dx) > 44 else { return }
+                shiftWeek(dx < 0 ? 1 : -1)
+            }
+        )
+        // A bar over the list, with its hairline, so the list scrolls under an edge.
+        .background(.bar)
+        .overlay(alignment: .bottom) { Divider() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("calendar-strip")
+    }
+
+    private func shiftWeek(_ step: Int) {
+        withAnimation(.snappy) { model.setFocus(model.focus.adding(days: 7 * step, in: model.calendar)) }
     }
 }
 
@@ -378,47 +444,97 @@ private struct AgendaDayHeader: View {
 
     var body: some View {
         let date = day.start(in: model.calendar)
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             Text(date, format: Date.FormatStyle(timeZone: model.calendar.timeZone).weekday(.wide).day().month(.wide))
+                .foregroundStyle(day == model.today ? LiaisonColor.accent : .primary)
             if day == model.today {
-                Text("calendar.today").foregroundStyle(LiaisonColor.accent)
+                Text("calendar.today")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(LiaisonColor.accent)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 2)
+                    .background(LiaisonColor.accent.opacity(0.14), in: Capsule())
             }
         }
         .accessibilityIdentifier("calendar-agenda-day-\(day.key)")
     }
 }
 
+/// One occurrence (Apple Calendar's list row): a 4 pt bar in its calendar's colour, the time
+/// column (start over end, monospaced digits) and the title. At accessibility sizes the time
+/// goes over the title so neither is squeezed.
 struct AgendaRow: View {
     let model: CalendarModel
     let occurrence: CalendarOccurrence
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// The widest time's width in this locale and text size (`CalendarText.widestTime`).
+    @State private var timeColumn: CGFloat = 0
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Circle()
+        HStack(alignment: .top, spacing: 12) {
+            RoundedRectangle(cornerRadius: 2, style: .continuous)
                 .fill(Color(hex: model.colorHex(occurrence)) ?? LiaisonColor.accent)
-                .frame(width: 10, height: 10)
+                .frame(width: 4)
+                .frame(maxHeight: .infinity)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: CalendarText.title(occurrence.title))
-                    .font(.body)
-                    .strikethrough(occurrence.declined)
-                    .foregroundStyle(occurrence.declined ? .secondary : .primary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .layoutProbe("calendar-row-\(occurrence.eventId).title")
-                Text(verbatim: CalendarText.timeRange(occurrence, calendar: model.calendar))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 2) {
+                    times
+                    title
+                }
+            } else {
+                // The column is as wide as the widest time in this locale and text size
+                // ("10:58 PM", "22:58"), so a 12-hour time never wraps and the titles line up.
+                times
+                    .frame(width: timeColumn > 0 ? timeColumn : nil, alignment: .leading)
+                    .background(alignment: .topLeading) {
+                        Text(verbatim: CalendarText.widestTime(calendar: model.calendar))
+                            .font(.subheadline.monospacedDigit())
+                            .lineLimit(1)
+                            .fixedSize()
+                            .hidden()
+                            .accessibilityHidden(true)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { timeColumn = ceil($0) }
+                    }
+                title
             }
             Spacer(minLength: 0)
             if occurrence.recurring {
                 Image(systemName: "repeat").font(.caption).foregroundStyle(.tertiary).accessibilityHidden(true)
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.vertical, 4)
         .opacity(occurrence.declined ? 0.6 : 1)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+
+    private var title: some View {
+        Text(verbatim: CalendarText.title(occurrence.title))
+            .font(.body)
+            .strikethrough(occurrence.declined)
+            .foregroundStyle(occurrence.declined ? .secondary : .primary)
+            .fixedSize(horizontal: false, vertical: true)
+            .layoutProbe("calendar-row-\(occurrence.eventId).title")
+    }
+
+    private var times: some View {
+        let parts = CalendarText.timeParts(occurrence, calendar: model.calendar)
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(verbatim: parts.start)
+                .foregroundStyle(.primary)
+            if let end = parts.end {
+                Text(verbatim: end).foregroundStyle(.secondary)
+            }
+        }
+        // A time stays on one line; "All day" may wrap inside the column.
+        .lineLimit(occurrence.allDay ? nil : 1)
+        .font(.subheadline.monospacedDigit())
+        .fixedSize(horizontal: false, vertical: true)
+        // VoiceOver reads the range as one ("14:00 – 15:00"), not two numbers.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: CalendarText.timeRange(occurrence, calendar: model.calendar)))
     }
 }
 
@@ -518,6 +634,22 @@ extension CalendarText {
     static func title(_ title: String?) -> String {
         let t = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return t.isEmpty ? String(localized: "calendar.untitledEvent") : t
+    }
+
+    /// The agenda's time column: "All day" alone, or the start and the end in the device's zone.
+    static func timeParts(_ o: CalendarOccurrence, calendar: Calendar) -> (start: String, end: String?) {
+        if o.allDay { return (String(localized: "calendar.allDay"), nil) }
+        var style = Date.FormatStyle(timeZone: calendar.timeZone).hour().minute()
+        style.calendar = calendar
+        return (o.start.formatted(style), o.end.formatted(style))
+    }
+
+    /// The widest time the agenda shows in this locale ("10:58 PM", "22:58"): its column's width.
+    static func widestTime(calendar: Calendar) -> String {
+        var style = Date.FormatStyle(timeZone: calendar.timeZone).hour().minute()
+        style.calendar = calendar
+        let late = calendar.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: 22, minute: 58)) ?? Date()
+        return late.formatted(style)
     }
 
     /// "All day", or "14:00 – 15:00" in the device's zone.

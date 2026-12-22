@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { afterAll, afterEach, describe, expect, it, mock, spyOn } from "bun:test"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { errorHandler } from "~/middleware/error-handler"
 import * as gmailWriteBack from "~/modules/mail/gmail-write-back"
 import * as providerSettings from "~/modules/mail/provider-settings"

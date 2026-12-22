@@ -229,7 +229,7 @@ fun RingPickerContent(candidates: List<CallPerson>, actionLabel: String, onRing:
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Checkbox(checked = on, onCheckedChange = null)
-                    Avatar(p.name.ifBlank { "?" }, size = 32.dp, testTag = "${CallTags.ringPerson(p.id)}.avatar")
+                    Avatar(p.name.ifBlank { "?" }, size = 32.dp, seed = p.id, testTag = "${CallTags.ringPerson(p.id)}.avatar")
                     Text(p.name, modifier = Modifier.weight(1f))
                 }
                 HorizontalDivider()
@@ -256,7 +256,7 @@ fun CallJoinBar(people: List<CallPerson>, onJoin: () -> Unit, modifier: Modifier
                 Text(stringResource(R.string.calls_ui_inProgress), style = MaterialTheme.typography.labelLarge)
                 if (people.isNotEmpty()) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.testTag(CallTags.JOIN_BAR_PEOPLE)) {
-                        for (p in people.take(3)) Avatar(p.name.ifBlank { "?" }, size = 20.dp, testTag = "${CallTags.JOIN_BAR}.avatar.${p.id}")
+                        for (p in people.take(3)) Avatar(p.name.ifBlank { "?" }, size = 20.dp, seed = p.id, testTag = "${CallTags.JOIN_BAR}.avatar.${p.id}")
                         Text(
                             stringResource(R.string.calls_ui_inCallWith, people.joinToString(", ") { it.name }),
                             style = MaterialTheme.typography.labelMedium,

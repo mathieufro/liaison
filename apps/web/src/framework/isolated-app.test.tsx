@@ -528,6 +528,34 @@ describe("the calls a frame may make", () => {
     }
   })
 
+  // A row opens `/detail/<app>/<entity>/<encodeURIComponent(id)>`: a GID's encoded slashes sit in
+  // the id, the one segment where an encoded separator belongs (native keeps the same answer).
+  it("navigate opens a detail page whose id is an encoded GID", async () => {
+    const host = fakeHost()
+    const market = `/detail/shopify/market/${encodeURIComponent("gid://shopify/Market/9200000")}`
+    await answerFrameCall("shopify", "navigate", [`${market}?tab=1#h`], host)
+    expect(host.navigate).toHaveBeenLastCalledWith(`${market}?tab=1`)
+    await answerFrameCall("shopify", "navigate", ["/detail/shopify/order/7"], host)
+    expect(host.navigate).toHaveBeenLastCalledWith("/detail/shopify/order/7")
+    vi.mocked(host.navigate)?.mockClear()
+    for (const path of [
+      "/detail/shopify%2Fmarket/1",
+      "/detail/shopify/market%2Fx/1",
+      "/detail/shopify/market/..%2F..%2Flogin",
+      "/detail/shopify/market/%2E%2E",
+      "/detail/shopify/market/a%5Cb",
+      "/detail/shopify/market/a/b%2Fc",
+      "/detail/shopify/market/%E0%A4%A",
+      "/detail/shopify/market/a%0Ab",
+      "/detail/other/market/gid%3A%2F%2Fx",
+    ]) {
+      await expect(answerFrameCall("shopify", "navigate", [path], host), path).rejects.toThrow(
+        /navigate: not allowed/,
+      )
+    }
+    expect(host.navigate).not.toHaveBeenCalled()
+  })
+
   // A tab type the app's manifest declares outside `/<app>` (kpi's `/kpi-catalogue/...`): the
   // sidebar of a framed app selects through navigate, so refusing it leaves the click dead.
   // A pattern longer than the mail app's own (`/mail/:entityIdXXXXXXXX`) used to win `/mail/<id>`

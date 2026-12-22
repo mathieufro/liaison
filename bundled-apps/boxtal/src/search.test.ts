@@ -51,6 +51,37 @@ function makeCtx(rows: Array<Record<string, unknown>>) {
 }
 
 describe("searchHandler", () => {
+  it("a DHL Express row names its seller as the carrier, and an imported one without a recipient is titled by its waybill", async () => {
+    // A DHL row's offer_code is DHL's one-letter product code ("P"), and an imported waybill
+    // carries no recipient: the list read "P" and the row's internal id.
+    const { ctx } = makeCtx([
+      ...seedRows(1),
+      {
+        id: "shp-dhl-bought",
+        recipient_summary: "Helena Ritter, Leipzig, DE",
+        carrier_backend: "dhl_express",
+        carrier_order_id: "1234567890",
+        offer_code: "P",
+        tracking_number: "1234567890",
+      },
+      {
+        id: "shp-dhl-imported",
+        carrier_backend: "dhl_express",
+        carrier_order_id: "0000000101",
+        tracking_number: "0000000101",
+      },
+    ])
+    const res = await searchHandler({ query: "", limit: 10 }, ctx)
+    const by = (id: string) => res.results.find((h) => h.id === id)!
+    expect(by("shp-dhl-bought").attributes.carrier).toBe("DHL Express")
+    expect(by("shp-dhl-bought").title).toBe("Helena Ritter, Leipzig, DE")
+    expect(by("shp-dhl-imported").attributes.carrier).toBe("DHL Express")
+    expect(by("shp-dhl-imported").title).toBe("Waybill 0000000101")
+    // A Boxtal row is read exactly as before.
+    expect(by("shp-000").attributes.carrier).toBe("CHRP-Chrono18")
+    expect(by("shp-000").title).toBe("Customer 0, Paris")
+  })
+
   it("a hit with no tracking number yet says it is not scanned and that the label carries it", async () => {
     // A bare tracking_number: null was read as "this parcel has no tracking" while the bought
     // label carried a real carrier number (the carrier had just not scanned it yet).

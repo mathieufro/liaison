@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it, mock } from "bun:test"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { onOutsideLinkClick, openOutside, screenFramed } from "./external-link"
+import { onInAppLinkClick, onOutsideLinkClick, openOutside, screenFramed } from "./external-link"
 
 const g = globalThis as Record<string, unknown>
 
@@ -41,6 +41,22 @@ describe("outside links", () => {
     } finally {
       console.warn = original
     }
+  })
+
+  it("a Liaison route opens through the host, never as a page load inside the frame", () => {
+    const navigate = mock((_path: string) => {})
+    g.__liaisonHost = { framed: true, navigate }
+    const event = { preventDefault: mock(() => {}) } as unknown as MouseEvent
+    onInAppLinkClick(event, "/detail/shopify/product/gid%3A%2F%2Fshopify%2FProduct%2F1")
+    expect(event.preventDefault).toHaveBeenCalled()
+    expect(navigate).toHaveBeenCalledWith(
+      "/detail/shopify/product/gid%3A%2F%2Fshopify%2FProduct%2F1",
+    )
+  })
+
+  it("the Home attention rows open their Liaison route through the host", () => {
+    const home = readFileSync(join(import.meta.dir, "home.tsx"), "utf8")
+    expect(home).toContain("else onInAppLinkClick(e, props.href)")
   })
 
   it("knows when its screen is framed", () => {

@@ -285,27 +285,27 @@
       "schema": 9
     },
     "boxtal__cancel_shipment": {
-      "desc": 508,
+      "desc": 486,
       "schema": 19
     },
     "boxtal__claim_open": {
-      "desc": 826,
+      "desc": 654,
       "schema": 126
     },
     "boxtal__create_shipment": {
-      "desc": 494,
-      "schema": 1148
+      "desc": 487,
+      "schema": 1113
     },
     "boxtal__exceptions_list": {
       "desc": 1055,
       "schema": 9
     },
     "boxtal__get_documents": {
-      "desc": 53,
+      "desc": 46,
       "schema": 61
     },
     "boxtal__get_shipment": {
-      "desc": 81,
+      "desc": 74,
       "schema": 61
     },
     "boxtal__import_label_document": {
@@ -313,11 +313,11 @@
       "schema": 48
     },
     "boxtal__import_shipments": {
-      "desc": 342,
-      "schema": 51
+      "desc": 333,
+      "schema": 47
     },
     "boxtal__list_content_categories": {
-      "desc": 56,
+      "desc": 40,
       "schema": 9
     },
     "boxtal__local_product_upsert": {
@@ -333,11 +333,11 @@
       "schema": 19
     },
     "boxtal__pack_upsert": {
-      "desc": 1620,
+      "desc": 1615,
       "schema": 445
     },
     "boxtal__packages_list": {
-      "desc": 57,
+      "desc": 50,
       "schema": 9
     },
     "boxtal__prep_add_shipment": {
@@ -349,11 +349,11 @@
       "schema": 65
     },
     "boxtal__prep_exclude": {
-      "desc": 327,
+      "desc": 324,
       "schema": 91
     },
     "boxtal__prep_list": {
-      "desc": 596,
+      "desc": 595,
       "schema": 323
     },
     "boxtal__prep_order_prefill": {
@@ -366,14 +366,14 @@
     },
     "boxtal__prep_select_offer": {
       "desc": 794,
-      "schema": 102
+      "schema": 97
     },
     "boxtal__prep_set_address_choice": {
       "desc": 600,
       "schema": 162
     },
     "boxtal__prep_set_category": {
-      "desc": 835,
+      "desc": 828,
       "schema": 132
     },
     "boxtal__prep_set_note": {
@@ -397,7 +397,7 @@
       "schema": 39
     },
     "boxtal__print_pack": {
-      "desc": 936,
+      "desc": 934,
       "schema": 47
     },
     "boxtal__print_pack_batch": {
@@ -433,7 +433,7 @@
       "schema": 9
     },
     "boxtal__quote": {
-      "desc": 501,
+      "desc": 487,
       "schema": 1227
     },
     "boxtal__quote_batch": {
@@ -441,7 +441,7 @@
       "schema": 224
     },
     "boxtal__ready_list": {
-      "desc": 590,
+      "desc": 588,
       "schema": 9
     },
     "boxtal__ready_set_packed": {
@@ -453,7 +453,7 @@
       "schema": 9
     },
     "boxtal__search": {
-      "desc": 494,
+      "desc": 487,
       "schema": 54
     },
     "boxtal__settings_carrier_allowlist_get": {
@@ -461,8 +461,8 @@
       "schema": 9
     },
     "boxtal__settings_carrier_allowlist_set": {
-      "desc": 917,
-      "schema": 152
+      "desc": 754,
+      "schema": 124
     },
     "boxtal__settings_form_get": {
       "desc": 201,
@@ -473,11 +473,11 @@
       "schema": 44
     },
     "boxtal__settings_label_format_get": {
-      "desc": 275,
+      "desc": 273,
       "schema": 12
     },
     "boxtal__settings_label_format_set": {
-      "desc": 312,
+      "desc": 305,
       "schema": 46
     },
     "boxtal__settings_packaging_policy_get": {
@@ -489,19 +489,19 @@
       "schema": 645
     },
     "boxtal__settings_product_codes_get": {
-      "desc": 832,
+      "desc": 796,
       "schema": 12
     },
     "boxtal__settings_product_codes_set": {
-      "desc": 739,
+      "desc": 722,
       "schema": 344
     },
     "boxtal__settings_sender_address_get": {
-      "desc": 76,
+      "desc": 69,
       "schema": 9
     },
     "boxtal__settings_sender_address_set": {
-      "desc": 471,
+      "desc": 464,
       "schema": 64
     },
     "boxtal__settings_sender_form_get": {
@@ -509,7 +509,7 @@
       "schema": 16
     },
     "boxtal__settle_orphan_create": {
-      "desc": 992,
+      "desc": 953,
       "schema": 146
     },
     "boxtal__shipment_draft_create": {
@@ -537,11 +537,11 @@
       "schema": 9
     },
     "boxtal__to_ship_by_product": {
-      "desc": 1237,
+      "desc": 1236,
       "schema": 9
     },
     "boxtal__track": {
-      "desc": 1624,
+      "desc": 1617,
       "schema": 61
     },
     "boxtal__webhooks_repair": {
@@ -745,16 +745,16 @@
       "schema": 131
     },
     "invoicing__deferred_list": {
-      "desc": 1015,
+      "desc": 1011,
       "schema": 15
     },
     "invoicing__deferred_tax_override": {
-      "desc": 548,
+      "desc": 524,
       "schema": 91
     },
     "invoicing__documents_convert_to_invoice": {
       "desc": 957,
-      "schema": 179
+      "schema": 173
     },
     "invoicing__documents_download_pdf": {
       "desc": 61,
@@ -810,7 +810,7 @@
     },
     "invoicing__drafts_create": {
       "desc": 290,
-      "schema": 1550
+      "schema": 1547
     },
     "invoicing__drafts_discard": {
       "desc": 179,
@@ -818,7 +818,7 @@
     },
     "invoicing__drafts_update": {
       "desc": 118,
-      "schema": 1362
+      "schema": 1359
     },
     "invoicing__einvoice_book_batch": {
       "desc": 269,
@@ -894,11 +894,11 @@
     },
     "invoicing__invoice_create_and_issue": {
       "desc": 477,
-      "schema": 1090
+      "schema": 1087
     },
     "invoicing__invoice_issue": {
       "desc": 777,
-      "schema": 149
+      "schema": 146
     },
     "invoicing__legal_originals_verify": {
       "desc": 460,
@@ -997,7 +997,7 @@
       "schema": 90
     },
     "invoicing__viewer_access": {
-      "desc": 172,
+      "desc": 171,
       "schema": 9
     },
     "kernel__agents_ask": {
@@ -1745,7 +1745,7 @@
       "schema": 11
     },
     "kernel__tables_edit": {
-      "desc": 4818,
+      "desc": 4813,
       "schema": 3
     },
     "kernel__tables_get": {
@@ -1757,7 +1757,7 @@
       "schema": 3
     },
     "kernel__tables_query": {
-      "desc": 1083,
+      "desc": 1079,
       "schema": 98
     },
     "kernel__tables_rows_write": {
@@ -2357,7 +2357,7 @@
       "schema": 43
     },
     "shopify__inventory_adjust": {
-      "desc": 254,
+      "desc": 252,
       "schema": 198
     },
     "shopify__inventory_levels_list": {
@@ -3169,9 +3169,50 @@
     "C20|create deal": "5t",
     "C20|new deal": "",
     "C20|nouvelle opportunité": "5t",
+    "C200|livraison gratuite": "15tl",
+    "C200|règles de livraison": "15tl",
+    "C200|shipping rules": "5tl",
+    "C201|shipping policy": "5t",
+    "C201|shipping rules": "15tl",
+    "C202|prix livraison panier": "15tl",
+    "C202|shipping preview": "15tl",
+    "C202|simulate shipping rates": "15tl",
+    "C203|carrier service status": "15tl",
+    "C203|shipping carrier": "5tl",
+    "C204|carrier service": "15tl",
+    "C204|register carrier": "15tl",
+    "C204|service de transport": "15tl",
+    "C205|dhl eori": "15tl",
+    "C205|dhl settings": "15tl",
+    "C206|dhl ddp": "5tl",
+    "C206|réglages dhl": "5tl",
+    "C207|boxtal dhl offers": "5t",
+    "C207|carrier allowlist": "5tl",
+    "C208|offres dhl boxtal": "5t",
+    "C208|transporteurs autorisés": "5",
+    "C209|create shipment": "15tl",
+    "C209|ship dhl express": "5t",
     "C21|close deal": "5t",
     "C21|deal won": "15tl",
     "C21|mark won": "15t",
+    "C210|choisir offre": "15tl",
+    "C210|offre transporteur": "15tl",
+    "C211|create shipment": "15tl",
+    "C211|shipping label": "15tl",
+    "C212|créer une expédition": "15tl",
+    "C212|expédier colis": "15tl",
+    "C213|damaged parcel claim": "15tl",
+    "C213|open claim": "15tl",
+    "C214|colis endommagé": "5l",
+    "C214|réclamation colis": "15tl",
+    "C215|import shipment": "15tl",
+    "C215|import waybill": "15tl",
+    "C216|importer expédition": "15tl",
+    "C216|importer lettre de transport": "5",
+    "C217|ddp country": "5t",
+    "C217|dhl settings": "5tl",
+    "C218|numéro eori": "15t",
+    "C218|réglages dhl": "15tl",
     "C22|deals by stage": "5t",
     "C22|pipeline": "5t",
     "C22|sales forecast": "15t",
@@ -3761,6 +3802,16 @@
     "RS5|render sales previews before catch-up": "5t",
     "RS6|aperçu pdf des ventes": "15t",
     "RS6|prévisualiser les factures du rattrapage": "5t",
+    "SR01|stock par produit": "15tl",
+    "SR02|stock by product code": "15tl",
+    "SR03|réception stock": "5tl",
+    "SR04|commandes variante canonique": "15tl",
+    "SR05|swap order line variant": "15tl",
+    "SR06|aperçu remplacer variante commande": "5t",
+    "SR07|code produit sku": "15tl",
+    "SR08|product code rules": "15tl",
+    "SR09|règle synchro tableau": "15t",
+    "SR10|table sync rules": "15tl",
     "WI1|invoice issuer Stripe or Liaison": "5t",
     "WI1|who issues card subscription invoices": "15tl",
     "WI10|create invoice from payment": "15t",
@@ -3816,29 +3867,6 @@
     "Y17|failed card payments": "5t",
     "Y17|paiements échoués": "5tl",
     "Y18|chargebacks": "15tl",
-    "Y18|open disputes": "15t",
-    "C200|livraison gratuite": "15tl",
-    "C200|règles de livraison": "15tl",
-    "C200|shipping rules": "5tl",
-    "C201|shipping policy": "5t",
-    "C201|shipping rules": "15tl",
-    "C202|prix livraison panier": "15tl",
-    "C202|shipping preview": "15tl",
-    "C202|simulate shipping rates": "15tl",
-    "C203|carrier service status": "15tl",
-    "C203|shipping carrier": "5tl",
-    "C204|carrier service": "15tl",
-    "C204|register carrier": "15tl",
-    "C204|service de transport": "15tl",
-    "SR01|stock par produit": "15tl",
-    "SR02|stock by product code": "15tl",
-    "SR03|réception stock": "5tl",
-    "SR04|commandes variante canonique": "15tl",
-    "SR05|swap order line variant": "15tl",
-    "SR06|aperçu remplacer variante commande": "5t",
-    "SR07|code produit sku": "15tl",
-    "SR08|product code rules": "15tl",
-    "SR09|règle synchro tableau": "15t",
-    "SR10|table sync rules": "15tl"
+    "Y18|open disputes": "15t"
   }
 }

@@ -23,16 +23,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AssistChip
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Card
-import androidx.compose.material3.FilledIconButton
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.material3.Surface
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.TextRange
@@ -82,6 +75,7 @@ import sh.liaison.mobile.shell.displayTime
 import sh.liaison.mobile.ui.AppIcons
 import sh.liaison.mobile.ui.AppTags
 import sh.liaison.mobile.ui.P3Icons
+import sh.liaison.mobile.designsystem.LiaisonCard
 
 object SessionTags {
     const val LIST = "sessions.screen"
@@ -345,7 +339,7 @@ class SessionActions(
     /** Reads the output before the oldest line held (a long session, SES-8). */
     val onLoadEarlier: () -> Unit = {},
     /** Dictation and the magic wand for the composer's field (null in previews and tests). */
-    val assist: (@Composable (TextFieldValue, (TextFieldValue) -> Unit) -> Unit)? = null,
+    val assist: (@Composable (TextFieldValue, (TextFieldValue) -> Unit) -> sh.liaison.mobile.assist.AssistUi)? = null,
 )
 
 /**
@@ -395,7 +389,10 @@ fun SessionScreen(state: SessionState, offline: Boolean, actions: SessionActions
                 },
             )
         },
-        bottomBar = { if (state.canSteer) SessionComposer(state, actions) },
+        bottomBar = {
+            if (state.canSteer) SessionComposer(state, actions)
+            else androidx.compose.foundation.layout.Spacer(Modifier.fillMaxWidth().windowInsetsBottomHeight(WindowInsets.navigationBars))
+        },
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0.dp),
     ) { insets ->
         Column(Modifier.fillMaxSize().padding(insets)) {
@@ -480,55 +477,42 @@ private fun SessionComposer(state: SessionState, actions: SessionActions) {
             ComposerHint.ENDED -> R.string.kernel_nodeSessions_steer_composer_placeholder_ended
         },
     )
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth().testTag(SessionTags.COMPOSER)) {
-        Column(Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)).padding(horizontal = 8.dp, vertical = 6.dp)) {
-            if (state.answerInCard) {
-                Text(
-                    stringResource(R.string.kernel_nodeSessions_steer_composer_answerInCard),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp).testTag(SessionTags.ANSWER_IN_CARD),
-                )
+    sh.liaison.mobile.designsystem.ComposerDock(Modifier.testTag(SessionTags.COMPOSER)) {
+        if (state.answerInCard) {
+            Text(
+                stringResource(R.string.kernel_nodeSessions_steer_composer_answerInCard),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp).testTag(SessionTags.ANSWER_IN_CARD),
+            )
+        }
+        state.sendError?.let { e ->
+            val unreachable = stringResource(R.string.kernel_nodeSessions_confirm_unreachable)
+            val text = when (e) {
+                SendError.Offline -> stringResource(R.string.kernel_nodeSessions_steer_composer_sendFailed, unreachable)
+                SendError.Lost -> stringResource(R.string.native_sessions_sendMaybe)
+                SendError.DrivenElsewhere -> stringResource(R.string.kernel_nodeSessions_steer_composer_drivenAsk_elsewhere)
+                is SendError.Refused -> stringResource(R.string.kernel_nodeSessions_steer_composer_sendFailed, e.message.ifBlank { unreachable })
             }
-            state.sendError?.let { e ->
-                val unreachable = stringResource(R.string.kernel_nodeSessions_confirm_unreachable)
-                val text = when (e) {
-                    SendError.Offline -> stringResource(R.string.kernel_nodeSessions_steer_composer_sendFailed, unreachable)
-                    SendError.Lost -> stringResource(R.string.native_sessions_sendMaybe)
-                    SendError.DrivenElsewhere -> stringResource(R.string.kernel_nodeSessions_steer_composer_drivenAsk_elsewhere)
-                    is SendError.Refused -> stringResource(R.string.kernel_nodeSessions_steer_composer_sendFailed, e.message.ifBlank { unreachable })
-                }
-                Text(
-                    text,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (e == SendError.DrivenElsewhere) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp).testTag(SessionTags.COMPOSER_ERROR).semantics { liveRegion = LiveRegionMode.Polite },
-                )
-            }
-            actions.assist?.invoke(field, onValue)
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextField(
-                    value = field,
-                    onValueChange = onValue,
-                    placeholder = { Text(placeholder) },
-                    maxLines = 6,
-                    shape = MaterialTheme.shapes.large,
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                    ),
-                    modifier = Modifier.weight(1f).testTag(SessionTags.COMPOSER_FIELD).semantics { contentDescription = placeholder },
-                )
-                FilledIconButton(
-                    onClick = actions.onSend,
-                    enabled = field.text.isNotBlank() && !state.sending,
-                    modifier = Modifier.testTag(SessionTags.COMPOSER_SEND),
-                ) {
-                    Icon(LiaisonIcons.Send, contentDescription = stringResource(R.string.kernel_nodeSessions_steer_composer_send))
-                }
-            }
+            Text(
+                text,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (e == SendError.DrivenElsewhere) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp).testTag(SessionTags.COMPOSER_ERROR).semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+        val assist = actions.assist?.invoke(field, onValue)
+        assist?.note?.invoke()
+        sh.liaison.mobile.designsystem.ComposerBox(
+            canSend = field.text.isNotBlank() && !state.sending,
+            onSend = actions.onSend,
+            sendDescription = stringResource(R.string.kernel_nodeSessions_steer_composer_send),
+            sendTag = SessionTags.COMPOSER_SEND,
+            modifier = Modifier.testTag(SessionTags.COMPOSER + sh.liaison.mobile.designsystem.COMPOSER_BOX_SUFFIX),
+            trailing = if (assist != null) ({ assist.buttons() }) else null,
+            replacement = assist?.takeIf { it.replacesBox }?.line,
+        ) { m ->
+            sh.liaison.mobile.designsystem.ComposerTextField(field, onValue, placeholder, m, testTag = SessionTags.COMPOSER_FIELD)
         }
     }
 }
@@ -597,7 +581,7 @@ private fun TranscriptList(state: SessionState, actions: SessionActions, focusRe
 private fun TranscriptRow(item: TranscriptItem, state: SessionState, actions: SessionActions, expanded: MutableMap<Long, Boolean>) {
     val pad = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
     when (item) {
-        is TranscriptItem.User -> Card(pad, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+        is TranscriptItem.User -> LiaisonCard(pad, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
             Text(item.text, modifier = Modifier.padding(12.dp))
         }
         is TranscriptItem.Text -> Text(
@@ -622,7 +606,7 @@ private fun TranscriptRow(item: TranscriptItem, state: SessionState, actions: Se
         }
         is TranscriptItem.Request -> RequestCard(item, state, actions)
         is TranscriptItem.Status -> Text(statusLabel(item.status) + item.reason.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(), modifier = pad, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        is TranscriptItem.Result -> Card(pad) {
+        is TranscriptItem.Result -> LiaisonCard(pad) {
             Text(item.text, modifier = Modifier.padding(12.dp), color = if (item.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
         }
     }
@@ -632,7 +616,7 @@ private fun TranscriptRow(item: TranscriptItem, state: SessionState, actions: Se
 @Composable
 private fun RequestCard(item: TranscriptItem.Request, state: SessionState, actions: SessionActions) {
     val busy = item.requestId in state.answering
-    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag(SessionTags.request(item.requestId))) {
+    LiaisonCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag(SessionTags.request(item.requestId))) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 stringResource(
@@ -828,7 +812,7 @@ fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit
             if (onContacts != null && "contacts" !in hidden) {
                 ListRow(
                     title = stringResource(R.string.kernel_nav_contacts),
-                    leading = { Icon(AppIcons.Person, contentDescription = null) },
+                    leading = { sh.liaison.mobile.designsystem.AppGlyph("contacts", AppIcons.Person) },
                     onClick = onContacts,
                     testTag = WORK_CONTACTS,
                 )
@@ -836,7 +820,7 @@ fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit
             if (onTickets != null && "tickets" !in hidden) {
                 ListRow(
                     title = stringResource(R.string.kernel_ticketsTitle),
-                    leading = { Icon(sh.liaison.mobile.designsystem.LiaisonIcons.Inbox, contentDescription = null) },
+                    leading = { sh.liaison.mobile.designsystem.AppGlyph("tickets", sh.liaison.mobile.designsystem.LiaisonIcons.Inbox) },
                     onClick = onTickets,
                     testTag = WORK_TICKETS,
                 )
@@ -844,7 +828,7 @@ fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit
             if (onMail != null && "mail" !in hidden) {
                 ListRow(
                     title = stringResource(R.string.mail_mail2),
-                    leading = { Icon(AppIcons.Mail, contentDescription = null) },
+                    leading = { sh.liaison.mobile.designsystem.AppGlyph("mail", AppIcons.Mail) },
                     onClick = onMail,
                     testTag = sh.liaison.mobile.mail.MailTags.WORK_ROW,
                 )
@@ -852,21 +836,21 @@ fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit
             if (onCalendar != null && "calendar" !in hidden) {
                 ListRow(
                     title = stringResource(R.string.native_calendar_title),
-                    leading = { Icon(sh.liaison.mobile.calendar.CalendarIcons.Event, contentDescription = null) },
+                    leading = { sh.liaison.mobile.designsystem.AppGlyph("calendar", sh.liaison.mobile.calendar.CalendarIcons.Event) },
                     onClick = onCalendar,
                     testTag = WORK_CALENDAR,
                 )
             }
             if ("projects" !in hidden) ListRow(
                 title = stringResource(R.string.projects_projects),
-                leading = { Icon(AppIcons.Work, contentDescription = null) },
+                leading = { sh.liaison.mobile.designsystem.AppGlyph("projects", AppIcons.Work) },
                 onClick = onProjects,
                 testTag = sh.liaison.mobile.projects.ProjectTags.WORK_ROW,
             )
             if (onDashboards != null && "dashboards" !in hidden) {
                 ListRow(
                     title = stringResource(R.string.kernel_nav_dashboards),
-                    leading = { Icon(sh.liaison.mobile.dashboards.DashIcons.Chart, contentDescription = null) },
+                    leading = { sh.liaison.mobile.designsystem.AppGlyph("dashboards", sh.liaison.mobile.dashboards.DashIcons.Chart) },
                     onClick = onDashboards,
                     testTag = sh.liaison.mobile.dashboards.DashTags.WORK_ROW,
                 )
@@ -874,7 +858,7 @@ fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit
             if (onAgents != null && "agents" !in hidden) {
                 ListRow(
                     title = stringResource(R.string.kernel_nav_agents),
-                    leading = { Icon(P3Icons.Wand, contentDescription = null) },
+                    leading = { sh.liaison.mobile.designsystem.AppGlyph("agents", P3Icons.Wand) },
                     onClick = onAgents,
                     testTag = sh.liaison.mobile.agents.AgentTags.WORK_ROW,
                 )
@@ -882,14 +866,14 @@ fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit
             if (onKnowledge != null && "knowledge" !in hidden) {
                 ListRow(
                     title = stringResource(R.string.knowledge_knowledge),
-                    leading = { Icon(sh.liaison.mobile.shared.SharedIcons.Page, contentDescription = null) },
+                    leading = { sh.liaison.mobile.designsystem.AppGlyph("knowledge", sh.liaison.mobile.shared.SharedIcons.Page) },
                     onClick = onKnowledge,
                     testTag = sh.liaison.mobile.knowledge.KnowledgeTags.WORK_ROW,
                 )
             }
             if ("sessions" !in hidden) ListRow(
                 title = stringResource(R.string.kernel_nodeSessions_phone_back),
-                leading = { Icon(P3Icons.Computer, contentDescription = null) },
+                leading = { sh.liaison.mobile.designsystem.AppGlyph("sessions", P3Icons.Computer) },
                 onClick = onSessions,
                 testTag = WORK_SESSIONS,
             )
@@ -897,7 +881,7 @@ fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit
             if (onHelp != null) {
                 ListRow(
                     title = stringResource(R.string.kernel_help_title),
-                    leading = { Icon(sh.liaison.mobile.shared.SharedIcons.Page, contentDescription = null) },
+                    leading = { sh.liaison.mobile.designsystem.AppGlyph("help", sh.liaison.mobile.shared.SharedIcons.Page) },
                     onClick = onHelp,
                     testTag = sh.liaison.mobile.help.HelpTags.WORK_ROW,
                 )

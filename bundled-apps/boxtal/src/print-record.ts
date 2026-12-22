@@ -21,19 +21,25 @@
 // null (or an empty list), and the template prints it as a visible grey blank.
 // A row bought before the snapshot existed therefore prints its invoice,
 // customer and lines as blanks, which is the safe failure.
-import { CARRIER_BRANDS, carrierBrandOf } from "./carriers"
+import { backendOf } from "./backends/index"
+import { CARRIER_BRANDS } from "./carriers"
 import { countryEnglishName } from "./country-names"
 import type { BoxtalToolCtx } from "./ctx"
 import { currencyExponent } from "./money"
 
-/** The carrier family ("fedex", "ups", ...) of a Boxtal offer code ("FEDX-InternationalEconomy"). */
+/**
+ * The carrier family ("fedex", "ups", ...) of an offer, read by the backend that sold it (a row's
+ * `carrier_backend`; absent = Boxtal, whose offer code carries the operator: "FEDX-..."). Null
+ * when that backend is not registered.
+ */
 export function carrierFamilyOf(
   offerCode: string | null | undefined,
   carrierLabel?: string | null,
+  backend?: string | null,
 ): string | null {
-  const code = (offerCode ?? "").trim()
-  if (!code && !carrierLabel) return null
-  return carrierBrandOf({ carrier_code: code.split("-")[0] ?? "", carrier: carrierLabel ?? "" })
+  const found = backendOf({ carrier_backend: backend })
+  if (!found.ok) return null
+  return found.value.carrierFamilyOf({ offer_code: offerCode, carrier_name: carrierLabel })
 }
 
 /** What the carrier calls its tracking number on paperwork: an air waybill for FedEx. */
@@ -150,6 +156,8 @@ export function buildPrintSnapshot(
     offerCode?: string | null
     carrierName?: string | null
     customer?: PrintSnapshotAddress | null
+    /** The backend that sold the label (absent = Boxtal). */
+    backend?: string | null
   },
 ): PrintSnapshot {
   const articles = new Map((draft.customsArticles ?? []).map((a) => [a.line_id, a]))
@@ -179,7 +187,7 @@ export function buildPrintSnapshot(
   const name = [text(contact?.firstName), text(contact?.lastName)]
     .filter((p): p is string => p != null)
     .join(" ")
-  const family = carrierFamilyOf(opts.offerCode, opts.carrierName)
+  const family = carrierFamilyOf(opts.offerCode, opts.carrierName, opts.backend)
   return {
     invoice: { number: text(draft.document_number), date: text(draft.invoice_issued_at) },
     order: {
@@ -297,6 +305,7 @@ export interface PrintRecord {
 interface PrintRowView {
   id: string | number
   offer_code?: string | null
+  carrier_backend?: string | null
   tracking_number?: string | null
   queue_facts?: unknown
 }
@@ -346,7 +355,8 @@ export async function printRecordGet(
 
   const snapshot = readPrintSnapshot(row.queue_facts)
   // The offer code never changes on a row, so the family read from it is the buy-time one.
-  const family = snapshot?.carrier_family ?? carrierFamilyOf(row.offer_code)
+  const family =
+    snapshot?.carrier_family ?? carrierFamilyOf(row.offer_code, null, row.carrier_backend)
   const lines = snapshot?.lines ?? []
   const skus = [...new Set(lines.map((l) => l.sku).filter((s): s is string => s != null))]
   const attrs = await attributesBySku(ctx, skus)

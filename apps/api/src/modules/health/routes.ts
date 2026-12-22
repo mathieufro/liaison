@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { sql as drizzleSql } from "drizzle-orm"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { __privileged_db__ as db } from "~/db/connection"
 import { markOwnDependencyDown } from "~/lib/own-dependency-down"
 import { redis } from "~/lib/redis"

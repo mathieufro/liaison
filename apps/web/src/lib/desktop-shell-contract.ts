@@ -1184,6 +1184,16 @@ export interface DesktopBridge {
   refreshShell?(): Promise<string | null>
 
   /**
+   * THE PAGE'S REQUESTS KEEP TIMING OUT while it believes it is online
+   * (lib/network-stall.ts). The shell checks the server on a fresh connection
+   * of its own and, when it answers, throws the webview's stale connections
+   * away (src-tauri/src/network_recovery.rs). `unsaved`: the page holds work a
+   * relaunch would lose, so the shell never relaunches over it. Optional: an
+   * older shell has none and nothing is reported.
+   */
+  networkStalled?(report: { unsaved: boolean }): Promise<void>
+
+  /**
    * THE NODE CREDENTIAL (P4 N-D T4), kept BY THE SHELL per server (the named
    * server must be the current one; a refusal rejects). Null removes it.
    * Storing answers nothing: the shell re-evaluates keep awake on its own.

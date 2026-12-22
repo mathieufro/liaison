@@ -212,6 +212,7 @@ describe("the October card of a project billed by the day", () => {
     expect(facts.clientMarkers.domains).toEqual(["delorme.example"])
     expect(facts.terms).toEqual({ rate: 930, currency: "EUR", unit: "day" })
     expect(facts.late).toBe(true)
+    expect(facts.onInvoice).toBeNull()
     const text = JSON.stringify(facts)
     expect(text).not.toContain(owner.userId)
     expect(text).not.toMatch(/assignee|userId|enteredBy/)
@@ -231,6 +232,16 @@ describe("the October card of a project billed by the day", () => {
     expect(member.tasks).toHaveLength(11)
     expect(member.sourceRepos).toEqual([])
     expect(JSON.stringify(member)).not.toContain("studio/orbit")
+    // An empty sourceRepos must not read as a project with no repository: the facts say,
+    // as the card does, which hosts this caller cannot read.
+    expect(facts.notSeen).toEqual([])
+    expect(member.notSeen).toEqual([
+      { source: "GitHub", why: "you cannot read it here" },
+      { source: "GitLab", why: "you cannot read it here" },
+      { source: "Calendar", why: "you cannot read it here" },
+      { source: "Knowledge", why: "you cannot read it here" },
+    ])
+    expect(member.message).toContain("Not seen: GitHub, GitLab, Calendar, Knowledge")
   })
 
   it("the October fixture gives 7 days to bill, 6,510.00 excluding VAT, three unplanned lines at zero and 9 of 11", () => {

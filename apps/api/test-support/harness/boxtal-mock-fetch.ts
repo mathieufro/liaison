@@ -59,9 +59,19 @@ export function boxtalMockClearRequests(): void {
 
 export type BoxtalCreateMode = "pending" | "phone_422" | "server_5xx"
 
+/** The XML cotation fixtures the v1 mock can serve (`cotation-<name>.xml`). */
+export const BOXTAL_COTATION_FIXTURES = [
+  "multi",
+  "empty",
+  "error",
+  "dev",
+  "international-dhl",
+] as const
+export type BoxtalCotationFixture = (typeof BOXTAL_COTATION_FIXTURES)[number]
+
 interface BoxtalMockState {
   /** Which XML cotation fixture the v1 mock serves. */
-  cotationFixture: "multi" | "empty" | "error" | "dev"
+  cotationFixture: BoxtalCotationFixture
   /** Behaviour of the next v3 create. */
   createMode: BoxtalCreateMode
   /** Order ids whose GET should report CONFIRMED (label/docs available). */
@@ -99,7 +109,7 @@ const state: BoxtalMockState = {
 }
 
 export function setBoxtalMockMode(patch: {
-  cotationFixture?: "multi" | "empty" | "error" | "dev"
+  cotationFixture?: BoxtalCotationFixture
   createMode?: BoxtalCreateMode
   confirmOrderId?: string
   dispatchOrderId?: string

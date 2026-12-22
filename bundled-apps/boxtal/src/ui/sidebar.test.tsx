@@ -15,7 +15,8 @@
 // produced 6 concurrent queue_counts calls and deadlocked the 6-worker
 // sandbox pool against itself (prod: 5x queue_counts 504 within 22ms).
 import { describe, expect, it } from "bun:test"
-import { createNavRefreshController } from "./sidebar"
+import manifest from "../../app.manifest.json"
+import { createNavRefreshController, SIDEBAR_FOOTER_LABEL } from "./sidebar"
 
 // Deterministic, real-timer-free clock: notify() reschedules through this
 // instead of setTimeout, so a burst can be asserted without any real wait.
@@ -184,5 +185,12 @@ describe("createNavRefreshController", () => {
     clock.advance(250)
 
     expect(callCount()).toBe(1)
+  })
+})
+
+describe("sidebar footer", () => {
+  it("names the version the manifest ships, not a hand-typed one", () => {
+    expect(SIDEBAR_FOOTER_LABEL).toBe(`Boxtal v${manifest.version}`)
+    expect(SIDEBAR_FOOTER_LABEL).not.toBe("Boxtal v0.1")
   })
 })

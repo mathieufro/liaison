@@ -13,7 +13,7 @@ import { createDbClient, type DbClient } from "./db"
 import { ensureTestInfra } from "./ensure-infra"
 import { deterministicPorts } from "./port-allocator"
 import { createRedisClient, type RedisClient } from "./redis"
-import { resolveTestCoordinates } from "./test-namespace"
+import { packagePrefixFor, resolveTestCoordinates } from "./test-namespace"
 
 /**
  * AES-256-GCM key used for encrypting credentials in the E2E API process.
@@ -206,6 +206,8 @@ export function workerDataEnv(prefixes: {
     SCHEMA_PREFIX: prefixes.schemaPrefix,
     REDIS_PREFIX: prefixes.redisPrefix,
     MEILI_INDEX_PREFIX: prefixes.meiliIndexPrefix,
+    // Each worker's own folder for the instance's app packages on the shared bucket.
+    LIAISON_TEST_PACKAGE_PREFIX: packagePrefixFor(prefixes.meiliIndexPrefix),
     MEILISEARCH_HOST: process.env.MEILISEARCH_HOST ?? "http://localhost:7700",
     MEILISEARCH_API_KEY: process.env.MEILISEARCH_API_KEY ?? "dev-master-key",
     OBJECT_STORAGE_ENDPOINT: process.env.OBJECT_STORAGE_ENDPOINT ?? "http://localhost:9000",

@@ -16,7 +16,7 @@
 // out. Never cached, so flipping it reaches the next launch.
 import { SETTINGS_SCHEMA_VERSION } from "@liaison/app-sdk"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { env } from "~/lib/env"
 import { success } from "~/lib/response"
 import { shellBuildIds } from "~/lib/web-shell-builds"

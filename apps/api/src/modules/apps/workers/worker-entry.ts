@@ -24,9 +24,22 @@
 // Every run builds a fresh ctx (an app may key state on the ctx object).
 
 import { WorkerEntrypoint } from "cloudflare:workers"
-import { runWithBridge, type WorkerBridge, type WorkerRunRequest } from "./worker-core"
+import {
+  runWithBridge,
+  type WorkerBridge,
+  type WorkerRunRequest,
+  type WorkerRunResult,
+} from "./worker-core"
 
-export function createWorkerEntrypoint(mod: Record<string, unknown>) {
+/** The class a worker module exports (named, so its declaration can be written). */
+export type AppWorkerClass = new (
+  ctx: unknown,
+  env: unknown,
+) => WorkerEntrypoint & {
+  run(req: WorkerRunRequest, bridge: WorkerBridge): Promise<WorkerRunResult>
+}
+
+export function createWorkerEntrypoint(mod: Record<string, unknown>): AppWorkerClass {
   return class AppWorker extends WorkerEntrypoint {
     run(req: WorkerRunRequest, bridge: WorkerBridge) {
       return runWithBridge(mod, req, bridge)

@@ -52,6 +52,8 @@ object ThreadTags {
 
     const val THREAD = "thread.screen"
     const val THREAD_TITLE = "thread.title"
+    const val THREAD_CHANNEL_GLYPH = "thread.channelGlyph"
+    const val AGENT_TURN_AUTHOR = "thread.agentTurnAuthor"
     const val THREAD_MENU = "thread.menu"
     const val THREAD_MENU_PIN = "thread.menu.pin"
     const val THREAD_MENU_MUTE = "thread.menu.mute"
@@ -63,6 +65,8 @@ object ThreadTags {
     const val DETAILS_SHEET = "thread.details"
     const val MESSAGES = "thread.messages"
     fun message(key: String) = "thread.message.$key"
+    fun bubble(key: String) = "thread.message.$key.bubble"
+    const val AGENT_HEADER = "thread.agentHeader"
     fun day(date: LocalDate) = "thread.day.$date"
     const val UNREAD_MARKER = "thread.unreadMarker"
     const val LOADING_OLDER = "thread.loadingOlder"

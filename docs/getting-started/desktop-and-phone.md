@@ -114,6 +114,8 @@ With no connection, the app shows **Offline. You are seeing what is saved on thi
 
 When the connection drops, after sleep, a network change or the app coming back to the foreground, the app notices within about 10 seconds and reconnects on its own, in the browser, the desktop app and the phone apps alike. The open pages then catch up on what happened while you were away.
 
+The desktop app also repairs its own connections. When its requests keep going unanswered (in the two minutes after it wakes from sleep or a pause, a single one is enough), it checks your server on a new connection and, when the server answers, drops the connections it held and makes new ones; you stay signed in and nothing is shown. Waking up alone changes nothing. If that does not help, it restarts itself, but only when nothing you typed would be lost. This works on a Mac.
+
 ### Lock, language and permissions
 
 **App lock** asks for Face ID or your passcode each time you come back to the iPhone app, and for your fingerprint, face or screen lock when the Android app opens; a phone with no screen lock cannot turn it on. The apps follow the phone's language; pick another one for Liaison in the system settings. The apps ask for the microphone only while you dictate or speak in a call, for the camera only when you take a photo or turn your video on, and for your photo library only when you pick a picture.
@@ -142,6 +144,7 @@ The desktop app can run the version of Liaison your server runs, instead of the 
 - When any check fails, your server runs a version Liaison did not sign, or the app cannot reach the list of withdrawn versions for 3 days, it runs the version it was installed with.
 - When Liaison withdraws the version the app is running, or it is turned off for your server or for every server, the app goes back to its installed version at once and reloads its window, even if you are typing. It checks every 15 minutes, when its window comes forward, and when it opens.
 - A version that does not start properly twice is not used again on this computer; the app goes back to the last one that worked.
+- A reload that leaves the window blank is tried once more; after a second blank reload in a row the app goes back to the last version that worked, until it is next opened.
 - A server operator can turn this off with `LIAISON_SERVED_SHELL=false` (see [Environment variables](../reference/env.md)).
 
 While the app runs your server's version, no app runs in compatibility mode.

@@ -45,7 +45,7 @@ final class TicketsScreenshotUITests: XCTestCase {
     }
 
     private func openInbox(_ app: XCUIApplication) {
-        let work = app.tabBars.buttons["tab-work"].exists ? app.tabBars.buttons["tab-work"] : element(app, "tab-work")
+        let work = app.tabItem(.work)
         XCTAssertTrue(work.waitForExistence(timeout: 15))
         work.tap()
         let entry = element(app, "work-tickets")
@@ -76,6 +76,25 @@ final class TicketsScreenshotUITests: XCTestCase {
             }
             app.terminate()
         }
+    }
+
+    /// F127: the action bar insets the stream, so scrolled to the end the agent draft's
+    /// Approve sits clear of the bar, never under it (iPhone, and iPad with the list beside).
+    func testTheDraftsApproveClearsTheActionBarAtTheEnd() {
+        let app = launch([])
+        openInbox(app)
+        element(app, "ticket-t-1").tap()
+        let stream = element(app, "ticket-stream")
+        XCTAssertTrue(stream.waitForExistence(timeout: 10))
+        let approve = element(app, "ticket-draft-ap-1.approve")
+        XCTAssertTrue(approve.waitForExistence(timeout: 10), "the agent's draft offers Approve")
+        for _ in 0..<6 { stream.swipeUp() }
+        let bar = ["ticket-note", "ticket-reply", "ticket-more"].map { element(app, $0) }.filter { $0.exists }
+        XCTAssertFalse(bar.isEmpty, "the ticket shows its action bar")
+        let barTop = bar.map { $0.frame.minY }.min() ?? app.frame.maxY
+        XCTAssertTrue(approve.isHittable, "Approve can be tapped at the end of the stream")
+        XCTAssertLessThanOrEqual(approve.frame.maxY, barTop, "Approve sits above the action bar, not under it")
+        shoot(app, "ticket-draft-end")
     }
 
     func testOfflineInboxShowsCachedRows() {
@@ -127,6 +146,8 @@ final class TicketsScreenshotUITests: XCTestCase {
     func testTheBulkBarSetsTheAudience() {
         let app = launch([])
         openInbox(app)
+        // In an iPad's list column, Select sits in the view navigator's menu.
+        if UIDevice.current.userInterfaceIdiom == .pad { element(app, "tickets-navigator").tap() }
         let select = element(app, "tickets-select")
         XCTAssertTrue(select.waitForExistence(timeout: 5))
         select.tap()

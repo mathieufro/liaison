@@ -45,7 +45,7 @@ import {
   cpuBusyPercent,
   cpuTotals,
   entryCost,
-  failedBunTestFiles,
+  failedFilesFor,
   NIGHTLY_MARGIN_MB,
   NIGHTLY_RESERVE_MB,
   type NightlyEntry,
@@ -59,7 +59,6 @@ import {
   pickNext,
   poolSize,
   QUIET_RETRY_MAX_FILES,
-  QUIET_RETRY_SUITES,
   unitShards,
   unknownNightlySuites,
   vitestWorkers,
@@ -2727,7 +2726,7 @@ if (suite === "nightly") {
     nightlyChildPids.add(proc.pid)
     running.set(name, { pid: proc.pid, estMb: costMb(name), rssMb: 0, peakMb: 0 })
     // Kept as text only for a suite whose failing files may be rerun alone.
-    const keep = files.length === 0 && QUIET_RETRY_SUITES.has(entry.suite)
+    const keep = files.length === 0
     const decoder = new TextDecoder()
     let text = ""
     const pump = async (stream: ReadableStream<Uint8Array>) => {
@@ -2747,7 +2746,7 @@ if (suite === "nightly") {
     const peakMb = running.get(name)?.peakMb ?? 0
     running.delete(name)
     await new Promise<void>((resolve) => out.end(resolve))
-    if (code !== 0 && keep) failedFiles.set(name, failedBunTestFiles(text))
+    if (code !== 0 && keep) failedFiles.set(name, failedFilesFor(entry.suite, text))
     return { suite: name, worker: w, code, seconds: (Date.now() - t) / 1000, cpuSeconds, peakMb }
   }
 
@@ -2815,7 +2814,7 @@ if (suite === "nightly") {
       )
       if (r.passedAlone) {
         console.log(
-          `      ! load-sensitive: failed beside the other suites, passed alone: ${r.passedAlone.join(", ")}`,
+          `      ! flaky: failed beside the other suites, passed alone: ${r.passedAlone.join(", ")}`,
         )
       }
     }
@@ -2840,9 +2839,9 @@ if (suite === "nightly") {
   await Promise.all(Array.from({ length: workers }, (_, w) => worker(w)))
   const lanesWall = (Date.now() - started) / 1000
 
-  // Once every suite is done, the machine is quiet: a single-process suite's
-  // failing files run again alone, once (QUIET_RETRY_SUITES says why). A file
-  // that passes then is reported as load-sensitive, never hidden; one that fails
+  // Once every suite is done, the machine is quiet: a failing suite's
+  // failing files run again alone, once (failedFilesFor says why). A file
+  // that passes then is reported as FLAKY, never hidden; one that fails
   // again keeps the suite red. A failure naming no file, or too many, is not load.
   for (const r of results) {
     const files = failedFiles.get(r.suite) ?? []

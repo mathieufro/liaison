@@ -1,0 +1,5 @@
+{
+  "privileged": {
+    "modules/demo/dhl/connection.ts": "Installs a demo org's DHL Express connection: an org-owned connected_accounts row (the RLS role cannot insert one) holding only the sentinel key and secret, answered in-process by the demo responder; the same pattern as modules/demo/boxtal/connection.ts."
+  }
+}

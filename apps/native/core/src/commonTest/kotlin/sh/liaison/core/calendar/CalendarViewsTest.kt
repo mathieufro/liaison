@@ -21,6 +21,18 @@ class CalendarViewsTest {
     )
 
     @Test
+    fun oneMeetingOnTwoCalendarsKeepsTwoKeysAndOneMeetingKey() {
+        // A recurring invitation synced on the person's own calendar and on a team calendar: the
+        // same event id (Google's) on both. A list keyed by occurrence must not see a duplicate.
+        val own = series.copy(eventId = "g1", calendarId = "own")
+        val team = series.copy(eventId = "g1", calendarId = "team")
+        val occ = CalendarViews.expand(listOf(own, team), ms("2026-03-24T00:00:00Z"), ms("2026-03-25T00:00:00Z"))
+        assertEquals(2, occ.size)
+        assertEquals(2, occ.map { it.key }.toSet().size)
+        assertEquals(1, occ.map { it.meetingKey }.toSet().size)
+    }
+
+    @Test
     fun exceptionsReplaceTheirOccurrence() {
         val moved = timed("x1", "2026-03-25T11:00:00+01:00", "2026-03-25T11:15:00+01:00", "Standup (moved)").copy(recurringEventId = "g1", originalStartTime = CalendarPoint(dateTime = "2026-03-25T08:00:00Z"))
         val cancelled = CalendarEvent(eventId = "x2", calendarId = "c1", recurringEventId = "g1", status = "cancelled", originalStartTime = CalendarPoint(dateTime = "2026-03-26T08:00:00Z"))
@@ -84,6 +96,38 @@ class CalendarViewsTest {
         assertEquals(ms("2026-03-28T23:00:00Z") to ms("2026-03-29T22:00:00Z"), from to to)
         val occ = CalendarViews.expand(listOf(done, now1, later, tomorrow, allDay), from, to)
         assertEquals(listOf("off", "now", "later"), CalendarViews.today(occ, now, "Europe/Paris").map { it.occurrence.eventId })
+    }
+
+    @Test
+    fun todayListsAMeetingSeenThroughTwoCalendarsOnce() {
+        val now = ms("2026-03-29T10:00:00Z")
+        val mine = timed("comex", "2026-03-29T15:00:00Z", "2026-03-29T16:00:00Z")
+        val shared = mine.copy(calendarId = "c2")
+        val (from, to) = CalendarViews.todayWindow(now, "Europe/Paris")
+        val occ = CalendarViews.expand(listOf(mine, shared), from, to)
+        assertEquals(2, occ.size)
+        assertEquals(listOf("comex"), CalendarViews.today(occ, now, "Europe/Paris").map { it.occurrence.eventId })
+    }
+
+    @Test
+    fun todayListsAOneOffInvitationSeenThroughTwoCalendarsOnce() {
+        // Each calendar's copy of a one-off invitation is its own row (its own event id) under one Google id.
+        val now = ms("2026-03-29T10:00:00Z")
+        val mine = timed("row-a", "2026-03-29T15:00:00Z", "2026-03-29T16:00:00Z", title = "Comex").copy(googleEventId = "g-comex")
+        val shared = mine.copy(eventId = "row-b", calendarId = "c2")
+        val (from, to) = CalendarViews.todayWindow(now, "Europe/Paris")
+        val occ = CalendarViews.expand(listOf(mine, shared), from, to)
+        assertEquals(2, occ.size)
+        assertEquals(listOf("Comex"), CalendarViews.today(occ, now, "Europe/Paris").map { it.occurrence.title })
+    }
+
+    @Test
+    fun todayKeepsTwoMeetingsWithoutAGoogleIdApart() {
+        val now = ms("2026-03-29T10:00:00Z")
+        val a = timed("row-a", "2026-03-29T15:00:00Z", "2026-03-29T16:00:00Z", title = "Comex")
+        val b = a.copy(eventId = "row-b", calendarId = "c2")
+        val (from, to) = CalendarViews.todayWindow(now, "Europe/Paris")
+        assertEquals(2, CalendarViews.today(CalendarViews.expand(listOf(a, b), from, to), now, "Europe/Paris").size)
     }
 
     @Test

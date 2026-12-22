@@ -21,6 +21,7 @@
 // characters, which cannot be a host. Both are logged where the URL is minted.
 
 import { env } from "~/lib/env"
+import { currentAppId } from "~/modules/apps/app-renames"
 
 /** A DNS label. */
 const LABEL = "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
@@ -114,7 +115,9 @@ export function framedFirstPartyApps(): ReadonlySet<string> {
     (env.LIAISON_FRAMED_APPS ?? "")
       .split(",")
       .map((name) => name.trim())
-      .filter((name) => APP_NAME.test(name)),
+      .filter((name) => APP_NAME.test(name))
+      // An instance list written before an app's id changed still names it.
+      .map((name) => currentAppId(name)),
   )
 }
 

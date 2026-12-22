@@ -25,7 +25,7 @@ import { and, asc, eq, inArray, isNull } from "drizzle-orm"
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
 import { z } from "zod"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { withPrivilegedDb } from "~/db/privileged"
 import {
   NODE_PERMISSION_MODES,

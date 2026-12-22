@@ -22,7 +22,7 @@
 import { CardTable } from "@liaison/app-ui/card-table"
 import { app } from "@liaison/host"
 import type { Component } from "solid-js"
-import { onOutsideLinkClick, openOutside } from "./external-link"
+import { onInAppLinkClick, onOutsideLinkClick, openOutside } from "./external-link"
 import { formatHoursHuman, formatShopifyMoney, statusLabel } from "./list-helpers"
 import { adminResourceId } from "./panels/url-template"
 import { Chip, Empty, For, Section, Show, StatusPill } from "./primitives"
@@ -138,7 +138,7 @@ function AttentionRow(props: {
         : "bg-border-strong"
   // Absolute hrefs (the Shopify admin — orders have no in-app detail view)
   // open in a new browser tab through the host (a framed screen has no popups);
-  // app-relative ones stay in-app.
+  // Liaison routes (a product, a return) open through the host's navigate.
   const isExternal = () => Boolean(props.href?.startsWith("http"))
   return (
     <a
@@ -149,6 +149,7 @@ function AttentionRow(props: {
       onClick={(e) => {
         if (!props.href) e.preventDefault()
         else if (isExternal()) onOutsideLinkClick(e, props.href)
+        else onInAppLinkClick(e, props.href)
       }}
     >
       <span class={`h-full min-h-[1.5rem] w-[2px] rounded-full ${bar}`} aria-hidden="true" />

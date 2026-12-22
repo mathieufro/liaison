@@ -5,6 +5,7 @@ import { render } from "@solidjs/testing-library"
 import { createResource } from "solid-js"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { getPanel, registerPanel, resetRegistry } from "~/framework/app-registry"
+import { AppRenamesTestAccess } from "~/framework/app-renames"
 import { DetailTab } from "~/framework/DetailTab"
 // Import the REAL Shopify detail panels (the public bundle consumes only
 // `@liaison/host`, which apps/web also depends on). Rendering the genuine
@@ -55,7 +56,6 @@ describe("DetailTab", () => {
 
   it("parses entityId '<appName>/<entity>/<id>' and mounts the registered panel", () => {
     registerPanel("shopify:detail:order", {
-      // biome-ignore lint/suspicious/noExplicitAny: test stub
       component: ((props: any) => <div data-testid="mounted">id={props.id}</div>) as never,
       icon: undefined,
       label: "Order",
@@ -64,6 +64,27 @@ describe("DetailTab", () => {
     })
     const { container } = render(() => <DetailTab entityId="shopify/order/1001" />)
     expect(container.textContent).toMatch(/id=1001/)
+  })
+
+  it("a deep link naming a renamed app's old id opens the app under its new id", () => {
+    AppRenamesTestAccess.set([
+      { from: "rename-alpha", to: "rename-beta", webhookAlias: true, toolAliasDays: 60 },
+    ])
+    try {
+      registerPanel("rename-beta:detail:item", {
+        component: ((props: { id: string }) => (
+          <div data-testid="mounted">id={props.id}</div>
+        )) as never,
+        icon: undefined,
+        label: "Item",
+        appId: "rename-beta",
+        localType: "detail:item",
+      })
+      const { container } = render(() => <DetailTab entityId="rename-alpha/item/1" />)
+      expect(container.textContent).toMatch(/id=1/)
+    } finally {
+      AppRenamesTestAccess.reset()
+    }
   })
 
   it("renders not-found fallback when panel registry lookup misses", () => {
@@ -82,7 +103,6 @@ describe("DetailTab", () => {
   it("decodes the percent-encoded GID before handing it to the panel", () => {
     let received: string | undefined
     registerPanel("shopify:detail:order", {
-      // biome-ignore lint/suspicious/noExplicitAny: test stub
       component: ((props: any) => {
         received = props.id
         return <div data-testid="mounted">{props.id}</div>
@@ -102,7 +122,6 @@ describe("DetailTab", () => {
   it("splits a composite refund entityId into decoded { id, orderId }", () => {
     let received: { id?: string; orderId?: string } = {}
     registerPanel("shopify:detail:refund", {
-      // biome-ignore lint/suspicious/noExplicitAny: test stub
       component: ((props: any) => {
         received = { id: props.id, orderId: props.orderId }
         return <div data-testid="mounted">{props.id}</div>
@@ -124,7 +143,6 @@ describe("DetailTab", () => {
   it("does not pass the literal app name 'shopify' as the panel shop prop", () => {
     let received: { shop?: string } = {}
     registerPanel("shopify:detail:order", {
-      // biome-ignore lint/suspicious/noExplicitAny: test stub
       component: ((props: any) => {
         received = { shop: props.shop }
         return <div data-testid="mounted" />

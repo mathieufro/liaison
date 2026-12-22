@@ -14,7 +14,7 @@ import { and, count, desc, eq, gt, ilike, inArray, isNull, lt, max, or, sql } fr
 import type { Context } from "hono"
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { knowledgeRel } from "~/apps/knowledge/schema-refs"
 import { extractRows } from "~/db"
 import { withSystemDb } from "~/db/privileged"

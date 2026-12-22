@@ -11,7 +11,7 @@
 import { type Component, createSignal, For, onMount, Show } from "solid-js"
 import type { ApiClient } from "~/lib/api-client"
 import { ApiError } from "~/lib/api-error"
-import { appLabel } from "~/lib/app-label"
+import { appLabel, connectionLabel } from "~/lib/app-label"
 import { appDisplayNames } from "~/lib/capability-copy"
 import { cn } from "~/lib/cn"
 import { noAutofill } from "~/lib/no-autofill"
@@ -70,6 +70,14 @@ export const ConnectAppDialog: Component<ConnectAppDialogProps> = (props) => {
   const isAdmin = () => canAccessScope(`${props.appName}:accounts:admin`)
   // The app as the reader names it ("GitLab"), never its id.
   const appName = () => appLabel(props.appName, i18n.t, appDisplayNames()[props.appName])
+  // What the form connects: the app, unless the app declares several connections and
+  // this one is not named after it (a second carrier's key is not the app's own key).
+  const subject = () => {
+    const conn = props.connConfig
+    const several = appsStore.connectionsFor(props.appName).length > 1
+    if (!several || conn.name === props.appName) return appName()
+    return connectionLabel(props.appName, conn, i18n.t, appDisplayNames()[props.appName])
+  }
   // The default is DERIVED, not captured once at mount. Reading `isAdmin()` into
   // the signal's initial value froze whatever the auth store happened to hold at
   // that instant — and the dialog can open before the session is restored (a deep
@@ -271,11 +279,11 @@ export const ConnectAppDialog: Component<ConnectAppDialogProps> = (props) => {
       <div>
         <div class="flex items-center gap-2">
           <h2 class="text-lg font-semibold text-text">
-            {i18n.t("kernel.common.connect")} {appName()}
+            {i18n.t("kernel.common.connect")} {subject()}
           </h2>
           <SetupGuidePopover
             guide={props.connConfig.setupGuide}
-            label={i18n.t("kernel.settingsUi.howToConnect", { app: appName() })}
+            label={i18n.t("kernel.settingsUi.howToConnect", { app: subject() })}
           />
         </div>
         <Show when={props.connConfig.description}>

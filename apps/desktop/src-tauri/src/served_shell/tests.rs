@@ -705,6 +705,7 @@ fn local(key: &TestKey) -> Local<'_> {
         trust: trust(key),
         fleet_enabled: true,
         revocations_fresh: true,
+        benched: HashSet::new(),
     }
 }
 
@@ -851,27 +852,30 @@ fn two_missed_readies_quarantine_a_build_and_the_last_good_one_runs() {
 fn a_build_that_never_signals_ready_ends_on_the_bundled_shell_and_is_not_retried() {
     let f = installed("quarantine");
     let state = ShellState::new();
-    let armed = Arc::new(Mutex::new(Vec::<String>::new()));
+    let armed = Arc::new(Mutex::new(Vec::<ArmedLoad>::new()));
     let seen = armed.clone();
-    state.set_on_arm(Box::new(move |id, server| {
-        assert_eq!(server, SERVER);
-        seen.lock().unwrap().push(id)
+    state.set_on_arm(Box::new(move |load| {
+        assert_eq!(load.server, SERVER);
+        seen.lock().unwrap().push(load)
     }));
     state.set_active(select(&f.store, SERVER, &local(&f.key)));
-    // First load arms the timer; a reload of the same build does not re-arm.
+    // Every document load arms its own window; only the latest can miss.
     state.expect_document();
     state.resolve("index.html");
     state.expect_document();
     state.resolve("index.html");
-    assert_eq!(armed.lock().unwrap().len(), 1);
-    // First miss: counted, the build is retried (re-armed on the next load).
+    let loads = armed.lock().unwrap().clone();
+    assert_eq!(loads.len(), 2);
+    assert!(!loads[0].proven && !loads[1].proven);
+    assert!(!state.load_missed(&loads[0]));
+    assert!(state.load_missed(&loads[1]));
+    // First miss: counted, the build is retried (armed again on the next load).
     let mut pointer = f.store.pointer(SERVER);
     assert!(!note_miss(&mut pointer, BUILD));
     f.store.save_pointer(SERVER, &pointer).unwrap();
-    state.disarm();
     state.expect_document();
     state.resolve("index.html");
-    assert_eq!(armed.lock().unwrap().len(), 2);
+    assert_eq!(armed.lock().unwrap().len(), 3);
     // Second miss: quarantined; no last good build, so bundled.
     let mut pointer = f.store.pointer(SERVER);
     assert!(note_miss(&mut pointer, BUILD));
@@ -890,20 +894,98 @@ fn a_build_that_never_signals_ready_ends_on_the_bundled_shell_and_is_not_retried
     ));
 }
 
+/// Records every armed load.
+fn recording(state: &ShellState) -> Arc<Mutex<Vec<ArmedLoad>>> {
+    let armed = Arc::new(Mutex::new(Vec::<ArmedLoad>::new()));
+    let seen = armed.clone();
+    state.set_on_arm(Box::new(move |load| seen.lock().unwrap().push(load)));
+    armed
+}
+
+fn load(state: &ShellState, armed: &Mutex<Vec<ArmedLoad>>) -> ArmedLoad {
+    state.expect_document();
+    assert!(matches!(
+        state.resolve("index.html"),
+        Resolved::Served(Some(_))
+    ));
+    armed
+        .lock()
+        .unwrap()
+        .last()
+        .cloned()
+        .expect("the load armed a window")
+}
+
 #[test]
-fn a_ready_build_is_never_armed_again_and_ready_from_another_build_counts_for_nothing() {
+fn a_reload_of_a_proven_build_has_its_own_ready_window() {
     let f = installed("ready");
     let state = ShellState::new();
-    let armed = Arc::new(Mutex::new(0usize));
-    let seen = armed.clone();
-    state.set_on_arm(Box::new(move |_, _| *seen.lock().unwrap() += 1));
+    let armed = recording(&state);
     state.set_active(select(&f.store, SERVER, &local(&f.key)));
+    let first = load(&state, &armed);
+    assert!(!first.proven);
+    // Ready from another build counts for nothing.
     assert_eq!(state.note_ready("ffffffffffffffff"), None);
+    assert!(state.load_missed(&first));
     assert_eq!(state.note_ready(BUILD).as_deref(), Some(SERVER));
-    assert!(state.is_ready(BUILD));
-    state.expect_document();
-    state.resolve("index.html");
-    assert_eq!(*armed.lock().unwrap(), 0);
+    assert!(!state.load_missed(&first));
+    // A reload (Cmd+R) of the proven build arms again: the first load's
+    // ready does not answer for it.
+    let reload = load(&state, &armed);
+    assert!(reload.proven);
+    assert_eq!(reload.load, first.load + 1);
+    assert!(state.load_missed(&reload));
+    assert_eq!(state.note_ready(BUILD).as_deref(), Some(SERVER));
+    assert!(!state.load_missed(&reload));
+}
+
+#[test]
+fn a_proven_build_that_reloads_blank_twice_is_benched_for_the_process_only() {
+    let f = installed("bench");
+    install_other(&f, &other_files());
+    // OTHER is the server's current build, BUILD its last good one.
+    let mut pointer = f.store.pointer(SERVER);
+    pointer.current = Some(OTHER.into());
+    pointer.last_good = Some(BUILD.into());
+    f.store.save_pointer(SERVER, &pointer).unwrap();
+    let state = ShellState::new();
+    let armed = recording(&state);
+    state.set_active(select(&f.store, SERVER, &local(&f.key)));
+    assert_eq!(state.active_build().as_deref(), Some(OTHER));
+    load(&state, &armed);
+    state.note_ready(OTHER);
+    // A blank reload: one more try.
+    let reload = load(&state, &armed);
+    assert!(state.load_missed(&reload));
+    assert!(!state.note_reload_miss(OTHER));
+    // A reload that renders clears the count.
+    load(&state, &armed);
+    state.note_ready(OTHER);
+    assert!(!state.note_reload_miss(OTHER));
+    load(&state, &armed);
+    state.note_ready(OTHER);
+    // Two blank reloads in a row: benched, and the selection falls back to
+    // the last good build, then to the bundled shell.
+    assert!(!state.note_reload_miss(OTHER));
+    assert!(state.note_reload_miss(OTHER));
+    let benched = Local {
+        benched: state.benched(),
+        ..local(&f.key)
+    };
+    assert_eq!(select(&f.store, SERVER, &benched).build_id(), Some(BUILD));
+    let both = Local {
+        benched: [OTHER.to_string(), BUILD.to_string()].into_iter().collect(),
+        ..local(&f.key)
+    };
+    assert!(matches!(select(&f.store, SERVER, &both), Active::Bundled(r) if r == "quarantined"));
+    // Nothing was written to the install: a new process runs OTHER again.
+    let pointer = f.store.pointer(SERVER);
+    assert!(pointer.quarantined.is_empty());
+    assert!(pointer.misses.is_empty());
+    assert_eq!(
+        select(&f.store, SERVER, &local(&f.key)).build_id(),
+        Some(OTHER)
+    );
 }
 
 // ── review P6 fixes ──
@@ -948,7 +1030,7 @@ fn an_unlisted_path_while_a_build_is_staged_serves_the_running_build_and_arms_no
     let state = ShellState::new();
     let armed = Arc::new(Mutex::new(0usize));
     let seen = armed.clone();
-    state.set_on_arm(Box::new(move |_, _| *seen.lock().unwrap() += 1));
+    state.set_on_arm(Box::new(move |_| *seen.lock().unwrap() += 1));
     state.set_active(served_of(&f.store, BUILD, &f.key));
     state.stage(served_of(&f.store, OTHER, &f.key));
     // Tauri asks `missing.js`, then its `.html` and `/index.html` forms, then
@@ -1043,6 +1125,7 @@ fn read_local<'a>(
         },
         fleet_enabled: f.store.fleet_enabled(keys),
         revocations_fresh: f.store.revocations_fresh(SystemTime::now()),
+        benched: HashSet::new(),
     }
 }
 

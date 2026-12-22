@@ -56,19 +56,23 @@ struct ScopeRequestRow: View {
                 Text(LocalizedStringKey(failure.key)).font(.subheadline).foregroundStyle(.secondary)
                     .accessibilityIdentifier("\(testId).failure")
             }
-            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+            // As the approval card's row: one line each at its own width, stacked when large.
+            let stacked = ApprovalCardView.stacksDecideRow(typeSize: typeSize, width: .infinity)
+            let layout = stacked ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 8))
             layout {
-                PrimaryButton(title: "kernel.accessRequestRow.grant", systemImage: "checkmark", id: "\(testId).grant", fullWidth: true) {
+                PrimaryButton(title: "kernel.accessRequestRow.grant", systemImage: "checkmark", id: "\(testId).grant", fullWidth: stacked, singleLine: !stacked) {
                     desk.grant(request)
                 }
-                SecondaryButton(title: "kernel.accessRequestRow.deny", id: "\(testId).deny", fullWidth: typeSize.isAccessibilitySize) {
+                .fixedSize(horizontal: !stacked, vertical: false)
+                SecondaryButton(title: "kernel.accessRequestRow.deny", id: "\(testId).deny", fullWidth: stacked, singleLine: !stacked) {
                     desk.deny(request)
                 }
+                .fixedSize(horizontal: !stacked, vertical: false)
             }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(LiaisonColor.cardBackground, in: RoundedRectangle(cornerRadius: LiaisonRadius.card, style: .continuous))
+        .liaisonCard()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(testId)
     }
@@ -162,7 +166,7 @@ struct SecretRequestCard: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(LiaisonColor.cardBackground, in: RoundedRectangle(cornerRadius: LiaisonRadius.card, style: .continuous))
+        .liaisonCard()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(testId)
     }
@@ -556,7 +560,7 @@ struct BugDraftCard: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(LiaisonColor.cardBackground, in: RoundedRectangle(cornerRadius: LiaisonRadius.card, style: .continuous))
+        .liaisonCard()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(testId)
         .task(id: draftId) { if desk.bugDrafts[draftId] == nil { await load() } }

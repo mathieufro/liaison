@@ -473,6 +473,9 @@
     "readByCount": "Read by {{number}}",
     "readByNames": "Read by {{names}}",
     "regenerate": "Regenerate",
+    "summarise": "Summarise",
+    "requesterLabel": "Requester: {{name}}",
+    "assigneeLabel": "Assignee: {{name}}",
     "removeAttachment": "Remove {{name}}",
     "reopenTicket": "Reopen ticket",
     "reopened": "Ticket reopened",
@@ -580,6 +583,7 @@
       "SU": "Sun"
     },
     "viewPicker": "View",
+    "actions": "Calendar options",
     "offline": "You are offline. Nothing was changed: try again once you are connected.",
     "eventLoadFailed": "The event could not be loaded.",
     "openCalendar": "Open calendar",
@@ -638,7 +642,8 @@
     "portalInvited": "Invited",
     "portalLog": "Access log",
     "saveFailed": "Could not save. Nothing changed.",
-    "select": "Select"
+    "select": "Select",
+    "notificationSenders": "Notification senders"
   },
   "sign": {
     "unsure": "We could not tell whether your answer arrived. Try again: it is never recorded twice.",
@@ -777,7 +782,12 @@
     "offlineRead": "You are offline, and this is not saved on this device yet.",
     "taskActions": "Task actions",
     "undoFailed": "Could not undo the move. Nothing was changed.",
-    "involvedCapped": "Showing the first {{n}}"
+    "involvedCapped": "Showing the first {{n}}",
+    "about": "About",
+    "descriptionTitle": "Description",
+    "discussionTitle": "Discussion",
+    "dueOverdue": "Overdue, {{date}}",
+    "priorityValue": "Priority: {{level}}"
   },
   "appHost": {
     "loadFailedTitle": "This app did not open",
@@ -860,6 +870,10 @@
     "sendAgain": "Send again",
     "sendFailed": "The message was not sent. Try again: it will not go out twice.",
     "sentBy": "Sent by {{name}}",
+    "moreRecipients_one": "{{count}} more",
+    "moreRecipients_other": "{{count}} more",
+    "showRecipients": "Shows every recipient",
+    "hideRecipients": "Shows only the first recipient",
     "unlockWithPasskey": "Unlock with a passkey",
     "unlockedLine": "Your mailbox is unlocked on this device.",
     "unopenable": "This message could not be opened on this device.",
@@ -1031,6 +1045,8 @@
     "updateSettings": "Update the app to see every setting",
     "updateView": "Update the app to use everything in this view",
     "slotsHeader": "From your apps",
+    "slotsCount_one": "{{count}} app",
+    "slotsCount_other": "{{count}} apps",
     "slotOpen": "Open {{label}} from {{app}}",
     "store": {
       "row": "App store",

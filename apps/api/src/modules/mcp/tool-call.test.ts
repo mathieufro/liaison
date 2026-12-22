@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { afterAll, afterEach, beforeAll, describe, expect, it, spyOn } from "bun:test"
 import { APP_DISABLED_CODE } from "@liaison/shared"
-import { eq } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
+import postgres from "postgres"
 import { z } from "zod"
 import { sql } from "~/db"
 import { withSystemDb } from "~/db/privileged"
@@ -26,6 +27,8 @@ import {
 } from "~/modules/agent/tools/tool-search"
 import { resolveApprovalRef } from "~/modules/approvals/resolve-ref"
 import { appCrossAppCallsRegistry, toolRegistry } from "~/modules/apps/app-registries"
+import { AppRenameAliasTestAccess } from "~/modules/apps/app-rename-alias"
+import { type AppRename, AppRenamesTestAccess } from "~/modules/apps/app-renames"
 import { setOrgAppStatus } from "~/modules/apps/org-app-service"
 import { FEATURE_OFF_CODE } from "~/modules/apps/org-apps"
 import { initSandboxPool, shutdownSandboxPool } from "~/modules/apps/sandbox/pool"
@@ -1879,4 +1882,150 @@ describe("mcp threads_reply: the dispatch a posted message triggers", () => {
     expect(startedTurns).toHaveLength(0)
     expect(captured).toBeNull()
   }
+})
+
+// A renamed app's tools keep answering an outside client that still calls them by
+// the old name, for `toolAliasDays` after this instance renamed it (its forward
+// ledger row), with a notice; the old name is never listed or searchable.
+describe("mcp tools/call: a renamed app's old tool names", () => {
+  const orgs: string[] = []
+  // Pairs of this run only: the ledger is instance-wide and only the superuser removes rows.
+  const tag = crypto.randomUUID().slice(0, 8)
+  const fromOf = (n: string) => `rename-alpha-${tag}-${n}`
+  const priv = postgres(
+    process.env.MIGRATION_DATABASE_URL ??
+      `${(process.env.DB_RESET_SUPERUSER_URL ?? "postgres://postgres:postgres@localhost:5432").replace(/\/$/, "")}/${new URL(process.env.DATABASE_URL ?? "").pathname.replace(/^\//, "")}`,
+    { max: 1, onnotice: () => {} },
+  )
+  // The toy app's new id is the seeded test app's.
+  const toy = (from: string): AppRename[] => [
+    { from, to: "test", webhookAlias: true, toolAliasDays: 60 },
+  ]
+  async function forwardRow(from: string, finishedDaysAgo: number): Promise<void> {
+    await priv`
+      INSERT INTO kernel.app_rename_runs
+        (from_name, to_name, direction, release, status, started_at, finished_at)
+      VALUES (${from}, 'test', 'forward', 'test', 'applied',
+        now() - make_interval(days => ${finishedDaysAgo}),
+        now() - make_interval(days => ${finishedDaysAgo}))`
+  }
+
+  beforeAll(async () => {
+    await initSandboxPool()
+  })
+
+  afterEach(async () => {
+    AppRenamesTestAccess.reset()
+    AppRenameAliasTestAccess.clearCache()
+    for (const o of orgs.splice(0)) await cleanupSeededOrg(o)
+  })
+
+  afterAll(async () => {
+    await priv`DELETE FROM kernel.app_rename_runs WHERE from_name LIKE ${`rename-alpha-${tag}-%`}`
+    await priv.end()
+    await shutdownSandboxPool()
+  })
+
+  it("serves the old name as the new tool inside the window, with a notice and one audit row", async () => {
+    const seed = await seedOrgWithTicketsApp()
+    orgs.push(seed.orgId)
+    const ctx = await makeCtx(seed)
+    const from = fromOf("open")
+    await forwardRow(from, 1)
+    AppRenamesTestAccess.set(toy(from))
+
+    const direct = await handleToolCall(ctx, "test__listItems", {})
+    const res = await handleToolCall(ctx, `${from}__listItems`, {})
+    expect(res.isError).toBeFalsy()
+    // The tool's own answer, unchanged, then one notice line.
+    expect(res.content.slice(0, -1)).toEqual(direct.content)
+    const notice = res.content.at(-1)?.text ?? ""
+    expect(notice).toMatch(
+      new RegExp(
+        `^${from}__listItems is now test__listItems; the old name stops working after \\d{4}-\\d{2}-\\d{2}\\.$`,
+      ),
+    )
+
+    await drainOutbox()
+    const hits = await withSystemDb("t", (db) =>
+      db
+        .select()
+        .from(auditLog)
+        .where(and(eq(auditLog.orgId, seed.orgId), eq(auditLog.action, "mcp.tool_alias_hit"))),
+    )
+    expect(hits).toHaveLength(1)
+    expect(hits[0]?.metadata).toMatchObject({
+      connectionId: ctx.connectionId,
+      oldName: `${from}__listItems`,
+      newName: "test__listItems",
+    })
+
+    // The scope check is the new tool's: a caller without it is refused as for the new name.
+    const bare = await makeCtx({ ...seed, scopes: [] })
+    const refused = await handleToolCall(bare, `${from}__listItems`, {})
+    const refusedDirect = await handleToolCall(bare, "test__listItems", {})
+    expect((refused.structuredContent as { code?: string }).code).toBe(
+      (refusedDirect.structuredContent as { code?: string }).code,
+    )
+    expect((refused.structuredContent as { code?: string }).code).not.toBe("tool_not_found")
+  }, 30_000)
+
+  it("a failed alias-hit audit write never turns the served call into an error", async () => {
+    const seed = await seedOrgWithTicketsApp()
+    orgs.push(seed.orgId)
+    const ctx = await makeCtx(seed)
+    const from = fromOf("audit")
+    await forwardRow(from, 1)
+    AppRenamesTestAccess.set(toy(from))
+
+    const direct = await handleToolCall(ctx, "test__listItems", {})
+    AppRenameAliasTestAccess.failAuditWrite(true)
+    let res: Awaited<ReturnType<typeof handleToolCall>>
+    try {
+      res = await handleToolCall(ctx, `${from}__listItems`, {})
+    } finally {
+      AppRenameAliasTestAccess.failAuditWrite(false)
+    }
+    // The tool ran: its answer and the notice reach the caller, so it is not retried.
+    expect(res.isError).toBeFalsy()
+    expect(res.content.slice(0, -1)).toEqual(direct.content)
+    expect(res.content.at(-1)?.text ?? "").toStartWith(`${from}__listItems is now test__listItems`)
+  }, 30_000)
+
+  it("never lists the old name, and the tool search never returns it", async () => {
+    const seed = await seedOrgWithTicketsApp()
+    orgs.push(seed.orgId)
+    const ctx = await makeCtx(seed)
+    const from = fromOf("list")
+    await forwardRow(from, 1)
+    AppRenamesTestAccess.set(toy(from))
+
+    const tools = await listMcpTools({ orgId: seed.orgId, actor: ctx.actor })
+    expect(tools.some((t) => t.name.startsWith(`${from}__`))).toBe(false)
+    expect(tools.some((t) => t.name === "test__listItems")).toBe(true)
+    for (const query of [from, `${from}__listItems`]) {
+      const found = await handleToolCall(ctx, "liaison_tool_search", { query })
+      const names = ((found.structuredContent as { tools?: { name: string }[] }).tools ?? []).map(
+        (t) => t.name,
+      )
+      expect(names.filter((n) => n.startsWith(`${from}__`))).toEqual([])
+    }
+  }, 30_000)
+
+  it("answers tool_not_found once the window has closed, or when this instance never renamed", async () => {
+    const seed = await seedOrgWithTicketsApp()
+    orgs.push(seed.orgId)
+    const ctx = await makeCtx(seed)
+
+    const expired = fromOf("expired")
+    await forwardRow(expired, 61)
+    AppRenamesTestAccess.set(toy(expired))
+    const late = await handleToolCall(ctx, `${expired}__listItems`, {})
+    expect((late.structuredContent as { code?: string }).code).toBe("tool_not_found")
+
+    const never = fromOf("never")
+    AppRenamesTestAccess.set(toy(never))
+    const none = await handleToolCall(ctx, `${never}__listItems`, {})
+    expect((none.structuredContent as { code?: string }).code).toBe("tool_not_found")
+  }, 30_000)
 })

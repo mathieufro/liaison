@@ -17,6 +17,7 @@
 // alone — if hydration is unavailable, degraded, or not wired for this host tier.
 
 import { sameLocation } from "./address-check"
+import { dhlCarrierLabel } from "./carrier-label"
 
 interface ApprovalSummaryLinkShape {
   label: string
@@ -42,6 +43,15 @@ interface SummarizerMeta {
 // Shape of the shipment_draft_get read result (see src/shipment.ts ShipmentDraft),
 // narrowed to the fields the create_shipment card needs.
 interface DraftContext {
+  /** create_card_context: the terms a non-Boxtal buy would carry. */
+  terms_preview?: {
+    seller?: string | null
+    incoterm?: string | null
+    duties_account?: boolean | null
+    insured_value?: { value?: number | null; currency?: string | null } | null
+  } | null
+  /** create_card_context: the terms could not be previewed. */
+  terms_preview_unavailable?: boolean
   draft_id?: string
   document_ref?: string
   recipient?: string
@@ -99,6 +109,8 @@ interface ShipmentContext {
   offer_code?: string | null
   /** When the local shipment record was created (see reads.ts ShipmentView.created_at). */
   created_at?: string | null
+  /** Present for a row of another backend than Boxtal (reads.ts ShipmentView.carrier_backend). */
+  carrier_backend?: string | null
 }
 
 function isRec(v: unknown): v is Record<string, unknown> {
@@ -185,6 +197,12 @@ export function addressProvenanceLine(check: unknown): string | null {
   return `Address: ${where}, ${proof}${held}${fixedSuffix(check)}`
 }
 
+/** Who sells a label, by the backend a create_shipment call names (the quote's seller labels). */
+const SELLER_LABELS: Record<string, string> = {
+  boxtal: "via Boxtal",
+  dhl_express: "DHL Express direct",
+}
+
 // The Shipments tab is a singleton list surface (`referenceable: false`), so a
 // link points at the list, not a specific shipment row.
 const SHIPMENTS_LINK: ApprovalSummaryLinkShape = {
@@ -200,7 +218,8 @@ const SHIPMENTS_LINK: ApprovalSummaryLinkShape = {
  * supplied (never fabricating a full address the human still needs to confirm), and
  * whether this is an outbound shipment or a reverse/return label.
  *
- * Hydrated via manifest `summarizerContext` (shipment_draft_get on `draft_id`):
+ * Hydrated via manifest `summarizerContext` (create_card_context on `draft_id`, which is
+ * shipment_draft_get plus `terms_preview` for a non-Boxtal seller):
  * when the read succeeds, `meta.context` names the recipient + destination from the
  * draft itself (not just whatever `recipient_address` fields the call happened to
  * pass), and surfaces package count/weight + whether customs is required. Falls
@@ -213,7 +232,12 @@ export function summarizeCreateShipment(
 ): Promise<ApprovalSummaryShape> {
   const p = isRec(params) ? params : {}
   const draftId = str(p.draft_id) ?? "(unknown draft)"
-  const offerCode = str(p.offer_code) ?? "(no carrier selected)"
+  // A DHL Express buy names the product, not DHL's one-letter code ("P"); a card staged without
+  // `backend` (Boxtal) keeps the offer code, byte for byte.
+  const offerCode =
+    str(p.backend) === "dhl_express" && str(p.offer_code)
+      ? dhlCarrierLabel(str(p.offer_code))
+      : (str(p.offer_code) ?? "(no carrier selected)")
   const isReturn = p.is_return === true
   // Same alias tolerance as execution (zip/address1/countryCode dialects): the
   // card must not scream "fields still needed" for an address execution will
@@ -280,6 +304,31 @@ export function summarizeCreateShipment(
   } else {
     lines.push(`Carrier: ${offerCode}`)
     lines.push("Price: NOT PROVIDED. Deny and ask for a re-stage with quoted_price_ttc")
+  }
+
+  // SELLER and TERMS: only when the call names the seller, so a card staged without
+  // `backend` is today's, byte for byte. Early, so the line cap never drops them.
+  const backend = str(p.backend)
+  if (backend) {
+    const terms = draft && isRec(draft.terms_preview) ? draft.terms_preview : null
+    const seller = str(terms?.seller) ?? SELLER_LABELS[backend] ?? backend
+    lines.push(`Seller: ${seller}`)
+    if (!terms && backend !== "boxtal" && draft?.terms_preview_unavailable === true) {
+      lines.push("Terms: could not be previewed. Check duties and insurance before approving")
+    }
+    if (terms && backend !== "boxtal") {
+      lines.push(
+        terms.incoterm === "DDP"
+          ? `Duties and taxes: paid by you (DDP)${terms.duties_account === true ? ", billed to your DHL account" : ""}`
+          : "Duties and taxes: paid by the recipient (DAP)",
+      )
+      const cover = isRec(terms.insured_value) ? terms.insured_value : null
+      lines.push(
+        cover && typeof cover.value === "number"
+          ? `Insurance: ${cover.value.toFixed(2)} ${str(cover.currency) ?? ""}`.trimEnd()
+          : "Insurance: not insured",
+      )
+    }
   }
 
   // REVERSE label warning goes early so it always survives the 8-line cap.
@@ -615,6 +664,10 @@ export function summarizeClaimOpen(
   if (trackingStatus) lines.push(`Live tracking status: ${trackingStatus}`)
   const shipmentCreatedAt = dateOnly(shipment?.created_at)
   if (shipmentCreatedAt) lines.push(`Shipment created: ${shipmentCreatedAt}`)
+  // DHL Express has no claims API for us: the approver learns who files it.
+  if (shipment?.carrier_backend === "dhl_express") {
+    lines.push("Recorded in Liaison; you file it with DHL Express")
+  }
 
   return Promise.resolve({
     kind: "claim_open",
@@ -654,6 +707,12 @@ export function summarizeCancelShipment(
   if (orderStatus) lines.push(`Current status: ${orderStatus}`)
   const shipmentCreatedAt = dateOnly(shipment?.created_at)
   if (shipmentCreatedAt) lines.push(`Shipment created: ${shipmentCreatedAt}`)
+  // A DHL Express shipment has no cancel API (S23): the void is local, the label stays billable.
+  if (str(shipment?.carrier_backend) === "dhl_express") {
+    lines.push(
+      "DHL has no cancel API: this voids the label here only. Destroy the printed label; unused-label billing follows your DHL contract.",
+    )
+  }
 
   return Promise.resolve({
     kind: "cancel_shipment",

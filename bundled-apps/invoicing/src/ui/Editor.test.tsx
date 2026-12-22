@@ -435,7 +435,14 @@ describe("Editor (Phase 17 F4)", () => {
     expect(sourceEditor).toContain("props.documentId")
     expect(sourceEditor).toContain('"drafts_update"')
     expect(sourceEditor).toContain("draft_id: documentId")
-    expect(sourceEditor).toMatch(/patch:\s*draftPatch\(\)/)
+    // The patch is what the person changed since the last read or save (a month-end run's draft
+    // must not get untouched fields back): draftPatch() filtered against what was saved, sent as
+    // the drafts_update patch, and marked saved once the update succeeded.
+    expect(sourceEditor).toMatch(/const changedPatch = [\s\S]{0,200}?const full = draftPatch\(\)/)
+    expect(sourceEditor).toMatch(
+      /const pushDraftPatch = [\s\S]{0,300}?const patch = changedPatch\(\)[\s\S]{0,600}?"drafts_update",\s*\{\s*draft_id: documentId,\s*patch,/,
+    )
+    expect(sourceEditor).toMatch(/keepVersion\(result\)\s*markSaved\(patch\)/)
   })
 
   it("issueTool() maps each doc type to its {type}_issue tool name (existing-draft issue)", () => {

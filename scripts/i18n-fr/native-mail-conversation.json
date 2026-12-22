@@ -1,0 +1,8 @@
+{
+  "key": {
+    "native.mail.moreRecipients_one": "{{count}} autre",
+    "native.mail.moreRecipients_other": "{{count}} autres",
+    "native.mail.showRecipients": "Affiche tous les destinataires",
+    "native.mail.hideRecipients": "N'affiche que le premier destinataire"
+  }
+}

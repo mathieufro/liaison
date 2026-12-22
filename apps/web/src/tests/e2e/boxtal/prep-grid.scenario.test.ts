@@ -525,42 +525,47 @@ test.describe("Boxtal: the To prepare grid (rendered screen)", () => {
     expect(a.right).toBeLessThanOrEqual(a.actionsLeft)
 
     // 3e. The carrier control in the total cell is COLLAPSED to the carrier's logo, and that logo
-    //     IS the offer picker (a transparent native <select> at the same size). The width saving is
-    //     only legitimate if the control stays announceable and operable: the select keeps an
-    //     aria-label naming the offer, the mark carries the carrier's name on title + aria-label,
-    //     the carrier name is no longer spelled out in the cell, and the control is focusable.
+    //     IS the offer picker: a button that opens the offer list (a listbox popover,
+    //     OfferList.tsx). The width saving is only legitimate if the control stays announceable
+    //     and operable: the button keeps an aria-label naming the offer and says a list opens,
+    //     the mark carries the carrier's name on title + aria-label, the carrier name is no
+    //     longer spelled out in the cell, and the control is focusable.
     const carrierCtl = await page.evaluate((key: string) => {
       const cell = document.querySelector(`[data-testid="boxtal-prep-estimate-${key}"]`)
       if (!cell) return null
-      const sel = cell.querySelector("select") as HTMLSelectElement | null
+      const btn = cell.querySelector('button[aria-haspopup="listbox"]') as HTMLButtonElement | null
       const svg = cell.querySelector("svg[role='img']")
-      if (!sel || !svg) return null
-      sel.focus()
+      if (!btn || !svg) return null
+      btn.focus()
       return {
-        selAria: sel.getAttribute("aria-label"),
-        selTitle: sel.getAttribute("title"),
-        optionCount: sel.options.length,
-        focused: document.activeElement === sel,
-        tabbable: sel.tabIndex >= 0,
+        selAria: btn.getAttribute("aria-label"),
+        selTitle: btn.getAttribute("title"),
+        focused: document.activeElement === btn,
+        tabbable: btn.tabIndex >= 0,
         svgAria: svg.getAttribute("aria-label"),
         svgTitle: svg.querySelector("title")?.textContent ?? null,
-        // What the cell RENDERS. The svg's <title> and the select's <option>s are text
-        // content but paint nothing, so strip both before asking whether the carrier is
-        // still spelled out on the row.
+        // What the cell RENDERS. The svg's <title> is text content but paints nothing, so
+        // strip the marks before asking whether the carrier is still spelled out on the row.
         cellText: (() => {
           const c = cell.cloneNode(true) as HTMLElement
-          for (const g of [...c.querySelectorAll("svg, select")]) g.remove()
+          for (const g of [...c.querySelectorAll("svg")]) g.remove()
           return (c.textContent ?? "").trim()
         })(),
       }
     }, seed.orderA)
     expect(carrierCtl, "the synced row must render a collapsed carrier control").not.toBeNull()
     const cc = carrierCtl!
-    expect(cc.optionCount).toBeGreaterThan(0)
     expect(cc.focused).toBe(true)
     expect(cc.tabbable).toBe(true)
     expect(cc.selAria ?? "").toContain("Choose which offer to ship this order with")
     expect(cc.selTitle).toBe("Choose which offer to ship this order with")
+    // The control opens the list of offers, from the keyboard too.
+    await page.keyboard.press("ArrowDown")
+    const offerList = page.getByTestId(`boxtal-prep-estimate-${seed.orderA}-offer-list`)
+    await expect(offerList).toBeVisible()
+    expect(await offerList.locator("[role=option]").count()).toBeGreaterThan(0)
+    await page.keyboard.press("Escape")
+    await expect(offerList).toHaveCount(0)
     // The mark is NAMED: an icon with no accessible name is a finding, not a fix.
     expect((cc.svgAria ?? "").length).toBeGreaterThan(0)
     expect(cc.svgTitle).toBe(cc.svgAria)

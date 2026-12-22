@@ -1,0 +1,2 @@
+# The API's chunked type check: chunk coverage, cross-area imports, declaration specifiers. Pure functions.
+scripts/typecheck-api.test.ts

@@ -64,6 +64,7 @@ import {
   StatusBadge,
   TypeLabel,
 } from "./kit"
+import { refusalText, thrownText } from "./refusal"
 
 export { EditorSummary } from "./EditorSummary"
 
@@ -167,6 +168,11 @@ export interface DraftLine {
 
 export interface DraftDocument {
   id?: string
+  /** The draft's `updated_at` as it was read (documents_get). A month-end run's draft names it on
+   *  every save, so a change someone made since is never written over unseen. */
+  updated_at?: string | null
+  /** A month-end run's draft: it issues with its run, from the run's card (documents_get). */
+  recurring_run_id?: string | null
   type: DocType
   /** Lifecycle status — drives readOnly() / canIssue(). */
   status:
@@ -1219,7 +1225,7 @@ export const Editor: Component<EditorProps> = (props) => {
       if (result && typeof result === "object" && "status" in result && result.status === "error") {
         const err = (result as { error?: { code?: string; message?: string } }).error
         alsoBills.note(result)
-        setLastError(err?.message ?? err?.code ?? tr("The request failed."))
+        setLastError(refusalText(err))
         return
       }
       if (
@@ -1242,7 +1248,7 @@ export const Editor: Component<EditorProps> = (props) => {
       )
       props.onPersist?.(draft())
     } catch (e) {
-      setLastError(e instanceof Error ? e.message : tr("The request failed."))
+      setLastError(thrownText(e))
     }
   }
 
@@ -1334,6 +1340,33 @@ export const Editor: Component<EditorProps> = (props) => {
     return patch
   }
 
+  // What the server holds, field by field, as this editor last read or wrote it: a save sends only
+  // the fields the person changed since. A month-end run's scheduled draft asks "this month only,
+  // or from now on?" of any change to its customer, lines or due date, so an untouched draft must
+  // not send them back (Issue on it then issues it as it stands).
+  const serialized = (patch: Record<string, unknown>): Map<string, string> =>
+    new Map(Object.entries(patch).map(([k, v]) => [k, JSON.stringify(v ?? null)]))
+  const saved = serialized(draftPatch())
+  const markSaved = (patch: Record<string, unknown>) => {
+    for (const [k, v] of serialized(patch)) saved.set(k, v)
+  }
+  const changedPatch = (): Record<string, unknown> => {
+    const full = draftPatch()
+    const now = serialized(full)
+    return Object.fromEntries(Object.entries(full).filter(([k]) => saved.get(k) !== now.get(k)))
+  }
+
+  // The version of the draft this editor last read or wrote. A month-end run's draft refuses a
+  // write that does not name it (someone else may have changed the row since), so every save
+  // names it and takes the new one from the answer; a plain draft ignores it.
+  let version: string | null = props.initial.updated_at ?? null
+  const versionArg = (): Record<string, unknown> => (version ? { if_unchanged_since: version } : {})
+  const keepVersion = (result: unknown) => {
+    const r = result as { updated_at?: unknown; run_row?: { updated_at?: unknown } } | null
+    const next = r?.run_row?.updated_at ?? r?.updated_at
+    if (typeof next === "string" && next !== "") version = next
+  }
+
   /** Push the current editor state onto the existing draft (no banner) so a
    *  subsequent issue call issues WHAT THE USER SEES, not the last-saved
    *  state. Returns false (and surfaces the error) when the update failed. */
@@ -1341,18 +1374,28 @@ export const Editor: Component<EditorProps> = (props) => {
     documentId: string,
     extra?: Record<string, unknown>,
   ): Promise<boolean> => {
+    const patch = changedPatch()
+    // Nothing changed since the last read or save: the draft already is what the person sees.
+    if (Object.keys(patch).length === 0) return true
     try {
       const result = await app.invokeTool<
         Record<string, unknown> | { status: "error"; error: { code: string; message: string } }
-      >("drafts_update", { draft_id: documentId, patch: draftPatch(), ...(extra ?? {}) })
+      >("drafts_update", {
+        draft_id: documentId,
+        patch,
+        ...(extra ?? {}),
+        ...versionArg(),
+      })
       if (result && typeof result === "object" && "status" in result && result.status === "error") {
         const err = (result as { error?: { code?: string; message?: string } }).error
-        setLastError(err?.message ?? err?.code ?? tr("The request failed."))
+        setLastError(refusalText(err))
         return false
       }
+      keepVersion(result)
+      markSaved(patch)
       return true
     } catch (e) {
-      setLastError(e instanceof Error ? e.message : tr("The request failed."))
+      setLastError(thrownText(e))
       return false
     }
   }
@@ -1379,15 +1422,21 @@ export const Editor: Component<EditorProps> = (props) => {
     try {
       const result = await app.invokeTool<
         Record<string, unknown> | { status: "error"; error: { code: string; message: string } }
-      >("drafts_update", { draft_id: documentId, patch: einvoicingDraftPatch(draft()) })
+      >("drafts_update", {
+        draft_id: documentId,
+        patch: einvoicingDraftPatch(draft()),
+        ...versionArg(),
+      })
       if (result && typeof result === "object" && "status" in result && result.status === "error") {
         const err = (result as { error?: { code?: string; message?: string } }).error
-        setLastError(err?.message ?? err?.code ?? tr("The request failed."))
+        setLastError(refusalText(err))
         return
       }
+      keepVersion(result)
+      markSaved(einvoicingDraftPatch(draft()))
       refetchVerdict()
     } catch (e) {
-      setLastError(e instanceof Error ? e.message : tr("The request failed."))
+      setLastError(thrownText(e))
     }
   }
 
@@ -1476,7 +1525,7 @@ export const Editor: Component<EditorProps> = (props) => {
       if (result && typeof result === "object" && "status" in result && result.status === "error") {
         const err = (result as { error?: { code?: string; message?: string } }).error
         alsoBills.note(result)
-        setLastError(err?.message ?? err?.code ?? tr("The request failed."))
+        setLastError(refusalText(err))
         return
       }
       if (
@@ -1493,7 +1542,7 @@ export const Editor: Component<EditorProps> = (props) => {
       setLastSuccess(emailedMessage(draft().type, result as Record<string, unknown>))
       props.onPersist?.(draft())
     } catch (e) {
-      setLastError(e instanceof Error ? e.message : tr("The request failed."))
+      setLastError(thrownText(e))
     }
   }
 
@@ -1527,24 +1576,44 @@ export const Editor: Component<EditorProps> = (props) => {
             <Show
               when={isNonDraftEditable()}
               fallback={
-                <>
-                  <Button
-                    variant="secondary"
-                    testid="editor-button-issue"
-                    disabled={!issuable()}
-                    onClick={onIssue}
-                  >
-                    {primaryActionLabel(draft().type)}
-                  </Button>
-                  <Button
-                    variant="primary"
-                    testid="editor-button-issue-email"
-                    disabled={!issuable()}
-                    onClick={onIssueEmail}
-                  >
-                    {primaryActionEmailLabel(draft().type)}
-                  </Button>
-                </>
+                <Show
+                  when={draft().recurring_run_id}
+                  fallback={
+                    <>
+                      <Button
+                        variant="secondary"
+                        testid="editor-button-issue"
+                        disabled={!issuable()}
+                        onClick={onIssue}
+                      >
+                        {primaryActionLabel(draft().type)}
+                      </Button>
+                      <Button
+                        variant="primary"
+                        testid="editor-button-issue-email"
+                        disabled={!issuable()}
+                        onClick={onIssueEmail}
+                      >
+                        {primaryActionEmailLabel(draft().type)}
+                      </Button>
+                    </>
+                  }
+                >
+                  {(runId) => (
+                    <>
+                      <span data-testid="editor-run-note" class="text-[12.5px] text-text-muted">
+                        {tr("Issued with its month-end run")}
+                      </span>
+                      <Button
+                        variant="primary"
+                        testid="editor-button-open-run"
+                        onClick={() => navigate(`/invoicing/run/${runId()}`)}
+                      >
+                        {tr("Open the month-end run")}
+                      </Button>
+                    </>
+                  )}
+                </Show>
               }
             >
               <Button variant="primary" testid="editor-button-save-changes" onClick={onSaveChanges}>

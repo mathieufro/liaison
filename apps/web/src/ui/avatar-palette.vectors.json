@@ -1,0 +1,62 @@
+[
+  {
+    "seed": "",
+    "slot": 0
+  },
+  {
+    "seed": "u-1",
+    "slot": 1
+  },
+  {
+    "seed": "u-2",
+    "slot": 2
+  },
+  {
+    "seed": "Claire Martin",
+    "slot": 7
+  },
+  {
+    "seed": "3f2b9c1e-7d4a-4e8b-9a61-0c5d2e8f7b13",
+    "slot": 1
+  },
+  {
+    "seed": "8a1c4e2f-0b3d-4c5e-9f71-2d6a8b0c4e19",
+    "slot": 0
+  },
+  {
+    "seed": "c0ffee00-1234-4abc-8def-001122334455",
+    "slot": 4
+  },
+  {
+    "seed": "elodie@example.com",
+    "slot": 3
+  },
+  {
+    "seed": "agent:a-1",
+    "slot": 0
+  },
+  {
+    "seed": "émile Zola",
+    "slot": 4
+  },
+  {
+    "seed": "名前 テスト",
+    "slot": 3
+  },
+  {
+    "seed": "👋 hello",
+    "slot": 0
+  },
+  {
+    "seed": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "slot": 0
+  },
+  {
+    "seed": "ffffffff-ffff-4fff-bfff-ffffffffffff",
+    "slot": 2
+  },
+  {
+    "seed": "00000000-0000-4000-8000-000000000000",
+    "slot": 4
+  }
+]

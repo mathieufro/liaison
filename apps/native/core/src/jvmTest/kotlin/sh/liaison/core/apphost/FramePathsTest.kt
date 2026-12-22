@@ -7,8 +7,14 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
+import sh.liaison.core.routing.Destination
+import sh.liaison.core.routing.RouteResult
+import sh.liaison.core.routing.Router
+import sh.liaison.core.routing.RouterContext
+import sh.liaison.core.server.ServerOrigin
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /** 4.7.2 guard, rules 4 and 5: the paths a frame may reach or open, on the shared vectors. */
@@ -49,6 +55,43 @@ class FramePathsTest {
         assertNull(FramePaths.navigationTarget("login", "/login/magic"))
         // A tab type of the app's own declared outside /<app>.
         assertEquals("/catalogue/x", FramePaths.navigationTarget("fixture", "/catalogue/x") { it.startsWith("/catalogue/") })
+    }
+
+    @Test
+    fun aDetailLinkWithAnEncodedIdOpensItsPage() {
+        // An app's row opens `/detail/<app>/<entity>/<encodeURIComponent(id)>`; a GID's
+        // encoded slashes were refused as a separator, so the row opened nothing.
+        val server = ServerOrigin.parse("https://acme.liaison.sh")!!
+        val ctx = RouterContext(server, setOf(server))
+        // Market and customer list rows; product and return rows on the app's Home (F108).
+        for ((entity, gid) in listOf(
+            "market" to "gid://shopify/Market/9200000",
+            "customer" to "gid://shopify/Customer/24929631043750",
+            "product" to "gid://shopify/Product/8",
+            "return" to "gid://shopify/Return/3",
+        )) {
+            val path = "/detail/shopify/$entity/${gid.replace(":", "%3A").replace("/", "%2F")}"
+            val target = FramePaths.navigationTarget("shopify", "$path?tab=1#h")
+            assertEquals("$path?tab=1", target, entity)
+            val open = assertIs<RouteResult.Open>(Router.route(server.origin + target!!.substringBefore('?'), ctx), entity)
+            assertEquals(Destination.Detail("shopify", entity, gid), open.destination)
+        }
+        assertEquals("/detail/shopify/order/7", FramePaths.navigationTarget("shopify", "/detail/shopify/order/7"))
+        // The id is the only place an encoded separator may sit, and decoded it never climbs.
+        for (refused in listOf(
+            "/detail/shopify%2Fmarket/1",
+            "/detail/shopify/market%2Fx/1",
+            "/detail/shopify/market/..%2F..%2Flogin",
+            "/detail/shopify/market/%2E%2E",
+            "/detail/shopify/market/a%5Cb",
+            "/detail/shopify/market/a/b%2Fc",
+            "/detail/shopify/market/%E0%A4%A",
+            "/detail/shopify/market/a%0Ab",
+            "/detail/other/market/gid%3A%2F%2Fx",
+            "/fixture/a%2Fb",
+        )) {
+            assertNull(FramePaths.navigationTarget("shopify", refused), refused)
+        }
     }
 
     @Test

@@ -16,7 +16,7 @@
 // Gated on `qaSeedRoutesEnabled` like every other `_test` route.
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { withSystemDb } from "~/db/privileged"
 import { organizations } from "~/db/schema/kernel"
 import { qaSeedRoutesEnabled } from "~/lib/env"
@@ -27,6 +27,7 @@ import { forgetOrgApps } from "~/modules/apps/org-apps"
 import { invalidateAuthCache } from "~/modules/auth/auth-state"
 import { invalidateDemoMarker } from "~/modules/demo/demo-org"
 import { resetBoxtalMockMode } from "./boxtal-mock-fetch"
+import { resetDhlMock } from "./dhl-mock-fetch"
 import { resetMetaMockState } from "./meta-mock-fetch"
 import { pennylaneMockClearRequests, resetPennylaneMockMode } from "./pennylane-mock-fetch"
 import { clearShopifyMockOrders, resetShopifyMockMode } from "./shopify-mock-fetch"
@@ -44,6 +45,7 @@ laneResetTestRoutes.post("/reset", async (c) => {
   invalidateDemoMarker()
   await clearScriptedTurns()
   resetBoxtalMockMode()
+  resetDhlMock()
   resetMetaMockState()
   resetPennylaneMockMode()
   pennylaneMockClearRequests()

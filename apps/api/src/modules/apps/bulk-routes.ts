@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { bulkDispatchRequestSchema } from "@liaison/shared"
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { extractRlsContext } from "~/lib/request-rls"
 import { success } from "~/lib/response"
 import { BulkDispatchError, runBulkDispatch } from "~/modules/apps/bulk-dispatch"

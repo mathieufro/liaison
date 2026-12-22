@@ -21,7 +21,9 @@
 // - for the admin, the screens `walk-surfaces.ts` fills: a verified Google Drive
 //   source link in Knowledge, two ended sessions (done, needs you) on their
 //   computer, and the pending card of a month-end run the invoicing app's own
-//   draft job drafts from a schedule due now (waited for, never written here).
+//   draft job drafts from a schedule due now (waited for, never written here),
+//   and two meetings seen through two calendars (their own and the team's) for
+//   Home's Today.
 //
 // The update gate is not seed data: the minimum app version is the server's
 // (LIAISON_MIN_CLIENT_IOS / LIAISON_MIN_CLIENT_ANDROID, modules/client-policy).
@@ -55,6 +57,7 @@ import { LIVELY_DESK_CHANNEL_TITLE } from "./activity-plan"
 import {
   seedWalkMonthEndRun,
   seedWalkNodeSessions,
+  seedWalkSharedMeetings,
   seedWalkSourceLink,
   WALK_MONTH_END_WAIT_MS,
   type WalkMonthEndRun,
@@ -100,6 +103,8 @@ export interface WalkStatesResult {
   node: WalkSessionsResult
   /** The drafted month-end run and its pending card; null when there is none (no invoicing, or not drafted in time). */
   monthEnd: WalkMonthEndRun | null
+  /** The admin's own calendar and the team calendar, both holding the same two Google meetings. */
+  sharedMeetings: { calendarIds: string[]; googleIds: string[] }
 }
 
 /** Why walk states may not be seeded on this server, or null when they may. */
@@ -315,12 +320,14 @@ export async function seedLivelyWalkStates(
     adminActor,
     opts.monthEndWaitMs ?? WALK_MONTH_END_WAIT_MS,
   )
+  const sharedMeetings = await seedWalkSharedMeetings(ctx, world, adminActor, admin)
 
   ctx.log(
     `lively: walk states: two-step ${twoStep.email}, throwaway ${throwaway.email}, ` +
       `scope request ${scopeRequest.id}, secret request ${secretRequest.id}, ` +
       `source link ${sourceLinkId}, sessions done ${node.sessions.done} needs-you ${node.sessions.needsYou} ` +
       `(node ${node.nodeId}), ` +
+      `meetings ${sharedMeetings.googleIds.join(", ")} on ${sharedMeetings.calendarIds.length} calendars, ` +
       (monthEnd
         ? `month-end run ${monthEnd.runId} approval ${monthEnd.approvalId}; `
         : world.commerce
@@ -338,5 +345,6 @@ export async function seedLivelyWalkStates(
     sourceLinkId,
     node,
     monthEnd,
+    sharedMeetings,
   }
 }

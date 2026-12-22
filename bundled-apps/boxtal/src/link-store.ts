@@ -25,6 +25,8 @@
 // has no order list to find it again, so the committed reservation is the only
 // trace: the orphan sweep (reconcile-tracking.ts) and stuck_list read it.
 
+import { shipmentRefFromLabelUrl } from "./backends/boxtal/refs"
+import { shipmentRefOfDocuments } from "./backends/index"
 import { isUniqueViolation } from "./db-errors"
 
 export interface LinkStoreDb {
@@ -38,6 +40,7 @@ export interface LinkStoreDb {
   insertNow?(entity: string, data: Record<string, unknown>): Promise<{ id: string }>
   /** Committed in its own transaction at once (SDK `DbClient.updateNow`). */
   updateNow?(entity: string, id: string, data: Record<string, unknown>): Promise<void>
+  delete?(entity: string, id: string): Promise<void>
 }
 
 /** The host's commit-now write, or a loud refusal: a reservation that rolls back with the run
@@ -75,6 +78,12 @@ export interface ReserveInput {
   /** PARTIAL batch: the shipped line subset (line id, sku snapshot, units). Null or
    *  absent means the legacy full-invoice shipment. */
   line_quantities?: Array<{ line_id: string; external_id: string | null; quantity: number }> | null
+  /** The backend buying the label. Written only for a non-Boxtal backend (A6): a Boxtal row
+   *  keeps exactly the columns it had. */
+  carrier_backend?: string | null
+  /** The reference that backend stores with the shipment, built from the new row id (A33). It
+   *  is committed with the reservation, so an uncertain row is probed by its own reference. */
+  carrier_reference_of?: (rowId: string) => string
 }
 
 export type ReserveResult = { ok: true; id: string } | { ok: false; reason: "duplicate" }
@@ -125,6 +134,7 @@ export async function reserveCreate(
   const nextBatchSeq =
     keyHolders.length === 0 ? 1 : Math.max(...existing.map((r) => Number(r.batch_seq ?? 1))) + 1
   const insertNow = committedNow(ctx, "insertNow")
+  const nonBoxtal = !!input.carrier_backend && input.carrier_backend !== "boxtal"
   try {
     const { id } = await insertNow("shipment", {
       document_ref: input.document_ref,
@@ -147,7 +157,11 @@ export async function reserveCreate(
       tracking_status: null,
       status_fetched_at: null,
       documents: [],
+      ...(nonBoxtal ? { carrier_backend: input.carrier_backend } : {}),
     })
+    if (nonBoxtal && input.carrier_reference_of) {
+      await writeReference(ctx, id, input.carrier_reference_of(id))
+    }
     return { ok: true, id }
   } catch (err) {
     // The `document_ref` partial-unique index rejected the insert — a concurrent
@@ -159,31 +173,281 @@ export async function reserveCreate(
   }
 }
 
+/**
+ * The reservation's carrier reference, committed at once with one retry (B2 L4). When it cannot
+ * be written, nothing has been sent yet: the row is released (committed) so it does not block the
+ * slot without a reference to settle it by, and the error propagates.
+ */
+async function writeReference(ctx: LinkStoreCtx, id: string, reference: string): Promise<void> {
+  const updateNow = committedNow(ctx, "updateNow")
+  let last: unknown = null
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      await updateNow("shipment", id, { carrier_details: { reference } })
+      return
+    } catch (err) {
+      last = err
+    }
+  }
+  try {
+    await updateNow("shipment", id, {
+      link_state: ABANDONED_LINK_STATE,
+      orphan_settled_at: new Date().toISOString(),
+      orphan_settle_note: "carrier reference not written; nothing was sent",
+    })
+  } catch {
+    // The row stays create_in_flight: stuck_list reports it after 15 minutes.
+  }
+  throw last
+}
+
 /** Flip a reserved row to created with the live Boxtal order id. */
 export async function finalizeCreated(
   ctx: LinkStoreCtx,
   rowId: string,
   data: {
-    boxtal_order_id: string
+    /** A Boxtal row's order id (A6: Boxtal rows keep exactly the columns they had). */
+    boxtal_order_id?: string
+    /** Another backend's row: its backend, its order id and its shipment reference. */
+    carrier_backend?: string
+    carrier_order_id?: string
+    carrier_shipment_ref?: string | null
     tracking_number?: string | null
     label_cost_ttc?: number | null
     /** Boxtal's own shipment reference — see shipmentRefFromLabelUrl. */
     boxtal_shipment_ref?: string | null
     /** Buy-time snapshot of what is in the box — see queue-facts.ts. */
     queue_facts?: unknown
+    /** The order is already recorded (a synchronous-label backend, `recordCreatedAwb`): only
+     *  the queue facts and the label cost are written, never the status. */
+    already_recorded?: boolean
   },
 ): Promise<void> {
+  if (data.already_recorded) {
+    await committedNow(ctx, "updateNow")("shipment", rowId, {
+      ...(data.queue_facts !== undefined ? { queue_facts: data.queue_facts } : {}),
+      ...(data.label_cost_ttc != null ? { label_cost_ttc: data.label_cost_ttc } : {}),
+    })
+    return
+  }
   // Committed at once too: the Boxtal order id of a PAID label must survive a kill of the
   // rest of the run (label import, proforma), so the row never falls back to an orphan.
   await committedNow(ctx, "updateNow")("shipment", rowId, {
     link_state: "created",
     order_status: "PENDING",
-    boxtal_order_id: data.boxtal_order_id,
+    ...(data.boxtal_order_id !== undefined ? { boxtal_order_id: data.boxtal_order_id } : {}),
+    ...(data.carrier_backend !== undefined
+      ? {
+          carrier_backend: data.carrier_backend,
+          carrier_order_id: data.carrier_order_id ?? null,
+          carrier_shipment_ref: data.carrier_shipment_ref ?? null,
+        }
+      : {}),
     ...(data.boxtal_shipment_ref ? { boxtal_shipment_ref: data.boxtal_shipment_ref } : {}),
     ...(data.queue_facts !== undefined ? { queue_facts: data.queue_facts } : {}),
     ...(data.tracking_number !== undefined ? { tracking_number: data.tracking_number } : {}),
     ...(data.label_cost_ttc != null ? { label_cost_ttc: data.label_cost_ttc } : {}),
   })
+}
+
+/** What a synchronous-label backend's row keeps about its create (`shipment.carrier_details`). */
+export interface CarrierDetails {
+  piece_ids?: string[]
+  label_file_ids?: string[]
+  document_file_ids?: { waybill?: string[] }
+  requested_documents?: Array<"waybill">
+  /** The requested documents were asked for once after the create (never again). */
+  missing_documents_fetched?: boolean
+  warnings?: string[]
+  pickup_id?: string | null
+  /** Why the orphan sweep could not settle this row (several carrier shipments carry its
+   *  reference, M3); stuck_list shows it. */
+  orphan_reason?: string | null
+  /** The pickup's dispatch number when this create booked it, recorded with the AWB (B3 M1). */
+  pickup_dcn?: string | null
+  plt?: { requested: boolean; accepted: boolean } | null
+  label_void?: boolean
+  label_missing_reason?: string | null
+  reference?: string | null
+  planned_shipping_date?: string | null
+  charges?: { value: number; currency: string } | null
+  /** The label format bought, so a label recovered later is recorded as it is (B2 L3). */
+  label_format?: string | null
+  /** The terms bought (incoterm, insured value), when the backend returns them. */
+  terms?: { incoterm: "DAP" | "DDP"; insured_value: { value: number; currency: string } | null }
+}
+
+/** One document a carrier returned at create, as the stash keeps it until it is a kernel file. */
+export interface StashedDocument {
+  kind: "label" | "waybill"
+  filename: string
+  mimeType: string
+  bytesBase64: string
+}
+
+export const DOCUMENT_STASH = "carrier_document_stash"
+
+/**
+ * Step 1 of a synchronous create (A31): the order the carrier answered with, committed at once.
+ * Only `updateNow`: a kill of the run after this keeps the AWB on the row.
+ */
+export async function recordCreatedAwb(
+  ctx: LinkStoreCtx,
+  rowId: string,
+  data: {
+    carrier_backend: string
+    carrier_order_id: string
+    tracking_number: string | null
+    order_status: string
+    tracking_status: string | null
+    carrier_details: CarrierDetails
+  },
+): Promise<void> {
+  await committedNow(ctx, "updateNow")("shipment", rowId, {
+    link_state: "created",
+    carrier_backend: data.carrier_backend,
+    carrier_order_id: data.carrier_order_id,
+    tracking_number: data.tracking_number,
+    order_status: data.order_status,
+    tracking_status: data.tracking_status,
+    carrier_details: data.carrier_details,
+  })
+}
+
+/**
+ * Step 2 (A31): every document the carrier returned, committed at once in the stash until it is
+ * stored as a kernel file. Only `insertNow`.
+ */
+export async function stashCreatedDocuments(
+  ctx: LinkStoreCtx,
+  row: {
+    shipment_id: string
+    backend: string
+    carrier_order_id: string
+    piece_ids: string[]
+    documents: StashedDocument[]
+  },
+): Promise<void> {
+  try {
+    await committedNow(ctx, "insertNow")(DOCUMENT_STASH, { ...row })
+  } catch (err) {
+    // An earlier attempt committed and lost its reply (B2 M2): the unique [shipment_id] refuses
+    // the retry, and the bytes are already safe.
+    if (isUniqueViolation(err) && (await readStash(ctx, row.shipment_id))) return
+    throw err
+  }
+}
+
+/** Step 3 (A31): the stored file ids (and anything step 1 could not commit), at once. */
+export async function recordStoredFiles(
+  ctx: LinkStoreCtx,
+  rowId: string,
+  data: Record<string, unknown> & { carrier_details: Record<string, unknown> },
+): Promise<void> {
+  await committedNow(ctx, "updateNow")("shipment", rowId, data)
+}
+
+/** The stash row of a shipment, or null. */
+export async function readStash(
+  ctx: LinkStoreCtx,
+  shipmentId: string,
+): Promise<{ id: string; documents: StashedDocument[]; carrier_order_id: string } | null> {
+  const rows = await ctx.db.findMany(DOCUMENT_STASH, {
+    where: { shipment_id: shipmentId },
+    limit: 1,
+  })
+  const row: unknown = rows[0]
+  if (typeof row !== "object" || row === null) return null
+  const id = "id" in row && typeof row.id === "string" ? row.id : null
+  const awb =
+    "carrier_order_id" in row && typeof row.carrier_order_id === "string"
+      ? row.carrier_order_id
+      : ""
+  const docs = "documents" in row && Array.isArray(row.documents) ? row.documents : []
+  if (!id) return null
+  return { id, carrier_order_id: awb, documents: docs.filter(isStashedDocument) }
+}
+
+function isStashedDocument(v: unknown): v is StashedDocument {
+  if (typeof v !== "object" || v === null) return false
+  const kind = "kind" in v ? v.kind : null
+  return (
+    (kind === "label" || kind === "waybill") &&
+    "bytesBase64" in v &&
+    typeof v.bytesBase64 === "string" &&
+    "filename" in v &&
+    typeof v.filename === "string" &&
+    "mimeType" in v &&
+    typeof v.mimeType === "string"
+  )
+}
+
+/** Drop the stash once its documents are kernel files. */
+export async function dropStash(ctx: LinkStoreCtx, stashId: string): Promise<void> {
+  if (!ctx.db.delete) return
+  await ctx.db.delete(DOCUMENT_STASH, stashId)
+}
+
+function strings(v: unknown): string[] | undefined {
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : undefined
+}
+
+function optString(v: unknown): string | null | undefined {
+  return typeof v === "string" ? v : v === null ? null : undefined
+}
+
+/** A row's stored `carrier_details` with `patch` laid over it (every other key kept). */
+export function mergeCarrierDetails(
+  row: { carrier_details?: unknown },
+  patch: CarrierDetails,
+): Record<string, unknown> {
+  const d = row.carrier_details
+  const base: Record<string, unknown> = {}
+  if (typeof d === "object" && d !== null && !Array.isArray(d)) {
+    for (const [k, v] of Object.entries(d)) base[k] = v
+  }
+  return { ...base, ...patch }
+}
+
+/** A row's `carrier_details`, read tolerantly. */
+export function carrierDetailsOf(row: { carrier_details?: unknown }): CarrierDetails {
+  const d = row.carrier_details
+  if (typeof d !== "object" || d === null || Array.isArray(d)) return {}
+  const get = (k: string): unknown => (k in d ? Reflect.get(d, k) : undefined)
+  const docs = get("document_file_ids")
+  const waybill =
+    typeof docs === "object" && docs !== null && "waybill" in docs
+      ? strings(docs.waybill)
+      : undefined
+  const requested = strings(get("requested_documents"))?.filter(
+    (k): k is "waybill" => k === "waybill",
+  )
+  const out: CarrierDetails = {}
+  const pieceIds = strings(get("piece_ids"))
+  if (pieceIds) out.piece_ids = pieceIds
+  const labelIds = strings(get("label_file_ids"))
+  if (labelIds) out.label_file_ids = labelIds
+  if (waybill) out.document_file_ids = { waybill }
+  if (requested) out.requested_documents = requested
+  if (get("missing_documents_fetched") === true) out.missing_documents_fetched = true
+  const warnings = strings(get("warnings"))
+  if (warnings) out.warnings = warnings
+  const pickup = optString(get("pickup_id"))
+  if (pickup !== undefined) out.pickup_id = pickup
+  const orphanReason = optString(get("orphan_reason"))
+  if (orphanReason !== undefined) out.orphan_reason = orphanReason
+  const dcn = optString(get("pickup_dcn"))
+  if (dcn !== undefined) out.pickup_dcn = dcn
+  if (get("label_void") === true) out.label_void = true
+  const reason = optString(get("label_missing_reason"))
+  if (reason !== undefined) out.label_missing_reason = reason
+  const reference = optString(get("reference"))
+  if (reference !== undefined) out.reference = reference
+  const planned = optString(get("planned_shipping_date"))
+  if (planned !== undefined) out.planned_shipping_date = planned
+  const labelFormat = optString(get("label_format"))
+  if (labelFormat !== undefined) out.label_format = labelFormat
+  return out
 }
 
 /**
@@ -271,6 +535,15 @@ export async function applyTrackingChanged(
 ): Promise<{ applied: boolean }> {
   const row = await findByOrderId(ctx, boxtalOrderId)
   if (!row) return { applied: false }
+  return applyTrackingToRow(ctx, row, evt)
+}
+
+/** `applyTrackingChanged` on a row already read (another backend's row, keyed by its own id). */
+export async function applyTrackingToRow(
+  ctx: LinkStoreCtx,
+  row: Record<string, unknown>,
+  evt: { tracking_status: string; tracking_number: string | null; at: string },
+): Promise<{ applied: boolean }> {
   const storedAt = row.status_fetched_at as string | null
   // Compare by parsed epoch, not lexicographically — Boxtal timestamps may carry
   // timezone offsets (`+02:00` vs `Z`) or differing precision that break string
@@ -299,23 +572,8 @@ export async function applyTrackingChanged(
   return { applied: true }
 }
 
-/**
- * Boxtal's OPERATOR-VISIBLE shipment reference, read out of a label document URL.
- *
- * Their label files are named `<REFERENCE>_bordereau_<n>.pdf` (e.g.
- * `2609141542FEDX1CS3FR_bordereau_1.pdf`), and that reference is exactly the code their own
- * shipment list shows — the one an operator reads off the Boxtal screen and expects to find on
- * ours. It is NOT the order payload's `shipmentId`, which is an internal numeric id (24315896)
- * that appears nowhere in their UI, and NOT the carrier tracking number.
- *
- * Returns null for any URL that does not match, so a Boxtal naming change degrades to "no
- * reference shown" rather than to a fabricated one.
- */
-export function shipmentRefFromLabelUrl(url: string | null | undefined): string | null {
-  if (!url) return null
-  const m = /\/shipping-label\/([A-Za-z0-9-]+)_/.exec(url)
-  return m?.[1] ?? null
-}
+// Moved to the Boxtal backend; re-exported under its historical home.
+export { shipmentRefFromLabelUrl }
 
 /**
  * Whether a STORED reference is the one an operator can actually find in Boxtal.
@@ -344,7 +602,7 @@ export async function applyDocumentCreated(
   // name carries Boxtal's shipment reference — capture it on the way past, once.
   const ref = isOperatorVisibleRef(row.boxtal_shipment_ref)
     ? null
-    : (descriptors.map((d) => shipmentRefFromLabelUrl(d.url)).find((r) => r != null) ?? null)
+    : shipmentRefOfDocuments(row, descriptors)
   await ctx.db.update("shipment", String(row.id), {
     documents,
     order_status: next,

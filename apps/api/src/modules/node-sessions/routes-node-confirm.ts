@@ -13,7 +13,7 @@
 import { NODE_LEVELS } from "@liaison/shared"
 import { Hono } from "hono"
 import { z } from "zod"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
 import { requireNodeCredential } from "~/modules/nodes/credentials"

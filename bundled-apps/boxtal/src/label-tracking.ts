@@ -20,8 +20,8 @@
 //
 // Runs inside the app sandbox, so it carries its own small inflate (no zlib, no npm dependency).
 
+import { backendOf, labelArrivesLater } from "./backends/index"
 import type { BoxtalToolCtx } from "./ctx"
-import { getClientOrError } from "./lib/get-client"
 
 // ── DEFLATE (RFC 1951) ─────────────────────────────────────────────────────────
 //
@@ -521,6 +521,8 @@ export function parseLabelAnalysis(
 interface LabelSourceRow {
   id: string | number
   boxtal_order_id?: string | null
+  /** The backend the row belongs to (absent = boxtal). */
+  carrier_backend?: string | null
   tracking_number?: string | null
   /** The Boxtal offer code (FEDX-..., UPSE-...). */
   offer_code?: string | null
@@ -715,6 +717,8 @@ export async function sourceTrackingFromLabel(
   opts: { labelUrl?: string | null; labelFileId?: string | null } = {},
 ): Promise<string | null> {
   if (row.tracking_number) return row.tracking_number
+  // A backend whose label comes with the order returns its tracking number with it: no label read.
+  if (!labelArrivesLater(row)) return null
   const orderId = row.boxtal_order_id
   if (!orderId) return null
   if (!labelCarriesReadableTracking(row.offer_code)) return null
@@ -725,9 +729,11 @@ export async function sourceTrackingFromLabel(
   try {
     let url = opts.labelUrl ?? null
     if (!url) {
-      const client = await getClientOrError(ctx)
-      if ("error" in client) return null
-      const docs = await client.v3.getDocuments(orderId)
+      const backend = backendOf(row)
+      if (!backend.ok) return null
+      const ready = await backend.value.ready(ctx)
+      if (!ready.ok) return null
+      const docs = await backend.value.listDocuments(ctx, { id: orderId })
       url = docs.find((d) => d.type === "LABEL" && typeof d.url === "string" && d.url)?.url ?? null
     }
     if (!url) return null

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -45,12 +46,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import sh.liaison.core.tickets.Ticket
@@ -276,8 +277,8 @@ fun TicketRow(t: Ticket, state: TicketsInboxState, actions: TicketsInboxActions)
         "#" + t.handle,
         t.party ?: stringResource(R.string.tickets_noContact),
         inbox,
-        shortTime(t.lastMessageAt ?: t.updatedAt ?: t.createdAt, now, zone).takeIf { it.isNotEmpty() },
     ).joinToString(" · ")
+    val time = shortTime(t.lastMessageAt ?: t.updatedAt ?: t.createdAt, now, zone).takeIf { it.isNotEmpty() }
     ListItem(
         modifier = Modifier
             .fillMaxWidth()
@@ -298,19 +299,25 @@ fun TicketRow(t: Ticket, state: TicketsInboxState, actions: TicketsInboxActions)
                         modifier = Modifier.padding(end = 2.dp).size(8.dp),
                     )
                 }
-                Text(t.subject.ifBlank { stringResource(R.string.tickets_noSubject) }, fontWeight = if (t.unread) FontWeight.SemiBold else FontWeight.Normal)
+                Text(
+                    t.subject.ifBlank { stringResource(R.string.tickets_noSubject) },
+                    style = sh.liaison.mobile.designsystem.rowTitleStyle(t.unread),
+                    modifier = Modifier.weight(1f),
+                )
+                // Gmail's place for the time: trailing, on the subject's line.
+                if (time != null) Text(time, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
         supportingContent = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Pills(t, state.drafts.contains(t.id), now.toEpochMilli())
             }
         },
     )
 }
 
-/** The row's pills, in the web's order: SLA, Waiting on us, Draft ready, Replied, the status; the assignee. Calm tones only. */
+/** The row's pills, in the web's order: SLA, Waiting on us, Draft ready, Replied, the status; the assignee. The status carries the web's dot colour beside its word. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Pills(t: Ticket, draft: Boolean, now: Long) {
@@ -323,18 +330,28 @@ fun Pills(t: Ticket, draft: Boolean, now: Long) {
         if (t.waitingOnUs) add(stringResource(R.string.kernel_ticketPillWaiting))
         if (draft) add(stringResource(R.string.kernel_ticketPillDraft))
         if (!t.waitingOnUs && t.lastOutboundAt != null && !t.isClosed) add(stringResource(R.string.kernel_ticketPillReplied))
-        add(statusLabel(t.status))
-        t.assigneeLabel?.let { add(it) }
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        for (label in labels) {
-            androidx.compose.material3.Surface(
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                shape = MaterialTheme.shapes.small,
-            ) { Text(label, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)) }
-        }
+        val style = MaterialTheme.typography.labelSmall
+        for (label in labels) TicketChip(label, style)
+        TicketChip(statusLabel(t.status), style, dot = sh.liaison.mobile.designsystem.ticketStatusColor(t.status))
+        t.assigneeLabel?.let { TicketChip(it, style) }
     }
+}
+
+/**
+ * One ticket chip: the kit's [sh.liaison.mobile.designsystem.Pill], with the web's status dot or
+ * priority colour and glyph when it has one.
+ */
+@Composable
+fun TicketChip(
+    label: String,
+    style: androidx.compose.ui.text.TextStyle,
+    dot: androidx.compose.ui.graphics.Color? = null,
+    tone: androidx.compose.ui.graphics.Color? = null,
+    glyph: String? = null,
+) {
+    sh.liaison.mobile.designsystem.Pill(label, style = style, dot = dot, tone = tone, glyph = glyph)
 }
 
 @Composable

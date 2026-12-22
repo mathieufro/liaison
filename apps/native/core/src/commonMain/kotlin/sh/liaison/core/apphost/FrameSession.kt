@@ -512,7 +512,7 @@ class FrameSession(
             return
         } catch (e: FrameCallException) {
             metrics.record(CallOutcome(method.wire, ok = false, reason = e.message ?: "refused"))
-            answer(FrameProtocol.failure(id, e.message ?: "refused"))
+            answer(FrameProtocol.failure(id, e.message ?: "refused", code = e.code))
             return
         } catch (e: Exception) {
             metrics.record(CallOutcome(method.wire, ok = false, reason = e.message ?: "failed"))

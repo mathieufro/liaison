@@ -1,0 +1,7 @@
+{
+  "instance": "expressapi/shipments",
+  "detail": "#/content/packages/0/identifiers/0: extraneous key [dataIdentifier] is not permitted",
+  "title": "Validation error",
+  "message": "Unprocessable Entity",
+  "status": "422"
+}

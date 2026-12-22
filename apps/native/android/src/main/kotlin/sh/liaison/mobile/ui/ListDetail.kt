@@ -13,6 +13,7 @@ import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaf
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import sh.liaison.mobile.R
@@ -45,9 +46,20 @@ fun ListDetail(
     ListDetailPaneScaffold(
         directive = navigator.scaffoldDirective,
         value = navigator.scaffoldValue,
-        listPane = { AnimatedPane { list() } },
-        detailPane = { AnimatedPane { if (selected != null) detail(listShown) else empty() } },
+        listPane = { AnimatedPane { PaneFocus { list() } } },
+        detailPane = { AnimatedPane { PaneFocus { if (selected != null) detail(listShown) else empty() } } },
     )
+}
+
+/**
+ * The pane itself takes the focus the scaffold gives the current pane when it opens: the
+ * scaffold requests focus on the pane, which Compose passes to the pane's first focusable
+ * child, a search field or a composer, and that raised the keyboard on every list screen
+ * (S20 F123). With this focus target first, a hardware keyboard still starts in the pane.
+ */
+@Composable
+private fun PaneFocus(content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize().focusTarget()) { content() }
 }
 
 /** The detail pane before anything is open: "Choose an item". */

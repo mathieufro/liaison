@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -59,6 +58,7 @@ import sh.liaison.core.contract.SubmitSecretRequestRequest
 import sh.liaison.core.realtime.ToolCallState
 import sh.liaison.mobile.R
 import sh.liaison.mobile.platform.BrowserPages
+import sh.liaison.mobile.designsystem.LiaisonCard
 
 /** The card a tool row raised, drawn from the signed-in workspace's desk (none in previews). */
 @Composable
@@ -95,10 +95,11 @@ fun InlineApprovalCard(desk: AgentDesk, id: String) {
     if (current.status != ListApprovalsDataItemStatus.PENDING && current.status != ListApprovalsDataItemStatus.APPROVING) return
     if (DecisionQueue.keyOf(DecisionKind.APPROVAL, id) in inFlight) return
     val edit = LocalEditApproval.current
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(R.string.kernel_toolCard_waitingApproval), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        ApprovalDecideCard(desk, state, current, onEdit = edit?.let { e -> { e(id) } }, decidable = listed != null)
-    }
+    // One card: the waiting line is its top row, not a label over a second shape.
+    ApprovalDecideCard(
+        desk, state, current, onEdit = edit?.let { e -> { e(id) } }, decidable = listed != null,
+        status = stringResource(R.string.kernel_toolCard_waitingApproval),
+    )
 }
 
 /** An access request the agent filed, for a person who may grant it, while it is pending. */
@@ -338,7 +339,7 @@ fun SecretRequestCard(desk: AgentDesk, id: String) {
         }
     }
     val r = row ?: return
-    Card(
+    LiaisonCard(
         modifier = Modifier.fillMaxWidth().testTag(AgentTags.secret(id)),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),

@@ -18,7 +18,7 @@
 // but not change them, and never sees the server id or the outbox.
 
 import { Hono } from "hono"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
 import { canManageInstanceApps, requireInstanceOperator } from "~/modules/apps/operator-org"

@@ -2682,6 +2682,13 @@
       "when": 1900003452023,
       "tag": "0384_table_sync_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 383,
+      "version": "7",
+      "when": 1900003452024,
+      "tag": "0385_app_rename_runs",
+      "breakpoints": true
     }
   ]
 }

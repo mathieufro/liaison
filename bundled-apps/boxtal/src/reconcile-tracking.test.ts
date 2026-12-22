@@ -988,6 +988,38 @@ describe("settleOrphanedCreate", () => {
     ).rejects.toMatchObject({ code: "has_order_id" })
   })
 
+  it("release is refused on another backend's row that carries its AWB (B2 M1)", async () => {
+    const { ctx } = settleCtx([
+      { ...orphan, carrier_backend: "dhl_express", carrier_order_id: "1103733901" },
+    ])
+    await expect(
+      settleOrphanedCreate(ctx, { id: "x1", outcome: "release" }, { now }),
+    ).rejects.toMatchObject({
+      code: "has_order_id",
+      message: expect.stringContaining("1103733901"),
+    })
+  })
+
+  it("release is refused when only the document stash holds the AWB (B2 M1)", async () => {
+    const { ctx, db } = settleCtx([{ ...orphan, carrier_backend: "dhl_express" }])
+    db.__seed("carrier_document_stash", [
+      {
+        id: "st-1",
+        shipment_id: "x1",
+        backend: "dhl_express",
+        carrier_order_id: "1103733901",
+        documents: [],
+      },
+    ])
+    await expect(
+      settleOrphanedCreate(ctx, { id: "x1", outcome: "release" }, { now }),
+    ).rejects.toMatchObject({
+      code: "has_order_id",
+      message: expect.stringContaining("1103733901"),
+    })
+    expect(db.__all("shipment")[0]?.link_state).not.toBe("create_abandoned")
+  })
+
   it("refuses non-orphan rows: young, created, cancelled, already released, unknown", async () => {
     const { ctx, db, client } = settleCtx([
       { ...orphan, id: "young", created_at: YOUNG },

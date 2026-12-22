@@ -74,3 +74,9 @@ enum ListDetailLayout {
         return Array(path.prefix(through: i)) + [destination]
     }
 }
+
+extension EnvironmentValues {
+    /// Inside the list column of a split (an iPad, about 320 pt wide): a list screen keeps its
+    /// title readable there, its secondary toolbar actions (Select) fold into a menu.
+    @Entry var inListColumn: Bool = false
+}

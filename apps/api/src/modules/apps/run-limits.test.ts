@@ -124,6 +124,7 @@ describe("runLaneOf", () => {
     expect(runLaneOf({ entry: "tool:orders_get" })).toBe("interactive")
     expect(runLaneOf({ entry: "attention:computeItems" })).toBe("interactive")
     expect(runLaneOf({ entry: "webhook-verify:verify" })).toBe("interactive")
+    expect(runLaneOf({ entry: "webhook-sync:carrierRatesHandler" })).toBe("interactive")
     expect(runLaneOf({ entry: "handler:go" })).toBe("interactive")
     expect(runLaneOf({ entry: "job:sync" })).toBe("background")
     expect(runLaneOf({ entry: "event:onCreated" })).toBe("background")

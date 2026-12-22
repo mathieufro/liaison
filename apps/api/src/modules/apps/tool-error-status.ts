@@ -117,6 +117,51 @@ export const APP_TOOL_ERROR_STATUS: Readonly<Record<string, number>> = {
   not_installed: 503,
   unsupported: 501,
 
+  // ── shipping app carrier seam ─────────────────────────────────────────────
+  // bundled-apps/boxtal/src/backends: no backend ready for the row or offer; a connection
+  // check refused the credentials.
+  backend_unavailable: 503,
+  auth: 422,
+
+  // ── dhl backend ───────────────────────────────────────────────────────────
+  // The shipping app's DHL Express backend (bundled-apps/boxtal/src/backends/dhl). The
+  // connection, the org's settings or the order must change.
+  carrier_auth: 422,
+  // The connection check could not reach DHL (outage, quota): nothing saved, the old key stays
+  // (a refusal under 500 keeps it).
+  connection_check_unavailable: 422,
+  carrier_account_invalid: 422,
+  address_refused: 422,
+  sender_address_refused: 422,
+  dhl_return_needs_import_express: 422,
+  shipper_eori_required: 422,
+  customs_override_currency: 422,
+  ddp_unavailable: 422,
+  // Returned only when the retry without Paperless Trade is itself refused with it.
+  plt_lane_refused: 422,
+  dhl_too_many_pieces: 422,
+  carrier_no_account_price: 422,
+  not_supported_by_backend: 422,
+  dhl_field_invalid: 400,
+  carrier_invalid: 400,
+  // The offer or its date is gone: quote again.
+  offer_unavailable: 409,
+  label_not_retrievable: 409,
+  // A cancel of a row whose create never finished (no label number recorded): it is settled
+  // with settle_orphan_create, never voided.
+  shipment_not_created: 409,
+  // Several carrier shipments carry an unfinished create's reference: never adopted, a person
+  // picks the right one in the carrier's portal.
+  carrier_reference_ambiguous: 409,
+  // Two carrier backends quoted the same offer code and the caller named neither: pass `backend`.
+  offer_ambiguous: 409,
+  // The prep choice moved to another seller after the stage: stage again (nothing bought).
+  offer_selection_changed: 409,
+  // Too little of the tool's time budget left to buy safely: nothing was sent.
+  create_budget_low: 503,
+  carrier_quota: 503,
+  carrier_unavailable: 503,
+
   // ── kernel admin tools ────────────────────────────────────────────────────
   // A role, scope or dimension grant aimed at a client's portal account: the
   // target's kind, not a fault (admin-tools.ts EXTERNAL_USER_REFUSAL).

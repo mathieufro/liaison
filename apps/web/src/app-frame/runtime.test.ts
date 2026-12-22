@@ -128,6 +128,27 @@ describe("the isolated app's frame runtime", () => {
     await expect(answer).rejects.toMatchObject({ message: "unsupported", method: "fetchBlob" })
   })
 
+  it("a refused call keeps the server's code, for the app to tell the person", async () => {
+    if (!URL.createObjectURL) URL.createObjectURL = () => "blob:shim"
+    const { win, posted, deliver } = frameWindow()
+    startFrameRuntime(win)
+    const host = (win as unknown as { __liaisonHost: Record<string, (...a: unknown[]) => unknown> })
+      .__liaisonHost
+    const answer = host.invokeTool("acme", "drafts_update", {}) as Promise<unknown>
+    const call = posted.at(-1) as { id: number }
+    deliver({
+      kind: "result",
+      id: call.id,
+      ok: false,
+      error: "Draft d1 is a scheduled row; pass applies.",
+      code: "applies_required",
+    })
+    await expect(answer).rejects.toMatchObject({
+      message: "Draft d1 is a scheduled row; pass applies.",
+      code: "applies_required",
+    })
+  })
+
   it("a plain link to a page path is a navigate call to the page, and the frame stays on its document", () => {
     if (!URL.createObjectURL) URL.createObjectURL = () => "blob:shim"
     const { win, posted, click } = frameWindow()

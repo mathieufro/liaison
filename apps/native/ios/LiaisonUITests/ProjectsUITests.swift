@@ -36,7 +36,7 @@ final class ProjectsUITests: XCTestCase {
     }
 
     private func openProject(_ app: XCUIApplication) {
-        let work = app.tabBars.buttons["Work"].exists ? app.tabBars.buttons["Work"].firstMatch : app.buttons["Work"].firstMatch
+        let work = app.tabItem(.work)
         XCTAssertTrue(work.waitForExistence(timeout: 10))
         work.tap()
         XCTAssertTrue(element(app, "work-projects").waitForExistence(timeout: 5))
@@ -44,6 +44,84 @@ final class ProjectsUITests: XCTestCase {
         XCTAssertTrue(element(app, "project-row.APP").waitForExistence(timeout: 5))
         element(app, "project-row.APP").tap()
         XCTAssertTrue(element(app, "project-layout").waitForExistence(timeout: 5), "the project's board opens")
+    }
+
+    /// The phone's status picker is drawn, not only laid out: each chip's pixels are not one colour
+    /// (a band of empty board where the chips should be read as a board without lanes).
+    func testThePhoneStatusPickerIsDrawn() {
+        let app = launch()
+        openProject(app)
+        guard oneLane(app) else { return }
+        let chip = element(app, "lane-pick.Todo")
+        XCTAssertTrue(chip.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1.5)
+        save("board-picker-\(isPad ? "ipad" : "iphone")")
+        XCTAssertFalse(Self.isOneColour(chip.screenshot().image), "the Todo chip is drawn")
+    }
+
+    /// Opened by a link, the board is drawn before the header's add-on chips arrive and the header
+    /// grows under the navigation bar: the picker is still drawn then (S20: a blank band on a
+    /// board opened by its link whose first lane holds work).
+    func testThePhoneStatusPickerIsDrawnOnABoardOpenedByLink() throws {
+        try XCTSkipIf(isPad, "the iPad draws columns")
+        let app = launch(["-LiaisonStubSlowSlots", "-LiaisonStubOpen", "liaison://attention/projects/project/p-app"])
+        XCTAssertTrue(element(app, "project-layout").waitForExistence(timeout: 10), "the board opens from its link")
+        XCTAssertTrue(element(app, "addons-slots").waitForExistence(timeout: 10), "the header's add-on chips arrive")
+        let chip = element(app, "lane-pick.Todo")
+        XCTAssertTrue(chip.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1.5)
+        save("board-picker-link-iphone")
+        XCTAssertFalse(Self.isOneColour(chip.screenshot().image), "the Todo chip is drawn")
+        XCTAssertTrue(element(app, "task-card.APP-2").isHittable, "the first lane's work shows under the picker")
+    }
+
+    /// At the accessibility text sizes the project's key takes its own line in the header, above
+    /// the "About" button: squeezed beside another control, a key such as "BACKLOG" broke mid-word
+    /// ("BACK-LOG", S20 close walk). The view picker is a menu in the bar.
+    func testTheProjectKeyTakesItsOwnLineAtAccessibilitySizes() {
+        // Opened by its link: at this text size Work's menu rows sit below the fold.
+        let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+                          "-LiaisonStubOpen", "liaison://attention/projects/project/p-app"])
+        let key = element(app, "project-key")
+        let about = element(app, "project-about")
+        let picker = element(app, "project-layout")
+        XCTAssertTrue(picker.waitForExistence(timeout: 10), "the board opens from its link")
+        XCTAssertTrue(key.exists)
+        XCTAssertTrue(about.exists, "the description sits behind About")
+        XCTAssertLessThanOrEqual(key.frame.maxY, about.frame.minY + 1, "the key sits above About, not beside it")
+        save("board-key-ax5-\(isPad ? "ipad" : "iphone")")
+    }
+
+    /// The view picker is a menu in the bar: List shows the task rows, Kanban the board again.
+    func testTheViewMenuSwitchesBetweenBoardAndList() {
+        let app = launch(["-LiaisonStubOpen", "liaison://attention/projects/project/p-app"])
+        let picker = element(app, "project-layout")
+        XCTAssertTrue(picker.waitForExistence(timeout: 10), "the board opens from its link")
+        picker.tap()
+        let list = app.buttons["List view"].firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: 5), "the menu offers List view")
+        list.tap()
+        XCTAssertTrue(element(app, "project-list").waitForExistence(timeout: 5), "the list shows")
+        XCTAssertTrue(element(app, "task-row.APP-1").exists)
+        picker.tap()
+        app.buttons["Kanban view"].firstMatch.tap()
+        XCTAssertTrue(element(app, "project-board").waitForExistence(timeout: 5), "the board again")
+    }
+
+    /// Whether every pixel of `image` is the same colour (within a small tolerance).
+    static func isOneColour(_ image: UIImage) -> Bool {
+        guard let cg = image.cgImage else { return true }
+        let w = cg.width, h = cg.height
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        guard let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return true }
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+        let (r0, g0, b0) = (Int(px[0]), Int(px[1]), Int(px[2]))
+        for i in stride(from: 0, to: px.count, by: 4) where abs(Int(px[i]) - r0) + abs(Int(px[i + 1]) - g0) + abs(Int(px[i + 2]) - b0) > 24 {
+            return false
+        }
+        return true
     }
 
     func testBoardThenATaskAndBack() {

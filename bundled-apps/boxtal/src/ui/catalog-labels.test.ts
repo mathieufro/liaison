@@ -3,7 +3,7 @@
 // P8-F29: the catalog's variant lines read "gid://shopify/ProductVariant/8200000 shopify". A
 // variant reads as its number and its source as a name.
 import { describe, expect, it } from "bun:test"
-import { componentLabel, productSourceLabel, variantIdLabel } from "./Catalog"
+import { componentLabel, productSourceLabel, profileName, variantIdLabel } from "./Catalog"
 
 describe("catalog variant labels", () => {
   it("a Shopify gid reads as its number, any other id as itself", () => {
@@ -40,5 +40,21 @@ describe("pack component label", () => {
       componentLabel({ product_id: "gid://shopify/ProductVariant/9", label: null }, profiles),
     ).toBe("9")
     expect(componentLabel({ product_id: gid, label: "Travel case" }, profiles)).toBe("Travel case")
+  })
+})
+
+describe("profile name", () => {
+  it("a profile with no label or code reads as its first variant's SKU, else its number", () => {
+    const base = { id: "p1", unit_weight: 1 }
+    const gid = "gid://shopify/ProductVariant/51568861282635"
+    expect(
+      profileName({
+        ...base,
+        variants: [{ product_source: "shopify", product_id: gid, sku: "EMB-TOTE-1" }],
+      }),
+    ).toBe("EMB-TOTE-1")
+    expect(
+      profileName({ ...base, variants: [{ product_source: "shopify", product_id: gid }] }),
+    ).toBe("51568861282635")
   })
 })

@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from "bun:test"
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { sql } from "~/db"
 import { _setEdition } from "~/lib/edition"
 import { forgetOrgApps } from "~/modules/apps/org-apps"

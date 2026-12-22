@@ -203,8 +203,15 @@ export const AgreementEditor: Component<{ entityId?: string }> = (props) => {
               <>
                 <header class="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle px-5 py-3">
                   <div class="flex min-w-0 items-center gap-2">
-                    <span class="font-mono text-[12px] text-text-tertiary">{a().number}</span>
-                    <StatusBadge status={a().status} kind={a().kind} />
+                    <span
+                      data-testid="agreement-editor-number"
+                      class="shrink-0 whitespace-nowrap font-mono text-[12px] text-text-tertiary"
+                    >
+                      {a().number}
+                    </span>
+                    <span data-testid="agreement-editor-status" class="shrink-0">
+                      <StatusBadge status={a().status} kind={a().kind} />
+                    </span>
                     <span class="truncate text-[13px] font-semibold text-text">{a().title}</span>
                   </div>
                   <div class="flex items-center gap-2">

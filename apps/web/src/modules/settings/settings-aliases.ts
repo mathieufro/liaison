@@ -14,6 +14,8 @@
 // `settings` page yet), those pages keep answering their own paths: a
 // registered section always wins over an alias.
 
+import { activeAppRenames } from "~/framework/app-renames"
+
 export interface SettingsAlias {
   /** The former path (exact pathname, no query). */
   from: string
@@ -129,7 +131,7 @@ export const SETTINGS_ALIAS_PREFIXES: readonly SettingsAlias[] = [
  */
 export function resolveSettingsAlias(pathname: string, search = ""): string | null {
   const exact = SETTINGS_ALIASES.find((a) => a.from === pathname)
-  let target: string | null = exact ? exact.to : null
+  let target: string | null = exact ? exact.to : (renamedAppSettingsPath(pathname) ?? null)
   if (!target) {
     const prefix = SETTINGS_ALIAS_PREFIXES.find(
       (a) => pathname.startsWith(a.from) && pathname.length > a.from.length,
@@ -138,6 +140,20 @@ export function resolveSettingsAlias(pathname: string, search = ""): string | nu
   }
   if (!target) return null
   return withQuery(target, search)
+}
+
+/**
+ * A renamed app's former settings paths (`/settings/<old>` and its app page
+ * `/settings/apps/<old>`): its page under the new id. Generated from the
+ * registry, so a rename needs no hand-written alias.
+ */
+function renamedAppSettingsPath(pathname: string): string | null {
+  for (const r of activeAppRenames()) {
+    if (pathname === `/settings/${r.from}` || pathname === appSettingsPath(r.from)) {
+      return appSettingsPath(r.to)
+    }
+  }
+  return null
 }
 
 /** `target` with `search` merged into its query (target keys win). */

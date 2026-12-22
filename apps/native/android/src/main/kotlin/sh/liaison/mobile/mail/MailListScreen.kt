@@ -214,11 +214,12 @@ private fun MailRowView(row: MailRow, state: MailListState, actions: MailListAct
                     sender,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = if (row.isRead) FontWeight.Normal else FontWeight.Bold,
-                    maxLines = 1,
+                    // Two lines, so a long name wraps at large text sizes instead of being cut.
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                Text(row.lastMessageAt?.let { sh.liaison.mobile.shell.displayTime(it) }.orEmpty(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(row.lastMessageAt?.let { sh.liaison.mobile.shell.displayRowTime(it) }.orEmpty(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (row.isSealed && opened == null) Icon(AppIcons.Lock, contentDescription = null, modifier = Modifier.padding(end = 2.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -260,6 +261,9 @@ object MailTags {
     const val COMPOSE = "mail.compose"
     const val SEARCH = "mail.search"
     const val LABELS = "mail.conversation.labels"
+    const val CONVERSATION_SUBJECT = "mail.conversation.subject"
+    const val SENDER = "mail.message.sender"
+    const val RECIPIENTS = "mail.message.recipients"
     const val ROWS = "mail.rows"
     const val LOADING = "mail.loading"
     const val LOAD_FAILED = "mail.loadFailed"

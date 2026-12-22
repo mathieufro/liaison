@@ -656,6 +656,8 @@ class AgentStreamReducer(
             }
             "tool_call" -> {
                 stream.state = AgentStreamPhase.STREAMING
+                // A tool starting ends the thinking before it: only the live stage is in progress.
+                stream.reasoningStreaming = false
                 val toolCallId = data.str("toolCallId") ?: return
                 // A re-sent call of an item already drawn keeps its place.
                 if (itemId != null &&
@@ -692,14 +694,29 @@ class AgentStreamReducer(
             }
             "done" -> {
                 stream.reasoningStreaming = false
+                settleOpenCalls(stream, ToolCallStatus.COMPLETED)
                 if (stream.state != AgentStreamPhase.IDLE) stream.state = AgentStreamPhase.COMPLETE
             }
             "error" -> {
                 stream.reasoningStreaming = false
+                settleOpenCalls(stream, ToolCallStatus.ERROR)
                 stream.state = AgentStreamPhase.ERROR
                 stream.error = AgentStreamError(data.str("message"), data.str("code"))
             }
             "clear" -> blocks[key] = Block()
+        }
+    }
+
+    /**
+     * The turn ended: a call whose result never reached this stream (a dropped frame, a cancel)
+     * is no longer running, so nothing in the ended turn shows as in progress.
+     */
+    private fun settleOpenCalls(stream: Block, to: ToolCallStatus) {
+        for (i in stream.toolCalls.indices) {
+            val call = stream.toolCalls[i]
+            if (call.status == ToolCallStatus.RUNNING || call.status == ToolCallStatus.PENDING) {
+                stream.toolCalls[i] = call.copy(status = to)
+            }
         }
     }
 

@@ -70,6 +70,8 @@ struct ThreadScreen: View {
     @Environment(\.scenePhase) private var scenePhase
 
     private var isReplies: Bool { model.rootId != nil }
+    /// A chat with one agent reads like a chat: the person's turns as bubbles, the agent's as answers.
+    private var chatStyle: MessageRow.ChatStyle { model.chatAgent != nil ? .agentChat : .log }
 
     var body: some View {
         messageList
@@ -133,6 +135,10 @@ struct ThreadScreen: View {
     private var messageList: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
+                // The agent a chat is with, once at the top of the conversation.
+                if let agent = model.chatAgent, !isReplies, !model.hasOlder {
+                    AgentChatHeader(agent: agent)
+                }
                 if let root = model.root {
                     row(root, grouped: false, showsReplies: false)
                     Divider().padding(.vertical, 8).accessibilityHidden(true)
@@ -150,7 +156,7 @@ struct ThreadScreen: View {
                 }
                 ForEach(model.timeline) { item in
                     switch item {
-                    case .day(let day): DaySeparator(day: day).id(item.id)
+                    case .day(let day): DaySeparator(day: day, quiet: chatStyle == .agentChat).id(item.id)
                     case .message(let message, let grouped):
                         row(message, grouped: grouped, showsReplies: !isReplies).id(item.id)
                             .hitchStall()
@@ -163,7 +169,9 @@ struct ThreadScreen: View {
             // outside the lazy stack, so their changing heights never re-estimate its rows.
             if let turns = model.agentTurns {
                 VStack(alignment: .leading, spacing: 0) {
-                    AgentConversationSection(model: turns, desk: app.desk) { agentName($0) }
+                    AgentConversationSection(
+                        model: turns, desk: app.desk, style: chatStyle, agentName: { agentName($0) },
+                        agentSeed: { id in model.detail?.participants.first { $0.isAgent && $0.agentId == id }?.id ?? id })
                 }
             }
             Color.clear.frame(height: 4).id("bottom")
@@ -223,7 +231,7 @@ struct ThreadScreen: View {
                 onOpenFile: { previewURL = $0 },
                 turn: turns.persistedTurn(
                     id: message.id, agentId: message.agentId, content: message.content, metadataJSON: message.metadataJSON),
-                desk: app.desk)
+                desk: app.desk, style: chatStyle)
         } else if !message.isDeleted, let card = CallCards.shared.cardOfJson(metadataJson: message.metadataJSON) {
             // A call's card (ui:call-card): status, people, and the documents for its members.
             CallCardRow(meta: card, me: model.me) { id in
@@ -253,7 +261,8 @@ struct ThreadScreen: View {
             onActions: { if !message.isDeleted && !message.pending { actionsFor = message } },
             onReactions: { reactionsFor = message },
             onReplies: { openReplies(message) },
-            onOpenFile: { previewURL = $0 })
+            onOpenFile: { previewURL = $0 },
+            style: chatStyle)
     }
 
     private func positionAtNewest() async {
@@ -431,17 +440,23 @@ struct ThreadScreen: View {
     private var toolbar: some ToolbarContent {
         if !isReplies {
             ToolbarItem(placement: .principal) {
-                VStack(spacing: 0) {
-                    Text(verbatim: model.title)
-                        .font(.headline)
-                        .lineLimit(1)
-                        .accessibilityIdentifier("thread-title")
-                    if let subtitle = subtitle {
-                        Text(verbatim: subtitle)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    if model.isChannel {
+                        ChannelGlyph(threadId: model.threadId, baseSize: 24)
+                            .accessibilityIdentifier("thread-channel-glyph")
+                    }
+                    VStack(spacing: 0) {
+                        Text(verbatim: model.title)
+                            .font(.headline)
                             .lineLimit(1)
-                            .accessibilityIdentifier("thread-subtitle")
+                            .accessibilityIdentifier("thread-title")
+                        if let subtitle = subtitle {
+                            Text(verbatim: subtitle)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .accessibilityIdentifier("thread-subtitle")
+                        }
                     }
                 }
                 .accessibilityElement(children: .combine)
@@ -536,7 +551,7 @@ struct ThreadScreen: View {
                 Section("kernel.members") {
                     ForEach(model.detail?.participants ?? []) { person in
                         Label { Text(verbatim: DisplayName.of(person.name)) } icon: {
-                            Avatar(name: DisplayName.of(person.name), isAgent: person.isAgent, baseSize: 28)
+                            Avatar(name: DisplayName.of(person.name), isAgent: person.isAgent, seed: person.avatarSeed, baseSize: 28)
                         }
                     }
                 }
@@ -658,7 +673,7 @@ struct ReactionsCard: View {
                             }
                         }
                     } header: {
-                        Text(verbatim: [reaction.emoji, String(reaction.count)].joined(separator: "  "))
+                        Text(verbatim: [reaction.shown, String(reaction.count)].joined(separator: "  "))
                             .font(.title3)
                     }
                 }

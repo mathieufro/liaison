@@ -9,6 +9,7 @@ import {
   noteDemoWorkspaceExpired,
 } from "~/lib/demo-expired"
 import { apiBase } from "~/lib/env"
+import { noteNetworkFailure } from "~/lib/network-stall"
 import {
   isOrgSuspendedRefusal,
   noteOrgSuspended,
@@ -580,13 +581,19 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
       // A path-guard rejection (assertKernelRelativePath) is a hard refusal, not a
       // network failure — propagate it verbatim instead of masking it as "Network error".
       if (error instanceof ApiError) throw error
+      noteNetworkFailure()
       config.onError?.(0, tNow("kernel.connectionError"))
       throw new ApiError("Network error", 0)
     }
   }
 
-  /** The connection toast, unless the socket already says the network is down. */
+  /**
+   * A read the network swallowed: counted toward a stall the desktop shell
+   * repairs (lib/network-stall.ts), and the connection toast, unless the
+   * socket already says the network is down.
+   */
   function connectionLost(): void {
+    noteNetworkFailure()
     if (config.isReconnecting?.()) return
     config.onError?.(0, tNow("kernel.connectionError"))
   }

@@ -23,12 +23,15 @@ import { type CellBillingErrorReply, mailDomainNameSchema } from "@liaison/contr
 import { type Context, Hono } from "hono"
 import type { ContentfulStatusCode } from "hono/utils/http-status"
 import { z } from "zod"
-import type { AppEnv } from "~/app"
+import type { AppEnv } from "~/app-env"
 import { success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
-import { BillingUnavailableError, callControlBilling } from "../billing-managed/control-client"
+import {
+  BillingUnavailableError,
+  callControlBilling,
+} from "~/modules/billing-managed/control-client"
 
-export { managedBillingOnly as managedMailSenderOnly } from "../billing-managed/routes"
+export { managedBillingOnly as managedMailSenderOnly } from "~/modules/billing-managed/routes"
 
 const STATUS_OF_CODE: Partial<Record<CellBillingErrorReply["code"], ContentfulStatusCode>> = {
   billing_unavailable: 503,

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,7 +27,7 @@ import sh.liaison.mobile.R
 /**
  * An agent asks a person to approve an action. The card says who asks
  * (the agent's name, e.g. "Claire's agent", with the agent avatar), what it
- * wants to do and the effect; Approve is the one filled action. Deny asks a
+ * wants to do and the effect; Approve is the one filled action; Edit and Deny are text actions. Deny asks a
  * one-line confirm (a trivial confirm, the only kind of dialog the kit uses).
  * Edit opens the caller's full screen editor (never a dialog). The order is
  * Approve, Edit, Deny on both apps (the iOS kit's). Buttons flow to
@@ -48,10 +47,11 @@ fun ApprovalCard(
     testTag: String = KitTags.APPROVAL_CARD,
 ) {
     var confirmingDeny by rememberSaveable { mutableStateOf(false) }
-    Card(
+    LiaisonCard(
         modifier = modifier.fillMaxWidth().testTag(testTag),
+        // M3 Expressive: a light container, not a heavy slab; one corner for every approval card.
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -88,12 +88,12 @@ fun ApprovalCard(
                         modifier = Modifier.testTag(KitTags.APPROVAL_EDIT),
                     ) { Text(stringResource(R.string.native_kit_edit)) }
                 }
-                SecondaryButton(
-                    stringResource(R.string.native_kit_deny),
-                    { confirmingDeny = true },
+                // Deny is a plain text action beside Edit: Approve stays the one weighted choice.
+                TextButton(
+                    onClick = { confirmingDeny = true },
                     enabled = enabled,
-                    testTag = KitTags.APPROVAL_DENY,
-                )
+                    modifier = Modifier.testTag(KitTags.APPROVAL_DENY),
+                ) { Text(stringResource(R.string.native_kit_deny)) }
             }
         }
     }

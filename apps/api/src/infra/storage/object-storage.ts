@@ -427,6 +427,16 @@ export async function deleteInstancePrefix(prefix: string, d?: ObjectStorageDeps
   return total
 }
 
+/** How many objects an instance-level folder (`instance/...`, ending in `/`) holds. */
+export async function countInstancePrefix(prefix: string, d?: ObjectStorageDeps): Promise<number> {
+  if (!/^instance\/([A-Za-z0-9._-]+\/)+$/.test(prefix) || prefix.includes("..")) {
+    throw new Error("countInstancePrefix: an instance folder is instance/<names>/")
+  }
+  let n = 0
+  for await (const _ of listPrefixIter(prefix, d)) n++
+  return n
+}
+
 const PATH_SEP_RE = /[\\/]/g
 
 export function sanitizeFilename(name: string): string {

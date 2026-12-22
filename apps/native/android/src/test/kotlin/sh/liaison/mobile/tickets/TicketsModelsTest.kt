@@ -23,6 +23,7 @@ import sh.liaison.mobile.eventually
 import sh.liaison.mobile.json
 import sh.liaison.mobile.signInWithPassword
 import sh.liaison.mobile.threads.PickedFile
+import sh.liaison.mobile.designsystem.LiaisonHaptics
 
 /** The tickets models against a fake server answering the tickets tool routes with the server's shapes. */
 class TicketsModelsTest {
@@ -138,6 +139,8 @@ class TicketsModelsTest {
 
     @Test
     fun openingMarksReadAndARetriedReplyReusesItsKey() {
+        val played = CopyOnWriteArrayList<LiaisonHaptics.Kind>()
+        LiaisonHaptics.recorder = { played += it }
         val (w, client) = world { w ->
             w.tool("get") { detail() }
             w.tool("markRead") { """{"data":{"ok":true}}""" }
@@ -158,8 +161,10 @@ class TicketsModelsTest {
         }
         eventually(message = "failed send") { model.state.value.composer.error != null }
         assertEquals("the typed text stays", "We are on it", model.state.value.composer.text)
+        assertEquals("a failed send buzzes an error", LiaisonHaptics.Kind.ERROR, played.lastOrNull())
         w.onModel { model.send() }
         eventually(message = "sent") { model.state.value.composer.text.isEmpty() && !model.state.value.composer.sending }
+        eventually(message = "sent tap") { played.lastOrNull() == LiaisonHaptics.Kind.SENT }
         assertEquals(2, seenKeys.size)
         assertTrue(seenKeys[0] != null && seenKeys[0] == seenKeys[1])
         // A new reply gets a new key.
@@ -169,6 +174,7 @@ class TicketsModelsTest {
         }
         eventually(message = "second") { seenKeys.size == 3 }
         assertTrue(seenKeys[2] != seenKeys[0])
+        LiaisonHaptics.recorder = null
     }
 
     @Test
