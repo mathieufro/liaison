@@ -107,3 +107,27 @@ describe("the attention digest on an instance whose system mail cannot leave", (
     expect(sent.map((m) => m.to)).toEqual(["person@example.com"])
   })
 })
+
+describe("the attention digest of a seeded person on a reserved address", () => {
+  it.each(["amina@acme.resonantaudiolabs.example", "visitor@visitor.demo.invalid"])(
+    "retires the rows of %s without sending, on every cadence",
+    async (email) => {
+      DemoModeTestAccess.set(false)
+      const sent: EmailMessage[] = []
+      const suppressed: string[][] = []
+      const seeded: Partial<DigestDeps> = {
+        ...deps(sent, []),
+        loadUser: async () => ({ ...USER_ROW, email }),
+        markRowsSuppressed: async (ids) => {
+          suppressed.push(ids)
+        },
+      }
+      await runDigestUrgentOnce(seeded)
+      await runDigestCadenceOnce(seeded)
+      await runDigestHourlyOnce(seeded)
+      await runDigestDailyAt(new Date("2026-10-23T07:00:00Z"), seeded)
+      expect(sent).toEqual([])
+      expect(suppressed).toEqual([[ROW.id], [ROW.id], [ROW.id], [ROW.id]])
+    },
+  )
+})

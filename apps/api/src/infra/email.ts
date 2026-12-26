@@ -111,6 +111,15 @@ export function recipientDomain(address: string): string {
 }
 
 /**
+ * Is the address on a reserved name no mailbox can own (`.example` and
+ * `.invalid`, RFC 2606)? The seeded worlds' fictional people live there: a mail
+ * to one always bounces, and bounces cost the sending domain its reputation.
+ */
+export function isUndeliverableAddress(address: string): boolean {
+  return /(^|\.)(example|invalid)$/.test(recipientDomain(address))
+}
+
+/**
  * The only fields a send's log line carries: the template id and the
  * recipient's domain. Never the subject (the sign-in and demo codes are in
  * it), the body (codes, magic links, reset and invitation tokens) or the full
