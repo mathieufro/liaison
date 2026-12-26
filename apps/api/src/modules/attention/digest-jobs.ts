@@ -12,6 +12,7 @@ import {
   type EmailProvider,
   EmailRateLimitError,
   getSystemEmailProvider,
+  isUndeliverableAddress,
   sendEmailOnce,
   systemEmailLeavesThisInstance,
 } from "~/infra/email"
@@ -561,10 +562,14 @@ export async function runDigestUrgentOnce(
   for (const [userId, userRows] of groups) {
     const step = await writeUnlessMoving(userRows[0]!.orgId, async (): Promise<"next" | "stop"> => {
       const user = await deps.loadUser(userId)
-      if (!user?.email) {
-        // User has no deliverable email address — suppress rows so they don't
+      if (!user?.email || isUndeliverableAddress(user.email)) {
+        // User has no deliverable email address (none, or a seeded person's
+        // reserved `.example` one) — suppress rows so they don't
         // accumulate indefinitely in the pending queue.
-        log.debug({ userId }, "digest: user has no email address, suppressing attention rows")
+        log.debug(
+          { userId },
+          "digest: user has no deliverable email address, suppressing attention rows",
+        )
         await deps.markRowsSuppressed(userRows.map((r) => r.id))
         return "next"
       }
@@ -597,10 +602,14 @@ async function runCadenceOnce(
   for (const [userId, userRows] of groups) {
     const step = await writeUnlessMoving(userRows[0]!.orgId, async (): Promise<"next" | "stop"> => {
       const user = await deps.loadUser(userId)
-      if (!user?.email) {
-        // User has no deliverable email address — suppress rows so they don't
+      if (!user?.email || isUndeliverableAddress(user.email)) {
+        // User has no deliverable email address (none, or a seeded person's
+        // reserved `.example` one) — suppress rows so they don't
         // accumulate indefinitely in the pending queue.
-        log.debug({ userId }, "digest: user has no email address, suppressing attention rows")
+        log.debug(
+          { userId },
+          "digest: user has no deliverable email address, suppressing attention rows",
+        )
         await deps.markRowsSuppressed(userRows.map((r) => r.id))
         return "next"
       }

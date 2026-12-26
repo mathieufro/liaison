@@ -12,6 +12,7 @@ import {
   getEmailProvider,
   getSystemEmailProvider,
   initEmailProvider,
+  isUndeliverableAddress,
   ResendEmailProvider,
   recipientDomain,
   SmtpEmailProvider,
@@ -20,6 +21,17 @@ import {
   systemEmailFrom,
 } from "~/infra/email"
 import { env } from "~/lib/env"
+
+describe("isUndeliverableAddress", () => {
+  it("is true only for a reserved top-level name", () => {
+    expect(isUndeliverableAddress("a@acme.example")).toBe(true)
+    expect(isUndeliverableAddress("A@Acme.EXAMPLE")).toBe(true)
+    expect(isUndeliverableAddress("a@load.invalid")).toBe(true)
+    expect(isUndeliverableAddress("a@example.com")).toBe(false)
+    expect(isUndeliverableAddress("a@myexample")).toBe(false)
+    expect(isUndeliverableAddress("example@real.com")).toBe(false)
+  })
+})
 
 describe("consoleEmailBody", () => {
   it("logs the plain-text part, so a sign-in code reaches an operator without SMTP", () => {
